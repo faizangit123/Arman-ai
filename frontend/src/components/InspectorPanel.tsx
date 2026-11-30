@@ -2,12 +2,10 @@ import {
   Activity as Pulse,
   ArrowUpRight,
   BookUser,
-  Check,
   ChevronRight,
   CircleCheck,
   ListChecks,
   PanelRightClose,
-  ShieldCheck,
   SlidersHorizontal,
 } from "lucide-react";
 import type { Action, Profile, Tab, Workspace } from "../lib/types";
@@ -72,7 +70,7 @@ export function InspectorPanel({
     ) : (
       <div className="quiet">
         <Pulse size={20} />
-        <p>Your agent’s steps will appear here.</p>
+        <p>No activity yet.</p>
       </div>
     );
   }
@@ -106,7 +104,7 @@ export function InspectorPanel({
         }}
       />
       <div className="panel-title">
-        <h2>Inspector</h2>
+        <h2>Desk notes</h2>
         <button className="icon" title="Collapse inspector" onClick={close}>
           <PanelRightClose size={17} />
         </button>
@@ -140,22 +138,14 @@ export function InspectorPanel({
                 />
               ))
             ) : (
-              <div className="empty-card">
-                <span className="shield">
-                  <ShieldCheck size={21} />
-                </span>
-                <div>
-                  <strong>All clear</strong>
-                  <p>No actions awaiting approval.</p>
-                </div>
-              </div>
+              <p className="margin-note">No drafts awaiting review.</p>
             )}
           </section>
         )}
         {tab === "Overview" && (
           <section>
             <div className="section-head">
-              <h3>Your workspace</h3>
+              <h3>Collections</h3>
             </div>
             <div className="collection">
               {tabs.map(([label, Icon, n]) => (
@@ -266,9 +256,6 @@ export function InspectorPanel({
             ))}
           </section>
         )}
-      </div>
-      <div className="inspector-footer">
-        <Check size={13} /> Saved on this device
       </div>
     </aside>
   );

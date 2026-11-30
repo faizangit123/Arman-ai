@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import Markdown from "react-markdown";
 import {
   ArrowUpRight,
@@ -43,40 +43,30 @@ export function CenterStage({
   ] as const;
   return (
     <>
-      <div className="stage-frame" data-reveal>
-        <div className="stage-caption">
-          <span>
-            <i /> ARMAN CORE
+      <div className={"folio-stage " + (run ? "has-run" : "")} data-reveal>
+        <div className="folio-copy">
+          <span className="presence-label">
+            <i />
+            {paused ? "Paused" : labels[state]}
           </span>
-          <span className="stage-state">
-            {paused ? "PAUSED" : state.replaceAll("_", " ")}
-          </span>
+          <h1>
+            {paused ? (
+              "Workspace paused"
+            ) : run ? (
+              "Your request"
+            ) : (
+              <>
+                How can I<br />
+                <em>help today?</em>
+              </>
+            )}
+          </h1>
+          {run && <p className="last-command">{run.command}</p>}
         </div>
-        <div className="stage-field">
-          <div className="cross c1">+</div>
-          <div className="cross c2">+</div>
+        <div className="sculpture">
           <Suspense fallback={<div className="core-art" />}>
             <Core state={state} />
           </Suspense>
-        </div>
-        <div className="stage-bottom">
-          <span className="signal">
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
-          <h2>{paused ? "Workspace paused" : labels[state]}</h2>
-          <p>
-            {paused
-              ? "Resume the workspace to run a command."
-              : state === "IDLE"
-                ? "What can I take care of for you?"
-                : run?.command || "Your personal AI workspace"}
-          </p>
         </div>
       </div>
       {run?.response && (
@@ -112,7 +102,7 @@ export function CenterStage({
           </div>
         )}
       <div className="quick" data-reveal>
-        <h3>Quick actions</h3>
+        <h2>Shortcuts</h2>
         <div className="pills">
           {actions.map(([id, title, Icon]) => (
             <button
@@ -131,7 +121,7 @@ export function CenterStage({
     </>
   );
 }
-import { useState } from "react";
+
 function Copy({ text }: { text: string }) {
   const [copied, setCopied] = useState(false),
     [manual, setManual] = useState(false);

@@ -1,18 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  Activity,
-  AudioLines,
-  BookUser,
-  CalendarDays,
-  ChevronRight,
-  Command,
-  Layers3,
-  LayoutDashboard,
-  ListChecks,
-  LockKeyhole,
-  PanelRightOpen,
-  X,
-} from "lucide-react";
+import { PanelRightOpen, X } from "lucide-react";
 import { api } from "./lib/api";
 import type { Action, Profile, Result, Tab } from "./lib/types";
 import { useAgentStream } from "./hooks/useAgentStream";
@@ -145,53 +132,17 @@ function Studio({
         toggle={() => void act("/system/pause", { paused: !paused }, "PATCH")}
       />
       <div className="body-grid">
-        <nav className="rail" aria-label="Workspace navigation">
-          <div>
-            {(
-              [
-                ["Overview", "Workspace", LayoutDashboard],
-                ["Activity", "Activity", Activity],
-                ["Reminders", "Reminders", ListChecks],
-                ["Contacts", "Contacts", BookUser],
-                ["Skills", "Skills", Layers3],
-              ] as const
-            ).map(([t, title, Icon]) => (
-              <button
-                className={tab === t ? "selected" : ""}
-                aria-label={title}
-                title={title}
-                key={t}
-                onClick={() => inspect(t)}
-              >
-                <Icon size={19} />
-              </button>
-            ))}
-          </div>
-          <Command className="rail-end" size={17} />
-        </nav>
         <main className={"workspace " + (open ? "with-panel" : "")}>
           <div className="desk">
-            <div className="breadcrumb">
-              <span>Workspace</span>
-              <ChevronRight size={12} />
-              Command studio
-            </div>
-            <div className="desk-title" data-reveal>
-              <div>
-                <div className="eyebrow">
-                  <i /> PERSONAL WORKSPACE
-                </div>
-                <h1>
-                  Command studio<span>.</span>
-                </h1>
-              </div>
-              <div className="date">
-                <CalendarDays size={13} />
-                {new Date().toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "2-digit",
+            <div className="desk-title">
+              <time dateTime={new Date().toLocaleDateString("en-CA")}>
+                {new Date().toLocaleDateString(undefined, {
+                  weekday: "long",
+                  month: "long",
+                  day: "numeric",
                 })}
-              </div>
+              </time>
+              <hr />
               {!open && (
                 <button
                   className="icon panel-switch"
@@ -202,26 +153,28 @@ function Studio({
                 </button>
               )}
             </div>
-            <CenterStage
-              state={listening ? "LISTENING" : live}
-              paused={paused}
-              run={
-                partial && data?.conversations[0]
-                  ? { ...data.conversations[0], response: partial }
-                  : data?.conversations[0]
-              }
-              result={result || data?.conversations[0]?.result}
-              disabled={disabled}
-              off={
-                data?.skills
-                  .filter((s) => !s.enabled || !s.allowed)
-                  .map((s) => s.name) || []
-              }
-              quick={(id, text) => {
-                send(text, id);
-                if (id === "reminders") inspect("Reminders");
-              }}
-            />
+            <section className="desk-scroll" aria-label="Assistant workspace">
+              <CenterStage
+                state={listening ? "LISTENING" : live}
+                paused={paused}
+                run={
+                  partial && data?.conversations[0]
+                    ? { ...data.conversations[0], response: partial }
+                    : data?.conversations[0]
+                }
+                result={result || data?.conversations[0]?.result}
+                disabled={disabled}
+                off={
+                  data?.skills
+                    .filter((s) => !s.enabled || !s.allowed)
+                    .map((s) => s.name) || []
+                }
+                quick={(id, text) => {
+                  send(text, id);
+                  if (id === "reminders") inspect("Reminders");
+                }}
+              />
+            </section>
             <CommandDock
               profile={profile.id}
               disabled={disabled}
@@ -250,22 +203,6 @@ function Studio({
           )}
         </main>
       </div>
-      <footer className="statusline">
-        <span>
-          <i className="tiny-led" />{" "}
-          {paused
-            ? "SYSTEM PAUSED"
-            : connected
-              ? "SYSTEM ONLINE"
-              : "CONNECTING"}
-        </span>
-        <span>
-          <LockKeyhole size={11} /> Local workspace
-        </span>
-        <span>
-          <AudioLines size={12} /> ARMAN OS · V1.0
-        </span>
-      </footer>
       {adding && (
         <div className="overlay">
           <form className="dialog" onSubmit={add}>

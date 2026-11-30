@@ -13,13 +13,14 @@ const motion: Record<State, number> = {
 };
 // Each filament follows the same folded shell at a different latitude.
 function point(u: number, v: number, t: number) {
-  const fold =
-    1 + 0.18 * Math.sin(3 * u + 2 * v + t) + 0.085 * Math.cos(5 * u - v);
-  const ring = 1.12 + 0.36 * Math.cos(v) + 0.15 * Math.sin(2 * u + v);
+  // A pleated ribbon curls around a tilted, asymmetric opening.
+  const pleat = Math.cos(23 * u + 0.85 * Math.sin(v));
+  const brim = (0.32 + 0.2 * Math.cos(u)) * Math.cos(v);
+  const radius = 1.06 + brim + 0.14 * pleat + 0.17 * Math.cos(2 * u - 0.6);
   return [
-    ring * Math.cos(u) * fold,
-    ring * Math.sin(u) * fold,
-    0.49 * Math.sin(v) + 0.37 * Math.sin(2 * u + 0.75 * v + t),
+    radius * Math.cos(u),
+    radius * Math.sin(u),
+    0.58 * Math.sin(v) + 0.38 * Math.sin(2 * u + t) + 0.12 * pleat,
   ];
 }
 export default function ArmanCore3D({ state }: { state: State }) {
@@ -46,23 +47,23 @@ export default function ArmanCore3D({ state }: { state: State }) {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
     const scene = new THREE.Scene(),
       camera = new THREE.PerspectiveCamera(32, 1, 0.1, 30);
-    camera.position.z = 7.4;
+    camera.position.z = 6.7;
     const sculpture = new THREE.Group();
     sculpture.rotation.set(0.83, -0.41, -0.42);
     scene.add(sculpture);
     // Batch all filaments into one GPU draw call; only transforms change per frame.
     const segments: number[] = [],
       colors: number[] = [];
-    for (let n = 0; n < 90; n++) {
-      const v = (n / 90) * Math.PI * 2;
+    for (let n = 0; n < 118; n++) {
+      const v = (n / 118) * Math.PI * 2;
       const color = new THREE.Color().setHSL(
-        0.055 + (0.026 * n) / 90,
+        0.043 + (0.028 * n) / 118,
         0.54,
         0.25 + 0.43 * (0.5 + 0.5 * Math.cos(v - 0.5)),
       );
       let previous = point(0, v, 0);
-      for (let i = 1; i <= 160; i++) {
-        const next = point((i / 160) * Math.PI * 2, v, 0);
+      for (let i = 1; i <= 280; i++) {
+        const next = point((i / 280) * Math.PI * 2, v, 0);
         segments.push(...previous, ...next);
         colors.push(color.r, color.g, color.b, color.r, color.g, color.b);
         previous = next;
