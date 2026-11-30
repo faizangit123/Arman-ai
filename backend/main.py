@@ -1,0 +1,87 @@
+import asyncio
+from contextlib import asynccontextmanager
+from alembic import command
+from alembic.config import Config
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+from sqlalchemy import select, update
+
+from .api import approvals, commands, profiles, skills, system, voice
+from .api.workspace import router as workspace
+from .core.agent import AgentOrchestrator
+from .core.config import ROOT, settings
+from .core.database import (
+    Conversation,
+    SkillSetting,
+    SystemState,
+    UserProfile,
+    engine,
+    sessions,
+)
+from .core.events import Events
+from .core.llm import Gemini, Ollama
+from .core.voice import Voice
+from .skills.registry import SkillRegistry
+
+
+def migrate(connection):
+    cfg = Config(str(ROOT / "alembic.ini"))
+    cfg.attributes["connection"] = connection
+    command.upgrade(cfg, "head")
+
+
+@asynccontextmanager
+async def lifespan(app):
+    async with engine.begin() as connection:
+        await connection.run_sync(migrate)
+    registry = SkillRegistry().discover()
+    async with sessions.begin() as db:
+        if not await db.scalar(select(UserProfile.id).limit(1)):
+            db.add(UserProfile(name="Me", role="admin", plan_tier="unlimited"))
+        if not await db.get(SystemState, 1):
+            db.add(SystemState(id=1))
+        registry.disabled.update(
+            await db.scalars(
+                select(SkillSetting.name).where(SkillSetting.enabled.is_(False))
+            )
+        )
+        await db.execute(
+            update(Conversation)
+            .where(Conversation.state.in_(["THINKING", "EXECUTING"]))
+            .values(state="ERROR", response="Interrupted by server restart.")
+        )
+    provider = Gemini() if settings.llm_provider == "gemini" else Ollama()
+    agent = AgentOrchestrator(sessions, provider, registry, Events())
+    app.state.sessions, app.state.agent, app.state.voice = sessions, agent, Voice()
+    try:
+        yield
+    finally:
+        tasks = list(agent.tasks.values())
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        await provider.close()
+        await engine.dispose()
+
+
+app = FastAPI(title="Arman AI", lifespan=lifespan)
+app.add_middleware(
+    TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.origins,
+    allow_methods=["GET", "POST", "PATCH"],
+    allow_headers=["Content-Type", "X-Profile-Id"],
+)
+for router in (
+    profiles.router,
+    commands.router,
+    system.router,
+    skills.router,
+    approvals.router,
+    voice.router,
+    workspace,
+):
+    app.include_router(router, prefix="/api")

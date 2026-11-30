@@ -61,3 +61,8 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+
+*.db-*
+*.sqlite3-*
+backend/local/
+playwright-report/

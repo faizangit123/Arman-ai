@@ -1,0 +1,50 @@
+import asyncio
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+from fastapi import HTTPException, UploadFile
+from .config import settings
+
+
+class Voice:
+    def __init__(self):
+        self.lock = asyncio.Lock()
+        self.model = None
+
+    def transcribe(self, path):
+        from faster_whisper import WhisperModel
+
+        if self.model is None:
+            self.model = WhisperModel(
+                settings.whisper_model, device="cpu", compute_type="int8"
+            )
+        segments, _ = self.model.transcribe(path, beam_size=1, vad_filter=True)
+        return " ".join(s.text.strip() for s in segments).strip()
+
+    async def handle(self, upload: UploadFile):
+        if self.lock.locked():
+            raise HTTPException(429, "Voice is busy. Try again shortly.")
+        async with self.lock:
+            path = None
+            try:
+                with NamedTemporaryFile(delete=False, suffix=".audio") as temp:
+                    path = temp.name
+                    size = 0
+                    while chunk := await upload.read(65536):
+                        size += len(chunk)
+                        if size > 12 * 1024 * 1024:
+                            raise HTTPException(413, "Recording exceeds 12 MB.")
+                        temp.write(chunk)
+                if not size:
+                    raise HTTPException(422, "The recording is empty.")
+                return {"text": await asyncio.to_thread(self.transcribe, path)}
+            except HTTPException:
+                raise
+            except Exception as exc:
+                raise HTTPException(
+                    503,
+                    "Voice is unavailable. Check the optional voice install and model download, or type your command.",
+                ) from exc
+            finally:
+                if path:
+                    Path(path).unlink(missing_ok=True)
+                await upload.close()

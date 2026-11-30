@@ -1,182 +1,95 @@
-# Arman AI — Executive Agentic Personal Secretary (v1 MVP)
+# Arman AI
 
-> **Modular, local-first Agentic AI Personal Secretary designed for non-tech everyday users and busy professionals.**
+A local-first personal secretary for a laptop or desktop. Type or dictate a command, watch its progress, and review drafted messages before handing them to your mail app or clipboard.
 
-[![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/Frontend-React%2018%20+%20Vite-61DAFB?logo=react&logoColor=black)](https://react.dev/)
-[![Three.js](https://img.shields.io/badge/3D%20Presence-Three.js-black?logo=three.js&logoColor=white)](https://threejs.org/)
-[![Google GenAI](https://img.shields.io/badge/LLM-Gemini%203.8%20Flash-4285F4?logo=google&logoColor=white)](https://ai.google.dev/)
-[![Whisper](https://img.shields.io/badge/Voice%20STT-faster--whisper-orange)](https://github.com/SYSTRAN/faster-whisper)
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Arman’s desktop command studio with a copper filament core, voice and text dock, and activity inspector](docs/command-studio.webp)
 
----
+## Set up once
 
-## ✦ System Architecture
+Install Git, Python 3.11 or later, uv, and Node.js 22 LTS or later with npm. Run these commands from the repository root. The backend uses one server process and creates its SQLite database on first startup.
 
-Arman AI follows a strict separation of concerns with an extensible, local-first foundation. The identical FastAPI brain powers the desktop interface and will seamlessly connect to future mobile clients (iOS / Android) without modifying business logic.
-
-```mermaid
-flowchart LR
-    subgraph Client["Frontend · Executive Studio (React 18 + Vite)"]
-        UI["Workspace UI (Tailwind CSS)"]
-        THREE["Three.js Reactive 3D Core"]
-        MOTION["GSAP Choreographed Motion"]
-        VOICE_FE["Voice Dock (Dual Mode Capture)"]
-    end
-
-    subgraph Server["Backend · Arman Brain (Python 3.11+ + FastAPI)"]
-        API["REST & WebSocket Gateway"]
-        AUTH["RBAC & Profile Gate"]
-        AGENT["Agent Orchestrator"]
-        LLM["Google GenAI SDK (Gemini 3.8 Flash)"]
-        REGISTRY["Plugin Skill Registry"]
-        HITL["Human-in-the-Loop (HITL) Gate"]
-        VOICE_BE["Local STT (faster-whisper)"]
-        DB[(SQLite / SQLAlchemy)]
-        LOG["Structured Telemetry"]
-    end
-
-    UI <-->|WebSocket & REST| API
-    VOICE_FE -->|Audio Stream| API
-    API --> AUTH --> AGENT
-    AGENT <--> LLM
-    AGENT --> REGISTRY
-    REGISTRY --> HITL
-    HITL --> DB
-    API --> VOICE_BE
-    AGENT --> LOG
+```sh
+uv sync --project backend --locked --extra voice
+npm --prefix frontend ci
 ```
 
----
+For a smaller, text-only installation, omit `--extra voice`. The three built-in quick actions work without an AI key. Natural-language commands require a configured provider.
 
-## ✦ Key Features
+Copy the example configuration on **macOS or Linux**:
 
-- **Reactive 3D WebGL Core**: Real-time Three.js metallic icosahedron and orbiting particle field dynamically reflecting Arman's internal state (`IDLE`, `LISTENING`, `THINKING`, `EXECUTING`, `AWAITING_APPROVAL`, `COMPLETED`, `ERROR`).
-- **Human-in-the-Loop (HITL) Safety Guard**: High-risk actions (e.g., messaging, email sending) pause execution, store pending approval cards in SQLite, and require explicit `Approve / Edit / Cancel` before dispatching.
-- **Local Voice Capture**: Dual-mode microphone recording (push-to-talk & click-to-record) powered by local `faster-whisper` with graceful fallback and user review before execution.
-- **Modular Plugin Skill Registry**: Drop-in Python skills inheriting from `BaseSkill` with auto-discovery, risk levels, and plan-tier access control.
-- **Lightweight RBAC & Profile Isolation**: Multi-profile support (e.g., Admin vs. Family member) with strict data isolation for reminders, contacts, conversations, and approvals.
-- **Hardware Kill Switch**: Instant server-side pause guard toggleable from the top status bar.
-- **Awwwards-Inspired Dark Minimalist UI**: High-contrast matte obsidian palette (`#080809`), hairline borders (`#2F2F2F`), editorial typography (`Space Grotesk`, `Inter`, `JetBrains Mono`), and zero tacky neon gradients.
-
----
-
-## ✦ Included Starter Skills (v1)
-
-| Skill | Risk Level | Access Tier | Description |
-|---|---|---|---|
-| `youtube_skill` | `safe` | Free | Opens YouTube or executes desktop browser search queries. |
-| `food_search_skill` | `safe` | Free | Searches local food spots, restaurants, or recipes. |
-| `reminders_skill` | `safe` | Free | Full SQLite CRUD management for personal reminders and deadlines. |
-| `contacts_skill` | `safe` | Free | Stores and retrieves relationship contacts (phone, email, notes). |
-| `draft_action_skill` | `requires_approval` | Free | Drafts refined emails/messages with contact auto-resolution and an Approval Gate. |
-
----
-
-## ✦ Tech Stack
-
-### Backend
-- **Framework**: FastAPI (Async `lifespan` context manager, WebSockets, REST)
-- **Language**: Python 3.11+
-- **LLM SDK**: Official `google-genai` SDK (`gemini-3.8-flash` primary, `gemini-3.5-flash-lite` fallback)
-- **Local Speech-to-Text**: `faster-whisper` running asynchronously via `asyncio.to_thread`
-- **Database & ORM**: SQLite + SQLAlchemy 2.0
-- **Validation**: Pydantic v2
-
-### Frontend
-- **Runtime**: React 18 + TypeScript + Vite
-- **3D Graphics**: Three.js via `@react-three/fiber` and `@react-three/drei`
-- **Animation**: GSAP 3 + `@gsap/react`
-- **Styling**: Tailwind CSS v3 with customized design tokens
-- **State Management**: Zustand v5
-- **Icons**: Lucide React
-- **Typography**: `@fontsource/space-grotesk`, `@fontsource/inter`, `@fontsource/jetbrains-mono`
-
----
-
-## ✦ Quick Start
-
-### 1. Prerequisites
-- **Node.js** 18.x or 20.x
-- **Python** 3.11+
-- **Gemini API Key**: Obtain from [Google AI Studio](https://aistudio.google.com/)
-
----
-
-### 2. Backend Setup
-
-```bash
-cd backend
-
-# Create and activate virtual environment
-# Windows (PowerShell):
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-
-# macOS / Linux:
-# python3 -m venv venv
-# source venv/bin/activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Configure environment variables
-cp .env.example .env
-# Edit .env and paste your GEMINI_API_KEY
+```sh
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
 ```
 
----
+On **Windows PowerShell**:
 
-### 3. Frontend Setup
-
-```bash
-cd ../frontend
-
-# Install dependencies
-npm install
-
-# Configure environment variables (optional defaults to localhost:8000)
-cp .env.example .env
+```powershell
+Copy-Item backend/.env.example backend/.env
+Copy-Item frontend/.env.example frontend/.env
 ```
 
----
+Open `backend/.env` in a text editor. For Gemini, set `GEMINI_API_KEY` to your own key. The primary model is `gemini-3.8-flash`, with `gemini-3.5-flash-lite` as fallback for model availability, rate limits, and selected provider errors. Model IDs are configurable. To use Ollama, start your local Ollama service, pull a tool-calling model (for example, `ollama pull qwen3:8b`), and set `LLM_PROVIDER=ollama` and `OLLAMA_MODEL=qwen3:8b`. Restart the backend after changes.
 
-### 4. Running Arman AI Locally
+## Start the workspace
 
-Start both servers in separate terminal tabs:
+Open two terminals **at the repository root**. Run one command in each.
 
-**Terminal 1 — Backend Brain:**
-```bash
-cd backend
-uvicorn main:app --reload --port 8000
+**Terminal 1 — Python backend**
+
+```sh
+uv run --project backend --no-sync python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-**Terminal 2 — Executive Studio:**
-```bash
-cd frontend
-npm run dev
+**Terminal 2 — desktop interface**
+
+```sh
+npm --prefix frontend run dev -- --host localhost --port 5173
 ```
 
-Open [http://localhost:5173](http://localhost:5173) in your browser.
+Open [the workspace](http://localhost:5173). The first profile, **Me**, has the admin role. Use the profile menu to add a regular family profile. Stop each terminal with Ctrl+C.
 
----
+## Try the five skills
 
-## ✦ Verification & Testing
+| Try saying | What happens |
+|---|---|
+| “Open YouTube and search for beginner guitar lessons.” | Opens an encoded search URL on the backend desktop and offers a link in the workspace. |
+| “Find dosa places near Connaught Place.” | Opens a places search. Related menu and recipe searches are available as links. |
+| “Remind me to call the engineer tomorrow at 10.” | Saves the reminder under the active profile. Ask to list, complete, or delete it. V1 tracks reminders in the inspector. Scheduled notifications are a future feature. |
+| “Save Ana as Mom, email ana@example.com.” | Saves contact information locally for that profile. |
+| “Draft an email to Mom saying I’ll arrive late.” | Resolves the saved destination and shows the subject and body. Edit, approve, or cancel. After approval, choose the email or clipboard handoff. You send the message yourself. |
 
-Run the automated backend test suite:
-```bash
-cd backend
-python -m pytest tests/ -v
+Tap the microphone to record and tap again to stop, or press and hold. Arman places the transcript in the command field for review. Recordings end after 60 seconds. The first voice command downloads the configured Whisper model (`base` or `small`, set through `WHISPER_MODEL`). Allow extra time and disk space on first use. The voice package uses PyAV for decoding. Missing dependencies, denied microphone permission, or download failures leave typed input available.
+
+## Profiles, privacy, and pause
+
+- Profile selection is designed for people sharing a trusted local desktop. Anyone with access to that desktop can select **Me**. Role checks protect application operations within the selected profile. Keep both servers bound to loopback. Add real authentication before exposing them to a network.
+- Contacts, reminders, conversations, approvals, and activity belong to individual profiles. Admin controls manage profiles, global skill toggles, and pause/resume. Plan gating runs before model discovery and again before dispatch or approval.
+- Speech transcription runs locally. Gemini receives command text and tool context, which may include personal information you type. Ollama runs inference on the configured server. Browser searches go to the selected external service.
+- The pause switch blocks new commands and further tool dispatch, cancels outstanding model tasks, and blocks approval execution. An external action already launched may have completed. Pending approvals persist and can be cancelled while paused. Use a **single Uvicorn worker** for this desktop version.
+- Local state lives in `backend/arman.db`. Stop the server before copying it for a backup. JSON diagnostic activity includes operation names, timing, run IDs and outcomes. The database also contains the command and draft text needed by the workspace.
+
+## Where to make changes
+
+| Path | Purpose |
+|---|---|
+| `backend/main.py`, `backend/migrations/` | FastAPI lifespan, migrations, seeding, startup recovery, and shutdown. |
+| `backend/core/agent.py`, `llm.py` | Bounded agent loop, manual dispatch, durable approval decisions, async Gemini and Ollama adapters. |
+| `backend/core/database.py`, `auth.py`, `logger.py`, `events.py`, `voice.py` | Owned records, local profile resolution, JSON diagnostics, per-profile event streams, and CPU transcription. |
+| `backend/skills/` | Trusted, auto-discovered Python plugins. Each skill declares a name, description, Pydantic argument schema, risk level and minimum plan. |
+| `backend/api/` | REST commands, workspace snapshot, approvals, voice, profiles, skills, system pause and WebSocket updates. Interactive API docs are available locally at port 8000 under `/docs`. |
+| `frontend/src/components/`, `hooks/`, `lib/` | React command studio, Three.js presence with static fallback, GSAP transitions, recording, typed REST client and live state. |
+| `frontend/src/styles.css` | Obsidian surfaces, hairline borders, copper/amber accents, responsive layout, keyboard focus and reduced motion. |
+
+To add a trusted skill, add a Python module under `backend/skills/` containing a concrete `BaseSkill`. Its async `execute(args, ctx)` returns a `Result`. Always scope stored records to `ctx.user_id`. Declare `risk_level="requires_approval"` for gated actions and use a side-effect-free `prepare` to build the preview. V1's review card supports message/email drafts. A new approval payload shape also needs a matching review card. Disabled skills are excluded for every role. Regular unlimited users receive pro skills, while admin-only skills require the admin role.
+
+## Verify
+
+```sh
+uv run --project backend --no-sync pytest -q backend/tests
+npm --prefix frontend run build
 ```
 
-Run frontend type checking and production build:
-```bash
-cd frontend
-npm run build
-```
+The tests use temporary databases and controlled provider responses. They exercise discovery, CRUD, isolation, admin/plan gates, pause during a command, concurrent approvals, draft recovery, WebSocket origins, and voice failure handling. The frontend production build runs strict TypeScript checks. For hardware acceptance, test the microphone and animated core on the laptop you intend to use.
 
----
-
-## ✦ License
-
-Distributed under the MIT License. See `LICENSE` for more information.
+If the workspace shows **offline**, check that both terminals are running on their documented ports. If the browser opens but free-text commands fail, check provider settings; **Check reminders** can verify the local command path independently.
