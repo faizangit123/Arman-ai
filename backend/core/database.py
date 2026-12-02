@@ -41,6 +41,7 @@ class Reminder(Owned, Base):
 
 class Conversation(Owned, Base):
     __tablename__ = "conversations"
+    pinned: Mapped[bool] = mapped_column(default=False)
     result: Mapped[dict | None] = mapped_column(JSON)
     command: Mapped[str]
     response: Mapped[str] = mapped_column(default="")

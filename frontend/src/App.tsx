@@ -9,12 +9,13 @@ import {
   BookUser,
   Activity,
   Layers3,
-  MessageSquare,
+
 } from "lucide-react";
 import { api } from "./lib/api";
 import type { Action, Profile, Result, Tab } from "./lib/types";
 import { useAgentStream } from "./hooks/useAgentStream";
 import { useGsapAnimations } from "./hooks/useGsapAnimations";
+import { RequestHistory } from "./components/RequestHistory";
 import { GeminiSetup } from "./components/GeminiSetup";
 import { TopStatusBar } from "./components/TopStatusBar";
 import { CenterStage } from "./components/CenterStage";
@@ -186,26 +187,9 @@ function Studio({
             </button>
           ))}
           <h2 className="recent-title">Recent requests</h2>
-          <div className="recent-requests">
-            {data?.conversations.map((r) => (
-              <button
-                title={r.command}
-                key={r.id}
-                aria-label={"Open request: " + r.command}
-                className={shown?.id === r.id ? "current" : ""}
-                onClick={() => {
-                  setView(r.id);
-                  setOpen(false);
-                }}
-              >
-                <MessageSquare size={14} />
-                <span>{r.command}</span>
-              </button>
-            ))}
-            {!data?.conversations.length && (
-              <p>Your requests will appear here.</p>
-            )}
-          </div>
+          <RequestHistory runs={data?.conversations ?? []} selected={shown?.id}
+            open={id=>{setView(id);setOpen(false)}}
+            pin={async r=>{await act("/requests/"+r.id+"/pin",{pinned:!r.pinned},"PATCH")}}/>
         </nav>
         <main className={"workspace " + (open ? "with-panel" : "")}>
           <div className="desk">

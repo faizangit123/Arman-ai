@@ -13,6 +13,7 @@ export interface Profile {
   plan_tier: string;
 }
 export interface Run {
+  pinned: boolean;
   result?: Result;
   id: number;
   command: string;

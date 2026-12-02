@@ -1,5 +1,6 @@
-from fastapi import APIRouter, Depends, Request
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, Request, HTTPException
+from sqlalchemy import select, or_
+from backend.core.schemas import Input
 from backend.core.auth import get_current_user
 from backend.core.database import (
     ActivityLog,
@@ -22,6 +23,9 @@ async def workspace(request: Request, user=Depends(get_current_user)):
             query = (
                 select(model).where(model.user_id == user.id).order_by(model.id.desc())
             )
+            if model is Conversation:
+                recent = select(Conversation.id).where(Conversation.user_id == user.id).order_by(Conversation.id.desc()).limit(20)
+                query = query.where(or_(Conversation.pinned.is_(True), Conversation.id.in_(recent)))
             if pending:
                 query = query.where(model.status == "pending")
             rows = await db.scalars(query.limit(limit))
@@ -36,7 +40,7 @@ async def workspace(request: Request, user=Depends(get_current_user)):
 
         return dict(
             paused=(await db.get(SystemState, 1)).paused,
-            conversations=await owned(Conversation, 20),
+            conversations=await owned(Conversation),
             activity=await owned(ActivityLog, 40),
             reminders=await owned(Reminder),
             contacts=await owned(Contact),
@@ -53,3 +57,18 @@ async def workspace(request: Request, user=Depends(get_current_user)):
                 for s in agent.registry.skills.values()
             ],
         )
+
+class PinRequest(Input):
+    pinned: bool
+
+
+@router.patch("/requests/{request_id}/pin")
+async def pin_request(request_id: int, body: PinRequest, request: Request, user=Depends(get_current_user)):
+    agent = request.app.state.agent
+    async with agent.sessions.begin() as db:
+        row = await db.scalar(select(Conversation).where(Conversation.id == request_id, Conversation.user_id == user.id))
+        if row is None:
+            raise HTTPException(404, "Request not found.")
+        row.pinned = body.pinned
+    agent.events.publish(user.id, {"type": "refresh"})
+    return {"pinned": body.pinned}

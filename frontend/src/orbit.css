@@ -484,3 +484,21 @@
 .gemini-dialog::backdrop{background:#0009}
 .gemini-dialog h2 {font-size:23px}.gemini-dialog p,.gemini-dialog label,.gemini-dialog [role=status]{display:block;margin:12px 0;font-size:14px;line-height:1.5}
 .gemini-dialog a{color:#b5e3d3;text-decoration:underline}.gemini-dialog input{display:block;width:100%;padding:10px;margin-top:5px;border-radius:5px;background:#101518;border:1px solid #495459}
+
+/* Three neutral surface levels across the workspace and its menus. */
+:root{--canvas:#000000;--panel:#0E0E0E;--surface:#272727;--line:#272727;--copper:#ddd;--muted:#aaa}
+body,.shell,.desk,.gemini-dialog input{background:#000000}
+.topbar,.assistant-nav,.inspector,.profile-list,.gemini-dialog,.dialog,.handoff button,.pill,.pill:first-child,.pill+.pill{background:#0E0E0E}
+.dock,.mic,.approval-card,.conversation-heading p,.assistant-nav .new-request,.assistant-nav .current,.assistant-nav button:hover,.profile-list button:hover,.profile-list button:focus-visible,.pill:hover:not(:disabled){background:#272727}
+.brand svg,.mic,.pill svg:first-child,.speaker,.gemini-trigger,.gemini-dialog a,.profile-list small,.assistant-nav button,.desk-title{color:#ddd}
+.send{background:#eee;color:#000}.dock:focus-within{border-color:#888}
+.orbit-landscape{filter:grayscale(1)}
+.assistant-nav .recent-requests{overflow:auto;scrollbar-width:thin;scrollbar-color:transparent transparent;scrollbar-gutter:stable;overscroll-behavior:contain;padding-right:2px}
+.assistant-nav .recent-requests:hover,.assistant-nav .recent-requests:focus-within{scrollbar-color:#555 transparent}
+.history-row{display:flex;align-items:center;border-radius:8px;gap:2px}
+.history-row:hover,.history-row:focus-within,.history-actions{background:#272727}
+.assistant-nav .history-title{flex:1;width:auto;min-width:0;padding:9px 8px;justify-content:flex-start}
+.assistant-nav .history-more{width:30px;flex:none;height:32px;justify-content:center;padding:0;color:#bbb}
+.history-actions{padding:3px;border-radius:8px;border:1px solid #454545}
+.history-item{margin-bottom:2px}.pin-mark{color:#ccc}
+@media(max-width:800px){.assistant-nav .history-row{flex-direction:column}.assistant-nav .history-title span{display:block}.assistant-nav .history-title{width:100%;padding:4px}.assistant-nav .history-actions button{font-size:10px;display:grid;padding:2px}}

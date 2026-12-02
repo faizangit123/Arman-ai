@@ -22,8 +22,9 @@ export function GeminiSetup({profile}:{profile:number}) {
   return <><button className="gemini-trigger" onClick={()=>{setMessage("");dialog.current?.showModal()}}>{model?"Gemini settings":"Connect Gemini"}</button>
     <dialog ref={dialog} className="gemini-dialog" onClose={()=>{if(field.current)field.current.value=""}}>
       <form onSubmit={connect}><h2>Connect Gemini</h2>
-      <p>Arman will send a short test request to Google and save the key on this laptop once Google replies.</p>
+      <p>Gemini runs on Google’s servers. Your key connects this laptop to your Google project. Arman tests the connection before saving it.</p>
       <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Open Google AI Studio ↗</a>
+      <p>Prefer local AI? Use Ollama with a downloaded tool-calling model. Local inference needs no Gemini key.</p>
       <label>Gemini API key<input type="password" ref={field} required autoComplete="off" spellCheck={false} disabled={busy}/></label>
       <div role="status">{message}</div><div className="card-actions"><button disabled={busy}>{busy?"Testing…":"Test and save"}</button><button type="button" onClick={()=>dialog.current?.close()}>Close</button></div>
       </form>
