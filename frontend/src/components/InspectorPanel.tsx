@@ -104,7 +104,7 @@ export function InspectorPanel({
         }}
       />
       <div className="panel-title">
-        <h2>Desk notes</h2>
+        <h2>{tab==="Overview"?"Workspace":tab}</h2>
         <button className="icon" title="Collapse inspector" onClick={close}>
           <PanelRightClose size={17} />
         </button>

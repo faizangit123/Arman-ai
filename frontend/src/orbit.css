@@ -1,0 +1,479 @@
+.profile-picker {
+  position: relative;
+  border-left: 1px solid var(--line);
+  padding-left: 10px;
+}
+.profile-picker button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  padding: 6px 8px;
+  border-radius: 5px;
+}
+.profile-list {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 10;
+  min-width: 180px;
+  background: #24262b;
+  padding: 5px;
+  border: 1px solid #494b53;
+  border-radius: 9px;
+  box-shadow: 0 8px 24px #0005;
+}
+.profile-list button {
+  width: 100%;
+  justify-content: space-between;
+}
+.profile-list button:hover,
+.profile-list button:focus-visible {
+  background: #383b41;
+}
+.profile-list small {
+  color: #c0c8dc;
+}
+:root {
+  --display: "DM Sans", sans-serif;
+  --mono: "DM Sans", sans-serif;
+  --copper: #aacfc6;
+  --line: #2b3039;
+  --muted: #a3abb7;
+  font-family: var(--display);
+  background: #0d1016;
+}
+.shell {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background: #0d1016;
+  color: #ebf0f5;
+}
+.topbar {
+  height: 58px;
+  min-height: 0;
+  flex: none;
+  background: #101319;
+  padding: 0 24px;
+  z-index: 6;
+}
+.brand b {
+  font: 600 22px var(--display);
+  letter-spacing: -0.055em;
+}
+.brand span {
+  font: 13px var(--display);
+  letter-spacing: 0;
+}
+.brand svg {
+  color: #b6e6d5;
+}
+.profile-list {
+  background: #20252e;
+}
+.body-grid {
+  display: flex;
+  min-height: 0;
+}
+.assistant-nav {
+  width: clamp(185px, 17vw, 262px);
+  flex: none;
+  background: #101319;
+  border-right: 1px solid var(--line);
+  padding: 20px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 0;
+}
+.assistant-nav button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  color: #c1c8d0;
+  text-align: left;
+  min-width: 0;
+  font-size: 14px;
+}
+.assistant-nav button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.assistant-nav svg {
+  flex: none;
+}
+.assistant-nav button:hover,
+.assistant-nav .current {
+  background: #222932;
+  color: #f5f9fb;
+}
+.assistant-nav .new-request {
+  background: #252d35;
+  color: white;
+  border: 1px solid #35404a;
+}
+.assistant-nav h2 {
+  font: 500 12px var(--display);
+  color: #939eac;
+  margin: 22px 12px 6px;
+}
+.assistant-nav .recent-title {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+.recent-requests {
+  overflow: auto;
+  min-height: 0;
+}
+.recent-requests button {
+  width: 100%;
+  font-size: 13px;
+}
+.recent-requests p {
+  font-size: 12px;
+  color: #87909b;
+  margin: 6px 12px;
+}
+.workspace,
+.workspace.with-panel {
+  position: relative;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  min-height: 0;
+}
+.desk {
+  max-width: none;
+  flex: 1;
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+}
+.desk-title {
+  flex: none;
+  z-index: 2;
+  margin: 0;
+  padding: 12px 22px;
+  min-height: 44px;
+  color: #b3bdc9;
+  font: 500 14px var(--display);
+}
+.desk-title hr {
+  opacity: 0.45;
+}
+.desk-scroll {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  position: relative;
+  isolation: isolate;
+  padding: 0 0 clamp(14px, 4vh, 46px);
+}
+.orbit-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
+}
+.orbit-landscape {
+  position: absolute;
+  inset: 0 -2% -6%;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    linear-gradient(
+      to bottom,
+      #0d1016 0,
+      transparent 28%,
+      transparent 61%,
+      #0d1016 100%
+    ),
+    url("/arman-horizon.webp") center 52% / cover;
+  animation: horizon-drift 32s ease-in-out infinite alternate;
+}
+@keyframes horizon-drift {
+  to {
+    transform: scale(1.04) translateY(1.2%);
+  }
+}
+.orbit-greeting {
+  text-align: center;
+  align-self: flex-start;
+  width: 100%;
+  padding: clamp(15px, 6vh, 100px) 18px 0;
+}
+.orbit-greeting h1 {
+  font: 500 clamp(38px, 5.3vw, 88px)/1.08 var(--display);
+  letter-spacing: -0.072em;
+  text-shadow: 0 3px 35px #151c30;
+}
+.command-area,
+.quick,
+.conversation-heading,
+.answer-sheet,
+.working {
+  width: min(760px, calc(100% - 64px));
+  margin-inline: auto;
+}
+.command-area {
+  z-index: 1;
+  flex: none;
+  margin-block: 0;
+}
+.dock {
+  padding: 14px;
+  min-height: clamp(60px, 9vh, 90px);
+  border-radius: 20px;
+  background: #20252e;
+  border: 1px solid #3a4350;
+  box-shadow: 0 12px 34px #0003;
+}
+.dock input {
+  font-size: clamp(15px, 1.2vw, 19px);
+}
+.dock input::placeholder {
+  color: #b4bdc8;
+}
+.mic {
+  border: 0;
+  border-radius: 50%;
+  color: #c7ddd7;
+  background: #2d3840;
+}
+.send {
+  border-radius: 50%;
+  background: #bce4d4;
+  color: #10261e;
+}
+.dock-foot {
+  font: 12px var(--display);
+  padding: 7px 5px;
+}
+.quick {
+  margin-block: 4px 0;
+  flex: none;
+}
+.pills {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 0;
+  margin: 0;
+}
+.pill,
+.pill:first-child,
+.pill + .pill {
+  padding: 7px 12px;
+  border: 1px solid #303742;
+  border-radius: 100px;
+  font-size: 13px;
+  min-height: 35px;
+  background: #171c24;
+  color: #d8e0e7;
+}
+.pill:hover {
+  background: #283039;
+}
+.pill svg:first-child {
+  color: #acd2c6;
+}
+.pill svg:last-child {
+  display: none;
+}
+.in-conversation {
+  overflow: auto;
+  display: block;
+  padding-block: 18px;
+  margin-bottom: 12px;
+}
+.conversation-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+}
+.conversation-heading span,
+.speaker {
+  color: #adbdcd;
+  font-size: 13px;
+}
+.conversation-heading p {
+  background: #252c36;
+  border-radius: 17px 17px 4px 17px;
+  padding: 11px 16px;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+  max-width: 88%;
+  white-space: pre-wrap;
+}
+.answer-sheet:empty {
+  display: none;
+}
+.answer-sheet {
+  margin-block: 20px 0;
+}
+.response {
+  display: block;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  line-height: 1.65;
+  font-size: 16px;
+}
+.speaker {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+  color: #c4e2d7;
+}
+.working {
+  color: #adbdcd;
+  margin-top: 18px;
+}
+.handoff {
+  margin-top: 12px;
+}
+.notice {
+  margin: 0 16px 10px;
+}
+.inspector {
+  position: absolute;
+  z-index: 4;
+  inset: 0 0 0 auto;
+  width: min(var(--inspector-width, 340px), 92%);
+  background: #171b23;
+  border-left: 1px solid var(--line);
+  box-shadow: -10px 0 36px #0005;
+}
+.panel-title h2 {
+  font: 500 22px var(--display);
+  color: #edf2f5;
+}
+.inspector h3 {
+  font: 500 14px var(--display);
+  letter-spacing: 0;
+  text-transform: none;
+  color: #c4ceda;
+}
+@media (min-width: 1400px) {
+  .workspace.with-panel {
+    padding-right: var(--inspector-width, 340px);
+  }
+}
+@media (max-width: 800px) {
+  .assistant-nav {
+    width: 54px;
+    padding: 14px 5px;
+  }
+  .assistant-nav button {
+    justify-content: center;
+    padding-inline: 5px;
+  }
+  .assistant-nav h2,
+  .assistant-nav span,
+  .assistant-nav .recent-requests p {
+    display: none;
+  }
+  .assistant-nav .recent-requests {
+    margin-top: 10px;
+  }
+  .topbar {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 600px) {
+  .brand span {
+    display: none;
+  }
+  .brand b {
+    font-size: 18px;
+  }
+  .topbar {
+    height: 52px;
+  }
+  .desk-title {
+    padding: 6px 12px;
+  }
+  .orbit-greeting h1 {
+    font-size: clamp(29px, 8vw, 44px);
+  }
+  .command-area,
+  .quick,
+  .conversation-heading,
+  .answer-sheet,
+  .working {
+    width: calc(100% - 20px);
+  }
+  .pills {
+    gap: 4px;
+  }
+  .pill,
+  .pill:first-child,
+  .pill + .pill {
+    font-size: 10px;
+    padding: 5px;
+  }
+  .dock {
+    padding: 7px;
+    gap: 6px;
+    min-height: 48px;
+  }
+  .dock-foot {
+    font-size: 9px;
+  }
+}
+@media (max-height: 640px) {
+  .topbar {
+    height: 46px;
+  }
+  .desk-title {
+    min-height: 34px;
+    padding-block: 5px;
+  }
+  .desk-scroll {
+    padding-bottom: 10px;
+  }
+  .orbit-greeting {
+    padding-top: 12px;
+  }
+  .orbit-greeting h1 {
+    font-size: clamp(32px, 4vw, 56px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-landscape {
+    animation: none;
+  }
+}
+
+.working {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.working-core {
+  width: 42px;
+  height: 36px;
+  position: relative;
+  flex: none;
+}
+.orbit-stage:not(.in-conversation) .working {
+  position: absolute;
+  bottom: 10px;
+  left: 0;
+  right: 0;
+  justify-content: center;
+}

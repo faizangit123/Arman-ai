@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PanelRightOpen, X } from "lucide-react";
+import {
+  PanelRightOpen,
+  X,
+  SquarePen,
+  ListChecks,
+  BookUser,
+  Activity,
+  Layers3,
+  MessageSquare,
+} from "lucide-react";
 import { api } from "./lib/api";
 import type { Action, Profile, Result, Tab } from "./lib/types";
 import { useAgentStream } from "./hooks/useAgentStream";
@@ -69,11 +78,15 @@ function Studio({
     partial,
   } = useAgentStream(profile.id);
   const [tab, setTab] = useState<Tab>("Overview"),
-    [open, setOpen] = useState(() => window.innerWidth > 900),
+    [open, setOpen] = useState(false),
     [error, setError] = useState(""),
     [listening, setListening] = useState(false);
   const [adding, setAdding] = useState(false),
     [name, setName] = useState("");
+  const [view, setView] = useState<number | "latest" | "new">("new");
+  const latest = data?.conversations[0];
+  const shown =
+    view === "latest" ? latest : data?.conversations.find((r) => r.id === view);
   const root = useRef<HTMLDivElement>(null),
     alive = useRef(true);
   useEffect(() => {
@@ -98,6 +111,7 @@ function Studio({
     }
   };
   function send(text: string, quick?: string) {
+    setView("latest");
     setResult(undefined);
     void act("/commands", { text, quick });
   }
@@ -132,16 +146,67 @@ function Studio({
         toggle={() => void act("/system/pause", { paused: !paused }, "PATCH")}
       />
       <div className="body-grid">
+        <nav className="assistant-nav" aria-label="Assistant navigation">
+          <button
+            className="new-request"
+            title="New request"
+            onClick={() => {
+              setView("new");
+              setOpen(false);
+              root.current
+                ?.querySelector<HTMLInputElement>(".dock input")
+                ?.focus();
+            }}
+          >
+            <SquarePen size={17} />
+            <span>New request</span>
+          </button>
+          <h2>Workspace</h2>
+          {(
+            [
+              ["Reminders", ListChecks],
+              ["Contacts", BookUser],
+              ["Skills", Layers3],
+              ["Activity", Activity],
+            ] as const
+          ).map(([t, Icon]) => (
+            <button
+              aria-label={t}
+              key={t}
+              title={t}
+              className={open && tab === t ? "current" : ""}
+              onClick={() => inspect(t)}
+            >
+              <Icon size={17} />
+              <span>{t}</span>
+            </button>
+          ))}
+          <h2 className="recent-title">Recent requests</h2>
+          <div className="recent-requests">
+            {data?.conversations.map((r) => (
+              <button
+                title={r.command}
+                key={r.id}
+                aria-label={"Open request: " + r.command}
+                className={shown?.id === r.id ? "current" : ""}
+                onClick={() => {
+                  setView(r.id);
+                  setOpen(false);
+                }}
+              >
+                <MessageSquare size={14} />
+                <span>{r.command}</span>
+              </button>
+            ))}
+            {!data?.conversations.length && (
+              <p>Your requests will appear here.</p>
+            )}
+          </div>
+        </nav>
         <main className={"workspace " + (open ? "with-panel" : "")}>
           <div className="desk">
             <div className="desk-title">
-              <time dateTime={new Date().toLocaleDateString("en-CA")}>
-                {new Date().toLocaleDateString(undefined, {
-                  weekday: "long",
-                  month: "long",
-                  day: "numeric",
-                })}
-              </time>
+              <span>Assistant</span>
               <hr />
               {!open && (
                 <button
@@ -158,11 +223,16 @@ function Studio({
                 state={listening ? "LISTENING" : live}
                 paused={paused}
                 run={
-                  partial && data?.conversations[0]
-                    ? { ...data.conversations[0], response: partial }
-                    : data?.conversations[0]
+                  shown?.id === latest?.id && shown && partial
+                    ? { ...shown, response: partial }
+                    : shown
                 }
-                result={result || data?.conversations[0]?.result}
+                result={
+                  shown &&
+                  (shown.id === latest?.id
+                    ? result || shown.result
+                    : shown.result)
+                }
                 disabled={disabled}
                 off={
                   data?.skills
@@ -174,13 +244,13 @@ function Studio({
                   if (id === "reminders") inspect("Reminders");
                 }}
               >
-            <CommandDock
-              profile={profile.id}
-              disabled={disabled}
-              onSend={send}
-              onError={setError}
-              onListen={setListening}
-            />
+                <CommandDock
+                  profile={profile.id}
+                  disabled={disabled}
+                  onSend={send}
+                  onError={setError}
+                  onListen={setListening}
+                />
               </CenterStage>
             </section>
             {error && (

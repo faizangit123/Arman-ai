@@ -9,6 +9,7 @@ import {
   Radio,
 } from "lucide-react";
 import type { Result, Run, State } from "../lib/types";
+
 const Core = lazy(() => import("./ArmanCore3D"));
 const labels: Record<State, string> = {
   IDLE: "Standing by",
@@ -45,68 +46,71 @@ export function CenterStage({
   ] as const;
   return (
     <>
-      <div className={"folio-stage " + (run ? "has-run" : "")} data-reveal>
-        <div className="folio-copy">
-          <span className="presence-label">
-            <i />
-            {paused ? "Paused" : labels[state]}
-          </span>
-          <h1>
-            {paused ? (
-              "Workspace paused"
-            ) : run ? (
-              "Your request"
-            ) : (
-              <>
-                What’s on<br/><em>your mind?</em>
-              </>
-            )}
-          </h1>
-          {run && <p className="last-command">{run.command}</p>}
-        </div>
-        <div className="sculpture">
-          <Suspense fallback={<div className="core-art" />}>
-            <Core state={state} />
-          </Suspense>
-        </div>
-      </div>
-      <div className="answer-sheet">
-      {run?.response && (
-        <div
-          className={"response " + (run.state === "ERROR" ? "error" : "")}
-          aria-live="polite"
-        >
-          <Radio size={15} />
-          <div>
-            <Markdown>{run.response}</Markdown>
+      <section
+        className={"orbit-stage " + (run ? "in-conversation" : "")}
+        aria-label="Assistant conversation"
+      >
+        {!run && <div className="orbit-landscape" aria-hidden="true" />}
+        {run ? (
+          <div className="conversation-heading">
+            <span>You</span>
+            <p>{run.command}</p>
           </div>
-        </div>
-      )}
-      {result &&
-        (result.data.url || result.data.mailto || result.data.text) && (
-          <div className="handoff">
-            {result.data.url && (
-              <a href={result.data.url} target="_blank" rel="noreferrer">
-                Open link <ArrowUpRight size={13} />
-              </a>
-            )}
-            {Object.entries(result.data.options || {}).map(([k, url]) => (
-              <a key={k} href={url} target="_blank" rel="noreferrer">
-                {k}
-              </a>
-            ))}
-            {result.data.mailto && (
-              <a href={result.data.mailto}>
-                Open email draft <ArrowUpRight size={13} />
-              </a>
-            )}
-            {result.data.text && <Copy text={result.data.text} />}
+        ) : (
+          <div className="orbit-greeting">
+            <h1>{paused ? "Workspace paused" : "How can I help?"}</h1>
           </div>
         )}
-      </div>
+        <div className="answer-sheet">
+          {run?.response && (
+            <div
+              className={"response " + (run.state === "ERROR" ? "error" : "")}
+              aria-live="polite"
+            >
+              <span className="speaker">
+                <Radio size={15} /> Arman
+              </span>
+              <div>
+                <Markdown>{run.response}</Markdown>
+              </div>
+            </div>
+          )}
+          {result &&
+            (result.data.url || result.data.mailto || result.data.text) && (
+              <div className="handoff">
+                {result.data.url && (
+                  <a href={result.data.url} target="_blank" rel="noreferrer">
+                    Open link <ArrowUpRight size={13} />
+                  </a>
+                )}
+                {Object.entries(result.data.options || {}).map(([k, url]) => (
+                  <a key={k} href={url} target="_blank" rel="noreferrer">
+                    {k}
+                  </a>
+                ))}
+                {result.data.mailto && (
+                  <a href={result.data.mailto}>
+                    Open email draft <ArrowUpRight size={13} />
+                  </a>
+                )}
+                {result.data.text && <Copy text={result.data.text} />}
+              </div>
+            )}
+        </div>
+        {(state === "LISTENING" || (run && !run.response)) && (
+          <div className="working" role="status">
+            <span className="working-core">
+              <Suspense fallback={null}>
+                <Core state={state} />
+              </Suspense>
+            </span>
+            {labels[state]}…
+          </div>
+        )}
+      </section>
       {children}
       <div className="quick" data-reveal>
-        <h2>Quick actions</h2>
+        <h2 className="sr-only">Quick actions</h2>
         <div className="pills">
           {actions.map(([id, title, Icon]) => (
             <button

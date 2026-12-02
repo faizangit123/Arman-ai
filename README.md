@@ -2,7 +2,7 @@
 
 A local-first personal secretary for a laptop or desktop. Type or dictate a command, watch its progress, and review drafted messages before handing them to your mail app or clipboard.
 
-![Arman’s desktop command studio with a copper filament core, voice and text dock, and activity inspector](docs/command-studio.webp)
+![Arman’s desktop command studio with an animated planetary horizon, request history, and voice and text dock](docs/command-studio.webp)
 
 ## Set up once
 
@@ -81,7 +81,7 @@ Tap the microphone to record and tap again to stop, or press and hold. Arman pla
 | `backend/skills/` | Trusted, auto-discovered Python plugins. Each skill declares a name, description, Pydantic argument schema, risk level and minimum plan. |
 | `backend/api/` | REST commands, workspace snapshot, approvals, voice, profiles, skills, system pause and WebSocket updates. Interactive API docs are available locally at port 8000 under `/docs`. |
 | `frontend/src/components/`, `hooks/`, `lib/` | React command studio, Three.js presence with static fallback, GSAP transitions, recording, typed REST client and live state. |
-| `frontend/src/styles.css` | Workspace layout, keyboard focus and reduced motion. The writing surface and DM Sans / Instrument Serif typography are in `paper.css`. |
+| `frontend/src/styles.css` | Workspace layout, keyboard focus and reduced motion. The writing surface and DM Sans / Instrument Serif typography are in `orbit.css`. |
 
 To add a trusted skill, add a Python module under `backend/skills/` containing a concrete `BaseSkill`. Its async `execute(args, ctx)` returns a `Result`. Always scope stored records to `ctx.user_id`. Declare `risk_level="requires_approval"` for gated actions and use a side-effect-free `prepare` to build the preview. V1's review card supports message/email drafts. A new approval payload shape also needs a matching review card. Disabled skills are excluded for every role. Regular unlimited users receive pro skills, while admin-only skills require the admin role.
 
