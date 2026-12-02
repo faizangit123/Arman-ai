@@ -116,3 +116,9 @@ Arman reads `backend/.env` at startup. With a configured Gemini key the workspac
 3. Restart FastAPI. From the intended local profile, select **Planner → Connect Google** or **Connect Outlook** and sign in on the provider's page. Disconnect removes that profile's saved refresh token. To revoke the grant at the provider, use your Google or Microsoft account permissions page.
 
 Local profiles are for trusted people sharing one laptop. OAuth refresh tokens and imported documents live in the local SQLite database; protect the machine and database backups. Keep FastAPI bound to loopback. External sends and edits require explicit approval. If a provider response is interrupted, check that service before attempting the action again.
+
+### Automatic actions
+
+In **Planner → Connected accounts**, connect your Google or Outlook account and enable **Automatically execute my email, calendar, task and document requests** for that account. Arman can then carry out supported requests without an approval card. Disconnecting or replacing an account clears this permission.
+
+For unattended work, try “Every 24 hours starting tomorrow at 9 am, send a Gmail to [address] with the subject Check-in and the message Ready for today's meeting?” Review the exact schedule, destination and content once. The backend runs the saved action while the laptop is awake, even when the browser is closed. Planner shows the outcome and a **Stop routine** button. The global Pause switch suspends delivery. After downtime, the scheduler runs at most one overdue occurrence and advances to the next interval. Daily and weekly intervals are fixed elapsed hours; local clock time can shift across daylight-saving changes. Scheduled routines carry their own authorization and can be stopped separately from automatic on-command execution.

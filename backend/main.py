@@ -14,6 +14,7 @@ from .core.config import ROOT, settings
 from .core.database import (
     Conversation,
     SkillSetting,
+    Routine,
     SystemState,
     UserProfile,
     engine,
@@ -42,6 +43,8 @@ async def lifespan(app):
             db.add(UserProfile(name="Me", role="admin", plan_tier="unlimited"))
         if not await db.get(SystemState, 1):
             db.add(SystemState(id=1))
+        await db.execute(update(Routine).where(Routine.status=="running").values(status="unconfirmed",
+            last_result="Delivery interrupted. Check the connected account before scheduling again."))
         registry.disabled.update(
             await db.scalars(
                 select(SkillSetting.name).where(SkillSetting.enabled.is_(False))

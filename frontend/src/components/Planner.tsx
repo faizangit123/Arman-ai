@@ -101,6 +101,35 @@ export function Planner({
         ))}
       </section>
       <section>
+        <h3>Scheduled routines</h3>
+        {planner.routines.length === 0 && (
+          <p>Ask Arman to schedule an email, appointment or task.</p>
+        )}
+        {planner.routines.map((rule) => (
+          <p key={rule.id}>
+            <strong>{rule.label}</strong>
+            <br />
+            {rule.status === "scheduled"
+              ? new Date(rule.next_run * 1000).toLocaleString()
+              : rule.status}{" "}
+            · {rule.last_result}
+            {rule.status === "scheduled" && (
+              <button
+                onClick={async () => {
+                  try {
+                    await api("/routines/" + rule.id + "/stop", profile, {});
+                  } catch (e) {
+                    setMessage((e as Error).message);
+                  }
+                }}
+              >
+                Stop routine
+              </button>
+            )}
+          </p>
+        ))}
+      </section>
+      <section>
         <h3>Connected accounts</h3>
         {(["google", "outlook"] as const).map((s) => (
           <p key={s}>
@@ -111,6 +140,28 @@ export function Planner({
               {planner.connections.includes(s) ? "Disconnect" : "Connect"}{" "}
               {s === "google" ? "Google" : "Outlook"}
             </button>
+            {planner.connections.includes(s) && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={planner.automatic.includes(s)}
+                  onChange={async (e) => {
+                    try {
+                      await api(
+                        "/connections/" + s + "/automatic",
+                        profile,
+                        { enabled: e.target.checked },
+                        "PATCH",
+                      );
+                    } catch (err) {
+                      setMessage((err as Error).message);
+                    }
+                  }}
+                />{" "}
+                Automatically execute my email, calendar, task and document
+                requests
+              </label>
+            )}
             {planner.connections.includes(s) && (
               <label>
                 <input

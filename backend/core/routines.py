@@ -1,0 +1,72 @@
+import time
+from datetime import timedelta
+from fastapi import HTTPException
+from sqlalchemy import select, update
+from backend.skills.base import Context
+from backend.skills.cloud_action_skill import Change
+from .database import Routine, SystemState, UserProfile
+
+
+async def run_due(agent):
+    now = int(time.time())
+    async with agent.sessions() as db:
+        ids = list(
+            await db.scalars(
+                select(Routine.id)
+                .where(Routine.status == "scheduled", Routine.next_run <= now)
+                .order_by(Routine.next_run)
+                .limit(50)
+            )
+        )
+    for rid in ids:
+        async with agent.lock, agent.sessions() as db:
+            row = await db.get(Routine, rid)
+            if not row or row.status != "scheduled" or row.next_run > now:
+                continue
+            if (await db.get(SystemState, 1)).paused:
+                return
+            ctx = Context(db, row.user_id)
+            try:
+                user = await db.get(UserProfile, row.user_id)
+                agent.registry.require("schedule_routine", user)
+                skill = agent.registry.require("cloud_action", user)
+                args = Change.model_validate(row.payload)
+                preview = await skill.prepare(args, ctx)
+                if preview["account_version"] != row.account_version:
+                    raise ValueError("Account changed. Create a new routine.")
+                claim = await db.execute(
+                    update(Routine)
+                    .where(
+                        Routine.id == rid,
+                        Routine.status == "scheduled",
+                        Routine.next_run == row.next_run,
+                    )
+                    .values(status="running", last_result="Delivery in progress.")
+                )
+                if not claim.rowcount:
+                    continue
+                await db.commit()
+                result = await skill.execute(args, ctx)
+                row.last_result = result.message
+                if row.interval_seconds:
+                    offset = (
+                        (now - row.next_run) // row.interval_seconds + 1
+                    ) * row.interval_seconds
+                    row.next_run += offset
+                    if args.action == "book_event":
+                        args.start += timedelta(seconds=offset)
+                        args.end += timedelta(seconds=offset)
+                        row.payload = args.model_dump(mode="json")
+                    row.status = "scheduled"
+                else:
+                    row.status = "completed"
+            except (ValueError, HTTPException) as exc:
+                row.status = "stopped"
+                row.last_result = str(
+                    exc.detail if isinstance(exc, HTTPException) else exc
+                )
+            except Exception:
+                row.status = "unconfirmed"
+                row.last_result = "Check the connected account. Arman will not retry this operation automatically."
+            await db.commit()
+            agent.events.publish(row.user_id, {"type": "refresh"})

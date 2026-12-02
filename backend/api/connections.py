@@ -51,6 +51,7 @@ async def complete(provider: Provider, state: str, request: Request, code: str =
                 row = CloudAccount(user_id=uid, provider=provider)
                 db.add(row)
             row.refresh_token = token["refresh_token"]
+            row.automatic = False
             row.watch, row.last_message, row.notice = False, "", ""
             row.version = secrets.token_hex(12)
         agent.events.publish(uid, {"type": "refresh"})
@@ -87,3 +88,17 @@ async def watch(
         row.watch, row.last_message, row.notice = body.enabled, "", ""
     agent.events.publish(user.id, {"type": "refresh"})
     return {"message": "Inbox monitoring updated.", "data": {}}
+
+
+@router.patch("/{provider}/automatic")
+async def automatic(provider: Provider, request: Request, body: Toggle, user=Depends(get_current_user)):
+    agent = request.app.state.agent
+    async with agent.lock, agent.sessions.begin() as db:
+        row = await cloud.account(db, provider, user.id)
+        if not row:
+            raise HTTPException(404, "Connect the account first.")
+        if body.enabled:
+            await agent.check_pause(db)
+        row.automatic = body.enabled
+    agent.events.publish(user.id, {"type":"refresh"})
+    return {"message":"Account permission updated.", "data":{}}

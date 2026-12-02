@@ -107,7 +107,19 @@ class CloudAccount(Owned, Base):
     provider: Mapped[str]
     refresh_token: Mapped[str]
     version: Mapped[str]
+    automatic: Mapped[bool] = mapped_column(default=False)
     watch: Mapped[bool] = mapped_column(default=False)
     last_message: Mapped[str] = mapped_column(default="")
     notice: Mapped[str] = mapped_column(default="")
     __table_args__ = (UniqueConstraint("user_id", "provider"),)
+
+
+class Routine(Owned, Base):
+    __tablename__ = "routines"
+    label: Mapped[str]
+    next_run: Mapped[int]
+    interval_seconds: Mapped[int]
+    payload: Mapped[dict] = mapped_column(JSON)
+    account_version: Mapped[str]
+    status: Mapped[str] = mapped_column(default="scheduled")
+    last_result: Mapped[str] = mapped_column(default="")

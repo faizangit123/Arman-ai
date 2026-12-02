@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import select
 
-from .database import Appointment, CloudAccount, Note, Reminder
+from .database import Appointment, CloudAccount, Note, Reminder, Routine
 
 
 async def planner(db, uid, paused):
@@ -46,6 +46,9 @@ async def planner(db, uid, paused):
     if not paused:
         alerts.extend(a.notice for a in accounts if a.watch and a.notice)
     return dict(
+        automatic=[a.provider for a in accounts if a.automatic],
+        routines=[dict(id=r.id, label=r.label, next_run=r.next_run, status=r.status, last_result=r.last_result)
+                  for r in await db.scalars(select(Routine).where(Routine.user_id==uid).order_by(Routine.id.desc()))],
         watching=[a.provider for a in accounts if a.watch],
         appointments=appointments,
         alerts=alerts,

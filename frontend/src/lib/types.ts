@@ -55,6 +55,8 @@ export interface Workspace {
     notes: {id:number; folder:string; title:string}[];
     connections: string[];
     watching: string[];
+    automatic: string[];
+    routines: {id:number;label:string;next_run:number;status:string;last_result:string}[];
   };
   provider: string;
   history_hidden: boolean;

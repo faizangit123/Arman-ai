@@ -10,6 +10,7 @@ from backend.core.database import (
     Conversation,
     PendingApproval,
     Reminder,
+    Routine,
     SystemState,
     UserProfile,
 )
@@ -109,3 +110,16 @@ async def delete_request(request_id: int, request: Request, user=Depends(get_cur
         await db.delete(row)
     agent.events.publish(user.id, {"type": "refresh"})
     return {"deleted": request_id}
+
+
+@router.post("/routines/{routine_id}/stop")
+async def stop_routine(routine_id: int, request: Request, user=Depends(get_current_user)):
+    agent = request.app.state.agent
+    async with agent.lock, agent.sessions.begin() as db:
+        row = await db.scalar(select(Routine).where(Routine.user_id == user.id, Routine.id == routine_id))
+        if not row:
+            raise HTTPException(404, "Routine not found.")
+        if row.status == "scheduled":
+            row.status = "stopped"
+    agent.events.publish(user.id, {"type":"refresh"})
+    return {"message":"Routine stopped.", "data":{}}

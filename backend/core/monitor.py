@@ -6,6 +6,7 @@ import logging
 from sqlalchemy import select
 
 from . import cloud
+from .routines import run_due
 from .database import CloudAccount, SystemState
 
 
@@ -70,6 +71,7 @@ async def check_inbox(agent, account_id):
 async def monitor(agent):
     while True:
         await asyncio.sleep(60)
+        await run_due(agent)
         async with agent.sessions() as db:
             ids = list(
                 await db.scalars(

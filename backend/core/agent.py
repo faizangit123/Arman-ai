@@ -1,6 +1,7 @@
 import asyncio
 from time import monotonic
 from .schemas import Command
+from .cloud import account
 
 from fastapi import HTTPException
 from pydantic import ValidationError
@@ -106,6 +107,7 @@ class AgentOrchestrator:
                 },
                 [],
             )
+            automatic_actions = set()
             for step in range(start_step, 8):
                 if command.quick:
                     calls = [Call(command.quick, QUICK[command.quick])]
@@ -141,7 +143,18 @@ class AgentOrchestrator:
                     activity(db, run, "Intent parsed")
                     activity(db, run, "Skill selected", skill.name)
                     ctx = Context(db, uid)
-                    if skill.requires_approval(args):
+                    automatic = False
+                    if skill.name == "cloud_action":
+                        linked = await account(db, args.provider, uid)
+                        automatic = bool(linked and linked.automatic)
+                    if automatic:
+                        await skill.prepare(args, ctx)
+                        signature = args.model_dump_json()
+                        if signature in automatic_actions:
+                            raise ValueError("This request already executed that action.")
+                        automatic_actions.add(signature)
+                        activity(db, run, "Automatic account permission used", skill.name)
+                    if skill.requires_approval(args) and not automatic:
                         payload = await skill.prepare(args, ctx)
                         if next_step:
                             payload.update(next_step=next_step, step_count=step + 1)
