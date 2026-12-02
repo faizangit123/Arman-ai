@@ -29,7 +29,9 @@ Copy-Item backend/.env.example backend/.env
 Copy-Item frontend/.env.example frontend/.env
 ```
 
-Open `backend/.env` in a text editor. For Gemini, set `GEMINI_API_KEY` to your own key. The primary model is `gemini-3.8-flash`, with `gemini-3.5-flash-lite` as fallback for model availability, rate limits, and selected provider errors. Model IDs are configurable. To use Ollama, start your local Ollama service, pull a tool-calling model (for example, `ollama pull qwen3:8b`), and set `LLM_PROVIDER=ollama` and `OLLAMA_MODEL=qwen3:8b`. Restart the backend after changes.
+For guided Gemini setup, run `uv run --project backend --no-sync python backend/setup_gemini.py` from the repository root and enter your Google AI Studio key at the hidden prompt. Existing unrelated settings are preserved. Restart the backend afterward.
+
+For manual configuration, open `backend/.env` in a text editor. For Gemini, set `GEMINI_API_KEY` to your own key. The primary model is `gemini-3.8-flash`, with `gemini-3.5-flash-lite` as fallback for model availability, rate limits, and selected provider errors. Model IDs are configurable. To use Ollama, start your local Ollama service, pull a tool-calling model (for example, `ollama pull qwen3:8b`), and set `LLM_PROVIDER=ollama` and `OLLAMA_MODEL=qwen3:8b`. Restart the backend after changes.
 
 ## Start the workspace
 
@@ -79,7 +81,7 @@ Tap the microphone to record and tap again to stop, or press and hold. Arman pla
 | `backend/skills/` | Trusted, auto-discovered Python plugins. Each skill declares a name, description, Pydantic argument schema, risk level and minimum plan. |
 | `backend/api/` | REST commands, workspace snapshot, approvals, voice, profiles, skills, system pause and WebSocket updates. Interactive API docs are available locally at port 8000 under `/docs`. |
 | `frontend/src/components/`, `hooks/`, `lib/` | React command studio, Three.js presence with static fallback, GSAP transitions, recording, typed REST client and live state. |
-| `frontend/src/styles.css` | Obsidian surfaces, hairline borders, copper/amber accents, responsive layout, keyboard focus and reduced motion. |
+| `frontend/src/styles.css` | Workspace layout, keyboard focus and reduced motion. The writing surface and DM Sans / Instrument Serif typography are in `paper.css`. |
 
 To add a trusted skill, add a Python module under `backend/skills/` containing a concrete `BaseSkill`. Its async `execute(args, ctx)` returns a `Result`. Always scope stored records to `ctx.user_id`. Declare `risk_level="requires_approval"` for gated actions and use a side-effect-free `prepare` to build the preview. V1's review card supports message/email drafts. A new approval payload shape also needs a matching review card. Disabled skills are excluded for every role. Regular unlimited users receive pro skills, while admin-only skills require the admin role.
 

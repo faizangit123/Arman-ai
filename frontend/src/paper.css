@@ -1,0 +1,38 @@
+/* The writing surface, reply pane and dock share one viewport-sized desktop. */
+:root {
+  --display:"DM Sans",sans-serif; --mono:"DM Sans",sans-serif;
+  font-family:"DM Sans",sans-serif; --copper:#bbc9e2;
+}
+.shell{background:#101216}
+.topbar{height:58px;background:#101216;border-color:#303238}
+.brand b{font:400 33px/1 "Instrument Serif",serif;letter-spacing:-.03em}
+.brand span{font:13px var(--display);letter-spacing:0;color:#acaeb4}
+.brand svg{color:#c4d1df;width:26px}
+.profile-picker{position:relative;border-left:1px solid var(--line);padding-left:10px}
+.profile-picker button{display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 8px;border-radius:5px}
+.profile-list{position:absolute;right:0;top:100%;z-index:10;min-width:180px;background:#24262b;padding:5px;border:1px solid #494b53;border-radius:9px;box-shadow:0 8px 24px #0005}
+.profile-list button{width:100%;justify-content:space-between}.profile-list button:hover,.profile-list button:focus-visible{background:#383b41}.profile-list small{color:#c0c8dc}
+.workspace{gap:clamp(12px,1.8vw,30px);padding:clamp(10px,1.5vw,24px)}
+.desk{color:#202329;border-radius:14px;background:#efeee8;padding:clamp(14px,2.2vh,30px) clamp(18px,3vw,60px);overflow:hidden}
+.desk-title{gap:12px}.desk-title time{color:#4b5259;font:500 14px var(--display)}.desk-title hr{border:0;background:#cccec8}.desk-title .icon{color:#202329}
+.desk-scroll{overflow:hidden;gap:clamp(6px,1.4vh,18px)}
+.folio-stage{grid-template-columns:1fr 1fr;min-height:0;flex:1 1 0}
+.folio-copy{padding:0}.folio-copy h1{font:400 clamp(44px,min(8vw,13vh),150px)/.9 "Instrument Serif",Georgia,serif;letter-spacing:-.045em;color:#22262c}
+.folio-copy h1 em{font:italic 1em/.92 "Instrument Serif",Georgia,serif;color:#43566c;letter-spacing:inherit}
+.presence-label{font:500 13px var(--display);color:#535963}.presence-label i{height:7px;width:7px;border-radius:50%;background:#526d60}
+.sculpture{min-height:0;max-height:100%}.last-command{color:#424850;max-height:3em;overflow:auto}
+.has-run .folio-copy h1{font-size:clamp(36px,6vw,90px)}
+.answer-sheet{min-height:0;max-height:32%;overflow:auto;flex:0 1 auto}.answer-sheet:empty{display:none}
+.response{color:#22272f;margin:0;padding:8px 12px;border-left:2px solid #627891;line-height:1.5;background:#e4e4df}.response svg,.response a{color:#43566c}.response.error{color:#843c3b;border-color:#a35c57}
+.handoff a,.handoff button{background:#fff;color:#303940}
+.dock{background:#fcfcf8;border:1px solid #bbbfba;border-radius:14px;box-shadow:0 5px 13px #3838260c;min-height:clamp(46px,7vh,80px)}
+.dock input{color:#202329;font-family:var(--display)}.dock input::placeholder{color:#686e73}
+.mic{color:#384b62;border-color:#c9c9c5}.mic:hover:not(:disabled){color:#111}.send{background:#293d53;color:white}.dock-foot{font:12px var(--display);color:#525960}.dock-foot kbd{border-color:#ccc}
+.quick{margin:0;flex:none}.quick h2,.inspector h3{font:500 15px var(--display);text-transform:none;letter-spacing:0}
+.quick h2{color:#343c44}.pills{border-color:#c9cbc4;margin:6px 0 0}.pill{font:500 14px var(--display);color:#28313a}.pill+.pill{border-color:#c9cbc4}.pill svg:first-child{color:#475f77}.pill:hover:not(:disabled){background:#e0e3df;color:#16191c}
+.inspector{border:0;background:transparent}.panel-title{padding:12px 12px 18px}.panel-title h2{font:400 36px "Instrument Serif",serif;color:#f0eee8}.tab-row{padding-inline:12px}.inspector section{padding:clamp(10px,2.4vh,22px) 12px}.inspector h3{color:#d4d4d0}
+.collection small,.timeline small,.record small,.skill-row small{font:12px var(--display)}
+.tab-row button,.inspector p,.collection button{font-family:var(--display)}.panel-switch:hover{background:#dbdcd8}
+@media(max-height:650px){.desk-scroll{gap:5px}.folio-copy h1{margin-top:6px}.dock-foot{padding-block:3px}.pill{min-height:36px}.collection button{padding-block:8px}.panel-title{padding-block:6px}}
+@media(max-width:900px){.workspace.with-panel{grid-template-columns:minmax(0,1fr)}.inspector{top:58px;background:#12151a;padding:12px}.workspace{padding:10px}}
+@media(max-width:600px){.profile-picker{padding-left:2px}.topbar{height:52px}.profile-picker button{font-size:12px}.inspector{top:52px}.desk{padding-inline:14px}.folio-copy h1{font-size:clamp(40px,11vw,65px)}.pill{font-size:11px}.dock-foot{font-size:10px}.presence-label{font-size:12px}.desk-title time{font-size:12px}}

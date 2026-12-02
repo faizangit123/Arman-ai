@@ -1,3 +1,4 @@
+import {useState,useRef,useEffect} from "react";
 import { ChevronDown, Pause, Play, UserRound } from "lucide-react";
 import type { Profile } from "../lib/types";
 export function TopStatusBar({
@@ -17,6 +18,16 @@ export function TopStatusBar({
   toggle: () => void;
   add: () => void;
 }) {
+  const [expanded,setExpanded]=useState(false);
+  const menu=useRef<HTMLDivElement>(null);
+  const trigger=useRef<HTMLButtonElement>(null);
+  useEffect(()=>{
+    if(!expanded)return;
+    const outside=(event:PointerEvent)=>{if(!menu.current?.contains(event.target as Node))setExpanded(false)};
+    const key=(event:KeyboardEvent)=>{if(event.key==='Escape'){setExpanded(false);trigger.current?.focus()}};
+    document.addEventListener('pointerdown',outside);document.addEventListener('keydown',key);
+    return ()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',key)};
+  },[expanded]);
   return (
     <header className="topbar">
       <div className="brand">
@@ -26,8 +37,8 @@ export function TopStatusBar({
             fill="currentColor"
           />
         </svg>
-        <b>ARMAN</b>
-        <span>// PERSONAL AI</span>
+        <b>Arman</b>
+        <span>Personal assistant</span>
       </div>
       <div className="top-actions">
         <span className={"connection " + (connected ? "online" : "")}>
@@ -40,26 +51,15 @@ export function TopStatusBar({
             {paused ? "Resume" : "Pause"}
           </button>
         )}
-        <label className="profile">
-          <UserRound size={15} />
-          <select
-            aria-label="Active profile"
-            value={profile.id}
-            onChange={(e) =>
-              e.target.value === "new" ? add() : select(Number(e.target.value))
-            }
-          >
-            {profiles.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-            {profile.role === "admin" && (
-              <option value="new">Add profile…</option>
-            )}
-          </select>
-          <ChevronDown size={12} />
-        </label>
+        <div className="profile-picker" ref={menu} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setExpanded(false)}}>
+          <button type="button" ref={trigger} aria-label={'Switch profile: '+profile.name} aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>
+            <UserRound size={15}/>{profile.name}<ChevronDown size={13}/>
+          </button>
+          {expanded && <div className="profile-list" aria-label="Profiles">
+            {profiles.map(p=><button key={p.id} aria-pressed={p.id===profile.id} onClick={()=>{setExpanded(false);select(p.id);trigger.current?.focus()}}>{p.name}<small>{p.id===profile.id?'Selected':p.role}</small></button>)}
+            {profile.role==='admin'&&<button onClick={()=>{setExpanded(false);add()}}>Add profile…</button>}
+          </div>}
+        </div>
       </div>
     </header>
   );

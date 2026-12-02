@@ -13,15 +13,13 @@ const motion: Record<State, number> = {
 };
 // Each filament follows the same folded shell at a different latitude.
 function point(u: number, v: number, t: number) {
-  // A pleated ribbon curls around a tilted, asymmetric opening.
-  const pleat = Math.cos(23 * u + 0.85 * Math.sin(v));
-  const brim = (0.32 + 0.2 * Math.cos(u)) * Math.cos(v);
-  const radius = 1.06 + brim + 0.14 * pleat + 0.17 * Math.cos(2 * u - 0.6);
-  return [
-    radius * Math.cos(u),
-    radius * Math.sin(u),
-    0.58 * Math.sin(v) + 0.38 * Math.sin(2 * u + t) + 0.12 * pleat,
-  ];
+  // A continuous pleated bloom, lofted from a small base to an undulating rim.
+  const latitude = (1 - Math.cos(v)) / 2;
+  const reach = .28 + 1.12 * latitude;
+  const radius = reach * (1 + .19 * Math.cos(5*u+.7*v)) + .065 * Math.cos(39*u+v);
+  return [radius*Math.cos(u), radius*Math.sin(u),
+    .78*Math.cos(v) + .31*latitude*Math.sin(5*u+.7*v+t)];
+
 }
 export default function ArmanCore3D({ state }: { state: State }) {
   const host = useRef<HTMLDivElement>(null),
@@ -57,9 +55,9 @@ export default function ArmanCore3D({ state }: { state: State }) {
     for (let n = 0; n < 118; n++) {
       const v = (n / 118) * Math.PI * 2;
       const color = new THREE.Color().setHSL(
-        0.043 + (0.028 * n) / 118,
+        0.59 + (0.04 * n) / 118,
         0.54,
-        0.25 + 0.43 * (0.5 + 0.5 * Math.cos(v - 0.5)),
+        0.055 + 0.29 * (0.5 + 0.5 * Math.cos(v - 0.5)),
       );
       let previous = point(0, v, 0);
       for (let i = 1; i <= 280; i++) {
@@ -87,7 +85,7 @@ export default function ArmanCore3D({ state }: { state: State }) {
     const core = new THREE.Mesh(
       new THREE.IcosahedronGeometry(0.54, 1),
       new THREE.MeshBasicMaterial({
-        color: 0xa2633d,
+        color: 0x405681,
         wireframe: true,
         transparent: true,
         opacity: 0.23,
@@ -209,7 +207,7 @@ export default function ArmanCore3D({ state }: { state: State }) {
               <path
                 key={n}
                 d={path}
-                stroke={n % 4 ? "#ba815b" : "#e6bc97"}
+                stroke={n % 4 ? "#516a85" : "#334965"}
                 fill="none"
                 strokeWidth=".52"
               />

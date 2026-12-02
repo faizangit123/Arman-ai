@@ -27,7 +27,9 @@ export function CenterStage({
   quick,
   disabled,
   off,
+  children,
 }: {
+  children: React.ReactNode;
   state: State;
   paused: boolean;
   run?: Run;
@@ -56,8 +58,7 @@ export function CenterStage({
               "Your request"
             ) : (
               <>
-                How can I<br />
-                <em>help today?</em>
+                What’s on<br/><em>your mind?</em>
               </>
             )}
           </h1>
@@ -69,6 +70,7 @@ export function CenterStage({
           </Suspense>
         </div>
       </div>
+      <div className="answer-sheet">
       {run?.response && (
         <div
           className={"response " + (run.state === "ERROR" ? "error" : "")}
@@ -101,8 +103,10 @@ export function CenterStage({
             {result.data.text && <Copy text={result.data.text} />}
           </div>
         )}
+      </div>
+      {children}
       <div className="quick" data-reveal>
-        <h2>Shortcuts</h2>
+        <h2>Quick actions</h2>
         <div className="pills">
           {actions.map(([id, title, Icon]) => (
             <button

@@ -173,8 +173,7 @@ function Studio({
                   send(text, id);
                   if (id === "reminders") inspect("Reminders");
                 }}
-              />
-            </section>
+              >
             <CommandDock
               profile={profile.id}
               disabled={disabled}
@@ -182,6 +181,8 @@ function Studio({
               onError={setError}
               onListen={setListening}
             />
+              </CenterStage>
+            </section>
             {error && (
               <div className="notice" role="alert">
                 {error}
