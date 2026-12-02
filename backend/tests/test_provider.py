@@ -72,7 +72,7 @@ async def test_non_ascii_key_is_reported_before_network_use(monkeypatch):
     monkeypatch.setattr(settings, "gemini_api_key", "dummy-private-token-à")
     provider = Gemini()
     assert provider.client is None
-    with pytest.raises(ValueError, match="Copy the key again") as caught:
+    with pytest.raises(ValueError, match="Paste the complete key") as caught:
         await provider.step({"text": "नमस्ते"}, [], [])
     assert "dummy-private-token" not in str(caught.value)
 
@@ -84,10 +84,10 @@ def test_key_setup_rejects_bad_clipboard_without_overwriting(tmp_path, monkeypat
     monkeypatch.setattr(setup_gemini, "__file__", str(tmp_path / "setup_gemini.py"))
     config = tmp_path / ".env"
     config.write_text("WHISPER_MODEL=small\n")
-    monkeypatch.setattr(setup_gemini.sys, "stdin", io.StringIO("invalid?paste"))
+    monkeypatch.setattr(setup_gemini.sys, "stdin", io.StringIO("invalid paste"))
     with pytest.raises(SystemExit):
         setup_gemini.configure(True)
     assert config.read_text() == "WHISPER_MODEL=small\n"
-    monkeypatch.setattr(setup_gemini.sys, "stdin", io.StringIO("dummy-valid_key\r\n"))
+    monkeypatch.setattr(setup_gemini.sys, "stdin", io.StringIO("AQ.dummy-valid_key\r\n"))
     setup_gemini.configure(True)
-    assert "dummy-valid_key" in config.read_text()
+    assert "AQ.dummy-valid_key" in config.read_text()

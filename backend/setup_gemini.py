@@ -16,25 +16,27 @@ else:
 
 def configure(from_stdin=False):
     root = Path(__file__).resolve().parent
-    destination = root / ".env"
     raw = sys.stdin.read() if from_stdin else getpass("Paste the Google AI Studio key (hidden), then press Enter: ")
     try:
         key = validate_key(raw.strip())
     except ValueError as exc:
         raise SystemExit(str(exc)) from None
+    save_key(key, root)
+    print("Gemini Flash configured. Restart the backend to use the key.")
+
+
+def save_key(key, root):
+    destination = root / ".env"
     existing = destination if destination.exists() else root / ".env.example"
     with tempfile.NamedTemporaryFile(dir=root, prefix=".arman-", delete=False) as temp:
         temp.write(existing.read_bytes())
         name = temp.name
     try:
-        for field, value in {"LLM_PROVIDER": "gemini", "GEMINI_API_KEY": key,
-                             "GEMINI_MODEL": "gemini-3.8-flash",
-                             "GEMINI_FALLBACK_MODEL": "gemini-3.5-flash-lite"}.items():
+        for field, value in {"ARMAN_LOCAL_GEMINI": "1", "LLM_PROVIDER": "gemini", "GEMINI_API_KEY": key}.items():
             set_key(name, field, value)
         os.replace(name, destination)
     finally:
         Path(name).unlink(missing_ok=True)
-    print("Gemini Flash configured. Restart the backend to use the key.")
 
 
 if __name__ == "__main__":

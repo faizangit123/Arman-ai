@@ -479,3 +479,8 @@
 }
 
 .assistant-nav[hidden] { display: none; }
+.gemini-trigger {font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 9px;color:#c7e4d8}
+.gemini-dialog {margin:auto;width:min(390px,94vw);color:#f0f4f4;background:#20262c;border:1px solid #444c52;border-radius:12px;padding:22px}
+.gemini-dialog::backdrop{background:#0009}
+.gemini-dialog h2 {font-size:23px}.gemini-dialog p,.gemini-dialog label,.gemini-dialog [role=status]{display:block;margin:12px 0;font-size:14px;line-height:1.5}
+.gemini-dialog a{color:#b5e3d3;text-decoration:underline}.gemini-dialog input{display:block;width:100%;padding:10px;margin-top:5px;border-radius:5px;background:#101518;border:1px solid #495459}

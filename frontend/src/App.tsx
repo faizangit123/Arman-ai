@@ -15,6 +15,7 @@ import { api } from "./lib/api";
 import type { Action, Profile, Result, Tab } from "./lib/types";
 import { useAgentStream } from "./hooks/useAgentStream";
 import { useGsapAnimations } from "./hooks/useGsapAnimations";
+import { GeminiSetup } from "./components/GeminiSetup";
 import { TopStatusBar } from "./components/TopStatusBar";
 import { CenterStage } from "./components/CenterStage";
 import { InspectorPanel } from "./components/InspectorPanel";
@@ -217,6 +218,7 @@ function Studio({
                 {navOpen ? <PanelLeftClose size={18}/> : <PanelLeftOpen size={18}/>}
               </button>
               <span>Assistant</span>
+              {profile.role === "admin" && <GeminiSetup profile={profile.id}/>}
               <hr />
               {!open && (
                 <button

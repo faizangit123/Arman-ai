@@ -18,6 +18,16 @@ class Settings(BaseSettings):
     database_url: str = f"sqlite+aiosqlite:///{ROOT / 'arman.db'}"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
+    @classmethod
+    def settings_customise_sources(cls, settings_cls, init_settings, env_settings,
+                                   dotenv_settings, file_secret_settings):
+        def local_provider():
+            values = dotenv_settings()
+            if values.get("arman_local_gemini") != "1":
+                return {}
+            return {name: values[name] for name in ("gemini_api_key", "llm_provider") if name in values}
+        return init_settings, local_provider, env_settings, dotenv_settings, file_secret_settings
+
     @property
     def origins(self):
         return [item.strip() for item in self.cors_origins.split(",")]

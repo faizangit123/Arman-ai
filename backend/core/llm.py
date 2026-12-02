@@ -36,12 +36,13 @@ class BaseLLMProvider(ABC):
 
 
 class Gemini(BaseLLMProvider):
-    def __init__(self):
+    def __init__(self, api_key=None):
+        configured_key = settings.gemini_api_key if api_key is None else api_key
         self.client = None
         self.key_error = ""
-        if settings.gemini_api_key:
+        if configured_key:
             try:
-                key = validate_key(settings.gemini_api_key)
+                key = validate_key(configured_key)
             except ValueError as exc:
                 self.key_error = str(exc)
             else:
@@ -52,7 +53,7 @@ class Gemini(BaseLLMProvider):
             raise ValueError(self.key_error)
         if not self.client:
             raise ValueError(
-                "Add GEMINI_API_KEY to backend/.env and restart, or choose Ollama. Quick actions work offline."
+                "Choose Connect Gemini to add your API key. Quick actions work offline."
             )
         contents = history.setdefault(
             "contents",

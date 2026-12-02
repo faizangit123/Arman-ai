@@ -61,7 +61,7 @@ async def lifespan(app):
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
-        await provider.close()
+        await agent.provider.close()
         await engine.dispose()
 
 

@@ -29,6 +29,8 @@ Copy-Item backend/.env.example backend/.env
 Copy-Item frontend/.env.example frontend/.env
 ```
 
+In the running workspace, choose **Connect Gemini** under the admin profile, paste your AI Studio key, and choose **Test and save**. Arman tests one short request and switches the running provider after a successful reply. The key is saved in the local backend environment file. This explicit local provider selection takes precedence over an older shell key and provider selection.
+
 For guided Gemini setup, run `uv run --project backend --no-sync python backend/setup_gemini.py` from the repository root and enter your Google AI Studio key at the hidden prompt. Existing unrelated settings are preserved. Restart the backend afterward.
 
 For manual configuration, open `backend/.env` in a text editor. For Gemini, set `GEMINI_API_KEY` to your own key. The primary model is `gemini-3.8-flash`, with `gemini-3.5-flash-lite` as fallback for model availability, rate limits, and selected provider errors. Model IDs are configurable. To use Ollama, start your local Ollama service, pull a tool-calling model (for example, `ollama pull qwen3:8b`), and set `LLM_PROVIDER=ollama` and `OLLAMA_MODEL=qwen3:8b`. Restart the backend after changes.
