@@ -19,6 +19,7 @@ class Input(BaseModel):
 
 
 class Command(Input):
+    previous_request_id: int | None = Field(default=None, gt=0)
     text: Text
     quick: Literal["youtube", "food_search", "reminders"] | None = None
 

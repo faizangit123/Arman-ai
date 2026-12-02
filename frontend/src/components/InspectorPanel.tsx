@@ -9,6 +9,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import type { Action, Profile, Tab, Workspace } from "../lib/types";
+import { Planner } from "./Planner";
 import { ApprovalCard } from "./ApprovalCard";
 
 export const names: Record<string, string> = {
@@ -178,6 +179,7 @@ export function InspectorPanel({
             {timeline(tab === "Overview" ? 3 : 40)}
           </section>
         )}
+        {tab === "Planner" && data && <Planner profile={profile.id} planner={data.planner} paused={data.paused} />}
         {tab === "Reminders" && (
           <section>
             <h3>Saved reminders</h3>

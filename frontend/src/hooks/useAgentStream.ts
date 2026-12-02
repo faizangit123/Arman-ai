@@ -33,7 +33,7 @@ export function useAgentStream(profile: number) {
       socket.onmessage = (e) => {
         if (!alive) return;
         const event = JSON.parse(e.data);
-        if (event.type === "heartbeat") return;
+        if (event.type === "heartbeat") { void sync(); return; }
         if (event.type === "response") {
           setPartial(event.text);
           return;

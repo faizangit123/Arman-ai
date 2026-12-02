@@ -506,3 +506,12 @@ body,.shell,.desk,.gemini-dialog input{background:#000000}
 .history-container[hidden]{display:none}
 .assistant-nav .history-toggle{width:100%;padding:0;justify-content:space-between;font-size:12px}
 @media(max-width:800px){.assistant-nav h2.recent-title{display:block;margin:8px 0}.assistant-nav .history-toggle{font-size:0;justify-content:center}}
+
+.planner-panel section + section { border-top: 1px solid #272727; }
+.planner-panel p, .planner-panel label { overflow-wrap: anywhere; line-height: 1.55; }
+.planner-panel p { margin: .75rem 0; }
+.planner-panel label { display: block; font-size: .88rem; }
+.planner-panel input[type=file] { display: block; width: 100%; margin-top: .65rem; font-size: .8rem; }
+.planner-panel button, .planner-panel ::file-selector-button { padding: .4rem .7rem; background: #272727; border: 1px solid #494949; color: #f4f4f4; border-radius: .45rem; cursor: pointer; }
+.planner-panel button:focus-visible, .planner-panel input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.planner-panel button + label { margin-top: .5rem; }

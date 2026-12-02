@@ -10,6 +10,11 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
     llm_provider: Literal["gemini", "ollama"] = "gemini"
     gemini_api_key: str = ""
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    outlook_client_id: str = ""
+    outlook_client_secret: str = ""
+    brave_search_api_key: str = ""
     gemini_model: str = "gemini-3.8-flash"
     gemini_fallback_model: str = "gemini-3.5-flash-lite"
     ollama_url: str = "http://127.0.0.1:11434"

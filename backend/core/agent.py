@@ -1,5 +1,6 @@
 import asyncio
 from time import monotonic
+from .schemas import Command
 
 from fastapi import HTTPException
 from pydantic import ValidationError
@@ -41,12 +42,26 @@ class AgentOrchestrator:
             )
             if active:
                 raise HTTPException(409, "Wait for your current command to finish.")
+            context = ""
+            if command.previous_request_id and not command.quick:
+                previous = await db.scalar(
+                    select(Conversation).where(
+                        Conversation.user_id == user.id,
+                        Conversation.id == command.previous_request_id,
+                    )
+                )
+                if previous is None:
+                    raise HTTPException(404, "Previous request not found.")
+                context = (
+                    f"Previous request for context: {previous.command}\nArman's previous response: "
+                    f"{previous.response[:5000]}\nCurrent user request: {command.text}"
+                )
             run = Conversation(user_id=user.id, command=command.text)
             db.add(run)
             await db.flush()
             activity(db, run, "Command received")
             await db.commit()
-            task = asyncio.create_task(self.work(user.id, run.id, command))
+            task = asyncio.create_task(self.work(user.id, run.id, command, context))
             self.tasks[run.id] = task
             task.add_done_callback(lambda _: self.tasks.pop(run.id, None))
             self.notify(run)
@@ -77,21 +92,21 @@ class AgentOrchestrator:
             await db.commit()
             self.notify(run)
 
-    async def work(self, uid, run_id, command):
+    async def work(self, uid, run_id, command, next_context="", start_step=0):
         skill_name, started = "", monotonic()
         try:
             async with self.sessions() as db:
                 user = await db.get(UserProfile, uid)
             history, results = (
                 {
-                    "text": command.text,
+                    "text": next_context or command.text,
                     "on_text": lambda text: self.events.publish(
                         uid, {"type": "response", "run_id": run_id, "text": text}
                     ),
                 },
                 [],
             )
-            for step in range(6):
+            for step in range(start_step, 8):
                 if command.quick:
                     calls = [Call(command.quick, QUICK[command.quick])]
                 else:
@@ -113,13 +128,23 @@ class AgentOrchestrator:
                     await self.check_pause(db)
                     user = await db.get(UserProfile, uid)
                     skill = self.registry.require(call.name, user)
-                    args = skill.parameters_schema.model_validate(call.args)
+                    fields = dict(call.args)
+                    next_step = (
+                        fields.pop("next_step", "")
+                        if skill.risk_level == "requires_approval"
+                        else ""
+                    )
+                    if not isinstance(next_step, str) or len(next_step) > 500:
+                        raise ValueError("The remaining step is too long.")
+                    args = skill.parameters_schema.model_validate(fields)
                     run = await db.get(Conversation, run_id)
                     activity(db, run, "Intent parsed")
                     activity(db, run, "Skill selected", skill.name)
                     ctx = Context(db, uid)
-                    if skill.risk_level == "requires_approval":
+                    if skill.requires_approval(args):
                         payload = await skill.prepare(args, ctx)
+                        if next_step:
+                            payload.update(next_step=next_step, step_count=step + 1)
                         db.add(
                             PendingApproval(
                                 user_id=uid,
@@ -130,7 +155,7 @@ class AgentOrchestrator:
                         )
                         run.state, run.response = (
                             "AWAITING_APPROVAL",
-                            "Review your draft in the inspector.",
+                            "Review this action in the inspector.",
                         )
                         activity(db, run, "Approval requested", skill.name)
                         await db.commit()
@@ -156,7 +181,13 @@ class AgentOrchestrator:
                         return
                     # Provider needs the outcome and reminder IDs, never a contact's phone or email.
                     feedback = {"message": result.message}
-                    if skill.name == "reminders":
+                    if skill.name in {
+                        "reminders",
+                        "calendar",
+                        "notebook",
+                        "cloud_read",
+                        "web_research",
+                    }:
                         feedback.update(result.data)
                     if skill.name == "contacts":
                         feedback["matches"] = [
@@ -222,7 +253,7 @@ class AgentOrchestrator:
                 item.status, run.state, run.response = (
                     "cancelled",
                     "COMPLETED",
-                    "Draft cancelled.",
+                    "Action cancelled.",
                 )
             else:
                 await self.check_pause(db)
@@ -235,6 +266,10 @@ class AgentOrchestrator:
                     if k in skill.parameters_schema.model_fields
                 }
                 if decision.action == "edit":
+                    if item.skill != "draft_action":
+                        raise HTTPException(
+                            422, "Cancel this action and request the change again."
+                        )
                     values.update(
                         decision.model_dump(
                             exclude={"revision", "action"}, exclude_none=True
@@ -246,14 +281,43 @@ class AgentOrchestrator:
                 try:
                     args = skill.parameters_schema.model_validate(values)
                     prepared = await skill.prepare(args, ctx)
-                    if prepared.get("destination") != item.payload.get("destination"):
+                    if any(
+                        prepared.get(k) != item.payload.get(k)
+                        for k in ("destination", "account_version")
+                    ):
                         raise HTTPException(
                             409, "Recipient changed. Cancel and create a new draft."
                         )
                     if decision.action == "edit":
-                        item.payload = prepared
+                        item.payload = {**item.payload, **prepared}
                     else:
-                        result = await skill.execute(args, ctx)
+                        if getattr(skill, "external_write", False):
+                            # Persist the claim before the HTTP request. A restart or uncertain reply
+                            # must never repeat a message send or a document append.
+                            item.status = "submitted"
+                            run.state = "EXECUTING"
+                            await db.commit()
+                            try:
+                                result = await skill.execute(args, ctx)
+                            except Exception as exc:
+                                item.status, run.state = "unconfirmed", "ERROR"
+                                detail = (
+                                    str(exc)
+                                    if isinstance(exc, ValueError)
+                                    else "No confirmation was received."
+                                )
+                                run.response = (
+                                    detail
+                                    + " Check the connected service before requesting another attempt."
+                                )
+                                activity(
+                                    db, run, "External action unconfirmed", skill.name
+                                )
+                                await db.commit()
+                                self.notify(run)
+                                raise HTTPException(502, run.response) from exc
+                        else:
+                            result = await skill.execute(args, ctx)
                         run.result = result.model_dump()
                         item.status, run.state, run.response = (
                             "approved",
@@ -262,8 +326,14 @@ class AgentOrchestrator:
                         )
                 except ValueError as exc:
                     raise HTTPException(
-                        422, "Check the recipient and draft fields."
+                        422,
+                        str(exc)
+                        if not isinstance(exc, ValidationError)
+                        else "Check the action details.",
                     ) from exc
+            continuation = item.payload.get("next_step") if result else None
+            if continuation:
+                run.state = "THINKING"
             item.revision += 1
             activity(
                 db,
@@ -277,6 +347,22 @@ class AgentOrchestrator:
             )
             await db.commit()
             self.notify(run)
+            if continuation:
+                context = (
+                    f"Original request: {run.command}\nAlready approved and executed: {item.skill}. "
+                    f"Outcome: {result.message}\nContinue only this remaining part: {continuation}"
+                )
+                task = asyncio.create_task(
+                    self.work(
+                        uid,
+                        run.id,
+                        Command(text=run.command),
+                        context,
+                        item.payload["step_count"],
+                    )
+                )
+                self.tasks[run.id] = task
+                task.add_done_callback(lambda _: self.tasks.pop(run.id, None))
             return (
                 result.model_dump() if result else {"message": run.response, "data": {}}
             )

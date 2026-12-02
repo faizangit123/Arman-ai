@@ -25,7 +25,10 @@ def test_crud_and_isolation(client):
     _, data = submit(
         client, "reminders", {"action": "delete", "reminder_id": row["id"]}
     )
-    assert data["reminders"] == []
+    pending = data["approvals"][0]
+    assert data["reminders"] and pending["skill"] == "reminders"
+    assert client.post(f"/api/approvals/{pending['id']}", json={"action":"approve","revision":1}).is_success
+    assert client.get("/api/workspace").json()["reminders"] == []
 
 
 def test_pending_survives_startup(client):

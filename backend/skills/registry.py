@@ -41,12 +41,21 @@ class SkillRegistry:
             raise HTTPException(403, "This skill is unavailable for this profile.")
         return skill
 
+    def schema(self, skill):
+        schema = skill.parameters_schema.model_json_schema()
+        if skill.risk_level == "requires_approval":
+            schema["properties"]["next_step"] = {
+                "type": "string", "maxLength": 500,
+                "description": "Only for a multi-step request: the remaining part explicitly requested by the user to perform after approval."
+            }
+        return schema
+
     def get_tools_for_llm(self, user):
         return [
             {
                 "name": s.name,
                 "description": s.description,
-                "parameters": s.parameters_schema.model_json_schema(),
+                "parameters": self.schema(s),
             }
             for s in self.skills.values()
             if self.allowed(s, user) and s.name not in self.disabled

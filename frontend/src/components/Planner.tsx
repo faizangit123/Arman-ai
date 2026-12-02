@@ -1,0 +1,141 @@
+import { useState } from "react";
+import { api, base } from "../lib/api";
+import type { Workspace } from "../lib/types";
+
+export function Planner({
+  profile,
+  planner,
+  paused,
+}: {
+  profile: number;
+  planner: Workspace["planner"];
+  paused: boolean;
+}) {
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function change(service: string, linked: boolean) {
+    const popup = linked ? null : window.open("about:blank", "_blank");
+    if (popup) popup.opener = null;
+    setBusy(true);
+    setMessage("");
+    try {
+      const r = await api<{ url?: string }>(
+        "/connections/" + service,
+        profile,
+        {},
+        linked ? "DELETE" : "POST",
+      );
+      if (r.url) {
+        if (popup) popup.location.replace(r.url);
+        else setMessage("Allow pop-ups for Arman, then choose Connect again.");
+      }
+    } catch (e) {
+      popup?.close();
+      setMessage((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="planner-panel">
+      <section>
+        <h3>Upcoming appointments</h3>
+        {planner.appointments.length ? (
+          planner.appointments.map((a) => (
+            <p key={a.id}>
+              <strong>{a.title}</strong>
+              <br />
+              {new Date(a.start * 1000).toLocaleString()} –{" "}
+              {new Date(a.end * 1000).toLocaleTimeString()}
+            </p>
+          ))
+        ) : (
+          <p>Your local calendar is clear.</p>
+        )}
+        {planner.alerts.map((text, i) => (
+          <p key={i}>{text}</p>
+        ))}
+      </section>
+      <section>
+        <h3>Documents and threads</h3>
+        <label>
+          Import a text file{" "}
+          <input
+            aria-label="Import a text file"
+            type="file"
+            accept=".txt,.md,.csv,text/plain"
+            disabled={busy || paused}
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              e.target.value = "";
+              setBusy(true);
+              const form = new FormData();
+              form.append("file", file);
+              try {
+                await api("/documents", profile, form);
+                setMessage(
+                  "Imported. Ask Arman to summarize it or extract follow-ups.",
+                );
+              } catch (err) {
+                setMessage((err as Error).message);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          />
+        </label>
+        {planner.notes.map((n) => (
+          <p key={n.id}>
+            <a
+              href={base + "/api/documents/" + n.id + "?profile_id=" + profile}
+              download
+            >
+              {n.title}
+            </a>
+            <br />
+            <small>
+              {n.folder} · #{n.id}
+            </small>
+          </p>
+        ))}
+      </section>
+      <section>
+        <h3>Connected accounts</h3>
+        {(["google", "outlook"] as const).map((s) => (
+          <p key={s}>
+            <button
+              disabled={busy}
+              onClick={() => void change(s, planner.connections.includes(s))}
+            >
+              {planner.connections.includes(s) ? "Disconnect" : "Connect"}{" "}
+              {s === "google" ? "Google" : "Outlook"}
+            </button>
+            {planner.connections.includes(s) && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={planner.watching.includes(s)}
+                  onChange={async (e) => {
+                    try {
+                      await api(
+                        "/connections/" + s + "/watch",
+                        profile,
+                        { enabled: e.target.checked },
+                        "PATCH",
+                      );
+                    } catch (err) {
+                      setMessage((err as Error).message);
+                    }
+                  }}
+                />{" "}
+                Watch inbox for new messages
+              </label>
+            )}
+          </p>
+        ))}
+        <p role="status">{message}</p>
+      </section>
+    </div>
+  );
+}

@@ -9,7 +9,7 @@ def test_discovery_and_unique_names():
         "food_search",
         "draft_action",
         "reminders",
-        "contacts",
+        "contacts", "calendar", "schedule", "notebook", "cloud_read", "cloud_action", "web_research",
     }
     with pytest.raises(ValueError, match="Duplicate"):
         registry.register(registry.skills["youtube"])

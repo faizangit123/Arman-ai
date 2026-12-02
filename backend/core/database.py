@@ -1,4 +1,4 @@
-from sqlalchemy import JSON, Boolean, ForeignKey, String, event
+from sqlalchemy import UniqueConstraint, JSON, Boolean, ForeignKey, String, event
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -86,3 +86,28 @@ sessions = async_sessionmaker(engine, expire_on_commit=False)
 @event.listens_for(engine.sync_engine, "connect")
 def foreign_keys(connection, _):
     connection.execute("PRAGMA foreign_keys=ON")
+
+
+class Appointment(Owned, Base):
+    __tablename__ = "appointments"
+    title: Mapped[str]
+    start: Mapped[int]
+    end: Mapped[int]
+
+
+class Note(Owned, Base):
+    __tablename__ = "notes"
+    folder: Mapped[str]
+    title: Mapped[str]
+    body: Mapped[str]
+
+
+class CloudAccount(Owned, Base):
+    __tablename__ = "cloud_accounts"
+    provider: Mapped[str]
+    refresh_token: Mapped[str]
+    version: Mapped[str]
+    watch: Mapped[bool] = mapped_column(default=False)
+    last_message: Mapped[str] = mapped_column(default="")
+    notice: Mapped[str] = mapped_column(default="")
+    __table_args__ = (UniqueConstraint("user_id", "provider"),)

@@ -29,7 +29,7 @@ export function ApprovalCard({
   }
   return (
     <article className="approval-card">
-      <small>{draft.payload.channel} draft</small>
+      <small>{draft.skill === "draft_action" ? draft.payload.channel + " draft" : "Review action"}</small>
       <h4>{draft.payload.recipient_name}</h4>
       <p>{draft.payload.destination}</p>
       {editing ? (
@@ -51,6 +51,7 @@ export function ApprovalCard({
           <p className="draft-body">{draft.payload.draft_body}</p>
         </>
       )}
+      {draft.payload.next_step && <p>After approval · {draft.payload.next_step}</p>}
       <div className="card-actions">
         <button
           disabled={paused || busy}
@@ -58,9 +59,9 @@ export function ApprovalCard({
         >
           {editing ? "Save edits" : "Approve"}
         </button>
-        <button disabled={busy || paused} onClick={() => setEditing(!editing)}>
+        {draft.skill === "draft_action" && <button disabled={busy || paused} onClick={() => setEditing(!editing)}>
           {editing ? "Back" : "Edit"}
-        </button>
+        </button>}
         <button disabled={busy} onClick={() => void decide("cancel")}>
           Cancel
         </button>

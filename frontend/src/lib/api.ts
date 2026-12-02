@@ -1,4 +1,4 @@
-const base = import.meta.env.VITE_API_URL || "http://localhost:8000";
+export const base = import.meta.env.VITE_API_URL || "http://localhost:8000";
 export const socketURL =
   import.meta.env.VITE_WS_URL || base.replace(/^http/, "ws") + "/api/ws";
 export async function api<T>(

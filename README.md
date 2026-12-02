@@ -97,3 +97,22 @@ npm --prefix frontend run build
 The tests use temporary databases and controlled provider responses. They exercise discovery, CRUD, isolation, admin/plan gates, pause during a command, concurrent approvals, draft recovery, WebSocket origins, and voice failure handling. The frontend production build runs strict TypeScript checks. For hardware acceptance, test the microphone and animated core on the laptop you intend to use.
 
 If the workspace shows **offline**, check that both terminals are running on their documented ports. If the browser opens but free-text commands fail, check provider settings; **Check reminders** can verify the local command path independently.
+
+### Planner, messages and connected accounts
+
+Arman reads `backend/.env` at startup. With a configured Gemini key the workspace opens directly. Choose **Planner** to see appointments, deadlines, imported text files and account connections. Local calendar bookings stay on this laptop. Name Google or Outlook in your request to use that calendar.
+
+- “Find a free half hour on my local calendar tomorrow between 2 and 5, then book a project review.” Arman previews the times and checks for overlaps again on approval.
+- “Draft a WhatsApp to Mom saying I'll arrive at 6.” Save Mom with her international number or supply a number starting with +. Review or edit the draft, approve, then choose **Open draft in WhatsApp** and press **Send** there. To summarize a personal WhatsApp conversation, import a UTF-8 text export in Planner or paste an excerpt.
+- “Read the latest Outlook thread about the migration, summarize the action items and remind me to follow up on Friday.” When a cloud model is selected, content read for the request is passed to that model. Use Ollama for local inference.
+- “Compare two prices with links and save the comparison under Purchases.” Gemini uses Google Search grounding. With Ollama, set `BRAVE_SEARCH_API_KEY` to enable web research. Prices reflect the sources available at search time.
+- Import text or Markdown into a profile notebook, move it between folders by asking Arman, and download a copy in Planner. Imported files are copies. Workspace operations leave the originals on disk intact.
+- Planner flags local reminders due within an hour and appointments starting within 15 minutes while the workspace is open. Use dated reminders for follow-ups. Enable **Watch inbox for new messages** on a connected account for minute-by-minute checks while the backend runs. A new message triggers a local notice. Reading a thread, sending mail or booking an appointment is a separate request.
+
+**Optional Google and Outlook registration**
+
+1. For Google, enable Gmail, Calendar, Drive, Docs and Tasks APIs in one Cloud project. Configure the OAuth consent screen and add your account as a test user if required. Create a Web application OAuth client with the exact redirect URI `http://localhost:8000/api/connections/google/callback`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `backend/.env`.
+2. For Outlook, register a Microsoft Entra app supporting the account types you use, add a Web redirect for `http://localhost:8000/api/connections/outlook/callback`, and set `OUTLOOK_CLIENT_ID` and `OUTLOOK_CLIENT_SECRET`. Allow delegated Mail.Read, Mail.Send, Calendars.ReadWrite, Tasks.ReadWrite and offline_access. An organization may require admin consent.
+3. Restart FastAPI. From the intended local profile, select **Planner → Connect Google** or **Connect Outlook** and sign in on the provider's page. Disconnect removes that profile's saved refresh token. To revoke the grant at the provider, use your Google or Microsoft account permissions page.
+
+Local profiles are for trusted people sharing one laptop. OAuth refresh tokens and imported documents live in the local SQLite database; protect the machine and database backups. Keep FastAPI bound to loopback. External sends and edits require explicit approval. If a provider response is interrupted, check that service before attempting the action again.

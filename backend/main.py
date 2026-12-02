@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from sqlalchemy import select, update
 
-from .api import approvals, commands, profiles, skills, system, voice
+from .api import documents, connections, approvals, commands, profiles, skills, system, voice
 from .api.workspace import router as workspace
 from .core.agent import AgentOrchestrator
 from .core.config import ROOT, settings
@@ -20,6 +20,7 @@ from .core.database import (
     sessions,
 )
 from .core.events import Events
+from .core.monitor import monitor
 from .core.llm import Gemini, Ollama
 from .core.voice import Voice
 from .skills.registry import SkillRegistry
@@ -54,10 +55,11 @@ async def lifespan(app):
     provider = Gemini() if settings.llm_provider == "gemini" else Ollama()
     agent = AgentOrchestrator(sessions, provider, registry, Events())
     app.state.sessions, app.state.agent, app.state.voice = sessions, agent, Voice()
+    watcher = asyncio.create_task(monitor(agent))
     try:
         yield
     finally:
-        tasks = list(agent.tasks.values())
+        tasks = [watcher, *agent.tasks.values()]
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
@@ -76,6 +78,8 @@ app.add_middleware(
     allow_headers=["Content-Type", "X-Profile-Id"],
 )
 for router in (
+    documents.router,
+    connections.router,
     profiles.router,
     commands.router,
     system.router,
@@ -85,3 +89,9 @@ for router in (
     workspace,
 ):
     app.include_router(router, prefix="/api")
+
+
+
+@app.get("/api/health")
+async def health():
+    return {"status": "ok"}

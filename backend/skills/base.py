@@ -22,6 +22,9 @@ class BaseSkill(ABC):
     risk_level: Literal["safe", "requires_approval"] = "safe"
     min_plan: Literal["free", "pro", "admin"] = "free"
 
+    def requires_approval(self, args):
+        return self.risk_level == "requires_approval"
+
     @abstractmethod
     async def execute(self, args, ctx: Context) -> Result: ...
 

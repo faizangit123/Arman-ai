@@ -29,9 +29,11 @@ export interface Activity {
   latency_ms: number;
 }
 export interface Draft {
+  skill: string;
   id: number;
   revision: number;
   payload: {
+    next_step?: string;
     recipient_name: string;
     channel: string;
     destination: string;
@@ -47,6 +49,14 @@ export interface Skill {
   allowed: boolean;
 }
 export interface Workspace {
+  planner: {
+    appointments: {id:number; title:string; start:number; end:number}[];
+    alerts: string[];
+    notes: {id:number; folder:string; title:string}[];
+    connections: string[];
+    watching: string[];
+  };
+  provider: string;
   history_hidden: boolean;
   gemini_configured: boolean;
   paused: boolean;
@@ -69,11 +79,12 @@ export interface Result {
     url?: string;
     opened?: boolean;
     options?: Record<string, string>;
+    whatsapp?: string;
     mailto?: string;
     text?: string;
   };
 }
-export type Tab = "Overview" | "Activity" | "Reminders" | "Contacts" | "Skills";
+export type Tab = "Planner" | "Overview" | "Activity" | "Reminders" | "Contacts" | "Skills";
 export type Action = (
   path: string,
   body: unknown,

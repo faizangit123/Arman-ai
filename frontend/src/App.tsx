@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  CalendarDays,
   PanelRightOpen,
   PanelLeftOpen,
   ChevronDown,
@@ -120,7 +121,7 @@ function Studio({
   function send(text: string, quick?: string) {
     setView("latest");
     setResult(undefined);
-    void act("/commands", { text, quick });
+    void act("/commands", { text, quick, previous_request_id: shown?.id });
   }
   function inspect(t: Tab) {
     setTab(t);
@@ -171,6 +172,7 @@ function Studio({
           <h2>Workspace</h2>
           {(
             [
+              ["Planner", CalendarDays],
               ["Reminders", ListChecks],
               ["Contacts", BookUser],
               ["Skills", Layers3],
@@ -210,8 +212,9 @@ function Studio({
                 {navOpen ? <PanelLeftClose size={18}/> : <PanelLeftOpen size={18}/>}
               </button>
               <span>Assistant</span>
-              {profile.role === "admin" && <GeminiSetup profile={profile.id} configured={!!data?.gemini_configured}/>}
+              {profile.role === "admin" && data?.provider === "gemini" && !data.gemini_configured && <GeminiSetup profile={profile.id} configured={!!data?.gemini_configured}/>}
               <hr />
+              {!!data?.planner.alerts.length && <button className="panel-switch" onClick={()=>inspect("Planner")} aria-live="polite">{data.planner.alerts.length} planner alerts</button>}
               {!open && (
                 <button
                   className="icon panel-switch"

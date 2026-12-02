@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, Request, HTTPException
 from sqlalchemy import select, or_, delete
+from backend.core.planner import planner
 from backend.core.llm import Gemini
 from backend.core.schemas import Input
 from backend.core.auth import get_current_user
@@ -40,10 +41,13 @@ async def workspace(request: Request, user=Depends(get_current_user)):
                 for row in rows
             ]
 
+        paused = (await db.get(SystemState, 1)).paused
         return dict(
+            planner=await planner(db, user.id, paused),
+            provider="gemini" if isinstance(agent.provider, Gemini) else "ollama",
             history_hidden=user.history_hidden,
             gemini_configured=isinstance(agent.provider, Gemini) and agent.provider.client is not None,
-            paused=(await db.get(SystemState, 1)).paused,
+            paused=paused,
             conversations=await owned(Conversation),
             activity=await owned(ActivityLog, 40),
             reminders=await owned(Reminder),

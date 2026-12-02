@@ -88,6 +88,7 @@ export function CenterStage({
                     {k}
                   </a>
                 ))}
+                {result.data.whatsapp && <a href={result.data.whatsapp} target="_blank" rel="noreferrer">Open draft in WhatsApp ↗</a>}
                 {result.data.mailto && (
                   <a href={result.data.mailto}>
                     Open email draft <ArrowUpRight size={13} />

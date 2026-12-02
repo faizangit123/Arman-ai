@@ -18,6 +18,16 @@ class Reminders(BaseSkill):
     description = "Create, list, complete or delete personal reminders. Use an exact title or ID for changes."
     parameters_schema = ReminderArgs
 
+    def requires_approval(self, args):
+        return args.action == "delete"
+
+    async def prepare(self, args, ctx):
+        target = Reminder.id == args.reminder_id if args.reminder_id else Reminder.title == args.title
+        rows = (await ctx.db.scalars(select(Reminder).where(Reminder.user_id == ctx.user_id, target))).all()
+        if len(rows) != 1:
+            raise ValueError("Choose one reminder by ID.")
+        return dict(args.model_dump(), reminder_id=rows[0].id, destination=rows[0].title, subject="Delete reminder")
+
     async def execute(self, args, ctx):
         query = select(Reminder).where(Reminder.user_id == ctx.user_id)
         if args.action == "list":

@@ -10,7 +10,7 @@ from .base import BaseSkill
 
 class Draft(Input):
     recipient_name: Short
-    channel: Literal["email", "message"]
+    channel: Literal["email", "message", "whatsapp"]
     subject: str = Field(default="", max_length=200, pattern=r"^[^\r\n]*$")
     draft_body: Text
 
@@ -34,17 +34,26 @@ class DraftAction(BaseSkill):
                 )
             )
         ).all()
-        if len(rows) != 1:
+        if not rows and args.channel == "whatsapp":
+            destination = args.recipient_name
+            name = destination
+        elif len(rows) == 1:
+            person = rows[0]
+            name = person.name
+            destination = person.email if args.channel == "email" else person.phone
+        else:
             raise ValueError("Choose a uniquely named saved contact for this draft.")
-        person = rows[0]
-        destination = person.email if args.channel == "email" else person.phone
+        if args.channel == "whatsapp":
+            destination = re.sub(r"[ ()-]", "", destination or "")
+            if not re.fullmatch(r"\+[1-9][0-9]{6,14}", destination):
+                raise ValueError("Use an international phone number starting with + and its country code.")
         if not destination or (
             args.channel == "email"
             and not re.fullmatch(r"[^@\s,;?&<>]+@[^@\s,;?&<>]+", destination)
         ):
             raise ValueError("Save a valid destination for this contact first.")
         return dict(
-            args.model_dump(), recipient_name=person.name, destination=destination
+            args.model_dump(), recipient_name=name, destination=destination
         )
 
     async def execute(self, args, ctx):
@@ -59,4 +68,6 @@ class DraftAction(BaseSkill):
                     {"subject": args.subject, "body": args.draft_body}, quote_via=quote
                 )
             )
+        if args.channel == "whatsapp":
+            data["whatsapp"] = "https://wa.me/" + payload["destination"][1:] + "?text=" + quote(args.draft_body, safe="")
         return Result(message="Approved draft ready for handoff.", data=data)

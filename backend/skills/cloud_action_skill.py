@@ -1,0 +1,220 @@
+import base64
+import json
+from datetime import UTC
+from email.message import EmailMessage
+from typing import Literal
+
+from pydantic import AwareDatetime, Field
+
+from backend.core import cloud
+from backend.core.schemas import Input, Result, Short
+
+from .base import BaseSkill
+
+
+class Change(Input):
+    provider: Literal["google", "outlook"]
+    action: Literal[
+        "send_email",
+        "book_event",
+        "create_task",
+        "complete_task",
+        "reply_email",
+        "create_document",
+        "append_document",
+    ]
+    title: Short
+    body: str = Field(default="", max_length=12000)
+    recipient: str = Field(
+        default="", max_length=254, pattern=r"^([^@\s,;?&<>]+@[^@\s,;?&<>]+)?$"
+    )
+    item_id: str = Field(default="", pattern=r"^[A-Za-z0-9_+=-]{0,512}$")
+    list_id: str = Field(default="", pattern=r"^[A-Za-z0-9_+=-]{0,512}$")
+    start: AwareDatetime | None = None
+    end: AwareDatetime | None = None
+
+
+class CloudAction(BaseSkill):
+    name = "cloud_action"
+    description = "After approval: send an email or reply to a message ID, book a connected calendar event, complete or add a task to a listed task list, or create/append a Google Doc. Check calendar availability first."
+    risk_level = "requires_approval"
+    parameters_schema = Change
+    external_write = True
+
+    async def prepare(self, args, ctx):
+        row = await cloud.account(ctx.db, args.provider, ctx.user_id)
+        if not row:
+            raise ValueError(f"Connect {args.provider.title()} in Planner first.")
+        if args.action in {"send_email", "reply_email"} and (
+            not args.recipient or not args.body
+        ):
+            raise ValueError("Specify the email recipient and message.")
+        if args.action in {"append_document", "create_task"} and not args.item_id:
+            raise ValueError("Choose a document or task list ID.")
+        if args.action == "reply_email" and not args.item_id:
+            raise ValueError("Select the original message ID for this reply.")
+        if args.action == "complete_task" and not (args.list_id and args.item_id):
+            raise ValueError("Choose the task list and task to complete.")
+        if "document" in args.action and args.provider != "google":
+            raise ValueError("Choose Google for Google Docs.")
+        if args.action == "book_event" and (
+            not args.start or not args.end or args.end <= args.start
+        ):
+            raise ValueError("Provide the start and end with time zones.")
+        detail = " · ".join(filter(None, [args.recipient, args.list_id, args.item_id]))
+        if args.action == "book_event":
+            detail = f"{args.start.isoformat()} → {args.end.isoformat()}"
+        return dict(
+            args.model_dump(mode="json"),
+            destination=f"{args.provider.title()} · {detail}",
+            account_version=row.version,
+            subject=f"{args.action.replace('_', ' ').title()} · {args.title}",
+            draft_body=args.body,
+        )
+
+    async def execute(self, args, ctx):
+        token = await cloud.access(ctx, args.provider)
+        google = args.provider == "google"
+        base = cloud.GOOGLE if google else cloud.GRAPH
+        method = "POST"
+        if args.action in {"send_email", "reply_email"}:
+            if google:
+                mail = EmailMessage()
+                mail["To"], mail["Subject"] = args.recipient, args.title
+                original = None
+                if args.action == "reply_email":
+                    original = await cloud.request(
+                        token,
+                        "GET",
+                        base + "/gmail/v1/users/me/messages/" + args.item_id,
+                        params={"format": "metadata", "metadataHeaders": "Message-ID"},
+                    )
+                    headers = original.get("payload", {}).get("headers", [])
+                    msg_id = next(
+                        (
+                            h["value"]
+                            for h in headers
+                            if h["name"].lower() == "message-id"
+                        ),
+                        None,
+                    )
+                    if not msg_id:
+                        raise ValueError(
+                            "The original email has no Message-ID for threading."
+                        )
+                    mail["In-Reply-To"] = mail["References"] = msg_id
+                mail.set_content(args.body)
+                path, payload = (
+                    "/gmail/v1/users/me/messages/send",
+                    {"raw": base64.urlsafe_b64encode(mail.as_bytes()).decode()},
+                )
+                if original:
+                    payload["threadId"] = original["threadId"]
+            elif args.action == "reply_email":
+                path = f"/messages/{args.item_id}/reply"
+                payload = {
+                    "message": {
+                        "toRecipients": [{"emailAddress": {"address": args.recipient}}]
+                    },
+                    "comment": args.body,
+                }
+            else:
+                path, payload = (
+                    "/sendMail",
+                    {
+                        "message": {
+                            "subject": args.title,
+                            "body": {"contentType": "Text", "content": args.body},
+                            "toRecipients": [
+                                {"emailAddress": {"address": args.recipient}}
+                            ],
+                        }
+                    },
+                )
+        elif args.action == "book_event":
+            from .cloud_read_skill import check_cloud_availability
+
+            await check_cloud_availability(args, token)
+            if google:
+                path, payload = (
+                    "/calendar/v3/calendars/primary/events",
+                    dict(
+                        summary=args.title,
+                        description=args.body,
+                        start={"dateTime": args.start.isoformat()},
+                        end={"dateTime": args.end.isoformat()},
+                    ),
+                )
+            else:
+
+                def utc(value):
+                    return dict(
+                        dateTime=value.astimezone(UTC).replace(tzinfo=None).isoformat(),
+                        timeZone="UTC",
+                    )
+
+                path, payload = (
+                    "/events",
+                    dict(
+                        subject=args.title,
+                        body={"contentType": "Text", "content": args.body},
+                        start=utc(args.start),
+                        end=utc(args.end),
+                    ),
+                )
+        elif args.action == "create_task":
+            path = (
+                f"/tasks/v1/lists/{args.item_id}/tasks"
+                if google
+                else f"/todo/lists/{args.item_id}/tasks"
+            )
+            payload = (
+                dict(title=args.title, notes=args.body)
+                if google
+                else dict(
+                    title=args.title, body={"contentType": "text", "content": args.body}
+                )
+            )
+        elif args.action == "complete_task":
+            method = "PATCH"
+            path = (
+                f"/tasks/v1/lists/{args.list_id}/tasks/{args.item_id}"
+                if google
+                else f"/todo/lists/{args.list_id}/tasks/{args.item_id}"
+            )
+            payload = {"status": "completed"}
+        elif args.action == "create_document":
+            # Drive converts the supplied plain text into a native Google Doc in one request.
+            import uuid
+
+            boundary = uuid.uuid4().hex
+            metadata = json.dumps(
+                {"name": args.title, "mimeType": "application/vnd.google-apps.document"}
+            )
+            content = (
+                f"--{boundary}\r\nContent-Type: application/json\r\n\r\n{metadata}\r\n"
+                f"--{boundary}\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n{args.body}\r\n--{boundary}--\r\n"
+            )
+            await cloud.request(
+                token,
+                "POST",
+                base + "/upload/drive/v3/files",
+                params={"uploadType": "multipart"},
+                content=content.encode(),
+                content_type=f"multipart/related; boundary={boundary}",
+            )
+            return Result(message="Created the Google document.")
+        else:
+            base, path = (
+                "https://docs.googleapis.com",
+                f"/v1/documents/{args.item_id}:batchUpdate",
+            )
+            payload = {
+                "requests": [
+                    {"insertText": {"endOfSegmentLocation": {}, "text": args.body}}
+                ]
+            }
+        await cloud.request(token, method, base + path, json=payload)
+        return Result(
+            message=f"{args.provider.title()} accepted the approved action: {args.action.replace('_', ' ')}."
+        )
