@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, Request, HTTPException
-from sqlalchemy import select, or_
+from sqlalchemy import select, or_, delete
+from backend.core.llm import Gemini
 from backend.core.schemas import Input
 from backend.core.auth import get_current_user
 from backend.core.database import (
@@ -9,6 +10,7 @@ from backend.core.database import (
     PendingApproval,
     Reminder,
     SystemState,
+    UserProfile,
 )
 
 router = APIRouter()
@@ -39,6 +41,8 @@ async def workspace(request: Request, user=Depends(get_current_user)):
             ]
 
         return dict(
+            history_hidden=user.history_hidden,
+            gemini_configured=isinstance(agent.provider, Gemini) and agent.provider.client is not None,
             paused=(await db.get(SystemState, 1)).paused,
             conversations=await owned(Conversation),
             activity=await owned(ActivityLog, 40),
@@ -72,3 +76,32 @@ async def pin_request(request_id: int, body: PinRequest, request: Request, user=
         row.pinned = body.pinned
     agent.events.publish(user.id, {"type": "refresh"})
     return {"pinned": body.pinned}
+
+class HistoryVisibility(Input):
+    hidden: bool
+
+
+@router.patch("/history/visibility")
+async def history_visibility(body: HistoryVisibility, request: Request, user=Depends(get_current_user)):
+    agent = request.app.state.agent
+    async with agent.sessions.begin() as db:
+        profile = await db.get(UserProfile, user.id)
+        profile.history_hidden = body.hidden
+    agent.events.publish(user.id, {"type": "refresh"})
+    return {"hidden": body.hidden}
+
+
+@router.delete("/requests/{request_id}")
+async def delete_request(request_id: int, request: Request, user=Depends(get_current_user)):
+    agent = request.app.state.agent
+    async with agent.lock, agent.sessions.begin() as db:
+        row = await db.scalar(select(Conversation).where(Conversation.id == request_id, Conversation.user_id == user.id))
+        if row is None:
+            raise HTTPException(404, "Request not found.")
+        if request_id in agent.tasks or row.state in {"THINKING", "EXECUTING"}:
+            raise HTTPException(409, "Wait for the request to finish before deleting it.")
+        for child in (PendingApproval, ActivityLog):
+            await db.execute(delete(child).where(child.run_id == request_id, child.user_id == user.id))
+        await db.delete(row)
+    agent.events.publish(user.id, {"type": "refresh"})
+    return {"deleted": request_id}

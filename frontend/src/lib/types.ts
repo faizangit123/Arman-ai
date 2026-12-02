@@ -47,6 +47,8 @@ export interface Skill {
   allowed: boolean;
 }
 export interface Workspace {
+  history_hidden: boolean;
+  gemini_configured: boolean;
   paused: boolean;
   conversations: Run[];
   activity: Activity[];

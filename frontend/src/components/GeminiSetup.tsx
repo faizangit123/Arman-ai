@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 
-export function GeminiSetup({profile}:{profile:number}) {
+export function GeminiSetup({profile,configured}:{profile:number;configured:boolean}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const [busy,setBusy] = useState(false);
@@ -19,9 +19,10 @@ export function GeminiSetup({profile}:{profile:number}) {
     } catch(error) {setMessage((error as Error).message)}
     finally {setBusy(false)}
   }
-  return <><button className="gemini-trigger" onClick={()=>{setMessage("");dialog.current?.showModal()}}>{model?"Gemini settings":"Connect Gemini"}</button>
+  return <><button className="gemini-trigger" onClick={()=>{setMessage("");dialog.current?.showModal()}}>{configured || model?"Gemini settings":"Connect Gemini"}</button>
     <dialog ref={dialog} className="gemini-dialog" onClose={()=>{if(field.current)field.current.value=""}}>
       <form onSubmit={connect}><h2>Connect Gemini</h2>
+      {configured && <p>An API key is already configured. Enter another key only to replace it.</p>}
       <p>Gemini runs on Google’s servers. Your key connects this laptop to your Google project. Arman tests the connection before saving it.</p>
       <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Open Google AI Studio ↗</a>
       <p>Prefer local AI? Use Ollama with a downloaded tool-calling model. Local inference needs no Gemini key.</p>

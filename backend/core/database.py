@@ -11,6 +11,7 @@ class Base(DeclarativeBase):
 
 class UserProfile(Base):
     __tablename__ = "profiles"
+    history_hidden: Mapped[bool] = mapped_column(default=False)
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str]
     role: Mapped[str] = mapped_column(default="user")

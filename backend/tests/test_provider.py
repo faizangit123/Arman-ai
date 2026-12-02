@@ -91,3 +91,11 @@ def test_key_setup_rejects_bad_clipboard_without_overwriting(tmp_path, monkeypat
     monkeypatch.setattr(setup_gemini.sys, "stdin", io.StringIO("AQ.dummy-valid_key\r\n"))
     setup_gemini.configure(True)
     assert "AQ.dummy-valid_key" in config.read_text()
+
+
+def test_manually_saved_key_needs_no_setup_marker(tmp_path, monkeypatch):
+    from backend.core.config import Settings
+    monkeypatch.setenv("GEMINI_API_KEY", "stale-key")
+    config = tmp_path / ".env"
+    config.write_text("GEMINI_API_KEY=AQ.manual-test\n")
+    assert Settings(_env_file=config).gemini_api_key == "AQ.manual-test"

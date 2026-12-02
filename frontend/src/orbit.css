@@ -502,3 +502,7 @@ body,.shell,.desk,.gemini-dialog input{background:#000000}
 .history-actions{padding:3px;border-radius:8px;border:1px solid #454545}
 .history-item{margin-bottom:2px}.pin-mark{color:#ccc}
 @media(max-width:800px){.assistant-nav .history-row{flex-direction:column}.assistant-nav .history-title span{display:block}.assistant-nav .history-title{width:100%;padding:4px}.assistant-nav .history-actions button{font-size:10px;display:grid;padding:2px}}
+.history-container{display:flex;flex-direction:column;min-height:0}
+.history-container[hidden]{display:none}
+.assistant-nav .history-toggle{width:100%;padding:0;justify-content:space-between;font-size:12px}
+@media(max-width:800px){.assistant-nav h2.recent-title{display:block;margin:8px 0}.assistant-nav .history-toggle{font-size:0;justify-content:center}}

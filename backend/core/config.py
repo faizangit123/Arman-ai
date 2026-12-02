@@ -23,9 +23,8 @@ class Settings(BaseSettings):
                                    dotenv_settings, file_secret_settings):
         def local_provider():
             values = dotenv_settings()
-            if values.get("arman_local_gemini") != "1":
-                return {}
-            return {name: values[name] for name in ("gemini_api_key", "llm_provider") if name in values}
+            # Desktop provider settings explicitly set in backend/.env take precedence.
+            return {name: values[name] for name in ("gemini_api_key", "llm_provider") if values.get(name)}
         return init_settings, local_provider, env_settings, dotenv_settings, file_secret_settings
 
     @property

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   PanelRightOpen,
   PanelLeftOpen,
+  ChevronDown,
+  ChevronRight,
   PanelLeftClose,
   X,
   SquarePen,
@@ -186,10 +188,16 @@ function Studio({
               <span>{t}</span>
             </button>
           ))}
-          <h2 className="recent-title">Recent requests</h2>
+          <h2 className="recent-title"><button className="history-toggle" disabled={!data} aria-expanded={!data?.history_hidden} aria-controls="request-history" onClick={()=>void act("/history/visibility",{hidden:!data?.history_hidden},"PATCH")}>Recent requests {data?.history_hidden?<ChevronRight size={14}/>:<ChevronDown size={14}/>}</button></h2>
+          <div id="request-history" className="history-container" hidden={!!data?.history_hidden}>
           <RequestHistory runs={data?.conversations ?? []} selected={shown?.id}
             open={id=>{setView(id);setOpen(false)}}
+            remove={async r=>{
+              const reply=await act("/requests/"+r.id,undefined,"DELETE");
+              if(reply && shown?.id===r.id){setView("new");setResult(undefined)}
+            }}
             pin={async r=>{await act("/requests/"+r.id+"/pin",{pinned:!r.pinned},"PATCH")}}/>
+          </div>
         </nav>
         <main className={"workspace " + (open ? "with-panel" : "")}>
           <div className="desk">
@@ -202,7 +210,7 @@ function Studio({
                 {navOpen ? <PanelLeftClose size={18}/> : <PanelLeftOpen size={18}/>}
               </button>
               <span>Assistant</span>
-              {profile.role === "admin" && <GeminiSetup profile={profile.id}/>}
+              {profile.role === "admin" && <GeminiSetup profile={profile.id} configured={!!data?.gemini_configured}/>}
               <hr />
               {!open && (
                 <button
