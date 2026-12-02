@@ -477,3 +477,5 @@
   right: 0;
   justify-content: center;
 }
+
+.assistant-nav[hidden] { display: none; }

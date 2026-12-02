@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   PanelRightOpen,
+  PanelLeftOpen,
+  PanelLeftClose,
   X,
   SquarePen,
   ListChecks,
@@ -77,6 +79,7 @@ function Studio({
     setResult,
     partial,
   } = useAgentStream(profile.id);
+  const [navOpen, setNavOpen] = useState(() => localStorage.getItem("arman.sidebar") !== "closed");
   const [tab, setTab] = useState<Tab>("Overview"),
     [open, setOpen] = useState(false),
     [error, setError] = useState(""),
@@ -146,7 +149,7 @@ function Studio({
         toggle={() => void act("/system/pause", { paused: !paused }, "PATCH")}
       />
       <div className="body-grid">
-        <nav className="assistant-nav" aria-label="Assistant navigation">
+        <nav id="assistant-sidebar" hidden={!navOpen} className="assistant-nav" aria-label="Assistant navigation">
           <button
             className="new-request"
             title="New request"
@@ -206,6 +209,13 @@ function Studio({
         <main className={"workspace " + (open ? "with-panel" : "")}>
           <div className="desk">
             <div className="desk-title">
+              <button type="button" className="icon panel-switch"
+                aria-controls="assistant-sidebar" aria-expanded={navOpen}
+                aria-label={navOpen ? "Hide sidebar" : "Show sidebar"}
+                title={navOpen ? "Hide sidebar" : "Show sidebar"}
+                onClick={() => {localStorage.setItem("arman.sidebar", navOpen ? "closed" : "open"); setNavOpen(!navOpen)}}>
+                {navOpen ? <PanelLeftClose size={18}/> : <PanelLeftOpen size={18}/>}
+              </button>
               <span>Assistant</span>
               <hr />
               {!open && (

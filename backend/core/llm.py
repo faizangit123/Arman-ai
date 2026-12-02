@@ -7,6 +7,7 @@ from google import genai
 from google.genai import errors, types
 
 from .config import settings
+from .key import validate_key
 
 PROMPT = """You are Arman, a personal secretary. Speak plainly and briefly. Use the declared tools
 for actions. Never claim execution without a tool result. Ask for missing details and clarify
@@ -36,13 +37,19 @@ class BaseLLMProvider(ABC):
 
 class Gemini(BaseLLMProvider):
     def __init__(self):
-        self.client = (
-            genai.Client(api_key=settings.gemini_api_key)
-            if settings.gemini_api_key
-            else None
-        )
+        self.client = None
+        self.key_error = ""
+        if settings.gemini_api_key:
+            try:
+                key = validate_key(settings.gemini_api_key)
+            except ValueError as exc:
+                self.key_error = str(exc)
+            else:
+                self.client = genai.Client(api_key=key)
 
     async def step(self, history, tools, results):
+        if self.key_error:
+            raise ValueError(self.key_error)
         if not self.client:
             raise ValueError(
                 "Add GEMINI_API_KEY to backend/.env and restart, or choose Ollama. Quick actions work offline."

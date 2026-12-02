@@ -65,3 +65,29 @@ async def test_ollama_stream_chunks():
     result = await provider.step({"text": "Hello", "on_text": chunks.append}, [], [])
     assert result.text == "Good morning!" and chunks == ["Good ", "Good morning!"]
     await provider.close()
+
+
+async def test_non_ascii_key_is_reported_before_network_use(monkeypatch):
+    import pytest
+    monkeypatch.setattr(settings, "gemini_api_key", "dummy-private-token-à")
+    provider = Gemini()
+    assert provider.client is None
+    with pytest.raises(ValueError, match="Copy the key again") as caught:
+        await provider.step({"text": "नमस्ते"}, [], [])
+    assert "dummy-private-token" not in str(caught.value)
+
+
+def test_key_setup_rejects_bad_clipboard_without_overwriting(tmp_path, monkeypatch):
+    import io
+    import pytest
+    from backend import setup_gemini
+    monkeypatch.setattr(setup_gemini, "__file__", str(tmp_path / "setup_gemini.py"))
+    config = tmp_path / ".env"
+    config.write_text("WHISPER_MODEL=small\n")
+    monkeypatch.setattr(setup_gemini.sys, "stdin", io.StringIO("invalid?paste"))
+    with pytest.raises(SystemExit):
+        setup_gemini.configure(True)
+    assert config.read_text() == "WHISPER_MODEL=small\n"
+    monkeypatch.setattr(setup_gemini.sys, "stdin", io.StringIO("dummy-valid_key\r\n"))
+    setup_gemini.configure(True)
+    assert "dummy-valid_key" in config.read_text()

@@ -1,4 +1,6 @@
 """Configure this installation from a local terminal without echoing the key."""
+import argparse
+import sys
 from getpass import getpass
 from pathlib import Path
 import os
@@ -6,13 +8,20 @@ import tempfile
 
 from dotenv import set_key
 
+if __package__:
+    from .core.key import validate_key
+else:
+    from core.key import validate_key
 
-def configure():
+
+def configure(from_stdin=False):
     root = Path(__file__).resolve().parent
     destination = root / ".env"
-    key = getpass("Paste your Google AI Studio API key (hidden), then press Enter: ").strip()
-    if not key or any(ch.isspace() for ch in key):
-        raise SystemExit("Enter a non-empty key without spaces. Settings were unchanged.")
+    raw = sys.stdin.read() if from_stdin else getpass("Paste the Google AI Studio key (hidden), then press Enter: ")
+    try:
+        key = validate_key(raw.strip())
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from None
     existing = destination if destination.exists() else root / ".env.example"
     with tempfile.NamedTemporaryFile(dir=root, prefix=".arman-", delete=False) as temp:
         temp.write(existing.read_bytes())
@@ -29,4 +38,6 @@ def configure():
 
 
 if __name__ == "__main__":
-    configure()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--stdin", action="store_true", help="Read the key from a local pipe")
+    configure(parser.parse_args().stdin)
