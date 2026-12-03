@@ -72,6 +72,10 @@ async def monitor(agent):
     while True:
         await asyncio.sleep(60)
         await run_due(agent)
+        from .sheet_monitor import refresh_dashboards
+        await refresh_dashboards(agent)
+        from backend.skills.sheet_feed_skill import update_feeds
+        await update_feeds(agent)
         async with agent.sessions() as db:
             ids = list(
                 await db.scalars(

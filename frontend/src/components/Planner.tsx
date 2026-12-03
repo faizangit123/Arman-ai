@@ -57,6 +57,18 @@ export function Planner({
         ))}
       </section>
       <section>
+        <h3>Spreadsheets</h3>
+        <label>Import a workbook<input type="file" accept=".xlsx,.xls,.csv" disabled={paused || busy} onChange={async e=>{
+          const file=e.target.files?.[0]; if(!file)return; e.target.value=""; setBusy(true);
+          try {const form=new FormData(); form.append("file",file); await api("/spreadsheets",profile,form); setMessage("Workbook imported. Ask Arman about its data.")}
+          catch(err){setMessage((err as Error).message)} finally{setBusy(false)}
+        }}/></label>
+        {planner.sheet_feeds.map(feed=><p key={feed.id}>{feed.source} · {feed.enabled?"Watching":"Stopped"} {feed.notice}
+          {feed.enabled && <button onClick={async()=>{try{await api("/spreadsheets/feeds/"+feed.id+"/stop",profile,{})}catch(err){setMessage((err as Error).message)}}}>Stop feed</button>}</p>)}
+        {planner.spreadsheets.map(b=><p key={b.id}><strong>{b.name}</strong> · v{b.revision}<br/>
+          {(["xlsx","xls","csv","original"] as const).map(fmt=><a key={fmt} href={base+"/api/spreadsheets/"+b.id+"?profile_id="+profile+"&format="+fmt} download>{fmt.toUpperCase()}{" "}</a>)}</p>)}
+      </section>
+      <section>
         <h3>Documents and threads</h3>
         <label>
           Import a text file{" "}
@@ -128,6 +140,11 @@ export function Planner({
             )}
           </p>
         ))}
+      </section>
+      <section>
+        <h3>Phone and WhatsApp</h3>
+        {planner.phone_channels.length ? <p>{planner.phone_channels.map(c=>c.replace("_"," ")).join(" · ")}<br/>{planner.phone_automatic ? "Automatic delivery enabled" : "Review before sending"}</p> :
+          <p>Personal WhatsApp opens a draft. For automatic texts and spoken calls, configure your Twilio sender in backend/.env.</p>}
       </section>
       <section>
         <h3>Connected accounts</h3>

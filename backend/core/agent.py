@@ -2,6 +2,7 @@ import asyncio
 from time import monotonic
 from .schemas import Command
 from .cloud import account
+from .config import settings
 
 from fastapi import HTTPException
 from pydantic import ValidationError
@@ -55,7 +56,8 @@ class AgentOrchestrator:
                     raise HTTPException(404, "Previous request not found.")
                 context = (
                     f"Previous request for context: {previous.command}\nArman's previous response: "
-                    f"{previous.response[:5000]}\nCurrent user request: {command.text}"
+                    f"{previous.response[:5000]}\nWorkbook ID from previous result: "
+                    f"{(previous.result or {}).get('data',{}).get('workbook_id','')}\nCurrent user request: {command.text}"
                 )
             run = Conversation(user_id=user.id, command=command.text)
             db.add(run)
@@ -147,6 +149,8 @@ class AgentOrchestrator:
                     if skill.name == "cloud_action":
                         linked = await account(db, args.provider, uid)
                         automatic = bool(linked and linked.automatic)
+                    if skill.name == "phone_delivery":
+                        automatic = settings.twilio_automatic and uid == settings.twilio_profile_id
                     if automatic:
                         await skill.prepare(args, ctx)
                         signature = args.model_dump_json()
@@ -199,7 +203,7 @@ class AgentOrchestrator:
                         "calendar",
                         "notebook",
                         "cloud_read",
-                        "web_research",
+                        "web_research", "spreadsheet", "cloud_spreadsheet", "sheet_attachment", "sheet_feed",
                     }:
                         feedback.update(result.data)
                     if skill.name == "contacts":

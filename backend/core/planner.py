@@ -2,7 +2,9 @@ from datetime import UTC, datetime
 
 from sqlalchemy import select
 
-from .database import Appointment, CloudAccount, Note, Reminder, Routine
+from backend.skills.phone_skill import channels
+from .config import settings
+from .database import Appointment, CloudAccount, Note, Reminder, Routine, Spreadsheet, DashboardLink, SheetFeed
 
 
 async def planner(db, uid, paused):
@@ -44,8 +46,16 @@ async def planner(db, uid, paused):
     services = await db.scalars(select(CloudAccount).where(CloudAccount.user_id == uid))
     accounts = list(services)
     if not paused:
+        alerts.extend(await db.scalars(select(DashboardLink.notice).join(Spreadsheet,Spreadsheet.id==DashboardLink.report_id)
+            .where(Spreadsheet.user_id==uid,DashboardLink.notice!="")))
         alerts.extend(a.notice for a in accounts if a.watch and a.notice)
     return dict(
+        sheet_feeds=[dict(r) for r in (await db.execute(select(SheetFeed.id,SheetFeed.source,SheetFeed.enabled,SheetFeed.notice)
+            .where(SheetFeed.user_id==uid))).mappings()],
+        spreadsheets=[dict(r) for r in (await db.execute(select(Spreadsheet.id,Spreadsheet.name,Spreadsheet.revision)
+            .where(Spreadsheet.user_id==uid).order_by(Spreadsheet.id.desc()))).mappings()],
+        phone_channels=channels(uid),
+        phone_automatic=settings.twilio_automatic and bool(channels(uid)),
         automatic=[a.provider for a in accounts if a.automatic],
         routines=[dict(id=r.id, label=r.label, next_run=r.next_run, status=r.status, last_result=r.last_result)
                   for r in await db.scalars(select(Routine).where(Routine.user_id==uid).order_by(Routine.id.desc()))],

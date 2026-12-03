@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from sqlalchemy import select, update
 
-from .api import documents, connections, approvals, commands, profiles, skills, system, voice
+from .api import spreadsheets, documents, connections, approvals, commands, profiles, skills, system, voice
 from .api.workspace import router as workspace
 from .core.agent import AgentOrchestrator
 from .core.config import ROOT, settings
@@ -81,6 +81,7 @@ app.add_middleware(
     allow_headers=["Content-Type", "X-Profile-Id"],
 )
 for router in (
+    spreadsheets.router,
     documents.router,
     connections.router,
     profiles.router,

@@ -11,7 +11,7 @@ from .cloud_action_skill import Change, CloudAction
 class ScheduleRule(Input):
     label: Short
     first_run: AwareDatetime
-    repeat: Literal["once", "every_24_hours", "every_7_days"]
+    repeat: Literal["once", "every_24_hours", "every_7_days", "monthly"]
     operation: Change
 
 
@@ -35,6 +35,13 @@ class ScheduleRoutine(BaseSkill):
 
     async def execute(self, args, ctx):
         preview = await self.prepare(args, ctx)
+        operation = args.operation
+        if operation.action in {"send_email", "reply_email"}:
+            from backend.core.recipients import resolve
+
+            operation = operation.model_copy(
+                update={"recipient": await resolve(ctx, operation.recipient, "email")}
+            )
         ctx.db.add(
             Routine(
                 user_id=ctx.user_id,
@@ -44,8 +51,9 @@ class ScheduleRoutine(BaseSkill):
                     "once": 0,
                     "every_24_hours": 86400,
                     "every_7_days": 604800,
+                    "monthly": -args.first_run.astimezone().day,
                 }[args.repeat],
-                payload=args.operation.model_dump(mode="json"),
+                payload=operation.model_dump(mode="json"),
                 account_version=preview["account_version"],
             )
         )

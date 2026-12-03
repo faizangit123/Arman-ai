@@ -55,6 +55,10 @@ export interface Workspace {
     notes: {id:number; folder:string; title:string}[];
     connections: string[];
     watching: string[];
+    sheet_feeds: {id:number;source:string;enabled:boolean;notice:string}[];
+    spreadsheets: {id:number;name:string;revision:number}[];
+    phone_channels: string[];
+    phone_automatic: boolean;
     automatic: string[];
     routines: {id:number;label:string;next_run:number;status:string;last_result:string}[];
   };

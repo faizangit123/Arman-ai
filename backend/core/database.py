@@ -123,3 +123,44 @@ class Routine(Owned, Base):
     account_version: Mapped[str]
     status: Mapped[str] = mapped_column(default="scheduled")
     last_result: Mapped[str] = mapped_column(default="")
+
+
+class Spreadsheet(Owned, Base):
+    __tablename__ = "spreadsheets"
+    name: Mapped[str]
+    revision: Mapped[int]
+    original: Mapped[bytes | None]
+
+
+class SheetVersion(Base):
+    __tablename__ = "sheet_versions"
+    book_id: Mapped[int] = mapped_column(ForeignKey("spreadsheets.id"), primary_key=True)
+    revision: Mapped[int] = mapped_column(primary_key=True)
+    content: Mapped[bytes]
+    change: Mapped[str]
+
+
+class DashboardLink(Base):
+    __tablename__ = "dashboard_links"
+    report_id: Mapped[int] = mapped_column(ForeignKey("spreadsheets.id"),primary_key=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey("spreadsheets.id"),index=True)
+    source_revision: Mapped[int]
+    options: Mapped[dict] = mapped_column(JSON)
+    notice: Mapped[str] = mapped_column(default="")
+
+
+class SheetFeed(Owned,Base):
+    __tablename__ = "sheet_feeds"
+    book_id: Mapped[int] = mapped_column(ForeignKey("spreadsheets.id"))
+    source: Mapped[str]
+    sender: Mapped[str]
+    account_version: Mapped[str]
+    since: Mapped[int]
+    enabled: Mapped[bool]
+    notice: Mapped[str] = mapped_column(default="")
+
+
+class FeedReceipt(Base):
+    __tablename__ = "sheet_feed_receipts"
+    feed_id: Mapped[int] = mapped_column(ForeignKey("sheet_feeds.id"),primary_key=True)
+    message_id: Mapped[str] = mapped_column(primary_key=True)

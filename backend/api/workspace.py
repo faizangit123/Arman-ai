@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, Request, HTTPException
-from sqlalchemy import select, or_, delete
+from sqlalchemy import select, or_, delete, text
 from backend.core.planner import planner
 from backend.core.llm import Gemini
 from backend.core.schemas import Input
@@ -22,6 +22,8 @@ router = APIRouter()
 async def workspace(request: Request, user=Depends(get_current_user)):
     agent = request.app.state.agent
     async with agent.sessions() as db:
+
+        await db.execute(text("BEGIN"))
 
         async def owned(model, limit=None, pending=False):
             query = (

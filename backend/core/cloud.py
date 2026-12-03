@@ -26,6 +26,7 @@ SERVICES = {
                 "gmail.readonly",
                 "gmail.send",
                 "drive.file",
+                "spreadsheets",
                 "tasks",
             )
         ),
@@ -33,7 +34,7 @@ SERVICES = {
     "outlook": (
         MS + "/authorize",
         MS + "/token",
-        "offline_access Mail.Read Mail.Send Calendars.ReadWrite Tasks.ReadWrite",
+        "offline_access Mail.Read Mail.Send Calendars.ReadWrite Tasks.ReadWrite Files.ReadWrite",
     ),
 }
 pending = {}

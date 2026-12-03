@@ -14,6 +14,14 @@ class Settings(BaseSettings):
     google_client_secret: str = ""
     outlook_client_id: str = ""
     outlook_client_secret: str = ""
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_sms_from: str = ""
+    twilio_voice_from: str = ""
+    twilio_whatsapp_from: str = ""
+    twilio_whatsapp_call_from: str = ""
+    twilio_profile_id: int = 1
+    twilio_automatic: bool = False
     brave_search_api_key: str = ""
     gemini_model: str = "gemini-3.8-flash"
     gemini_fallback_model: str = "gemini-3.5-flash-lite"

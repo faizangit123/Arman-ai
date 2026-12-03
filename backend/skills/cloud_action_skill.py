@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import AwareDatetime, Field
 
 from backend.core import cloud
+from backend.core.recipients import resolve
 from backend.core.schemas import Input, Result, Short
 
 from .base import BaseSkill
@@ -25,18 +26,19 @@ class Change(Input):
     ]
     title: Short
     body: str = Field(default="", max_length=12000)
-    recipient: str = Field(
-        default="", max_length=254, pattern=r"^([^@\s,;?&<>]+@[^@\s,;?&<>]+)?$"
-    )
+    recipient: str = Field(default="", max_length=254)
     item_id: str = Field(default="", pattern=r"^[A-Za-z0-9_+=-]{0,512}$")
     list_id: str = Field(default="", pattern=r"^[A-Za-z0-9_+=-]{0,512}$")
+    activity_report_period: Literal["today", "last_7_days", "this_month"] | None = None
+    workbook_id: int | None = Field(None, gt=0)
+    workbook_revision: int | None = Field(None, gt=0)
     start: AwareDatetime | None = None
     end: AwareDatetime | None = None
 
 
 class CloudAction(BaseSkill):
     name = "cloud_action"
-    description = "After approval: send an email or reply to a message ID, book a connected calendar event, complete or add a task to a listed task list, or create/append a Google Doc. Check calendar availability first."
+    description = "After approval: send to a saved contact name, relationship or literal email address, or reply to a message ID, book a connected calendar event, complete or add a task to a listed task list, or create/append a Google Doc. Check calendar availability first."
     risk_level = "requires_approval"
     parameters_schema = Change
     external_write = True
@@ -61,7 +63,21 @@ class CloudAction(BaseSkill):
             not args.start or not args.end or args.end <= args.start
         ):
             raise ValueError("Provide the start and end with time zones.")
-        detail = " · ".join(filter(None, [args.recipient, args.list_id, args.item_id]))
+        recipient = (
+            await resolve(ctx, args.recipient, "email")
+            if args.action in {"send_email", "reply_email"}
+            else args.recipient
+        )
+        detail = " · ".join(filter(None, [recipient, args.list_id, args.item_id]))
+        if args.activity_report_period:
+            if args.action != "send_email" or args.workbook_id:
+                raise ValueError(
+                    "Choose one workbook attachment or one generated activity report."
+                )
+            detail += " · generated activity report: " + args.activity_report_period
+        if args.workbook_id:
+            name, revision, _ = await attachment(args, ctx)
+            detail += f" · attachment #{args.workbook_id}: {name} v{revision}"
         if args.action == "book_event":
             detail = f"{args.start.isoformat()} → {args.end.isoformat()}"
         return dict(
@@ -73,6 +89,20 @@ class CloudAction(BaseSkill):
         )
 
     async def execute(self, args, ctx):
+        if args.activity_report_period:
+            from .spreadsheet_skill import SheetCommand, SpreadsheetSkill
+
+            report = await SpreadsheetSkill().execute(
+                SheetCommand(
+                    action="activity_report", period=args.activity_report_period
+                ),
+                ctx,
+            )
+            args = args.model_copy(update={"workbook_id": report.data["workbook_id"]})
+        if args.action in {"send_email", "reply_email"}:
+            args = args.model_copy(
+                update={"recipient": await resolve(ctx, args.recipient, "email")}
+            )
         token = await cloud.access(ctx, args.provider)
         google = args.provider == "google"
         base = cloud.GOOGLE if google else cloud.GRAPH
@@ -104,6 +134,14 @@ class CloudAction(BaseSkill):
                         )
                     mail["In-Reply-To"] = mail["References"] = msg_id
                 mail.set_content(args.body)
+                if args.workbook_id:
+                    name, _, raw = await attachment(args, ctx)
+                    mail.add_attachment(
+                        raw,
+                        maintype="application",
+                        subtype="vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        filename=name,
+                    )
                 path, payload = (
                     "/gmail/v1/users/me/messages/send",
                     {"raw": base64.urlsafe_b64encode(mail.as_bytes()).decode()},
@@ -131,6 +169,15 @@ class CloudAction(BaseSkill):
                         }
                     },
                 )
+            if args.workbook_id and not google:
+                name, _, raw = await attachment(args, ctx)
+                payload["message"]["attachments"] = [
+                    {
+                        "@odata.type": "#microsoft.graph.fileAttachment",
+                        "name": name,
+                        "contentBytes": base64.b64encode(raw).decode(),
+                    }
+                ]
         elif args.action == "book_event":
             from .cloud_read_skill import check_cloud_availability
 
@@ -218,3 +265,17 @@ class CloudAction(BaseSkill):
         return Result(
             message=f"{args.provider.title()} accepted the approved action: {args.action.replace('_', ' ')}."
         )
+
+
+async def attachment(args, ctx):
+    from pathlib import Path
+    from backend.core import workbooks
+
+    if args.action != "send_email":
+        raise ValueError("Use send_email to attach a verified workbook.")
+    book = await workbooks.lookup(ctx.db, ctx.user_id, args.workbook_id)
+    revision = args.workbook_revision or book.revision
+    data = await workbooks.contents(ctx.db, book, revision)
+    if len(data) > 2_500_000:
+        raise ValueError("Choose a workbook under 2.5 MB for direct email attachments.")
+    return Path(book.name).stem + ".xlsx", revision, data
