@@ -1,4 +1,5 @@
 import asyncio
+from time import monotonic
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from fastapi import HTTPException, UploadFile
@@ -36,7 +37,9 @@ class Voice:
                         temp.write(chunk)
                 if not size:
                     raise HTTPException(422, "The recording is empty.")
-                return {"text": await asyncio.to_thread(self.transcribe, path)}
+                start=monotonic()
+                text=await asyncio.to_thread(self.transcribe,path)
+                return {"text":text,"transcription_ms":round((monotonic()-start)*1000)}
             except HTTPException:
                 raise
             except Exception as exc:

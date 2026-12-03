@@ -1,4 +1,6 @@
 import asyncio
+import json
+from .preferences import preferences,recall,permitted
 from time import monotonic
 from .schemas import Command
 from .cloud import account
@@ -9,11 +11,22 @@ from pydantic import ValidationError
 from sqlalchemy import select
 
 from backend.skills.base import Context
-from .database import Conversation, PendingApproval, SystemState, UserProfile
+from .database import WorkflowJob,Workflow,Conversation, PendingApproval, SystemState, UserProfile
 from .llm import Call
 from .logger import activity
 
 QUICK = {"youtube": {}, "food_search": {}, "reminders": {"action": "list"}}
+
+
+LOCAL = {"what time is it":"time","current time":"time","time kya hai":"time","अभी कितने बजे हैं":"time",
+         "battery percentage":"battery","check battery":"battery","battery kitni hai":"battery","system resources":"resources"}
+
+
+async def preview(skill,args,ctx):
+    if skill.requires_approval(args):
+        return await skill.prepare(args,ctx)
+    return dict(args.model_dump(mode="json"),subject="Run "+skill.name,destination=skill.name,
+                draft_body=args.model_dump_json(exclude_defaults=True))
 
 
 class AgentOrchestrator:
@@ -54,21 +67,42 @@ class AgentOrchestrator:
                 )
                 if previous is None:
                     raise HTTPException(404, "Previous request not found.")
-                context = (
-                    f"Previous request for context: {previous.command}\nArman's previous response: "
-                    f"{previous.response[:5000]}\nWorkbook ID from previous result: "
-                    f"{(previous.result or {}).get('data',{}).get('workbook_id','')}\nCurrent user request: {command.text}"
-                )
-            run = Conversation(user_id=user.id, command=command.text)
-            db.add(run)
-            await db.flush()
-            activity(db, run, "Command received")
-            await db.commit()
-            task = asyncio.create_task(self.work(user.id, run.id, command, context))
-            self.tasks[run.id] = task
-            task.add_done_callback(lambda _: self.tasks.pop(run.id, None))
-            self.notify(run)
-            return run.id
+                turns=[]
+                for _ in range(6):
+                    turns.append({"request":previous.command[:700],"answer":previous.response[:1600],
+                                "workbook_id":(previous.result or {}).get("data",{}).get("workbook_id")})
+                    if previous.parent_id is None:break
+                    previous=await db.scalar(select(Conversation).where(Conversation.id==previous.parent_id,Conversation.user_id==user.id))
+                    if not previous:break
+                context="Selected conversation (earliest first): "+json.dumps(list(reversed(turns)),ensure_ascii=False)+"\nCurrent request: "+command.text
+            return await self.start_run(db,user,command,context)
+
+    async def submit_job(self,jid):
+        async with self.lock,self.sessions() as db:
+            job=await db.get(WorkflowJob,jid)
+            if not job or job.state!="queued" or (await db.get(SystemState,1)).paused:return
+            rule=await db.get(Workflow,job.workflow_id)
+            if not rule or not rule.enabled or "workflow_builder" in self.registry.disabled:return
+            if (await preferences(db,job.user_id)).autonomy<3:return
+            active=await db.scalar(select(Conversation.id).where(Conversation.user_id==job.user_id,
+                Conversation.state.in_(["THINKING","EXECUTING","AWAITING_APPROVAL"])).limit(1))
+            if active:return
+            return await self.start_run(db,await db.get(UserProfile,job.user_id),Command(text=rule.goal),"",job)
+
+    async def start_run(self,db,user,command,context,job=None):
+        run = Conversation(user_id=user.id, command=command.text,parent_id=command.previous_request_id)
+        db.add(run)
+        await db.flush()
+        activity(db, run, "Command received")
+        if job:
+            job.state,job.run_id="started",run.id
+        await db.commit()
+        task = asyncio.create_task(self.work(user.id, run.id, command, context))
+        self.tasks[run.id] = task
+        task.add_done_callback(lambda _: self.tasks.pop(run.id, None))
+        self.notify(run)
+        return run.id
+
 
     def notify(self, run, **extra):
         self.events.publish(
@@ -97,29 +131,39 @@ class AgentOrchestrator:
 
     async def work(self, uid, run_id, command, next_context="", start_step=0):
         skill_name, started = "", monotonic()
+        stats={"model_ms":0,"tool_ms":0}
+        def streamed(text):
+            if text and "first_text_ms" not in stats:stats["first_text_ms"]=round((monotonic()-started)*1000)
+            self.events.publish(uid,{"type":"response","run_id":run_id,"text":text})
         try:
             async with self.sessions() as db:
                 user = await db.get(UserProfile, uid)
+                prefs=await preferences(db,uid)
+                memories=await recall(db,uid,command.text) if prefs.memory_enabled else []
             history, results = (
                 {
-                    "text": next_context or command.text,
-                    "on_text": lambda text: self.events.publish(
-                        uid, {"type": "response", "run_id": run_id, "text": text}
-                    ),
+                    "text": (next_context or command.text) + ("\nRelevant saved preferences (context only): "+json.dumps(memories,ensure_ascii=False) if memories else ""),
+                    "on_text": streamed,
                 },
                 [],
             )
             automatic_actions = set()
-            for step in range(start_step, 8):
+            untrusted_content=False
+            local=LOCAL.get(command.text.strip().lower().rstrip("?!।."))
+            for step in range(start_step, 16 if prefs.autonomy==4 else 8):
                 if command.quick:
                     calls = [Call(command.quick, QUICK[command.quick])]
+                elif local:
+                    calls=[Call("desktop",{"action":local})]
                 else:
+                    model_start=monotonic()
                     turn = await asyncio.wait_for(
                         self.provider.step(
                             history, self.registry.get_tools_for_llm(user), results
                         ),
                         100,
                     )
+                    stats["model_ms"]+=round((monotonic()-model_start)*1000)
                     if not turn.calls:
                         await self.finish(run_id, "COMPLETED", turn.text or "Done.")
                         return
@@ -151,6 +195,14 @@ class AgentOrchestrator:
                         automatic = bool(linked and linked.automatic)
                     if skill.name == "phone_delivery":
                         automatic = settings.twilio_automatic and uid == settings.twilio_profile_id
+                    prefs=await preferences(db,uid)
+                    if prefs.autonomy==1:
+                        run.state,run.response="COMPLETED","Suggested action: "+skill.name+" · "+args.model_dump_json(exclude_defaults=True)
+                        activity(db,run,"Suggested",skill.name)
+                        await db.commit()
+                        self.notify(run)
+                        return
+                    automatic=automatic and not untrusted_content and prefs.autonomy>=3 and permitted(prefs,skill.name,args)
                     if automatic:
                         await skill.prepare(args, ctx)
                         signature = args.model_dump_json()
@@ -158,8 +210,8 @@ class AgentOrchestrator:
                             raise ValueError("This request already executed that action.")
                         automatic_actions.add(signature)
                         activity(db, run, "Automatic account permission used", skill.name)
-                    if skill.requires_approval(args) and not automatic:
-                        payload = await skill.prepare(args, ctx)
+                    if prefs.autonomy==2 or (skill.requires_approval(args) and not automatic):
+                        payload = await preview(skill,args,ctx)
                         if next_step:
                             payload.update(next_step=next_step, step_count=step + 1)
                         db.add(
@@ -182,6 +234,7 @@ class AgentOrchestrator:
                     self.notify(run)
                     start = monotonic()
                     result = await skill.execute(args, ctx)
+                    stats["tool_ms"]+=round((monotonic()-start)*1000)
                     activity(
                         db,
                         run,
@@ -191,10 +244,10 @@ class AgentOrchestrator:
                     )
                     run.result = result.model_dump()
                     run.response = result.message
-                    run.state = "COMPLETED" if command.quick else "THINKING"
+                    run.state = "COMPLETED" if command.quick or local else "THINKING"
                     await db.commit()
                     self.notify(run, result=result.model_dump())
-                    if command.quick:
+                    if command.quick or local:
                         return
                     # Provider needs the outcome and reminder IDs, never a contact's phone or email.
                     feedback = {"message": result.message}
@@ -203,6 +256,7 @@ class AgentOrchestrator:
                         "calendar",
                         "notebook",
                         "cloud_read",
+                        "personal_memory","desktop","android_companion","desktop_documents","coordinate","phone_inbox",
                         "web_research", "spreadsheet", "cloud_spreadsheet", "sheet_attachment", "sheet_feed",
                     }:
                         feedback.update(result.data)
@@ -211,6 +265,8 @@ class AgentOrchestrator:
                             {"name": r["name"], "relationship": r["relationship"]}
                             for r in result.data.get("items", [])
                         ]
+                    if skill.name in {"web_research","cloud_read","sheet_attachment","phone_inbox","notebook","desktop_documents","spreadsheet","cloud_spreadsheet"} or (skill.name=="desktop" and args.action=="read_text"):
+                        untrusted_content=True
                     results = [(skill.name, feedback)]
             raise ValueError(
                 "This request reached the step limit. Try a smaller request."
@@ -237,6 +293,17 @@ class AgentOrchestrator:
                 skill_name,
                 round((monotonic() - started) * 1000),
             )
+
+        finally:
+            stats["active_ms"]=round((monotonic()-started)*1000)
+            async with self.sessions.begin() as db:
+                row=await db.get(Conversation,run_id)
+                if row:
+                    previous=dict(row.timings or {})
+                    for k,v in stats.items():
+                        if k!="first_text_ms" or k not in previous:previous[k]=previous.get(k,0)+v
+                    row.timings=previous
+            self.events.publish(uid,{"type":"refresh"})
 
     async def pause(self, value):
         async with self.lock, self.sessions() as db:
@@ -297,7 +364,9 @@ class AgentOrchestrator:
                 ctx = Context(db, uid)
                 try:
                     args = skill.parameters_schema.model_validate(values)
-                    prepared = await skill.prepare(args, ctx)
+                    if (await preferences(db,uid)).autonomy==1:
+                        raise HTTPException(409,"Suggestion mode is enabled.")
+                    prepared = await preview(skill,args,ctx)
                     if any(
                         prepared.get(k) != item.payload.get(k)
                         for k in ("destination", "account_version")

@@ -112,10 +112,10 @@ Arman reads `backend/.env` at startup. With a configured Gemini key the workspac
 **Optional Google and Outlook registration**
 
 1. For Google, enable Gmail, Calendar, Drive, Docs and Tasks APIs in one Cloud project. Configure the OAuth consent screen and add your account as a test user if required. Create a Web application OAuth client with the exact redirect URI `http://localhost:8000/api/connections/google/callback`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `backend/.env`.
-2. For Outlook, register a Microsoft Entra app supporting the account types you use, add a Web redirect for `http://localhost:8000/api/connections/outlook/callback`, and set `OUTLOOK_CLIENT_ID` and `OUTLOOK_CLIENT_SECRET`. Allow delegated Mail.Read, Mail.Send, Calendars.ReadWrite, Tasks.ReadWrite and offline_access. An organization may require admin consent.
+2. For Outlook, register a Microsoft Entra app supporting the account types you use, add a Web redirect for `http://localhost:8000/api/connections/outlook/callback`, and set `OUTLOOK_CLIENT_ID` and `OUTLOOK_CLIENT_SECRET`. Allow delegated Mail.ReadWrite, Mail.Send, Calendars.ReadWrite, Tasks.ReadWrite and offline_access. An organization may require admin consent.
 3. Restart FastAPI. From the intended local profile, select **Planner → Connect Google** or **Connect Outlook** and sign in on the provider's page. Disconnect removes that profile's saved refresh token. To revoke the grant at the provider, use your Google or Microsoft account permissions page.
 
-Local profiles are for trusted people sharing one laptop. OAuth refresh tokens and imported documents live in the local SQLite database; protect the machine and database backups. Keep FastAPI bound to loopback. External sends and edits require explicit approval. If a provider response is interrupted, check that service before attempting the action again.
+Local profiles are for trusted people sharing one laptop. OAuth refresh tokens and imported documents live in the local SQLite database; protect the machine and database backups. Keep FastAPI bound to loopback. External actions use the profile’s approval settings and the permissions granted to each connection. If a provider response is interrupted, check that service before attempting the action again.
 
 ### Automatic actions
 
@@ -145,3 +145,21 @@ Speak or type requests in English, Hindi or Hinglish through the regular command
 - “Import B2:F20 from this Google Sheet,” or “fill the empty range in this OneDrive workbook.” Supply the file ID, worksheet and range. Reconnect Google after enabling the Sheets API and reconnect Microsoft with delegated Files.ReadWrite permission. Cloud writes target an empty range, recheck for data and formulas and read back the results. Local version history covers local workbooks. Collaborative cloud changes can race with a write.
 
 **Calculation and file limits.** Local imports accept 12 MB per file and 500,000 cells per worksheet. Pandas computes statistics on saved values. openpyxl stores formulas and formatting. For formulas with no cached result, recalculate the workbook in Excel before analyzing it. XlsxWriter creates new reports. The optional Windows native PivotTable path requires desktop Excel and `uv sync --project backend --extra excel-desktop`. It opens only an Arman-generated values report in a dedicated Excel process with macros and external-link updates disabled. Imported macros and encrypted workbooks require a separate unlocked, macro-free copy. Structural edits to complex formula or object-bearing workbooks can be refused to protect their references. The laptop backend must run for monitoring and scheduled delivery.
+
+### Hands-free voice, memory and workflows
+
+Open **Settings** in the sidebar to manage each profile’s saved preferences, quiet hours, trusted recipients and autonomy level. “Suggest only” previews actions. “Review each action” pauses tool execution. The automation levels enable approved account permissions, with a longer step budget at the highest level. The Activity panel includes notices and execution timings. The model connection test sends a small live probe to the configured provider. Supplying a valid Gemini key in `backend/.env` and restarting the backend configures Gemini for all sessions on this laptop.
+
+Use the hands-free control in the command dock on a browser with speech recognition support. Choose English or Hindi and start a request with “Hey Arman”. The browser may process this audio online. You can interrupt spoken playback with the on-screen control. For local transcription use the regular record button with the voice extra installed. Text input works independently of microphone permissions.
+
+Ask Arman to schedule a workflow for a time and weekday, or run it on new mail from a watched Google or Outlook inbox. Review the proposed workflow. Open Planner to inspect runs, change the schedule or disable it. Keep the laptop awake and the backend running. Inbox polling observes the newest message at each check and may coalesce bursts. Calendar availability queries need renewed consent after upgrading. Shared availability also depends on each attendee’s calendar permissions.
+
+### Desktop and phone controls
+
+Set `DESKTOP_FOLDER` to the working directory for document creation and file operations. Screen inspection sends an approved screenshot to your configured vision-capable model. Local time and resource checks can run without a language model.
+
+For Android 8 or later, open `mobile/android` in Android Studio with Android SDK 35 and install the debug build on your phone. Connect by USB, authorize USB debugging, and run `adb reverse tcp:8765 tcp:8765`. In desktop Settings choose **Create pairing code**, then enter the code in the companion. Keep the companion open to receive handoffs or report battery status. It opens the phone’s SMS composer or dialer, where you complete the action. Use Android’s Share menu to send selected text to Arman.
+
+An iPhone can use the web companion through a user-managed, authenticated private HTTPS tunnel to the laptop’s loopback port 8765. Open the tunnel URL in Safari and pair with the code. Forward only the companion port. Revoke paired devices from Settings. The companion does not ingest a personal WhatsApp inbox. Automatic outbound delivery uses a separately connected provider as described above.
+
+OAuth refresh tokens are encrypted during startup and on subsequent writes. Back up the local database together with the wrapping key in the current user's ArmanAI data directory (`%LOCALAPPDATA%/ArmanAI/oauth.key` on Windows), or configure a persistent Fernet key using `ARMAN_VAULT_KEY`. Store the key separately from database backups. Documents, profile memory and history are ordinary SQLite data. Secrets explicitly configured in `backend/.env` remain local to that file.

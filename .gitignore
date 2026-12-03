@@ -67,3 +67,8 @@ Thumbs.db
 backend/local/
 playwright-report/
 .arman-*
+
+# Local Android build output
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/**/build/

@@ -19,7 +19,9 @@ async def planner(db, uid, paused):
         dict(id=r.id, title=r.title, start=r.start, end=r.end) for r in rows
     ]
     alerts = []
-    if not paused:
+    from .preferences import preferences,quiet
+    muted=quiet(await preferences(db,uid))
+    if not paused and not muted:
         alerts = [
             "Starting soon · " + r["title"]
             for r in appointments
@@ -45,7 +47,7 @@ async def planner(db, uid, paused):
     ).mappings()
     services = await db.scalars(select(CloudAccount).where(CloudAccount.user_id == uid))
     accounts = list(services)
-    if not paused:
+    if not paused and not muted:
         alerts.extend(await db.scalars(select(DashboardLink.notice).join(Spreadsheet,Spreadsheet.id==DashboardLink.report_id)
             .where(Spreadsheet.user_id==uid,DashboardLink.notice!="")))
         alerts.extend(a.notice for a in accounts if a.watch and a.notice)

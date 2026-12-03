@@ -1,3 +1,4 @@
+import {Workflows} from "./Workflows";
 import { useState } from "react";
 import { api, base } from "../lib/api";
 import type { Workspace } from "../lib/types";
@@ -38,6 +39,7 @@ export function Planner({
   }
   return (
     <div className="planner-panel">
+      <Workflows profile={profile}/>
       <section>
         <h3>Upcoming appointments</h3>
         {planner.appointments.length ? (
@@ -125,6 +127,12 @@ export function Planner({
               ? new Date(rule.next_run * 1000).toLocaleString()
               : rule.status}{" "}
             · {rule.last_result}
+            {["scheduled","stopped"].includes(rule.status) && <button onClick={async()=>{
+              const next=prompt("Next run in local time (YYYY-MM-DDTHH:MM)",new Date(rule.next_run*1000-new Date(rule.next_run*1000).getTimezoneOffset()*60000).toISOString().slice(0,16));if(!next)return;
+              const stamp=Date.parse(next);if(!Number.isFinite(stamp)){setMessage("Enter a valid local date and time.");return}
+              try{await api("/routines/"+rule.id,profile,{label:rule.label,next_run:Math.floor(stamp/1000)},"PATCH")}catch(e){setMessage((e as Error).message)}
+            }}>Reschedule</button>}
+            <button onClick={async()=>{if(confirm("Delete "+rule.label+"?"))try{await api("/routines/"+rule.id,profile,undefined,"DELETE")}catch(e){setMessage((e as Error).message)}}}>Delete routine</button>
             {rule.status === "scheduled" && (
               <button
                 onClick={async () => {

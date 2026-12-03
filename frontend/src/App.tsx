@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Settings,
   CalendarDays,
   PanelRightOpen,
   PanelLeftOpen,
@@ -23,6 +24,7 @@ import { GeminiSetup } from "./components/GeminiSetup";
 import { TopStatusBar } from "./components/TopStatusBar";
 import { CenterStage } from "./components/CenterStage";
 import { InspectorPanel } from "./components/InspectorPanel";
+import { VoiceSession } from "./components/VoiceSession";
 import { CommandDock } from "./components/CommandDock";
 
 export default function App() {
@@ -118,10 +120,11 @@ function Studio({
       if (alive.current) setError((e as Error).message);
     }
   };
-  function send(text: string, quick?: string) {
+  async function send(text: string, quick?: string) {
     setView("latest");
     setResult(undefined);
-    void act("/commands", { text, quick, previous_request_id: shown?.id });
+    const reply=await act("/commands", { text, quick, previous_request_id: shown?.id });
+    return (reply as {run_id?:number}|undefined)?.run_id;
   }
   function inspect(t: Tab) {
     setTab(t);
@@ -172,6 +175,7 @@ function Studio({
           <h2>Workspace</h2>
           {(
             [
+              ["Settings",Settings],
               ["Planner", CalendarDays],
               ["Reminders", ListChecks],
               ["Contacts", BookUser],
@@ -251,6 +255,7 @@ function Studio({
                   if (id === "reminders") inspect("Reminders");
                 }}
               >
+                <VoiceSession paused={paused || !connected} busy={busy} run={latest} partial={partial} send={send}/>
                 <CommandDock
                   profile={profile.id}
                   disabled={disabled}

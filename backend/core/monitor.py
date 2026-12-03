@@ -5,6 +5,8 @@ import logging
 
 from sqlalchemy import select
 
+from backend.core.vault import seal, unseal
+from .preferences import preferences
 from . import cloud
 from .routines import run_due
 from .database import CloudAccount, SystemState
@@ -15,6 +17,7 @@ async def check_inbox(agent, account_id):
         row = await db.get(CloudAccount, account_id)
         if (
             not row
+            or (await preferences(db,row.user_id)).autonomy<3
             or not row.watch
             or (await db.get(SystemState, 1)).paused
             or "cloud_read" in agent.registry.disabled
@@ -22,7 +25,7 @@ async def check_inbox(agent, account_id):
             return
         uid, provider, version = row.user_id, row.provider, row.version
         refreshed = await cloud.tokens(
-            provider, grant_type="refresh_token", refresh_token=row.refresh_token
+            provider, grant_type="refresh_token", refresh_token=unseal(row.refresh_token)
         )
         if provider == "google":
             data = await cloud.request(
@@ -49,6 +52,7 @@ async def check_inbox(agent, account_id):
         row = await db.get(CloudAccount, account_id)
         if (
             not row
+            or (await preferences(db,row.user_id)).autonomy<3
             or not row.watch
             or row.version != version
             or (await db.get(SystemState, 1)).paused
@@ -58,12 +62,16 @@ async def check_inbox(agent, account_id):
             row.last_message and message != "-" and message != row.last_message
         )
         if changed:
+            from .workflows import on_mail
+            await on_mail(db,uid,provider,version,message)
+            from .notices import notice
+            await notice(db,uid,"mail:"+version+":"+message,"New mail · "+provider.title(),"normal")
             row.notice = (
                 f"New mail in {provider.title()} · Ask Arman to summarize your inbox."
             )
         row.last_message = message
         if refreshed.get("refresh_token"):
-            row.refresh_token = refreshed["refresh_token"]
+            row.refresh_token = seal(refreshed["refresh_token"])
     if changed:
         agent.events.publish(uid, {"type": "refresh"})
 
@@ -71,11 +79,15 @@ async def check_inbox(agent, account_id):
 async def monitor(agent):
     while True:
         await asyncio.sleep(60)
-        await run_due(agent)
+        from .notices import deadlines
+        from .workflows import tick
         from .sheet_monitor import refresh_dashboards
-        await refresh_dashboards(agent)
         from backend.skills.sheet_feed_skill import update_feeds
-        await update_feeds(agent)
+        for job in (deadlines, run_due, tick, refresh_dashboards, update_feeds):
+            try:
+                await job(agent)
+            except Exception as exc:
+                logging.getLogger(__name__).warning("%s failed (%s)", job.__name__, type(exc).__name__)
         async with agent.sessions() as db:
             ids = list(
                 await db.scalars(

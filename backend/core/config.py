@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     google_client_secret: str = ""
     outlook_client_id: str = ""
     outlook_client_secret: str = ""
+    arman_vault_key: str = ""
+    desktop_folder: str = ""
     twilio_account_sid: str = ""
     twilio_auth_token: str = ""
     twilio_sms_from: str = ""

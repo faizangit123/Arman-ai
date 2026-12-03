@@ -44,6 +44,8 @@ class Conversation(Owned, Base):
     __tablename__ = "conversations"
     pinned: Mapped[bool] = mapped_column(default=False)
     result: Mapped[dict | None] = mapped_column(JSON)
+    parent_id:Mapped[int|None]
+    timings: Mapped[dict | None] = mapped_column(JSON)
     command: Mapped[str]
     response: Mapped[str] = mapped_column(default="")
     state: Mapped[str] = mapped_column(default="THINKING")
@@ -164,3 +166,67 @@ class FeedReceipt(Base):
     __tablename__ = "sheet_feed_receipts"
     feed_id: Mapped[int] = mapped_column(ForeignKey("sheet_feeds.id"),primary_key=True)
     message_id: Mapped[str] = mapped_column(primary_key=True)
+
+
+class Preferences(Base):
+    __tablename__ = "preferences"
+    user_id: Mapped[int] = mapped_column(ForeignKey("profiles.id"), primary_key=True)
+    trust_rules: Mapped[dict] = mapped_column(JSON, default=dict)
+    autonomy: Mapped[int] = mapped_column(default=3)
+    memory_enabled: Mapped[bool] = mapped_column(default=True)
+    do_not_disturb: Mapped[bool] = mapped_column(default=False)
+    quiet_start: Mapped[int | None]
+    quiet_end: Mapped[int | None]
+
+
+class Memory(Owned, Base):
+    __tablename__ = "memories"
+    title: Mapped[str]
+    detail: Mapped[str]
+
+
+class PhoneDevice(Owned, Base):
+    __tablename__ = "phone_devices"
+    token_hash: Mapped[str] = mapped_column(unique=True)
+    label: Mapped[str]
+    battery: Mapped[int] = mapped_column(default=-1)
+    seen: Mapped[int] = mapped_column(default=0)
+
+
+class DeviceJob(Owned, Base):
+    __tablename__ = "device_jobs"
+    device_id: Mapped[int] = mapped_column(ForeignKey("phone_devices.id"))
+    kind: Mapped[str]
+    destination: Mapped[str]
+    body: Mapped[str]
+    status: Mapped[str] = mapped_column(default="queued")
+    expires: Mapped[int]
+
+
+class Workflow(Owned,Base):
+    __tablename__="workflows"
+    label:Mapped[str]
+    goal:Mapped[str]
+    trigger:Mapped[str]
+    minute:Mapped[int]
+    weekdays:Mapped[list]=mapped_column(JSON)
+    enabled:Mapped[bool]=mapped_column(default=True)
+
+
+class WorkflowJob(Owned,Base):
+    __tablename__="workflow_jobs"
+    workflow_id:Mapped[int]=mapped_column(ForeignKey("workflows.id"))
+    event_key:Mapped[str]
+    state:Mapped[str]=mapped_column(default="queued")
+    run_id:Mapped[int|None]
+    __table_args__=(UniqueConstraint("workflow_id","event_key"),)
+
+
+class Notice(Owned,Base):
+    __tablename__="notices"
+    event_key:Mapped[str]
+    title:Mapped[str]
+    priority:Mapped[str]
+    created:Mapped[int]
+    dismissed:Mapped[bool]=mapped_column(default=False)
+    __table_args__=(UniqueConstraint("user_id","event_key"),)

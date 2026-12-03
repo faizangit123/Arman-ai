@@ -5,7 +5,7 @@ from backend.skills.registry import SkillRegistry
 def test_discovery_and_unique_names():
     registry = SkillRegistry().discover()
     assert set(registry.skills) == {
-        "youtube",
+        "youtube","personal_memory","desktop","android_companion","workflow_builder","desktop_documents","coordinate","phone_inbox","inspect_screen",
         "food_search",
         "draft_action",
         "reminders",

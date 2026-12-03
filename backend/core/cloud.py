@@ -1,5 +1,6 @@
 """Desktop OAuth clients. Provider hosts and callback addresses are fixed by the application."""
 
+import asyncio
 import base64
 import hashlib
 import secrets
@@ -9,6 +10,7 @@ from urllib.parse import urlencode
 import httpx
 from sqlalchemy import select
 
+from backend.core.vault import seal, unseal
 from .config import settings
 from .database import CloudAccount
 
@@ -23,7 +25,8 @@ SERVICES = {
             GOOGLE + "/auth/" + s
             for s in (
                 "calendar.events",
-                "gmail.readonly",
+                "gmail.modify",
+                "calendar.freebusy",
                 "gmail.send",
                 "drive.file",
                 "spreadsheets",
@@ -34,7 +37,7 @@ SERVICES = {
     "outlook": (
         MS + "/authorize",
         MS + "/token",
-        "offline_access Mail.Read Mail.Send Calendars.ReadWrite Tasks.ReadWrite Files.ReadWrite",
+        "offline_access Mail.ReadWrite Mail.Send Calendars.ReadWrite Tasks.ReadWrite Files.ReadWrite",
     ),
 }
 pending = {}
@@ -80,13 +83,27 @@ def begin(provider, uid):
     return SERVICES[provider][0] + "?" + urlencode(args)
 
 
+_http = None
+
+def http_client():
+    global _http
+    if _http is None:_http=httpx.AsyncClient(timeout=15)
+    return _http
+
+
+async def close_client():
+    global _http
+    if _http:
+        http,_http=_http,None
+        await http.aclose()
+
+
 async def tokens(provider, **grant):
     client, secret = credentials(provider)
     grant["client_id"] = client
     if secret:
         grant["client_secret"] = secret
-    async with httpx.AsyncClient(timeout=15) as http:
-        response = await http.post(SERVICES[provider][1], data=grant)
+    response = await http_client().post(SERVICES[provider][1], data=grant)
     if response.is_error:
         raise ValueError(
             f"{provider.title()} authorization failed. Reconnect the account."
@@ -107,10 +124,10 @@ async def access(ctx, provider):
     if not row:
         raise ValueError(f"Connect {provider.title()} in Planner first.")
     value = await tokens(
-        provider, grant_type="refresh_token", refresh_token=row.refresh_token
+        provider, grant_type="refresh_token", refresh_token=unseal(row.refresh_token)
     )
     if value.get("refresh_token"):
-        row.refresh_token = value["refresh_token"]
+        row.refresh_token = seal(value["refresh_token"])
     return value["access_token"]
 
 
@@ -121,8 +138,20 @@ async def request(token, method, url, **kwargs):
     }
     if content_type := kwargs.pop("content_type", None):
         headers["Content-Type"] = content_type
-    async with httpx.AsyncClient(timeout=15) as http:
-        res = await http.request(method, url, headers=headers, **kwargs)
+    http=http_client()
+    for attempt in range(2 if method=="GET" else 1):
+        try:
+            res=await http.request(method,url,headers=headers,**kwargs)
+        except (httpx.ConnectError,httpx.ReadTimeout):
+            if method!="GET" or attempt:raise
+            await asyncio.sleep(.25)
+            continue
+        if method=="GET" and not attempt and res.status_code in {429,502,503}:
+            delay=res.headers.get("Retry-After","1")
+            if delay.isdigit() and int(delay)<=3:
+                await asyncio.sleep(int(delay))
+                continue
+        break
     if res.is_error:
         raise ValueError(
             f"The connected service returned HTTP {res.status_code}. Check access and the selected item."

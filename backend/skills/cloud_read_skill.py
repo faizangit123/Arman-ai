@@ -170,7 +170,7 @@ class CloudRead(BaseSkill):
         )
 
 
-async def check_cloud_availability(args, token):
+async def check_cloud_availability(args, token, exclude_id=None):
     start, end = args.start.isoformat(), args.end.isoformat()
     if args.provider == "google":
         data = await cloud.request(
@@ -183,7 +183,7 @@ async def check_cloud_availability(args, token):
         )
         occupied = any(
             e.get("status") != "cancelled" and e.get("transparency") != "transparent"
-            for e in data.get("items", [])
+            for e in data.get("items", []) if not exclude_id or e.get("id")!=exclude_id
         )
     else:
         data = await cloud.request(
@@ -193,13 +193,13 @@ async def check_cloud_availability(args, token):
             params={
                 "startDateTime": start,
                 "endDateTime": end,
-                "$select": "showAs,isCancelled",
+                "$select": "id,showAs,isCancelled",
                 "$top": 100,
             },
         )
         occupied = any(
             not e.get("isCancelled") and e.get("showAs") != "free"
-            for e in data.get("value", [])
+            for e in data.get("value", []) if not exclude_id or e.get("id")!=exclude_id
         )
     if occupied or data.get("nextPageToken") or data.get("@odata.nextLink"):
         raise ValueError("This time could not be confirmed free. Choose another slot.")

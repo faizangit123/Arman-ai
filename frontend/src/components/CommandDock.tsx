@@ -121,7 +121,7 @@ export function CommandDock({
         <span>
           <i className="tiny-led" />{" "}
           {review
-            ? "Review transcription, then send"
+            ? "Review transcription, then send · "+voice.duration+" ms"
             : recording
               ? "Recording · release hold or tap to stop"
               : "Voice & text input"}

@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from sqlalchemy import select, update
 from backend.skills.base import Context
 from backend.skills.cloud_action_skill import Change
+from .preferences import preferences,permitted
 from .database import Routine, SystemState, UserProfile
 
 
@@ -16,7 +17,7 @@ async def run_due(agent):
                 select(Routine.id)
                 .where(Routine.status == "scheduled", Routine.next_run <= now)
                 .order_by(Routine.next_run)
-                .limit(50)
+
             )
         )
     for rid in ids:
@@ -32,6 +33,9 @@ async def run_due(agent):
                 agent.registry.require("schedule_routine", user)
                 skill = agent.registry.require("cloud_action", user)
                 args = Change.model_validate(row.payload)
+                prefs=await preferences(db,row.user_id)
+                if prefs.autonomy<3 or not permitted(prefs,skill.name,args):
+                    continue
                 preview = await skill.prepare(args, ctx)
                 if preview["account_version"] != row.account_version:
                     raise ValueError("Account changed. Create a new routine.")

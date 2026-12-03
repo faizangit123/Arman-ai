@@ -1,0 +1,5 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arman Companion</title>
+<link rel="stylesheet" href="/companion.css"><main><h1>Arman Companion</h1><p id="status" role="status">Connect this phone to your desktop workspace.</p>
+<form id="pair"><label>Desktop pairing code<input id="code" required maxlength="32" autocomplete="off"></label><label>Device name<input id="label" required maxlength="80" value="My phone"></label><button>Pair device</button></form>
+<section id="connected" hidden><form id="share"><label>Send a note to Arman<textarea id="message" required maxlength="4000"></textarea></label><button>Save note</button></form>
+<p id="details"></p><a id="action" hidden>Open on phone</a><button id="forget">Forget this session</button></section></main><script src="/companion.js" defer></script></html>

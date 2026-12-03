@@ -1,3 +1,4 @@
+import {NotificationCenter} from "./NotificationCenter";
 import {
   Activity as Pulse,
   ArrowUpRight,
@@ -9,6 +10,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import type { Action, Profile, Tab, Workspace } from "../lib/types";
+import { AssistantSettings } from "./AssistantSettings";
 import { Planner } from "./Planner";
 import { ApprovalCard } from "./ApprovalCard";
 
@@ -179,6 +181,10 @@ export function InspectorPanel({
             {timeline(tab === "Overview" ? 3 : 40)}
           </section>
         )}
+        {tab==="Activity" && <NotificationCenter profile={profile.id}/>}
+        {tab==="Activity" && data?.conversations[0]?.timings && <section><h3>Last request timing</h3>
+        {Object.entries(data.conversations[0].timings).map(([key,ms])=><p key={key}>{({active_ms:"Active processing",model_ms:"Model",tool_ms:"Tools",first_text_ms:"First response text"} as Record<string,string>)[key]} · {ms} ms</p>)}</section>}
+        {tab === "Settings" && <AssistantSettings profile={profile.id} admin={profile.role==="admin"}/>}
         {tab === "Planner" && data && <Planner profile={profile.id} planner={data.planner} paused={data.paused} />}
         {tab === "Reminders" && (
           <section>

@@ -5,6 +5,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import PlainTextResponse
 
+from backend.core.vault import seal, unseal
 from backend.core import cloud
 from backend.core.auth import get_current_user
 from backend.core.database import CloudAccount
@@ -50,7 +51,7 @@ async def complete(provider: Provider, state: str, request: Request, code: str =
             if not row:
                 row = CloudAccount(user_id=uid, provider=provider)
                 db.add(row)
-            row.refresh_token = token["refresh_token"]
+            row.refresh_token = seal(token["refresh_token"])
             row.automatic = False
             row.watch, row.last_message, row.notice = False, "", ""
             row.version = secrets.token_hex(12)

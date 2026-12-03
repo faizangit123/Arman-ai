@@ -171,6 +171,8 @@ async def update_feeds(agent):
                 ("phone_delivery" if feed.source == "whatsapp" else "cloud_read"),
             } & agent.registry.disabled:
                 continue
+            from backend.core.preferences import preferences
+            if (await preferences(db,feed.user_id)).autonomy<3: continue
             ctx = Context(db, feed.user_id)
             try:
                 check = await SheetFeedSkill().prepare(

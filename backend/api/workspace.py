@@ -125,3 +125,35 @@ async def stop_routine(routine_id: int, request: Request, user=Depends(get_curre
             row.status = "stopped"
     agent.events.publish(user.id, {"type":"refresh"})
     return {"message":"Routine stopped.", "data":{}}
+
+
+class RoutineEdit(Input):
+    label:str
+    next_run:int
+
+
+@router.patch("/routines/{routine_id}")
+async def edit_routine(routine_id:int,body:RoutineEdit,request:Request,user=Depends(get_current_user)):
+    import time
+    if not body.label.strip() or len(body.label)>150 or not time.time()<body.next_run<253402300799:
+        raise HTTPException(422,"Choose a title and a future time.")
+    agent=request.app.state.agent
+    async with agent.lock,agent.sessions.begin() as db:
+        row=await db.scalar(select(Routine).where(Routine.user_id==user.id,Routine.id==routine_id))
+        if not row:raise HTTPException(404,"Routine not found.")
+        if row.status not in {"stopped","scheduled"}:raise HTTPException(409,"Create a new routine for this delivery.")
+        await agent.check_pause(db)
+        row.label,row.next_run,row.status=body.label.strip(),body.next_run,"scheduled"
+    agent.events.publish(user.id,{"type":"refresh"})
+    return {"saved":True}
+
+
+@router.delete("/routines/{routine_id}")
+async def delete_routine(routine_id:int,request:Request,user=Depends(get_current_user)):
+    agent=request.app.state.agent
+    async with agent.lock,agent.sessions.begin() as db:
+        row=await db.scalar(select(Routine).where(Routine.user_id==user.id,Routine.id==routine_id))
+        if not row:raise HTTPException(404,"Routine not found.")
+        await db.delete(row)
+    agent.events.publish(user.id,{"type":"refresh"})
+    return {"deleted":True}

@@ -2,12 +2,12 @@ import asyncio
 from contextlib import asynccontextmanager
 from alembic import command
 from alembic.config import Config
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from sqlalchemy import select, update
 
-from .api import spreadsheets, documents, connections, approvals, commands, profiles, skills, system, voice
+from .api import workflows, mobile, preferences, spreadsheets, documents, connections, approvals, commands, profiles, skills, system, voice
 from .api.workspace import router as workspace
 from .core.agent import AgentOrchestrator
 from .core.config import ROOT, settings
@@ -37,8 +37,13 @@ def migrate(connection):
 async def lifespan(app):
     async with engine.begin() as connection:
         await connection.run_sync(migrate)
+    from .core.vault import PREFIX, seal
+    from .core.database import CloudAccount
     registry = SkillRegistry().discover()
     async with sessions.begin() as db:
+        for row in await db.scalars(select(CloudAccount)):
+            if not row.refresh_token.startswith(PREFIX):
+                row.refresh_token=seal(row.refresh_token)
         if not await db.scalar(select(UserProfile.id).limit(1)):
             db.add(UserProfile(name="Me", role="admin", plan_tier="unlimited"))
         if not await db.get(SystemState, 1):
@@ -58,6 +63,15 @@ async def lifespan(app):
     provider = Gemini() if settings.llm_provider == "gemini" else Ollama()
     agent = AgentOrchestrator(sessions, provider, registry, Events())
     app.state.sessions, app.state.agent, app.state.voice = sessions, agent, Voice()
+    app.state.bridge=mobile.Bridge(agent)
+    async with sessions() as db:
+        from .core.database import PhoneDevice
+        if await db.scalar(select(PhoneDevice.id).limit(1)):
+            try:
+                app.state.bridge.start()
+            except HTTPException:
+                import logging
+                logging.getLogger(__name__).warning("Companion port unavailable; retry pairing when it is free.")
     watcher = asyncio.create_task(monitor(agent))
     try:
         yield
@@ -66,6 +80,9 @@ async def lifespan(app):
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
+        await app.state.bridge.close()
+        from .core.cloud import close_client
+        await close_client()
         await agent.provider.close()
         await engine.dispose()
 
@@ -81,6 +98,9 @@ app.add_middleware(
     allow_headers=["Content-Type", "X-Profile-Id"],
 )
 for router in (
+    workflows.router,
+    mobile.router,
+    preferences.router,
     spreadsheets.router,
     documents.router,
     connections.router,

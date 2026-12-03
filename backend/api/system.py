@@ -59,3 +59,20 @@ async def connect_gemini(request: Request, _=Depends(require_admin)):
     finally:
         if not adopted:
             await candidate.close()
+
+
+@router.post("/system/provider-check")
+async def provider_check(request:Request,_=Depends(require_admin)):
+    from time import monotonic
+    import httpx
+    agent=request.app.state.agent
+    tool={"name":"probe","description":"Return the supplied test word.","parameters":{"type":"object","properties":{"word":{"type":"string"}},"required":["word"]}}
+    history={"text":"Call the probe tool once with the word ready. Do not write text."}
+    start=monotonic()
+    try:
+        reply=await asyncio.wait_for(agent.provider.step(history,[tool],[]),30)
+    except Exception as exc:
+        raise HTTPException(503,"The configured provider could not complete a tool-call probe. Check its connection, model and credentials.") from exc
+    return {"model":history.get("model",settings.gemini_model if settings.llm_provider=="gemini" else settings.ollama_model),
+            "tool_call_verified":any(c.name=="probe" and c.args.get("word")=="ready" for c in reply.calls),
+            "elapsed_ms":round((monotonic()-start)*1000)}

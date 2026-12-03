@@ -9,6 +9,7 @@ export function useVoiceRecorder(
   const [mode, setMode] = useState<
     "idle" | "starting" | "recording" | "transcribing"
   >("idle");
+  const [duration,setDuration]=useState<number>();
   const [level, setLevel] = useState(0);
   const recorder = useRef<MediaRecorder>(),
     alive = useRef(true),
@@ -44,7 +45,7 @@ export function useVoiceRecorder(
     stopPending.current = false;
     setMode("starting");
     try {
-      const media = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const media = await navigator.mediaDevices.getUserMedia({ audio: {echoCancellation:true,noiseSuppression:true,autoGainControl:true} });
       if (!alive.current) {
         media.getTracks().forEach((t) => t.stop());
         return;
@@ -67,8 +68,9 @@ export function useVoiceRecorder(
           "command.audio",
         );
         try {
-          const r = await api<{ text: string }>("/voice", profile, form);
+          const r = await api<{ text: string; transcription_ms:number }>("/voice", profile, form);
           if (alive.current) {
+            setDuration(r.transcription_ms);
             if (r.text) onText(r.text);
             else onError("No speech detected. Try again.");
           }
@@ -105,5 +107,5 @@ export function useVoiceRecorder(
       }
     }
   }
-  return { mode, level, start, stop };
+  return { mode, level,duration, start, stop };
 }

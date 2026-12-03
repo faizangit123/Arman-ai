@@ -101,7 +101,7 @@ class Gemini(BaseLLMProvider):
         )
 
         async def generate(model):
-            if not results:
+            if "on_text" not in history:
                 return await self.client.aio.models.generate_content(
                     model=model, contents=contents, config=config
                 )

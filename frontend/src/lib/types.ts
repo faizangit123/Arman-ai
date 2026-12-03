@@ -13,6 +13,7 @@ export interface Profile {
   plan_tier: string;
 }
 export interface Run {
+  timings?:{active_ms:number;model_ms:number;tool_ms:number;first_text_ms?:number};
   pinned: boolean;
   result?: Result;
   id: number;
@@ -90,7 +91,7 @@ export interface Result {
     text?: string;
   };
 }
-export type Tab = "Planner" | "Overview" | "Activity" | "Reminders" | "Contacts" | "Skills";
+export type Tab = "Settings" | "Planner" | "Overview" | "Activity" | "Reminders" | "Contacts" | "Skills";
 export type Action = (
   path: string,
   body: unknown,

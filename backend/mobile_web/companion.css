@@ -1,0 +1,4 @@
+:root{font:16px/1.5 system-ui;color:#eee;background:#0e0e0e;color-scheme:dark}
+main{max-width:30rem;margin:7vh auto;padding:1.4rem}h1{font-size:2.4rem;margin:0}label,textarea,input{display:block;width:100%;box-sizing:border-box}
+input,textarea,button,a{font:inherit;padding:.65rem .9rem;margin:.4rem 0 1rem;background:#272727;border:1px solid #555;border-radius:.45rem;color:#fff}
+textarea{min-height:7rem}button,a{cursor:pointer}#forget{display:block}#status{color:#ccc}
