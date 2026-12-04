@@ -11,7 +11,7 @@ from .core.llm import Gemini
 async def check(verify_fallback=False):
     if settings.llm_provider != "gemini":
         raise SystemExit("The active provider is Ollama. Run the Gemini setup to switch.")
-    provider = Gemini()
+    provider = Gemini(allow_local=False)
     history = {"text": "Reply with OK."}
     if verify_fallback:
         history["model"] = "arman-verification-missing-model"

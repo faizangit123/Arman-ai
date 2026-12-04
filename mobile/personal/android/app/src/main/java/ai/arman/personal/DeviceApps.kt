@@ -55,6 +55,21 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
     @ReactMethod fun mailSettings(p:Promise) {
         p.resolve(launch(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))
     }
+    @ReactMethod fun communicate(kind:String,number:String,body:String,p:Promise) {
+        if(!number.matches(Regex("[+]?[0-9]{6,15}")) || body.length>4000) {
+            p.reject("CONTACT","Choose a valid phone number and a message under 4,001 characters.")
+            return
+        }
+        val intent=when(kind) {
+            "dial" -> Intent(Intent.ACTION_DIAL,Uri.fromParts("tel",number,null))
+            "sms" -> Intent(Intent.ACTION_SENDTO,Uri.fromParts("smsto",number,null)).putExtra("sms_body",body)
+            "whatsapp" -> link("https://wa.me/"+number.removePrefix("+")+"?text="+Uri.encode(body)).setPackage("com.whatsapp")
+            else -> { p.reject("CHANNEL","Unsupported communication channel."); return }
+        }
+        if(!launch(intent)) {p.resolve("Android could not open the requested "+kind+" app."); return}
+        p.resolve(if(kind=="dial") "Opened the dialer for "+number+". Tap Call when ready."
+                  else "Opened a "+(if(kind=="sms") "text message" else "WhatsApp")+" draft for "+number+". Review it and tap Send in the app.")
+    }
     @ReactMethod fun execute(kind:String,value:String,p:Promise) {
         try {
             val result=when(kind) {

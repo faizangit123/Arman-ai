@@ -25,8 +25,8 @@ def return_to_assistant():
 def enter(text, check_keyboard=False):
     tap('Message or note')
     shell('input','text',text.replace(' ','%s'))
+    field=find(text,exact_text=True)
     if check_keyboard:
-        field=find(text,exact_text=True)
         button=find('Ask Arman',exact_text=True)
         display=shell('dumpsys','window','displays')
         ime=re.search(r'type=ime frame=\[\d+,(\d+)\]\[\d+,\d+\][^\n]*?\bvisible=true',display)

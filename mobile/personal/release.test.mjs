@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {reminderTime} from './reminderTime.ts';
+import {repeatingReminder} from './repeatingReminder.ts';
 import {checkScam} from './scam.ts';
 test('calendar validation before Android scheduling',()=>{
   for(const value of ['2028-02-31 09:30','2027-02-29 09:30','2028-04-31T10:00Z','2028-01-01 24:01'])
@@ -14,4 +15,10 @@ test('indirect code requests and benign numeric messages',()=>{
   assert.match(checkScam('Please send me the six digits we just texted you.'),/warning signs/);
   for(const text of ['The ticket number has six digits','Never share your code','Do not send the six digits we just texted you'])
     assert.doesNotMatch(checkScam(text),/has warning signs/);
+});
+
+test('daily and weekly reminders keep local clock time and validate ranges',()=>{
+  assert.deepEqual(repeatingReminder('Remind me every Friday at 12:05 AM to pack'),{weekday:6,hour:0,minute:5,body:'pack',label:'every friday at 12:05 AM'});
+  assert.equal(repeatingReminder('Remind me daily at 23:59 to read').hour,23);
+  for(const t of ['24:00','9:60','13 PM'])assert.equal(repeatingReminder('Remind me every day at '+t+' to read'),undefined);
 });

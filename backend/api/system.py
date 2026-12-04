@@ -43,6 +43,7 @@ async def connect_gemini(request: Request, _=Depends(require_admin)):
             if agent.tasks:
                 raise HTTPException(409, "Wait for the running command to finish, then reconnect.")
             await asyncio.to_thread(save_key, key, ROOT)
+            candidate.allow_local = True
             previous, agent.provider = agent.provider, candidate
             adopted = True
             settings.gemini_api_key, settings.llm_provider = key, "gemini"

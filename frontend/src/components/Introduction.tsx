@@ -1,6 +1,6 @@
 import {useEffect, useState} from "react";
 
-const text = "Hi! I'm Arman, your personal AI assistant. I'm here to make your life easier. Need something done? Just tell me what you need, and I'll figure out the rest. How can I help you today?";
+const text = "Hi, I’m Arman, your personal AI assistant. I’m here to help you manage your work, organize your life and get things done. Just tell me what you need, and I’ll take care of it.";
 export function Introduction() {
   const [visible,setVisible] = useState(()=>!localStorage.getItem("arman.introduction"));
   useEffect(()=>{

@@ -71,6 +71,32 @@ async def test_ollama_stream_chunks():
     await provider.close()
 
 
+async def test_key_free_selection_uses_installed_local_tool_model():
+    provider=Gemini(api_key="",allow_local=True)
+    local=Ollama()
+    await local.client.aclose()
+    def respond(request):
+        if request.url.path=="/api/tags":
+            return httpx.Response(200,json={"models":[{"name":"remote-alias"},{"name":"vectors"},{"name":"personal"}]})
+        body=json.loads(request.content)
+        if request.url.path=="/api/show":
+            info={"details":{"format":"gguf"},"model_info":{"general.architecture":"llama"},"capabilities":["completion","tools"]}
+            if body["model"]=="remote-alias":info["remote_host"]="https://cloud.example"
+            if body["model"]=="vectors":info["capabilities"]=["embedding"]
+            return httpx.Response(200,json=info)
+        assert request.url.path=="/api/chat" and body["model"]=="personal"
+        return httpx.Response(200,text='{"message":{"content":"ready"},"done":true}\n')
+    local.client=httpx.AsyncClient(base_url="http://localhost",transport=httpx.MockTransport(respond))
+    provider.local=local
+    history={"text":"Check my schedule"}
+    try:
+        turn=await provider.step(history,[{"name":"calendar","parameters":{"type":"object"}}],[])
+        assert turn.text=="ready" and history["local_model"]=="personal"
+        assert (await provider.step(history,[],[("calendar",{"events":[]})])).text=="ready"
+    finally:
+        await provider.close()
+
+
 async def test_non_ascii_key_is_reported_before_network_use(monkeypatch):
     import pytest
     monkeypatch.setattr(settings, "gemini_api_key", "dummy-private-token-à")

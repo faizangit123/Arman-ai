@@ -1,10 +1,11 @@
 import * as SQLite from 'expo-sqlite';
 import {isNextMeetingRequest, prepareMeeting} from './meetingPrep';
 import * as Notifications from 'expo-notifications';
+import {repeatingReminder} from './repeatingReminder';
 
 import {localChat} from './onDevice';
 
-export const introduction = "Hi! I'm Arman, your personal AI assistant. I'm here to make your life easier. Need something done? Just tell me what you need, and I'll figure out the rest. How can I help you today?";
+export const introduction = "Hi, I’m Arman, your personal AI assistant. I’m here to help you manage your work, organize your life and get things done. Just tell me what you need, and I’ll take care of it.";
 let database: Promise<SQLite.SQLiteDatabase> | undefined;
 export function openDatabase() {
   return database ??= (async () => {
@@ -37,15 +38,16 @@ export async function recall() {
 
 export async function remind(body: string, date: Date) {
   if (!body.trim() || !Number.isFinite(+date) || +date <= Date.now()) throw Error('Choose a future reminder time.');
+  await schedule(body,{type:Notifications.SchedulableTriggerInputTypes.DATE,date,channelId:'reminders'});
+  return 'Reminder scheduled for ' + date.toLocaleString() + '.';
+}
+async function schedule(body:string,trigger:Notifications.SchedulableNotificationTriggerInput,repeatKey?:string) {
   await Notifications.setNotificationChannelAsync('reminders', {name:'Reminders', importance:Notifications.AndroidImportance.HIGH});
   if (!(await Notifications.requestPermissionsAsync()).granted) throw Error('Allow notifications to receive reminders.');
-  const id = await Notifications.scheduleNotificationAsync({content:{title:'Arman reminder',body},trigger:{
-    type:Notifications.SchedulableTriggerInputTypes.DATE, date, channelId:'reminders'
-  }});
+  const id = await Notifications.scheduleNotificationAsync({content:{title:'Arman reminder',body,data:repeatKey?{repeatKey}:{}},trigger});
   if (!(await Notifications.getAllScheduledNotificationsAsync()).some(item => item.identifier === id)) {
     throw Error('Android did not confirm the reminder schedule.');
   }
-  return 'Reminder scheduled for ' + date.toLocaleString() + '.';
 }
 
 export async function conversation(text: string, history: Message[], confirm:(summary:string)=>Promise<boolean>, onMeetingQueued?:(id:string)=>void, permissionDialog?:(open:boolean)=>void, onText?:(text:string)=>void) {
@@ -56,6 +58,18 @@ export async function conversation(text: string, history: Message[], confirm:(su
   if (note) return remember(note[1]);
   if (isNextMeetingRequest(text)) return prepareMeeting(await openDatabase(),onMeetingQueued,permissionDialog);
   if (/^remind me\b/i.test(text)) {
+    const repeat=repeatingReminder(text);
+    if(repeat){
+      const {weekday,hour,minute,body,label}=repeat;
+      const key=JSON.stringify([weekday,hour,minute,body.toLowerCase()]);
+      const current=await Notifications.getAllScheduledNotificationsAsync();
+      if(current.some(item=>item.content.data?.repeatKey===key))return 'That recurring reminder is already scheduled.';
+      if(!await confirm('Remind you '+label+'?\n'+body))return 'Reminder cancelled.';
+      const common={hour,minute,channelId:'reminders'};
+      await schedule(body,weekday?{...common,type:Notifications.SchedulableTriggerInputTypes.WEEKLY,weekday}
+        :{...common,type:Notifications.SchedulableTriggerInputTypes.DAILY},key);
+      return 'Recurring reminder scheduled '+label+'.';
+    }
     const relative = /^remind me in (\d{1,4}) (minutes?|hours?|days?) to (.+)$/i.exec(text);
     const tomorrow = /^remind me to (.+?) tomorrow at (\d{1,2})(?::(\d{2}))?\s*(am|pm)[.!?]?$/i.exec(text);
     let due: Date | undefined, body='';

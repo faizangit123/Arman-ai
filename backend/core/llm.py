@@ -3,6 +3,7 @@ import asyncio
 import json
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from urllib.parse import urlsplit
 
 import httpx
 from google import genai
@@ -46,10 +47,12 @@ class BaseLLMProvider(ABC):
 
 
 class Gemini(BaseLLMProvider):
-    def __init__(self, api_key=None):
+    def __init__(self, api_key=None, *, allow_local=None):
         configured_key = settings.gemini_api_key if api_key is None else api_key
         self.client = None
         self.key_error = ""
+        self.allow_local = api_key is None if allow_local is None else allow_local
+        self.local = None
         if configured_key:
             try:
                 key = validate_key(configured_key)
@@ -59,6 +62,29 @@ class Gemini(BaseLLMProvider):
                 self.client = genai.Client(api_key=key)
 
     async def step(self, history, tools, results):
+        if history.get("local_model"):
+            return await self.local.step(history, tools, results)
+        try:
+            return await self.cloud_step(history, tools, results)
+        except (errors.APIError, TimeoutError, httpx.TransportError, ValueError) as error:
+            # Switching before tool dispatch preserves the evidence for this goal.
+            # After a tool runs, its result must stay attached to the original turn.
+            if not self.allow_local or results or self.key_error or (isinstance(error, ValueError) and self.client):
+                raise
+            if urlsplit(settings.ollama_url).hostname not in {"localhost","127.0.0.1","::1"}:
+                raise
+            if self.local is None:
+                self.local = Ollama()
+            model = await self.local.installed_model(bool(tools))
+            if not model:
+                raise
+            history["local_model"] = model
+            history["model"] = model
+            if "on_text" in history:
+                history["on_text"]("")
+            return await self.local.step(history, tools, results)
+
+    async def cloud_step(self, history, tools, results):
         if self.key_error:
             raise ValueError(self.key_error)
         if not self.client:
@@ -155,6 +181,8 @@ class Gemini(BaseLLMProvider):
         )
 
     async def close(self):
+        if self.local:
+            await self.local.close()
         if self.client:
             await self.client.aio.aclose()
             self.client.close()
@@ -165,6 +193,27 @@ class Ollama(BaseLLMProvider):
         self.client = httpx.AsyncClient(
             base_url=settings.ollama_url, timeout=90, trust_env=False
         )
+
+    async def installed_model(self, needs_tools):
+        try:
+            response = await self.client.get("/api/tags",timeout=2)
+            response.raise_for_status()
+            models = sorted(response.json()["models"],key=lambda item:item["name"]!=settings.ollama_model)
+            for item in models:
+                name=item["name"]
+                if "cloud" in name.lower() or item.get("remote_model") or item.get("remote_host"):
+                    continue
+                info = await self.client.post("/api/show",json={"model":name},timeout=3)
+                info.raise_for_status()
+                metadata=info.json()
+                capabilities=metadata.get("capabilities",[])
+                if (not metadata.get("remote_model") and not metadata.get("remote_host")
+                    and metadata.get("details",{}).get("format")=="gguf" and metadata.get("model_info")
+                    and "completion" in capabilities and (not needs_tools or "tools" in capabilities)):
+                    return name
+        except (httpx.HTTPError,ValueError,KeyError):
+            return None
+        return None
 
     async def step(self, history, tools, results):
         messages = history.setdefault(
@@ -179,7 +228,7 @@ class Ollama(BaseLLMProvider):
             for name, data in results
         )
         payload = {
-            "model": settings.ollama_model,
+            "model": history.get("local_model",settings.ollama_model),
             "stream": True,
             "messages": messages,
             "tools": [{"type": "function", "function": t} for t in tools],

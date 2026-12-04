@@ -5,6 +5,7 @@ import {ArrowLeft, ArrowUp, Mic, Plus, Settings, Square, X} from 'lucide-react-n
 import {Brand,Dashboard,Navigation,Toolkit,d,type Tab,type Tool} from './Dashboard';
 import {Action as Button, IconButton, Sheet, ink} from './AssistantUI';
 import {deviceIntent} from './deviceIntent';
+import {communicationRequest,phoneNumber,type Handoff} from './communication';
 import {VoiceArt,type Phase} from './VoiceArt';
 import {describeLocalPhoto} from './onDevice';
 import * as SecureStore from 'expo-secure-store';
@@ -59,6 +60,10 @@ function Assistant() {
   const [tab,setTab]=useState<Tab>('Home');
   const [tool,setTool]=useState<Tool|'Phone tools'>('Phone tools');
   const [notes,setNotes]=useState<{id:number;body:string}[]>([]);
+  const [noteSearch,setNoteSearch]=useState('');
+  const [editingNote,setEditingNote]=useState<{id:number;body:string}|null>(null);
+  const [noteDraft,setNoteDraft]=useState('');
+  const noteQuery=useRef(0);
   const [activity,setActivity]=useState<string[]>([]);
   const [approval,setApproval]=useState<{text:string;resolve:(ok:boolean)=>void} | null>(null);
   function decide(ok:boolean){approval?.resolve(ok);setApproval(null);}
@@ -67,6 +72,7 @@ function Assistant() {
   const [input,setInput]=useState('');
   const [brief,setBrief]=useState('');
   const meetingId=useRef<string | null>(null);
+  const awaitingContact=useRef<Handoff|null>(null);
   useEffect(()=>{
     let mounted=true;
     async function open(url: string | null) {
@@ -273,6 +279,32 @@ function Assistant() {
     finally {lock.current=false;setBusy(false);setPartial('');allowFollowUp();resumeSession();}
   }
   function isVoiceActive(){return mode.current!=='off';}
+  async function contactHandoff(request:Handoff) {
+    awaitingContact.current=null;
+    let number=phoneNumber(request.recipient);
+    if(!number){
+      permissionOpen.current=true;
+      let granted=false;
+      try {granted=(await Contacts.requestPermissionsAsync()).granted;}
+      finally {permissionOpen.current=false;}
+      if(granted){
+        const name=request.recipient.replace(/^my\s+/i,'').trim();
+        const result=await Contacts.getContactsAsync({name,fields:[Contacts.Fields.PhoneNumbers]});
+        const matches=result.data.filter(person=>person.name?.trim().toLowerCase()===name.toLowerCase());
+        const numbers=new Set(matches.flatMap(person=>(person.phoneNumbers || []).map(p=>phoneNumber(p.number || '')).filter(Boolean)));
+        if(matches.length===1 && numbers.size===1)number=[...numbers][0];
+      }
+      if(!number){
+        awaitingContact.current=request;
+        return 'Which phone number should I use for '+request.recipient+'? Give the number with its country code, or say cancel.';
+      }
+    }
+    if(request.kind==='whatsapp' && !number.startsWith('+')){
+      awaitingContact.current=request;
+      return 'What is the full number with its country code for WhatsApp? You can also say cancel.';
+    }
+    return String(await phoneApps.communicate(request.kind,number,request.body));
+  }
   async function resolveQuestion(question:string) {
     {
       const pasted = checkingMessage ? question : scamRequest(question);
@@ -282,6 +314,12 @@ function Assistant() {
         return checkScam(pasted);
       }
     }
+    const communication=communicationRequest(question);
+    if(communication){meetingId.current=null;return contactHandoff(communication);}
+    const unfinished=awaitingContact.current;
+    awaitingContact.current=null;
+    if(unfinished && /^cancel[.!]?$/i.test(question)) return 'Cancelled.';
+    if(unfinished && phoneNumber(question))return contactHandoff({...unfinished,recipient:question});
     const goal=deviceIntent(question);
     if(goal){meetingId.current=null;return String(await phoneApps.execute(goal.kind,goal.value));}
     if(/^(?:list|show|check|read)(?: me)? (?:my |the )?(?:upcoming |scheduled )?reminders[?.!]*$/i.test(question)){
@@ -344,12 +382,29 @@ function Assistant() {
   </View>;
   const extraStatus=status && !pending && turns[turns.length-1]?.body!==status;
   const ask=(q:string)=>void run(()=>send(q));
-  async function refreshNotes(){const db=await openDatabase();setNotes(await db.getAllAsync('SELECT id,body FROM memory ORDER BY id DESC LIMIT 30'));}
+  async function refreshNotes(){
+    const sequence=++noteQuery.current;
+    const db=await openDatabase();
+    const rows=await db.getAllAsync<{id:number;body:string}>('SELECT id,body FROM memory WHERE instr(lower(body),lower(?))>0 ORDER BY id DESC LIMIT 60',noteSearch.trim());
+    if(noteQuery.current===sequence)setNotes(rows);
+  }
+  useEffect(()=>{
+    if(toolsOpen && tool==='Saved notes')void refreshNotes().catch(()=>setStatus('Could not read your notes.'));
+    return ()=>{noteQuery.current++;};
+  },[toolsOpen,tool,noteSearch]);
+  async function changeNote(note:{id:number;body:string},remove:boolean){
+    if(remove && !await confirm('Delete this saved note?\n'+note.body))return 'Note kept.';
+    const db=await openDatabase();
+    const result=remove?await db.runAsync('DELETE FROM memory WHERE id=? AND body=?',note.id,note.body)
+      :await db.runAsync('UPDATE OR IGNORE memory SET body=? WHERE id=? AND body=?',noteDraft.trim(),note.id,note.body);
+    if(result.changes!==1)throw Error('The note changed, or that text is already saved. Reopen Saved notes to review.');
+    setEditingNote(null);await refreshNotes();return remove?'Note deleted.':'Note updated.';
+  }
   function openTool(name: Tool | 'Phone tools'){
     if(name==='Scam checker'){ask('That message looks odd');return;}
     if(name==='Photo input'){setTab('Chat');void run(photo);return;}
     setTool(name);showTools(true);
-    if(name==='Saved notes') void refreshNotes().catch(()=>setStatus('Could not read your notes.'));
+    if(name==='Saved notes'){setNoteSearch('');setEditingNote(null);}
     if(name==='Reminders') void Notifications.getAllScheduledNotificationsAsync().then(setScheduled).catch(()=>setStatus('Could not read your reminders.'));
   }
   const visibleTool=(name:Tool)=>tool===name || tool==='Phone tools';
@@ -411,7 +466,14 @@ function Assistant() {
     {!!brief && <Sheet title="Meeting brief" close={()=>setBrief('')}><Text selectable style={s.message}>{brief}</Text><Button title="Close brief" onPress={()=>setBrief('')}/></Sheet>}
     {approval && <Sheet title="Review action" close={()=>decide(false)}><Text style={d.eyebrow}>APPROVAL REQUIRED</Text><Text style={s.message}>{approval.text}</Text><Button title="Continue" onPress={()=>decide(true)}/><Button title="Cancel" onPress={()=>decide(false)}/></Sheet>}
     {toolsOpen && !approval && <Sheet title={tool} close={()=>showTools(false)}>
-    {tool==='Saved notes' && <><Text style={d.title}>Things to remember.</Text>{notes.length?notes.map(note=><Text key={note.id} style={s.message}>{note.body}</Text>):<Text style={d.subtitle}>Your saved notes will appear here.</Text>}</>}
+    {tool==='Saved notes' && <><TextInput accessibilityLabel="Search saved notes" placeholder="Search saved notes" placeholderTextColor="#aaa" style={s.input} value={noteSearch} onChangeText={setNoteSearch}/>
+      {notes.map(note=><View key={note.id}>
+        {editingNote?.id===note.id?<><TextInput multiline maxLength={4000} accessibilityLabel="Edit saved note" style={s.input} value={noteDraft} onChangeText={setNoteDraft}/>
+          <Button title="Save changes" disabled={busy || !noteDraft.trim()} onPress={()=>void run(()=>changeNote(note,false))}/>
+          <Button title="Cancel edit" onPress={()=>setEditingNote(null)}/></>:<><Text style={s.message}>{note.body}</Text>
+          <Button title="Edit note" disabled={busy} onPress={()=>{setEditingNote(note);setNoteDraft(note.body);}}/>
+          <Button title="Delete note" disabled={busy} onPress={()=>void run(()=>changeNote(note,true))}/></>}
+      </View>)}{!notes.length && <Text style={d.subtitle}>{noteSearch?'No matching notes.':'Your saved notes will appear here.'}</Text>}</>}
     {tool==='Reminders' && <><Text style={d.title}>Stay on track.</Text><Text style={d.subtitle}>{scheduled.length} upcoming</Text></>}
     {tool==='Meeting briefs' && <Button title="Prepare my next meeting" disabled={busy} onPress={()=>{showTools(false);ask('Get me ready for my next meeting');}}/>}
     <TextInput accessibilityLabel="Tool text" placeholder="Text, note or contact name" placeholderTextColor="#a79fae" style={s.input} value={input} onChangeText={setInput} maxLength={4000}/>
