@@ -19,6 +19,8 @@ $phrases = @{
     location = 'Where is it?'
     question = 'What is the capital of France?'
     calendar = 'Open my calendar.'
+    offer = 'What should we do next?'
+    accept = 'Do that.'
 }
 try {
     foreach ($entry in $phrases.GetEnumerator()) {

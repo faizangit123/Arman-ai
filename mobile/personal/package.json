@@ -1,10 +1,10 @@
 {
   "name": "arman-personal",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "private": true,
   "main": "expo/AppEntry",
   "scripts": {
-    "android": "expo run:android",
+    "android": "expo run:android --variant fullDebug",
     "typecheck": "tsc --noEmit",
     "bundle": "expo export --platform android",
     "ios": "expo run:ios"

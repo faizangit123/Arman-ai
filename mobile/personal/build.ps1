@@ -1,3 +1,4 @@
+param([ValidateSet('Full','Shared','Both')][string]$Edition='Full',[switch]$PlayBundle)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $toolsDir = Join-Path $root '.arman-android'
@@ -9,8 +10,18 @@ $env:GRADLE_USER_HOME = "$toolsDir/gradle"
 $env:PATH = "$env:JAVA_HOME/bin;$env:PATH"
 Push-Location "$PSScriptRoot/android"
 try {
-  .\gradlew.bat :app:assembleRelease --max-workers=3 --console=plain
-  if ($LASTEXITCODE) { throw 'Gradle failed to build the Android APK.' }
+  $variants=if($Edition -eq 'Both'){@('Shared','Full')}else{@($Edition)}
+  $tasks=@(foreach($variant in $variants){":app:assemble${variant}Release"})
+  if($PlayBundle){$tasks+=':app:bundleFullRelease'}
+  .\gradlew.bat @tasks --max-workers=3 --console=plain
+  if ($LASTEXITCODE) { throw 'Gradle failed to build the Android release.' }
   $out = New-Item -ItemType Directory -Force "$root/releases/android"
-  & "$PSScriptRoot/sign.ps1" 'app/build/outputs/apk/release/app-release.apk' "$($out.FullName)/Arman-personal.apk"
+  foreach($variant in $variants){
+    $name=$variant.ToLowerInvariant()
+    $target=if($name -eq 'shared'){'Arman-share.apk'}else{'Arman-personal.apk'}
+    & "$PSScriptRoot/sign.ps1" "app/build/outputs/apk/$name/release/app-$name-release-unsigned.apk" "$($out.FullName)/$target"
+  }
+  if($PlayBundle){
+    & "$PSScriptRoot/sign.ps1" 'app/build/outputs/bundle/fullRelease/app-full-release.aab' "$($out.FullName)/Arman-full.aab" -Bundle
+  }
 } finally { Pop-Location }

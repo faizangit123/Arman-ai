@@ -10,6 +10,8 @@ I maintain this repository for my own use. I do not grant permission to copy, re
 
 The Android app uses React Native and TypeScript. The Windows app uses Electron, React and a bundled Python backend.
 
+For people I invite to test the app, I can share the signed **Arman-share.apk** directly. It previews messages I explicitly share into it. The full personal edition also supports optional email notification previews. Tester distribution grants access to the app binary only. The source repository stays private.
+
 Windows starts with local inference enabled and paid AI usage locked. In Settings, AI Engine shows which Ollama models this PC can run. Android includes its own offline chat model and can also use Ollama on my paired PC over USB.
 
 - [Installation and release checks](docs/install-personal.md)

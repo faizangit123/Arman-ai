@@ -62,3 +62,13 @@ export async function answerMeetingFollowUp(id: string, field: 'location' | 'sta
 export async function readMeetingBrief(id: string | null = null) {
   return await bridge.readBrief(id) ?? (id ? 'This brief is no longer saved.' : 'There is no saved meeting brief yet.');
 }
+
+export async function waitForMeetingBrief(id:string) {
+  const deadline=Date.now()+6000;
+  do {
+    const brief=await bridge.readBrief(id);
+    if(brief) return brief;
+    await new Promise(resolve=>setTimeout(resolve,250));
+  } while(Date.now()<deadline);
+  return null;
+}

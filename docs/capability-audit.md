@@ -1,5 +1,20 @@
 # Arman capability audit
 
+## Android 1.7.0 · Direct installation and spoken actions
+
+| Capability | Classification | Evidence |
+|---|---|---|
+| Signed APK for direct sharing | Implemented and tested on Android 15 emulator | The sharing edition installs as `ai.arman.personal`, version code 10. Inspection of the signed manifest and compiled classes confirms that it contains no notification listener. The full edition contains the original listener for opt-in mail previews. Both have the original release certificate and the same verified offline model. |
+| Work with text from mail and messaging apps | Implemented and tested | Android delivered both a cold-start and a second text share to the running app. After a tap, the scam checker flagged the request for a private code. In airplane mode the local summarizer returned the location in a sample meeting message. Input stays in memory and analysis starts only after an explicit selection. |
+| Follow through on an offered action | Implemented for day briefs, meeting preparation, mail and reminders | An offer carries one executable action. Declining or moving on clears it. Suggestions produced solely by the language model cannot initiate actions. A day brief uses the next visible timed event, matching local material, and up to five scheduled reminders. A spoken summary leaves the full details available in Chat. |
+| Install decision on a physical phone | Requires device verification | The screenshot matches Google's documented fraud-prevention warning. The full edition declares notification-listener access for mail previews. The sharing edition uses explicit Android text shares instead. Google Play Protect and manufacturer policy determine the final install decision on the recipient's device. [Google developer guidance](https://developers.google.com/android/play-protect/warning-dev-guidance) |
+
+Relevant source files include `mobile/personal/nextAction.ts`, `App.tsx`, `Dashboard.tsx`, `meetingPrep.ts`, `onDevice.ts`, the Android `DeviceApps.kt` bridge and the separate `full` and `shared` source directories. The APK and bundle checks are reproducible with `verify_editions.py`. `verify_shared_text.py` exercises Android share delivery, `verify_next_action.py` uses a real emulator microphone, calendar event and scheduled reminder, and `verify_actions.py` checks the full edition's app launches and notification access.
+
+The final sharing APK answered the spoken “What should we do next?” followed by “Do that” in airplane mode. The screen showed the exact test meeting and reminder created on the device. Declining a previous offer and then saying “Do that” did not run the declined action. The backend suite passed 66 tests, the mobile suite passed 16 and mobile TypeScript checking passed. The full Play bundle passed signature verification; publishing that bundle to Google Play requires a Play Console account.
+
+The final full APK replaced the sharing edition in place. The draft and Send button stayed above the emulator keyboard. Requests opened YouTube, Gmail, Calendar and Clock. The test then enabled notification access, read the empty mail-alert list and revoked access.
+
 ## Android 1.6.1 and Windows 1.2.1
 
 | Change | Verification |

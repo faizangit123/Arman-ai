@@ -75,3 +75,4 @@ mobile/android/**/build/
 .uv-cache/
 releases/
 mobile/personal/.expo/
+mobile/personal/android/.kotlin/

@@ -6,7 +6,8 @@ Sign in to the GitHub account that has access to this private repository. Choose
 
 | Download | SHA-256 |
 |---|---|
-| [Android 1.6.1 APK](https://github.com/faizangit123/Arman-ai/releases/download/personal-1.6.1-desktop-1.2.1/Arman-personal.apk) | `1e20d1e5b8fa814e8e329af04041fe11115ef27ecc5ece2d5fcfeb33e9821c3c` |
+| [Android 1.7.0 sharing edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.7.0/Arman-share.apk) | 128b0e8a9e0b002d2c0c89d4ee1e188c62cb748da5049611db61d5c473afc25d |
+| [Android 1.7.0 full edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.7.0/Arman-personal.apk) | 40ffd7479d10268e618f5b23230d45852f5f5a5b2d8dcab8b6fca3e2a3115afa |
 | [Windows 1.2.1 installer](https://github.com/faizangit123/Arman-ai/releases/download/personal-1.6.1-desktop-1.2.1/Arman-Setup-1.2.1.exe) | `23e3c836deb82635912ee1749330b47b4873d1601204246a62582d2c5f7c6d9b` |
 
 ## Android phone
@@ -15,14 +16,22 @@ The personal app lives in `mobile/personal`. It uses native Android views throug
 
 The signed APK declares Android 7.0 (API 24) as its minimum. It contains 32-bit and 64-bit ARM and x86 native libraries. Release testing used an Android 15 emulator.
 
-1. Sign in to the owner's GitHub account on the phone and download **Arman-personal.apk** from the [private December desktop and Android release](https://github.com/faizangit123/Arman-ai/releases/tag/personal-1.6.1-desktop-1.2.1). You can also copy `releases/android/Arman-personal.apk` to Downloads by USB.
+1. Choose **Arman-share.apk** for direct installation. The owner can download it from the private release and send the file to testers. A recipient can install the shared file without access to the source repository. Both editions have the same app identity and owner signature. Installing one updates the existing app in place.
 2. Open the APK from Files, allow that file manager to install the app if Android prompts, and tap **Install**. Open **Arman**.
 3. To try it with the laptop switched off, type **Remember the bicycle is in the garage** and tap **Ask Arman**. Close and reopen the app. Type **Read my notes**.
 4. Type an open-ended question or tap **Speak to Arman**. Chat runs on the phone using the bundled SmolLM2-360M-Instruct model. No account or API key is required. Model inference supports 64-bit Android processes. Allow at least 300 MB of additional free space for the first chat, beyond the installed app. Camera input uses bundled image labeling.
 5. **Phone tools** includes reminders, text files selected through Android's picker, contacts, SMS and WhatsApp drafts. Grant permissions when using a feature. Open **Tools** or the composer’s **+** button. The recipient's messaging app handles the final send. Reminders use Android notifications and are subject to system timing and permissions.
 6. **Speak to Arman** opens a conversation immediately. **Settings → Listen for “Hey Arman”** waits for the wake phrase once. After Arman answers, the microphone listens for the next turn. The conversation closes after 30 seconds without another turn, when you leave the app, when you say **Stop listening**, or when you tap **End voice conversation**. **Stop speaking** interrupts the spoken reply. The microphone uses Android's recognition service and installed language support.
 
-Open **Tools → Connections** to see which apps Android can launch. Type or say **Open YouTube and search game**, **Open Calendar**, **Open Clock**, or **Check my email**. Searches open the target app or a web browser. Your mail app manages its own signed-in account. Optional **Mail previews** reads the titles of up to five active notifications from supported mail apps when you ask. Enable or revoke access through Android's notification-access settings.
+Open **Tools → Connections** to see which apps Android can launch. Type or say **Open YouTube and search game**, **Open Calendar**, **Open Clock**, or **Check my email**. Searches open the target app or a web browser. Your mail app manages its own signed-in account.
+
+To preview a message in either edition, select text in your mail or messaging app, tap **Share → Arman**, then choose **Summarize on this phone** or **Check for a scam**. The summary uses the bundled phone model even when your chat is configured to use a remote provider. The sharing edition has no notification listener. The full edition additionally supports reading up to five active mail notification titles after you enable **Mail previews**. Both editions can post their own reminder and meeting notifications.
+
+### Direct downloads and tester invitations
+
+Google documents the exact “App blocked to protect your device” warning for internet-downloaded apps declaring sensitive capabilities, including notification access. That check happens before the user can grant an app permission. The sharing edition uses Android's text-sharing interface for mail input. Keep Play Protect enabled. Google and the phone manufacturer determine the installation decision on each phone. [Google Play Protect developer guidance](https://developers.google.com/android/play-protect/warning-dev-guidance)
+
+For invitation-based testing, register the Android package `ai.arman.personal` in the owner's Firebase project, open **App Distribution**, upload **Arman-share.apk**, and select the intended testers. A Play Console account is unnecessary for APK distribution through Firebase. Send the APK itself when using a private Drive transfer or a messaging app. Keep the GitHub repository private. **Arman-full.aab** is the signed bundle for a future Play Console release. [Firebase APK distribution](https://firebase.google.com/docs/app-distribution/android/distribute-console)
 
 Type or say **Call Robin**, **Text Robin saying I'll arrive at seven**, or **Send a WhatsApp message to Robin saying I'll arrive at seven**. Android looks up an exact saved contact name. When a name or number is ambiguous, supply the international number or say **Cancel**. Review the number in the dialer or the message in the receiving app, where you can make the call or send the draft. A relationship such as “my brother” needs a corresponding contact name or an explicit number.
 
@@ -35,6 +44,10 @@ Optional USB link: use the desktop pairing code and both USB mappings, `adb reve
 For an unexpected text, say **That message looks odd**, then paste the message. You can also paste it first and choose **Phone tools → Check a suspicious message**. Arman explains specific warning signs and suggests how to check with the sender independently. This English-language check runs on the phone, never opens links, and keeps the pasted text out of chat history and cloud requests.
 
 ### Prepare for the next meeting
+
+For a briefing with both meeting preparation and reminders, tap **Brief me on my day** or say **What should we do next?** When Arman offers a day brief, say **Do that**. Leave the app open for a spoken follow-up. The brief includes the next timed meeting on your visible phone calendars, related material you saved in Arman, and up to five scheduled reminders. It can include a future meeting if you have none today. If one source is unavailable, Arman reports that and still checks the other. Open **Read reply aloud** in Chat to hear the full written reply.
+
+**Do that** accepts the current offer once. An unrelated question, declining, or sending Arman to the background clears the offer. You can also ask for help reviewing reminders, preparing a meeting, or checking email. Mail previews depend on Android notification access. Otherwise Arman opens the email app where your account is signed in.
 
 Type **Get me ready for my next meeting**, or use **Speak to Arman** and say it. Allow calendar access and notifications on the first request. You can put the phone away once Arman queues the brief. Tap **Meeting preparation** in Android notifications to read it. With notifications turned off, use **Phone tools → Open latest meeting brief**.
 
@@ -66,7 +79,7 @@ npm.cmd --prefix frontend ci
 python desktop/verify.py releases/desktop-verified/win-unpacked/resources/runtime releases/desktop-verified/win-unpacked/resources/ui
 npm.cmd --prefix mobile/personal ci
 npm.cmd --prefix mobile/personal run typecheck
-.\mobile\personal\build.ps1
+.\mobile\personal\build.ps1 -Edition Both -PlayBundle
 ```
 
 The build downloads the pinned quantized model into the ignored build cache and verifies SHA-256 before packaging. Model weights and private credentials stay outside source control. The APK includes the model's Apache 2.0 license. [Model weights and attribution](https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/blob/7be6f65f1db715fe5dc5a4634c0d459b4eed42ec/README.md)

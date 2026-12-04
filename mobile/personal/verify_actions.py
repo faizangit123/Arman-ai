@@ -40,7 +40,7 @@ def enter(text, check_keyboard=False):
 def check():
     install_release()
     reset_activity()
-    find('YOUR PERSONAL ASSISTANT')
+    find('Brief me on my day',exact_text=True)
     for i,(request,expected) in enumerate([
         ('Open youtube and d search game','com.google.android.youtube'),
         ('Check my email','com.google.android.gm'),

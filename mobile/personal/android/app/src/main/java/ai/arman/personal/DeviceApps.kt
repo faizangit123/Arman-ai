@@ -1,32 +1,39 @@
 package ai.arman.personal
 
-import android.app.Notification
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import android.service.notification.NotificationListenerService
 import com.facebook.react.bridge.*
 import java.util.Locale
 
-private val mailPackages = setOf("com.google.android.gm", "com.microsoft.office.outlook", "com.samsung.android.email.provider", "com.yahoo.mobile.client.android.mail", "com.fsck.k9", "net.thunderbird.android")
-
-class MailAlerts : NotificationListenerService() {
-    companion object {
-        @Volatile var connected: MailAlerts? = null
-            private set
-    }
-    override fun onListenerConnected() { connected = this }
-    override fun onListenerDisconnected() { connected = null }
-    override fun onDestroy() { if (connected === this) connected = null; super.onDestroy() }
-    fun summaries(): List<String> = activeNotifications.orEmpty().asSequence()
-        .filter { it.packageName in mailPackages && it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }
-        .sortedByDescending { it.postTime }.mapNotNull {
-            it.notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim()?.take(140)
-        }.filter { it.isNotEmpty() }.take(5).toList()
-}
+internal val mailPackages = setOf("com.google.android.gm", "com.microsoft.office.outlook", "com.samsung.android.email.provider", "com.yahoo.mobile.client.android.mail", "com.fsck.k9", "net.thunderbird.android")
 
 class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaModule(ctx) {
     override fun getName() = "ArmanApps"
+    override fun getConstants(): Map<String,Any> = mapOf("mailPreviewsSupported" to MailPreview.supported)
+    private val shares=object: BaseActivityEventListener() {
+        override fun onNewIntent(intent: Intent) {
+            if(intent.action==Intent.ACTION_SEND && intent.type=="text/plain" && ctx.hasActiveReactInstance()) {
+                ctx.emitDeviceEvent("ArmanSharedText",null)
+            }
+        }
+    }
+    init { ctx.addActivityEventListener(shares) }
+    override fun invalidate() {
+        ctx.removeActivityEventListener(shares)
+        super.invalidate()
+    }
+    @ReactMethod fun takeSharedText(p:Promise) {
+        UiThreadUtil.runOnUiThread {
+            val intent=ctx.currentActivity?.intent
+            if(intent?.action!=Intent.ACTION_SEND || intent.type!="text/plain") { p.resolve(null);return@runOnUiThread }
+            try {
+                val text=intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.take(4000)?.toString()?.trim()
+                intent.removeExtra(Intent.EXTRA_TEXT)
+                p.resolve(text)
+            } catch(e:RuntimeException){p.reject("SHARE","Android could not read the shared text.",e)}
+        }
+    }
     private val pm get() = ctx.packageManager
     private fun launcher() = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
     private fun apps() = pm.queryIntentActivities(launcher(),0).filter { it.activityInfo.packageName != ctx.packageName }
@@ -47,13 +54,14 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
             apps().map { it.loadLabel(pm).toString() }.distinct().sorted().forEach { items.pushString(it) }
             val result=Arguments.createMap()
             result.putArray("apps",items)
-            result.putBoolean("mailAlerts",MailAlerts.connected!=null)
+            result.putBoolean("mailAlerts",MailPreview.enabled)
+            result.putBoolean("supportsMailAlerts",MailPreview.supported)
             result.putString("locale",Locale.getDefault().toLanguageTag())
             p.resolve(result)
         } catch(e:Exception){p.reject("CONNECTIONS","Could not inspect available Android apps.",e)}
     }
     @ReactMethod fun mailSettings(p:Promise) {
-        p.resolve(launch(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))
+        p.resolve(MailPreview.supported && launch(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))
     }
     @ReactMethod fun communicate(kind:String,number:String,body:String,p:Promise) {
         if(!number.matches(Regex("[+]?[0-9]{6,15}")) || body.length>4000) {
@@ -87,15 +95,15 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
                 "calendar" -> if(launch(category(Intent.CATEGORY_APP_CALENDAR)) || launch(knownApp("com.google.android.calendar"))) "Opened your calendar app."
                     else if(launch(link("https://calendar.google.com/"))) "Opened Google Calendar in your browser." else "Install a calendar app or browser to open your calendar."
                 "inbox","mail" -> {
-                    val listener=MailAlerts.connected
-                    if(kind=="inbox" && listener!=null) {
-                        val items=listener.summaries()
+                    val items=if(kind=="inbox") MailPreview.summaries() else null
+                    if(items!=null) {
                         if(items.isEmpty()) "There are no active email alerts from supported mail apps. Say “Open email” to view your inbox."
                         else "Recent email alerts:\n"+items.joinToString("\n")
                     } else {
                         val opened=launch(category(Intent.CATEGORY_APP_EMAIL)) || mailPackages.any { launch(knownApp(it)) }
                         val where=if(opened) "Opened your mail app." else if(launch(link("https://mail.google.com/"))) "Opened Gmail in your browser." else "No mail app or browser is available."
-                        if(kind=="inbox") "$where For recent email alerts here, enable Mail previews in Connections." else where
+                        if(kind=="inbox" && !MailPreview.supported) "$where Share selected message text to Arman for a private summary."
+                        else if(kind=="inbox") "$where For recent email alerts here, enable Mail previews in Connections." else where
                     }
                 }
                 "youtube","maps","web" -> {

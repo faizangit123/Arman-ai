@@ -5,7 +5,7 @@ import {repeatingReminder} from './repeatingReminder';
 
 import {localChat} from './onDevice';
 
-export const introduction = "Hi, I’m Arman, your personal AI assistant. I’m here to help you manage your work, organize your life and get things done. Just tell me what you need, and I’ll take care of it.";
+export const introduction = "Hi! I'm Arman, your personal AI assistant. I'm here to make your life easier. Need something done? Just tell me what you need, and I'll figure out the rest. How can I help you today?";
 let database: Promise<SQLite.SQLiteDatabase> | undefined;
 export function openDatabase() {
   return database ??= (async () => {
