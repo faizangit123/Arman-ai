@@ -14,7 +14,8 @@ async function launch() {
   fs.copyFileSync(path.join(root, "backend", ".env.example"), path.join(data, ".env.example"));
   child = spawn(path.join(root, "python", "python.exe"), ["-m", "server"], {
     cwd: root, windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
-    env: { ...process.env, ARMAN_DATA_DIR: data, ARMAN_UI: path.join(process.resourcesPath, "ui"), PYTHONNOUSERSITE:"1" }
+    env: { ...process.env, ARMAN_DATA_DIR: data, ARMAN_DEFAULT_FILES: path.join(app.getPath("documents"), "Arman Files"),
+           ARMAN_UI: path.join(process.resourcesPath, "ui"), PYTHONNOUSERSITE:"1" }
   });
   child.stderr.resume();
   const port = await new Promise((resolve, reject) => {

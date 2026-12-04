@@ -8,7 +8,7 @@ from io import BytesIO
 from pathlib import Path
 from typing import Literal
 from pydantic import Field
-from backend.core.config import settings
+from backend.core.config import managed_folder
 from backend.core.schemas import Input,Result
 from .base import BaseSkill
 
@@ -24,8 +24,7 @@ class FileRequest(Input):
 
 
 def path_for(name):
-    if not settings.desktop_folder:raise ValueError("Set DESKTOP_FOLDER to a folder you want Arman to manage.")
-    root=Path(settings.desktop_folder).resolve(strict=True)
+    root=managed_folder()
     rel=Path(name)
     if rel.is_absolute() or any(p.startswith(".") or ":" in p for p in rel.parts):raise ValueError("Choose a visible path within the desktop folder.")
     path=(root/rel).resolve()

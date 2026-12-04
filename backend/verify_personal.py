@@ -117,7 +117,9 @@ def verify(scenario,provider):
     from fastapi.testclient import TestClient
     with tempfile.TemporaryDirectory() as temporary:
         folder = Path(temporary)
-        settings.desktop_folder = temporary
+        settings.desktop_folder = ""
+        documents = folder / "Documents" / "Arman Files"
+        os.environ["ARMAN_DEFAULT_FILES"] = str(documents)
         settings.database_url = f"sqlite+aiosqlite:///{folder / 'verify.db'}"
         settings.llm_provider = provider
         engine.DATA_ROOT = folder
@@ -132,13 +134,14 @@ def verify(scenario,provider):
         with TestClient(app) as client:
             client.headers["X-Profile-Id"] = "1"
             if scenario in {"all", "word"}:
-                verify_word(client, folder)
+                verify_word(client, documents)
             if scenario in {"all", "spreadsheet"}:
                 verify_spreadsheet(client)
             if scenario in {"all","clean-report"}:
                 verify_clean_report(client)
             if scenario in {"all","copy"}:
-                verify_copy(client,folder)
+                documents.mkdir(parents=True,exist_ok=True)
+                verify_copy(client,documents)
 
 
 if __name__ == "__main__":

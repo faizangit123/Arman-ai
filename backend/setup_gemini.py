@@ -9,9 +9,9 @@ import tempfile
 from dotenv import set_key
 
 if __package__:
-    from .core.key import validate_key
+    from .core.key import protect_key, validate_key
 else:
-    from core.key import validate_key
+    from core.key import protect_key, validate_key
 
 
 def configure(from_stdin=False):
@@ -26,13 +26,14 @@ def configure(from_stdin=False):
 
 
 def save_key(key, root):
+    stored = protect_key(key)
     destination = root / ".env"
     existing = destination if destination.exists() else root / ".env.example"
     with tempfile.NamedTemporaryFile(dir=root, prefix=".arman-", delete=False) as temp:
         temp.write(existing.read_bytes())
         name = temp.name
     try:
-        for field, value in {"ARMAN_LOCAL_GEMINI": "1", "LLM_PROVIDER": "gemini", "GEMINI_API_KEY": key}.items():
+        for field, value in {"ARMAN_LOCAL_GEMINI": "1", "LLM_PROVIDER": "gemini", "GEMINI_API_KEY": stored}.items():
             set_key(name, field, value)
         os.replace(name, destination)
     finally:

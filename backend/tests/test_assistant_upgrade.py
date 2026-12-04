@@ -129,3 +129,17 @@ def test_dynamic_permissions_restrict_automatic_send(client,monkeypatch):
     settings(client,autonomy=4,trust_rules={"actions":["send_email"],"recipients":["allowed@example.org"],"hours":[]})
     _,d=submit(client,"cloud_action",dict(provider="outlook",action="send_email",recipient="other@example.org",title="Test",body="Hi"))
     assert d["approvals"][0]["skill"]=="cloud_action"
+def test_personal_file_folder_is_scoped(tmp_path,monkeypatch):
+    import pytest
+    from backend.core.config import settings
+    from backend.skills.files_skill import path_for
+    monkeypatch.setattr(settings,"desktop_folder","")
+    root=tmp_path/"Documents"/"Arman Files"
+    monkeypatch.setenv("ARMAN_DEFAULT_FILES",str(root))
+    assert path_for("notes.docx")==root/"notes.docx" and root.is_dir()
+    with pytest.raises(ValueError):
+        path_for("../other.docx")
+    custom=tmp_path/"chosen"
+    custom.mkdir()
+    monkeypatch.setattr(settings,"desktop_folder",str(custom))
+    assert path_for("notes.docx")==custom/"notes.docx"

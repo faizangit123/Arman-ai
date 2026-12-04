@@ -1,4 +1,5 @@
 from unittest.mock import AsyncMock
+import os
 from google.genai import errors
 from backend.api import system
 from backend.core.config import Settings
@@ -19,6 +20,9 @@ def test_verified_key_is_used_and_survives_old_shell_key(client, monkeypatch, tm
                          json={"key":"AQ.example.token"})
     assert result.status_code == 200 and "AQ.example" not in result.text
     assert Settings(_env_file=tmp_path / ".env").gemini_api_key == "AQ.example.token"
+    if os.name=="nt":
+        assert "AQ.example.token" not in (tmp_path/".env").read_text()
+        assert "dpapi:v1:" in (tmp_path/".env").read_text()
     assert system.settings.gemini_api_key == "AQ.example.token"
 
 

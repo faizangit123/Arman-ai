@@ -8,7 +8,7 @@ from typing import Literal
 
 import psutil
 from pydantic import Field
-from backend.core.config import settings
+from backend.core.config import managed_folder
 from backend.core.schemas import Input,Result
 from .base import BaseSkill
 
@@ -50,8 +50,7 @@ class Desktop(BaseSkill):
                 if not command[0]:raise ValueError("The selected application is unavailable.")
                 subprocess.Popen(command,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
                 return "Requested that the desktop launch "+args.app+"."
-            if not settings.desktop_folder:raise ValueError("Set DESKTOP_FOLDER in backend/.env to select a folder.")
-            root=Path(settings.desktop_folder).resolve(strict=True)
+            root=managed_folder()
             if args.action=="find":
                 from itertools import islice
                 return "\n".join(str(p.relative_to(root)) for p in islice((p for p in root.rglob("*") if not p.is_symlink() and args.query.casefold() in p.name.casefold() and p.resolve().is_relative_to(root)),50)) or "No matches."

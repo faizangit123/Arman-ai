@@ -1,6 +1,8 @@
 from pathlib import Path
 import os
 from typing import Literal
+from pydantic import field_validator
+from .key import read_key
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -35,6 +37,11 @@ class Settings(BaseSettings):
     database_url: str = f"sqlite+aiosqlite:///{DATA_ROOT / 'arman.db'}"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
+    @field_validator("gemini_api_key")
+    @classmethod
+    def load_owner_key(cls, value):
+        return read_key(value)
+
     @classmethod
     def settings_customise_sources(cls, settings_cls, init_settings, env_settings,
                                    dotenv_settings, file_secret_settings):
@@ -50,3 +57,16 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+
+def managed_folder():
+    if settings.desktop_folder:
+        root = Path(settings.desktop_folder).resolve(strict=True)
+        if not root.is_dir():
+            raise ValueError("Choose a folder for local documents.")
+        return root
+    # Electron supplies the Windows user's real Documents location, including
+    # redirected folders. Plain source runs use the application's own data area.
+    root = Path(os.environ.get("ARMAN_DEFAULT_FILES") or (DATA_ROOT / "local" / "files"))
+    root.mkdir(parents=True, exist_ok=True)
+    return root.resolve(strict=True)
