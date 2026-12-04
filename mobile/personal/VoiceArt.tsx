@@ -1,33 +1,44 @@
 import React, {memo, useEffect, useRef} from 'react';
-import {AccessibilityInfo, Animated, Easing} from 'react-native';
+import {AccessibilityInfo, Animated, Easing, StyleSheet, View} from 'react-native';
 import Svg, {Circle,Defs,Ellipse,G,LinearGradient,Path,RadialGradient,Stop} from 'react-native-svg';
 
-export const VoiceArt = memo(function VoiceArt({size,voice=false}:{size:number;voice?:boolean}) {
-  const motion = useRef(new Animated.Value(0)).current;
+export type Phase='Idle'|'Listening'|'Working'|'Speaking';
+const phases={Idle:{speed:4200,tint:'#555167',wave:.19},Listening:{speed:1700,tint:'#c4b6ff',wave:.78},Working:{speed:1000,tint:'#8bd8c1',wave:.6},Speaking:{speed:650,tint:'#cfc4ff',wave:1}};
+
+export const VoiceArt=memo(function VoiceArt({size,phase='Idle'}:{size:number;phase?:Phase}){
+  const motion=useRef(new Animated.Value(0)).current;
+  const {speed,tint,wave}=phases[phase];
   useEffect(()=>{
-    let active = true;
-    let loop: Animated.CompositeAnimation | undefined;
-    function animate(reduced:boolean) {
-      loop?.stop();
-      if (!active || reduced) { motion.setValue(0); return; }
-      const move = (toValue:number) => Animated.timing(motion,{toValue,duration:voice?1800:3800,easing:Easing.inOut(Easing.sin),useNativeDriver:true,isInteraction:false});
-      loop = Animated.loop(Animated.sequence([move(1),move(0)]));
-      loop.start();
+    let active=true,loop:Animated.CompositeAnimation|undefined;
+    function animate(reduced:boolean){
+      if(!active)return;
+      loop?.stop();motion.setValue(0);
+      if(reduced)return;
+      const move=(toValue:number)=>Animated.timing(motion,{toValue,duration:speed,easing:Easing.inOut(Easing.sin),useNativeDriver:true,isInteraction:false});
+      loop=Animated.loop(Animated.sequence([move(1),move(0)]));loop.start();
     }
     AccessibilityInfo.isReduceMotionEnabled().then(animate);
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged',animate);
+    const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',animate);
     return ()=>{active=false;sub.remove();loop?.stop();};
-  },[motion,voice]);
-  const rotation=motion.interpolate({inputRange:[0,1],outputRange:['-5deg','8deg']});
-  return <Animated.View accessible={false} importantForAccessibility="no-hide-descendants" style={{width:size,height:size,transform:[{rotate:rotation}]}}>
-    <Svg width="100%" height="100%" viewBox="0 0 200 200"><Defs>
-      <RadialGradient id="core" cx="50%" cy="50%" rx="50%" ry="50%"><Stop stopColor="#37324e"/><Stop offset=".7" stopColor="#171725"/><Stop offset="1" stopColor="#0e1017"/></RadialGradient>
-      <LinearGradient id="ring" x2="100%" y2="100%"><Stop stopColor="#e0d8ff"/><Stop offset=".48" stopColor="#7968c4"/><Stop offset="1" stopColor="#69bfae"/></LinearGradient>
-    </Defs><Circle cx="100" cy="100" r="77" fill="url(#core)" stroke="#4f496a" strokeWidth=".8"/>
-      <Circle cx="100" cy="100" r="91" fill="none" stroke="#a89de1" strokeOpacity=".16"/>
-      <G fill="none" stroke="url(#ring)"><Ellipse cx="100" cy="100" rx="84" ry="48" rotation="-34" origin="100,100" strokeWidth="1.6"/><Ellipse cx="100" cy="100" rx="82" ry="58" rotation="48" origin="100,100" opacity=".65"/></G>
-      <Circle cx="38" cy="55" r="3" fill="#d8caff"/><Ellipse cx="100" cy="100" rx="87" ry="61" rotation="15" origin="100,100" stroke="#b7a8f6" strokeOpacity=".5" strokeWidth=".8" strokeDasharray="36 9 2 9" fill="none"/>
-      <Path d="M83 117l14-30q3-6 6 0l14 30m-26-10q9-6 18 0" stroke="#e7e0ff" strokeWidth="4" strokeLinecap="round" fill="none"/>
-    </Svg>
-  </Animated.View>;
+  },[motion,speed]);
+  const base={Idle:-14,Listening:8,Working:65,Speaking:-40}[phase];
+  return <View accessible={false} importantForAccessibility="no-hide-descendants" style={{alignItems:'center'}}>
+    <View style={{width:size,height:size}}>
+      <Animated.View style={[StyleSheet.absoluteFill,{opacity:motion.interpolate({inputRange:[0,1],outputRange:[.7,1]})}]}>
+        <Svg width="100%" height="100%" viewBox="0 0 200 200"><Defs><RadialGradient id="core" cx="50%" cy="50%" rx="50%" ry="50%"><Stop stopColor="#3c3556"/><Stop offset="1" stopColor="#101119"/></RadialGradient></Defs><Circle cx="100" cy="100" r="79" fill="url(#core)" stroke="#4f496a" strokeWidth=".8"/></Svg>
+      </Animated.View>
+      <Animated.View style={[StyleSheet.absoluteFill,{transform:[{rotate:motion.interpolate({inputRange:[0,1],outputRange:[base+'deg',(base+26)+'deg']})}]}]}>
+        <Svg width="100%" height="100%" viewBox="0 0 200 200"><Defs><LinearGradient id="ring" x2="100%" y2="100%"><Stop stopColor="#e0d8ff"/><Stop offset=".48" stopColor="#7968c4"/><Stop offset="1" stopColor="#78cbb9"/></LinearGradient></Defs>
+          <Circle cx="100" cy="100" r="90" fill="none" stroke="#a89de1" strokeOpacity=".22"/>
+          <G fill="none" stroke="url(#ring)"><Ellipse cx="100" cy="100" rx="86" ry="53" rotation="-34" origin="100,100" strokeWidth="1.6"/><Ellipse cx="100" cy="100" rx="85" ry="65" rotation="48" origin="100,100" opacity=".65"/></G>
+          <Circle cx="39" cy="47" r="3" fill="#d8caff"/><Ellipse cx="100" cy="100" rx="86" ry="68" rotation="15" origin="100,100" stroke="#b7a8f6" strokeOpacity=".55" strokeWidth=".8" strokeDasharray="36 9 2 9" fill="none"/>
+        </Svg>
+      </Animated.View>
+      <View style={StyleSheet.absoluteFill}><Svg width="100%" height="100%" viewBox="0 0 200 200"><Path d="M83 117l14-30q3-6 6 0l14 30m-26-10q9-6 18 0" stroke="#e7e0ff" strokeWidth="4" strokeLinecap="round" fill="none"/></Svg></View>
+    </View>
+    <View style={{height:18,flexDirection:'row',gap:3,alignItems:'center'}}>{Array.from({length:25},(_,i)=>{
+      const h=3+14*Math.abs(Math.sin(i*1.2)*Math.cos(i*.39))*wave;
+      return <Animated.View key={i} style={{height:h,width:2.5,backgroundColor:tint,borderRadius:2,transform:[{scaleY:motion.interpolate({inputRange:[0,.5,1],outputRange:i%2?[.48,1,.62]:[1,.52,.92]})}]}}/>;
+    })}</View>
+  </View>;
 });

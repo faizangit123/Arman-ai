@@ -18,6 +18,7 @@ $phrases = @{
     wake = 'Hey Arman.'
     location = 'Where is it?'
     question = 'What is the capital of France?'
+    calendar = 'Open my calendar.'
 }
 try {
     foreach ($entry in $phrases.GetEnumerator()) {

@@ -1,5 +1,20 @@
 # Arman capability audit
 
+## Android 1.4.0 on December 4, 2026
+
+The signed React Native APK is version code 5, 447,238,252 bytes. Its SHA-256 is `42aee3ce1d93e16c3aa0f4ebd03e273d27e269d6b06dd618ba06cfb38490ea60`. Signature verification passed for v2 and v3. The mobile TypeScript check and nine regression tests passed.
+
+| Capability | Status and evidence |
+| --- | --- |
+| Key-free voice chat and spoken actions | Implemented and tested in airplane mode. Android transcribed “What is the capital of France?” through the emulator microphone. The bundled model answered with Paris. “Open my calendar” brought Android Calendar to the foreground. See `mobile/personal/App.tsx`, `onDevice.ts` and `verify_voice_chat.py`. |
+| Follow-up after a meeting request | Implemented and tested. The Android 15 recognizer heard “Hey Arman”, “Get me ready for my next meeting” and “Where is it?”. Arman retrieved the test event and answered “It’s at Maple room.” See `voiceTurns.ts`, `meetingPrep.ts` and `verify_voice.py --wake`. |
+| Opening installed apps and searches | Implemented and tested on Android 15. “Open youtube and d search game”, “Check my email”, “Open calendar” and “Open Clock” launched YouTube, Gmail, Calendar and Clock. Connections read launchable apps from the Android package manager. See `deviceIntent.ts`, `android/app/src/main/java/ai/arman/personal/DeviceApps.kt` and `verify_actions.py`. Results inside external services depend on the installed app, account and connectivity. |
+| Keyboard and draft visibility | Implemented and tested. With Gboard open, the entire draft field and Send button were above the keyboard on a 1080 × 2340 emulator. The test typed and sent the YouTube request with the keyboard visible. See `MainActivity.kt`, `App.tsx` and `verify_actions.py`. |
+| Motion and accessibility | Implemented and tested for the home orbit. Pixel comparisons showed movement with Android animations enabled and a stationary orbit with reduced motion. The voice view uses microphone, task and speech events to select its four phases. See `VoiceArt.tsx`, `App.tsx` and `verify_motion.py`. |
+| Mail previews | Partially verified. On the signed APK, “Check my email” opened Gmail before access was granted. The consent flow opened Android notification settings. With listener access enabled on the disposable profile, Connections showed Enabled and the same request correctly reported an empty notification list inside Arman. Reading a live incoming mail title from a signed-in mailbox remains unverified. |
+
+Voice tests used English recordings played into a virtual microphone. On a cold start, the emulator missed an initial wake recording. The repeatable test plays speech after Android reopens the microphone after silence. Physical microphone sensitivity, accent coverage, Hindi recognition, audible voice quality and response times on the owner's phone remain unverified. App control supports explicit Android actions. Full mailbox synchronization and arbitrary multi-step control inside third-party apps remain open.
+
 ## Android 1.3.0 on-device conversation
 
 This release implements the owner's mobile design in React Native. The home screen, chat, voice, activity, tools and settings use the provided Arman identity. The activity list shows requests from the current session. Notes and reminders show device data. The Android app has no Gemini setup screen or cloud chat endpoint.

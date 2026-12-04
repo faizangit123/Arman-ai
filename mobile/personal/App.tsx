@@ -1,10 +1,11 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {AppState, Keyboard, Linking, ScrollView, StyleSheet, Text, TextInput, View, StatusBar, useWindowDimensions} from 'react-native';
+import {AppState, Keyboard, Linking, NativeModules, ScrollView, StyleSheet, Text, TextInput, View, StatusBar, useWindowDimensions} from 'react-native';
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
 import {ArrowLeft, ArrowUp, Mic, Plus, Settings, Square, X} from 'lucide-react-native';
 import {Brand,Dashboard,Navigation,Toolkit,d,type Tab,type Tool} from './Dashboard';
 import {Action as Button, IconButton, Sheet, ink} from './AssistantUI';
-import {VoiceArt} from './VoiceArt';
+import {deviceIntent} from './deviceIntent';
+import {VoiceArt,type Phase} from './VoiceArt';
 import {describeLocalPhoto} from './onDevice';
 import * as SecureStore from 'expo-secure-store';
 import * as Speech from 'expo-speech';
@@ -35,6 +36,23 @@ function Assistant() {
   const [turns,setTurns]=useState<Message[]>([]);
   const [draftAnswer,setDraftAnswer]=useState('');
   const [pending,setPending]=useState('');
+  const [typing,setTyping]=useState(false);
+  const [connections,showConnections]=useState(false);
+  const [available,setAvailable]=useState<{apps:string[];mailAlerts:boolean}|null>(null);
+  const [connectionError,setConnectionError]=useState('');
+  const phoneApps=NativeModules.ArmanApps;
+  useEffect(()=>{
+    if(!connections)return;
+    let active=true;
+    const refresh=()=>phoneApps.connections().then((v:{apps:string[];mailAlerts:boolean})=>{if(active){setAvailable(v);setConnectionError('');}}).catch(()=>{if(active)setConnectionError('Could not read available apps.');});
+    void refresh();const sub=AppState.addEventListener('change',state=>{if(state==='active')void refresh();});
+    return ()=>{active=false;sub.remove();};
+  },[connections,phoneApps]);
+  useEffect(()=>{
+    const shown=Keyboard.addListener('keyboardDidShow',()=>setTyping(true));
+    const hidden=Keyboard.addListener('keyboardDidHide',()=>setTyping(false));
+    return ()=>{shown.remove();hidden.remove();};
+  },[]);
   const [menu,setMenu]=useState(false);
   const [historyOpen,setHistoryOpen]=useState(false);
   const [muted,setMuted]=useState(false);
@@ -80,24 +98,57 @@ function Assistant() {
   const starting=useRef(false);
   const permissionOpen=useRef(false);
   const localSpeech=useRef(false);
+  const [locale,setLocale]=useState(Intl.DateTimeFormat().resolvedOptions().locale || 'en-US');
+  const recognitionLocale=useRef(locale);
+  const offlineLanguages=useRef<Promise<string[]>|null>(null);
+  const [partial,setPartial]=useState('');
+  const currentTranscript=useRef('');
+  const [micHint,setMicHint]=useState('');
+  const [speaking,setSpeaking]=useState(false);
+  const [offerSystem,setOfferSystem]=useState(false);
+  const voices=useRef<Speech.Voice[]>([]);
+  const heard=useRef(false);
+  const silenceReply=useRef(false);
+  const utterance=useRef(0);
+  const early=useRef<{text:string;done:Promise<void>}|null>(null);
+  function speak(text:string):Promise<void>{
+    const id=++utterance.current;
+    const enhanced=voices.current.find(v=>v.quality==='Enhanced' && !v.identifier.includes('network') && v.language.replace('_','-').toLowerCase()===locale.toLowerCase());
+    return new Promise(resolve=>{
+      const finish=()=>{clearTimeout(timer);if(id===utterance.current)setSpeaking(false);resolve();};
+      const timer=setTimeout(()=>{if(id===utterance.current)void Speech.stop();finish();},Math.max(9000,text.length*115+5000));
+      Speech.speak(text,{language:locale,voice:enhanced?.identifier,rate:1.04,onStart:()=>{if(id===utterance.current)setSpeaking(true);},onDone:finish,onStopped:finish,onError:finish});
+    });
+  }
+  function streamAnswer(text:string){
+    setDraftAnswer(text);
+    if(mode.current==='off' || mutedRef.current || silenceReply.current || early.current)return;
+    const first=/^([\s\S]{12,}?[.!?])(?:\s|$)/.exec(text.trimStart())?.[1];
+    if(first)early.current={text:first,done:speak(first)};
+  }
   const restart=useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const deadline=useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   function changeMode(value: VoiceMode) {
     mode.current=value; setVoiceMode(value);
   }
   function endSession() {
+    currentTranscript.current='';
     changeMode('off');clearTimeout(restart.current);clearTimeout(deadline.current);
-    setListening(false);
+    setListening(false);setPartial('');setSpeaking(false);
     ExpoSpeechRecognitionModule.abort();
     void Speech.stop();
   }
   function startRecognition() {
     accepted.current=false;
-    ExpoSpeechRecognitionModule.start({lang:'en-US',continuous:false,interimResults:false,contextualStrings:['Hey Arman'],requiresOnDeviceRecognition:localSpeech.current});
+    currentTranscript.current='';
+    ExpoSpeechRecognitionModule.start({lang:recognitionLocale.current,continuous:false,interimResults:true,contextualStrings:['Hey Arman'],requiresOnDeviceRecognition:localSpeech.current});
   }
   function allowFollowUp() {
     clearTimeout(deadline.current);
-    if(mode.current==='talk') deadline.current=setTimeout(endSession, followUpWindowMs);
+    if(mode.current==='talk') deadline.current=setTimeout(()=>{
+      endSession();
+      if(!heard.current){setTab('Chat');setStatus('I didn’t hear a complete request. Check the voice language in Settings, try system speech, or type here.');setOfferSystem(localSpeech.current);}
+    },followUpWindowMs);
   }
   function resumeSession() {
     clearTimeout(restart.current);
@@ -117,40 +168,67 @@ function Assistant() {
   },[]);
   useSpeechRecognitionEvent('start',()=>setListening(mode.current!=='off'));
   useSpeechRecognitionEvent('end',()=>{setListening(false);resumeSession();});
+  // Some Android recognizers deliver the complete transcript immediately before
+  // an empty final bundle. Expo reports that final bundle as a nomatch event.
+  useSpeechRecognitionEvent('nomatch',()=>{
+    if(currentTranscript.current)submitSpeech(currentTranscript.current);
+  });
   useSpeechRecognitionEvent('error',e=>{
     setListening(false);
-    if(mode.current==='off' || lock.current || e.error==='aborted' || ['no-speech','no-match','speech-timeout'].includes(e.error)) return;
-    endSession();
-    setStatus(e.message);
+    if(mode.current==='off' || lock.current || e.error==='aborted')return;
+    if(['no-speech','no-match','speech-timeout'].includes(e.error)){
+      setMicHint('I didn’t catch that. Speak after Listening appears, or try the system speech service.');setOfferSystem(localSpeech.current);return;
+    }
+    endSession();setTab('Chat');setOfferSystem(localSpeech.current);
+    setStatus('Voice input stopped. '+e.message+' Check microphone access and voice language in Settings.');
   });
   useSpeechRecognitionEvent('result',e=>{
     const phrase=e.results[0]?.transcript?.trim();
-    if(!phrase || !e.isFinal || accepted.current || lock.current) return;
+    if(!phrase || mode.current==='off' || accepted.current || lock.current)return;
+    currentTranscript.current=phrase;setPartial(phrase);setMicHint('');setOfferSystem(false);allowFollowUp();
+    if(!e.isFinal)return;
+    submitSpeech(phrase);
+  });
+  function submitSpeech(phrase:string,stopMic=false) {
+    if(accepted.current || lock.current || mode.current==='off')return;
     const turn=voiceTurn(mode.current,phrase);
     if(!turn) return;
+    heard.current=true;
     accepted.current=true;
+    if(stopMic) ExpoSpeechRecognitionModule.stop();
     if(turn.kind==='end'){endSession();setStatus('Voice conversation ended.');return;}
     changeMode('talk');
     if(turn.kind==='wake'){void run(async()=>'I’m listening.');return;}
     setInput(turn.text);
     void run(()=>send(turn.text));
-  });
+  }
   function confirm(summary:string) {
     return new Promise<boolean>(resolve=>setApproval({text:summary,resolve}));
   }
-  async function listen(waitForWake=false) {
-    if(mode.current!=='off'){endSession();return;}
+  async function listen(waitForWake=false,system=false) {
+    if(mode.current!=='off'){endSession();if(!system)return;}
     if(starting.current || !ready || busy) return;
     starting.current=true;
     try {
       await Speech.stop();
       if(!(await ExpoSpeechRecognitionModule.requestPermissionsAsync()).granted) throw Error('Microphone permission is required for voice input.');
-      localSpeech.current=ExpoSpeechRecognitionModule.supportsOnDeviceRecognition();
+      localSpeech.current=!system && ExpoSpeechRecognitionModule.supportsOnDeviceRecognition();
+      recognitionLocale.current=locale;
+      if(localSpeech.current){
+        offlineLanguages.current ??= ExpoSpeechRecognitionModule.getSupportedLocales({}).then(v=>v.installedLocales).catch(()=>[]);
+        const installed=await Promise.race([offlineLanguages.current,new Promise<string[]>(resolve=>setTimeout(()=>resolve([]),700))]);
+        if(installed.length){
+          const normalize=(tag:string)=>tag.replace(/_/g,'-').toLowerCase();
+          const choice=installed.find(tag=>normalize(tag)===normalize(locale)) || installed.find(tag=>normalize(tag).split('-')[0]===normalize(locale).split('-')[0]);
+          if(choice)recognitionLocale.current=choice;else localSpeech.current=false;
+        }
+      }
       if(!localSpeech.current && !await confirm('Allow the Android speech service to process microphone audio during this foreground conversation?')) return;
       if(AppState.currentState!=='active') return;
+      heard.current=false;setPartial('');setMicHint('');setOfferSystem(false);setStatus('');
       changeMode(waitForWake?'wake':'talk');
       startRecognition();allowFollowUp();
-    } catch(e){endSession();setStatus(String(e));}
+    } catch(e){endSession();setTab('Chat');setStatus(String(e));}
     finally {starting.current=false;}
   }
   useEffect(()=>{
@@ -159,6 +237,8 @@ function Assistant() {
       const saved=await messages();
       if (!active) return;
       setChat(saved);
+      const preferred=await SecureStore.getItemAsync('speech.locale');if(preferred)setLocale(preferred);
+      void Speech.getAvailableVoicesAsync().then(v=>{voices.current=v;}).catch(()=>{});
       mutedRef.current=(await SecureStore.getItemAsync('speech.muted'))==='yes';setMuted(mutedRef.current);
       void Notifications.getAllScheduledNotificationsAsync().then(setScheduled).catch(()=>{});
       if (!await SecureStore.getItemAsync('greeted') && active && !mutedRef.current) {
@@ -171,7 +251,7 @@ function Assistant() {
 
   async function run(action:()=>Promise<string>) {
     if(lock.current) return;
-    const voiceRequest=mode.current!=='off';
+    const voiceRequest=mode.current!=='off';early.current=null;silenceReply.current=false;
     lock.current=true;
     clearTimeout(deadline.current);
     clearTimeout(restart.current);
@@ -184,29 +264,43 @@ function Assistant() {
       setActivity(rows=>[new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+' · '+(voiceRequest?'Voice request completed':'Request completed'),...rows].slice(0,24));
       if(mode.current!=='off' && AppState.currentState!=='active') endSession();
       if(mode.current!=='off' && !mutedRef.current) {
-        await new Promise<void>(resolve=>Speech.speak(result,{onDone:resolve,onStopped:resolve,onError:()=>resolve()}));
-      } else if(!mutedRef.current && !voiceRequest && AppState.currentState==='active') Speech.speak(result);
+        const first=early.current as {text:string;done:Promise<void>}|null;
+        if(first)await first.done;
+        const rest=first && result.startsWith(first.text)?result.slice(first.text.length).trim():result;
+        if(rest && !mutedRef.current && !silenceReply.current && isVoiceActive())await speak(rest);
+      } else if(!mutedRef.current && !voiceRequest && AppState.currentState==='active') void speak(result);
     } catch(error) {setStatus(error instanceof Error ? error.message : 'Could not complete this request.');}
-    finally {lock.current=false;setBusy(false);allowFollowUp();resumeSession();}
+    finally {lock.current=false;setBusy(false);setPartial('');allowFollowUp();resumeSession();}
   }
+  function isVoiceActive(){return mode.current!=='off';}
   async function resolveQuestion(question:string) {
     {
       const pasted = checkingMessage ? question : scamRequest(question);
       if (pasted !== undefined) {
         setCheckingMessage(!pasted);
-        setInput('');
+
         return checkScam(pasted);
       }
     }
+    const goal=deviceIntent(question);
+    if(goal){meetingId.current=null;return String(await phoneApps.execute(goal.kind,goal.value));}
+    if(/^(?:list|show|check|read)(?: me)? (?:my |the )?(?:upcoming |scheduled )?reminders[?.!]*$/i.test(question)){
+      const reminders=await Notifications.getAllScheduledNotificationsAsync();setScheduled(reminders);
+      return reminders.map(item=>item.content.body).filter(Boolean).join('\n') || 'No upcoming reminders.';
+    }
+    if(/^(?:(?:what|which) apps (?:can you open|are installed)|(?:show|list)(?: me)? (?:my |the )?(?:installed apps|connections))[?.!]*$/i.test(question)){
+      const result=await phoneApps.connections();
+      return 'Apps I can open on this phone: '+result.apps.join(', ')+'.';
+    }
     const followUp=meetingId.current && meetingFollowUp(question);
     if(followUp && meetingId.current) {
-      setInput('');
+
       return answerMeetingFollowUp(meetingId.current,followUp);
     }
     meetingId.current=null;
-    const answer=await conversation(question,chat,confirm,id=>{meetingId.current=id;},open=>{permissionOpen.current=open;},setDraftAnswer);
+    const answer=await conversation(question,chat,confirm,id=>{meetingId.current=id;},open=>{permissionOpen.current=open;},streamAnswer);
     if(/^(?:read my notes[.!?]?$|remember )/i.test(question)) {
-      setInput('');
+
       return answer;
     }
     const db=await openDatabase();
@@ -214,7 +308,7 @@ function Assistant() {
       await tx.runAsync('INSERT INTO chat(role,body) VALUES (?,?),(?,?)','user',question,'model',answer);
     });
     setChat(await messages());
-    setInput('');
+
     return answer;
   }
   async function send(question=input.trim()) {
@@ -243,7 +337,8 @@ function Assistant() {
   }
   const disabled=!ready || busy || !input.trim();
   const activeVoice=voiceMode!=='off';
-  const voiceLabel=voiceMode==='wake'?'Say “Hey Arman”':listening?'Listening':busy?'Arman is responding':'Voice conversation';
+  const phase:Phase=speaking?'Speaking':busy?'Working':listening?'Listening':'Idle';
+  const voiceLabel=voiceMode==='wake' && phase==='Listening'?'Listening for “Hey Arman”':phase;
   const transcript=(m:Message,i:number)=><View key={i} style={m.role==='user'?s.mine:s.theirs}>
     {m.role==='model' && <Text style={s.byline}>Arman</Text>}<Text selectable style={s.message}>{m.body}</Text>
   </View>;
@@ -259,40 +354,57 @@ function Assistant() {
   }
   const visibleTool=(name:Tool)=>tool===name || tool==='Phone tools';
   const latest=()=>void readMeetingBrief().then(result=>{showTools(false);setBrief(result);}).catch(()=>{setTab('Chat');setStatus('Could not read your meeting brief.');});
-  return <SafeAreaView style={s.screen} edges={['top','bottom','left','right']}>
+  return <SafeAreaView style={s.screen} edges={typing?['top','left','right']:['top','bottom','left','right']}>
     <StatusBar barStyle="light-content" backgroundColor={ink}/>
     <View style={s.header}>
       {activeVoice || tab==='Chat'?<><IconButton icon={ArrowLeft} label="Back to home" onPress={()=>{if(activeVoice)endSession();setTab('Home');}}/><Text style={d.label}>{activeVoice?'Voice session':'Conversation'}</Text></>:<Brand/>}
       <IconButton icon={Settings} label="Open menu" onPress={()=>setMenu(true)}/>
     </View>
     {activeVoice ? <View style={s.voicePage}>
-      <View style={s.voiceArt}><VoiceArt size={Math.min(width*.75,height*.34,330)} voice/><Text style={s.voiceTitle}>{voiceLabel}</Text></View>
-      <ScrollView style={s.voiceReply} contentContainerStyle={{padding:12}}><Text selectable accessibilityLiveRegion="polite" style={s.voiceCopy}>{draftAnswer || status || pending}</Text></ScrollView>
-      <View style={s.voiceControls}><IconButton icon={Square} label="Stop speaking" onPress={()=>void Speech.stop()}/><IconButton icon={X} label="End voice conversation" accent onPress={endSession}/></View>
+      <View style={s.voiceArt}><VoiceArt size={Math.min(width*.75,height*.34,330)} phase={phase}/><Text style={s.voiceTitle}>{voiceLabel}</Text></View>
+      <ScrollView style={s.voiceReply} contentContainerStyle={{padding:12}}><Text selectable accessibilityLiveRegion="polite" style={s.voiceCopy}>{phase==='Listening' && partial ? partial : draftAnswer || status || pending}</Text></ScrollView>
+      {!!micHint && <Text style={s.voiceCopy}>{micHint}</Text>}
+      {!!partial && !busy && !accepted.current && voiceMode==='talk' && <Button title="Use these words" onPress={()=>submitSpeech(partial,true)}/>}
+      {offerSystem && <Button title="Try system speech" onPress={()=>void listen(false,true)}/>}
+      <View style={s.voiceControls}><IconButton icon={Square} label="Stop speaking" onPress={()=>{silenceReply.current=true;void Speech.stop();}}/><IconButton icon={X} label="End voice conversation" accent onPress={endSession}/></View>
     </View> : <>
-      {tab==='Home'?<ScrollView keyboardShouldPersistTaps="handled"><Dashboard ready={ready} busy={busy} count={scheduled.length} size={Math.max(108,Math.min(height*.20,180))} voice={()=>void listen()} open={openTool} latest={latest}/></ScrollView> :
-        tab==='Tools'?<ScrollView><Toolkit open={openTool}/><View style={d.page}><Button title="All phone tools" onPress={()=>openTool('Phone tools')}/><Button title="Windows link" onPress={()=>showDesktop(true)}/></View></ScrollView> :
+      {tab==='Home'?<ScrollView style={{flex:1}} keyboardShouldPersistTaps="handled"><Dashboard ready={ready} busy={busy} count={scheduled.length} size={Math.max(108,Math.min(height*.20,180))} voice={()=>void listen()} open={openTool} latest={latest}/></ScrollView> :
+        tab==='Tools'?<ScrollView><Toolkit open={openTool}/><View style={d.page}><Button title="Connections" onPress={()=>showConnections(true)}/><Button title="All phone tools" onPress={()=>openTool('Phone tools')}/><Button title="Windows link" onPress={()=>showDesktop(true)}/></View></ScrollView> :
         tab==='Activity'?<ScrollView contentContainerStyle={d.page}><Text style={d.eyebrow}>AGENT ACTIVITY</Text><Text style={d.title}>Your activity.</Text><Text style={d.subtitle}>Requests from this session</Text>{busy && <Text style={s.message}>Working on your request…</Text>}{activity.length?activity.map((row,i)=><View key={i} style={d.meeting}><Text style={s.message}>{row}</Text></View>):<Text style={s.message}>Your next request will appear here.</Text>}</ScrollView> : <ScrollView ref={feed} style={{flex:1}} contentContainerStyle={s.feed} keyboardShouldPersistTaps="handled" onContentSizeChange={()=>feed.current?.scrollToEnd({animated:false})}>
         {!turns.length && !status && !pending && <Text style={d.subtitle}>What would you like to talk about?</Text>}{turns.map(transcript)}{pending && transcript({role:'user',body:pending},-1)}
         {!!pending && <View style={s.theirs}><Text style={s.byline}>Arman</Text><Text selectable style={s.message}>{draftAnswer || 'Thinking…'}</Text></View>}
         {!!extraStatus && <View style={s.theirs}><Text style={s.byline}>Arman</Text><Text accessibilityLiveRegion="polite" selectable style={s.message}>{status}</Text></View>}
       </ScrollView>}
       <View style={s.bottom}>
+        {offerSystem && tab==='Chat' && <Button title="Try system speech" onPress={()=>void listen(false,true)}/>}
         {checkingMessage && <Button title="Cancel message check" onPress={()=>{setCheckingMessage(false);setStatus('Message check cancelled.');}}/>}
         <View style={s.composeRow}>
           <View style={s.composer}><IconButton icon={Plus} label="Phone tools" onPress={()=>openTool('Phone tools')}/>
-            <TextInput accessibilityLabel="Message or note" placeholder={checkingMessage?'Paste the message…':'Ask Arman anything'} placeholderTextColor="#a79fae" multiline editable={!busy} maxLength={4000} value={input} onChangeText={setInput} style={s.composerInput}/>
+            <TextInput accessibilityLabel="Message or note" placeholder={checkingMessage?'Paste the message…':'Ask Arman anything'} placeholderTextColor="#a79fae" multiline onFocus={()=>{setTab('Chat');setTyping(true);}} onBlur={()=>setTyping(false)} maxLength={4000} value={input} onChangeText={setInput} style={s.composerInput}/>
           </View>
           {input.trim()?<IconButton icon={ArrowUp} accent label={checkingMessage?'Check pasted message':'Ask Arman'} disabled={disabled} onPress={()=>ask(input.trim())}/>
             :<IconButton icon={Mic} accent label="Speak to Arman" disabled={!ready || busy} onPress={()=>void listen()}/>}
         </View>
-      </View><Navigation tab={tab} select={setTab}/>
+      </View>{!typing && <Navigation tab={tab} select={setTab}/>}
     </>}
     {menu && <Sheet title="Settings" close={()=>setMenu(false)}><Text style={d.title}>Make it yours.</Text><Button title={muted?'Spoken replies · Off':'Spoken replies · On'} onPress={toggleSound}/><Button title="Android permissions" onPress={()=>void Linking.openSettings()}/>
+      <Button title="Connections" onPress={()=>{setMenu(false);showConnections(true);}}/>
+      <Button title={'Voice language · '+locale} onPress={()=>{const options=Array.from(new Set([Intl.DateTimeFormat().resolvedOptions().locale || 'en-US','en-IN','en-US','hi-IN']));const next=options[(options.indexOf(locale)+1)%options.length];setLocale(next);void SecureStore.setItemAsync('speech.locale',next).catch(()=>{});}}/>
+      <Button title="Try system speech" disabled={busy} onPress={()=>{setMenu(false);void listen(false,true);}}/>
       <Button title="Conversation history" onPress={()=>{setMenu(false);setHistoryOpen(true);}}/>
       <Button title="Listen for “Hey Arman”" disabled={!ready || busy || activeVoice} onPress={()=>{setMenu(false);void listen(true);}}/>
       <Button title="Phone tools" onPress={()=>{setMenu(false);openTool('Phone tools');}}/>
       <Button title="Link a desktop" onPress={()=>{setMenu(false);showDesktop(true);}}/>
+    </Sheet>}
+    {connections && <Sheet title="Connections" close={()=>showConnections(false)}>
+      <Text style={s.message}>Open an installed app by name, search YouTube or Maps, or open your inbox and calendar. Web services can open in your browser.</Text>
+      <Button title={'Mail previews · '+(available?.mailAlerts?'Enabled':'Set up')} onPress={()=>void (async()=>{
+        showConnections(false);
+        if(await confirm('Android notification access lets Arman read active notifications. Mail previews use only titles from supported email apps when you ask. Enable or revoke access in Android settings.')) {
+          if(!await phoneApps.mailSettings()){setTab('Chat');setStatus('Open Notification access in Android settings.');}
+        }
+      })()}/>
+      <Text style={d.section}>Installed apps</Text><Text selectable style={s.message}>{connectionError || available?.apps.join(' · ') || 'Checking Android…'}</Text>
     </Sheet>}
     {desktopOpen && <Sheet title="Desktop link" close={()=>showDesktop(false)}><DesktopLink text={input}/></Sheet>}
     {historyOpen && <Sheet title="Conversation history" close={()=>setHistoryOpen(false)}>{chat.length?chat.map(transcript):<Text style={s.message}>Your saved conversations will appear here.</Text>}</Sheet>}
@@ -360,7 +472,7 @@ const s=StyleSheet.create({
   screen:{flex:1,backgroundColor:ink},header:{height:56,paddingHorizontal:18,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   bottom:{paddingHorizontal:12,paddingTop:4,paddingBottom:9,gap:6},composeRow:{flexDirection:'row',alignItems:'flex-end',gap:8},
   composer:{flex:1,flexDirection:'row',alignItems:'center',minHeight:54,backgroundColor:'#191b24',borderWidth:1,borderColor:'#39313f',borderRadius:29,padding:3,gap:3},
-  composerInput:{flex:1,maxHeight:108,color:'white',fontSize:16,paddingVertical:8,paddingHorizontal:1},
+  composerInput:{flex:1,minHeight:44,maxHeight:140,color:'white',fontSize:16,paddingVertical:8,paddingHorizontal:1},
   feed:{paddingHorizontal:19,paddingVertical:14,gap:16},mine:{alignSelf:'flex-end',maxWidth:'88%',borderRadius:21,borderBottomRightRadius:6,paddingHorizontal:16,paddingVertical:11,backgroundColor:'#29253c'},
   theirs:{alignSelf:'stretch',paddingVertical:4,paddingRight:12,gap:4},byline:{color:'#c1b5ff',fontSize:12,fontWeight:'600'},
   message:{color:'#efeaf4',fontSize:16,lineHeight:24},input:{backgroundColor:'#191b24',color:'white',padding:13,borderRadius:14,fontSize:16},

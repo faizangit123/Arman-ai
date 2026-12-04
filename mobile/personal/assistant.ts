@@ -1,5 +1,4 @@
 import * as SQLite from 'expo-sqlite';
-import {reminderTime} from './reminderTime';
 import {isNextMeetingRequest, prepareMeeting} from './meetingPrep';
 import * as Notifications from 'expo-notifications';
 
@@ -50,7 +49,7 @@ export async function remind(body: string, date: Date) {
 }
 
 export async function conversation(text: string, history: Message[], confirm:(summary:string)=>Promise<boolean>, onMeetingQueued?:(id:string)=>void, permissionDialog?:(open:boolean)=>void, onText?:(text:string)=>void) {
-  if (/^(?:hey[, ]+)?(?:arman[, ]+)?what can you (?:do|help (?:me )?with)(?: for me)?[?!. ]*$/i.test(text)) return 'I can help you think something through, draft a message, remember a note, check a suspicious text, or get you ready for your next meeting. What would you like to start with?';
+  if (/^(?:hey[, ]+)?(?:arman[, ]+)?what can you (?:do|help (?:me )?with)(?: for me)?[?!. ]*$/i.test(text)) return 'I can open your apps, search YouTube or Maps, open your inbox, check mail previews, draft a message, save notes, set reminders and prepare your next meeting. Try “Search YouTube for games.”';
   if (/^what time is it\??$/i.test(text)) return new Date().toLocaleTimeString();
   if (/^read my notes[.!?]?$/i.test(text)) return recall();
   const note = /^remember (?:that )?(.+)$/is.exec(text);

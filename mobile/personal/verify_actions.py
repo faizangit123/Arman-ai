@@ -1,0 +1,82 @@
+"""Exercise the reported Android actions and check real IME bounds on a disposable emulator."""
+import re
+import time
+from verify_meeting import find, install_release, package, reduced_motion, reset_activity, shell, tap
+from verify_local_chat import screenshot
+
+
+def foreground():
+    return next((line for line in shell('dumpsys','activity','activities').splitlines() if 'topResumedActivity=' in line),'')
+
+def wait_foreground(expected):
+    for _ in range(25):
+        if expected in foreground(): return
+        time.sleep(.25)
+    raise AssertionError('Expected '+expected+' but saw '+foreground())
+
+
+def return_to_assistant():
+    # The listener test needs to preserve Arman's running notification service.
+    shell('input','keyevent','KEYCODE_HOME')
+    shell('am','start','--activity-reorder-to-front','-n',package+'/.MainActivity')
+    wait_foreground(package)
+
+
+def enter(text, check_keyboard=False):
+    tap('Message or note')
+    shell('input','text',text.replace(' ','%s'))
+    if check_keyboard:
+        field=find(text,exact_text=True)
+        button=find('Ask Arman',exact_text=True)
+        display=shell('dumpsys','window','displays')
+        ime=re.search(r'type=ime frame=\[\d+,(\d+)\]\[\d+,\d+\][^\n]*?\bvisible=true',display)
+        assert ime, 'Keyboard is not visible'
+        assert field[3]<=int(ime[1]) and button[3]<=int(ime[1]), (field,button,ime[1])
+        screenshot('keyboard')
+        print('Draft and Send are both visible above the open keyboard.',flush=True)
+    tap('Ask Arman',exact_text=True)
+
+
+def check():
+    install_release()
+    reset_activity()
+    find('YOUR PERSONAL ASSISTANT')
+    for i,(request,expected) in enumerate([
+        ('Open youtube and d search game','com.google.android.youtube'),
+        ('Check my email','com.google.android.gm'),
+        ('Open calendar','com.google.android.calendar'),
+        ('Open Clock','com.google.android.deskclock')]):
+        enter(request,check_keyboard=i==0)
+        wait_foreground(expected)
+        print(request,'->',expected,flush=True)
+        # Stop onboarding in the disposable target app before the next case.
+        # YouTube can redirect to Chrome's first-run screen asynchronously.
+        shell('am','force-stop',expected)
+        reset_activity()
+    tap('Open menu')
+    tap('Connections',exact_text=True)
+    find('Mail previews')
+    find('Clock')
+    print('Connections lists real launchable apps.',flush=True)
+    listener=package+'/.MailAlerts'
+    previous=shell('settings','get','secure','enabled_notification_listeners')
+    assert package not in previous, 'Choose a disposable profile without existing Arman notification access.'
+    tap('Mail previews')
+    tap('Continue',exact_text=True)
+    wait_foreground('com.android.settings')
+    try:
+        shell('cmd','notification','allow_listener',listener)
+        return_to_assistant()
+        tap('Open menu')
+        tap('Connections',exact_text=True)
+        find('Mail previews · Enabled')
+        tap('Close connections',exact_text=True)
+        enter('Check my email')
+        find('There are no active email alerts')
+        assert package in foreground()
+        print('Opt-in mail preview read the empty Android notification list in-app.',flush=True)
+    finally:
+        shell('cmd','notification','disallow_listener',listener)
+
+if __name__=='__main__':
+    with reduced_motion(): check()

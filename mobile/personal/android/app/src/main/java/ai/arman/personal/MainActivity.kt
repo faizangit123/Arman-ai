@@ -17,6 +17,24 @@ class MainActivity : ReactActivity() {
     // This is required for expo-splash-screen.
     setTheme(R.style.AppTheme);
     super.onCreate(null)
+    // Edge-to-edge Android windows can keep their full height while the IME overlays
+    // the content. Apply only the overlap that adjustResize has not already removed.
+    val content = findViewById<android.view.View>(android.R.id.content)
+    val frame = android.graphics.Rect()
+    val position = IntArray(2)
+    content.viewTreeObserver.addOnGlobalLayoutListener {
+      content.getWindowVisibleDisplayFrame(frame)
+      content.getLocationOnScreen(position)
+      val insets = androidx.core.view.ViewCompat.getRootWindowInsets(content)
+      val ime = androidx.core.view.WindowInsetsCompat.Type.ime()
+      var visibleBottom = frame.bottom
+      if (Build.VERSION.SDK_INT >= 30 && insets?.isVisible(ime) == true) {
+        visibleBottom = minOf(visibleBottom, windowManager.currentWindowMetrics.bounds.bottom - insets.getInsets(ime).bottom)
+      }
+      val overlap = (position[1] + content.height - visibleBottom).coerceAtLeast(0)
+      val padding = if (insets?.isVisible(ime) == true || overlap > 100 * resources.displayMetrics.density) overlap else 0
+      if (content.paddingBottom != padding) content.setPadding(0, 0, 0, padding)
+    }
   }
 
   /**

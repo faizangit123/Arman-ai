@@ -17,9 +17,13 @@ export async function localChat(text: string, history: Message[], onText?: (text
   const turns = history.slice(-6).map(row => ({role:row.role === 'model' ? 'assistant' : 'user', content:row.body.slice(0,700)}));
   while (turns.length && turns[0].role !== 'user') turns.shift();
   let partial = '';
+  let lastUpdate = 0;
   const result = await model.completion({
     messages:[system, ...turns, {role:'user',content:text}], n_predict:160, temperature:0.45, stop:['<|im_end|>','<|im_start|>'],
-  }, onText ? chunk => { partial += chunk.token; onText(partial); } : undefined);
+  }, onText ? chunk => {
+    partial += chunk.token;
+    if(Date.now()-lastUpdate>=75 || /[.!?]\s*$/.test(partial)) { lastUpdate=Date.now();onText(partial); }
+  } : undefined);
   const answer = result.text.trim();
   if (!answer) throw Error('I missed that. Could you phrase it another way?');
   return answer;

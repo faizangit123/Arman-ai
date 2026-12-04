@@ -66,6 +66,15 @@ def check():
         if wait_for_wake:
             tap("Open menu", exact_text=True)
         tap("Listen for “Hey Arman”" if wait_for_wake else "Speak to Arman", True, exact_text=True)
+        # The emulator can drop audio while opening the virtual microphone for
+        # the first time. Start playback after its first silent window closes.
+        for _ in range(100):
+            log = call("logcat", "-d", "--pid=" + pid, "-s", "ExpoSpeechService")
+            if log.count("Start recognition.") >= 2:
+                break
+            time.sleep(.2)
+        else:
+            raise AssertionError("Android did not reopen the microphone after silence.")
         time.sleep(1)
         # The recognizer closes silent turns after a few seconds. Inspect its Android
         # start event so a slow UI hierarchy dump cannot straddle a mic restart.
