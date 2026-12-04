@@ -27,6 +27,7 @@ class SheetCommand(Input):
         "search",
         "diagnose_formula",
         "analyze",
+        "count_distinct",
         "compare",
         "create",
         "report",
@@ -459,8 +460,12 @@ class SpreadsheetSkill(BaseSkill):
 
                 def process():
                     import pandas as pd
-
-                    df = analysis.select_rows(analysis.frame(raw, a.sheet), a)
+                    frame = analysis.frame(raw, a.sheet)
+                    if a.action == "count_distinct":
+                        if not a.month or not a.column or not isinstance(a.value,str) or not a.value.strip() or a.filters or a.date_column:
+                            raise ValueError("Specify a column, status and month for the distinct count.")
+                        return analysis.distinct_by_status(frame, a)
+                    df = analysis.select_rows(frame, a)
                     if a.action == "analyze":
                         return analysis.analyze(df, a)
                     if a.action == "search":
@@ -506,6 +511,10 @@ class SpreadsheetSkill(BaseSkill):
 
                 result = await asyncio.to_thread(process)
                 if isinstance(result, dict):
+                    if a.action == "count_distinct":
+                        count, rows = result["distinct"], result["rows"]
+                        return Result(message=f"Distinct count for {result['column']}: {count}. Found {rows} matching "
+                                      f"{'row' if rows == 1 else 'rows'} marked {a.value} in {a.month}.", data=result)
                     return Result(message="Spreadsheet analysis complete.", data=result)
                 source = book
                 book = await files.create(

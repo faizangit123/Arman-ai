@@ -1,10 +1,47 @@
 from datetime import date, datetime
 from io import BytesIO
 import math
+import re
+from calendar import month_name, month_abbr
 
 import openpyxl
 import pandas as pd
 import xlsxwriter
+
+
+def distinct_request(text, filename):
+    """Parse a complete month-filtered distinct count, leaving other goals to the planner."""
+    pattern = (r"in\s+" + re.escape(filename) + r"\s*,?\s*count\s+(?:the\s+)?(?:distinct|unique)\s+"
+               r"(?P<entity>[\w -]+?)\s+marked\s+(?P<status>[\w -]+?)\s+in\s+"
+               r"(?P<month>[A-Za-z]+)\s+(?P<year>\d{4})[.!?]?"
+               r"(?:\s+count each (?P<repeat>[\w -]+?) once[.!?]?)?")
+    match = re.fullmatch(pattern, text.strip(), re.I)
+    if not match:
+        return None
+    entity = match["entity"].strip()
+    if match["repeat"] and entity.casefold() not in {match["repeat"].casefold(), match["repeat"].casefold() + "s"}:
+        return None
+    months = {label.casefold(): number for names in (month_name, month_abbr)
+              for number, label in enumerate(names) if number}
+    month = months.get(match["month"].casefold())
+    if month:
+        return dict(action="count_distinct", column=entity, value=match["status"].strip(),
+                    month=f"{match['year']}-{month:02d}")
+
+
+def distinct_by_status(frame, args):
+    def column_for(labels, purpose):
+        matches = [c for c in frame.columns if c.casefold() in labels]
+        if len(matches) != 1:
+            raise ValueError(f"Choose a single {purpose} column. Available columns: " + ", ".join(frame.columns))
+        return matches[0]
+    entity = args.column.casefold()
+    column = column_for({entity, entity.removesuffix("s")}, "distinct-count")
+    status = column_for({"status", "attendance status"}, "status")
+    date_column = column_for({"date", "attendance date"}, "date")
+    narrowed = select_rows(frame, args.model_copy(update={"filters":{status:args.value}, "date_column":date_column}))
+    return {"distinct":int(narrowed[column].replace(r"^\s*$", None, regex=True).nunique()),
+            "rows":len(narrowed), "column":column, "month":args.month, "status":args.value}
 
 
 def frame(raw, sheet):

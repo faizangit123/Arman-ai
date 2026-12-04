@@ -167,6 +167,11 @@ class AgentOrchestrator:
                          r"and (?:create|make) (?:a |the )?report[.!]?")
                 match=re.fullmatch(pattern,command.text.strip(),re.I)
                 if match:explicit_call=Call("spreadsheet",{"action":"deduplicate_report","workbook_id":books[0]["id"],"column":(match[1] or "").strip()})
+                if not explicit_call:
+                    from .sheet_analysis import distinct_request
+                    count = distinct_request(command.text, books[0]["name"])
+                    if count:
+                        explicit_call = Call("spreadsheet", {**count, "workbook_id":books[0]["id"]})
             if not next_context:
                 # Preserve verbatim quoted content when the filename, title and
                 # complete body are explicitly supplied. The skill checks path and approval.
@@ -301,10 +306,11 @@ class AgentOrchestrator:
                     )
                     run.result = result.model_dump()
                     run.response = result.message
-                    run.state = "COMPLETED" if command.quick or local else "THINKING"
+                    completed = bool(command.quick or local or explicit_call)
+                    run.state = "COMPLETED" if completed else "THINKING"
                     await db.commit()
                     self.notify(run, result=result.model_dump())
-                    if command.quick or local:
+                    if completed:
                         return
                     # Provider needs the outcome and reminder IDs, never a contact's phone or email.
                     feedback = {"message": result.message}
