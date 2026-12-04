@@ -1,12 +1,21 @@
 # Install Arman
 
+## December 5 downloads
+
+Sign in to the GitHub account that has access to this private repository. Choose the file for your device.
+
+| Download | SHA-256 |
+|---|---|
+| [Android 1.6.1 APK](https://github.com/faizangit123/Arman-ai/releases/download/personal-1.6.1-desktop-1.2.1/Arman-personal.apk) | `1e20d1e5b8fa814e8e329af04041fe11115ef27ecc5ece2d5fcfeb33e9821c3c` |
+| [Windows 1.2.1 installer](https://github.com/faizangit123/Arman-ai/releases/download/personal-1.6.1-desktop-1.2.1/Arman-Setup-1.2.1.exe) | `23e3c836deb82635912ee1749330b47b4873d1601204246a62582d2c5f7c6d9b` |
+
 ## Android phone
 
 The personal app lives in `mobile/personal`. It uses native Android views through React Native, TypeScript and Expo native modules. The Java USB client is retained separately for users of the old pairing workflow.
 
 The signed APK declares Android 7.0 (API 24) as its minimum. It contains 32-bit and 64-bit ARM and x86 native libraries. Release testing used an Android 15 emulator.
 
-1. Sign in to the owner's GitHub account on the phone and download **Arman-personal.apk** from the [private December desktop and Android release](https://github.com/faizangit123/Arman-ai/releases/tag/personal-engine-2026-12-05). You can also copy `releases/android/Arman-personal.apk` to Downloads by USB.
+1. Sign in to the owner's GitHub account on the phone and download **Arman-personal.apk** from the [private December desktop and Android release](https://github.com/faizangit123/Arman-ai/releases/tag/personal-1.6.1-desktop-1.2.1). You can also copy `releases/android/Arman-personal.apk` to Downloads by USB.
 2. Open the APK from Files, allow that file manager to install the app if Android prompts, and tap **Install**. Open **Arman**.
 3. To try it with the laptop switched off, type **Remember the bicycle is in the garage** and tap **Ask Arman**. Close and reopen the app. Type **Read my notes**.
 4. Type an open-ended question or tap **Speak to Arman**. Chat runs on the phone using the bundled SmolLM2-360M-Instruct model. No account or API key is required. Model inference supports 64-bit Android processes. Allow at least 300 MB of additional free space for the first chat, beyond the installed app. Camera input uses bundled image labeling.
@@ -35,15 +44,15 @@ Arman checks the next timed event on visible phone calendars within 30 days. The
 
 ## Windows PC
 
-Download **Arman-Setup-1.2.0.exe** from the private release, or open `releases/engine-delivery/Arman Setup 1.2.0.exe`. Start **Arman** from the Start menu. Electron starts the bundled Python server on a private loopback port. The desktop data directory is per Windows user. This installer has no publisher signature. The source checkout's database and secrets are excluded. Configure your personal integrations in the installed app. Uninstall through **Settings → Apps → Installed apps → Arman → Uninstall**. On Android, use **App info → Uninstall**. Export any personal data you need before removing the app.
+Download **Arman-Setup-1.2.1.exe** from the private release, or open `releases/personal-1.2.1/Arman Setup 1.2.1.exe`. Start **Arman** from the Start menu. Electron starts the bundled Python server on a private loopback port. The desktop data directory is per Windows user. This installer has no publisher signature. The source checkout's database and secrets are excluded. Configure your personal integrations in the installed app. Uninstall through **Settings → Apps → Installed apps → Arman → Uninstall**. On Android, use **App info → Uninstall**. Export any personal data you need before removing the app.
 
-Open **Settings / AI Engine**. Keep **Zero paid AI usage** enabled for local processing. Start the installed Ollama service or use the setup link. Pick a compatible installed model or approve a recommended download. After importing an Excel file with an Amount column, try **In Expenses.csv, remove duplicate rows, calculate the total Amount and create a report.** Review the workbook revision before approving. Arman saves the report in the spreadsheet workspace.
+Open **Settings / AI Engine**. Keep **Zero paid AI usage** enabled for local processing. The first local inference request starts an installed Ollama service if it is stopped. The setup link is available for PCs without Ollama. Pick a compatible installed model or approve a recommended download. After importing an Excel file with an Amount column, try **In Expenses.csv, remove duplicate rows, calculate the total Amount and create a report.** Review the workbook revision before approving. Arman saves the report in the spreadsheet workspace.
 
 On Android, open **Settings / AI Engine / Use paired desktop Ollama** after pairing with this Windows release. Authorize USB debugging and set both USB mappings above. When upgrading a previously paired phone, forget the old pairing, revoke it in Windows and pair again to enroll the desktop certificate. **Use this phone offline** switches back to the bundled model at any time.
 
-Independent online mode requires an owner-operated HTTPS endpoint. The optional service in `backend/mobile_relay.py` serves only `POST /chat`. On an always-on host, configure the server-side Gemini credential for a billing-disabled project, set `ARMAN_BILLING_DISABLED=confirmed`, and generate a random access pass with at least 32 bytes of entropy. Configure `ARMAN_MOBILE_PASS_HASH` as the lowercase SHA-256 hex digest of its UTF-8 text and `ARMAN_MOBILE_PASS_EXPIRES` as a Unix timestamp within the next seven days. Run `python -m uvicorn backend.mobile_relay:app --host 127.0.0.1 --port 8770 --no-access-log` behind an HTTPS reverse proxy on the same host. Trust forwarded HTTPS only from that proxy. Enter the HTTPS /chat address and temporary pass under **Connect private online service** on the phone. Replacing the hash revokes the old pass. Hosting and network charges depend on the host. The personal release includes no hosted endpoint.
+Independent online mode requires an owner-operated HTTPS endpoint. The optional service in `backend/mobile_relay.py` serves only `POST /chat`. On an always-on host, configure the server-side Gemini credential for a billing-disabled project, set `ARMAN_BILLING_DISABLED=confirmed`, and generate a random access pass with at least 32 bytes of entropy. Configure `ARMAN_MOBILE_PASS_HASH` as the lowercase SHA-256 hex digest of its UTF-8 text and `ARMAN_MOBILE_PASS_EXPIRES` as a Unix timestamp within the next seven days. Run `python -m uvicorn backend.mobile_relay:app --host 127.0.0.1 --port 8770 --no-access-log` behind an HTTPS reverse proxy on the same host. Trust forwarded HTTPS only from that proxy. Enter the HTTPS /chat address and temporary pass under **Connect private online service** on the phone. Replacing the hash revokes the old pass. Hosting and network charges depend on the host. The personal release includes no hosted endpoint. New online connections can send the last three exchanges from the same session for follow-up questions. Switching modes or restarting the app clears that context. Existing online connections keep current-message-only behavior until you reconnect them.
 
-Set `DESKTOP_FOLDER` in the desktop profile's environment configuration to the folder you want Arman to manage. Try **Merge agenda.pdf and notes.pdf in that order into packet.pdf**, **Extract pages 2 and 1 from packet.pdf to review.pdf**, or **Copy report.docx to backup.docx**. Review the source and destination before approving. The document tools require a new destination filename.
+Windows creates **Documents / Arman Files** on the first file task. Put documents there for Arman to use. An explicitly configured `DESKTOP_FOLDER` takes precedence. Try **Merge agenda.pdf and notes.pdf in that order into packet.pdf**, **Extract pages 2 and 1 from packet.pdf to review.pdf**, or **Copy report.docx to backup.docx**. Review the source and destination before approving. The document tools require a new destination filename.
 
 For local speech transcription, use an internet connection for the first recording so Arman can download the Whisper speech model. Later recordings can use the cached model offline.
 
@@ -91,6 +100,8 @@ To repeat the live provider checks from the source checkout, use the configured 
 
 ```powershell
 .\backend\.venv\Scripts\python.exe -m backend.check_gemini --verify-fallback
-.\backend\.venv\Scripts\python.exe -m backend.verify_personal --scenario word
-.\backend\.venv\Scripts\python.exe -m backend.verify_personal --scenario spreadsheet
+.\backend\.venv\Scripts\python.exe -m backend.verify_personal --provider gemini --scenario word
+.\backend\.venv\Scripts\python.exe -m backend.verify_personal --provider gemini --scenario spreadsheet
 ```
+
+On Windows, keys saved through Connect Gemini or the setup command use Windows Data Protection for the current Windows user. Existing manually configured environment keys remain readable. Keep the zero-paid lock enabled for local inference. For an attendance sheet with Date, Employee and Status columns, try **In Attendance.csv, count distinct employees marked Absent in December 2026**.

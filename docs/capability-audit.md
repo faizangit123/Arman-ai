@@ -1,6 +1,29 @@
 # Arman capability audit
 
-## Local AI engine verification · 5 December 2026
+## Android 1.6.1 and Windows 1.2.1
+
+| Change | Verification |
+|---|---|
+| Start Ollama when it is needed | An isolated Windows loopback port started with no service listening. Arman launched the installed Ollama executable and discovered the tool-capable Llama 3.1 8B model. The test stopped only its own process. No model download was required. |
+| Count people by month and status | The command **In Attendance.csv, count distinct employees marked Absent in December 2026** returned one distinct employee across two matching rows. A separate test covered a previous-month absence, a different status and ambiguous date columns. This calculation uses local workbook data and works with outbound connections blocked. |
+| Work with local files on first launch | Windows uses **Documents / Arman Files** unless a managed folder is already configured. A natural-language Word creation request succeeded with the default folder. A separate local Llama request selected the backup tool, requested approval and produced a byte-identical copy of a real DOCX. |
+| Protect newly saved Gemini credentials | The desktop and setup command store newly saved credentials using Windows user-scoped Data Protection. The tests saved a disposable key, verified the file contained ciphertext and reloaded the original value. Existing owner-managed environment keys continue to work. |
+| Continue an online conversation | The private relay received a real initial question and follow-up over HTTPS, and Flash-Lite answered both. It rejected an expired pass. Phone-side tests checked the three-exchange limit, opt-in, and discarding a late reply after a connection change. The relay was tested on loopback. Independent operation on an always-on host requires provisioning that host. |
+| Local cost and model limits | A zero-paid lock blocks cloud inference by default. The installed Nomic model offers embeddings only. Llama 3.1 8B supports tools, but may request clarification or choose invalid arguments on unfamiliar workflows. External email, calendar synchronization and paid messaging require account configuration and appropriate approval. |
+
+Verification of this update includes 66 backend tests, 13 mobile tests and mobile TypeScript checking. The signed APK is for Android 7.0 and newer; independent model inference requires a 64-bit Android process. Physical handset speech quality, broad unsupervised app control, and cross-device task synchronization are still open.
+
+The Windows installer upgraded the existing per-user installation to 1.2.1. In a fresh test profile, its installed window returned the time offline, pinned the request, hid and restored its history, and deleted the request. Saving private routing in Settings persisted the preference and kept the zero-paid lock. The installed runtime matched the corresponding source for the verified model, document and device components. The Windows installer has no publisher signature.
+
+On the Android 15 emulator, the signed 1.6.1 update answered a question in airplane mode and saved the conversation. After USB pairing, it ran the Windows battery tool and answered “Tokyo” using desktop Ollama. Revoking the device token then returned HTTP 401. In a separate microphone test, “Hey Arman”, “Get me ready for my next meeting” and “Where is it?” retrieved the location from a test calendar event. The second question required no wake word. The session closed after inactivity.
+
+A separate airplane-mode test recognized the spoken France question and answered “Paris” on both runs. Android missed the first “Open my calendar” recording. On repeat, the same recording opened the installed Calendar app. These checks exercise the emulator microphone and its installed recognizer. They do not measure recognition accuracy or voice quality on the owner's handset.
+
+With the keyboard open, both the typed draft and Send button fit above the keyboard. Typed requests brought YouTube, Gmail, Calendar and Clock to the foreground. After the test granted notification access, the mail-preview tool reported the empty list of active email alerts. The test used no personal mailbox and restored notification access afterward.
+
+The corresponding implementation and repeatable tests are in `backend/core/llm.py`, `backend/core/config.py`, `backend/core/key.py`, `backend/core/sheet_analysis.py`, `backend/mobile_relay.py`, `backend/tests/test_spreadsheets.py`, `backend/verify_personal.py` and `mobile/personal/verify_voice.py`.
+
+## Earlier release verification · Android 1.6.0 and Windows 1.2.0
 
 | Capability | Classification | Evidence |
 |---|---|---|
@@ -14,7 +37,7 @@
 | Android voice and meeting follow-up | Implemented and tested on Android 15 emulator | In airplane mode the virtual microphone delivered “Hey Arman”, “Get me ready for my next meeting” and “Where is it?”. Arman answered from the seeded calendar event, then closed the session after inactivity. A separate spoken question produced “Paris”, and a spoken request opened Calendar. The initial wake-word trials missed the recording. The successful repeat used buffered playback through the emulator microphone. |
 | Windows installer | Implemented and tested on this PC | The per-user installer registered Arman 1.2.0. The installed executable opened a fresh test profile, completed a clock request, updated its history and saved privacy-first routing. |
 | Free-tier cloud generation | Implemented and tested on the configured account | Google's model endpoint advertised generation for gemini-4-hydrogen, gemini-3.8-flash and gemini-3.5-flash-lite. Flash-Lite generated a live reply. The optional mobile service also answered a real question over HTTPS and rejected expired credentials. The relay test used the Windows loopback interface. |
-| Independent online phone service | Blocked for off-laptop deployment | The phone can select an owner-managed HTTPS endpoint. No always-on host, domain or public endpoint was provided. The APK contains no Google secret. Online requests send the current turn only. |
+| Independent online phone service | Blocked for off-laptop deployment | The phone can select an owner-managed HTTPS endpoint. No always-on host, domain or public endpoint was provided. The APK contains no Google secret. Version 1.6.0 sent only the current turn. Version 1.6.1 adds session-scoped follow-ups for newly connected accounts. |
 | Offline operation across the entire specification | Partially implemented | Full offline PowerPoint and PDF workflows, open-ended coding, sustained unattended multi-app control, exact remaining cloud quota, cross-device task synchronization, and recovery from every provider failure still need end-to-end verification. Interrupted external deliveries require reconciliation. |
 
 Windows starts with a cloud inference lock. Local model inference incurs no per-token API fee. The machine consumes electricity and optional downloads use network bandwidth. The optional online relay requires a billing-disabled Google project and an available host. Model availability, free quotas and hosting costs can change. [Google API pricing](https://aistudio.google.com/docs/pricing)
@@ -23,7 +46,7 @@ Source entry points include `backend/core/engine.py`, `backend/core/llm.py`, `ba
 
 The repeat test with a resident model returned the arithmetic answer in 5.28 seconds. A configured Google client with outbound sockets blocked also recovered to local inference. The backend suite passed 63 tests and the mobile suite passed 12. The release Android bundle passed TypeScript checking. Local model metadata identified the Llama 3.1 Community License and the Apache License for Nomic Embed Text. The smaller Qwen 3 choices are optional downloads. No additional weights were installed in these tests.
 
-The sample distinct-employee count with a month filter remains unreliable with Llama 3.1 8B. It chose invalid arguments and the assistant reported the calculation as unverified. The approved full-row cleanup example above passed. No real emails, SMS messages or payments were sent during these checks.
+In Windows 1.2.0, the sample distinct-employee count with a month filter was unreliable with Llama 3.1 8B. It chose invalid arguments and the assistant reported the calculation as unverified. The approved full-row cleanup example above passed. No real emails, SMS messages or payments were sent during these checks.
 
 | Private release file | Size in bytes | SHA-256 |
 |---|---:|---|
@@ -222,12 +245,12 @@ The initial backend run had 35 passes and 15 failures when tests tried to create
 | Agent specialists and coding | Not implemented. No autonomous code editing, dependency installation, terminal/Git/PR execution, deployment or testing agent. Tool plugins are trusted Python modules, with no sandbox for user-supplied code or MCP client. |
 | General desktop and browser control | Partially implemented. Time, resources, file actions, approved app launches, screen capture and model inspection exist. No general accessibility tree controller, arbitrary form filling, browser session navigation, OS maintenance or mouse and keyboard agent. |
 | Personal memory | Partially implemented. Desktop SQLite preferences and text recall, phone-local notes and conversation history. Semantic embeddings, encrypted full databases, cross-device synchronization and automatic preference learning remain open. |
-| Files and office | Partially implemented. Folder-scoped search, read, move, folder creation, new documents and workbook revisions. General copy/backup, archive extraction, arbitrary version restore, OCR of scans, PDF merge/split/forms and cross-device file transfer remain open. |
+| Files and office | Partially implemented. Verified examples include a scoped Word backup, Word append, PDF merge and page extraction, PowerPoint slide creation and workbook revisions. General backup scheduling, archive extraction, arbitrary version restore, OCR of scans, PDF forms and cross-device file transfer remain open. |
 | Spreadsheet breadth | Partially implemented. spreadsheet_skill.py declares workbook creation, sheet copy/rename, cell and formula updates, rows/columns, conditional formatting, validation, deduplication, analysis, comparisons, merging, pivot-style output, reports and dashboards. Only the operations identified in the tests have run evidence. Native Excel, Graph and Google Sheets need separate live service checks. |
 | Communications and scheduling | Partially implemented. Local drafts, approved handoffs, calendars, reminders, queues and templates. Live OAuth, transmission, invitations and cloud bookings depend on authorized accounts. Folder/label management, meeting transcription, general priority queues and parallel job dependencies remain open. |
 | Proactive work, job seeking, finance, travel and shopping | Partially implemented through deadline watches, notes, searches and spreadsheet templates. Job applications, eligibility matching, subscriptions or investment feeds, comparisons with verified prices, reservations, purchases and order tracking lack end-to-end execution. |
 | Android breadth | Partially implemented. Phone-local tasks can run with desktop off. A foreground recognition session filters a wake phrase. Always-on background activation, interruption by speech during TTS, universal app control, screen understanding across apps, all-app notifications and device-to-device memory sync remain open. |
-| Permissions and privacy | Partially implemented. Scoped files, device tokens, approvals, pause, profile checks and encrypted OAuth tokens exist. Desktop assumes a trusted loopback session. Full storage encryption, OS-managed Gemini credentials on Windows, independent security review and complete malicious-content testing remain open. |
+| Permissions and privacy | Partially implemented. Scoped files, device tokens, approvals, pause, profile checks, encrypted OAuth tokens and Windows user-scoped encryption for newly saved Gemini credentials exist. Desktop assumes a trusted loopback session. Full storage encryption, an independent security review and comprehensive testing with malicious content remain open. |
 | Production distribution | Partially implemented. Personal Windows installer and Android release build workflow. No signed Windows publisher, store publication, automatic updates, service-level availability guarantees or broad hardware compatibility testing. |
 
 ## Implemented but not tested on the target hardware or service
