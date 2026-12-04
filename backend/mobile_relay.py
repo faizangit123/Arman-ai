@@ -6,7 +6,7 @@ import os
 import time
 
 from fastapi import FastAPI, Header, HTTPException, Request
-from google.genai import errors
+from google.genai import errors, types
 import httpx
 
 from .api.mobile import MobileChat
@@ -39,7 +39,10 @@ async def chat(body: MobileChat, request: Request, authorization: str = Header("
         try:
             if not provider.client:raise ValueError("Provider unavailable")
             await provider.verify_cloud_model(model)
-            turn=await provider.cloud_step({"text":body.text,"model":model,"no_cloud_fallback":True},[],[])
+            contents=[types.Content(role="model" if t.role=="assistant" else "user",
+                      parts=[types.Part.from_text(text=t.content)]) for t in body.history]
+            contents.append(types.Content(role="user",parts=[types.Part.from_text(text=body.text)]))
+            turn=await provider.cloud_step({"text":body.text,"contents":contents,"model":model,"no_cloud_fallback":True},[],[])
             if not turn.text.strip():raise ValueError("Empty response")
             return {"text":turn.text,"model":model}
         except (errors.APIError,ValueError,httpx.HTTPError,TimeoutError):

@@ -2,6 +2,7 @@ import React,{useEffect,useState} from 'react';
 import {Text,TextInput,View} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import {Action} from './AssistantUI';
+import {endOnlineSession} from './onlineSession';
 
 export function MobileEngine(){
   const [mode,setMode]=useState('phone'),[url,setUrl]=useState(''),[token,setToken]=useState(''),[message,setMessage]=useState('');
@@ -15,10 +16,10 @@ export function MobileEngine(){
         const address=new URL(url.trim());
         if(address.protocol!=='https:' || address.username || address.password || address.search || address.hash || token.trim().length<32)
           throw Error('Enter the HTTPS chat address and a current access pass from your private service.');
-        await SecureStore.setItemAsync('relay.url',address.toString());
-        await SecureStore.setItemAsync('relay.token',token.trim());
+        await SecureStore.setItemAsync('relay.connection',JSON.stringify({url:address.toString(),token:token.trim(),followups:true}));
       }
       await SecureStore.setItemAsync('inference.mode',value);
+      endOnlineSession();
       setMode(value);setToken('');setSetup(false);setMessage('');
     }catch(error){setMessage(error instanceof Error?error.message:'Could not save preferences.');}
     finally{setBusy(false);}
@@ -28,7 +29,7 @@ export function MobileEngine(){
     <Action title="Use this phone offline" disabled={busy} onPress={()=>void select('phone')}/>
     <Action title="Use paired desktop Ollama" disabled={busy} onPress={()=>void select('desktop')}/>
     <Action title="Connect private online service" disabled={busy} onPress={()=>setSetup(!setup)}/>
-    {setup&&<><Text style={{color:'#ddd'}}>Sends your current chat or voice transcript to your personal service and its configured provider. Requires an always-on HTTPS service and an expiring access pass.</Text>
+    {setup&&<><Text style={{color:'#ddd'}}>Sends your current message and up to three recent exchanges from this online session to your private service and its provider. Switching modes clears that context. Requires an HTTPS service and an expiring access pass.</Text>
     <TextInput style={input} accessibilityLabel="HTTPS chat address" placeholderTextColor="#bbb" placeholder="HTTPS chat address" autoCapitalize="none" value={url} onChangeText={setUrl}/>
     <TextInput style={input} accessibilityLabel="Temporary access pass" placeholderTextColor="#bbb" placeholder="Temporary access pass" secureTextEntry autoCapitalize="none" value={token} onChangeText={setToken}/>
     <Action title="Allow online chat" disabled={busy} onPress={()=>void select('online')}/></>}

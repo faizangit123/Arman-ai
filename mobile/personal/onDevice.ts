@@ -2,6 +2,7 @@ import {NativeModules} from 'react-native';
 import type {LlamaContext} from 'llama.rn';
 import type {Message} from './assistant';
 import * as SecureStore from 'expo-secure-store';
+import {startOnlineTurn} from './onlineSession';
 
 let context: Promise<LlamaContext> | undefined;
 function localContext() {
@@ -20,12 +21,16 @@ export async function localChat(text: string, history: Message[], onText?: (text
   const mode=await SecureStore.getItemAsync('inference.mode');
   if(mode==='desktop' || mode==='online') {
     const desktop=mode==='desktop';
-    const token=await SecureStore.getItemAsync(desktop?'desktop.token':'relay.token');
+    const saved=desktop?null:await SecureStore.getItemAsync('relay.connection');
+    const relay=saved?JSON.parse(saved) as {url:string;token:string;followups:boolean}:null;
+    const token=relay?.token ?? await SecureStore.getItemAsync(desktop?'desktop.token':'relay.token');
     const pin=desktop?await SecureStore.getItemAsync('desktop.certificate'):'';
-    const url=desktop?'https://127.0.0.1:8766/inference':await SecureStore.getItemAsync('relay.url');
+    const url=desktop?'https://127.0.0.1:8766/inference':relay?.url ?? await SecureStore.getItemAsync('relay.url');
     if(!token || !url || (desktop && !pin)) throw Error('Reconnect the selected provider in AI Engine.');
-    const reply=JSON.parse(await NativeModules.ArmanOnDevice.secureRequest(url,pin || '',token,JSON.stringify({text,history:desktop?turns:[]})));
+    const online=desktop?null:startOnlineTurn(text,relay?.followups===true);
+    const reply=JSON.parse(await NativeModules.ArmanOnDevice.secureRequest(url,pin || '',token,JSON.stringify({text,history:online?online.history:turns})));
     if(typeof reply.text!=='string' || !reply.text.trim()) throw Error('The connected model returned an empty response.');
+    online?.finish(reply.text);
     return reply.text.trim() as string;
   }
   const model = await localContext();

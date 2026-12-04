@@ -43,6 +43,12 @@ async def check():
                 reply=await client.post(url,headers={"Authorization":"Bearer "+token},json=payload)
                 reply.raise_for_status()
                 assert "paris" in reply.json()["text"].lower()
+                follow=await client.post(url,headers={"Authorization":"Bearer "+token},json={
+                    "text":"In one word, which city did you just name?",
+                    "history":[{"role":"user","content":payload["text"]},{"role":"assistant","content":reply.json()["text"][:700]}]})
+                follow.raise_for_status()
+                assert "paris" in follow.json()["text"].lower()
+                print("Live online follow-up retained the previous exchange.")
                 os.environ["ARMAN_MOBILE_PASS_EXPIRES"]="0"
                 assert (await client.post(url,headers={"Authorization":"Bearer "+token},json=payload)).status_code==401
                 print("HTTPS chat returned Paris through",reply.json()["model"],"and rejected missing and expired access passes.")
