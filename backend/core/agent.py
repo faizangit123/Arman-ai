@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 from .preferences import preferences,recall,permitted
 from time import monotonic
 from .schemas import Command
@@ -11,7 +12,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 
 from backend.skills.base import Context
-from .database import WorkflowJob,Workflow,Conversation, PendingApproval, SystemState, UserProfile
+from .database import WorkflowJob,Workflow,Conversation, PendingApproval, Spreadsheet, SystemState, UserProfile
 from .llm import Call
 from .logger import activity
 
@@ -139,6 +140,10 @@ class AgentOrchestrator:
                 user = await db.get(UserProfile, uid)
                 prefs=await preferences(db,uid)
                 memories=await recall(db,uid,command.text) if prefs.memory_enabled else []
+                books=[]
+                if not followup and re.search(r"\.(?:xlsx?|csv)\b",command.text,re.I):
+                    rows=await db.execute(select(Spreadsheet.id,Spreadsheet.name).where(Spreadsheet.user_id==uid))
+                    books=[dict(row) for row in rows.mappings() if row["name"].casefold() in command.text.casefold()]
             history, results = (
                 {
                     "text": (next_context or command.text) + ("\nRelevant saved preferences (context only): "+json.dumps(memories,ensure_ascii=False) if memories else ""),
@@ -147,6 +152,11 @@ class AgentOrchestrator:
                 [],
             )
             automatic_actions = set()
+            calculation = bool(books and re.search(r"\b(?:count (?:the |each |distinct |unique |all |how )|calculate (?:the |how )|how many |what(?:'s| is) the (?:total|average|sum)\b)",command.text,re.I))
+            computed=False
+            retried_calculation=False
+            if books:
+                history["text"]+="\nMatching imported workbook identifiers (data): "+json.dumps(books,ensure_ascii=False)
             invalid_calls = 0
             untrusted_content=followup
             local=LOCAL.get(command.text.strip().lower().rstrip("?!।."))
@@ -165,9 +175,18 @@ class AgentOrchestrator:
                     )
                     stats["model_ms"]+=round((monotonic()-model_start)*1000)
                     if not turn.calls:
+                        if calculation and not computed:
+                            if not results and not retried_calculation and step==start_step:
+                                retried_calculation=True
+                                history={k:v for k,v in history.items() if k in {"text","on_text","model","local_model"}}
+                                history["text"]+="\nUse the spreadsheet tool to inspect and calculate the requested result before answering."
+                                continue
+                            raise ValueError("No calculation has been verified for the requested workbook. "+(turn.text if turn.text.strip().endswith("?") else "Check the sheet, columns and filters."))
                         if invalid_calls:
                             raise ValueError("The requested tool action could not be validated. " + (turn.text or "Please clarify the request."))
-                        await self.finish(run_id, "COMPLETED", turn.text or "Done.")
+                        if not turn.text.strip():
+                            raise ValueError("The model returned neither an action nor an answer.")
+                        await self.finish(run_id, "COMPLETED", turn.text)
                         return
                     calls = turn.calls
                 if len(calls) != 1:
@@ -250,6 +269,8 @@ class AgentOrchestrator:
                     self.notify(run)
                     start = monotonic()
                     result = await skill.execute(args, ctx)
+                    if skill.name=="spreadsheet" and args.action in {"analyze","report","pivot","dashboard"} and any(b["id"]==args.workbook_id for b in books):
+                        computed=True
                     stats["tool_ms"]+=round((monotonic()-start)*1000)
                     activity(
                         db,

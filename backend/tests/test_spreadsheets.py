@@ -219,3 +219,10 @@ def test_send_current_activity_report(client, monkeypatch):
     assert approve(client, data).is_success
     wb = load_workbook(BytesIO(base64.b64decode(sent[0]["contentBytes"])))
     assert any("reminders" in row for row in wb["Records"].values)
+def test_named_workbook_count_requires_execution(client):
+    from conftest import wait_run
+    uploaded=client.post("/api/spreadsheets",files={"file":("sample.csv",b"Name,Status\nA,Absent\n")})
+    uploaded.raise_for_status()
+    reply=client.post("/api/commands",json={"text":"In sample.csv, count distinct names."})
+    run,_=wait_run(client,reply.json()["run_id"])
+    assert run["state"]=="ERROR" and "No calculation has been verified" in run["response"]
