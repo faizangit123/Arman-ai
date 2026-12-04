@@ -287,7 +287,7 @@ class Ollama(BaseLLMProvider):
 
     async def installed_model(self, needs_tools, preferred=""):
         try:
-            response = await self.client.get("/api/tags",timeout=8)
+            response = await engine.local_tags(self.client)
             response.raise_for_status()
             # Prefer the owner's configured model. Otherwise try the smallest
             # compatible installed model first to limit cold-start memory usage.

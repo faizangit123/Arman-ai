@@ -1,10 +1,6 @@
 import asyncio
 import json
-import os
-import shutil
-import subprocess
 import time
-from pathlib import Path
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -22,13 +18,6 @@ def desktop(request:Request):
 router=APIRouter(prefix="/engine",dependencies=[Depends(require_admin),Depends(desktop)])
 
 
-def executable():
-    installed=shutil.which("ollama")
-    if installed:return installed
-    windows=Path(os.environ.get("LOCALAPPDATA",""))/"Programs"/"Ollama"/"ollama.exe"
-    return str(windows) if windows.is_file() else None
-
-
 @router.get("")
 async def status(request:Request):
     hardware=await asyncio.to_thread(engine.hardware)
@@ -43,7 +32,7 @@ async def status(request:Request):
     fits=sorted((m for m in installed if m["size"]*1.4<available),key=lambda m:m["size"])
     choices=[{"name":name,"bytes":size,"fits":size*1.6<available and size*1.2<hardware["disk_free"]} for name,size in engine.CATALOG.items()]
     route=request.app.state.agent.provider
-    return dict(settings=engine.policy(),hardware=hardware,installed=bool(executable()),running=online,models=models,loaded=loaded,
+    return dict(settings=engine.policy(),hardware=hardware,installed=bool(engine.executable()),running=online,models=models,loaded=loaded,
                 catalog=choices,recommended=fits[0]["name"] if fits else next((c["name"] for c in choices if c["fits"]),None),
                 active=getattr(route,"last_route",None),cooldown_seconds=max(0,round(getattr(route,"cooldown_until",0)-time.monotonic())),
                 download=getattr(request.app.state,"download_status",None))
@@ -63,11 +52,10 @@ async def configure(body:engine.EngineSettings,request:Request):
 
 @router.post("/start")
 async def start():
-    binary=executable()
-    if not binary:raise HTTPException(409,"Install Ollama for Windows and reopen AI Engine.")
-    engine.local_url()
-    env={**os.environ,"OLLAMA_HOST":engine.settings.ollama_url,"OLLAMA_NO_CLOUD":"1"}
-    subprocess.Popen([binary,"serve"],env=env,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+    try:
+        await asyncio.to_thread(engine.start_local)
+    except (OSError,ValueError):
+        raise HTTPException(409,"Unable to start local Ollama. Check the installation and local address.") from None
     return {"requested":True}
 
 

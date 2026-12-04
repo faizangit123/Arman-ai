@@ -6,6 +6,8 @@ import platform
 import shutil
 import subprocess
 import tempfile
+import threading
+import time
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
@@ -67,6 +69,52 @@ def local_url():
     if parsed.scheme not in {"http","https"} or parsed.hostname not in {"127.0.0.1","localhost","::1"} or parsed.username or parsed.password:
         raise ValueError("Configure a loopback Ollama address for local processing.")
     return settings.ollama_url
+
+
+def executable():
+    binary = shutil.which("ollama")
+    if binary:
+        return binary
+    candidate = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs/Ollama/ollama.exe"
+    return str(candidate) if candidate.is_file() else None
+
+
+_start_lock = threading.Lock()
+_last_start = {}
+
+
+def start_local():
+    url = local_url()
+    binary = executable()
+    if not binary:
+        raise ValueError("Install Ollama in AI Engine to use a local model.")
+    # Coalesce simultaneous starts while the service is binding the port.
+    with _start_lock:
+        if time.monotonic() - _last_start.get(url, float("-inf")) < 8:
+            return
+        subprocess.Popen([binary, "serve"], env={**os.environ, "OLLAMA_HOST":url, "OLLAMA_NO_CLOUD":"1"},
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        _last_start[url] = time.monotonic()
+
+
+async def local_tags(client):
+    try:
+        return await client.get("/api/tags",timeout=8)
+    except httpx.ConnectError:
+        if os.name != "nt":
+            raise
+    await asyncio.to_thread(start_local)
+    deadline = time.monotonic() + 30
+    while True:
+        try:
+            response = await client.get("/api/tags", timeout=4)
+            if response.status_code not in {500,502,503} or time.monotonic() >= deadline:
+                return response
+        except (httpx.ConnectError,httpx.ReadTimeout):
+            if time.monotonic() >= deadline:
+                raise
+        await asyncio.sleep(.35)
 
 
 def hardware():

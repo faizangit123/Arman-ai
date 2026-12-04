@@ -86,6 +86,31 @@ def verify_clean_report(client):
     raise TimeoutError("Cleanup report did not complete.")
 
 
+def verify_copy(client, folder):
+    from docx import Document
+    document=Document()
+    document.add_paragraph("Keep this signed-off paragraph intact.")
+    source,output=folder/"minutes.docx",folder/"backup.docx"
+    document.save(source)
+    text="I need a backup copy of minutes.docx called backup.docx in the same folder. Keep my original."
+    run_id=client.post("/api/commands",json={"text":text}).json()["run_id"]
+    for _ in range(180):
+        state=client.get("/api/workspace").json()
+        run=next(r for r in state["conversations"] if r["id"]==run_id)
+        if run["state"]=="ERROR":raise RuntimeError(run["response"])
+        if run["state"]=="AWAITING_APPROVAL":
+            approval=state["approvals"][0]
+            payload=approval["payload"]
+            assert (payload["action"],payload["source"],payload["name"])==("copy_file",source.name,output.name)
+            client.post(f"/api/approvals/{approval['id']}",json={"action":"approve","revision":approval["revision"]}).raise_for_status()
+        if run["state"]=="COMPLETED":
+            assert source.read_bytes()==output.read_bytes()
+            print("Natural-language file backup selected a real tool; the two Word files matched byte for byte.")
+            return
+        time.sleep(1)
+    raise TimeoutError("File backup timed out.")
+
+
 def verify(scenario,provider):
     from backend.core.config import settings
     from backend.core import engine
@@ -112,11 +137,13 @@ def verify(scenario,provider):
                 verify_spreadsheet(client)
             if scenario in {"all","clean-report"}:
                 verify_clean_report(client)
+            if scenario in {"all","copy"}:
+                verify_copy(client,folder)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scenario", choices=("all", "word", "spreadsheet","clean-report"), default="all")
+    parser.add_argument("--scenario", choices=("all", "word", "spreadsheet","clean-report","copy"), default="all")
     parser.add_argument("--provider",choices=("gemini","ollama"),default="ollama")
     args=parser.parse_args()
     verify(args.scenario,args.provider)

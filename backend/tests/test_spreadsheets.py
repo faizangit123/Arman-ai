@@ -1,6 +1,6 @@
 from io import BytesIO
 from openpyxl import load_workbook
-from conftest import submit
+from conftest import submit, wait_run
 from test_secretary import approve, link
 from backend.core import cloud
 from backend.core.sheet_monitor import refresh_dashboards
@@ -11,6 +11,23 @@ def upload(client):
     r = client.post("/api/spreadsheets", files={"file": ("Attendance.csv", raw)})
     assert r.is_success, r.text
     return r.json()["id"], raw
+
+
+def test_distinct_goal_checks_month_status_and_duplicates(client):
+    bid, source = upload(client)
+    request = {"text":"In Attendance.csv, count unique employees marked Absent in Dec 2026. Count each employee once."}
+    run, _ = wait_run(client, client.post("/api/commands",json=request).json()["run_id"])
+    assert run["state"] == "COMPLETED"
+    assert run["result"]["data"] == {"column":"Employee","month":"2026-12","distinct":1,"rows":2,"status":"Absent"}
+    assert client.get(f"/api/spreadsheets/{bid}?format=original").content == source
+
+
+def test_distinct_count_does_not_guess_ambiguous_columns(client):
+    csv = b"Date,Attendance Date,Employee,Status\n2026-12-02,2026-11-02,Jane,Present\n"
+    client.post("/api/spreadsheets",files={"file":("Records.csv",csv)}).raise_for_status()
+    request = {"text":"In Records.csv, count unique employees marked Present in December 2026"}
+    run, _ = wait_run(client,client.post("/api/commands",json=request).json()["run_id"])
+    assert run["state"] == "ERROR" and "single date column" in run["response"]
 
 
 def test_month_and_recovery(client):
