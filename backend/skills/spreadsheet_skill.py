@@ -45,6 +45,7 @@ class SheetCommand(Input):
         "insert_columns",
         "delete_columns",
         "deduplicate",
+        "deduplicate_report",
         "conditional_format",
         "validation",
         "trim",
@@ -248,6 +249,7 @@ class SpreadsheetSkill(BaseSkill):
     description = (
         "Manage versioned spreadsheets. List to locate workbook IDs, inspect headers before analysis. "
         "Filter by exact column values and month; distinct counts use column. Create from header and data rows; "
+        "Use deduplicate_report to remove identical full rows, sum a numeric column and create a verified report in one approved transaction. "
         "report groups data with a chart. Use activity_report for completed Arman actions on a local day. "
         "Merge matching headers, compare filters, edit worksheets and formulas, or restore a revision."
     )
@@ -255,10 +257,12 @@ class SpreadsheetSkill(BaseSkill):
     risk_level = "requires_approval"
 
     def requires_approval(self, args):
-        return args.action in EDIT
+        return args.action in EDIT or args.action == "deduplicate_report"
 
     async def prepare(self, args, ctx):
         book = await files.lookup(ctx.db, ctx.user_id, args.workbook_id or args.name)
+        if args.action == "deduplicate_report":
+            args=args.model_copy(update={"revision":book.revision,"workbook_id":book.id})
         return dict(
             args.model_dump(mode="json"),
             subject=args.action.replace("_", " ").title(),
@@ -348,6 +352,37 @@ class SpreadsheetSkill(BaseSkill):
                     data={"items": [dict(r) for r in rows.mappings()]},
                 )
             raw = await files.contents(db, book)
+            if a.action == "deduplicate_report":
+                if a.revision and a.revision != book.revision:
+                    raise ValueError("The workbook changed. Review the current revision before cleaning it.")
+                if a.filters or a.month or a.group_by:
+                    raise ValueError("Use a plain full-sheet request for this operation.")
+                def clean_report():
+                    import pandas as pd
+                    original=analysis.frame(raw,a.sheet)
+                    cleaned=apply_edit(raw,a.model_copy(update={"action":"deduplicate","column":""}))
+                    frame=analysis.frame(cleaned,a.sheet)
+                    candidates=[c for c in frame if not frame[c].dropna().empty and
+                                pd.to_numeric(frame[c].dropna(),errors="coerce").notna().all() and
+                                not pd.api.types.is_bool_dtype(frame[c])]
+                    column=a.column or (candidates[0] if len(candidates)==1 else "")
+                    if column not in candidates:
+                        raise ValueError("Specify one numeric column to total.")
+                    if frame.duplicated().any():raise ValueError("Duplicate rows remain.")
+                    options=a.model_copy(update={"column":column})
+                    total=analysis.analyze(frame,options)["total"]
+                    report=analysis.report(frame,options)
+                    verify=load_workbook(BytesIO(report),read_only=True,data_only=True)
+                    try:
+                        if dict(verify["Summary"].values).get("total") != total:
+                            raise ValueError("Report total failed verification.")
+                    finally:verify.close()
+                    return cleaned,report,column,total,len(original)-len(frame)
+                cleaned,report,column,total,removed=await asyncio.to_thread(clean_report)
+                if removed:files.version(db,book,cleaned,"Remove identical rows")
+                output=await files.create(db,uid,"Cleaned report.xlsx",report,"Verified deduplication report")
+                return Result(message=f"Removed {removed} duplicate rows. Total {column}: {total:g}. Saved Cleaned report.xlsx.",
+                              data={"source_id":book.id,"revision":book.revision,"workbook_id":output.id,"total":total,"removed":removed})
             if a.action in EDIT:
                 if a.action == "restore" and not a.revision:
                     raise ValueError("Choose a revision to restore.")

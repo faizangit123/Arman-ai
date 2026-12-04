@@ -52,14 +52,56 @@ def verify_spreadsheet(client):
     raise TimeoutError("Live spreadsheet task timed out.")
 
 
-def verify(scenario):
+def verify_clean_report(client):
+    from io import BytesIO
+    from openpyxl import load_workbook
+    receipt=client.post("/api/spreadsheets",files={"file":("Expenses.csv",b"Item,Amount\nPens,12\nPens,12\nPaper,8\n")})
+    receipt.raise_for_status()
+    source=receipt.json()["id"]
+    response=client.post("/api/commands",json={"text":"In Expenses.csv, remove duplicate rows, calculate the total Amount and create a report."})
+    response.raise_for_status()
+    run_id=response.json()["run_id"]
+    for _ in range(240):
+        state=client.get("/api/workspace").json()
+        run=next(r for r in state["conversations"] if r["id"]==run_id)
+        if run["state"]=="ERROR":raise RuntimeError(run["response"])
+        if run["state"]=="AWAITING_APPROVAL":
+            approval=state["approvals"][0]
+            data=approval["payload"]
+            assert data["action"]=="deduplicate_report" and data["workbook_id"]==source
+            client.post(f"/api/approvals/{approval['id']}",json={"action":"approve","revision":approval["revision"]}).raise_for_status()
+        if run["state"]=="COMPLETED":
+            evidence=run["result"]["data"]
+            assert evidence["total"]==20 and evidence["removed"]==1
+            for book in (source,evidence["workbook_id"]):
+                with BytesIO(client.get(f"/api/spreadsheets/{book}").content) as stream:
+                    wb=load_workbook(stream,read_only=True,data_only=True)
+                    try:
+                        assert list(wb.active.values)==[("Item","Amount"),("Pens",12),("Paper",8)] or list(wb.active.values)==[("Item","Amount"),("Pens","12"),("Paper","8")]
+                        if book!=source:assert dict(wb["Summary"].values)["total"]==20
+                    finally:wb.close()
+            print("Approved full-row cleanup, numeric total and report readback passed.",flush=True)
+            return
+        time.sleep(1)
+    raise TimeoutError("Cleanup report did not complete.")
+
+
+def verify(scenario,provider):
     from backend.core.config import settings
+    from backend.core import engine
     from fastapi.testclient import TestClient
     with tempfile.TemporaryDirectory() as temporary:
         folder = Path(temporary)
         settings.desktop_folder = temporary
         settings.database_url = f"sqlite+aiosqlite:///{folder / 'verify.db'}"
-        settings.llm_provider = "gemini"
+        settings.llm_provider = provider
+        engine.DATA_ROOT = folder
+        engine.save_policy(engine.EngineSettings(mode="local" if provider=="ollama" else "cloud",
+                          zero_paid=provider=="ollama",cloud_data_allowed=provider=="gemini"))
+        if provider=="ollama":
+            import sys
+            from backend.check_engine import offline
+            sys.addaudithook(offline)
         os.environ["LOCALAPPDATA"] = temporary
         from backend.main import app
         with TestClient(app) as client:
@@ -68,9 +110,13 @@ def verify(scenario):
                 verify_word(client, folder)
             if scenario in {"all", "spreadsheet"}:
                 verify_spreadsheet(client)
+            if scenario in {"all","clean-report"}:
+                verify_clean_report(client)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scenario", choices=("all", "word", "spreadsheet"), default="all")
-    verify(parser.parse_args().scenario)
+    parser.add_argument("--scenario", choices=("all", "word", "spreadsheet","clean-report"), default="all")
+    parser.add_argument("--provider",choices=("gemini","ollama"),default="ollama")
+    args=parser.parse_args()
+    verify(args.scenario,args.provider)

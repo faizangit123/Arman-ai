@@ -5,6 +5,7 @@ import httpx
 from google import genai
 from google.genai import types
 from backend.core.config import settings
+from backend.core.engine import policy, local_url
 from backend.core.schemas import Input,Result
 from .base import BaseSkill
 
@@ -24,6 +25,15 @@ class Screen(BaseSkill):
         return dict(a.model_dump(),subject="Share the visible screen for analysis",destination=f"{settings.llm_provider} · {model}",draft_body=a.question)
 
     async def execute(self,a,ctx):
+        config=policy()
+        if settings.llm_provider=="gemini" and not(config.cloud_allowed and config.cloud_data_allowed):
+            raise ValueError("AI Engine has not authorized sharing screenshots with Google.")
+        if settings.llm_provider=="ollama":
+            local_url()
+            from backend.core.engine import inventory
+            models,_=await inventory()
+            if not any(m["local"] and m["name"]==settings.ollama_model and "vision" in m["capabilities"] for m in models):
+                raise ValueError("Choose an installed local vision model for screen analysis.")
         from PIL import ImageGrab
         def grab():
             screen=ImageGrab.grab().convert("RGB")

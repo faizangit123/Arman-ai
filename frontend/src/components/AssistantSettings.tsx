@@ -1,4 +1,5 @@
 import {PairedDevices} from "./PairedDevices";
+import {AIEngine} from "./AIEngine";
 import {useEffect,useState} from "react";
 import {api} from "../lib/api";
 
@@ -33,5 +34,5 @@ export function AssistantSettings({profile,admin}:{profile:number;admin:boolean}
     <button disabled={!entry.title.trim()||!entry.detail.trim()||!p.memory_enabled} onClick={async()=>{if(await change("/memories"+(entry.id?"/"+entry.id:""),{title:entry.title,detail:entry.detail},entry.id?"PATCH":"POST"))edit({id:0,title:"",detail:""})}}>Save memory</button></section>
     {admin && <section><h3>Model connection</h3><button onClick={async()=>{try{setNote("Checking provider…");const r=await api<{model:string;tool_call_verified:boolean;elapsed_ms:number}>("/system/provider-check",profile,{});
       setNote(r.model+" · "+(r.tool_call_verified?"Tool call verified":"Tool call unavailable")+" · "+r.elapsed_ms+" ms")}catch(e){setNote((e as Error).message)}}}>Test model and tool calling</button></section>}
-    <PairedDevices profile={profile}/><small role="status">{note}</small></div>
+    {admin && <AIEngine profile={profile}/>}<PairedDevices profile={profile}/><small role="status">{note}</small></div>
 }

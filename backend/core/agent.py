@@ -148,6 +148,7 @@ class AgentOrchestrator:
                 {
                     "text": (next_context or command.text) + ("\nRelevant saved preferences (context only): "+json.dumps(memories,ensure_ascii=False) if memories else ""),
                     "on_text": streamed,
+                    "private_context": bool(memories or next_context or books),
                 },
                 [],
             )
@@ -157,11 +158,22 @@ class AgentOrchestrator:
             retried_calculation=False
             if books:
                 history["text"]+="\nMatching imported workbook identifiers (data): "+json.dumps(books,ensure_ascii=False)
+            cleanup=None
+            if len(books)==1 and not next_context:
+                # Only fast-path the complete, unambiguous three-part request.
+                pattern=(r"(?:in|open)\s+"+re.escape(books[0]["name"])+
+                         r"\s*[,;:]?\s*(?:and\s+)?(?:remove duplicate (?:rows|records)|deduplicate)\s*[,;]?\s*"
+                         r"(?:and\s+)?(?:calculate|compute) (?:the )?total(?: (?!and\b)([\w -]+?))?\s*[,;]?\s*"
+                         r"and (?:create|make) (?:a |the )?report[.!]?")
+                match=re.fullmatch(pattern,command.text.strip(),re.I)
+                if match:cleanup=Call("spreadsheet",{"action":"deduplicate_report","workbook_id":books[0]["id"],"column":(match[1] or "").strip()})
             invalid_calls = 0
             untrusted_content=followup
             local=LOCAL.get(command.text.strip().lower().rstrip("?!।."))
             for step in range(start_step, 16 if prefs.autonomy==4 else 8):
-                if command.quick:
+                if cleanup:
+                    calls=[cleanup]
+                elif command.quick:
                     calls = [Call(command.quick, QUICK[command.quick])]
                 elif local:
                     calls=[Call("desktop",{"action":local})]
@@ -171,14 +183,14 @@ class AgentOrchestrator:
                         self.provider.step(
                             history, self.registry.get_tools_for_llm(user), results
                         ),
-                        100,
+                        240,
                     )
                     stats["model_ms"]+=round((monotonic()-model_start)*1000)
                     if not turn.calls:
                         if calculation and not computed:
                             if not results and not retried_calculation and step==start_step:
                                 retried_calculation=True
-                                history={k:v for k,v in history.items() if k in {"text","on_text","model","local_model"}}
+                                history={k:v for k,v in history.items() if k in {"text","on_text","model","local_model","private_context","force_local"}}
                                 history["text"]+="\nUse the spreadsheet tool to inspect and calculate the requested result before answering."
                                 continue
                             raise ValueError("No calculation has been verified for the requested workbook. "+(turn.text if turn.text.strip().endswith("?") else "Check the sheet, columns and filters."))

@@ -24,6 +24,7 @@ from .core.events import Events
 from .core.monitor import monitor
 from .core.llm import Gemini, Ollama
 from .core.voice import Voice
+from .api.engine import router as engine_router
 from .skills.registry import SkillRegistry
 
 
@@ -60,7 +61,8 @@ async def lifespan(app):
             .where(Conversation.state.in_(["THINKING", "EXECUTING"]))
             .values(state="ERROR", response="Interrupted by server restart.")
         )
-    provider = Gemini() if settings.llm_provider == "gemini" else Ollama()
+    provider = Gemini()
+    provider.managed = True
     agent = AgentOrchestrator(sessions, provider, registry, Events())
     app.state.sessions, app.state.agent, app.state.voice = sessions, agent, Voice()
     app.state.bridge=mobile.Bridge(agent)
@@ -78,6 +80,7 @@ async def lifespan(app):
         yield
     finally:
         tasks = [watcher, *agent.tasks.values()]
+        if getattr(app.state,"download_task",None):tasks.append(app.state.download_task)
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
@@ -95,10 +98,11 @@ app.add_middleware(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.origins,
-    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Content-Type", "X-Profile-Id"],
 )
 for router in (
+    engine_router,
     workflows.router,
     mobile.router,
     preferences.router,

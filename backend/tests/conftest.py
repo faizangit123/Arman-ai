@@ -20,6 +20,8 @@ class FakeProvider(BaseLLMProvider):
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
+    from backend.core import engine as engine_settings
+    monkeypatch.setattr(engine_settings, "DATA_ROOT", tmp_path)
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
     engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'test.db'}")
     monkeypatch.setattr(main, "engine", engine)

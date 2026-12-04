@@ -5,6 +5,7 @@ from google import genai
 from google.genai import types
 
 from backend.core.config import settings
+from backend.core.engine import policy
 from backend.core.schemas import Input, Result, Short
 
 from .base import BaseSkill
@@ -26,6 +27,8 @@ class WebResearch(BaseSkill):
                     destination=provider, draft_body=args.query)
 
     async def execute(self, args, ctx):
+        if not policy().cloud_allowed:
+            raise ValueError("Online search requires enabling external provider use in AI Engine.")
         if settings.brave_search_api_key:
             async with httpx.AsyncClient(timeout=15) as client:
                 res = await client.get(

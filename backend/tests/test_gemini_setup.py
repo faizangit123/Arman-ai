@@ -3,9 +3,11 @@ from google.genai import errors
 from backend.api import system
 from backend.core.config import Settings
 from backend.core.llm import Turn
+from backend.core.engine import EngineSettings, save_policy
 
 
 def test_verified_key_is_used_and_survives_old_shell_key(client, monkeypatch, tmp_path):
+    save_policy(EngineSettings(zero_paid=False))
     monkeypatch.setattr(system, "ROOT", tmp_path)
     monkeypatch.setattr(system.settings, "gemini_api_key", "")
     monkeypatch.setenv("GEMINI_API_KEY", "old-value")
@@ -21,6 +23,7 @@ def test_verified_key_is_used_and_survives_old_shell_key(client, monkeypatch, tm
 
 
 def test_rejection_preserves_configuration(client, monkeypatch, tmp_path):
+    save_policy(EngineSettings(zero_paid=False))
     monkeypatch.setattr(system, "ROOT", tmp_path)
     config = tmp_path / ".env"
     config.write_text("GEMINI_API_KEY=previous\n")

@@ -8,6 +8,7 @@ from backend.setup_gemini import save_key
 from fastapi import APIRouter, Depends, Request
 from backend.core.auth import require_admin
 from backend.core.schemas import Pause
+from backend.core import engine
 
 router = APIRouter()
 
@@ -31,6 +32,8 @@ async def connect_gemini(request: Request, _=Depends(require_admin)):
             raise ValueError()
     except (AttributeError, KeyError, ValueError):
         raise HTTPException(422, "Paste only the complete API key from Google AI Studio.") from None
+    if not engine.policy().cloud_allowed:
+        raise HTTPException(409,"Enable cloud inference in AI Engine before testing a Google key.")
     candidate = Gemini(api_key=key)
     agent = request.app.state.agent
     adopted = False
@@ -44,6 +47,7 @@ async def connect_gemini(request: Request, _=Depends(require_admin)):
                 raise HTTPException(409, "Wait for the running command to finish, then reconnect.")
             await asyncio.to_thread(save_key, key, ROOT)
             candidate.allow_local = True
+            candidate.managed = True
             previous, agent.provider = agent.provider, candidate
             adopted = True
             settings.gemini_api_key, settings.llm_provider = key, "gemini"
