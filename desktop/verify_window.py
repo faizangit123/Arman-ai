@@ -27,6 +27,49 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
                     visible = json.loads(ws.recv(timeout=4))["result"]["result"]["value"]
                     if "How can I help" in visible:
                         print("Packaged Electron opened", page["title"], "and rendered the assistant workspace.")
+                        script="""(async () => {
+                          const sleep = ms => new Promise(resolve => setTimeout(resolve,ms));
+                          const wait = async (fn, label) => {
+                            for(let n=0;n<100;n++){ const value=await fn(); if(value)return value; await sleep(150); }
+                            throw Error('Missing '+label);
+                          };
+                          const button = text => [...document.querySelectorAll('button')].find(b=>b.innerText.trim()===text);
+                          const workspace = () => fetch('/api/workspace',{headers:{'X-Profile-Id':'1'}}).then(r=>r.json());
+                          const state = async () => (await workspace()).conversations.find(r=>r.command==='What time is it?');
+                          button('Dismiss introduction')?.click();
+                          const input = await wait(()=>document.querySelector('.dock input:not(:disabled)'), 'command field');
+                          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'What time is it?');
+                          input.dispatchEvent(new Event('input',{bubbles:true}));
+                          (await wait(()=>document.querySelector('[aria-label="Send command"]:not(:disabled)'), 'send')).click();
+                          await wait(async()=>(await state())?.state==='COMPLETED','completed clock request');
+                          const more=()=>document.querySelector('.history-more');
+                          (await wait(more,'history menu')).click();
+                          (await wait(()=>button('Pin request'),'pin')).click();
+                          await wait(async()=>(await state())?.pinned,'persisted pin');
+                          document.querySelector('.history-toggle').click();
+                          await wait(async()=>(await workspace()).history_hidden,'hidden history');
+                          document.querySelector('.history-toggle').click();
+                          (await wait(more,'restored history')).click();
+                          (await wait(()=>button('Delete request'),'delete')).click();
+                          (await wait(()=>button('Confirm delete'),'delete confirmation')).click();
+                          await wait(async()=>!(await state()),'removed test request');
+                          document.querySelector('[aria-label="Settings"]').click();
+                          const routing=await wait(()=>[...document.querySelectorAll('label')].find(l=>l.innerText.startsWith('Routing'))?.querySelector('select'),'AI routing');
+                          routing.value='private';
+                          routing.dispatchEvent(new Event('change',{bubbles:true}));
+                          (await wait(()=>button('Save AI settings'),'save AI settings')).click();
+                          await wait(()=>document.body.innerText.includes('AI settings saved.'),'saved AI settings');
+                          const saved=await fetch('/api/engine',{headers:{'X-Profile-Id':'1'}}).then(r=>r.json());
+                          if(saved.settings.mode!=='private' || !saved.settings.zero_paid || !saved.hardware.ram_bytes)throw Error('AI settings did not persist');
+                          return true;
+                        })()"""
+                        ws.send(json.dumps({"id":3,"method":"Runtime.evaluate","params":{
+                            "expression":script,"returnByValue":True,"awaitPromise":True}}))
+                        reply=json.loads(ws.recv(timeout=100))["result"]
+                        if reply.get("exceptionDetails") or reply["result"].get("value") is not True:
+                            raise RuntimeError(str(reply["result"].get("description","Desktop interaction check failed")))
+                        print("Submitted an offline goal in the renderer, pinned it, hid/restored its history and confirmed deletion.")
+                        print("Saved private routing in the AI Engine settings and confirmed the zero-paid lock and reported hardware.")
                         break
             except (OSError, ValueError, KeyError, StopIteration):
                 pass

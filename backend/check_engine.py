@@ -44,6 +44,15 @@ async def check():
             turn=await provider.step({"text":"Explain why the sky is blue in one short sentence."},[],[])
             assert turn.text and provider.last_route["provider"]=="Ollama"
             print("Unavailable cloud credentials recovered through live local inference.",flush=True)
+            configured=Gemini()
+            try:
+                if configured.client:
+                    configured.managed=True
+                    answer=await configured.step({"text":"Explain in five words why ice floats."},[],[])
+                    assert answer.text and configured.last_route["provider"]=="Ollama"
+                    print("Configured cloud provider with outbound connections blocked recovered to Ollama.",flush=True)
+            finally:
+                await configured.close()
         finally:
             await provider.close()
 
