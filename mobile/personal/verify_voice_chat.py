@@ -1,7 +1,7 @@
 """Play an open-ended spoken question to a signed APK in airplane mode."""
 import time
 from verify_meeting import call, find, install_release, package, reduced_motion, reset_activity, shell, tap
-from verify_voice import inject
+from verify_voice import inject, prepare_audio
 from verify_local_chat import screenshot
 
 def speak_request(clip, expected):
@@ -23,6 +23,7 @@ def speak_request(clip, expected):
     raise AssertionError('The recognizer did not transcribe '+clip)
 
 def check():
+    prepare_audio()
     install_release()
     shell('pm','grant',package,'android.permission.RECORD_AUDIO')
     prior=shell('cmd','connectivity','airplane-mode')

@@ -6,7 +6,7 @@ The personal app lives in `mobile/personal`. It uses native Android views throug
 
 The signed APK declares Android 7.0 (API 24) as its minimum. It contains 32-bit and 64-bit ARM and x86 native libraries. Release testing used an Android 15 emulator.
 
-1. Sign in to the owner's GitHub account on the phone and download **Arman-personal.apk** from the [private Android 1.4.0 release](https://github.com/faizangit123/Arman-ai/releases/tag/android-v1.4.0). You can also copy `releases/android/Arman-personal.apk` to Downloads by USB.
+1. Sign in to the owner's GitHub account on the phone and download **Arman-personal.apk** from the [private December desktop and Android release](https://github.com/faizangit123/Arman-ai/releases/tag/personal-engine-2026-12-05). You can also copy `releases/android/Arman-personal.apk` to Downloads by USB.
 2. Open the APK from Files, allow that file manager to install the app if Android prompts, and tap **Install**. Open **Arman**.
 3. To try it with the laptop switched off, type **Remember the bicycle is in the garage** and tap **Ask Arman**. Close and reopen the app. Type **Read my notes**.
 4. Type an open-ended question or tap **Speak to Arman**. Chat runs on the phone using the bundled SmolLM2-360M-Instruct model. No account or API key is required. Model inference supports 64-bit Android processes. Allow at least 300 MB of additional free space for the first chat, beyond the installed app. Camera input uses bundled image labeling.
@@ -15,9 +15,13 @@ The signed APK declares Android 7.0 (API 24) as its minimum. It contains 32-bit 
 
 Open **Tools → Connections** to see which apps Android can launch. Type or say **Open YouTube and search game**, **Open Calendar**, **Open Clock**, or **Check my email**. Searches open the target app or a web browser. Your mail app manages its own signed-in account. Optional **Mail previews** reads the titles of up to five active notifications from supported mail apps when you ask. Enable or revoke access through Android's notification-access settings.
 
+Type or say **Call Robin**, **Text Robin saying I'll arrive at seven**, or **Send a WhatsApp message to Robin saying I'll arrive at seven**. Android looks up an exact saved contact name. When a name or number is ambiguous, supply the international number or say **Cancel**. Review the number in the dialer or the message in the receiving app, where you can make the call or send the draft. A relationship such as “my brother” needs a corresponding contact name or an explicit number.
+
+**My notes** supports searching, editing and deleting saved notes. For a recurring notification, say **Remind me every Friday at 9 AM to pack my folder** or **Remind me every day at 8 PM to stretch**. Confirm the schedule. Use **Reminders** to cancel it later. These features run on the phone.
+
 In **Settings**, tap **Voice language** to cycle between your phone language, English (India), English (US) and Hindi (India). Android's installed language packs determine local recognition support. **Try system speech** asks permission before using the device speech service, which may process audio online. The voice screen shows interim words when the recognizer supplies them. **Use these words** submits the displayed transcript. The rings, glow and waveform reflect Idle, Listening, Working and Speaking. Android’s reduced-motion setting makes them static.
 
-Optional USB link: use the desktop pairing code and `adb reverse tcp:8765 tcp:8765` with an authorized USB connection. Open **Link a desktop** on the phone. Supported actions include sharing a note, checking laptop battery, and retrieving a desktop-requested SMS or dialer handoff. Phone-local features do not need this link.
+Optional USB link: use the desktop pairing code and both USB mappings, `adb reverse tcp:8765 tcp:8765` and `adb reverse tcp:8766 tcp:8766` with an authorized USB connection. Open **Link a desktop** on the phone. Supported actions include sharing a note, checking laptop battery, and retrieving a desktop-requested SMS or dialer handoff. Phone-local features do not need this link.
 
 For an unexpected text, say **That message looks odd**, then paste the message. You can also paste it first and choose **Phone tools → Check a suspicious message**. Arman explains specific warning signs and suggests how to check with the sender independently. This English-language check runs on the phone, never opens links, and keeps the pasted text out of chat history and cloud requests.
 
@@ -31,7 +35,15 @@ Arman checks the next timed event on visible phone calendars within 30 days. The
 
 ## Windows PC
 
-Open `releases/desktop-verified/Arman Setup 1.0.0.exe`. Start **Arman** from the Start menu. Electron starts the bundled Python server on a private loopback port. The desktop data directory is per Windows user. This installer has no publisher signature. The source checkout's database and secrets are excluded. Configure your personal integrations in the installed app.
+Download **Arman-Setup-1.2.0.exe** from the private release, or open `releases/engine-delivery/Arman Setup 1.2.0.exe`. Start **Arman** from the Start menu. Electron starts the bundled Python server on a private loopback port. The desktop data directory is per Windows user. This installer has no publisher signature. The source checkout's database and secrets are excluded. Configure your personal integrations in the installed app. Uninstall through **Settings → Apps → Installed apps → Arman → Uninstall**. On Android, use **App info → Uninstall**. Export any personal data you need before removing the app.
+
+Open **Settings / AI Engine**. Keep **Zero paid AI usage** enabled for local processing. Start the installed Ollama service or use the setup link. Pick a compatible installed model or approve a recommended download. After importing an Excel file with an Amount column, try **In Expenses.csv, remove duplicate rows, calculate the total Amount and create a report.** Review the workbook revision before approving. Arman saves the report in the spreadsheet workspace.
+
+On Android, open **Settings / AI Engine / Use paired desktop Ollama** after pairing with this Windows release. Authorize USB debugging and set both USB mappings above. When upgrading a previously paired phone, forget the old pairing, revoke it in Windows and pair again to enroll the desktop certificate. **Use this phone offline** switches back to the bundled model at any time.
+
+Independent online mode requires an owner-operated HTTPS endpoint. The optional service in `backend/mobile_relay.py` serves only `POST /chat`. On an always-on host, configure the server-side Gemini credential for a billing-disabled project, set `ARMAN_BILLING_DISABLED=confirmed`, and generate a random access pass with at least 32 bytes of entropy. Configure `ARMAN_MOBILE_PASS_HASH` as the lowercase SHA-256 hex digest of its UTF-8 text and `ARMAN_MOBILE_PASS_EXPIRES` as a Unix timestamp within the next seven days. Run `python -m uvicorn backend.mobile_relay:app --host 127.0.0.1 --port 8770 --no-access-log` behind an HTTPS reverse proxy on the same host. Trust forwarded HTTPS only from that proxy. Enter the HTTPS /chat address and temporary pass under **Connect private online service** on the phone. Replacing the hash revokes the old pass. Hosting and network charges depend on the host. The personal release includes no hosted endpoint.
+
+Set `DESKTOP_FOLDER` in the desktop profile's environment configuration to the folder you want Arman to manage. Try **Merge agenda.pdf and notes.pdf in that order into packet.pdf**, **Extract pages 2 and 1 from packet.pdf to review.pdf**, or **Copy report.docx to backup.docx**. Review the source and destination before approving. The document tools require a new destination filename.
 
 For local speech transcription, use an internet connection for the first recording so Arman can download the Whisper speech model. Later recordings can use the cached model offline.
 

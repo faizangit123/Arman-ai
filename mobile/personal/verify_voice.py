@@ -33,19 +33,27 @@ def inject(name):
     with wave.open(str(audio / (name + ".wav")), "rb") as wav:
         assert (wav.getnchannels(), wav.getframerate(), wav.getsampwidth()) == (1, 16000, 2)
         samples = b"\0" * 8000 + wav.readframes(wav.getnframes()) + b"\0" * 32000
-    fmt = wire.AudioFormat(samplingRate=16000, format=wire.AudioFormat.AUD_FMT_S16, mode=wire.AudioFormat.MODE_REAL_TIME)
+    # Let the emulator request each packet. Its experimental real-time queue can
+    # discard speech when a busy host delivers several packets together.
+    fmt = wire.AudioFormat(samplingRate=16000, format=wire.AudioFormat.AUD_FMT_S16, mode=wire.AudioFormat.MODE_UNSPECIFIED)
     print(time.strftime('%H:%M:%S'), 'Playing', name, 'into the virtual microphone.', flush=True)
     def packets():
-        start = time.monotonic()
         for offset in range(0, len(samples), 640):
-            time.sleep(max(0, start + offset / 32000 - time.monotonic()))
             yield wire.AudioPacket(format=fmt, audio=samples[offset:offset+640])
     with grpc.insecure_channel("127.0.0.1:8562") as channel:
-        EmulatorControllerStub(channel).injectAudio(packets(), timeout=15,
+        EmulatorControllerStub(channel).injectAudio(packets(), timeout=25,
             metadata=(("authorization", "Bearer " + keys["grpc.token"]),))
 
 
+def prepare_audio():
+    # Load the native gRPC and protobuf modules before opening a short listening window.
+    import grpc
+    sys.path.insert(0, str(Path(".arman-android/voice-audio").resolve()))
+    import emulator_controller_pb2_grpc
+
+
 def check():
+    prepare_audio()
     install_release()
     for permission in ("READ_CALENDAR","POST_NOTIFICATIONS","RECORD_AUDIO"):
         shell("pm", "grant", package, "android.permission." + permission)
