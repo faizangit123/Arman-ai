@@ -124,6 +124,13 @@ class Gemini(BaseLLMProvider):
                 local_tools=[t for t in tools if t["name"]=="spreadsheet"] or tools
             elif re.search(r"\.(?:docx|pptx|pdf)\b",text,re.I) and not re.search(r"\b(?:mail|send|upload)\b",text,re.I):
                 local_tools=[t for t in tools if t["name"]=="desktop_documents"] or tools
+                if len(local_tools)==1 and local_tools[0]["name"]=="desktop_documents" and re.search(r"\bcreate (?:a |an |the )?word\b",text,re.I):
+                    definition=local_tools[0]
+                    schema=definition["parameters"]
+                    properties={key:schema["properties"][key] for key in ("name","title","sections")}
+                    properties["action"]={"type":"string","enum":["create_word"]}
+                    local_tools=[{**definition,"description":"Create a new Word document after owner approval. Copy the requested filename, title and each paragraph exactly. Put paragraphs into the sections array of strings.",
+                                  "parameters":{"type":"object","properties":properties,"required":["action","name","title","sections"]}}]
             response=await self.local.step(history,local_tools,results)
             self.last_route={"provider":"Ollama","model":model}
             return response
@@ -282,7 +289,9 @@ class Ollama(BaseLLMProvider):
         try:
             response = await self.client.get("/api/tags",timeout=8)
             response.raise_for_status()
-            models = sorted(response.json()["models"],key=lambda item:item["name"]!=settings.ollama_model)
+            # Prefer the owner's configured model. Otherwise try the smallest
+            # compatible installed model first to limit cold-start memory usage.
+            models = sorted(response.json()["models"],key=lambda item:(item["name"]!=settings.ollama_model,item.get("size",0)))
             for item in models:
                 name=item["name"]
                 if preferred and name!=preferred:continue

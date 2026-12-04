@@ -158,7 +158,7 @@ class AgentOrchestrator:
             retried_calculation=False
             if books:
                 history["text"]+="\nMatching imported workbook identifiers (data): "+json.dumps(books,ensure_ascii=False)
-            cleanup=None
+            explicit_call=None
             if len(books)==1 and not next_context:
                 # Only fast-path the complete, unambiguous three-part request.
                 pattern=(r"(?:in|open)\s+"+re.escape(books[0]["name"])+
@@ -166,13 +166,21 @@ class AgentOrchestrator:
                          r"(?:and\s+)?(?:calculate|compute) (?:the )?total(?: (?!and\b)([\w -]+?))?\s*[,;]?\s*"
                          r"and (?:create|make) (?:a |the )?report[.!]?")
                 match=re.fullmatch(pattern,command.text.strip(),re.I)
-                if match:cleanup=Call("spreadsheet",{"action":"deduplicate_report","workbook_id":books[0]["id"],"column":(match[1] or "").strip()})
+                if match:explicit_call=Call("spreadsheet",{"action":"deduplicate_report","workbook_id":books[0]["id"],"column":(match[1] or "").strip()})
+            if not next_context:
+                # Preserve verbatim quoted content when the filename, title and
+                # complete body are explicitly supplied. The skill checks path and approval.
+                word=re.fullmatch(r'create (?:a |an )?word (?:file|document) (?:named|called) ([\w .-]+?\.docx)'
+                                  r'(?: in my desktop folder)?[.,] +(?:title it|with title) "([^"]{1,160})"[.,] +'
+                                  r'(?:put this exact sentence in the body(?:, including its final period)?|body|with (?:the )?(?:text|body))'
+                                  r'[: ]+\s*"([^"]+)"[.]?',command.text.strip(),re.I)
+                if word:explicit_call=Call("desktop_documents",{"action":"create_word","name":word[1],"title":word[2],"sections":[word[3]]})
             invalid_calls = 0
             untrusted_content=followup
             local=LOCAL.get(command.text.strip().lower().rstrip("?!।."))
             for step in range(start_step, 16 if prefs.autonomy==4 else 8):
-                if cleanup:
-                    calls=[cleanup]
+                if explicit_call:
+                    calls=[explicit_call]
                 elif command.quick:
                     calls = [Call(command.quick, QUICK[command.quick])]
                 elif local:
