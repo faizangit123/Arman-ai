@@ -14,7 +14,7 @@ import wave
 wait_for_wake = "--wake" in sys.argv
 if wait_for_wake:
     sys.argv.remove("--wake")
-from verify_meeting import account, apk, calendar_uri, call, content, find, package, provider, reset_activity, shell, tap, top
+from verify_meeting import account, calendar_uri, call, content, find, install_release, package, provider, reduced_motion, reset_activity, shell, tap, top
 
 
 def inject(name):
@@ -46,7 +46,7 @@ def inject(name):
 
 
 def check():
-    assert "Success" in call("install", "-r", apk)
+    install_release()
     for permission in ("READ_CALENDAR","POST_NOTIFICATIONS","RECORD_AUDIO"):
         shell("pm", "grant", package, "android.permission." + permission)
     content("insert", calendar_uri, "--bind", "account_name:s:" + account, "--bind", "account_type:s:LOCAL",
@@ -63,6 +63,8 @@ def check():
                 "--bind", "eventLocation:s:Maple room")
         reset_activity()
         pid = shell("pidof", package).split()[0]
+        if wait_for_wake:
+            tap("Open menu", exact_text=True)
         tap("Listen for “Hey Arman”" if wait_for_wake else "Speak to Arman", True, exact_text=True)
         time.sleep(1)
         # The recognizer closes silent turns after a few seconds. Inspect its Android
@@ -97,4 +99,4 @@ def check():
         content("delete", calendar_uri, "--where", "_id=" + calendar_id)
 
 if __name__ == "__main__":
-    check()
+    with reduced_motion(): check()

@@ -92,8 +92,8 @@ android {
         applicationId 'ai.arman.personal'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 3
-        versionName "1.2.0"
+        versionCode 4
+        versionName "1.3.0"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
     }
@@ -119,7 +119,9 @@ android {
             useLegacyPackaging enableLegacyPackaging.toBoolean()
         }
     }
+    sourceSets.main.assets.srcDir(rootProject.file('../../../.arman-android/models'))
     androidResources {
+        noCompress += 'gguf'
         ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~'
     }
 }
@@ -145,6 +147,7 @@ android {
 }
 
 dependencies {
+    implementation("com.google.mlkit:image-labeling:17.0.9")
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
 

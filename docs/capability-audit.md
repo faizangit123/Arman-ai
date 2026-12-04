@@ -1,5 +1,15 @@
 # Arman capability audit
 
+## Android 1.3.0 on-device conversation
+
+This release implements the owner's mobile design in React Native. The home screen, chat, voice, activity, tools and settings use the provided Arman identity. The activity list shows requests from the current session. Notes and reminders show device data. The Android app has no Gemini setup screen or cloud chat endpoint.
+
+The signed APK is 447,225,964 bytes with SHA-256 `2cf9a04365088eccdfdf0d9060121ac63842eef9e904fe33c18b12703e00a70c`. APK signature schemes v2 and v3 passed. The bundled model's SHA-256 matched its pinned source. A fresh Android 15 emulator profile in airplane mode answered “what can you do” and generated “I get a shade of green” for a question about mixing blue and yellow paint. The test verified the generated reply in conversation history. The phone TypeScript check and seven regression tests passed.
+
+With airplane mode enabled, Android's on-device recognizer transcribed the virtual microphone question “What is the capital of France?” The local model generated a reply containing Paris and the voice session reopened the microphone. The first cold-start test missed the injected clip. The repeatable check waits for the Android recognizer's second listening window before playing the clip.
+
+Model generation requires a 64-bit Android process. A first open-ended question copies the bundled 271 MB model to private storage. Response quality and latency vary with the prompt and device. Photo labeling is implemented with the bundled Android image labeler. Physical-handset camera and acoustic tests remain open.
+
 ## Android 1.2.0 voice conversation
 
 The signed APK at `releases/android/Arman-personal.apk` is version code 3, 64,607,556 bytes, SHA-256 `90CEDD859167D5B195E8752619718563BAC2B52CD3EA5383A117DA2DE4D59D77`. A foreground conversation accepts follow-up turns after Arman speaks. The app binds meeting questions to the specific saved brief and reads its location, start time or agenda locally. Older briefs still open in full.
@@ -18,7 +28,7 @@ With notifications disabled and the test calendar removed, the same release save
 
 ## Personal assistant experience
 
-- **Conversation.** Desktop streams response text. Android sends recent chat turns, waits for the complete model reply and then speaks. Once a foreground voice conversation starts, follow-ups do not require a wake phrase. Everyday follow-ups that refer to a person, file or pending task across devices, and interruption by speaking, need end-to-end checks.
+- **Conversation.** Desktop streams response text. Android streams generated text from its local model and speaks after generation finishes. Once a foreground voice conversation starts, follow-ups do not require a wake phrase. Everyday follow-ups that refer to a person, file or pending task across devices, and interruption by speaking, need end-to-end checks.
 - **Speed.** Five offline “What time is it?” commands took 80–123 ms from command submission to observed completion in a running backend with a fresh profile (median 94 ms). This measures only the local command path. End-of-speech to first audible reply on a real phone, and time to first visible text on mobile data, remain unmeasured.
 - **Suggestions and notifications.** The desktop monitor checks deadlines and scheduled jobs. Android has verified background delivery for its own scheduled reminders. Personalized suggestions based on a combination of calendar, tasks and habits, and phone alerts for desktop task completion or a pending approval, remain open. Closing the Windows window stops its bundled scheduler.
 - **Appearance.** Desktop already has an animated assistant visual. The Windows packaging configuration uses the default application icon. A shared Arman character for the Android launcher, Windows and in-app listening or working states remains a design and implementation gap.
@@ -122,7 +132,7 @@ Slack and Teams have no matching integration in the inspected backend or fronten
 | Desktop documents and screen, partially implemented | desktop_documents creates DOCX and PPTX, reads text from PDF, creates directories and moves files inside a configured folder. inspect_screen supports vision; desktop launches supported apps. General UI automation, OCR and screen-driven verification remain open. | Live DOCX example above. No verified PPTX/PDF conversion, desktop GUI sequence or screen reasoning demonstration. |
 | Workflows, scheduling and recovery, partially implemented | workflow_builder, schedule_routine and schedule. Tests exercise queues, deduplication and pause. Interrupted external deliveries are marked uncertain. Automatic general task resumption remains open. | No live recurring external delivery test. |
 | Voice, partially implemented | frontend/src/components/Introduction.tsx and VoiceSession.tsx, mobile/personal/App.tsx. Exact first introduction, foreground listening, wake-phrase filtering, spoken responses and interruption controls. Hardware audio quality, background wake word and hands-free barge-in remain unverified. |
-| Mobile assistant, partially implemented | App.tsx, assistant.ts, DesktopLink.tsx, android/. Phone SQLite memory and chat, Android speech and reminders, contacts, text picker, approved photo transmission, message handoffs, USB bridge. TypeScript check passed. | Device-specific results are recorded separately below. |
+| Mobile assistant, partially implemented | App.tsx, assistant.ts, DesktopLink.tsx, android/. Phone SQLite memory and chat, Android speech and reminders, contacts, text picker, on-device photo labeling, message handoffs, USB bridge. TypeScript check passed. | Device-specific results are recorded separately below. |
 | Specialist coding, full remote desktop, all-app notification management and general application control | Not implemented | No arbitrary remote desktop display/control, cross-application notification listener or general Android accessibility executor. |
 
 Google lists free standard text input and output for both selected model IDs. Eligibility depends on the project and feature. [Models](https://ai.google.dev/gemini-api/docs/models) · [Pricing](https://ai.google.dev/gemini-api/docs/pricing)

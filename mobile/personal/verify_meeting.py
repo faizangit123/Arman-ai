@@ -1,4 +1,5 @@
 """Exercise meeting prep through the signed app on a disposable, empty Android emulator."""
+import hashlib
 import re
 import shlex
 import subprocess
@@ -6,6 +7,7 @@ import sys
 import tempfile
 import time
 import xml.etree.ElementTree as ET
+from contextlib import contextmanager
 from pathlib import Path
 
 adb, device, apk = sys.argv[1:]
@@ -19,11 +21,38 @@ calendar_uri = provider + "/calendars?caller_is_syncadapter=true&account_name=" 
 
 
 def call(*args):
-    return subprocess.check_output([adb, "-s", device, *args], encoding="utf-8", errors="replace", timeout=90).strip()
+    return subprocess.check_output([adb, "-s", device, *args], encoding="utf-8", errors="replace", timeout=360 if args[0]=="install" else 90).strip()
 
 
 def shell(*args):
     return call("shell", shlex.join(args))
+
+
+def install_release():
+    try:
+        path = shell("pm", "path", "--user", "current", package).removeprefix("package:")
+    except subprocess.CalledProcessError:
+        path = ""
+    with open(apk,"rb") as artifact:
+        expected = hashlib.file_digest(artifact,"sha256").hexdigest()
+    if path.startswith("/data/app/") and shell("sha256sum",path).split()[0] == expected:
+        return
+    assert "Success" in call("install","--no-incremental","-r",apk)
+
+
+@contextmanager
+def reduced_motion():
+    # Android's hierarchy dumper waits for animations to go idle.
+    name = "transition_animation_scale"
+    previous = shell("settings", "get", "global", name)
+    shell("settings", "put", "global", name, "0")
+    try:
+        yield
+    finally:
+        if previous == "null":
+            shell("settings", "delete", "global", name)
+        else:
+            shell("settings", "put", "global", name, previous)
 
 
 def content(action, uri, *args):
@@ -38,7 +67,7 @@ def find(label, scroll=False, exact_text=False, attempts=10):
         shell("uiautomator", "dump", "/sdcard/arman-meeting-ui.xml")
         tree = ET.fromstring(shell("cat", "/sdcard/arman-meeting-ui.xml"))
         for row in tree.iter("node"):
-            matches = row.get("text", "").casefold() == label.casefold() if exact_text else any(
+            matches = any(row.get(key, "").casefold() == label.casefold() for key in ("text","content-desc")) if exact_text else any(
                 label.casefold() in row.get(key, "").casefold() for key in ("text", "content-desc"))
             if matches:
                 return list(map(int, re.findall(r"\d+", row.get("bounds"))))
@@ -77,7 +106,7 @@ def top():
 
 
 def verify_meeting():
-    assert "Success" in call("install", "-r", apk)
+    install_release()
     shell("pm", "revoke", package, "android.permission.READ_CALENDAR")
     shell("pm", "clear-permission-flags", package, "android.permission.READ_CALENDAR", "user-set", "user-fixed")
     shell("pm", "grant", package, "android.permission.POST_NOTIFICATIONS")
@@ -129,6 +158,7 @@ def verify_meeting():
             raise AssertionError("The picker did not return the selected file to Arman")
         top()
         find("Saved a local copy")
+        tap("Close phone tools")
         existing_keys = set(shell("cmd", "notification", "list").splitlines())
         goal("Get me ready for my next meeting")
         top()
@@ -169,4 +199,5 @@ def verify_meeting():
 
 
 if __name__ == "__main__":
-    verify_meeting()
+    with reduced_motion():
+        verify_meeting()

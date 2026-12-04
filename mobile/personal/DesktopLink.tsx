@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
-import {Button, Linking, Text, TextInput, View} from 'react-native';
+import {Linking, Text, TextInput, View} from 'react-native';
+import {Action as Button} from './AssistantUI';
 import * as SecureStore from 'expo-secure-store';
 
 type Job = {kind:'sms'|'dial'; destination:string; body:string};

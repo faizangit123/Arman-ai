@@ -1,6 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $toolsDir = Join-Path $root '.arman-android'
+& "$PSScriptRoot/prepare-model.ps1"
 if (!$env:JAVA_HOME) { $env:JAVA_HOME = (Get-ChildItem "$toolsDir/java" -Directory | Select-Object -First 1).FullName }
 if (!$env:ANDROID_HOME) { $env:ANDROID_HOME = "$toolsDir/sdk" }
 $env:NODE_ENV = 'production'

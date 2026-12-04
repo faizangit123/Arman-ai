@@ -1,5 +1,11 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {Alert, AppState, Button, Linking, Modal, ScrollView, StyleSheet, Text, TextInput, View, StatusBar} from 'react-native';
+import {AppState, Keyboard, Linking, ScrollView, StyleSheet, Text, TextInput, View, StatusBar, useWindowDimensions} from 'react-native';
+import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
+import {ArrowLeft, ArrowUp, Mic, Plus, Settings, Square, X} from 'lucide-react-native';
+import {Brand,Dashboard,Navigation,Toolkit,d,type Tab,type Tool} from './Dashboard';
+import {Action as Button, IconButton, Sheet, ink} from './AssistantUI';
+import {VoiceArt} from './VoiceArt';
+import {describeLocalPhoto} from './onDevice';
 import * as SecureStore from 'expo-secure-store';
 import * as Speech from 'expo-speech';
 import * as Notifications from 'expo-notifications';
@@ -20,10 +26,27 @@ Notifications.setNotificationHandler({handleNotification:async()=>({
 })});
 
 export default function App() {
+  return <SafeAreaProvider><Assistant/></SafeAreaProvider>;
+}
+
+function Assistant() {
+  const {width,height} = useWindowDimensions();
   const [chat,setChat]=useState<Message[]>([]);
+  const [turns,setTurns]=useState<Message[]>([]);
+  const [draftAnswer,setDraftAnswer]=useState('');
+  const [pending,setPending]=useState('');
+  const [menu,setMenu]=useState(false);
+  const [historyOpen,setHistoryOpen]=useState(false);
+  const [muted,setMuted]=useState(false);
+  const [tab,setTab]=useState<Tab>('Home');
+  const [tool,setTool]=useState<Tool|'Phone tools'>('Phone tools');
+  const [notes,setNotes]=useState<{id:number;body:string}[]>([]);
+  const [activity,setActivity]=useState<string[]>([]);
+  const [approval,setApproval]=useState<{text:string;resolve:(ok:boolean)=>void} | null>(null);
+  function decide(ok:boolean){approval?.resolve(ok);setApproval(null);}
+  const mutedRef=useRef(false);
+  const feed=useRef<ScrollView>(null);
   const [input,setInput]=useState('');
-  const [key,setKey]=useState('');
-  const [settings,setSettings]=useState(false);
   const [brief,setBrief]=useState('');
   const meetingId=useRef<string | null>(null);
   useEffect(()=>{
@@ -113,10 +136,7 @@ export default function App() {
     void run(()=>send(turn.text));
   });
   function confirm(summary:string) {
-    return new Promise<boolean>(resolve=>Alert.alert('Arman',summary,[
-      {text:'Cancel',style:'cancel',onPress:()=>resolve(false)},
-      {text:'Continue',onPress:()=>resolve(true)}
-    ],{cancelable:true,onDismiss:()=>resolve(false)}));
+    return new Promise<boolean>(resolve=>setApproval({text:summary,resolve}));
   }
   async function listen(waitForWake=false) {
     if(mode.current!=='off'){endSession();return;}
@@ -139,8 +159,9 @@ export default function App() {
       const saved=await messages();
       if (!active) return;
       setChat(saved);
-      if (!await SecureStore.getItemAsync('greeted') && active) {
-        setStatus(introduction);
+      mutedRef.current=(await SecureStore.getItemAsync('speech.muted'))==='yes';setMuted(mutedRef.current);
+      void Notifications.getAllScheduledNotificationsAsync().then(setScheduled).catch(()=>{});
+      if (!await SecureStore.getItemAsync('greeted') && active && !mutedRef.current) {
         Speech.speak(introduction,{onDone:()=>{void SecureStore.setItemAsync('greeted','yes').catch(()=>{});}});
       }
       if(active) setReady(true);
@@ -160,15 +181,16 @@ export default function App() {
       await Speech.stop();
       const result=await action();
       setStatus(result);
+      setActivity(rows=>[new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+' · '+(voiceRequest?'Voice request completed':'Request completed'),...rows].slice(0,24));
       if(mode.current!=='off' && AppState.currentState!=='active') endSession();
-      if(mode.current!=='off') {
+      if(mode.current!=='off' && !mutedRef.current) {
         await new Promise<void>(resolve=>Speech.speak(result,{onDone:resolve,onStopped:resolve,onError:()=>resolve()}));
-      } else if(!voiceRequest && AppState.currentState==='active') Speech.speak(result);
+      } else if(!mutedRef.current && !voiceRequest && AppState.currentState==='active') Speech.speak(result);
     } catch(error) {setStatus(error instanceof Error ? error.message : 'Could not complete this request.');}
     finally {lock.current=false;setBusy(false);allowFollowUp();resumeSession();}
   }
-  async function send(question=input.trim(),image?:string) {
-    if (!image) {
+  async function resolveQuestion(question:string) {
+    {
       const pasted = checkingMessage ? question : scamRequest(question);
       if (pasted !== undefined) {
         setCheckingMessage(!pasted);
@@ -176,14 +198,14 @@ export default function App() {
         return checkScam(pasted);
       }
     }
-    const followUp=!image && meetingId.current && meetingFollowUp(question);
+    const followUp=meetingId.current && meetingFollowUp(question);
     if(followUp && meetingId.current) {
       setInput('');
       return answerMeetingFollowUp(meetingId.current,followUp);
     }
     meetingId.current=null;
-    const answer=await conversation(question,chat,confirm,image,id=>{meetingId.current=id;},open=>{permissionOpen.current=open;});
-    if(!image && /^(?:read my notes[.!?]?$|remember )/i.test(question)) {
+    const answer=await conversation(question,chat,confirm,id=>{meetingId.current=id;},open=>{permissionOpen.current=open;},setDraftAnswer);
+    if(/^(?:read my notes[.!?]?$|remember )/i.test(question)) {
       setInput('');
       return answer;
     }
@@ -195,62 +217,120 @@ export default function App() {
     setInput('');
     return answer;
   }
+  async function send(question=input.trim()) {
+    setTab('Chat');Keyboard.dismiss();
+    setPending(question); setInput(''); setDraftAnswer(''); setStatus('');
+    try {
+      const answer=await resolveQuestion(question);
+      setTurns(rows=>[...rows,{role:'user',body:question},{role:'model',body:answer}]);
+      return answer;
+    } catch(error) {
+      setTurns(rows=>[...rows,{role:'user',body:question}]);
+      throw error;
+    } finally { setPending(''); setDraftAnswer(''); }
+  }
+  async function photo() {
+    if(!(await Camera.requestCameraPermissionsAsync()).granted) throw Error('Allow camera access to take a photo.');
+    const shot=await Camera.launchCameraAsync({mediaTypes:['images'],quality:.45});
+    if(shot.canceled) return 'Camera closed.';
+    return describeLocalPhoto(shot.assets[0].uri);
+  }
+  function toggleSound() {
+    const next=!mutedRef.current;
+    mutedRef.current=next;setMuted(next);
+    void SecureStore.setItemAsync('speech.muted',next?'yes':'no').catch(()=>{});
+    if(next) void Speech.stop();
+  }
   const disabled=!ready || busy || !input.trim();
-  return <ScrollView style={s.screen} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
-    <Modal visible={!!brief} animationType="slide" onRequestClose={()=>setBrief('')}>
-      <ScrollView style={s.screen} contentContainerStyle={s.content}>
-        <Text style={s.heading}>Meeting brief</Text>
-        <Text selectable style={s.message}>{brief}</Text>
-        <Button title="Close brief" onPress={()=>setBrief('')}/>
-      </ScrollView>
-    </Modal>
-    <Text style={s.title}>Arman</Text>
-    <Text accessibilityLiveRegion="polite" selectable style={s.status}>{status || 'How can I help you today?'}</Text>
-    <Button title="Stop speaking" onPress={()=>void Speech.stop()}/>
-    {chat.slice(-8).map((m,i)=><Text key={i} selectable style={s.message}>{m.role==='user'?'You':'Arman'} · {m.body}</Text>)}
-    <TextInput accessibilityLabel="Message or note" placeholder="Message or note" placeholderTextColor="#999" multiline maxLength={4000} value={input} onChangeText={setInput} style={s.input}/>
-    {checkingMessage && <Button title="Cancel message check" onPress={()=>{setCheckingMessage(false);setStatus('Message check cancelled.');}}/>}
-    <Button title={busy?'Working…':checkingMessage?'Check pasted message':'Ask Arman'} disabled={disabled} onPress={()=>void run(()=>send())}/>
-    <Button title={voiceMode==='off'?'Speak to Arman':'End voice conversation'} disabled={!ready || (voiceMode==='off' && busy)} onPress={()=>void listen()}/>
-    {voiceMode==='off' ? <Button title="Listen for “Hey Arman”" disabled={!ready || busy} onPress={()=>void listen(true)}/>
-      : <Text style={s.message}>{voiceMode==='wake'?'Waiting for “Hey Arman”':listening?'Listening · follow-ups are open':'Voice conversation active'}</Text>}
-    <Button title={toolsOpen?'Hide phone tools':'Phone tools'} onPress={()=>showTools(!toolsOpen)}/>
-    {toolsOpen && <View style={s.panel}>
-    <Button title="Open latest meeting brief" disabled={busy} onPress={()=>void readMeetingBrief().then(setBrief).catch(()=>setStatus('Could not open the meeting brief.'))}/>
+  const activeVoice=voiceMode!=='off';
+  const voiceLabel=voiceMode==='wake'?'Say “Hey Arman”':listening?'Listening':busy?'Arman is responding':'Voice conversation';
+  const transcript=(m:Message,i:number)=><View key={i} style={m.role==='user'?s.mine:s.theirs}>
+    {m.role==='model' && <Text style={s.byline}>Arman</Text>}<Text selectable style={s.message}>{m.body}</Text>
+  </View>;
+  const extraStatus=status && !pending && turns[turns.length-1]?.body!==status;
+  const ask=(q:string)=>void run(()=>send(q));
+  async function refreshNotes(){const db=await openDatabase();setNotes(await db.getAllAsync('SELECT id,body FROM memory ORDER BY id DESC LIMIT 30'));}
+  function openTool(name: Tool | 'Phone tools'){
+    if(name==='Scam checker'){ask('That message looks odd');return;}
+    if(name==='Photo input'){setTab('Chat');void run(photo);return;}
+    setTool(name);showTools(true);
+    if(name==='Saved notes') void refreshNotes().catch(()=>setStatus('Could not read your notes.'));
+    if(name==='Reminders') void Notifications.getAllScheduledNotificationsAsync().then(setScheduled).catch(()=>setStatus('Could not read your reminders.'));
+  }
+  const visibleTool=(name:Tool)=>tool===name || tool==='Phone tools';
+  const latest=()=>void readMeetingBrief().then(result=>{showTools(false);setBrief(result);}).catch(()=>{setTab('Chat');setStatus('Could not read your meeting brief.');});
+  return <SafeAreaView style={s.screen} edges={['top','bottom','left','right']}>
+    <StatusBar barStyle="light-content" backgroundColor={ink}/>
+    <View style={s.header}>
+      {activeVoice || tab==='Chat'?<><IconButton icon={ArrowLeft} label="Back to home" onPress={()=>{if(activeVoice)endSession();setTab('Home');}}/><Text style={d.label}>{activeVoice?'Voice session':'Conversation'}</Text></>:<Brand/>}
+      <IconButton icon={Settings} label="Open menu" onPress={()=>setMenu(true)}/>
+    </View>
+    {activeVoice ? <View style={s.voicePage}>
+      <View style={s.voiceArt}><VoiceArt size={Math.min(width*.75,height*.34,330)} voice/><Text style={s.voiceTitle}>{voiceLabel}</Text></View>
+      <ScrollView style={s.voiceReply} contentContainerStyle={{padding:12}}><Text selectable accessibilityLiveRegion="polite" style={s.voiceCopy}>{draftAnswer || status || pending}</Text></ScrollView>
+      <View style={s.voiceControls}><IconButton icon={Square} label="Stop speaking" onPress={()=>void Speech.stop()}/><IconButton icon={X} label="End voice conversation" accent onPress={endSession}/></View>
+    </View> : <>
+      {tab==='Home'?<ScrollView keyboardShouldPersistTaps="handled"><Dashboard ready={ready} busy={busy} count={scheduled.length} size={Math.max(108,Math.min(height*.20,180))} voice={()=>void listen()} open={openTool} latest={latest}/></ScrollView> :
+        tab==='Tools'?<ScrollView><Toolkit open={openTool}/><View style={d.page}><Button title="All phone tools" onPress={()=>openTool('Phone tools')}/><Button title="Windows link" onPress={()=>showDesktop(true)}/></View></ScrollView> :
+        tab==='Activity'?<ScrollView contentContainerStyle={d.page}><Text style={d.eyebrow}>AGENT ACTIVITY</Text><Text style={d.title}>Your activity.</Text><Text style={d.subtitle}>Requests from this session</Text>{busy && <Text style={s.message}>Working on your request…</Text>}{activity.length?activity.map((row,i)=><View key={i} style={d.meeting}><Text style={s.message}>{row}</Text></View>):<Text style={s.message}>Your next request will appear here.</Text>}</ScrollView> : <ScrollView ref={feed} style={{flex:1}} contentContainerStyle={s.feed} keyboardShouldPersistTaps="handled" onContentSizeChange={()=>feed.current?.scrollToEnd({animated:false})}>
+        {!turns.length && !status && !pending && <Text style={d.subtitle}>What would you like to talk about?</Text>}{turns.map(transcript)}{pending && transcript({role:'user',body:pending},-1)}
+        {!!pending && <View style={s.theirs}><Text style={s.byline}>Arman</Text><Text selectable style={s.message}>{draftAnswer || 'Thinking…'}</Text></View>}
+        {!!extraStatus && <View style={s.theirs}><Text style={s.byline}>Arman</Text><Text accessibilityLiveRegion="polite" selectable style={s.message}>{status}</Text></View>}
+      </ScrollView>}
+      <View style={s.bottom}>
+        {checkingMessage && <Button title="Cancel message check" onPress={()=>{setCheckingMessage(false);setStatus('Message check cancelled.');}}/>}
+        <View style={s.composeRow}>
+          <View style={s.composer}><IconButton icon={Plus} label="Phone tools" onPress={()=>openTool('Phone tools')}/>
+            <TextInput accessibilityLabel="Message or note" placeholder={checkingMessage?'Paste the message…':'Ask Arman anything'} placeholderTextColor="#a79fae" multiline editable={!busy} maxLength={4000} value={input} onChangeText={setInput} style={s.composerInput}/>
+          </View>
+          {input.trim()?<IconButton icon={ArrowUp} accent label={checkingMessage?'Check pasted message':'Ask Arman'} disabled={disabled} onPress={()=>ask(input.trim())}/>
+            :<IconButton icon={Mic} accent label="Speak to Arman" disabled={!ready || busy} onPress={()=>void listen()}/>}
+        </View>
+      </View><Navigation tab={tab} select={setTab}/>
+    </>}
+    {menu && <Sheet title="Settings" close={()=>setMenu(false)}><Text style={d.title}>Make it yours.</Text><Button title={muted?'Spoken replies · Off':'Spoken replies · On'} onPress={toggleSound}/><Button title="Android permissions" onPress={()=>void Linking.openSettings()}/>
+      <Button title="Conversation history" onPress={()=>{setMenu(false);setHistoryOpen(true);}}/>
+      <Button title="Listen for “Hey Arman”" disabled={!ready || busy || activeVoice} onPress={()=>{setMenu(false);void listen(true);}}/>
+      <Button title="Phone tools" onPress={()=>{setMenu(false);openTool('Phone tools');}}/>
+      <Button title="Link a desktop" onPress={()=>{setMenu(false);showDesktop(true);}}/>
+    </Sheet>}
+    {desktopOpen && <Sheet title="Desktop link" close={()=>showDesktop(false)}><DesktopLink text={input}/></Sheet>}
+    {historyOpen && <Sheet title="Conversation history" close={()=>setHistoryOpen(false)}>{chat.length?chat.map(transcript):<Text style={s.message}>Your saved conversations will appear here.</Text>}</Sheet>}
+    {!!brief && <Sheet title="Meeting brief" close={()=>setBrief('')}><Text selectable style={s.message}>{brief}</Text><Button title="Close brief" onPress={()=>setBrief('')}/></Sheet>}
+    {approval && <Sheet title="Review action" close={()=>decide(false)}><Text style={d.eyebrow}>APPROVAL REQUIRED</Text><Text style={s.message}>{approval.text}</Text><Button title="Continue" onPress={()=>decide(true)}/><Button title="Cancel" onPress={()=>decide(false)}/></Sheet>}
+    {toolsOpen && !approval && <Sheet title={tool} close={()=>showTools(false)}>
+    {tool==='Saved notes' && <><Text style={d.title}>Things to remember.</Text>{notes.length?notes.map(note=><Text key={note.id} style={s.message}>{note.body}</Text>):<Text style={d.subtitle}>Your saved notes will appear here.</Text>}</>}
+    {tool==='Reminders' && <><Text style={d.title}>Stay on track.</Text><Text style={d.subtitle}>{scheduled.length} upcoming</Text></>}
+    {tool==='Meeting briefs' && <Button title="Prepare my next meeting" disabled={busy} onPress={()=>{showTools(false);ask('Get me ready for my next meeting');}}/>}
+    <TextInput accessibilityLabel="Tool text" placeholder="Text, note or contact name" placeholderTextColor="#a79fae" style={s.input} value={input} onChangeText={setInput} maxLength={4000}/>
+    {!!status && <Text accessibilityLiveRegion="polite" selectable style={s.message}>{status}</Text>}
+    {visibleTool('Meeting briefs') && <><Button title="Open latest meeting brief" disabled={busy} onPress={()=>void readMeetingBrief().then(result=>{showTools(false);setBrief(result);}).catch(()=>setStatus('Could not open the meeting brief.'))}/>
     <Button title="Add a text file for meeting prep" disabled={busy} onPress={()=>void run(async()=>addPrepFile(await openDatabase()))}/>
-    <Button title="Check a suspicious message" disabled={busy} onPress={()=>void run(async()=>{
+    </>}{tool==='Phone tools' && <Button title="Check a suspicious message" disabled={busy} onPress={()=>void run(async()=>{
+      showTools(false);
       const pasted=input.trim();
       setCheckingMessage(!pasted);setInput('');
       return checkScam(pasted);
     })}/>
-    <Button title="Remember this note" disabled={disabled} onPress={()=>void run(async()=>{const result=await remember(input);setInput('');return result;})}/>
+    }{visibleTool('Saved notes') && <><Button title="Remember this note" disabled={disabled} onPress={()=>void run(async()=>{const result=await remember(input);await refreshNotes();setInput('');return result;})}/>
     <Button title="Read my notes" disabled={!ready || busy} onPress={()=>void run(recall)}/>
-    <Button title="Look up contact" disabled={disabled} onPress={()=>void run(async()=>{
+    </>}{tool==='Phone tools' && <Button title="Look up contact" disabled={disabled} onPress={()=>void run(async()=>{
       if(!(await Contacts.requestPermissionsAsync()).granted) throw Error('Allow contact access to search your address book.');
       const {data}=await Contacts.getContactsAsync({name:input.trim(),fields:[Contacts.Fields.PhoneNumbers],pageSize:8});
       return data.map(c=>[c.name,c.phoneNumbers?.[0]?.number].filter(Boolean).join(' · ')).join('\n') || 'No matching contacts.';
     })}/>
-    <Button title="Read a text file" disabled={!ready || busy} onPress={()=>void run(async()=>{
+    }{visibleTool('Selected files') && <><Button title="Read a text file" disabled={!ready || busy} onPress={()=>void run(async()=>{
       const picked=await Picker.getDocumentAsync({type:'text/plain',copyToCacheDirectory:true});
       if(picked.canceled) return 'File selection cancelled.';
       const file=new File(picked.assets[0].uri);
       if(file.size>48000) throw Error('Choose a text file smaller than 48 KB.');
       return await file.text() || 'This file is empty.';
     })}/>
-    <Button title="Ask about a photo" disabled={!ready || busy} onPress={()=>void run(async()=>{
-      if(!await SecureStore.getItemAsync('gemini.free.key')) throw Error('Connect a free Gemini project first.');
-      if(!(await Camera.requestCameraPermissionsAsync()).granted) throw Error('Camera permission is required.');
-      const photo=await Camera.launchCameraAsync({mediaTypes:['images'],quality:0.45,base64:true});
-      if(photo.canceled) return 'Camera cancelled.';
-      const image=photo.assets[0].base64;
-      if(!image || image.length>12000000) throw Error('Photo is unavailable or too large.');
-      if(!await confirm('Send this photo to Gemini for analysis?')) return 'Photo kept on this phone.';
-      return send(input.trim() || 'Describe this photo.',image);
-    })}/>
-    <TextInput accessibilityLabel="Local reminder time" value={date} onChangeText={setDate} placeholder="YYYY-MM-DD HH:mm" placeholderTextColor="#999" style={s.input}/>
+    <Button title="Ask about a photo" disabled={!ready || busy} onPress={()=>{showTools(false);void run(photo);}}/>
+    </>}{visibleTool('Reminders') && <><TextInput accessibilityLabel="Local reminder time" value={date} onChangeText={setDate} placeholder="YYYY-MM-DD HH:mm" placeholderTextColor="#999" style={s.input}/>
     <Button title="Schedule reminder for this text" disabled={disabled} onPress={()=>void run(async()=>{
       if(!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(date)) throw Error('Enter a local time as YYYY-MM-DD HH:mm.');
-      return remind(input,reminderTime(date));
+      const result=await remind(input,reminderTime(date));setScheduled(await Notifications.getAllScheduledNotificationsAsync());return result;
     })}/>
     <Button title="List upcoming reminders" disabled={busy} onPress={()=>void run(async()=>{
       const reminders=await Notifications.getAllScheduledNotificationsAsync();
@@ -265,30 +345,26 @@ export default function App() {
       if(remaining.some(r=>r.identifier===item.identifier)) throw Error('Android still lists this reminder.');
       return 'Reminder cancelled.';
     })}/>)}
-    <TextInput accessibilityLabel="Phone number with country code" value={number} onChangeText={setNumber} keyboardType="phone-pad" placeholder="+91…" placeholderTextColor="#999" style={s.input}/>
+    </>}{tool==='Phone tools' && <><TextInput accessibilityLabel="Phone number with country code" value={number} onChangeText={setNumber} keyboardType="phone-pad" placeholder="+91…" placeholderTextColor="#999" style={s.input}/>
     <Button title="Open SMS draft" disabled={disabled || !/^\+[1-9]\d{6,14}$/.test(number)} onPress={()=>void run(async()=>{
       await Linking.openURL('sms:'+number+'?body='+encodeURIComponent(input));return 'Opened SMS draft for review.';
     })}/>
     <Button title="Open WhatsApp draft" disabled={disabled || !/^\+[1-9]\d{6,14}$/.test(number)} onPress={()=>void run(async()=>{
       await Linking.openURL('whatsapp://send?phone='+number.slice(1)+'&text='+encodeURIComponent(input));return 'Opened WhatsApp draft for review.';
     })}/>
-    </View>}
-    <Button title={desktopOpen?'Hide desktop link':'Link a desktop'} onPress={()=>showDesktop(!desktopOpen)}/>
-    {desktopOpen && <DesktopLink text={input}/>}
-    <Button title="Gemini connection" disabled={busy} onPress={()=>setSettings(!settings)}/>
-    {settings && <View style={s.panel}>
-      <Text style={s.message}>Use a Google AI Studio project with billing disabled. Chat sends your message and recent conversation to Google. Notes stay on this phone.</Text>
-      <TextInput accessibilityLabel="Gemini API key" secureTextEntry autoCapitalize="none" autoCorrect={false} value={key} onChangeText={setKey} placeholder="API key" placeholderTextColor="#999" style={s.input}/>
-      <Button title="Connect free project" disabled={!key.trim() || busy} onPress={()=>Alert.alert('Confirm billing is disabled','Arman cannot inspect your billing settings. Is billing disabled for this API key’s project?',[
-        {text:'Cancel',style:'cancel'},{text:'Yes, connect',onPress:()=>void run(async()=>{await SecureStore.setItemAsync('gemini.free.key',key.trim());setKey('');setSettings(false);return 'Key saved on this phone.';})}
-      ])}/>
-      <Button title="Remove saved key" disabled={busy} onPress={()=>void run(async()=>{await SecureStore.deleteItemAsync('gemini.free.key');setKey('');return 'Key removed.';})}/>
-    </View>}
-  </ScrollView>;
+    </>}
+    </Sheet>}
+  </SafeAreaView>;
 }
 const s=StyleSheet.create({
-  screen:{backgroundColor:'#101417'},content:{padding:22,paddingTop:(StatusBar.currentHeight || 24)+18,paddingBottom:56,gap:12},
-  title:{color:'white',fontSize:36,fontWeight:'600'},heading:{color:'white',fontSize:21,marginTop:16},
-  status:{color:'#c9e3dd',fontSize:18,lineHeight:26},message:{color:'#ececec',fontSize:16,lineHeight:23},
-  input:{backgroundColor:'#242a2d',color:'white',padding:14,borderRadius:8,fontSize:16},panel:{gap:12}
+  screen:{flex:1,backgroundColor:ink},header:{height:56,paddingHorizontal:18,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+  bottom:{paddingHorizontal:12,paddingTop:4,paddingBottom:9,gap:6},composeRow:{flexDirection:'row',alignItems:'flex-end',gap:8},
+  composer:{flex:1,flexDirection:'row',alignItems:'center',minHeight:54,backgroundColor:'#191b24',borderWidth:1,borderColor:'#39313f',borderRadius:29,padding:3,gap:3},
+  composerInput:{flex:1,maxHeight:108,color:'white',fontSize:16,paddingVertical:8,paddingHorizontal:1},
+  feed:{paddingHorizontal:19,paddingVertical:14,gap:16},mine:{alignSelf:'flex-end',maxWidth:'88%',borderRadius:21,borderBottomRightRadius:6,paddingHorizontal:16,paddingVertical:11,backgroundColor:'#29253c'},
+  theirs:{alignSelf:'stretch',paddingVertical:4,paddingRight:12,gap:4},byline:{color:'#c1b5ff',fontSize:12,fontWeight:'600'},
+  message:{color:'#efeaf4',fontSize:16,lineHeight:24},input:{backgroundColor:'#191b24',color:'white',padding:13,borderRadius:14,fontSize:16},
+  voicePage:{flex:1,alignItems:'center',justifyContent:'space-between'},voiceArt:{flex:2,justifyContent:'flex-end',alignItems:'center'},
+  voiceTitle:{color:'#fcf6ff',fontWeight:'500',fontSize:26,marginTop:12},voiceReply:{flexGrow:0,maxHeight:'30%',marginHorizontal:18},
+  voiceCopy:{color:'#d6c8db',fontSize:16,textAlign:'center',lineHeight:23},voiceControls:{flexDirection:'row',gap:20,alignItems:'center',paddingVertical:30},
 });

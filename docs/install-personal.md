@@ -6,12 +6,12 @@ The personal app lives in `mobile/personal`. It uses native Android views throug
 
 The signed APK declares Android 7.0 (API 24) as its minimum. It contains 32-bit and 64-bit ARM and x86 native libraries. Release testing used an Android 15 emulator.
 
-1. Sign in to the owner's GitHub account on the phone and download **Arman-personal.apk** from the [private Android 1.2.0 release](https://github.com/faizangit123/Arman-ai/releases/tag/android-v1.2.0). You can also copy `releases/android/Arman-personal.apk` to Downloads by USB.
+1. Sign in to the owner's GitHub account on the phone and download **Arman-personal.apk** from the [private Android 1.3.0 release](https://github.com/faizangit123/Arman-ai/releases/tag/android-v1.3.0). You can also copy `releases/android/Arman-personal.apk` to Downloads by USB.
 2. Open the APK from Files, allow that file manager to install the app if Android prompts, and tap **Install**. Open **Arman**.
 3. To try it with the laptop switched off, type **Remember the bicycle is in the garage** and tap **Ask Arman**. Close and reopen the app. Type **Read my notes**.
-4. For AI conversation, open **Gemini connection**. Enter your own AI Studio key from a project with billing disabled. The phone stores the credential in Android secure storage. Google receives the current message and recent conversation. Photo analysis asks before transmitting the picture.
-5. **Phone tools** includes reminders, text files selected through Android's picker, contacts, SMS and WhatsApp drafts. Grant permissions when using a feature. The recipient's messaging app handles the final send. Reminders use Android notifications and are subject to system timing and permissions.
-6. **Speak to Arman** opens a conversation immediately. **Listen for “Hey Arman”** waits for the wake phrase once. After Arman answers, the microphone listens for the next turn. The conversation closes after 30 seconds without another turn, when you leave the app, when you say **Stop listening**, or when you tap **End voice conversation**. **Stop speaking** interrupts the spoken reply. The microphone uses Android's recognition service and installed language support.
+4. Type an open-ended question or tap **Speak to Arman**. Chat runs on the phone using the bundled SmolLM2-360M-Instruct model. No account or API key is required. Model inference supports 64-bit Android processes. Allow at least 300 MB of additional free space for the first chat, beyond the installed app. Camera input uses bundled image labeling.
+5. **Phone tools** includes reminders, text files selected through Android's picker, contacts, SMS and WhatsApp drafts. Grant permissions when using a feature. Open **Tools** or the composer’s **+** button. The recipient's messaging app handles the final send. Reminders use Android notifications and are subject to system timing and permissions.
+6. **Speak to Arman** opens a conversation immediately. **Settings → Listen for “Hey Arman”** waits for the wake phrase once. After Arman answers, the microphone listens for the next turn. The conversation closes after 30 seconds without another turn, when you leave the app, when you say **Stop listening**, or when you tap **End voice conversation**. **Stop speaking** interrupts the spoken reply. The microphone uses Android's recognition service and installed language support.
 
 Optional USB link: use the desktop pairing code and `adb reverse tcp:8765 tcp:8765` with an authorized USB connection. Open **Link a desktop** on the phone. Supported actions include sharing a note, checking laptop battery, and retrieving a desktop-requested SMS or dialer handoff. Phone-local features do not need this link.
 
@@ -43,6 +43,8 @@ npm.cmd --prefix mobile/personal ci
 npm.cmd --prefix mobile/personal run typecheck
 .\mobile\personal\build.ps1
 ```
+
+The build downloads the pinned quantized model into the ignored build cache and verifies SHA-256 before packaging. Model weights and private credentials stay outside source control. The APK includes the model's Apache 2.0 license. [Model weights and attribution](https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/blob/7be6f65f1db715fe5dc5a4634c0d459b4eed42ec/README.md)
 
 The Android build picks up JAVA_HOME and ANDROID_HOME or uses the project-local toolchain under `.arman-android`. It signs the output using the personal key in `.arman-signing` and verifies the APK signature. Keep that private directory secure for future upgrades. Its password is protected by Windows DPAPI for the current account. The developer smoke test installs on a selected disposable emulator and verifies memory after a process restart.
 

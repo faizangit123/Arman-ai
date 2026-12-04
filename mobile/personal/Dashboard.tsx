@@ -1,0 +1,43 @@
+import React from 'react';
+import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
+import {Activity, Bell, CalendarDays, Camera, ChevronRight, FileText, Home, LayoutGrid, MessageCircle, Mic, NotebookPen, ShieldCheck, type LucideIcon} from 'lucide-react-native';
+import {VoiceArt} from './VoiceArt';
+
+export type Tab='Home'|'Chat'|'Activity'|'Tools';
+export type Tool='Meeting briefs'|'Reminders'|'Saved notes'|'Selected files'|'Scam checker'|'Photo input';
+const links: [Tool,LucideIcon][]=[['Meeting briefs',CalendarDays],['Reminders',Bell],['Saved notes',NotebookPen],['Selected files',FileText],['Scam checker',ShieldCheck],['Photo input',Camera]];
+export function Brand(){return <View style={d.row}><Image source={require('./assets/arman.png')} style={{width:34,height:34,borderRadius:11}}/><Text style={d.brand}>arman <Text style={d.ai}>AI</Text></Text></View>;}
+export function Navigation({tab,select}:{tab:Tab;select:(t:Tab)=>void}){
+  const tabs:[Tab,LucideIcon][]=[['Home',Home],['Chat',MessageCircle],['Activity',Activity],['Tools',LayoutGrid]];
+  return <View style={d.nav}>{tabs.map(([name,Icon])=><Pressable accessibilityRole="tab" accessibilityState={{selected:tab===name}} key={name} onPress={()=>select(name)} style={d.navItem}>
+    <View style={[d.navIcon,tab===name && {backgroundColor:'#2c273f'}]}><Icon size={19} color={tab===name?'#d4c8ff':'#9899a7'}/></View><Text style={[d.navLabel,tab===name && {color:'#d1c7ff'}]}>{name}</Text></Pressable>)}</View>;
+}
+export function Tile({icon:Icon,title,hint,press}:{icon:LucideIcon;title:string;hint?:string;press:()=>void}){
+  return <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={press} style={({pressed})=>[d.tile,pressed && {opacity:.72}]}><Icon color="#c2b4ff" size={20}/><Text style={d.label}>{title}</Text>{hint && <Text style={d.muted}>{hint}</Text>}</Pressable>;
+}
+export function Dashboard({size,ready,busy,count,open,voice,latest}:{size:number;ready:boolean;busy:boolean;count:number;open:(t:Tool)=>void;voice:()=>void;latest:()=>void}){
+  const hour=new Date().getHours();
+  return <View style={d.page}>
+    <View style={d.between}><Text style={d.eyebrow}>YOUR PERSONAL ASSISTANT</Text><View style={d.pill}><View style={[d.dot,{backgroundColor:ready?'#88d8bc':'#b1a7c4'}]}/><Text style={d.small}>{busy?'Working':ready?'Ready':'Starting'}</Text></View></View>
+    <Text style={d.title}>Good {hour<12?'morning':hour<18?'afternoon':'evening'}.</Text><Text style={d.subtitle}>What can I take care of today?</Text>
+    <View style={{alignItems:'center'}}><VoiceArt size={size}/></View>
+    <Pressable accessibilityRole="button" disabled={!ready || busy} onPress={voice} style={d.primary}><Mic color="#1b1728" size={18}/><Text style={d.primaryText}>Speak to Arman</Text></Pressable>
+    <View style={d.between}><Text style={d.section}>Coming up</Text><Text accessibilityRole="button" onPress={latest} style={d.link}>View brief</Text></View>
+    <Pressable accessibilityRole="button" onPress={()=>open('Meeting briefs')} style={d.meeting}><View style={d.badge}><CalendarDays color="#c2b4ff" size={20}/></View><View style={{flex:1}}><Text style={d.label}>Next meeting</Text><Text style={d.muted}>Prepare a brief from your calendar</Text></View><ChevronRight color="#aaa5b6" size={17}/></Pressable>
+    <View style={d.grid}><Tile icon={Bell} title="Reminders" hint={count+' upcoming'} press={()=>open('Reminders')}/><Tile icon={NotebookPen} title="My notes" hint="Saved on device" press={()=>open('Saved notes')}/></View>
+  </View>;
+}
+export function Toolkit({open}:{open:(t:Tool)=>void}){
+  return <View style={d.page}><Text style={d.eyebrow}>ASSISTANT TOOLKIT</Text><Text style={d.title}>More than chat.</Text><Text style={d.subtitle}>Tools for your everyday work and life.</Text><View style={d.grid}>{links.map(([title,icon])=><Tile key={title} icon={icon} title={title} press={()=>open(title)}/>)}</View></View>;
+}
+export const d=StyleSheet.create({
+  page:{gap:10,paddingHorizontal:20,paddingTop:8,paddingBottom:18},row:{flexDirection:'row',alignItems:'center',gap:9},brand:{fontSize:24,fontWeight:'600',letterSpacing:-1,color:'#f3f2f8'},ai:{fontSize:11,color:'#aba8b9',letterSpacing:.4},
+  between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},eyebrow:{fontSize:10,letterSpacing:1.6,color:'#b4accf',fontWeight:'600'},
+  title:{color:'#f0f0f5',fontSize:34,lineHeight:38,letterSpacing:-1.3,fontWeight:'600'},subtitle:{fontSize:15,color:'#a4a5b2',lineHeight:21},
+  pill:{backgroundColor:'#1f2028',borderRadius:20,paddingHorizontal:9,paddingVertical:5,flexDirection:'row',alignItems:'center',gap:6},dot:{width:6,height:6,borderRadius:3},small:{color:'#cacbd3',fontSize:11},
+  primary:{borderRadius:14,backgroundColor:'#c1b5ff',minHeight:46,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:8},primaryText:{color:'#171420',fontWeight:'600',fontSize:15},
+  section:{fontSize:17,fontWeight:'600',color:'#f1eef7'},link:{color:'#c1b5ff',fontSize:13,paddingVertical:8},meeting:{backgroundColor:'#191a23',borderWidth:1,borderColor:'#30303c',padding:12,borderRadius:17,flexDirection:'row',alignItems:'center',gap:10},
+  badge:{width:38,height:38,borderRadius:11,backgroundColor:'#302a42',alignItems:'center',justifyContent:'center'},grid:{flexDirection:'row',flexWrap:'wrap',gap:8},tile:{width:'48.5%',flexGrow:1,minHeight:76,borderRadius:16,borderWidth:1,borderColor:'#2b2d37',backgroundColor:'#15171e',padding:12,gap:4},
+  label:{fontWeight:'600',fontSize:15,color:'#f0f0f5'},muted:{color:'#a2a3b1',fontSize:12,lineHeight:17},nav:{flexDirection:'row',borderTopWidth:1,borderColor:'#292a34',paddingVertical:4,backgroundColor:'#0b0c10'},
+  navItem:{flex:1,alignItems:'center',justifyContent:'center',minHeight:49,gap:2},navIcon:{borderRadius:14,width:44,height:25,alignItems:'center',justifyContent:'center'},navLabel:{fontSize:10,color:'#a7a7b4'},
+});

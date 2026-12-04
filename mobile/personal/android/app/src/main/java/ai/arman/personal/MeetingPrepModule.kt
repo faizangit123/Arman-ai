@@ -66,6 +66,6 @@ class MeetingPrepModule(private val context: ReactApplicationContext) : ReactCon
 
 class MeetingPrepPackage : ReactPackage {
     override fun createNativeModules(context: ReactApplicationContext): List<NativeModule> =
-        listOf(MeetingPrepModule(context))
+        listOf(MeetingPrepModule(context), OnDeviceModule(context))
     override fun createViewManagers(context: ReactApplicationContext): List<ViewManager<*, *>> = emptyList()
 }
