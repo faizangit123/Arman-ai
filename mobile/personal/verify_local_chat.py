@@ -39,7 +39,7 @@ def check():
         screenshot('chat')
         tap('Open menu',exact_text=True)
         tap('Conversation history',exact_text=True)
-        find('green',attempts=12)
+        find('green',scroll=True,attempts=24)
         print('Airplane-mode chat passed. Capabilities and a generated answer about mixing paint appeared in the signed app and the answer was saved.')
     finally:
         if previous != 'enabled': shell('cmd','connectivity','airplane-mode','disable')

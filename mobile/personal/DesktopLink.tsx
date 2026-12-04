@@ -1,10 +1,14 @@
 import React, {useEffect, useState} from 'react';
-import {Linking, Text, TextInput, View} from 'react-native';
+import {Linking, NativeModules, Text, TextInput, View} from 'react-native';
 import {Action as Button} from './AssistantUI';
 import * as SecureStore from 'expo-secure-store';
 
 type Job = {kind:'sms'|'dial'; destination:string; body:string};
 async function request(path:string, body:object, token?:string) {
+  if(token) {
+    const pin=await SecureStore.getItemAsync('desktop.certificate');
+    if(pin) return JSON.parse(await NativeModules.ArmanOnDevice.secureRequest('https://127.0.0.1:8766/'+path,pin,token,JSON.stringify(body)));
+  }
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),7000);
   try {
@@ -35,6 +39,7 @@ export function DesktopLink({text}:{text:string}) {
       <Button title="Pair with desktop" disabled={busy || code.trim().length<10} onPress={()=>void perform(async()=>{
         const reply=await request('pair',{code:code.trim(),label:'Arman Android'});
         if(typeof reply.token!=='string' || !reply.token) throw Error('Desktop returned an invalid token.');
+        if(reply.certificate) await SecureStore.setItemAsync('desktop.certificate',reply.certificate);
         await SecureStore.setItemAsync('desktop.token',reply.token);setToken(reply.token);setCode('');return 'Paired.';
       })}/>
     </> : <>
@@ -57,7 +62,9 @@ export function DesktopLink({text}:{text:string}) {
         await Linking.openURL(job.kind==='dial'?'tel:'+job.destination:'sms:'+job.destination+'?body='+encodeURIComponent(job.body));setJob(undefined);return 'Opened the phone application.';
       })}/>}
       <Button title="Forget pairing" disabled={busy} onPress={()=>void perform(async()=>{
-        await SecureStore.deleteItemAsync('desktop.token');setToken('');setJob(undefined);return 'Pairing removed from this phone.';
+        await SecureStore.deleteItemAsync('desktop.token');await SecureStore.deleteItemAsync('desktop.certificate');
+        if(await SecureStore.getItemAsync('inference.mode')==='desktop')await SecureStore.deleteItemAsync('inference.mode');
+        setToken('');setJob(undefined);return 'Pairing removed from this phone.';
       })}/>
     </>}
     {!!status && <Text accessibilityLiveRegion="polite" style={{color:'#ddd'}}>{status}</Text>}

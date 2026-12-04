@@ -1,5 +1,7 @@
 """Device-only loopback listener for the Android USB companion."""
 import asyncio
+import base64
+import httpx
 import hashlib
 import secrets
 import socket
@@ -38,7 +40,16 @@ class DesktopStatus(Input):
 def digest(s):return hashlib.sha256(s.encode()).hexdigest()
 
 
-def device_app(agent,codes):
+class MobileTurn(Input):
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=700)
+
+
+class MobileChat(Shared):
+    history: list[MobileTurn] = Field(default_factory=list, max_length=6)
+
+
+def device_app(agent,codes,certificate=None):
     app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
     from pathlib import Path
     from fastapi.responses import FileResponse
@@ -66,7 +77,33 @@ def device_app(agent,codes):
         async with agent.sessions.begin() as db:
             db.add(PhoneDevice(user_id=entry[0],label=body.label,token_hash=digest(token)))
         agent.events.publish(entry[0],{"type":"refresh"})
-        return {"token":token}
+        return {"token":token, **({"certificate":base64.b64encode(certificate).decode("ascii")} if certificate else {})}
+
+    @app.post("/inference")
+    async def inference(body:MobileChat,request:Request,device=Depends(identity)):
+        from backend.core.engine import policy
+        from backend.core.llm import Ollama
+        if request.url.scheme != "https":
+            raise HTTPException(403,"Use the encrypted desktop connection.")
+        async with agent.sessions() as db:
+            await agent.check_pause(db)
+        config=policy()
+        if config.mode=="cloud":
+            raise HTTPException(409,"Enable local inference on the desktop.")
+        local=Ollama()
+        try:
+            name=await local.installed_model(False, config.local_model)
+            if not name:raise HTTPException(503,"Start Ollama with an installed chat model.")
+            messages=[{"role":"system","content":"You are Arman. Answer briefly. This chat can explain or draft; only report actions verified by a tool."},
+                      *(t.model_dump() for t in body.history),{"role":"user","content":body.text}]
+            response=await local.step({"text":body.text,"messages":messages,"local_model":name,"keep_alive":config.keep_alive_minutes,
+                       "context_limit":min(config.context,2048) if config.low_resource else config.context},[],[])
+            if not response.text.strip():raise ValueError("Empty reply")
+            return {"text":response.text,"model":name}
+        except (httpx.HTTPError,ValueError,TimeoutError):
+            raise HTTPException(503,"Desktop inference could not finish. Check Ollama and retry.") from None
+        finally:
+            await local.close()
 
     @app.post("/poll")
     async def poll(body:Heartbeat,device=Depends(identity)):
@@ -122,23 +159,32 @@ class Bridge:
 
     def start(self):
         if self.task and not self.task.done():return
-        sock=socket.socket()
+        from backend.core.bridge_tls import identity
+        sock, secure=socket.socket(), socket.socket()
         try:
+            filename, certificate=identity()
             sock.bind(("127.0.0.1",8765))
             sock.listen()
+            secure.bind(("127.0.0.1",8766))
+            secure.listen()
         except OSError as exc:
             sock.close()
-            raise HTTPException(409,"USB bridge port 8765 is in use.") from exc
+            secure.close()
+            raise HTTPException(409,"Check the desktop identity and USB ports 8765 and 8766.") from exc
         class Server(uvicorn.Server):
             @contextmanager
             def capture_signals(self):yield
-        self.server=Server(uvicorn.Config(device_app(self.agent,self.codes),lifespan="off",access_log=False))
+        app=device_app(self.agent,self.codes,certificate)
+        self.server=Server(uvicorn.Config(app,lifespan="off",access_log=False))
+        self.secure_server=Server(uvicorn.Config(app,ssl_keyfile=filename,ssl_certfile=filename,lifespan="off",access_log=False))
+        self.secure_task=asyncio.create_task(self.secure_server.serve(sockets=[secure]))
         self.task=asyncio.create_task(self.server.serve(sockets=[sock]))
 
     async def close(self):
         if self.task:
             self.server.should_exit=True
-            await self.task
+            self.secure_server.should_exit=True
+            await asyncio.gather(self.task,self.secure_task)
 
 
 @router.post("/pair")

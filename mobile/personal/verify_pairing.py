@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import time
 from urllib.request import Request, urlopen
-from verify_meeting import call, find, install_release, reduced_motion, reset_activity, shell, tap
+from verify_meeting import call, find, goal, install_release, reduced_motion, reset_activity, shell, tap
 
 
 def check():
@@ -15,7 +15,7 @@ def check():
         process=subprocess.Popen([runtime/'python/python.exe','-m','server'],cwd=runtime,
             env={**os.environ,'ARMAN_DATA_DIR':profile,'ARMAN_UI':str(Path('frontend/dist').resolve())},
             stdout=subprocess.PIPE,text=True)
-        mapped=False
+        mapped=[]
         try:
             port=int(process.stdout.readline())
             origin=f'http://127.0.0.1:{port}'
@@ -29,13 +29,14 @@ def check():
                     if api('health')['status']=='ok': break
                 except OSError: time.sleep(.3)
             code=api('devices/pair','POST')['code']
-            assert 'tcp:8765' not in call('reverse','--list'), 'Use a disposable emulator without an existing USB mapping.'
-            call('reverse','--no-rebind','tcp:8765','tcp:8765')
-            mapped=True
+            for address in ('tcp:8765','tcp:8766'):
+                assert address not in call('reverse','--list'), 'Use an emulator without an existing USB mapping.'
+                call('reverse','--no-rebind',address,address)
+                mapped.append(address)
             install_release()
             reset_activity()
             tap('Open menu')
-            tap('Link a desktop')
+            tap('Link a desktop',scroll=True)
             tap('Desktop pairing code')
             shell('input','text',code)
             if 'mInputShown=true' in shell('dumpsys','input_method'): shell('input','keyevent','4')
@@ -50,13 +51,24 @@ def check():
                 if any(r['state']=='COMPLETED' and 'battery' in r['response'].lower() for r in runs): break
                 time.sleep(.25)
             else:raise AssertionError('Windows did not complete the paired battery request.')
+            tap('Close desktop link')
+            tap('Open menu')
+            tap('AI Engine',scroll=True)
+            tap('Use paired desktop Ollama')
+            find('Ollama on your paired PC')
+            tap('Close AI Engine')
+            goal('Answer in one word only. What is the capital of Japan')
+            find('Tokyo',attempts=65)
+            if not api('engine')['loaded']:raise AssertionError('No desktop model was resident after the reply.')
+            tap('Open menu')
+            tap('Link a desktop',scroll=True)
             api('devices/'+str(device['id']),'DELETE')
             tap('Check laptop battery')
-            find('Desktop returned 401')
+            find('returned 401')
             tap('Forget pairing')
-            print('Android paired over the USB loopback bridge. Windows executed the phone request and rejected access after revocation.')
+            print('The signed Android app paired, requested battery status, received Tokyo over pinned TLS from desktop Ollama and received HTTP 401 after revocation.')
         finally:
-            if mapped:call('reverse','--remove','tcp:8765')
+            for address in mapped:call('reverse','--remove',address)
             process.terminate()
             process.wait(timeout=15)
 

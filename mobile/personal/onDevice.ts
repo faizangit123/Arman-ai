@@ -1,21 +1,34 @@
 import {NativeModules} from 'react-native';
 import type {LlamaContext} from 'llama.rn';
 import type {Message} from './assistant';
+import * as SecureStore from 'expo-secure-store';
 
 let context: Promise<LlamaContext> | undefined;
 function localContext() {
   return context ??= (async () => {
     const model: string = await NativeModules.ArmanOnDevice.modelPath();
     const {initLlama} = await import('llama.rn');
-    return initLlama({model, n_ctx: 2048, n_batch: 128, n_threads: 4, n_gpu_layers: 0, use_mlock: false});
+    const {lowMemory,threads}=NativeModules.ArmanOnDevice;
+    return initLlama({model, n_ctx: lowMemory?1024:2048, n_batch:lowMemory?64:128, n_threads:threads, n_gpu_layers:0, use_mlock:false});
   })().catch(error => { context = undefined; throw error; });
 }
 
 export async function localChat(text: string, history: Message[], onText?: (text: string) => void) {
-  const model = await localContext();
   const system = {role:'system', content:'You are Arman, a friendly personal assistant. Answer the user directly and briefly in plain language. You can draft and explain things. Never claim to have performed an external action.'};
   const turns = history.slice(-6).map(row => ({role:row.role === 'model' ? 'assistant' : 'user', content:row.body.slice(0,700)}));
   while (turns.length && turns[0].role !== 'user') turns.shift();
+  const mode=await SecureStore.getItemAsync('inference.mode');
+  if(mode==='desktop' || mode==='online') {
+    const desktop=mode==='desktop';
+    const token=await SecureStore.getItemAsync(desktop?'desktop.token':'relay.token');
+    const pin=desktop?await SecureStore.getItemAsync('desktop.certificate'):'';
+    const url=desktop?'https://127.0.0.1:8766/inference':await SecureStore.getItemAsync('relay.url');
+    if(!token || !url || (desktop && !pin)) throw Error('Reconnect the selected provider in AI Engine.');
+    const reply=JSON.parse(await NativeModules.ArmanOnDevice.secureRequest(url,pin || '',token,JSON.stringify({text,history:desktop?turns:[]})));
+    if(typeof reply.text!=='string' || !reply.text.trim()) throw Error('The connected model returned an empty response.');
+    return reply.text.trim() as string;
+  }
+  const model = await localContext();
   let partial = '';
   let lastUpdate = 0;
   const result = await model.completion({

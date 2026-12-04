@@ -16,6 +16,7 @@ import * as Picker from 'expo-document-picker';
 import * as Camera from 'expo-image-picker';
 import {File} from 'expo-file-system';
 import {DesktopLink} from './DesktopLink';
+import {MobileEngine} from './MobileEngine';
 import {reminderTime} from './reminderTime';
 import {addPrepFile, answerMeetingFollowUp, readMeetingBrief} from './meetingPrep';
 import {followUpWindowMs, meetingFollowUp, voiceTurn, type VoiceMode} from './voiceTurns';
@@ -58,7 +59,7 @@ function Assistant() {
   const [historyOpen,setHistoryOpen]=useState(false);
   const [muted,setMuted]=useState(false);
   const [tab,setTab]=useState<Tab>('Home');
-  const [tool,setTool]=useState<Tool|'Phone tools'>('Phone tools');
+  const [tool,setTool]=useState<Tool|'Phone tools'|'AI Engine'>('Phone tools');
   const [notes,setNotes]=useState<{id:number;body:string}[]>([]);
   const [noteSearch,setNoteSearch]=useState('');
   const [editingNote,setEditingNote]=useState<{id:number;body:string}|null>(null);
@@ -400,7 +401,7 @@ function Assistant() {
     if(result.changes!==1)throw Error('The note changed, or that text is already saved. Reopen Saved notes to review.');
     setEditingNote(null);await refreshNotes();return remove?'Note deleted.':'Note updated.';
   }
-  function openTool(name: Tool | 'Phone tools'){
+  function openTool(name: Tool | 'Phone tools' | 'AI Engine'){
     if(name==='Scam checker'){ask('That message looks odd');return;}
     if(name==='Photo input'){setTab('Chat');void run(photo);return;}
     setTool(name);showTools(true);
@@ -449,6 +450,7 @@ function Assistant() {
       <Button title="Conversation history" onPress={()=>{setMenu(false);setHistoryOpen(true);}}/>
       <Button title="Listen for “Hey Arman”" disabled={!ready || busy || activeVoice} onPress={()=>{setMenu(false);void listen(true);}}/>
       <Button title="Phone tools" onPress={()=>{setMenu(false);openTool('Phone tools');}}/>
+      <Button title="AI Engine" onPress={()=>{setMenu(false);openTool('AI Engine');}}/>
       <Button title="Link a desktop" onPress={()=>{setMenu(false);showDesktop(true);}}/>
     </Sheet>}
     {connections && <Sheet title="Connections" close={()=>showConnections(false)}>
@@ -466,6 +468,7 @@ function Assistant() {
     {!!brief && <Sheet title="Meeting brief" close={()=>setBrief('')}><Text selectable style={s.message}>{brief}</Text><Button title="Close brief" onPress={()=>setBrief('')}/></Sheet>}
     {approval && <Sheet title="Review action" close={()=>decide(false)}><Text style={d.eyebrow}>APPROVAL REQUIRED</Text><Text style={s.message}>{approval.text}</Text><Button title="Continue" onPress={()=>decide(true)}/><Button title="Cancel" onPress={()=>decide(false)}/></Sheet>}
     {toolsOpen && !approval && <Sheet title={tool} close={()=>showTools(false)}>
+    {tool==='AI Engine' && <MobileEngine/>}
     {tool==='Saved notes' && <><TextInput accessibilityLabel="Search saved notes" placeholder="Search saved notes" placeholderTextColor="#aaa" style={s.input} value={noteSearch} onChangeText={setNoteSearch}/>
       {notes.map(note=><View key={note.id}>
         {editingNote?.id===note.id?<><TextInput multiline maxLength={4000} accessibilityLabel="Edit saved note" style={s.input} value={noteDraft} onChangeText={setNoteDraft}/>
