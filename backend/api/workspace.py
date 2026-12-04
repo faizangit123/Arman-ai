@@ -105,7 +105,7 @@ async def delete_request(request_id: int, request: Request, user=Depends(get_cur
         row = await db.scalar(select(Conversation).where(Conversation.id == request_id, Conversation.user_id == user.id))
         if row is None:
             raise HTTPException(404, "Request not found.")
-        if request_id in agent.tasks or row.state in {"THINKING", "EXECUTING"}:
+        if request_id in agent.tasks or row.state in {"THINKING", "FOLLOWUP_READY", "EXECUTING"}:
             raise HTTPException(409, "Wait for the request to finish before deleting it.")
         for child in (PendingApproval, ActivityLog):
             await db.execute(delete(child).where(child.run_id == request_id, child.user_id == user.id))

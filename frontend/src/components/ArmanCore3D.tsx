@@ -6,6 +6,7 @@ const motion: Record<State, number> = {
   IDLE: 0.12,
   LISTENING: 0.34,
   THINKING: 0.43,
+  FOLLOWUP_READY: 0.43,
   EXECUTING: 0.58,
   AWAITING_APPROVAL: 0.06,
   COMPLETED: 0.15,

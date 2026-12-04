@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import Markdown from "react-markdown";
+import {Introduction} from "./Introduction";
 import {
   ArrowUpRight,
   CheckCheck,
@@ -15,6 +16,7 @@ const labels: Record<State, string> = {
   IDLE: "Standing by",
   LISTENING: "Listening",
   THINKING: "Thinking",
+  FOLLOWUP_READY: "Continuing your task",
   EXECUTING: "Taking action",
   AWAITING_APPROVAL: "Awaiting approval",
   COMPLETED: "Completed",
@@ -59,6 +61,7 @@ export function CenterStage({
         ) : (
           <div className="orbit-greeting">
             <h1>{paused ? "Workspace paused" : "How can I help?"}</h1>
+            {!paused && <Introduction/>}
           </div>
         )}
         <div className="answer-sheet">

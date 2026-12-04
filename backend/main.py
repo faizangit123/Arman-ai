@@ -72,6 +72,7 @@ async def lifespan(app):
             except HTTPException:
                 import logging
                 logging.getLogger(__name__).warning("Companion port unavailable; retry pairing when it is free.")
+    await agent.resume_followups()
     watcher = asyncio.create_task(monitor(agent))
     try:
         yield

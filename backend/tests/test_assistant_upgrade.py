@@ -8,8 +8,26 @@ from backend.core.database import CloudAccount,WorkflowJob,DeviceJob
 from backend.core.vault import unseal
 from backend.core.workflows import tick
 from backend.core.llm import Call
+from backend.core.llm import Turn
 from conftest import submit,wait_run
 from test_secretary import link,approve
+
+
+def test_invalid_tool_arguments_can_be_corrected_before_dispatch(client, monkeypatch):
+    observations = []
+    async def step(history, tools, results):
+        observations.append(results)
+        if len(observations) == 1:
+            return Turn(calls=[Call("reminders", {"action": "unsupported"})])
+        if len(observations) == 2:
+            assert results[0][1]["issues"]
+            return Turn(calls=[Call("reminders", {"action":"create", "title":"Collect parcel", "due":"2030-01-01"})])
+        return Turn(text="Reminder recorded.")
+    monkeypatch.setattr(client.fake, "step", step)
+    response=client.post("/api/commands",json={"text":"Remember to collect the parcel."})
+    run,workspace=wait_run(client,response.json()["run_id"])
+    assert run["state"]=="COMPLETED"
+    assert [r["title"] for r in workspace["reminders"]]==["Collect parcel"]
 
 
 def settings(client,**changes):
@@ -73,6 +91,9 @@ def test_vault_and_phone_bridge(client,monkeypatch):
     assert device.get("/api/profiles").status_code==404
     assert device.post("/share",json={"text":"Meeting confirmed"}).is_success
     assert device.post("/poll",json={"battery":75}).is_success
+    result = device.post("/desktop-status", json={"action":"time"}).json()
+    assert result["state"] == "COMPLETED" and result["message"]
+    assert device.post("/desktop-status", json={"action":"send_email"}).status_code == 422
     assert client.get("/api/devices").json()[0]["battery"]==75
     _,d=submit(client,"android_companion",dict(action="sms",device_id=1,recipient="+12025550123",text="Hello"))
     assert approve(client,d).is_success

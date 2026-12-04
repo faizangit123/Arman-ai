@@ -45,7 +45,7 @@ class Voice:
             except Exception as exc:
                 raise HTTPException(
                     503,
-                    "Voice is unavailable. Check the optional voice install and model download, or type your command.",
+                    "Local transcription could not start. The first recording needs internet access to download the speech model. After setup, recordings can be transcribed offline.",
                 ) from exc
             finally:
                 if path:

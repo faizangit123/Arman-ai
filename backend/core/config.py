@@ -1,13 +1,15 @@
 from pathlib import Path
+import os
 from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[1]
+DATA_ROOT = Path(os.environ.get("ARMAN_DATA_DIR") or ROOT)
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=DATA_ROOT / ".env", extra="ignore")
     llm_provider: Literal["gemini", "ollama"] = "gemini"
     gemini_api_key: str = ""
     google_client_id: str = ""
@@ -25,12 +27,12 @@ class Settings(BaseSettings):
     twilio_profile_id: int = 1
     twilio_automatic: bool = False
     brave_search_api_key: str = ""
-    gemini_model: str = "gemini-3.8-flash"
-    gemini_fallback_model: str = "gemini-3.5-flash-lite"
+    gemini_model: str = "gemini-4-hydrogen"
+    gemini_fallback_model: str = "gemini-3.8-flash"
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3:8b"
     whisper_model: Literal["base", "small"] = "base"
-    database_url: str = f"sqlite+aiosqlite:///{ROOT / 'arman.db'}"
+    database_url: str = f"sqlite+aiosqlite:///{DATA_ROOT / 'arman.db'}"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     @classmethod

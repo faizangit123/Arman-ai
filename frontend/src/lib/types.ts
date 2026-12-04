@@ -2,6 +2,7 @@ export type State =
   | "IDLE"
   | "LISTENING"
   | "THINKING"
+  | "FOLLOWUP_READY"
   | "EXECUTING"
   | "AWAITING_APPROVAL"
   | "COMPLETED"

@@ -27,6 +27,7 @@ export function GeminiSetup({profile,configured}:{profile:number;configured:bool
       <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Open Google AI Studio ↗</a>
       <p>Prefer local AI? Use Ollama with a downloaded tool-calling model. Local inference needs no Gemini key.</p>
       <label>Gemini API key<input type="password" ref={field} required autoComplete="off" spellCheck={false} disabled={busy}/></label>
+      <label><input type="checkbox" required/> I verified that billing is disabled on this Google project.</label>
       <div role="status">{message}</div><div className="card-actions"><button disabled={busy}>{busy?"Testing…":"Test and save"}</button><button type="button" onClick={()=>dialog.current?.close()}>Close</button></div>
       </form>
     </dialog></>

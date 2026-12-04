@@ -147,7 +147,7 @@ function Studio({
       setOpen(true);
     }
   }, [pendingCount]);
-  const busy = ["THINKING", "EXECUTING"].includes(live),
+  const busy = ["THINKING", "FOLLOWUP_READY", "EXECUTING"].includes(live),
     disabled = paused || !connected || busy;
   return (
     <div className="shell" ref={root}>

@@ -16,8 +16,14 @@ class Search(Input):
 
 class WebResearch(BaseSkill):
     name = "web_research"
+    risk_level = "requires_approval"
     parameters_schema = Search
     description = "Research public options and pricing on the web. Use only public search terms. Return sources for comparison."
+
+    async def prepare(self, args, ctx):
+        provider = "Brave Search" if settings.brave_search_api_key else "Google Search grounding"
+        return dict(query=args.query, subject="Approve web search and any provider charges",
+                    destination=provider, draft_body=args.query)
 
     async def execute(self, args, ctx):
         if settings.brave_search_api_key:

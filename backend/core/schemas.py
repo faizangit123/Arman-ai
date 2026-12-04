@@ -7,6 +7,7 @@ State = Literal[
     "IDLE",
     "LISTENING",
     "THINKING",
+    "FOLLOWUP_READY",
     "EXECUTING",
     "AWAITING_APPROVAL",
     "COMPLETED",

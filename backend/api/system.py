@@ -1,7 +1,7 @@
 import asyncio
 from fastapi import HTTPException
 from google.genai.errors import APIError
-from backend.core.config import ROOT, settings
+from backend.core.config import DATA_ROOT as ROOT, settings
 from backend.core.key import validate_key
 from backend.core.llm import Gemini
 from backend.setup_gemini import save_key

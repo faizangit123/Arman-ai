@@ -72,3 +72,6 @@ playwright-report/
 mobile/android/.gradle/
 mobile/android/local.properties
 mobile/android/**/build/
+.uv-cache/
+releases/
+mobile/personal/.expo/

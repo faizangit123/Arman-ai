@@ -5,6 +5,7 @@ import secrets
 import socket
 import time
 from contextlib import contextmanager
+from typing import Literal
 
 import uvicorn
 from fastapi import APIRouter,Depends,FastAPI,Header,HTTPException,Request
@@ -29,6 +30,9 @@ class Heartbeat(Input):
 
 class Shared(Input):
     text:str=Field(min_length=1,max_length=4000)
+
+class DesktopStatus(Input):
+    action: Literal["time", "battery", "resources"]
 
 
 def digest(s):return hashlib.sha256(s.encode()).hexdigest()
@@ -77,6 +81,26 @@ def device_app(agent,codes):
             if not job:return {"job":None}
             job.status="handed_off"
             return {"job":dict(kind=job.kind,destination=job.destination,body=job.body)}
+
+    @app.post("/desktop-status")
+    async def desktop_status(body: DesktopStatus, device=Depends(identity)):
+        from backend.core.agent import LOCAL
+        from backend.core.database import Conversation, UserProfile
+        from backend.core.schemas import Command
+        async with agent.sessions() as db:
+            user = await db.get(UserProfile, device.user_id)
+            if not user:
+                raise HTTPException(401, "Device profile unavailable.")
+        question = next(text for text, action in LOCAL.items() if action == body.action)
+        run_id = await agent.submit(user, Command(text=question))
+        for _ in range(40):
+            async with agent.sessions() as db:
+                run = await db.get(Conversation, run_id)
+                if run and run.user_id == device.user_id:
+                    if run.state in {"COMPLETED", "ERROR", "AWAITING_APPROVAL"}:
+                        return {"state": run.state, "message": run.response, "run_id": run_id}
+            await asyncio.sleep(0.1)
+        return {"state": "PENDING", "message": "Check the task on your desktop.", "run_id": run_id}
 
     @app.post("/share")
     async def share(body:Shared,device=Depends(identity)):

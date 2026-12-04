@@ -51,7 +51,7 @@ class AgentOrchestrator:
                 select(Conversation.id)
                 .where(
                     Conversation.user_id == user.id,
-                    Conversation.state.in_(["THINKING", "EXECUTING"]),
+                    Conversation.state.in_(["THINKING", "EXECUTING", "FOLLOWUP_READY"]),
                 )
                 .limit(1)
             )
@@ -85,7 +85,7 @@ class AgentOrchestrator:
             if not rule or not rule.enabled or "workflow_builder" in self.registry.disabled:return
             if (await preferences(db,job.user_id)).autonomy<3:return
             active=await db.scalar(select(Conversation.id).where(Conversation.user_id==job.user_id,
-                Conversation.state.in_(["THINKING","EXECUTING","AWAITING_APPROVAL"])).limit(1))
+                Conversation.state.in_(["THINKING","EXECUTING","FOLLOWUP_READY","AWAITING_APPROVAL"])).limit(1))
             if active:return
             return await self.start_run(db,await db.get(UserProfile,job.user_id),Command(text=rule.goal),"",job)
 
@@ -98,8 +98,7 @@ class AgentOrchestrator:
             job.state,job.run_id="started",run.id
         await db.commit()
         task = asyncio.create_task(self.work(user.id, run.id, command, context))
-        self.tasks[run.id] = task
-        task.add_done_callback(lambda _: self.tasks.pop(run.id, None))
+        self.track_task(run.id, task)
         self.notify(run)
         return run.id
 
@@ -129,7 +128,7 @@ class AgentOrchestrator:
             await db.commit()
             self.notify(run)
 
-    async def work(self, uid, run_id, command, next_context="", start_step=0):
+    async def work(self, uid, run_id, command, next_context="", start_step=0, followup=False):
         skill_name, started = "", monotonic()
         stats={"model_ms":0,"tool_ms":0}
         def streamed(text):
@@ -148,7 +147,8 @@ class AgentOrchestrator:
                 [],
             )
             automatic_actions = set()
-            untrusted_content=False
+            invalid_calls = 0
+            untrusted_content=followup
             local=LOCAL.get(command.text.strip().lower().rstrip("?!।."))
             for step in range(start_step, 16 if prefs.autonomy==4 else 8):
                 if command.quick:
@@ -165,6 +165,8 @@ class AgentOrchestrator:
                     )
                     stats["model_ms"]+=round((monotonic()-model_start)*1000)
                     if not turn.calls:
+                        if invalid_calls:
+                            raise ValueError("The requested tool action could not be validated. " + (turn.text or "Please clarify the request."))
                         await self.finish(run_id, "COMPLETED", turn.text or "Done.")
                         return
                     calls = turn.calls
@@ -184,7 +186,17 @@ class AgentOrchestrator:
                     )
                     if not isinstance(next_step, str) or len(next_step) > 500:
                         raise ValueError("The remaining step is too long.")
-                    args = skill.parameters_schema.model_validate(fields)
+                    try:
+                        args = skill.parameters_schema.model_validate(fields)
+                    except ValidationError as error:
+                        if command.quick or local or invalid_calls >= 2:
+                            raise
+                        invalid_calls += 1
+                        issues = [{"field": list(issue["loc"]), "reason": issue["type"]}
+                                  for issue in error.errors(include_input=False, include_url=False)]
+                        results = [(skill.name, {"message": "No action executed. Correct the arguments using the tool schema.", "issues": issues})]
+                        continue
+                    invalid_calls = 0
                     run = await db.get(Conversation, run_id)
                     activity(db, run, "Intent parsed")
                     activity(db, run, "Skill selected", skill.name)
@@ -230,7 +242,11 @@ class AgentOrchestrator:
                         await db.commit()
                         self.notify(run)
                         return
+                    checkpointed = run.state == "FOLLOWUP_READY"
                     run.state = "EXECUTING"
+                    if checkpointed:
+                        # After dispatch starts, the follow-up can no longer be replayed safely.
+                        await db.commit()
                     self.notify(run)
                     start = monotonic()
                     result = await skill.execute(args, ctx)
@@ -272,6 +288,11 @@ class AgentOrchestrator:
                 "This request reached the step limit. Try a smaller request."
             )
         except asyncio.CancelledError:
+            if followup:
+                async with self.sessions() as db:
+                    row = await db.get(Conversation, run_id)
+                    if row and row.state == "FOLLOWUP_READY":
+                        raise
             await self.finish(run_id, "ERROR", "Stopped before further actions.")
             raise
         except Exception as exc:
@@ -317,6 +338,39 @@ class AgentOrchestrator:
             await asyncio.gather(task, return_exceptions=True)
             await self.finish(run_id, "ERROR", "Stopped by the pause switch.")
         self.events.broadcast()
+        if not value:
+            await self.resume_followups()
+
+    def schedule_followup(self, run, approval):
+        data = (run.result or {}).get("data", {})
+        context = (f"Original request: {run.command}\nAlready approved and executed: {approval.skill}. "
+                   f"Outcome: {run.response}\nVerified workbook ID: {data.get('workbook_id')}. "
+                   f"Continue only this remaining part: {approval.payload['next_step']}")
+        rid = run.id
+        task = asyncio.create_task(self.work(run.user_id, rid, Command(text=run.command),
+                                   context, approval.payload["step_count"], followup=True))
+        self.track_task(rid, task)
+
+    def track_task(self, rid, task):
+        self.tasks[rid] = task
+        def finished(done):
+            # An approval can start the next step while the previous task finishes cleanup.
+            if self.tasks.get(rid) is done:
+                self.tasks.pop(rid, None)
+        task.add_done_callback(finished)
+
+    async def resume_followups(self):
+        async with self.lock, self.sessions() as db:
+            if (await db.get(SystemState, 1)).paused:
+                return
+            for run in await db.scalars(select(Conversation).where(Conversation.state=="FOLLOWUP_READY")):
+                if run.id in self.tasks:
+                    continue
+                approval = await db.scalar(select(PendingApproval).where(
+                    PendingApproval.run_id==run.id, PendingApproval.user_id==run.user_id,
+                    PendingApproval.status=="approved").order_by(PendingApproval.id.desc()).limit(1))
+                if approval and approval.payload.get("next_step"):
+                    self.schedule_followup(run, approval)
 
     async def decide(self, uid, approval_id, decision):
         async with self.lock, self.sessions() as db:
@@ -419,7 +473,7 @@ class AgentOrchestrator:
                     ) from exc
             continuation = item.payload.get("next_step") if result else None
             if continuation:
-                run.state = "THINKING"
+                run.state = "FOLLOWUP_READY"
             item.revision += 1
             activity(
                 db,
@@ -434,21 +488,7 @@ class AgentOrchestrator:
             await db.commit()
             self.notify(run)
             if continuation:
-                context = (
-                    f"Original request: {run.command}\nAlready approved and executed: {item.skill}. "
-                    f"Outcome: {result.message}\nContinue only this remaining part: {continuation}"
-                )
-                task = asyncio.create_task(
-                    self.work(
-                        uid,
-                        run.id,
-                        Command(text=run.command),
-                        context,
-                        item.payload["step_count"],
-                    )
-                )
-                self.tasks[run.id] = task
-                task.add_done_callback(lambda _: self.tasks.pop(run.id, None))
+                self.schedule_followup(run, item)
             return (
                 result.model_dump() if result else {"message": run.response, "data": {}}
             )

@@ -1,4 +1,5 @@
 from datetime import datetime
+import asyncio
 import json
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
@@ -131,8 +132,16 @@ class Gemini(BaseLLMProvider):
                 or model == settings.gemini_fallback_model
             ):
                 raise
+            if settings.gemini_fallback_model not in {"gemini-4-hydrogen", "gemini-3.8-flash"}:
+                raise ValueError("Automatic fallback requires a verified free-tier model. Review the configured fallback in settings.") from exc
             history["model"] = settings.gemini_fallback_model
-            response = await generate(history["model"])
+            try:
+                response = await generate(history["model"])
+            except errors.APIError as fallback_error:
+                if fallback_error.code not in {500, 503}:
+                    raise
+                await asyncio.sleep(1)
+                response = await generate(history["model"])
         if not response.candidates or not response.candidates[0].content:
             raise ValueError(
                 "The model returned no response. Try rephrasing your request."

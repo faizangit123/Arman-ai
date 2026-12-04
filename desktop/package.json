@@ -1,0 +1,17 @@
+{
+  "name": "arman-personal-desktop",
+  "version": "1.0.0",
+  "description": "Arman personal desktop assistant",
+  "author": "Arman",
+  "private": true,
+  "main": "main.cjs",
+  "devDependencies": {"electron": "^42.0.0", "electron-builder": "^26.0.12"},
+  "build": {
+    "appId": "ai.arman.desktop", "productName": "Arman",
+    "files": ["main.cjs"],
+    "extraResources": [{"from":"build/runtime","to":"runtime"},{"from":"../frontend/dist","to":"ui"}],
+    "win":{"target":"nsis","signAndEditExecutable":false},
+    "nsis":{"oneClick":true,"perMachine":false},
+    "directories":{"output":"../releases/desktop"}
+  }
+}

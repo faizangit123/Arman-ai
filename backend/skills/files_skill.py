@@ -15,7 +15,7 @@ class FileRequest(Input):
     name:str=Field(min_length=1,max_length=240)
     source:str=Field(default="",max_length=240)
     title:str=Field(default="",max_length=160)
-    sections:list[str]=Field(default_factory=list,max_length=40)
+    sections:list[str]=Field(default_factory=list,max_length=40,description="For Word, put each requested body paragraph here verbatim, preserving punctuation. For PowerPoint, use one string per slide with title and body separated by a newline.")
 
 
 def path_for(name):

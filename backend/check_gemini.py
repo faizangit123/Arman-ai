@@ -1,4 +1,5 @@
 """Make one small Gemini request using the same settings as the desktop app."""
+import argparse
 import asyncio
 
 from google.genai import errors
@@ -7,15 +8,19 @@ from .core.config import settings
 from .core.llm import Gemini
 
 
-async def check():
+async def check(verify_fallback=False):
     if settings.llm_provider != "gemini":
         raise SystemExit("The active provider is Ollama. Run the Gemini setup to switch.")
     provider = Gemini()
     history = {"text": "Reply with OK."}
+    if verify_fallback:
+        history["model"] = "arman-verification-missing-model"
     try:
-        turn = await asyncio.wait_for(provider.step(history, [], []), timeout=35)
+        turn = await asyncio.wait_for(provider.step(history, [], []), timeout=100 if verify_fallback else 35)
         if not turn.text:
             raise SystemExit("Gemini returned no text. Check model access in AI Studio.")
+        if verify_fallback and history["model"] != settings.gemini_fallback_model:
+            raise SystemExit("A reply arrived without the configured fallback.")
         print("Gemini replied using", history.get("model", settings.gemini_model))
     except errors.APIError as exc:
         hint = {
@@ -37,4 +42,7 @@ async def check():
 
 
 if __name__ == "__main__":
-    asyncio.run(check())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--verify-fallback", action="store_true",
+                        help="Request an unavailable primary model and verify a live fallback reply.")
+    asyncio.run(check(parser.parse_args().verify_fallback))
