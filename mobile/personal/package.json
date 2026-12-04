@@ -1,0 +1,30 @@
+{
+  "name": "arman-personal",
+  "version": "1.2.0",
+  "private": true,
+  "main": "expo/AppEntry",
+  "scripts": {
+    "android": "expo run:android",
+    "typecheck": "tsc --noEmit",
+    "bundle": "expo export --platform android",
+    "ios": "expo run:ios"
+  },
+  "dependencies": {
+    "expo": "54.0.38",
+    "expo-contacts": "~15.0.11",
+    "expo-document-picker": "~14.0.8",
+    "expo-file-system": "~19.0.24",
+    "expo-image-picker": "~17.0.11",
+    "expo-notifications": "~0.32.16",
+    "expo-secure-store": "~15.0.8",
+    "expo-speech": "~14.0.8",
+    "expo-speech-recognition": "3",
+    "expo-sqlite": "~16.0.10",
+    "react": "19.1.0",
+    "react-native": "0.81.5"
+  },
+  "devDependencies": {
+    "@types/react": "~19.1.10",
+    "typescript": "~5.9.2"
+  }
+}

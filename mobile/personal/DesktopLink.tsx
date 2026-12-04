@@ -1,0 +1,64 @@
+import React, {useEffect, useState} from 'react';
+import {Button, Linking, Text, TextInput, View} from 'react-native';
+import * as SecureStore from 'expo-secure-store';
+
+type Job = {kind:'sms'|'dial'; destination:string; body:string};
+async function request(path:string, body:object, token?:string) {
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),7000);
+  try {
+    const response=await fetch('http://127.0.0.1:8765/'+path,{
+      method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},
+      body:JSON.stringify(body)
+    });
+    if(!response.ok) throw Error('Desktop returned '+response.status+'. Check pairing and USB connection.');
+    return response.json();
+  } finally {clearTimeout(timeout);}
+}
+export function DesktopLink({text}:{text:string}) {
+  const [code,setCode]=useState('');
+  const [token,setToken]=useState('');
+  const [status,setStatus]=useState('');
+  const [job,setJob]=useState<Job>();
+  const [busy,setBusy]=useState(false);
+  useEffect(()=>{SecureStore.getItemAsync('desktop.token').then(value=>setToken(value || '')).catch(()=>setStatus('Unable to read pairing.'));},[]);
+  async function perform(fn:()=>Promise<string>) {
+    setBusy(true);
+    try {setStatus(await fn());} catch(e){setStatus(e instanceof Error?e.message:String(e));}
+    finally{setBusy(false);}
+  }
+  return <View style={{gap:10}}>
+    <Text style={{color:'white',fontSize:20}}>USB desktop link</Text>
+    {!token ? <>
+      <TextInput accessibilityLabel="Desktop pairing code" style={{backgroundColor:'#242a2d',color:'white',padding:12}} placeholderTextColor="#999" placeholder="Desktop pairing code" value={code} onChangeText={setCode}/>
+      <Button title="Pair with desktop" disabled={busy || code.trim().length<10} onPress={()=>void perform(async()=>{
+        const reply=await request('pair',{code:code.trim(),label:'Arman Android'});
+        if(typeof reply.token!=='string' || !reply.token) throw Error('Desktop returned an invalid token.');
+        await SecureStore.setItemAsync('desktop.token',reply.token);setToken(reply.token);setCode('');return 'Paired.';
+      })}/>
+    </> : <>
+      <Button title="Check laptop battery" disabled={busy} onPress={()=>void perform(async()=>{
+        const result=await request('desktop-status',{action:'battery'},token);
+        return result.state==='COMPLETED'?result.message:'Desktop task '+result.state+'. Check the desktop workspace.';
+      })}/>
+      <Button title="Send text to desktop notes" disabled={!text.trim() || busy} onPress={()=>void perform(async()=>{
+        const reply=await request('share',{text},token);
+        if(!reply.saved) throw Error('Desktop did not confirm the note.');
+        return 'Saved in desktop Phone notes.';
+      })}/>
+      <Button title="Check desktop phone requests" disabled={busy || !!job} onPress={()=>void perform(async()=>{
+        const {job:next}=await request('poll',{battery:-1},token);
+        if(!next) return 'No waiting request.';
+        if(!['dial','sms'].includes(next.kind) || !/^\+[1-9]\d{6,14}$/.test(next.destination)) throw Error('Invalid desktop request.');
+        setJob(next);return next.kind+' · '+next.destination+' '+next.body;
+      })}/>
+      {job && <Button title={job.kind==='dial'?'Open dialer':'Review SMS draft'} onPress={()=>void perform(async()=>{
+        await Linking.openURL(job.kind==='dial'?'tel:'+job.destination:'sms:'+job.destination+'?body='+encodeURIComponent(job.body));setJob(undefined);return 'Opened the phone application.';
+      })}/>}
+      <Button title="Forget pairing" disabled={busy} onPress={()=>void perform(async()=>{
+        await SecureStore.deleteItemAsync('desktop.token');setToken('');setJob(undefined);return 'Pairing removed from this phone.';
+      })}/>
+    </>}
+    {!!status && <Text accessibilityLiveRegion="polite" style={{color:'#ddd'}}>{status}</Text>}
+  </View>;
+}

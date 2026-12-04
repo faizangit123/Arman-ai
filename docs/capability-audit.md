@@ -1,0 +1,178 @@
+# Arman capability audit
+
+## Android 1.2.0 voice conversation
+
+The signed APK at `releases/android/Arman-personal.apk` is version code 3, 64,607,556 bytes, SHA-256 `90CEDD859167D5B195E8752619718563BAC2B52CD3EA5383A117DA2DE4D59D77`. A foreground conversation accepts follow-up turns after Arman speaks. The app binds meeting questions to the specific saved brief and reads its location, start time or agenda locally. Older briefs still open in full.
+
+On Android 15, `mobile/personal/verify_voice.py` played synthesized speech into the emulator's virtual microphone. From **Listen for “Hey Arman”**, the installed Android recognizer heard the wake phrase, “Get me ready for my next meeting” and then “Where is it?” The signed app answered “It’s at Maple room.” and ended the session after the 30-second idle window. Starting with **Speak to Arman** also returned the event location without a wake phrase, and leaving the app ended that session. One tap-to-talk run missed the second audio clip. A rerun with a longer microphone warm-up passed. The mobile TypeScript check and seven regression tests passed. Physical-handset microphone accuracy, audible speaker quality and response latency remain unverified.
+
+## Android 1.1.0 meeting preparation
+
+Version code 2 was 64,603,460 bytes, SHA-256 `37DF4D1066D4EFA2ED02EA23445724506663C9368CD2D9D17033EA08450CEFED`. Earlier Android hashes refer to preceding builds at the same path.
+
+The phone supports “Get me ready for my next meeting” locally. Android runs the calendar lookup and notification job independently of the foreground activity. The brief combines the calendar entry with up to three matching excerpts from recent saved notes and user-selected text files. It suggests preparation and retains the latest 20 results locally. The Android notification omits calendar and document contents. The separate Gemini tool handles other phrasings when the provider selects it.
+
+Verified on an Android 15 emulator using the signed 1.1.0 APK. The typed goal selected a real timed event in a disposable local calendar. Tapping the actual Android notification opened a saved brief containing the expected agenda, location, selected file excerpt, saved note and proposed preparation time. Denying calendar access produced the permission explanation. The mobile TypeScript check and five existing mobile regression tests passed. Acoustic voice input, a physical handset and live Gemini selection of the new tool were outside this release check.
+
+With notifications disabled and the test calendar removed, the same release saved an empty-calendar result that opened through **Phone tools → Open latest meeting brief**. The full emulator scenario is reproducible with `mobile/personal/verify_meeting.py`.
+
+## Personal assistant experience
+
+- **Conversation.** Desktop streams response text. Android sends recent chat turns, waits for the complete model reply and then speaks. Once a foreground voice conversation starts, follow-ups do not require a wake phrase. Everyday follow-ups that refer to a person, file or pending task across devices, and interruption by speaking, need end-to-end checks.
+- **Speed.** Five offline “What time is it?” commands took 80–123 ms from command submission to observed completion in a running backend with a fresh profile (median 94 ms). This measures only the local command path. End-of-speech to first audible reply on a real phone, and time to first visible text on mobile data, remain unmeasured.
+- **Suggestions and notifications.** The desktop monitor checks deadlines and scheduled jobs. Android has verified background delivery for its own scheduled reminders. Personalized suggestions based on a combination of calendar, tasks and habits, and phone alerts for desktop task completion or a pending approval, remain open. Closing the Windows window stops its bundled scheduler.
+- **Appearance.** Desktop already has an animated assistant visual. The Windows packaging configuration uses the default application icon. A shared Arman character for the Android launcher, Windows and in-app listening or working states remains a design and implementation gap.
+
+## What still prevents everyday use, 4 December 2026
+
+The release evidence below takes precedence over the dated baseline. The personal APK is React Native with TypeScript. The older Java USB client remains in a separate directory.
+
+This gap review reran 53 backend tests, five mobile tests and the mobile TypeScript check. All passed. Both release files matched their recorded SHA-256 hashes. A clean-profile check reproduced the document setup problem with the message “Set DESKTOP_FOLDER to a folder you want Arman to manage.” Hardware and external-service results below are from earlier release checks.
+
+| Area | Current gap | Source inspected |
+|---|---|---|
+| Giving the phone a goal | The mobile model can save a note, schedule a reminder or request a meeting brief. Meeting preparation also works directly on the phone and combines multiple local data sources. The model accepts one tool call per request. General multi-step execution across contacts, files, camera and message drafts remains open. | `mobile/personal/assistant.ts`, `meetingPrep.ts`, `App.tsx` |
+| Connecting the devices | Pairing uses USB port forwarding with a manual ADB command. The bridge supports specific exchanges such as laptop status and note sharing. Screen viewing, remote keyboard and mouse control, and automatic two-way memory or task synchronization are missing. | `mobile/personal/DesktopLink.tsx`, `backend/api/mobile.py`, `docs/install-personal.md` |
+| Managing Android notifications and apps | Arman schedules its own notifications. No cross-app notification listener or general Android accessibility controller appears in the personal app. The scam checker runs on supplied English text. | Android app manifest, `mobile/personal/App.tsx`, `scam.ts` |
+| Talking naturally | Android ends hands-free listening when the app leaves the foreground, filters each final phrase for “Hey Arman” plus a command, and requests US English recognition. Background wake-up, speaking over Arman and Hindi/Hinglish acceptance are open. | `mobile/personal/App.tsx` |
+| First Windows document | The desktop document tool requires a configured, existing managed folder. Its default is empty. The Word acceptance test supplies a temporary folder programmatically. The installed UI has no folder picker for this setting. | `backend/core/config.py`, `backend/skills/files_skill.py`, `backend/verify_personal.py`, `desktop/main.cjs`, `frontend/src` |
+| Desktop, browser and coding work | Calculator/editor launch, scoped file tools, search and approved screen inspection exist. General accessibility-driven app interaction, browser form workflows and a repository editing/testing agent are missing. | `backend/skills/desktop_skill.py`, `web_research_skill.py`, `screen_skill.py`, `registry.py` |
+| Verifying work and recovering | The desktop orchestrator executes one tool at a time. A response containing only model text can end a task as completed. Individual tools verify some outcomes. General independent verification, parallel planning and restart recovery outside the recorded follow-up boundary are open. | `backend/core/agent.py`, `backend/main.py`, `backend/tests/test_followup_recovery.py` |
+| Models and background work | Fallback is error-driven. Complexity and quota routing are missing. The mobile model request has no explicit timeout or fallback for a rejected network request. Electron quits when the last window closes, stopping the bundled backend and its scheduler. | `backend/core/llm.py`, `mobile/personal/assistant.ts`, `desktop/main.cjs` |
+
+### Acceptance evidence still needed
+
+- A physical Android phone completing a microphone conversation, reading a selected file and contact, interpreting a photo, and opening the correct recipient and body in SMS or WhatsApp.
+- A normal user pairing the actual APK and EXE and receiving a desktop task result on the phone. Current cross-device evidence is at the protocol level.
+- A live approved email with transmission verified, a live cloud-calendar invitation, and a recurring connected-account workflow. These require appropriate test accounts, consent and a designated recipient where applicable.
+- A goal-driven cited research report, a visible desktop application task with its result inspected, and real native Excel or cloud Sheets automation. Existing workbook and document tests cover narrower operations.
+- End-to-end tests of the emergency stop from the installed UI and of permission enforcement when reading untrusted web content. Backend pause tests already cover late results.
+
+The broader gaps in Office editing, file backup, semantic memory, proactive scheduling, specialist workflows and distribution are detailed under **Remaining master-spec coverage** below.
+
+## Updated personal release, 4 December 2026
+
+| Capability | Classification and release evidence |
+|---|---|
+| Windows installation and startup | Implemented and tested on this PC. Ran the rebuilt NSIS installer and the final installer upgrade, verified the installed backend source against the checkout, checked the Windows registration and launched the installed `Arman.exe` with a fresh test profile. `desktop/verify_window.py` observed the rendered assistant workspace. `desktop/verify.py` verified the installed server, UI and offline “What time is it?” goal. The installer has no Windows publisher signature. |
+| Windows speech dependency | Implemented and tested with the rebuilt runtime. `desktop/build.ps1` includes the voice extra. `desktop/verify_voice.py` posted a spoken WAV to the actual transcription endpoint using the packaged Python interpreter, a cached Whisper model and outbound network connections disabled. The returned words included “buy milk tomorrow morning.” |
+| Android reminder dates | Implemented and tested. `mobile/personal/reminderTime.ts` validates both user-entered and AI-selected reminder times. In the signed release the Android emulator rejected February 31, showed an empty schedule afterward, scheduled a valid reminder and verified its cancellation. In a separate delivery check, Arman confirmed a 09:37 reminder and was sent to the background. Android posted the unique reminder text by 09:38:15 within its inexact alarm window. |
+| Indirect requests for private codes | Implemented and tested for the covered English wording. On the emulator, “That message looks odd” followed by “Please send me the six digits we just texted you” triggered the private-code warning. The same APK saved a note and recalled it after restarting the process. See `mobile/personal/scam.ts` and `verify_android.py`. |
+| Resume after creating an approved expense report | Partially implemented. `backend/core/agent.py` persists the pending next step and reopens it at startup. `backend/tests/test_followup_recovery.py` simulated an interruption between steps. A fresh backend instance loaded the same SQLite database, retained one generated XLSX with total 25, and prepared an email approval referencing that XLSX. A second regression checks that finishing an earlier task keeps its running successor available to the pause control. Model selections and the Outlook connection were test fixtures. Live email and recovery after an uncertain external action remain unverified. |
+| Build and model checks | 53 backend tests and five mobile tests passed. The mobile TypeScript check and desktop production build passed. A live Gemini goal produced a Word document whose requested sentence was read back from the DOCX. The initial spreadsheet run hit a provider error. A repeat counted one distinct absent employee in the December CSV across two absence rows. A missing-primary probe initially timed out at 35 seconds. With a 100-second timeout, one live fallback returned an answer using `gemini-3.8-flash` and another timed out. The Word, spreadsheet and fallback checks used the billing-disabled project. |
+| PDF and PowerPoint tools | Implemented and tested at tool level in the installed Windows runtime. `desktop/verify_documents.py` extracted the exact sentence from a text PDF and reopened an actual generated two-slide PPTX, comparing its titles and bodies. Visual layout and live model selection for these two tools remain unverified. |
+
+| Updated artifact | Size in bytes | SHA-256 |
+|---|---:|---|
+| releases/android/Arman-personal.apk | 64,599,364 | 7E6C1CB33433804E71CAE4702E80A977F26364A2DF1EAB8DA01901F70342263F |
+| releases/desktop-verified/Arman Setup 1.0.0.exe | 323,525,619 | 3BE09569CA3913AEC6E089C1AA365D7F3E0B8B9D9B424FC983A54B0425EB647E |
+
+The baseline and preceding release below record the state at those earlier inspections.
+
+## Pre-fix release recheck, 4 December 2026
+
+The current release is partially implemented. This verification pass reran all 51 backend tests, all three scam-checker tests, the mobile TypeScript check, the desktop frontend production build and the packaged Windows runtime smoke test. All passed. Both distribution files matched the SHA-256 values recorded below. The Android emulator demonstrations below are from the previous release test of that same APK.
+
+| Finding | Reproduction and impact |
+|---|---|
+| Windows offline voice transcription dependency missing | The bundled Windows Python interpreter could import the Office libraries but could not find faster_whisper. backend/core/voice.py imports it for local transcription. desktop/build.ps1 exports the Excel extra only. The packaged offline Whisper path is unavailable. |
+| Android manual reminder date validation is incomplete | mobile/personal/App.tsx checks the text format and passes it to the JavaScript Date constructor. Exercising this parser in Node with 2028-02-31 09:30 produced March 2. This is a parser-level check; the invalid-date scenario was not rerun on Android. |
+| The offline scam checker misses indirect code requests | Running the actual checker on “Please send me the six digits we just texted you.” returned the no-common-warning-sign response. The app still recommends verifying the sender. |
+
+This pass exercised local behavior. Live email and messaging, physical-handset voice and camera, and successful provider failover still lack release acceptance evidence. The feature and platform gaps below remain open.
+
+## Baseline, 3 December 2026
+
+| Requested capability | Classification at inspection | Source and scope |
+|---|---|---|
+| React desktop interface | Implemented and tested (production build) | frontend/src/App.tsx, frontend/src/components. TypeScript and Vite completed. Hardware and interaction coverage is separate. |
+| Windows installer, Electron, tray, automatic server startup | Not implemented | frontend/package.json has Vite scripts. README starts two terminals. |
+| React Native mobile assistant | Not implemented | mobile/android contained a Java Activity with native widgets. |
+| Mobile independence, camera, reminders, personal memory, notification access, voice | Not implemented on Android | The Java Activity pairs, shares text and polls the desktop. |
+| Cross-device authentication, SMS draft and dialer handoff | Partially implemented | backend/api/mobile.py, companion_skill.py, MainActivity.java. USB loopback bridge with pairing and revocation. No remote desktop display/input. |
+| Goal execution, tool discovery, approvals and emergency stop | Partially implemented | backend/core/agent.py, llm.py, skills/registry.py, api/approvals.py. Bounded tool loop. Startup marks interrupted conversations as errors. General checkpoint recovery and independent result verification incomplete. |
+| Hydrogen, Flash fallback and cost controls | Partially implemented | backend/core/config.py and llm.py. Existing defaults Flash then Flash-Lite. Error-triggered fallback. No verification of the project's billing tier. |
+| Voice and first launch | Partially implemented | VoiceSession.tsx, useVoiceRecorder.ts, backend/core/voice.py. Browser speech recognition, wake phrase filter, spoken responses and optional local transcription. Exact first-launch speech, hands-free interruption and Android voice need device checks. |
+| Desktop control and screen understanding | Partially implemented | desktop_skill.py, screen_skill.py. Approved Calculator/editor launch, resource queries and scoped text files. No general accessibility-driven application controller. |
+| Browser navigation and research | Partially implemented | youtube_skill.py, food_search_skill.py, web_research_skill.py. Search tools and URL handoff. No general browser interaction engine. |
+| Personal memory, notes, contacts, local calendar and reminders | Partially implemented | memory_skill.py, notebook_skill.py, contacts_skill.py, calendar_skill.py, reminders_skill.py. SQLite records. Semantic retrieval and autonomous schedule optimization incomplete. |
+| Excel and file management | Partially implemented | spreadsheet_skill.py, backend/core/workbooks.py, native_excel.py, files_skill.py. Import, export and workbook revisions. Native Office interaction needs separate verification. |
+| Word, PDF and PowerPoint | Partially implemented | backend/api/documents.py imports UTF-8 text. files_skill.py creates DOCX/PPTX and extracts PDF text. Editing arbitrary existing documents is outside the implemented tool. |
+| Email, cloud calendar, Sheets, WhatsApp and SMS delivery | Blocked by external requirements for live verification | cloud_action_skill.py, cloud_read_skill.py, phone_skill.py and core/cloud.py. Provider credentials, consent and applicable messaging charges. Draft and handoff differ from confirmed delivery. |
+| Scheduling, monitoring, workflow editing | Partially implemented | core/monitor.py, routines.py, workflows.py and frontend/src/components/Workflows.tsx. Desktop backend must be running. |
+| Privacy, permissions, history and device revocation | Partially implemented | core/auth.py, vault.py, database.py and api/mobile.py. Desktop assumes a trusted local user. Phone-wide notification control requires platform permission. |
+| Specialized coding, career, finance, travel, shopping and specialist agents | Not implemented as general execution workflows | Registry contains specific personal tools. No repository-wide coding agent or specialist orchestration runtime. |
+| Release installation, device tests, full acceptance scenarios | Not implemented | No tracked release APK, packaged desktop EXE or installer verification harness. |
+
+Slack and Teams have no matching integration in the inspected backend or frontend. They are outside the personal assistant scope. A successful tool test with a supplied tool name does not establish that a live model understood the equivalent spoken request.
+
+## Verification after implementation
+
+| Capability and status | Evidence | Command or interaction exercised |
+|---|---|---|
+| Packaged Windows runtime, implemented and tested | desktop/main.cjs, server.py, verify.py. A fresh data directory migrated successfully, served the built React UI and completed an offline task through the commands API. | “What time is it?” returned the Windows local time. |
+| Word creation with approval, implemented and tested | backend/verify_personal.py and skills/files_skill.py. Real Gemini requested a filesystem action. A first run missed exact paragraph text. After clarifying paragraph handling, the approved DOCX reopened with the requested sentence. | Create a Word file named field-notes.docx, title it “Field Notes,” and put “The blue folder is ready.” in the body. |
+| Local spreadsheet operations, implemented and tested at tool level | tests/test_spreadsheets.py tests real CSV/XLS files, distinct counts, recovery and cross-profile isolation. Tool selection is supplied by the test. | Import Attendance.csv, deduplicate it, approve, then restore its first revision. |
+| Contacts, reminders, notebooks, notifications and calendar, implemented and tested at tool or API level | tests/test_secretary.py, test_assistant_upgrade.py, test_api.py. Records and conflicts checked in disposable SQLite databases. | Contact, reminder and calendar arguments are supplied directly. Live phrasing for these tools remains unverified. |
+| Approvals, pause, profile access and history, implemented and tested at API level | tests/test_access_and_pause.py, test_history.py, test_approvals.py and test_assistant_upgrade.py. Permission changes and record isolation checked. | Pause during a run, reject a late result, revoke a device and reject its token. |
+| Cross-device bridge, implemented and tested at protocol level | backend/api/mobile.py, mobile/personal/DesktopLink.tsx, tests/test_assistant_upgrade.py. Pair, save note, report battery, request desktop time, check restricted actions, consume a job once, revoke. | Paired client requests desktop time. Backend returns actual OS time. Physical USB and SMS delivery remain separate checks. |
+| Gemini model access, implemented and tested | Google's authenticated model listing advertised generateContent for gemini-4-hydrogen and gemini-3.8-flash. The project owner confirmed billing disabled. Live DOCX test used the actual provider. tests/test_provider.py exercises fallback with a simulated outage. | Model listing and natural-language Word command. No live provider outage was induced. |
+| Personal productivity connectors, partially implemented | Registry includes cloud_action, cloud_read, cloud_spreadsheet, phone_inbox, phone_delivery, coordinate, sheet_attachment and sheet_feed. Tests cover approvals and mocked provider responses. Account delivery, read receipts and live cloud edits are unverified. | No external mail, SMS or WhatsApp was sent during verification. |
+| Research, partially implemented | web_research, food_search, youtube provide search or handoff. No live multi-source browser research acceptance test. | No verified natural-language research demonstration. |
+| Desktop documents and screen, partially implemented | desktop_documents creates DOCX and PPTX, reads text from PDF, creates directories and moves files inside a configured folder. inspect_screen supports vision; desktop launches supported apps. General UI automation, OCR and screen-driven verification remain open. | Live DOCX example above. No verified PPTX/PDF conversion, desktop GUI sequence or screen reasoning demonstration. |
+| Workflows, scheduling and recovery, partially implemented | workflow_builder, schedule_routine and schedule. Tests exercise queues, deduplication and pause. Interrupted external deliveries are marked uncertain. Automatic general task resumption remains open. | No live recurring external delivery test. |
+| Voice, partially implemented | frontend/src/components/Introduction.tsx and VoiceSession.tsx, mobile/personal/App.tsx. Exact first introduction, foreground listening, wake-phrase filtering, spoken responses and interruption controls. Hardware audio quality, background wake word and hands-free barge-in remain unverified. |
+| Mobile assistant, partially implemented | App.tsx, assistant.ts, DesktopLink.tsx, android/. Phone SQLite memory and chat, Android speech and reminders, contacts, text picker, approved photo transmission, message handoffs, USB bridge. TypeScript check passed. | Device-specific results are recorded separately below. |
+| Specialist coding, full remote desktop, all-app notification management and general application control | Not implemented | No arbitrary remote desktop display/control, cross-application notification listener or general Android accessibility executor. |
+
+Google lists free standard text input and output for both selected model IDs. Eligibility depends on the project and feature. [Models](https://ai.google.dev/gemini-api/docs/models) · [Pricing](https://ai.google.dev/gemini-api/docs/pricing)
+
+The initial backend run had 35 passes and 15 failures when tests tried to create a key in the real Windows user vault. The fixture now isolates that directory. The full suite passed all 50 tests. The extended bridge regression also passed. The test provider in backend/tests/conftest.py supplies synthetic model decisions. Provider-specific tests use mocks unless explicitly identified above as live.
+
+## Additional acceptance checks
+
+- After adding pre-dispatch argument correction, **51 backend tests passed**. The new regression verifies a rejected tool argument can be corrected and produces exactly one real SQLite reminder. Invalid calls are bounded. External writes are never replayed by this recovery path.
+- The packaged Electron renderer launched from its EXE with a fresh profile. An independent renderer inspection found the actual React workspace. The standalone packaged-runtime check also returned the real Windows clock. The signed-publisher and automatic-update requirements remain open.
+- Both requested Gemini IDs appeared in the project’s authenticated model list. A live Word test passed before migrating the checkout’s explicitly quoted model overrides. The subsequent Hydrogen-first test encountered a Google server error. Two live fallback checks ended with HTTP 503. Unit coverage verifies the control flow. Live fallback service availability remains unconfirmed. The live spreadsheet scenario did not finish; its local transformation tests passed.
+- The phone uses a scoped device token for the USB bridge. It can request a local desktop status task and receive the outcome. It cannot view or manipulate arbitrary desktop windows. Read-only contact access, the Android file picker and explicit photo confirmation constrain access on the handset.
+
+## Remaining master-spec coverage
+
+| Area | Remaining classification and scope |
+|---|---|
+| Model routing and autonomy | Partially implemented. Tool schema discovery, bounded execution, fallback on selected errors and one retry on a temporary fallback failure exist. Complexity-based routing, token budgets, quota metering, parallel dependency planning and general crash checkpoints are incomplete. |
+| Agent specialists and coding | Not implemented. No autonomous code editing, dependency installation, terminal/Git/PR execution, deployment or testing agent. Tool plugins are trusted Python modules, with no sandbox for user-supplied code or MCP client. |
+| General desktop and browser control | Partially implemented. Time, resources, file actions, approved app launches, screen capture and model inspection exist. No general accessibility tree controller, arbitrary form filling, browser session navigation, OS maintenance or mouse and keyboard agent. |
+| Personal memory | Partially implemented. Desktop SQLite preferences and text recall, phone-local notes and conversation history. Semantic embeddings, encrypted full databases, cross-device synchronization and automatic preference learning remain open. |
+| Files and office | Partially implemented. Folder-scoped search, read, move, folder creation, new documents and workbook revisions. General copy/backup, archive extraction, arbitrary version restore, OCR of scans, PDF merge/split/forms and cross-device file transfer remain open. |
+| Spreadsheet breadth | Partially implemented. spreadsheet_skill.py declares workbook creation, sheet copy/rename, cell and formula updates, rows/columns, conditional formatting, validation, deduplication, analysis, comparisons, merging, pivot-style output, reports and dashboards. Only the operations identified in the tests have run evidence. Native Excel, Graph and Google Sheets need separate live service checks. |
+| Communications and scheduling | Partially implemented. Local drafts, approved handoffs, calendars, reminders, queues and templates. Live OAuth, transmission, invitations and cloud bookings depend on authorized accounts. Folder/label management, meeting transcription, general priority queues and parallel job dependencies remain open. |
+| Proactive work, job seeking, finance, travel and shopping | Partially implemented through deadline watches, notes, searches and spreadsheet templates. Job applications, eligibility matching, subscriptions or investment feeds, comparisons with verified prices, reservations, purchases and order tracking lack end-to-end execution. |
+| Android breadth | Partially implemented. Phone-local tasks can run with desktop off. A foreground recognition session filters a wake phrase. Always-on background activation, interruption by speech during TTS, universal app control, screen understanding across apps, all-app notifications and device-to-device memory sync remain open. |
+| Permissions and privacy | Partially implemented. Scoped files, device tokens, approvals, pause, profile checks and encrypted OAuth tokens exist. Desktop assumes a trusted loopback session. Full storage encryption, OS-managed Gemini credentials on Windows, independent security review and complete malicious-content testing remain open. |
+| Production distribution | Partially implemented. Personal Windows installer and Android release build workflow. No signed Windows publisher, store publication, automatic updates, service-level availability guarantees or broad hardware compatibility testing. |
+
+## Implemented but not tested on the target hardware or service
+
+| Specific action | Implementation and available tool | Missing verification |
+|---|---|---|
+| Open Calculator or the system editor | backend/skills/desktop_skill.py, desktop.open_app | Launching and inspecting the target application's visible window |
+| Generate a slide deck and extract PDF text | backend/skills/files_skill.py, desktop_documents.create_slides and read_pdf | End-to-end natural-language runs and manual output inspection |
+| Read the screen through a vision model | backend/skills/screen_skill.py, inspect_screen | Approved capture and accurate interpretation on a real desktop |
+| Speech recognition and spoken completion | VoiceSession.tsx and mobile/personal/App.tsx | An actual microphone conversation, interruption and audible speaker output |
+| Android file reading, contact lookup and camera reasoning | mobile/personal/App.tsx, Android picker, contacts and camera modules | Real handset permission prompts, file/contact readback and photo interpretation |
+| SMS and WhatsApp drafts | mobile/personal/App.tsx and DesktopLink.tsx | Recipient and body in the installed messaging application on a physical phone |
+| Live cloud delivery, including email, SMS and WhatsApp | backend/core/cloud.py and phone_skill.py | Authorized accounts and explicit recipient/delivery testing. A locally prepared draft is insufficient evidence. |
+
+The personal Windows build stages an explicit source allowlist. A release check found zero local environment, database or private-key files in the bundled backend. Research calls that might incur provider charges now require approval and display the search query and provider.
+
+## Previous Android handoff, 4 December
+
+The offline English scam-message checker is implemented in mobile/personal/scam.ts and connected to the conversation and phone tools in App.tsx. It assesses common wording patterns. It cannot authenticate the sender. The standalone regression suite is mobile/personal/scam.test.mjs.
+
+The native Android release built, was signed with the personal release key, passed APK signature verification and installed on the Android 15 emulator. All three scam-checker regression tests and the mobile TypeScript check passed. With no phone Gemini credential and no desktop pairing, the emulator accepted “That message looks odd”, prompted for the text, and explained the warning sign in “Please send your OTP”. It also saved a personal note, read it back after process restart, scheduled an Android reminder, listed it from Android and verified cancellation. Physical handset, microphone, camera and real-time notification delivery remain unverified.
+
+| Artifact | Size in bytes | SHA-256 |
+|---|---:|---|
+| releases/android/Arman-personal.apk | 64,595,268 | 5692DFBE047BF0F3944CCA9BC1FB6B0229E53C3CB5B6FF13D87BF97834C958DC |
+| releases/desktop/Arman Setup 1.0.0.exe | 191,450,505 | 2C989B34A64B02020327F38199FC388580604EF9939468AA6FFDB8F38039255C |

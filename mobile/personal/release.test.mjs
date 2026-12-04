@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {reminderTime} from './reminderTime.ts';
+import {checkScam} from './scam.ts';
+test('calendar validation before Android scheduling',()=>{
+  for(const value of ['2028-02-31 09:30','2027-02-29 09:30','2028-04-31T10:00Z','2028-01-01 24:01'])
+    assert.throws(()=>reminderTime(value,false,0));
+  assert.equal(reminderTime('2028-02-29T09:30:00+05:30',true,0).toISOString(),'2028-02-29T04:00:00.000Z');
+  assert.throws(()=>reminderTime('2028-02-29T09:30',true,0));
+  assert.throws(()=>reminderTime('2000-01-01 09:30'));
+  assert.equal(reminderTime('2028-02-29 09:30',false,0).getHours(),9);
+});
+test('indirect code requests and benign numeric messages',()=>{
+  assert.match(checkScam('Please send me the six digits we just texted you.'),/warning signs/);
+  for(const text of ['The ticket number has six digits','Never share your code','Do not send the six digits we just texted you'])
+    assert.doesNotMatch(checkScam(text),/has warning signs/);
+});

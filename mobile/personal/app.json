@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Arman",
+    "slug": "arman-personal",
+    "version": "1.2.0",
+    "newArchEnabled": false,
+    "android": {
+      "package": "ai.arman.personal",
+      "versionCode": 3,
+      "allowBackup": false
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-notifications",
+      "expo-sqlite",
+      "expo-speech-recognition"
+    ]
+  }
+}

@@ -1,0 +1,64 @@
+import {NativeModules, PermissionsAndroid, Platform} from 'react-native';
+import * as Notifications from 'expo-notifications';
+import {getDocumentAsync} from 'expo-document-picker';
+import {File} from 'expo-file-system';
+import type {SQLiteDatabase} from 'expo-sqlite';
+
+const bridge = NativeModules.MeetingPrep as {
+  enqueue(material: string): Promise<string>;
+  readMeetingFacts(id: string): Promise<string | null>;
+  readBrief(id: string | null): Promise<string | null>;
+};
+
+export function isNextMeetingRequest(text: string) {
+  return /^(?:hey arman[, ]+)?(?:please )?(?:get me ready for|help me (?:get ready|prepare) for|prepare (?:me for|a brief for)|(?:prep|brief) me (?:on|for)) my next (?:meeting|appointment)(?: please)?[.!?]?$/i.test(text.trim());
+}
+
+export async function addPrepFile(db: SQLiteDatabase) {
+  const result = await getDocumentAsync({type:'text/plain', copyToCacheDirectory:true});
+  if (result.canceled) return 'No file added.';
+  const {uri, name} = result.assets[0];
+  const file = new File(uri);
+  if (file.size > 48_000) throw Error('Choose a text file smaller than 48 KB.');
+  const text = (await file.text()).trim();
+  if (!text) throw Error('This file is empty.');
+  await db.runAsync('INSERT OR REPLACE INTO prep_files(name,body) VALUES (?,?)', name, text);
+  return 'Saved a local copy of ' + name + ' for meeting preparation.';
+}
+
+export async function prepareMeeting(db: SQLiteDatabase, onQueued?: (id: string)=>void, permissionDialog?:(open:boolean)=>void) {
+  async function request<T>(action:()=>Promise<T>) {
+    permissionDialog?.(true);
+    try { return await action(); } finally { permissionDialog?.(false); }
+  }
+  const calendar = PermissionsAndroid.PERMISSIONS.READ_CALENDAR;
+  if (!(await PermissionsAndroid.check(calendar)) &&
+      await request(()=>PermissionsAndroid.request(calendar)) !== PermissionsAndroid.RESULTS.GRANTED) {
+    throw Error('Calendar access is needed to find your next meeting. You can allow it in Android app settings.');
+  }
+  await Notifications.setNotificationChannelAsync('meeting-prep', {name:'Meeting preparation', importance:Notifications.AndroidImportance.DEFAULT});
+  let permission = await Notifications.getPermissionsAsync();
+  if (!permission.granted && permission.canAskAgain) permission = await request(()=>Notifications.requestPermissionsAsync());
+  const channel = Number(Platform.Version) >= 26 ? await Notifications.getNotificationChannelAsync('meeting-prep') : null;
+  const alerts = permission.granted && channel?.importance !== Notifications.AndroidImportance.NONE;
+  const notes = await db.getAllAsync<{label:string;text:string}>("SELECT 'Saved note' AS label, substr(body,1,2000) AS text FROM memory ORDER BY id DESC LIMIT 40");
+  const files = await db.getAllAsync<{label:string;text:string}>('SELECT name AS label, substr(body,1,4000) AS text FROM prep_files ORDER BY rowid DESC LIMIT 20');
+  const id = await bridge.enqueue(JSON.stringify([...files, ...notes]));
+  onQueued?.(id);
+  return alerts ? 'I’ll check your calendar and notify you when the brief is ready.'
+    : 'I’ll check your calendar. Notifications are off. You can open the latest meeting brief in Phone tools.';
+}
+
+export async function answerMeetingFollowUp(id: string, field: 'location' | 'start' | 'agenda' | 'brief') {
+  const data = await bridge.readMeetingFacts(id);
+  if (!data) return field === 'brief' ? readMeetingBrief(id) : 'Please ask me to prepare a fresh brief for that meeting.';
+  const facts = JSON.parse(data);
+  if (field === 'brief' || !facts.start) return String(facts.message);
+  if (field === 'start') return 'It starts ' + facts.start + '.';
+  if (field === 'location') return facts.location ? 'It’s at ' + facts.location + '.' : 'The calendar entry doesn’t list a location.';
+  return facts.agenda || 'The calendar entry doesn’t include an agenda.';
+}
+
+export async function readMeetingBrief(id: string | null = null) {
+  return await bridge.readBrief(id) ?? (id ? 'This brief is no longer saved.' : 'There is no saved meeting brief yet.');
+}

@@ -1,0 +1,172 @@
+"""Exercise meeting prep through the signed app on a disposable, empty Android emulator."""
+import re
+import shlex
+import subprocess
+import sys
+import tempfile
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+adb, device, apk = sys.argv[1:]
+if not device.startswith("emulator-"):
+    raise SystemExit("Choose a disposable emulator.")
+package = "ai.arman.personal"
+stamp = str(int(time.time()))
+account = "arman-release-check-" + stamp
+provider = "content://com.android.calendar"
+calendar_uri = provider + "/calendars?caller_is_syncadapter=true&account_name=" + account + "&account_type=LOCAL"
+
+
+def call(*args):
+    return subprocess.check_output([adb, "-s", device, *args], encoding="utf-8", errors="replace", timeout=90).strip()
+
+
+def shell(*args):
+    return call("shell", shlex.join(args))
+
+
+def content(action, uri, *args):
+    result = shell("content", action, "--uri", uri, *args)
+    if "Error" in result or "Exception" in result:
+        raise RuntimeError(result)
+    return result
+
+
+def find(label, scroll=False, exact_text=False, attempts=10):
+    for _ in range(attempts):
+        shell("uiautomator", "dump", "/sdcard/arman-meeting-ui.xml")
+        tree = ET.fromstring(shell("cat", "/sdcard/arman-meeting-ui.xml"))
+        for row in tree.iter("node"):
+            matches = row.get("text", "").casefold() == label.casefold() if exact_text else any(
+                label.casefold() in row.get(key, "").casefold() for key in ("text", "content-desc"))
+            if matches:
+                return list(map(int, re.findall(r"\d+", row.get("bounds"))))
+        if scroll:
+            shell("input", "swipe", "420", "1630", "420", "550", "300")
+        time.sleep(.4)
+    raise AssertionError("Missing screen element: " + label)
+
+
+def tap(label, scroll=False, **kwargs):
+    left, top, right, bottom = find(label, scroll, **kwargs)
+    shell("input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+
+
+def start():
+    shell("am", "start", "-W", "-n", package + "/.MainActivity")
+    shell("wm", "dismiss-keyguard")
+
+
+def goal(text):
+    tap("Message or note", True)
+    shell("input", "text", text.replace(" ", "%s"))
+    if "mInputShown=true" in shell("dumpsys", "input_method"):
+        shell("input", "keyevent", "4")
+    tap("Ask Arman", True)
+
+
+def reset_activity():
+    shell("am", "force-stop", package)
+    start()
+
+
+def top():
+    for _ in range(4):
+        shell("input", "swipe", "420", "550", "420", "1600", "250")
+
+
+def verify_meeting():
+    assert "Success" in call("install", "-r", apk)
+    shell("pm", "revoke", package, "android.permission.READ_CALENDAR")
+    shell("pm", "clear-permission-flags", package, "android.permission.READ_CALENDAR", "user-set", "user-fixed")
+    shell("pm", "grant", package, "android.permission.POST_NOTIFICATIONS")
+    reset_activity()
+    goal("Get me ready for my next meeting")
+    tap("Don’t allow")
+    top()
+    find("Calendar access is needed")
+    print("Denying calendar access produces an actionable response.", flush=True)
+    shell("pm", "grant", package, "android.permission.READ_CALENDAR")
+    reset_activity()
+    content("insert", calendar_uri, "--bind", "account_name:s:" + account, "--bind", "account_type:s:LOCAL",
+            "--bind", "name:s:" + account, "--bind", "calendar_displayName:s:Arman release check",
+            "--bind", "calendar_access_level:i:700", "--bind", "ownerAccount:s:" + account,
+            "--bind", "visible:i:1", "--bind", "sync_events:i:1")
+    row = content("query", provider + "/calendars", "--projection", "_id", "--where", "account_name='" + account + "'")
+    calendar_id = re.search(r"_id=(\d+)", row)[1]
+    filename = "Orchid-" + stamp + ".txt"
+    project = "Azalea" + stamp
+    remote = "/sdcard/Download/" + filename
+    try:
+        begin = (int(shell("date", "+%s")) + 1800) * 1000
+        content("insert", provider + "/events", "--bind", "calendar_id:i:" + calendar_id,
+                "--bind", "title:s:" + project + " planning", "--bind", "dtstart:l:" + str(begin),
+                "--bind", "dtend:l:" + str(begin + 1800000), "--bind", "eventTimezone:s:UTC",
+                "--bind", "eventLocation:s:Garden room", "--bind", "description:s:Choose the launch date")
+        goal("Remember " + project + " needs the blue folder")
+        top()
+        find("Saved in your phone memory")
+        with tempfile.TemporaryDirectory() as tmp:
+            local = Path(tmp) / filename
+            local.write_text("Bring the revised estimate for " + project + ".", encoding="utf-8")
+            call("push", str(local), remote)
+        shell("am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file://" + remote)
+        tap("Phone tools", True, exact_text=True)
+        tap("Add a text file for meeting prep", True)
+        tap("Show roots")
+        tap("Downloads")
+        try:
+            tap("List view", attempts=1)
+        except AssertionError:
+            pass  # The picker remembers its last view.
+        tap(filename, True, exact_text=True)
+        for _ in range(20):
+            if (package + "/.MainActivity") in shell("dumpsys", "activity", "activities").partition("topResumedActivity=")[2].splitlines()[0]:
+                break
+            time.sleep(.2)
+        else:
+            raise AssertionError("The picker did not return the selected file to Arman")
+        top()
+        find("Saved a local copy")
+        existing_keys = set(shell("cmd", "notification", "list").splitlines())
+        goal("Get me ready for my next meeting")
+        top()
+        find("I’ll check your calendar and notify you when the brief is ready.", exact_text=True, attempts=6)
+        shell("input", "keyevent", "KEYCODE_HOME")
+        for _ in range(60):
+            if any(key not in existing_keys and package in key and re.search(r"\|1\|[0-9a-f-]{36}\|", key) for key in shell("cmd", "notification", "list").splitlines()):
+                break
+            time.sleep(1)
+        else:
+            raise AssertionError("No meeting-prep notification appeared")
+        shell("am", "kill", package)
+        shell("cmd", "statusbar", "expand-notifications")
+        tap("Meeting preparation")
+        for expected in ("Meeting brief", project + " planning", "Garden room", "Choose the launch date",
+                         "revised estimate", "blue folder", "Suggested prep"):
+            find(expected)
+        print("Notification opened the saved brief with the calendar event, matching file, note and prep suggestion.", flush=True)
+    finally:
+        content("delete", calendar_uri, "--where", "_id=" + calendar_id)
+        shell("rm", "-f", remote)
+
+    # The test emulator has no other upcoming events. The brief must still be available in-app.
+    shell("pm", "revoke", package, "android.permission.POST_NOTIFICATIONS")
+    shell("pm", "set-permission-flags", package, "android.permission.POST_NOTIFICATIONS", "user-set", "user-fixed")
+    try:
+        reset_activity()
+        goal("Get me ready for my next meeting")
+        top()
+        find("Notifications are off")
+        tap("Phone tools", True, exact_text=True)
+        tap("Open latest meeting brief", True)
+        find("You have no upcoming timed events")
+        print("With notifications disabled and no upcoming event, Arman saved the correct in-app result.", flush=True)
+    finally:
+        shell("pm", "clear-permission-flags", package, "android.permission.POST_NOTIFICATIONS", "user-set", "user-fixed")
+        shell("pm", "grant", package, "android.permission.POST_NOTIFICATIONS")
+
+
+if __name__ == "__main__":
+    verify_meeting()
