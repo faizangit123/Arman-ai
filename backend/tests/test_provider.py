@@ -2,6 +2,7 @@ import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 import httpx
+import pytest
 from google.genai import errors, types
 from backend.core.config import settings
 from backend.core.llm import Gemini, Ollama
@@ -9,7 +10,8 @@ from backend.core.database import UserProfile
 from backend.skills.registry import SkillRegistry
 
 
-async def test_gemini_fallback_preserves_manual_dispatch(monkeypatch):
+@pytest.mark.parametrize("failure", [errors.ClientError(404, {"error":{"message":"unavailable"}}), TimeoutError(), httpx.ConnectTimeout("timeout")])
+async def test_gemini_fallback_preserves_manual_dispatch(monkeypatch, failure):
     provider = Gemini()
     reply = types.GenerateContentResponse(
         candidates=[
@@ -27,7 +29,7 @@ async def test_gemini_fallback_preserves_manual_dispatch(monkeypatch):
     )
     call = AsyncMock(
         side_effect=[
-            errors.ClientError(404, {"error": {"message": "unavailable"}}),
+            failure,
             reply,
         ]
     )
@@ -64,6 +66,8 @@ async def test_ollama_stream_chunks():
     chunks = []
     result = await provider.step({"text": "Hello", "on_text": chunks.append}, [], [])
     assert result.text == "Good morning!" and chunks == ["Good ", "Good morning!"]
+    result = await provider.step({"text": "Hello"}, [], [])
+    assert result.text == "Good morning!"
     await provider.close()
 
 

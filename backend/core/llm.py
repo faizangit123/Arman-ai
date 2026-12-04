@@ -125,23 +125,25 @@ class Gemini(BaseLLMProvider):
 
         model = history.get("model", settings.gemini_model)
         try:
-            response = await generate(model)
-        except errors.APIError as exc:
+            response = await asyncio.wait_for(generate(model), timeout=30)
+        except (errors.APIError, TimeoutError, httpx.TransportError) as exc:
             if (
-                exc.code not in {404, 429, 500, 503}
+                (isinstance(exc, errors.APIError) and exc.code not in {404, 429, 500, 502, 503, 504})
                 or model == settings.gemini_fallback_model
             ):
                 raise
             if settings.gemini_fallback_model not in {"gemini-4-hydrogen", "gemini-3.8-flash"}:
                 raise ValueError("Automatic fallback requires a verified free-tier model. Review the configured fallback in settings.") from exc
             history["model"] = settings.gemini_fallback_model
+            if "on_text" in history:
+                history["on_text"]("")
             try:
-                response = await generate(history["model"])
+                response = await asyncio.wait_for(generate(history["model"]), timeout=30)
             except errors.APIError as fallback_error:
                 if fallback_error.code not in {500, 503}:
                     raise
                 await asyncio.sleep(1)
-                response = await generate(history["model"])
+                response = await asyncio.wait_for(generate(history["model"]), timeout=30)
         if not response.candidates or not response.candidates[0].content:
             raise ValueError(
                 "The model returned no response. Try rephrasing your request."
@@ -196,7 +198,8 @@ class Ollama(BaseLLMProvider):
                 delta = packet.get("message", {})
                 if delta.get("content"):
                     msg["content"] += delta["content"]
-                    history["on_text"](msg["content"])
+                    if "on_text" in history:
+                        history["on_text"](msg["content"])
                 msg["tool_calls"].extend(delta.get("tool_calls") or [])
         messages.append(msg)
         return Turn(

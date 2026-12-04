@@ -6,7 +6,7 @@ import sys
 import tempfile
 
 from pptx import Presentation
-from pypdf import PdfWriter
+from pypdf import PdfReader, PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 
@@ -41,7 +41,31 @@ async def verify(folder):
     slides = Presentation(folder / "trip.pptx").slides
     actual = [f"{s.shapes.title.text}\n{s.placeholders[1].text}" for s in slides]
     assert actual == sections, actual
-    print("Installed document tools extracted the expected PDF text and wrote two verified PowerPoint slides.")
+    async def run(action,name,**arguments):
+        return await files.execute(FileRequest(action=action,name=name,**arguments),None)
+
+    await run("create_word","agenda.docx",title="Agenda",sections=["Bring the folder."])
+    await run("append_word","revised.docx",source="agenda.docx",sections=["Meet at noon."])
+    assert "Meet at noon." in (await run("read_word","revised.docx")).data["text"]
+    assert "Meet at noon." not in (await run("read_word","agenda.docx")).data["text"]
+    await run("copy_file","backup.docx",source="agenda.docx")
+    assert (folder/"backup.docx").read_bytes()==(folder/"agenda.docx").read_bytes()
+    writer=PdfWriter()
+    writer.add_blank_page(width=400,height=200)
+    writer.write(folder/"other.pdf")
+    await run("merge_pdf","merged.pdf",sources=["notes.pdf","other.pdf"])
+    assert [page.mediabox.width for page in PdfReader(folder/"merged.pdf").pages]==[300,400]
+    await run("extract_pdf_pages","selection.pdf",source="merged.pdf",pages=[2,1])
+    assert [page.mediabox.width for page in PdfReader(folder/"selection.pdf").pages]==[400,300]
+    assert "blue folder" in PdfReader(folder/"selection.pdf").pages[1].extract_text()
+    for action,name,args in [("extract_pdf_pages","bad.pdf",dict(source="merged.pdf",pages=[3])),
+                             ("copy_file","backup.docx",dict(source="revised.docx"))]:
+        try:await run(action,name,**args)
+        except ValueError:pass
+        else:raise AssertionError("Expected invalid page or existing destination to be rejected.")
+    assert not (folder/"bad.pdf").exists()
+    assert (folder/"backup.docx").read_bytes()==(folder/"agenda.docx").read_bytes()
+    print("Verified PDF text, merge and page extraction, Word append and readback, file copies, overwrite protection and PowerPoint slides.")
 
 
 if __name__ == "__main__":
