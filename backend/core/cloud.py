@@ -3,6 +3,7 @@
 import asyncio
 import base64
 import hashlib
+import os
 import secrets
 import time
 from urllib.parse import urlencode
@@ -50,7 +51,10 @@ def credentials(provider):
 
 
 def callback(provider):
-    return f"http://localhost:8000/api/connections/{provider}/callback"
+    port = int(os.environ.get("ARMAN_OAUTH_LOOPBACK_PORT", "8000"))
+    if not 0 < port <= 65535:
+        raise ValueError("Invalid local OAuth callback port.")
+    return f"http://localhost:{port}/api/connections/{provider}/callback"
 
 
 def begin(provider, uid):

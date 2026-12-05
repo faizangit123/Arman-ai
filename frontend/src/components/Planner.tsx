@@ -13,10 +13,10 @@ export function Planner({
   paused: boolean;
 }) {
   const [message, setMessage] = useState("");
+  const [authorization, setAuthorization] = useState<{service:string;url:string;profile:number} | null>(null);
   const [busy, setBusy] = useState(false);
   async function change(service: string, linked: boolean) {
-    const popup = linked ? null : window.open("about:blank", "_blank");
-    if (popup) popup.opener = null;
+    setAuthorization(null);
     setBusy(true);
     setMessage("");
     try {
@@ -27,11 +27,9 @@ export function Planner({
         linked ? "DELETE" : "POST",
       );
       if (r.url) {
-        if (popup) popup.location.replace(r.url);
-        else setMessage("Allow pop-ups for Arman, then choose Connect again.");
+        setAuthorization({service,url:r.url,profile});
       }
     } catch (e) {
-      popup?.close();
       setMessage((e as Error).message);
     } finally {
       setBusy(false);
@@ -156,6 +154,10 @@ export function Planner({
       </section>
       <section>
         <h3>Connected accounts</h3>
+        {authorization && authorization.profile===profile && !planner.connections.includes(authorization.service) &&
+          <p><a href={authorization.url} target="_blank" rel="noopener noreferrer">
+            Continue to {authorization.service==="google"?"Google":"Microsoft"} sign-in
+          </a></p>}
         {(["google", "outlook"] as const).map((s) => (
           <p key={s}>
             <button
