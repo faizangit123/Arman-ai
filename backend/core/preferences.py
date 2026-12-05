@@ -33,5 +33,8 @@ def permitted(p, name, args):
     if hours and datetime.now().hour not in hours:return False
     recipients=rules.get("recipients",[])
     target=getattr(args,"recipient","") or getattr(args,"recipient_name","")
+    if getattr(args,"cc",None) or getattr(args,"bcc",None):
+        # Copies expand the audience of a trusted routine. Review the full envelope.
+        return False
     if recipients and target and target.casefold() not in {r.casefold() for r in recipients}:return False
     return True

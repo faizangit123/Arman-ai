@@ -132,6 +132,7 @@ async def access(ctx, provider):
 
 
 async def request(token, method, url, **kwargs):
+    expected_status = kwargs.pop("expected_status", None)
     headers = {
         "Authorization": "Bearer " + token,
         "Prefer": 'outlook.body-content-type="text"',
@@ -152,7 +153,7 @@ async def request(token, method, url, **kwargs):
                 await asyncio.sleep(int(delay))
                 continue
         break
-    if res.is_error:
+    if not res.is_success or (expected_status is not None and res.status_code != expected_status):
         raise ValueError(
             f"The connected service returned HTTP {res.status_code}. Check access and the selected item."
         )

@@ -108,7 +108,7 @@ def test_remote_send_requires_single_approval(client, monkeypatch, provider):
 
     async def request(token, method, url, **kw):
         sent.append((method, url, kw))
-        return {}
+        return {"id":"test-message","threadId":"test-thread"} if provider=="google" else {}
 
     monkeypatch.setattr(cloud, "request", request)
     _, data = submit(
@@ -120,11 +120,31 @@ def test_remote_send_requires_single_approval(client, monkeypatch, provider):
             title="Meeting",
             body="Ready?",
             recipient="me@example.org",
+            cc=["copy@example.org"],
+            bcc=["private@example.org"],
         ),
     )
     assert not sent
     assert "refresh-testing" not in str(data)
-    assert approve(client, data).is_success
+    item=data["approvals"][0]
+    assert "CC: copy@example.org" in item["payload"]["destination"]
+    path=f"/api/approvals/{item['id']}"
+    assert client.post(path,json={"action":"edit","revision":1,"subject":"Revised subject","draft_body":"Revised body"}).is_success
+    assert not sent
+    assert approve(client,data).status_code==409
+    result=client.post(path,json={"action":"approve","revision":2})
+    assert result.is_success, result.text
+    if provider=="google":
+        import base64
+        from email import message_from_bytes
+        mail=message_from_bytes(base64.urlsafe_b64decode(sent[0][2]["json"]["raw"]))
+        assert (mail["Subject"],mail["Cc"],mail["Bcc"])==("Revised subject","copy@example.org","private@example.org")
+        assert result.json()["data"]["message_id"]=="test-message"
+    else:
+        message=sent[0][2]["json"]["message"]
+        assert message["subject"]=="Revised subject"
+        assert message["bccRecipients"][0]["emailAddress"]["address"]=="private@example.org"
+        assert result.json()["data"]["status"]=="accepted" and sent[0][2]["expected_status"]==202
     assert approve(client, data).status_code == 409
     assert len(sent) == 1 and sent[0][0] == "POST"
 

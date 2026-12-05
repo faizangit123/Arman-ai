@@ -36,6 +36,9 @@ export interface Draft {
   revision: number;
   payload: {
     next_step?: string;
+    action?: string;
+    provider?: string;
+    title?: string;
     recipient_name: string;
     channel: string;
     destination: string;

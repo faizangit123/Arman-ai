@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import AwareDatetime, Field
 
 from backend.core import cloud
-from backend.core.recipients import resolve
+from backend.core.recipients import EMAIL, resolve
 from backend.core.schemas import Input, Result, Short
 
 from .base import BaseSkill
@@ -27,6 +27,8 @@ class Change(Input):
     title: Short
     body: str = Field(default="", max_length=12000)
     recipient: str = Field(default="", max_length=254)
+    cc: list[Short] = Field(default_factory=list, max_length=20)
+    bcc: list[Short] = Field(default_factory=list, max_length=20)
     item_id: str = Field(default="", pattern=r"^[A-Za-z0-9_+=-]{0,512}$")
     list_id: str = Field(default="", pattern=r"^[A-Za-z0-9_+=-]{0,512}$")
     activity_report_period: Literal["today", "last_7_days", "this_month"] | None = None
@@ -51,6 +53,11 @@ class CloudAction(BaseSkill):
             not args.recipient or not args.body
         ):
             raise ValueError("Specify the email recipient and message.")
+        copies = [*args.cc, *args.bcc]
+        if copies and (args.action != "send_email" or any(not EMAIL.fullmatch(address) for address in copies)):
+            raise ValueError("Use confirmed email addresses for CC and BCC on a new email.")
+        if args.action in {"send_email", "reply_email"} and any(c in args.title for c in "\r\n"):
+            raise ValueError("Use one line for the subject.")
         if args.action in {"append_document", "create_task"} and not args.item_id:
             raise ValueError("Choose a document or task list ID.")
         if args.action == "reply_email" and not args.item_id:
@@ -69,6 +76,12 @@ class CloudAction(BaseSkill):
             else args.recipient
         )
         detail = " · ".join(filter(None, [recipient, args.list_id, args.item_id]))
+        if copies and len({addr.casefold() for addr in [recipient, *copies]}) != len(copies) + 1:
+            raise ValueError("List each recipient only once across To, CC and BCC.")
+        if args.cc:
+            detail += " · CC: " + ", ".join(args.cc)
+        if args.bcc:
+            detail += " · BCC: " + ", ".join(args.bcc)
         if args.activity_report_period:
             if args.action != "send_email" or args.workbook_id:
                 raise ValueError(
@@ -111,6 +124,10 @@ class CloudAction(BaseSkill):
             if google:
                 mail = EmailMessage()
                 mail["To"], mail["Subject"] = args.recipient, args.title
+                if args.cc:
+                    mail["Cc"] = ", ".join(args.cc)
+                if args.bcc:
+                    mail["Bcc"] = ", ".join(args.bcc)
                 original = None
                 if args.action == "reply_email":
                     original = await cloud.request(
@@ -178,6 +195,10 @@ class CloudAction(BaseSkill):
                         "contentBytes": base64.b64encode(raw).decode(),
                     }
                 ]
+            if not google and args.action == "send_email":
+                for key, addresses in [("ccRecipients", args.cc), ("bccRecipients", args.bcc)]:
+                    if addresses:
+                        payload["message"][key] = [{"emailAddress": {"address": address}} for address in addresses]
         elif args.action == "book_event":
             from .cloud_read_skill import check_cloud_availability
 
@@ -261,7 +282,18 @@ class CloudAction(BaseSkill):
                     {"insertText": {"endOfSegmentLocation": {}, "text": args.body}}
                 ]
             }
-        await cloud.request(token, method, base + path, json=payload)
+        is_outlook_send = not google and args.action in {"send_email", "reply_email"}
+        response = await cloud.request(token, method, base + path, json=payload,
+                                       **({"expected_status": 202} if is_outlook_send else {}))
+        if args.action in {"send_email", "reply_email"}:
+            if google:
+                if not isinstance(response.get("id"), str) or not response["id"]:
+                    raise ValueError("Gmail did not return a sent message ID.")
+                return Result(message="Gmail accepted the message.", data={
+                    "provider": "google", "message_id": response["id"], "thread_id": response.get("threadId"),
+                })
+            return Result(message="Outlook accepted the message for sending. Delivery is unconfirmed.",
+                          data={"provider": "outlook", "status": "accepted"})
         return Result(
             message=f"{args.provider.title()} accepted the approved action: {args.action.replace('_', ' ')}."
         )

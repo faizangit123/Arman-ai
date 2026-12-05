@@ -451,15 +451,19 @@ class AgentOrchestrator:
                     if k in skill.parameters_schema.model_fields
                 }
                 if decision.action == "edit":
-                    if item.skill != "draft_action":
+                    if item.skill == "cloud_action" and values.get("action") in {"send_email", "reply_email"}:
+                        if decision.subject is not None:
+                            if values["action"]=="reply_email" and values.get("provider")=="outlook":
+                                raise HTTPException(422,"Outlook keeps the original subject on a reply.")
+                            values["title"] = decision.subject
+                        if decision.draft_body is not None:
+                            values["body"] = decision.draft_body
+                    elif item.skill == "draft_action":
+                        values.update(decision.model_dump(exclude={"revision", "action"}, exclude_none=True))
+                    else:
                         raise HTTPException(
                             422, "Cancel this action and request the change again."
                         )
-                    values.update(
-                        decision.model_dump(
-                            exclude={"revision", "action"}, exclude_none=True
-                        )
-                    )
                 elif decision.subject is not None or decision.draft_body is not None:
                     raise HTTPException(422, "Save your edits before approval.")
                 ctx = Context(db, uid)
