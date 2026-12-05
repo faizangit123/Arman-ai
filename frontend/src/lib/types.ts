@@ -65,6 +65,7 @@ export interface Workspace {
     phone_channels: string[];
     phone_automatic: boolean;
     automatic: string[];
+    reply_checks?: {id:number;subject:string;recipient:string;due:number;status:string}[];
     routines: {id:number;label:string;next_run:number;status:string;last_result:string}[];
   };
   provider: string;

@@ -9,6 +9,7 @@ from backend.core.vault import seal, unseal
 from .preferences import preferences
 from . import cloud
 from .routines import run_due
+from .reply_watches import run_reply_checks
 from .database import CloudAccount, SystemState
 
 
@@ -83,7 +84,7 @@ async def monitor(agent):
         from .workflows import tick
         from .sheet_monitor import refresh_dashboards
         from backend.skills.sheet_feed_skill import update_feeds
-        for job in (deadlines, run_due, tick, refresh_dashboards, update_feeds):
+        for job in (deadlines, run_due, run_reply_checks, tick, refresh_dashboards, update_feeds):
             try:
                 await job(agent)
             except Exception as exc:

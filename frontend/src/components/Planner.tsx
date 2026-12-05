@@ -113,6 +113,18 @@ export function Planner({
         ))}
       </section>
       <section>
+        {!!planner.reply_checks?.length && <>
+          <h3>Gmail reply checks</h3>
+          {planner.reply_checks.map(check=><p key={check.id}>
+            <strong>{check.subject}</strong><br/>
+            {check.recipient} · {new Date(check.due*1000).toLocaleString()} · {check.status}
+            {check.status==="draft ready" && " · See Follow-ups in your notes."}
+            {["watching","retrying"].includes(check.status) && <button onClick={async()=>{
+              try {await api("/reply-checks/"+check.id+"/stop",profile,{});}
+              catch(e){setMessage((e as Error).message);}
+            }}>Cancel reply check</button>}
+          </p>)}
+        </>}
         <h3>Scheduled routines</h3>
         {planner.routines.length === 0 && (
           <p>Ask Arman to schedule an email, appointment or task.</p>

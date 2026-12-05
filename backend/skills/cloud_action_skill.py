@@ -1,5 +1,7 @@
 import base64
 import json
+import time
+import re
 from datetime import UTC
 from email.message import EmailMessage
 from typing import Literal
@@ -34,13 +36,14 @@ class Change(Input):
     activity_report_period: Literal["today", "last_7_days", "this_month"] | None = None
     workbook_id: int | None = Field(None, gt=0)
     workbook_revision: int | None = Field(None, gt=0)
+    check_reply_after_hours: int | None = Field(None, ge=1, le=24*90)
     start: AwareDatetime | None = None
     end: AwareDatetime | None = None
 
 
 class CloudAction(BaseSkill):
     name = "cloud_action"
-    description = "After approval: send to a saved contact name, relationship or literal email address, or reply to a message ID, book a connected calendar event, complete or add a task to a listed task list, or create/append a Google Doc. Check calendar availability first."
+    description = "After approval: send to a saved contact name, relationship or literal email address, or reply to a message ID, book a connected calendar event, complete or add a task to a listed task list, or create/append a Google Doc. For a Gmail recipient reply reminder, set check_reply_after_hours on send_email or reply_email. Check calendar availability first."
     risk_level = "requires_approval"
     parameters_schema = Change
     external_write = True
@@ -76,6 +79,10 @@ class CloudAction(BaseSkill):
             else args.recipient
         )
         detail = " · ".join(filter(None, [recipient, args.list_id, args.item_id]))
+        if args.check_reply_after_hours is not None:
+            if args.provider!="google" or args.action not in {"send_email","reply_email"}:
+                raise ValueError("Reply monitoring requires a Gmail send with a thread receipt.")
+            detail += f" · check for a reply from {recipient} after {args.check_reply_after_hours} hours"
         if copies and len({addr.casefold() for addr in [recipient, *copies]}) != len(copies) + 1:
             raise ValueError("List each recipient only once across To, CC and BCC.")
         if args.cc:
@@ -116,6 +123,7 @@ class CloudAction(BaseSkill):
             args = args.model_copy(
                 update={"recipient": await resolve(ctx, args.recipient, "email")}
             )
+        watch_account = await cloud.account(ctx.db, "google", ctx.user_id) if args.check_reply_after_hours else None
         token = await cloud.access(ctx, args.provider)
         google = args.provider == "google"
         base = cloud.GOOGLE if google else cloud.GRAPH
@@ -289,7 +297,19 @@ class CloudAction(BaseSkill):
             if google:
                 if not isinstance(response.get("id"), str) or not response["id"]:
                     raise ValueError("Gmail did not return a sent message ID.")
-                return Result(message="Gmail accepted the message.", data={
+                message = "Gmail accepted the message."
+                if args.check_reply_after_hours:
+                    from backend.core.database import ReplyWatch
+                    thread = response.get("threadId")
+                    if watch_account and isinstance(thread,str) and re.fullmatch(r"[A-Za-z0-9_-]{1,256}",thread):
+                        due=int(time.time())+args.check_reply_after_hours*3600
+                        ctx.db.add(ReplyWatch(user_id=ctx.user_id,account_version=watch_account.version,
+                            message_id=response["id"],thread_id=thread,recipient=args.recipient,
+                            subject=args.title,due=due,next_check=due))
+                        message += " The reply check is scheduled in Planner."
+                    else:
+                        message += " Gmail did not supply a usable thread receipt for the requested reply check."
+                return Result(message=message, data={
                     "provider": "google", "message_id": response["id"], "thread_id": response.get("threadId"),
                 })
             return Result(message="Outlook accepted the message for sending. Delivery is unconfirmed.",

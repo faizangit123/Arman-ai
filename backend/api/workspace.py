@@ -114,6 +114,19 @@ async def delete_request(request_id: int, request: Request, user=Depends(get_cur
     return {"deleted": request_id}
 
 
+@router.post("/reply-checks/{watch_id}/stop")
+async def stop_reply_check(watch_id:int,request:Request,user=Depends(get_current_user)):
+    from backend.core.database import ReplyWatch
+    agent = request.app.state.agent
+    async with agent.lock, agent.sessions.begin() as db:
+        row = await db.get(ReplyWatch, watch_id)
+        if not row or row.user_id != user.id:
+            raise HTTPException(404,"Reply check not found.")
+        if row.status in ("watching","retrying"):
+            row.status = "cancelled"
+    agent.events.publish(user.id,{"type":"refresh"})
+    return {"status":row.status}
+
 @router.post("/routines/{routine_id}/stop")
 async def stop_routine(routine_id: int, request: Request, user=Depends(get_current_user)):
     agent = request.app.state.agent

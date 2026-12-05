@@ -33,6 +33,8 @@ def permitted(p, name, args):
     if hours and datetime.now().hour not in hours:return False
     recipients=rules.get("recipients",[])
     target=getattr(args,"recipient","") or getattr(args,"recipient_name","")
+    if getattr(args,"check_reply_after_hours",None):
+        return False  # Review the specific mailbox monitoring request.
     if getattr(args,"cc",None) or getattr(args,"bcc",None):
         # Copies expand the audience of a trusted routine. Review the full envelope.
         return False

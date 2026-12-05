@@ -230,3 +230,15 @@ class Notice(Owned,Base):
     created:Mapped[int]
     dismissed:Mapped[bool]=mapped_column(default=False)
     __table_args__=(UniqueConstraint("user_id","event_key"),)
+
+class ReplyWatch(Owned, Base):
+    __tablename__ = "reply_watches"
+    account_version: Mapped[str]
+    thread_id: Mapped[str]
+    message_id: Mapped[str]
+    recipient: Mapped[str]
+    subject: Mapped[str]
+    due: Mapped[int]
+    next_check: Mapped[int]
+    status: Mapped[str] = mapped_column(default="watching")
+    __table_args__ = (UniqueConstraint("user_id", "account_version", "message_id"),)

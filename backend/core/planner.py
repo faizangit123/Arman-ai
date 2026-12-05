@@ -4,7 +4,7 @@ from sqlalchemy import select
 
 from backend.skills.phone_skill import channels
 from .config import settings
-from .database import Appointment, CloudAccount, Note, Reminder, Routine, Spreadsheet, DashboardLink, SheetFeed
+from .database import ReplyWatch, Appointment, CloudAccount, Note, Reminder, Routine, Spreadsheet, DashboardLink, SheetFeed
 
 
 async def planner(db, uid, paused):
@@ -61,6 +61,9 @@ async def planner(db, uid, paused):
         automatic=[a.provider for a in accounts if a.automatic],
         routines=[dict(id=r.id, label=r.label, next_run=r.next_run, status=r.status, last_result=r.last_result)
                   for r in await db.scalars(select(Routine).where(Routine.user_id==uid).order_by(Routine.id.desc()))],
+        reply_checks=[dict(id=r.id,subject=r.subject,recipient=r.recipient,due=r.due,status=r.status)
+                      for r in await db.scalars(select(ReplyWatch).where(ReplyWatch.user_id==uid)
+                                                .order_by(ReplyWatch.id.desc()).limit(100))],
         watching=[a.provider for a in accounts if a.watch],
         appointments=appointments,
         alerts=alerts,
