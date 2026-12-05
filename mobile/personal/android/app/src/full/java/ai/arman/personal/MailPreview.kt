@@ -27,12 +27,17 @@ class MailAlerts : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         if(sbn==null || !MailPreview.monitoring(this) || !MailPreview.supports(sbn)) return
         val manager=getSystemService(NotificationManager::class.java)
-        val hour=Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        if(hour !in 8..20 || manager.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL) return
+        val prefs=getSharedPreferences("priority-alerts",Context.MODE_PRIVATE)
+        if(!prefs.getBoolean("source."+MailPreview.source(sbn),true))return
+        val local=Calendar.getInstance()
+        val time=String.format(java.util.Locale.ROOT,"%02d:%02d",local.get(Calendar.HOUR_OF_DAY),local.get(Calendar.MINUTE))
+        val period=prefs.getString("quiet","21:00-08:00") ?: "21:00-08:00"
+        val start=period.take(5);val end=period.takeLast(5)
+        val quiet=if(start>end) time>=start || time<end else time>=start && time<end
+        if(quiet || manager.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL)return
         val title=MailPreview.title(sbn)
         val body=MailPreview.content(sbn)
         if(!MailPreview.important(title+" "+body))return
-        val prefs=getSharedPreferences("priority-alerts",Context.MODE_PRIVATE)
         val digest=MailPreview.hash(sbn.packageName+"|"+title+"|"+body)
         val now=System.currentTimeMillis()
         if(now-prefs.getLong(digest,0)<86400000 || now-prefs.getLong("last",0)<120000)return
@@ -65,6 +70,7 @@ internal object MailPreview {
     fun summaries() = MailAlerts.connected?.summaries()
     private val whatsapp=setOf("com.whatsapp","com.whatsapp.w4b")
     private val sms=setOf("com.google.android.apps.messaging","com.android.mms","com.samsung.android.messaging")
+    fun source(s:StatusBarNotification)=when(s.packageName){in whatsapp->"whatsapp";in sms->"sms";else->"email"}
     fun monitoring(ctx:Context)=ctx.getSharedPreferences("priority-alerts",Context.MODE_PRIVATE).getBoolean("enabled",false)
     fun supports(s:StatusBarNotification)=s.notification.flags and Notification.FLAG_GROUP_SUMMARY==0 &&
         (s.packageName in mailPackages || s.packageName in whatsapp || s.packageName in sms)

@@ -107,7 +107,12 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
             result.putArray("apps",items)
             result.putBoolean("mailAlerts",MailPreview.enabled)
             result.putBoolean("supportsMailAlerts",MailPreview.supported)
-            result.putBoolean("priorityAlerts",ctx.getSharedPreferences("priority-alerts",0).getBoolean("enabled",false))
+            val prefs=ctx.getSharedPreferences("priority-alerts",0)
+            result.putBoolean("priorityAlerts",prefs.getBoolean("enabled",false))
+            result.putString("quietHours",prefs.getString("quiet","21:00-08:00"))
+            val channels=Arguments.createMap()
+            listOf("email","sms","whatsapp").forEach { channels.putBoolean(it,prefs.getBoolean("source."+it,true)) }
+            result.putMap("prioritySources",channels)
             result.putBoolean("overlayAllowed",FloatingControl.allowed(ctx))
             result.putBoolean("overlayRunning",FloatingControl.running())
             result.putString("locale",Locale.getDefault().toLanguageTag())
@@ -116,6 +121,17 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
     }
     @ReactMethod fun mailSettings(p:Promise) {
         p.resolve(MailPreview.supported && launch(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))
+    }
+    @ReactMethod fun alertPreference(key:String,value:String,p:Promise){
+        if(!MailPreview.supported){p.reject("UNAVAILABLE","Priority alerts require the full edition.");return}
+        val editor=ctx.getSharedPreferences("priority-alerts",0).edit()
+        val clock="(?:[01][0-9]|2[0-3]):[0-5][0-9]"
+        when {
+            key=="quiet" && Regex("$clock-$clock").matches(value) && value.take(5)!=value.takeLast(5) -> editor.putString(key,value)
+            key in setOf("email","sms","whatsapp") && value in setOf("on","off") -> editor.putBoolean("source."+key,value=="on")
+            else -> {p.reject("INVALID","Use two different 24-hour times or a supported alert source.");return}
+        }
+        if(editor.commit())p.resolve(true) else p.reject("PREFERENCES","Android could not save the alert setting.")
     }
     @ReactMethod fun priorityAlerts(enabled:Boolean,p:Promise){
         if(enabled && !MailPreview.enabled){p.reject("ACCESS","Enable Android notification access first.");return}

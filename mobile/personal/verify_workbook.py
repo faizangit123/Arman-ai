@@ -48,9 +48,17 @@ def check():
         reset_activity()
         enter("Open Play Store and download Excel")
         from verify_actions import wait_foreground
-        wait_foreground("com.android.vending")
-        assert "market://details?id=com.microsoft.office.excel" in shell("dumpsys","activity","activities")
-        print("Android opened the Play Store with the Microsoft Excel package in the listing URI.",flush=True)
+        package_id="com.microsoft.office.excel"
+        store_installed=bool(shell("pm","list","packages","com.android.vending"))
+        if store_installed:
+            wait_foreground("com.android.vending")
+        else:
+            wait_foreground("com.android.chrome")
+        intents=shell("dumpsys","activity","activities")+"\n"+shell("dumpsys","activity","top")
+        target=("market://details?id=" if store_installed else "https://play.google.com/store/apps/details?id=")+package_id
+        if target not in intents:
+            raise AssertionError("Android opened the expected handler, but its diagnostics did not expose the exact Excel listing URI.")
+        print("Verified the Excel listing URI in the Android "+("Play Store." if store_installed else "browser handoff."),flush=True)
     finally:
         content("delete",calendar_uri,"--where","_id="+calendar_id)
         if exported:shell("rm",exported)

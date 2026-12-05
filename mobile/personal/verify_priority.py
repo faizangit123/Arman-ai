@@ -1,5 +1,7 @@
 """Deliver an SMS through the emulator modem and inspect the full edition's real notification reader."""
+import re
 import time
+import xml.etree.ElementTree as ET
 from verify_actions import enter, return_to_assistant
 from verify_meeting import call, find, install_release, package, reduced_motion, reset_activity, shell, tap
 
@@ -13,6 +15,8 @@ def check():
     shell("cmd","notification","allow_listener",listener)
     marker="Interview tomorrow at the "+["garden","library","station","gallery"][time.time_ns()%4]+" entrance"
     enabled_before=False
+    previous_quiet=None
+    sms_before=True
     try:
         reset_activity()
         tap("Open menu");tap("Connections",exact_text=True)
@@ -20,6 +24,23 @@ def check():
         try:find("Priority alerts · On",exact_text=True,attempts=1);enabled_before=True
         except AssertionError:tap("Priority alerts · Off",exact_text=True)
         find("Priority alerts · On",exact_text=True)
+        find("Quiet hours",scroll=True)
+        tree=ET.fromstring(shell("cat","/sdcard/arman-meeting-ui.xml"))
+        label=next(node.get("text","") for node in tree.iter("node") if "Quiet hours · " in node.get("text",""))
+        previous_quiet=re.search(r"(\d{2}:\d{2})-(\d{2}:\d{2})",label).groups()
+        try:find("SMS priority alerts · Off",exact_text=True,attempts=1)
+        except AssertionError:pass
+        else:
+            sms_before=False
+            tap("SMS priority alerts · Off",exact_text=True)
+        tap("Close connections")
+        hour=int(shell("date","+%H"))
+        start=f"{(hour+2)%24:02}:00";end=f"{(hour+3)%24:02}:00"
+        enter(f"Set quiet hours from {start} to {end}")
+        find("Quiet hours for priority alerts are")
+        reset_activity()
+        tap("Open menu");tap("Connections",exact_text=True)
+        find(start+"-"+end,scroll=True)
         tap("Close connections")
         shell("input","keyevent","KEYCODE_HOME")
         # Use a fresh synthetic sender so Messages does not group this alert with earlier test traffic.
@@ -30,7 +51,6 @@ def check():
         enter("Show my important messages")
         try:find(marker)
         except AssertionError:
-            import xml.etree.ElementTree as ET
             tree=ET.fromstring(shell("cat","/sdcard/arman-meeting-ui.xml"))
             print("Assistant status:",[n.get("text") for n in tree.iter("node") if n.get("text")][-12:],flush=True)
             raise
@@ -40,6 +60,11 @@ def check():
         else:
             print("Background priority banner unverified; quiet hours, DND and batching apply.",flush=True)
     finally:
+        if previous_quiet:
+            reset_activity()
+            enter("Set quiet hours from "+previous_quiet[0]+" to "+previous_quiet[1])
+        if not sms_before:
+            enter("Turn off priority alerts for SMS")
         if not enabled_before:
             reset_activity();tap("Open menu");tap("Connections",exact_text=True)
             try:tap("Priority alerts · On",exact_text=True,attempts=1)

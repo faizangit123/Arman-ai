@@ -1,5 +1,6 @@
 """Exercise meeting prep through the signed app on a disposable, empty Android emulator."""
 import hashlib
+import json
 import re
 import shlex
 import subprocess
@@ -29,15 +30,28 @@ def shell(*args):
 
 
 def install_release():
-    try:
-        path = shell("pm", "path", "--user", "current", package).removeprefix("package:")
-    except subprocess.CalledProcessError:
-        path = ""
+    def installed_path():
+        try:
+            return shell("pm","path","--user","current",package).removeprefix("package:")
+        except subprocess.CalledProcessError:
+            return ""
+    # Android gives each installed update a fresh base APK path. Associate that path
+    # and this emulator boot with an actual successful install of the local artifact.
+    marker = Path(tempfile.gettempdir()) / f"arman-release-check-{device}.json"
     with open(apk,"rb") as artifact:
         expected = hashlib.file_digest(artifact,"sha256").hexdigest()
-    if path.startswith("/data/app/") and shell("sha256sum",path).split()[0] == expected:
+    boot = shell("cat","/proc/sys/kernel/random/boot_id")
+    path = installed_path()
+    try:
+        last = json.loads(marker.read_text())
+    except (OSError,ValueError):
+        last = None
+    if path.startswith("/data/app/") and last == [boot,path,expected]:
         return
     assert "Success" in call("install","--no-incremental","-r",apk)
+    path = installed_path()
+    assert path.startswith("/data/app/"), "Android did not register the installed APK"
+    marker.write_text(json.dumps([boot,path,expected]))
 
 
 @contextmanager

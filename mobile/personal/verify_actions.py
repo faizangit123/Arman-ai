@@ -25,7 +25,13 @@ def return_to_assistant():
 def enter(text, check_keyboard=False):
     tap('Message or note')
     shell('input','text',text.replace(' ','%s'))
-    field=find(text,exact_text=True)
+    try:
+        field=find(text,exact_text=True)
+    except AssertionError:
+        import xml.etree.ElementTree as ET
+        screen=ET.fromstring(shell("cat","/sdcard/arman-meeting-ui.xml"))
+        draft=next((node.get("text") for node in screen.iter("node") if node.get("class")=="android.widget.EditText"),None)
+        raise AssertionError(f"The disposable test typed {text!r}; the visible editor reported {draft!r}.") from None
     if check_keyboard:
         button=find('Ask Arman',exact_text=True)
         display=shell('dumpsys','window','displays')

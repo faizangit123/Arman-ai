@@ -36,6 +36,25 @@ export default function App() {
   return <SafeAreaProvider><Assistant/></SafeAreaProvider>;
 }
 
+function ChatComposer({draft,checking,disabled,onFocus,onBlur,onTools,onSend,onVoice}:{
+  draft:React.MutableRefObject<string>;checking:boolean;disabled:boolean;onFocus:()=>void;
+  onBlur:()=>void;onTools:()=>void;onSend:(value:string)=>void;onVoice:()=>void;
+}){
+  // Android owns the editable buffer and selection throughout a burst of typing.
+  const [initial]=useState(()=>draft.current);
+  const [hasText,setHasText]=useState(()=>Boolean(initial.trim()));
+  return <View style={s.composeRow}>
+    <View style={s.composer}><IconButton icon={Plus} label="Phone tools" onPress={onTools}/>
+      <TextInput accessibilityLabel="Message or note" placeholder={checking?'Paste the message…':'Ask Arman anything'}
+        placeholderTextColor="#a79fae" multiline onFocus={onFocus} onBlur={onBlur} maxLength={4000}
+        defaultValue={initial} onChangeText={value=>{draft.current=value;setHasText(Boolean(value.trim()));}} style={s.composerInput}/>
+    </View>
+    {hasText?<IconButton icon={ArrowUp} accent label={checking?'Check pasted message':'Ask Arman'} disabled={disabled}
+        onPress={()=>{const value=draft.current.trim();if(value)onSend(value);}}/>
+      :<IconButton icon={Mic} accent label="Speak to Arman" disabled={disabled} onPress={onVoice}/>}
+  </View>;
+}
+
 function Assistant() {
   const {width,height} = useWindowDimensions();
   const [chat,setChat]=useState<Message[]>([]);
@@ -46,13 +65,13 @@ function Assistant() {
   const [offered,setOffered]=useState<NextAction|null>(null);
   const offerRef=useRef<NextAction|null>(null);
   const [step,setStep]=useState('');
-  type Story={title:string;url:string;published:string};
+  type Story={title:string;url:string;published:string;source:string};
   const [sources,setSources]=useState<Story[]>([]);
   const spokenSummary=useRef('');
   function offer(action:NextAction|null){offerRef.current=action;setOffered(action);}
   const [typing,setTyping]=useState(false);
   const [connections,showConnections]=useState(false);
-  const [available,setAvailable]=useState<{apps:string[];mailAlerts:boolean;priorityAlerts:boolean;overlayAllowed:boolean;overlayRunning:boolean}|null>(null);
+  const [available,setAvailable]=useState<{apps:string[];mailAlerts:boolean;priorityAlerts:boolean;quietHours:string;prioritySources:Record<string,boolean>;overlayAllowed:boolean;overlayRunning:boolean}|null>(null);
   const [connectionError,setConnectionError]=useState('');
   const phoneApps=NativeModules.ArmanApps;
   const [compact,setCompact]=useState(false);
@@ -104,7 +123,12 @@ function Assistant() {
   function decide(ok:boolean){approval?.resolve(ok);setApproval(null);}
   const mutedRef=useRef(false);
   const feed=useRef<ScrollView>(null);
-  const [input,setInput]=useState('');
+  const draftText=useRef('');
+  const [input,setToolInput]=useState('');
+  const [composerRevision,replaceComposer]=useState(0);
+  function setInput(value:string){
+    draftText.current=value;setToolInput(value);replaceComposer(revision=>revision+1);
+  }
   const [brief,setBrief]=useState('');
   const meetingId=useRef<string | null>(null);
   const awaitingContact=useRef<Handoff|null>(null);
@@ -342,10 +366,11 @@ function Assistant() {
   }
   function instruction(draft:Review){
     const kind=draft.request.kind;
+    if(kind==='email')return 'Would you like me to read it aloud? Say open draft to review and send in your email app.';
     if(draft.notificationKey)return 'Say “send it” to reply through this WhatsApp notification.';
     if(kind==='call')return 'Say “call now” to place the call.';
     if(kind==='sms' && phoneApps.directSmsSupported && !draft.request.draftOnly)return 'Say “send it” to send one SMS through your default SIM. Carrier charges may apply.';
-    return 'Say “open draft” to review and send in your '+(kind==='email'?'email':kind==='sms'?'messaging':'WhatsApp')+' app.';
+    return 'Say “open draft” to review and send in your '+(kind==='sms'?'messaging':'WhatsApp')+' app.';
   }
   function preview(request:Handoff,destination:Destination,notificationKey?:string){
     const subject=request.kind==='email'?request.body.split(/[.!?\n]/)[0].slice(0,76).trim() || 'Personal message':'';
@@ -494,6 +519,18 @@ function Assistant() {
         return checkScam(pasted);
       }
     }
+    const quiet=/^(?:please )?set (?:my )?quiet hours (?:from )?(\d{2}:\d{2}) (?:to|until) (\d{2}:\d{2})[.!]?$/i.exec(question);
+    const source=/^(?:please )?turn (on|off) priority alerts for (email|sms|whatsapp)[.!]?$/i.exec(question);
+    if(quiet || source){
+      event.current={task:'Priority alert settings',outcome:'Preferences saved'};
+      if(!phoneApps.mailPreviewsSupported){event.current.outcome='Unavailable';return 'Priority alerts are available in the full Android edition.';}
+      if(quiet){
+        await phoneApps.alertPreference('quiet',quiet[1]+'-'+quiet[2]);
+        return 'Quiet hours for priority alerts are '+quiet[1]+' to '+quiet[2]+' in your phone’s time zone.';
+      }
+      await phoneApps.alertPreference(source![2].toLowerCase(),source![1].toLowerCase());
+      return source![2]+' priority alerts are '+source![1].toLowerCase()+'.';
+    }
     const calendar=calendarRequest(question);
     if(calendar){
       eventReview.current=null;showReview(null);awaitingContact.current=null;choices.current=[];
@@ -572,7 +609,7 @@ function Assistant() {
     if(draft && command){
       event.current={task:channel(draft.request),outcome:'Waiting for review'};
       if(command.kind==='cancel'){showReview(null);event.current.outcome='Cancelled';return 'Cancelled.';}
-      if(command.kind==='read'){
+      if(command.kind==='read' || (command.kind==='yes' && draft.request.kind==='email')){
         const text=[draft.destination.name,draft.subject,draft.request.body].filter(Boolean).join('. ');
         return text;
       }
@@ -664,11 +701,11 @@ function Assistant() {
       meetingId.current=null;
       if(goal.kind==='news'){
         event.current={task:'BBC '+goal.value+' news',outcome:'Feed retrieved'};
-        setStep('Checking BBC News…');
+        setStep('Checking current headlines…');
         const items:Story[]=await NativeModules.ArmanNews.headlines(goal.value);
         setSources(items);
-        spokenSummary.current='From BBC News. '+items.slice(0,3).map(s=>s.title).join('. ');
-        return 'BBC News · '+goal.value+'\n\n'+items.map(s=>s.title+'\n'+s.published).join('\n\n');
+        spokenSummary.current='From '+items[0].source+'. '+items.slice(0,3).map(s=>s.title).join('. ');
+        return items[0].source+' · '+goal.value+'\n\n'+items.map(s=>s.title+'\n'+s.published).join('\n\n');
       }
       if(goal.kind==='scheduleWorkbook'){
         event.current={task:'Calendar to Excel',outcome:'Workbook verified'};
@@ -713,7 +750,7 @@ function Assistant() {
 
     return answer;
   }
-  async function send(question=input.trim()) {
+  async function send(question=draftText.current.trim()) {
     setSources([]);
     setTab('Chat');Keyboard.dismiss();
     setPending(question); setInput(''); setDraftAnswer(''); setStatus('');
@@ -768,7 +805,7 @@ function Assistant() {
   function openTool(name: Tool | 'Phone tools' | 'AI Engine'){
     if(name==='Scam checker'){ask('That message looks odd');return;}
     if(name==='Photo input'){setTab('Chat');void run(photo);return;}
-    setTool(name);showTools(true);
+    setToolInput(draftText.current);setTool(name);showTools(true);
     if(name==='Saved notes'){setNoteSearch('');setEditingNote(null);}
     if(name==='Reminders') void Notifications.getAllScheduledNotificationsAsync().then(setScheduled).catch(()=>setStatus('Could not read your reminders.'));
   }
@@ -820,13 +857,9 @@ function Assistant() {
       <View style={s.bottom}>
         {offerSystem && tab==='Chat' && <Button title="Try system speech" onPress={()=>void listen(false,true)}/>}
         {checkingMessage && <Button title="Cancel message check" onPress={()=>{setCheckingMessage(false);setStatus('Message check cancelled.');}}/>}
-        <View style={s.composeRow}>
-          <View style={s.composer}><IconButton icon={Plus} label="Phone tools" onPress={()=>openTool('Phone tools')}/>
-            <TextInput accessibilityLabel="Message or note" placeholder={checkingMessage?'Paste the message…':'Ask Arman anything'} placeholderTextColor="#a79fae" multiline onFocus={()=>{setTab('Chat');setTyping(true);}} onBlur={()=>setTyping(false)} maxLength={4000} value={input} onChangeText={setInput} style={s.composerInput}/>
-          </View>
-          {input.trim()?<IconButton icon={ArrowUp} accent label={checkingMessage?'Check pasted message':'Ask Arman'} disabled={disabled} onPress={()=>ask(input.trim())}/>
-            :<IconButton icon={Mic} accent label="Speak to Arman" disabled={!ready || busy} onPress={()=>void listen()}/>}
-        </View>
+        <ChatComposer key={composerRevision} draft={draftText} checking={checkingMessage} disabled={!ready || busy}
+          onFocus={()=>{setTab('Chat');setTyping(true);}} onBlur={()=>{setToolInput(draftText.current);setTyping(false);}}
+          onTools={()=>openTool('Phone tools')} onSend={ask} onVoice={()=>void listen()}/>
       </View>{!typing && <Navigation tab={tab} select={setTab}/>}
     </>}
     {menu && <Sheet title="Settings" close={()=>setMenu(false)}><Text style={d.title}>Make it yours.</Text><Button title={muted?'Spoken replies · Off':'Spoken replies · On'} onPress={toggleSound}/><Button title="Android permissions" onPress={()=>void Linking.openSettings()}/>
@@ -857,7 +890,10 @@ function Assistant() {
             setAvailable(await phoneApps.connections());setConnectionError('');
           }catch(e){setConnectionError(e instanceof Error?e.message:'Could not change priority alerts.');}
         })()}/>
-        <Text style={d.muted}>Flag deadline and confirmation requests from supported mail and messaging apps, 8 am–9 pm. Alerts respect Do Not Disturb and keep message text off the lock screen.</Text>
+        <Text style={d.muted}>Quiet hours · {available.quietHours}. Say “Set quiet hours from 22:00 to 07:00” to change them. Priority alerts respect Do Not Disturb and keep message text off the lock screen.</Text>
+        {(['email','sms','whatsapp'] as const).map(channel=><Button key={channel} title={channel.toUpperCase()+' priority alerts · '+(available.prioritySources[channel]?'On':'Off')}
+          onPress={()=>void (async()=>{try {await phoneApps.alertPreference(channel,available.prioritySources[channel]?'off':'on');setAvailable(await phoneApps.connections());setConnectionError('');}
+            catch(e){setConnectionError(e instanceof Error?e.message:'Could not change the alert source.');}})()}/>)}
       </>}
       <Text style={d.section}>Installed apps</Text><Text selectable style={s.message}>{connectionError || available?.apps.join(' · ') || 'Checking Android…'}</Text>
       {phoneApps.mailPreviewsSupported && available && <Button title={available.overlayRunning?'Quit floating assistant':available.overlayAllowed?'Start floating assistant':'Allow floating assistant'} onPress={()=>void (async()=>{

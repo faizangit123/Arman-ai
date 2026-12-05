@@ -18,7 +18,7 @@ def headlines():
     reset_activity()
     enter("What are the latest world headlines")
     find("Read source",attempts=13)
-    print("The phone retrieved live BBC headlines and displayed source links.",flush=True)
+    print("The installed phone app retrieved current headlines and displayed article links.",flush=True)
 
 
 def attachment():
