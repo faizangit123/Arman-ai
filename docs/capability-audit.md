@@ -1,5 +1,76 @@
 # Arman capability audit
 
+## Android 1.8.2 and Windows 1.4.0
+
+Both APK signatures, the release identities (version code 13) and the offline model in each release file were verified. The phone build has 21 passing logic tests and passes TypeScript checking. Windows has 71 passing backend tests, including five new reply-monitoring cases. The tests use temporary databases and provider fixtures. Physical-handset speech and carrier delivery require separate evidence.
+
+| Request | Implementation and verification |
+|---|---|
+| What are the latest world headlines? | Implemented and tested on Android 15. The installed APK returned current headlines and source links. The native feed reader checks HTTPS article hosts and tries a second publisher if needed. `NewsModule.kt` and `verify_read_tools.py`. |
+| Please show my reminders and the current time | Implemented and tested. The installed app returned both results from phone-local tools in one answer. |
+| Text Robin saying bring the folder | Implemented and tested on the full edition using microphone audio. Without a second wake phrase, Arman accepted a spoken revision to “bring the blue folder” and a final “Send it”. The emulator radio confirmed submission. A carrier delivery receipt was outside this test. `verify_spoken_message.py`. |
+| Schedule a meeting called Design review tomorrow at 3 PM for 45 minutes | The phone shows the time, duration and writable calendar for review. If Android offers several calendars, choose a number. “Save it” inserts a calendar event, reads its fields back and checks an identical entry before inserting. “Cancel” discards the pending request. |
+| Remember that my manager is Robin Jones | The phone accepts an exact, unique address-book name and stores its contact ID with Android secure storage. “Call my manager” resolves that contact’s current number for review. “Forget who my manager is” removes the relationship. An ambiguous name requires clarification. |
+| Attach a document and resume the email draft | Passed on the installed sharing edition. The phone recorded the digest and size of a 48-byte document, restored the draft and Android read permission across restart, and handed it to Gmail. No email was sent. A newly selected document replaces the previous retained grant. |
+| Email a contact and remind me if they have not replied in two days | Windows includes the Gmail recipient and monitoring period in the send review. A successful Gmail send receipt starts a persistent check of that thread. At the deadline, a matching incoming sender closes it. If no matching reply is present, Arman creates a private follow-up note and a Planner notice. A failed read waits to retry. Reconnecting a different account or cancelling in Planner stops the check. This requires the desktop service to be running. The follow-up draft requires a separate send request. |
+| Windows provider sign-in | The 1.4.0 installer ran on Windows. In the installed Electron app, an offline request, pinning, restoring and deleting history entries, and saving private AI settings passed. Both provider callbacks returned to its actual loopback port and handled cancellation. Live mailbox consent, send receipts and reply monitoring still need an authorized account and recipient. |
+
+### Device acceptance checklist
+
+| Requested result | Evidence so far |
+|---|---|
+| Open WhatsApp and reply to a supported notification | Blocked on the emulator by the absence of a signed-in WhatsApp account and a reply-capable notification. |
+| Direct call, resolve a misspelled name and send an approved SMS | An Android 15 emulator recorded an outgoing call after reviewing a spelling correction. The SMS radio callback returned success for a synthetic destination. A physical carrier receipt remains unverified. |
+| Read unread email, identify an important email and send an approved reply | Desktop provider integrations and approval are implemented. Direct phone OAuth, multiple same-provider accounts and a live mailbox acceptance run remain open. Notification previews cover only content the OS exposes. |
+| Make a note, set a reminder and deliver it with Arman closed | Earlier signed builds passed on Android 15. Their evidence appears in the release sections below. |
+| Receive and summarize a new notification | Partially implemented. On Android 15 the phone received the synthetic SMS and Arman counted two active supported alerts. The requested priority text did not appear in the app. The end-to-end priority summary and banner remain unverified. |
+| Create a calendar event and prepare tomorrow’s schedule | Android 1.8.1 introduces reviewed event creation. Calendar-to-Excel supports tomorrow; the earlier workbook check verified a real event and location for today. |
+| Remember a commitment across restarts | Explicit notes persist. Automatic commitment extraction from conversations remains open. |
+| Open the Excel Play listing and create a real workbook | Android 1.8.2 produced an actual workbook. An independent reader checked the event title, literal formula-like text and location. The test also found the correct success and failure statuses after restart. The emulator has no enabled activity for market links, and Android handed the Play URL to Chrome. The Excel listing and installation remain unverified on that image. |
+| Answer a current-events question with sources | Passed on the installed Android 1.8.2 sharing edition. A live request returned headlines with source links. Feeds cover world, technology and business. |
+| Multi-turn voice and desktop-independent execution | Previous signed builds completed “Get me ready for my next meeting” and “Where is it?” in one voice session and answered offline. The 1.8.2 full APK also passed a three-turn spoken SMS test. Recognition accuracy on the owner's handset remains unverified. |
+| Operate, hide, restore and quit the floating assistant | An earlier emulator run showed a draggable overlay and opened its compact conversation. The complete communication and notification-control sequence requires independent verification. |
+| Recover from a missing provider or denied permission | The phone has a bundled model; earlier device tests exercised offline chat, calendar permission denial and revoked desktop pairing. These checks do not cover every provider or phone. |
+
+Implementation and regression checks are in `calendarRequest.ts`, `relationships.ts`, `DeviceApps.kt`, `verify_phone_calendar.py`, `backend/core/reply_watches.py` and `backend/tests/test_reply_watches.py`. The scheduled check uses Gmail thread metadata and sender headers. [Gmail thread lookup](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.threads/get)
+
+## Historical baseline for Android 1.8.0 and Windows 1.3.1
+
+The starting revision was `00e4ebc` on private main. The desktop-secretary branch was already an ancestor. The React Native phone dispatched a few structured Android operations, then passed remaining requests to the selected conversation model. Its launcher accepted a whole instruction as an app name. Its activity view treated any returned string, including an Android failure, as successful completion. The capability response contained a hardcoded YouTube example, and restarting the app supplied previous conversations to the small local model. These are identifiable routes to irrelevant context. The original handset's repeated model response has no captured inference trace.
+
+### Communication and execution
+
+Both signed Android APKs report package `ai.arman.personal`, version code 11 and the original release certificate. The release checks verified the bundled offline model in both APKs and the Play bundle. The mobile suite passed 19 tests and the backend passed 66.
+
+On Windows, the packaged app now sends Google and Microsoft sign-in back to the loopback port it actually opened. The packaged runtime test followed both providers’ generated callback URLs with a cancellation response and completed an offline clock request. Live authorization and delivery still require a connected test mailbox.
+
+| Capability | Scope and evidence |
+|---|---|
+| Phone communication review | `communication.ts`, `App.tsx` and `DeviceApps.kt` implement recipient lookup, numbered disambiguation, explicit approval, edited wording, local draft regeneration, encrypted draft storage and cancellation. The UI offers the receiving app as the final sender for phone email and ordinary personal WhatsApp messages. |
+| SMS and phone calls | The full edition requests SMS permission when sending a reviewed, single-segment message. Its callback distinguishes failure, submission and timeout. The sharing edition offers the Android composer. Both editions support an approved Android call and a dialer handoff. A placed call does not establish who answered. |
+| Windows connected mail | Google and Microsoft authorization already exist for one account per provider per profile. The approval card now accepts changes to cloud email body and editable subject. CC and BCC are resolved as explicit addresses, displayed in the preview and require review even for trusted routines. The 66-test backend suite includes edited MIME and Graph payloads, duplicate approval rejection and uncertain external writes. Provider responses in these tests are fixtures. There were zero connected test mailboxes in the databases checked. |
+| Mail receipts | Gmail must return a message ID. The result retains its thread ID when provided. Outlook must return HTTP 202. Acceptance is distinguished from delivery. [Gmail API](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/send) · [Microsoft Graph](https://learn.microsoft.com/en-us/graph/api/user-sendmail) |
+| Proactive messages | The full edition supports explicitly enabled local attention alerts for supported messaging and mail notifications. A request, deadline or confirmation keyword can trigger a private banner between 08:00 and 21:00 outside DND. Deduplication lasts one day and banners are spaced at least two minutes apart. These previews use active notifications. A WhatsApp reply requires an active reply action with the same captured conversation key and notification content at approval. A successful Android dispatch cannot verify remote delivery. |
+| Phone scheduling and files | Calendar-to-Excel uses visible Android calendar instances, a real OOXML workbook, Downloads and read-back verification. It supports today, tomorrow or the next seven days on Android 10+. Single reminders understand additional local clock expressions such as “at 9 tonight to check the oven.” |
+| Local inference | A failed selected desktop or online chat falls back to the bundled phone model. Restarting the app starts a fresh model context while retaining the separate conversation archive. Android users can select a speech language and speed. Accuracy with Hinglish or a particular handset's recognizer requires testing on that device. |
+| Multi-step reads and news | The phone builds a list of explicitly requested calendar, reminder, memory or clock reads. Its local model may order these through a constrained JSON schema. Invalid model output uses the same permitted reads in a deterministic order. World, business and technology headlines use the corresponding BBC RSS feed with article links and publication dates. |
+| Floating assistant | The full edition implements a user-enabled foreground service with a visible notification and a draggable orb. A tap opens the same React conversation in a compact activity. Microphone recognition runs in the foreground conversation. Notification actions control hiding, restoration and quitting the orb service. |
+
+### Open requirements
+
+| Requested acceptance workflow | Current verification boundary |
+|---|---|
+| Open WhatsApp; send a notification reply | The emulator has no installed, signed-in WhatsApp client. A supported active notification with a live reply action is required. Neither remote delivery nor unrestricted WhatsApp history has been verified. |
+| Retrieve unread mail; reply to a thread; approve sending by voice; switch email accounts | Desktop has delegated provider integrations and draft approval. The Android email flow uses its installed mail client. Live mailbox operations need an authorized, connected test account and recipient. |
+| Schedule email; watch for replies; automatically follow up | Timed reminders and desktop routines exist. A durable, verified per-thread no-reply workflow is still missing. |
+| Calendar creation; tomorrow's schedule; commitment across restart | Desktop can submit a calendar event through a connected provider. Phone read access is sufficient for schedule export and meeting briefs. A stored note survives restart; automatic commitment extraction and phone calendar event creation remain open. |
+| Notes, reminders, closed-app reminder delivery and offline execution | Earlier signed releases saved and retrieved notes across restart, delivered an emulator reminder in the background and completed multi-turn meeting preparation in airplane mode. Exact historical tests and versions appear below. |
+| Provider loss and denied permissions | The phone has a local model fallback. Prior emulator verification covered a denied calendar permission and revoked desktop pairing. Remote sign-in, carrier delivery, real-world audio accuracy and all failure paths require separate tests. |
+
+Mobile does not yet have independent Gmail or Outlook OAuth, verified direct email sending, multiple accounts from one provider, reply-all, forwarding, attachment discovery across apps or durable scheduled mail and no-reply monitoring. Phone address-book relationships require an actual matching name or explicit destination. Windows has connected mail and workbook attachments but live provider delivery, account switching and reply monitoring still need acceptance tests. A Firebase identity authorizes tester distribution separately from mail access.
+
+The phone handles a defined set of structured actions. General multi-step tool planning, open-ended internet research beyond supported headline feeds, traffic-aware travel estimates, arbitrary app automation, personalized notification sources and quiet hours, unrestricted background wake words, and cross-device task synchronization remain partial or unavailable. Profile-wide permissions and the Android floating window are subject to the installed OS and device policy. An emulator result cannot establish physical-device Play Protect eligibility, microphone accuracy or carrier delivery.
+
 ## Android 1.7.0 · Direct installation and spoken actions
 
 | Capability | Classification | Evidence |

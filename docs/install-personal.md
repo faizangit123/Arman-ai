@@ -6,9 +6,9 @@ Sign in to the GitHub account that has access to this private repository. Choose
 
 | Download | SHA-256 |
 |---|---|
-| [Android 1.7.0 sharing edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.7.0/Arman-share.apk) | 128b0e8a9e0b002d2c0c89d4ee1e188c62cb748da5049611db61d5c473afc25d |
-| [Android 1.7.0 full edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.7.0/Arman-personal.apk) | 40ffd7479d10268e618f5b23230d45852f5f5a5b2d8dcab8b6fca3e2a3115afa |
-| [Windows 1.2.1 installer](https://github.com/faizangit123/Arman-ai/releases/download/personal-1.6.1-desktop-1.2.1/Arman-Setup-1.2.1.exe) | `23e3c836deb82635912ee1749330b47b4873d1601204246a62582d2c5f7c6d9b` |
+| [Android 1.8.2 sharing edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.8.2/Arman-share.apk) | a895738996e6e0bdd5bd70d98ef60500cec83ccafe6adc1cfe83ea1a4ccc0783 |
+| [Android 1.8.2 full edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.8.2/Arman-personal.apk) | 5a11a4af64f15d980add54da6dd5b8add033a0e8168d59a73566eb150dd7c035 |
+| [Windows 1.4.0 installer](https://github.com/faizangit123/Arman-ai/releases/download/personal-windows-1.4.0/Arman.Setup.1.4.0.exe) | `8de5670de87238ff13ce0ee6d349a255a0d9aa718e0e2196936421a58fc5c82f` |
 
 ## Android phone
 
@@ -33,7 +33,15 @@ Google documents the exact “App blocked to protect your device” warning for 
 
 For invitation-based testing, register the Android package `ai.arman.personal` in the owner's Firebase project, open **App Distribution**, upload **Arman-share.apk**, and select the intended testers. A Play Console account is unnecessary for APK distribution through Firebase. Send the APK itself when using a private Drive transfer or a messaging app. Keep the GitHub repository private. **Arman-full.aab** is the signed bundle for a future Play Console release. [Firebase APK distribution](https://firebase.google.com/docs/app-distribution/android/distribute-console)
 
-Type or say **Call Robin**, **Text Robin saying I'll arrive at seven**, or **Send a WhatsApp message to Robin saying I'll arrive at seven**. Android looks up an exact saved contact name. When a name or number is ambiguous, supply the international number or say **Cancel**. Review the number in the dialer or the message in the receiving app, where you can make the call or send the draft. A relationship such as “my brother” needs a corresponding contact name or an explicit number.
+Type or say **Call Robin**. Check the suggested contact and number, then say **Call now**. **Dial Robin** opens the dialer. If Android declines direct-call permission, say **Open dialer**. Similar names produce a numbered choice. To save a relationship, say **Remember my manager is Robin Jones** using the name of a unique phone contact. Then say **Dial my manager**. **Forget who my manager is** clears the association.
+
+Say **Text Robin saying I’ll arrive at seven**. Review the recipient and wording. Try **Change the message to I’ll arrive at eight**, **Read it aloud**, or **Cancel**. **Resume my draft** restores an unfinished draft after restarting. On the full edition **Send it** can send one SMS segment using the default SIM and Android permission. Standard carrier charges may apply. The sharing edition opens the reviewed message in the SMS app. **Draft an SMS to Robin saying hello** always uses the composer.
+
+**Send an email to Robin saying I will be late** produces an editable phone preview. The phone hands off to the email app for account selection and final sending. On Windows, connect Google or Outlook in Planner to submit mail directly. The approval card allows subject and body edits. Review all To, CC and BCC addresses before approval.
+
+For a calendar workbook on Android 10 or newer, say **Open Excel and write my meeting schedule** or **Export my meetings to Excel for tomorrow**. Grant calendar permission. Look in Downloads for the verified workbook. Arman also tries to open it in Microsoft Excel when installed.
+
+In the full edition, go to **Settings → Connections** to allow the floating assistant in Android, return and choose **Start floating assistant**. Drag the orb to move it. Tap it to type or speak, then minimize to return to the underlying app. The persistent notification offers Hide, Show and Quit. Priority message alerts have their own switch. Enable the sources you want in Connections, or say **Set quiet hours from 21:00 to 08:00**. Quiet hours and Android Do Not Disturb suppress priority alerts. With notification access, ask **Show my important messages**. **Reply to my latest WhatsApp notification saying thank you** requires an active notification offering a free-text reply. Review the named conversation before confirming. The sharing edition uses explicitly shared text.
 
 **My notes** supports searching, editing and deleting saved notes. For a recurring notification, say **Remind me every Friday at 9 AM to pack my folder** or **Remind me every day at 8 PM to stretch**. Confirm the schedule. Use **Reminders** to cancel it later. These features run on the phone.
 
@@ -57,9 +65,15 @@ Arman checks the next timed event on visible phone calendars within 30 days. The
 
 ## Windows PC
 
-Download **Arman-Setup-1.2.1.exe** from the private release, or open `releases/personal-1.2.1/Arman Setup 1.2.1.exe`. Start **Arman** from the Start menu. Electron starts the bundled Python server on a private loopback port. The desktop data directory is per Windows user. This installer has no publisher signature. The source checkout's database and secrets are excluded. Configure your personal integrations in the installed app. Uninstall through **Settings → Apps → Installed apps → Arman → Uninstall**. On Android, use **App info → Uninstall**. Export any personal data you need before removing the app.
+Download the **Windows 1.4.0 installer** in the downloads table, or open `releases/windows-1.4.0/Arman Setup 1.4.0.exe`. Start **Arman** from the Start menu. Electron starts the bundled Python server on a private loopback port. The desktop data directory is per Windows user. This installer has no publisher signature. The source checkout's database and secrets are excluded. Configure your personal integrations in the installed app. Uninstall through **Settings → Apps → Installed apps → Arman → Uninstall**. On Android, use **App info → Uninstall**. Export any personal data you need before removing the app.
 
 Open **Settings / AI Engine**. Keep **Zero paid AI usage** enabled for local processing. The first local inference request starts an installed Ollama service if it is stopped. The setup link is available for PCs without Ollama. Pick a compatible installed model or approve a recommended download. After importing an Excel file with an Amount column, try **In Expenses.csv, remove duplicate rows, calculate the total Amount and create a report.** Review the workbook revision before approving. Arman saves the report in the spreadsheet workspace.
+
+### Connect a Windows mailbox
+
+The owner registers the desktop app once per provider. For Gmail, register a **Desktop app** OAuth client in the Google Cloud project, enable the Gmail API, and list your mailbox as a test user if the consent screen is in testing. For Outlook, register a desktop public client in Microsoft Entra, select the account types you intend to use, and add the mobile/desktop redirect URI `http://localhost/api/connections/outlook/callback`. Arman chooses a loopback port at startup. [Google desktop authorization](https://developers.google.com/identity/protocols/oauth2/native-app) · [Microsoft desktop registration](https://learn.microsoft.com/en-us/entra/identity-platform/scenario-desktop-app-registration)
+
+Set `GOOGLE_CLIENT_ID` and the supplied `GOOGLE_CLIENT_SECRET`, or `OUTLOOK_CLIENT_ID`, in your Windows user environment or in the installed app’s per-user `.env` next to its `.env.example` under the roaming application-data folder. For a source run, use `backend/.env`. Restart Arman, open **Planner**, choose the provider, and sign in through the provider’s page. Chat and offline phone voice work without a mailbox or Gemini key. To track a sent Gmail message, ask for a reminder if the recipient has not replied within your chosen time and review the send. Arman checks while the desktop service is running. Overdue checks resume on the next start.
 
 On Android, open **Settings / AI Engine / Use paired desktop Ollama** after pairing with this Windows release. Authorize USB debugging and set both USB mappings above. When upgrading a previously paired phone, forget the old pairing, revoke it in Windows and pair again to enroll the desktop certificate. **Use this phone offline** switches back to the bundled model at any time.
 
