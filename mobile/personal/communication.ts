@@ -44,7 +44,7 @@ export function contactChoices(query:string,people:Destination[]){
 
 export function reviewCommand(text:string){
   const phrase=text.trim().replace(/[.!?]+$/,'');
-  if(/^(?:cancel(?: (?:it|that|the (?:call|draft|message|email)))?|never mind|no thanks)$/i.test(phrase))return {kind:'cancel'} as const;
+  if(/^(?:cancel(?: (?:it|that|(?:the|that|this) (?:call|draft|message|email)))?|never mind|no thanks)$/i.test(phrase))return {kind:'cancel'} as const;
   if(/^(?:(?:yes|perfect|okay|ok)[, ]+)?(?:send (?:it|the (?:message|email))|call (?:now|them|him|her)|place the call|open (?:the )?(?:draft|dialer)|go ahead|do that|confirm)$/i.test(phrase))return {kind:'approve'} as const;
   if(/^(?:yes|yeah|yep|sure)$/i.test(phrase))return {kind:'yes'} as const;
   if(/^(?:read (?:it|that|the (?:draft|message|email))(?: (?:aloud|back|to me))?|read aloud)$/i.test(phrase))return {kind:'read'} as const;

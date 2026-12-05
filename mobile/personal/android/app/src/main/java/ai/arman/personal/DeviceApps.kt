@@ -49,6 +49,56 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
         catch (_:SecurityException){false}
     }
 
+    private fun writableCalendars(): Map<Long,String> {
+
+        return buildMap {
+            ctx.contentResolver.query(android.provider.CalendarContract.Calendars.CONTENT_URI, arrayOf("_id", "calendar_displayName"),
+                "visible=1 AND calendar_access_level>=?", arrayOf(android.provider.CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR.toString()), null)?.use { rows ->
+                while(rows.moveToNext()) put(rows.getLong(0), rows.getString(1) ?: "Calendar")
+            }
+        }
+    }
+
+    @ReactMethod fun eventCalendars(p:Promise) {
+        try {
+            val result=Arguments.createArray()
+            for((id,name) in writableCalendars()) result.pushMap(Arguments.createMap().apply {
+                putString("id",id.toString()); putString("name",name)
+            })
+            p.resolve(result)
+        } catch(e:Exception){p.reject("CALENDAR_READ","Android could not list writable calendars.",e)}
+    }
+
+    @ReactMethod fun saveEvent(id:String,title:String,startMs:Double,endMs:Double,p:Promise) {
+        val events=android.provider.CalendarContract.Events.CONTENT_URI
+        var inserted=false
+        try {
+            val calendar=id.toLong()
+            val start=startMs.toLong()
+            val end=endMs.toLong()
+            require(calendar in writableCalendars() && start>System.currentTimeMillis() && end>start &&
+                end-start<=86400000 && title.isNotBlank() && title.length<=160)
+            val resolver=ctx.contentResolver
+            val filter="calendar_id=? AND title=? AND dtstart=? AND dtend=? AND deleted=0"
+            val keys=arrayOf(id,title,start.toString(),end.toString())
+            val exists=resolver.query(events,arrayOf("_id"),filter,keys,null)?.use { it.moveToFirst() }
+                ?: error("Calendar query unavailable")
+            if(exists){p.resolve("Already on your calendar.");return}
+            val values=android.content.ContentValues().apply {
+                put("calendar_id",calendar); put("title",title); put("dtstart",start); put("dtend",end)
+                put("eventTimezone",java.util.TimeZone.getDefault().id)
+            }
+            val uri=resolver.insert(events,values) ?: error("Android declined the event")
+            inserted=true
+            val verified=resolver.query(uri,arrayOf("calendar_id","title","dtstart","dtend"),null,null,null)?.use {
+                it.moveToFirst() && it.getLong(0)==calendar && it.getString(1)==title && it.getLong(2)==start && it.getLong(3)==end
+            }
+            check(verified==true)
+            p.resolve("Saved and verified on your calendar.")
+        } catch(e:Exception){
+            p.reject("CALENDAR_WRITE",if(inserted) "Android accepted the event but verification failed. Check your calendar." else "Could not save this event. Check the time, calendar and permissions.",e)
+        }
+    }
     @ReactMethod fun connections(p:Promise) {
         try {
             val items=Arguments.createArray()
@@ -131,7 +181,17 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
     }
     @ReactMethod fun checkAttachment(value:String,p:Promise){
         try{
-            val (size,digest)=attachmentInfo(Uri.parse(value))
+            val uri=Uri.parse(value)
+            val (size,digest)=attachmentInfo(uri)
+            val resolver=ctx.contentResolver
+            val prefs=ctx.getSharedPreferences("reviewed-attachment",android.content.Context.MODE_PRIVATE)
+            val previous=prefs.getString("uri",null)
+            resolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            if(previous!=null && previous!=value){
+                try{resolver.releasePersistableUriPermission(Uri.parse(previous),Intent.FLAG_GRANT_READ_URI_PERMISSION)}
+                catch(_:SecurityException){ /* The previous provider may already have revoked its grant. */ }
+            }
+            prefs.edit().putString("uri",value).apply()
             p.resolve(Arguments.createMap().apply { putInt("size",size);putString("digest",digest) })
         }catch(e:Exception){p.reject("ATTACHMENT",e.message,e)}
     }

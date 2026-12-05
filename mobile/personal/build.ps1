@@ -1,4 +1,4 @@
-param([ValidateSet('Full','Shared','Both')][string]$Edition='Full',[switch]$PlayBundle)
+param([ValidateSet('Full','Shared','Both')][string]$Edition='Full',[switch]$PlayBundle,[string]$OutputDirectory)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $toolsDir = Join-Path $root '.arman-android'
@@ -8,6 +8,8 @@ if (!$env:ANDROID_HOME) { $env:ANDROID_HOME = "$toolsDir/sdk" }
 $env:NODE_ENV = 'production'
 $env:GRADLE_USER_HOME = "$toolsDir/gradle"
 $env:PATH = "$env:JAVA_HOME/bin;$env:PATH"
+if (!$OutputDirectory) { $OutputDirectory = "$root/releases/android" }
+$OutputDirectory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 Push-Location "$PSScriptRoot/android"
 try {
   $variants=if($Edition -eq 'Both'){@('Shared','Full')}else{@($Edition)}
@@ -15,7 +17,7 @@ try {
   if($PlayBundle){$tasks+=':app:bundleFullRelease'}
   .\gradlew.bat @tasks --max-workers=3 --console=plain
   if ($LASTEXITCODE) { throw 'Gradle failed to build the Android release.' }
-  $out = New-Item -ItemType Directory -Force "$root/releases/android"
+  $out = New-Item -ItemType Directory -Force $OutputDirectory
   foreach($variant in $variants){
     $name=$variant.ToLowerInvariant()
     $target=if($name -eq 'shared'){'Arman-share.apk'}else{'Arman-personal.apk'}

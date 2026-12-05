@@ -1,3 +1,4 @@
+import {calendarRequest} from './calendarRequest';
 import React, {useEffect, useRef, useState} from 'react';
 import {AppState, DeviceEventEmitter, Keyboard, Linking, NativeModules, PermissionsAndroid, ScrollView, StyleSheet, Text, TextInput, View, StatusBar, useWindowDimensions} from 'react-native';
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
@@ -5,6 +6,7 @@ import {ArrowLeft, ArrowUp, Mic, Plus, Settings, Square, Volume2, X} from 'lucid
 import {Brand,Dashboard,Navigation,Toolkit,d,type Tab,type Tool} from './Dashboard';
 import {Action as Button, IconButton, Sheet, ink} from './AssistantUI';
 import {deviceIntent} from './deviceIntent';
+import {relationshipCommand,recipientRole,exactContactName} from './relationships';
 import {communicationRequest,contactChoices,emailAddress,phoneNumber,reviewCommand,type Destination,type Handoff,type Review} from './communication';
 import {VoiceArt,type Phase} from './VoiceArt';
 import {describeLocalPhoto,localChat,planReads} from './onDevice';
@@ -108,6 +110,7 @@ function Assistant() {
   const awaitingContact=useRef<Handoff|null>(null);
   const choices=useRef<Destination[]>([]);
   const pendingReview=useRef<Review|null>(null);
+  const eventReview=useRef<{title:string;start:number;end:number;calendars:{id:string;name:string}[];selected?:number} | null>(null);
   const [review,setReview]=useState<Review|null>(null);
   const draftWrite=useRef<Promise<void>>(Promise.resolve());
   function showReview(value:Review|null){
@@ -353,6 +356,28 @@ function Assistant() {
     spokenSummary.current=channel(request)+' for '+who+'. '+instruction(draft);
     return channel(request)+' for '+who+'. '+instruction(draft);
   }
+  async function changeRelationship(command:NonNullable<ReturnType<typeof relationshipCommand>>){
+    const key='contact.role.'+command.role.replace(/ /g,'.');
+    event.current={task:'Contact relationship',outcome:'Waiting for permission'};
+    if(command.kind==='forget'){
+      await SecureStore.deleteItemAsync(key);
+      event.current.outcome='Relationship cleared';
+      return 'Cleared the saved contact for your '+command.role+'.';
+    }
+    permissionOpen.current=true;
+    try {
+      if(!(await Contacts.requestPermissionsAsync()).granted)return 'Allow contact access to link a person from your address book.';
+      const {data}=await Contacts.getContactsAsync({fields:[Contacts.Fields.Name]});
+      const matches=data.filter(person=>exactContactName(person.name)===exactContactName(command.name));
+      if(matches.length!==1){
+        event.current.outcome='Waiting for recipient';
+        return matches.length?'More than one contact has that exact name. Give the contact a distinctive name before linking it.':'I couldn’t find that exact contact. Use their full address-book name.';
+      }
+      await SecureStore.setItemAsync(key,matches[0].id);
+      event.current.outcome='Relationship saved';
+      return 'I’ll use '+matches[0].name+' when you say “my '+command.role+'”.';
+    } finally {permissionOpen.current=false;}
+  }
   async function contactHandoff(request:Handoff,selected?:Destination):Promise<string> {
     awaitingContact.current=null;choices.current=[];
     const mail=request.kind==='email';
@@ -365,8 +390,11 @@ function Assistant() {
         const permission=await Contacts.getPermissionsAsync();
         if(permission.granted || (permission.canAskAgain && (await Contacts.requestPermissionsAsync()).granted)){
           const field=mail?Contacts.Fields.Emails:Contacts.Fields.PhoneNumbers;
-          const {data}=await Contacts.getContactsAsync({fields:[field]});
-          const matches=contactChoices(request.recipient,data.flatMap(person=>{
+          const role=recipientRole(request.recipient);
+          const linkedId=role?await SecureStore.getItemAsync('contact.role.'+role.replace(/ /g,'.')):null;
+          const linked=linkedId?await Contacts.getContactByIdAsync(linkedId,[Contacts.Fields.Name,field]):undefined;
+          const people=linkedId?(linked?[linked]:[]):(await Contacts.getContactsAsync({fields:[field]})).data;
+          const matches=contactChoices(linked?.name ?? request.recipient,people.flatMap(person=>{
             const values=mail?(person.emails || []).map(e=>emailAddress(e.email || '')):(person.phoneNumbers || []).map(p=>phoneNumber(p.number || ''));
             return values.flatMap(address=>address?[{name:person.name,address}]:[]);
           }));
@@ -450,6 +478,11 @@ function Assistant() {
     spokenSummary.current=dayBriefReadout(meeting,reminders);
     return meeting+'\n\nReminders\n'+reminders;
   }
+  function calendarPreview(){
+    const item=eventReview.current!;
+    const name=item.calendars[item.selected!].name;
+    return item.title+' · '+name+' · '+new Date(item.start).toLocaleString()+' for '+((item.end-item.start)/60000)+' minutes. Say “save it” or “cancel”.';
+  }
   async function resolveQuestion(question:string) {
     const previous=offerRef.current;
     offer(null);
@@ -460,6 +493,49 @@ function Assistant() {
 
         return checkScam(pasted);
       }
+    }
+    const calendar=calendarRequest(question);
+    if(calendar){
+      eventReview.current=null;showReview(null);awaitingContact.current=null;choices.current=[];
+      event.current={task:'Calendar event',outcome:'Waiting for information'};
+      if('error' in calendar && calendar.error)return calendar.error;
+      if(!calendar.title || !calendar.start || !calendar.end)return 'Include a title and start time.';
+      permissionOpen.current=true;
+      try {
+        const required=[PermissionsAndroid.PERMISSIONS.READ_CALENDAR,PermissionsAndroid.PERMISSIONS.WRITE_CALENDAR];
+        const permissions=await PermissionsAndroid.requestMultiple(required);
+        if(required.some(key=>permissions[key]!=='granted')){
+          event.current.outcome='Waiting for permission';return 'Allow calendar access to create an event on this phone.';
+        }
+      } finally {permissionOpen.current=false;}
+      const all:{id:string;name:string}[]=await phoneApps.eventCalendars();
+      const options=calendar.calendar?all.filter(c=>exactContactName(c.name)===exactContactName(calendar.calendar!)):all;
+      if(!options.length)return all.length?'No writable calendar matches that name. Available calendars: '+all.map(c=>c.name).join(', '):'Android has no visible writable calendar. Add or enable one in your calendar app.';
+      eventReview.current={title:calendar.title,start:calendar.start,end:calendar.end,calendars:options,selected:options.length===1?0:undefined};
+      event.current.outcome='Waiting for review';
+      if(options.length>1)return 'Which calendar? '+options.map((c,i)=>(i+1)+'. '+c.name).join('\n');
+      return calendarPreview();
+    }
+    const pendingEvent=eventReview.current;
+    if(pendingEvent){
+      event.current={task:'Calendar event',outcome:'Waiting for review'};
+      if(/^(?:cancel(?: (?:it|the event|that event))?|never mind)[.!?]*$/i.test(question)){
+        eventReview.current=null;event.current.outcome='Cancelled';return 'Cancelled the calendar event.';
+      }
+      const choice=/^(?:calendar |option |number )?(\d+|one|two|three|four|five)[.!?]*$/i.exec(question.trim());
+      if(choice){
+        const index=(Number(choice[1]) || ['','one','two','three','four','five'].indexOf(choice[1].toLowerCase()))-1;
+        if(!pendingEvent.calendars[index])return 'Choose one of the listed calendar numbers.';
+        pendingEvent.selected=index;return calendarPreview();
+      }
+      if(/^(?:yes[, ]+)?(?:save (?:it|the event)|add it|confirm|do that|go ahead|yes)[.!?]*$/i.test(question)){
+        if(pendingEvent.selected===undefined)return 'Choose a calendar number first.';
+        eventReview.current=null;
+        const receipt:string=await phoneApps.saveEvent(pendingEvent.calendars[pendingEvent.selected].id,pendingEvent.title,pendingEvent.start,pendingEvent.end);
+        event.current.outcome=receipt.startsWith('Already')?'Already scheduled':'Event verified';
+        return receipt+' '+pendingEvent.title;
+      }
+      eventReview.current=null;
     }
     const draft=pendingReview.current;
     if(draft?.request.kind==='email' && /^(?:attach|add) (?:a file|an attachment|a document|my (?:resume|résumé|document)|the (?:file|report))[.!?]*$/i.test(question)){
@@ -512,6 +588,8 @@ function Assistant() {
         (/\b(?:send|draft)\b/i.test(question) && draft.request.kind==='call'))return instruction(draft);
       return submitReview(draft,/open (?:the )?(?:draft|dialer)/i.test(question));
     }
+    const relationship=relationshipCommand(question);
+    if(relationship)return changeRelationship(relationship);
     const communication=communicationRequest(question);
     const alertReply=/^(?:please )?reply to (?:the |my )?(?:latest |last )?whatsapp (?:message|notification)(?: saying| with|:)\s+(.+)$/is.exec(question);
     if(alertReply){

@@ -34,7 +34,8 @@ def check():
         shell("input","keyevent","KEYCODE_HOME")
         cx,cy=(left+right)//2,(top+bottom)//2
         # Move the orb to the opposite edge and open the compact assistant over Home.
-        shell("input","swipe",str(cx),str(cy),str(70 if left>200 else 1000),str(cy+80),"500")
+        width=int(re.findall(r"(\d+)x\d+",shell("wm","size"))[-1])
+        shell("input","swipe",str(cx),str(cy),str(70 if left>width/2 else width-70),str(cy+80),"500")
         time.sleep(.4)
         x,y,r,b=wait_orb()
         assert abs(x-left)>200,((left,top,right,bottom),(x,y,r,b))

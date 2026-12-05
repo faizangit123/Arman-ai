@@ -15,6 +15,7 @@ test('keeps draft-only intent, matches names conservatively, and scopes approval
   assert.deepEqual(contactChoices('Armaan',people),[people[0],people[2]]);
   assert.deepEqual(contactChoices('my manager',people),[]);
   assert.equal(reviewCommand('Perfect, send it.').kind,'approve');
+  assert.equal(reviewCommand('Cancel that email').kind,'cancel');
   assert.equal(reviewCommand('They said “send it”'),undefined);
   assert.equal(reviewCommand('Change the subject to Running late').value,'Running late');
   assert.equal(reviewCommand('read it aloud').kind,'read');
