@@ -24,7 +24,10 @@ def return_to_assistant():
 
 def enter(text, check_keyboard=False):
     tap('Message or note')
-    shell('input','text',text.replace(' ','%s'))
+    # Android stamps every key in one 'input text' call at the same instant. On
+    # slow emulators InputDispatcher discards the tail of long, stale batches.
+    for start in range(0,len(text),16):
+        shell('input','text',text[start:start+16].replace(' ','%s'))
     try:
         field=find(text,exact_text=True)
     except AssertionError:

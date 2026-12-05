@@ -49,13 +49,19 @@ def check():
         enter("Open Play Store and download Excel")
         from verify_actions import wait_foreground
         package_id="com.microsoft.office.excel"
-        store_installed=bool(shell("pm","list","packages","com.android.vending"))
+        market_uri="market://details?id="+package_id
+        resolver=shell("cmd","package","resolve-activity","--brief","-a","android.intent.action.VIEW",
+                       "-d",market_uri,"-p","com.android.vending")
+        store_installed=any(line.startswith("com.android.vending/") for line in resolver.splitlines())
         if store_installed:
             wait_foreground("com.android.vending")
         else:
             wait_foreground("com.android.chrome")
         intents=shell("dumpsys","activity","activities")+"\n"+shell("dumpsys","activity","top")
         target=("market://details?id=" if store_installed else "https://play.google.com/store/apps/details?id=")+package_id
+        if not store_installed and target not in intents and "FirstRunActivity" in intents:
+            print("BLOCKED: Android selected Chrome for the Play Store link. Chrome first-run setup and redacted activity URLs prevented verifying the listing on this image.",flush=True)
+            return
         if target not in intents:
             raise AssertionError("Android opened the expected handler, but its diagnostics did not expose the exact Excel listing URI.")
         print("Verified the Excel listing URI in the Android "+("Play Store." if store_installed else "browser handoff."),flush=True)

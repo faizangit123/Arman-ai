@@ -134,7 +134,7 @@ function Assistant() {
   const awaitingContact=useRef<Handoff|null>(null);
   const choices=useRef<Destination[]>([]);
   const pendingReview=useRef<Review|null>(null);
-  const eventReview=useRef<{title:string;start:number;end:number;calendars:{id:string;name:string}[];selected?:number} | null>(null);
+  const eventReview=useRef<{title:string;start:number;end:number;calendars:{id:string;name:string}[];selected?:number;conflictSignature?:string} | null>(null);
   const [review,setReview]=useState<Review|null>(null);
   const draftWrite=useRef<Promise<void>>(Promise.resolve());
   function showReview(value:Review|null){
@@ -503,10 +503,16 @@ function Assistant() {
     spokenSummary.current=dayBriefReadout(meeting,reminders);
     return meeting+'\n\nReminders\n'+reminders;
   }
-  function calendarPreview(){
+  function conflictWarning(description:string){
+    return 'That overlaps '+description+'. Say “save anyway” to keep both, or “cancel”.';
+  }
+  async function calendarPreview(){
     const item=eventReview.current!;
-    const name=item.calendars[item.selected!].name;
-    return item.title+' · '+name+' · '+new Date(item.start).toLocaleString()+' for '+((item.end-item.start)/60000)+' minutes. Say “save it” or “cancel”.';
+    const calendar=item.calendars[item.selected!];
+    const conflicts:{signature:string;description:string}=await phoneApps.checkEventConflicts(calendar.id,item.title,item.start,item.end);
+    item.conflictSignature=conflicts.signature;
+    return item.title+' · '+calendar.name+' · '+new Date(item.start).toLocaleString()+' for '+((item.end-item.start)/60000)+' minutes. '+
+      (conflicts.signature?conflictWarning(conflicts.description):'Say “save it” or “cancel”.');
   }
   async function resolveQuestion(question:string) {
     const previous=offerRef.current;
@@ -563,12 +569,18 @@ function Assistant() {
       if(choice){
         const index=(Number(choice[1]) || ['','one','two','three','four','five'].indexOf(choice[1].toLowerCase()))-1;
         if(!pendingEvent.calendars[index])return 'Choose one of the listed calendar numbers.';
-        pendingEvent.selected=index;return calendarPreview();
+        pendingEvent.selected=index;pendingEvent.conflictSignature=undefined;return calendarPreview();
       }
-      if(/^(?:yes[, ]+)?(?:save (?:it|the event)|add it|confirm|do that|go ahead|yes)[.!?]*$/i.test(question)){
+      if(/^(?:yes[, ]+)?(?:save (?:it|the event|anyway)|add it|confirm|do that|go ahead|yes)[.!?]*$/i.test(question)){
         if(pendingEvent.selected===undefined)return 'Choose a calendar number first.';
+        if(pendingEvent.conflictSignature===undefined)return calendarPreview();
+        if(pendingEvent.conflictSignature && !/save anyway/i.test(question))return 'There is a calendar conflict. Say “save anyway” to keep both, or “cancel”.';
+        const receipt:string|{signature:string;description:string}=await phoneApps.saveEvent(pendingEvent.calendars[pendingEvent.selected].id,pendingEvent.title,pendingEvent.start,pendingEvent.end,pendingEvent.conflictSignature);
+        if(typeof receipt!=='string'){
+          pendingEvent.conflictSignature=receipt.signature;
+          return 'Your calendar changed. '+conflictWarning(receipt.description);
+        }
         eventReview.current=null;
-        const receipt:string=await phoneApps.saveEvent(pendingEvent.calendars[pendingEvent.selected].id,pendingEvent.title,pendingEvent.start,pendingEvent.end);
         event.current.outcome=receipt.startsWith('Already')?'Already scheduled':'Event verified';
         return receipt+' '+pendingEvent.title;
       }

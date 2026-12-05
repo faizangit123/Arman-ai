@@ -69,7 +69,13 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
         } catch(e:Exception){p.reject("CALENDAR_READ","Android could not list writable calendars.",e)}
     }
 
-    @ReactMethod fun saveEvent(id:String,title:String,startMs:Double,endMs:Double,p:Promise) {
+    @ReactMethod fun checkEventConflicts(id:String,title:String,startMs:Double,endMs:Double,p:Promise) {
+        try {
+            p.resolve(calendarConflicts(ctx.contentResolver,id.toLong(),title,startMs.toLong(),endMs.toLong()).response())
+        } catch(e:Exception){p.reject("CALENDAR_READ","Could not check existing events. Check your calendar permission.",e)}
+    }
+
+    @ReactMethod fun saveEvent(id:String,title:String,startMs:Double,endMs:Double,reviewedSignature:String,p:Promise) {
         val events=android.provider.CalendarContract.Events.CONTENT_URI
         var inserted=false
         try {
@@ -84,6 +90,10 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
             val exists=resolver.query(events,arrayOf("_id"),filter,keys,null)?.use { it.moveToFirst() }
                 ?: error("Calendar query unavailable")
             if(exists){p.resolve("Already on your calendar.");return}
+            val conflicts=calendarConflicts(resolver,calendar,title,start,end)
+            if(conflicts.signature.isNotEmpty() && conflicts.signature!=reviewedSignature){
+                p.resolve(conflicts.response());return
+            }
             val values=android.content.ContentValues().apply {
                 put("calendar_id",calendar); put("title",title); put("dtstart",start); put("dtend",end)
                 put("eventTimezone",java.util.TimeZone.getDefault().id)

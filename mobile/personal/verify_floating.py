@@ -21,6 +21,20 @@ def wait_orb(visible=True):
     raise AssertionError("Floating orb visibility did not become "+str(visible))
 
 
+def notification_action(label):
+    shell("cmd","statusbar","expand-notifications")
+    try:
+        tap(label,exact_text=True,attempts=2)
+    except AssertionError:
+        # Android normally hides the actions on a collapsed silent notification.
+        bounds=find("Arman floating assistant",scroll=True,attempts=6)
+        x=(bounds[0]+bounds[2])//2
+        y=(bounds[1]+bounds[3])//2
+        shell("input","swipe",str(x),str(y),str(x),str(y+250),"450")
+        tap(label,exact_text=True)
+    shell("cmd","statusbar","collapse")
+
+
 def check():
     install_release()
     shell("pm","grant",package,"android.permission.POST_NOTIFICATIONS")
@@ -48,13 +62,11 @@ def check():
         else:raise AssertionError("Time response missing from compact chat.")
         tap("Minimize assistant")
         wait_orb()
-        shell("cmd","statusbar","expand-notifications")
-        tap("Hide",exact_text=True)
+        notification_action("Hide")
         wait_orb(False)
-        shell("cmd","statusbar","expand-notifications")
-        tap("Show",exact_text=True)
+        notification_action("Show")
         assert abs(wait_orb()[0]-x)<4
-        shell("cmd","statusbar","expand-notifications");tap("Quit",exact_text=True)
+        notification_action("Quit")
         wait_orb(False)
         print("Verified a draggable orb, compact chat, minimize, hide, restore at the saved edge and quit.",flush=True)
     finally:

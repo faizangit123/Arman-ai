@@ -10,7 +10,7 @@ def check():
     install_release()
     listener=package+"/.MailAlerts"
     previous=shell("settings","get","secure","enabled_notification_listeners")
-    granted=listener in previous
+    granted=any(component in (listener,package+"/"+package+".MailAlerts") for component in previous.split(":"))
     shell("pm","grant",package,"android.permission.POST_NOTIFICATIONS")
     shell("cmd","notification","allow_listener",listener)
     marker="Interview tomorrow at the "+["garden","library","station","gallery"][time.time_ns()%4]+" entrance"
