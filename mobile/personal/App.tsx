@@ -1,13 +1,14 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {AppState, DeviceEventEmitter, Keyboard, Linking, NativeModules, ScrollView, StyleSheet, Text, TextInput, View, StatusBar, useWindowDimensions} from 'react-native';
+import {AppState, DeviceEventEmitter, Keyboard, Linking, NativeModules, PermissionsAndroid, ScrollView, StyleSheet, Text, TextInput, View, StatusBar, useWindowDimensions} from 'react-native';
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
 import {ArrowLeft, ArrowUp, Mic, Plus, Settings, Square, Volume2, X} from 'lucide-react-native';
 import {Brand,Dashboard,Navigation,Toolkit,d,type Tab,type Tool} from './Dashboard';
 import {Action as Button, IconButton, Sheet, ink} from './AssistantUI';
 import {deviceIntent} from './deviceIntent';
-import {communicationRequest,phoneNumber,type Handoff} from './communication';
+import {communicationRequest,contactChoices,emailAddress,phoneNumber,reviewCommand,type Destination,type Handoff,type Review} from './communication';
 import {VoiceArt,type Phase} from './VoiceArt';
-import {describeLocalPhoto,localChat} from './onDevice';
+import {describeLocalPhoto,localChat,planReads} from './onDevice';
+import {readTools,requestedReads} from './devicePlan';
 import * as SecureStore from 'expo-secure-store';
 import * as Speech from 'expo-speech';
 import * as Notifications from 'expo-notifications';
@@ -36,19 +37,23 @@ export default function App() {
 function Assistant() {
   const {width,height} = useWindowDimensions();
   const [chat,setChat]=useState<Message[]>([]);
+  const recentChat=useRef<Message[]>([]);
   const [turns,setTurns]=useState<Message[]>([]);
   const [draftAnswer,setDraftAnswer]=useState('');
   const [pending,setPending]=useState('');
   const [offered,setOffered]=useState<NextAction|null>(null);
   const offerRef=useRef<NextAction|null>(null);
   const [step,setStep]=useState('');
+  type Story={title:string;url:string;published:string};
+  const [sources,setSources]=useState<Story[]>([]);
   const spokenSummary=useRef('');
   function offer(action:NextAction|null){offerRef.current=action;setOffered(action);}
   const [typing,setTyping]=useState(false);
   const [connections,showConnections]=useState(false);
-  const [available,setAvailable]=useState<{apps:string[];mailAlerts:boolean}|null>(null);
+  const [available,setAvailable]=useState<{apps:string[];mailAlerts:boolean;priorityAlerts:boolean;overlayAllowed:boolean;overlayRunning:boolean}|null>(null);
   const [connectionError,setConnectionError]=useState('');
   const phoneApps=NativeModules.ArmanApps;
+  const [compact,setCompact]=useState(false);
   const [shared,setShared]=useState('');
   useEffect(()=>{
     let mounted=true;
@@ -63,7 +68,7 @@ function Assistant() {
   useEffect(()=>{
     if(!connections)return;
     let active=true;
-    const refresh=()=>phoneApps.connections().then((v:{apps:string[];mailAlerts:boolean})=>{if(active){setAvailable(v);setConnectionError('');}}).catch(()=>{if(active)setConnectionError('Could not read available apps.');});
+    const refresh=()=>phoneApps.connections().then((v:NonNullable<typeof available>)=>{if(active){setAvailable(v);setConnectionError('');}}).catch(()=>{if(active)setConnectionError('Could not read available apps.');});
     void refresh();const sub=AppState.addEventListener('change',state=>{if(state==='active')void refresh();});
     return ()=>{active=false;sub.remove();};
   },[connections,phoneApps]);
@@ -82,7 +87,17 @@ function Assistant() {
   const [editingNote,setEditingNote]=useState<{id:number;body:string}|null>(null);
   const [noteDraft,setNoteDraft]=useState('');
   const noteQuery=useRef(0);
-  const [activity,setActivity]=useState<string[]>([]);
+  type ActivityRow={id:number;at:number;task:string;outcome:string};
+  const [activity,setActivity]=useState<ActivityRow[]>([]);
+  const event=useRef({task:'Assistant request',outcome:'Answered'});
+  async function recordActivity(task:string,outcome:string){
+    const db=await openDatabase();
+    await db.withExclusiveTransactionAsync(async tx=>{
+      await tx.runAsync('INSERT INTO phone_activity(at,task,outcome) VALUES (?,?,?)',Date.now(),task,outcome);
+      await tx.runAsync('DELETE FROM phone_activity WHERE id <= (SELECT MAX(id)-100 FROM phone_activity)');
+    });
+    setActivity(await db.getAllAsync<ActivityRow>('SELECT * FROM phone_activity ORDER BY id DESC LIMIT 100'));
+  }
   const [approval,setApproval]=useState<{text:string;resolve:(ok:boolean)=>void} | null>(null);
   function decide(ok:boolean){approval?.resolve(ok);setApproval(null);}
   const mutedRef=useRef(false);
@@ -91,6 +106,16 @@ function Assistant() {
   const [brief,setBrief]=useState('');
   const meetingId=useRef<string | null>(null);
   const awaitingContact=useRef<Handoff|null>(null);
+  const choices=useRef<Destination[]>([]);
+  const pendingReview=useRef<Review|null>(null);
+  const [review,setReview]=useState<Review|null>(null);
+  const draftWrite=useRef<Promise<void>>(Promise.resolve());
+  function showReview(value:Review|null){
+    pendingReview.current=value;setReview(value);
+    const persist=()=>value?SecureStore.setItemAsync('communication.draft',JSON.stringify(value)):SecureStore.deleteItemAsync('communication.draft');
+    draftWrite.current=draftWrite.current.catch(()=>{}).then(persist);
+    void draftWrite.current.catch(()=>setStatus('Could not save the draft state on this phone.'));
+  }
   useEffect(()=>{
     let mounted=true;
     async function open(url: string | null) {
@@ -123,6 +148,7 @@ function Assistant() {
   const permissionOpen=useRef(false);
   const localSpeech=useRef(false);
   const [locale,setLocale]=useState(Intl.DateTimeFormat().resolvedOptions().locale || 'en-US');
+  const [speechRate,setSpeechRate]=useState(1.04);
   const recognitionLocale=useRef(locale);
   const offlineLanguages=useRef<Promise<string[]>|null>(null);
   const [partial,setPartial]=useState('');
@@ -141,7 +167,7 @@ function Assistant() {
     return new Promise(resolve=>{
       const finish=()=>{clearTimeout(timer);if(id===utterance.current)setSpeaking(false);resolve();};
       const timer=setTimeout(()=>{if(id===utterance.current)void Speech.stop();finish();},Math.max(9000,text.length*115+5000));
-      Speech.speak(text,{language:locale,voice:enhanced?.identifier,rate:1.04,onStart:()=>{if(id===utterance.current)setSpeaking(true);},onDone:finish,onStopped:finish,onError:finish});
+      Speech.speak(text,{language:locale,voice:enhanced?.identifier,rate:speechRate,onStart:()=>{if(id===utterance.current)setSpeaking(true);},onDone:finish,onStopped:finish,onError:finish});
     });
   }
   function streamAnswer(text:string){
@@ -262,7 +288,10 @@ function Assistant() {
       const saved=await messages();
       if (!active) return;
       setChat(saved);
+      if(phoneApps.mailPreviewsSupported && await phoneApps.floating('check')){setCompact(true);setTab('Chat');}
+      setActivity(await (await openDatabase()).getAllAsync<ActivityRow>('SELECT * FROM phone_activity ORDER BY id DESC LIMIT 100'));
       const preferred=await SecureStore.getItemAsync('speech.locale');if(preferred)setLocale(preferred);
+      const rate=Number(await SecureStore.getItemAsync('speech.rate'));if([.85,1.04,1.2].includes(rate))setSpeechRate(rate);
       void Speech.getAvailableVoicesAsync().then(v=>{voices.current=v;}).catch(()=>{});
       mutedRef.current=(await SecureStore.getItemAsync('speech.muted'))==='yes';setMuted(mutedRef.current);
       void Notifications.getAllScheduledNotificationsAsync().then(setScheduled).catch(()=>{});
@@ -278,6 +307,7 @@ function Assistant() {
     if(lock.current) return;
     const voiceRequest=mode.current!=='off';early.current=null;silenceReply.current=false;spokenSummary.current='';
     lock.current=true;
+    event.current={task:voiceRequest?'Voice request':'Assistant request',outcome:'Answered'};
     clearTimeout(deadline.current);
     clearTimeout(restart.current);
     if(mode.current!=='off' && listening && !accepted.current) ExpoSpeechRecognitionModule.stop();
@@ -287,7 +317,7 @@ function Assistant() {
       const result=await action();
       const aloud=spokenSummary.current || result;
       setStatus(result);
-      setActivity(rows=>[new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+' · '+(voiceRequest?'Voice request completed':'Request completed'),...rows].slice(0,24));
+      await recordActivity(event.current.task,event.current.outcome).catch(()=>{});
       if(mode.current!=='off' && AppState.currentState!=='active') endSession();
       if(mode.current!=='off' && !mutedRef.current) {
         const first=early.current as {text:string;done:Promise<void>}|null;
@@ -298,36 +328,99 @@ function Assistant() {
     } catch(error) {
       const reason=error instanceof Error ? error.message : 'Could not complete this request.';
       setStatus(reason);
+      await recordActivity(event.current.task,(error as {code?:string})?.code==='SMS_UNKNOWN'?'Sending unconfirmed':'Failed').catch(()=>{});
       if(isVoiceActive() && !mutedRef.current && !silenceReply.current)await speak(reason);
     }
     finally {lock.current=false;setBusy(false);setStep('');setPartial('');allowFollowUp();resumeSession();}
   }
   function isVoiceActive(){return mode.current!=='off';}
-  async function contactHandoff(request:Handoff) {
-    awaitingContact.current=null;
-    let number=phoneNumber(request.recipient);
-    if(!number){
+  function channel(request:Handoff){
+    return {call:'Phone call',dial:'Dialer',sms:'SMS',whatsapp:'WhatsApp',email:'Email'}[request.kind];
+  }
+  function instruction(draft:Review){
+    const kind=draft.request.kind;
+    if(draft.notificationKey)return 'Say “send it” to reply through this WhatsApp notification.';
+    if(kind==='call')return 'Say “call now” to place the call.';
+    if(kind==='sms' && phoneApps.directSmsSupported && !draft.request.draftOnly)return 'Say “send it” to send one SMS through your default SIM. Carrier charges may apply.';
+    return 'Say “open draft” to review and send in your '+(kind==='email'?'email':kind==='sms'?'messaging':'WhatsApp')+' app.';
+  }
+  function preview(request:Handoff,destination:Destination,notificationKey?:string){
+    const subject=request.kind==='email'?request.body.split(/[.!?\n]/)[0].slice(0,76).trim() || 'Personal message':'';
+    const draft={request,destination,subject,notificationKey};
+    showReview(draft);
+    event.current={task:channel(request),outcome:'Waiting for review'};
+    const who=destination.name===destination.address?destination.address:destination.name+' ('+destination.address+')';
+    spokenSummary.current=channel(request)+' for '+who+'. '+instruction(draft);
+    return channel(request)+' for '+who+'. '+instruction(draft);
+  }
+  async function contactHandoff(request:Handoff,selected?:Destination):Promise<string> {
+    awaitingContact.current=null;choices.current=[];
+    const mail=request.kind==='email';
+    const direct=mail?emailAddress(request.recipient):phoneNumber(request.recipient);
+    let target=selected ?? (direct?{name:request.recipient,address:direct}:undefined);
+    event.current={task:channel(request),outcome:'Waiting for recipient'};
+    if(!target){
       permissionOpen.current=true;
-      let granted=false;
-      try {granted=(await Contacts.requestPermissionsAsync()).granted;}
-      finally {permissionOpen.current=false;}
-      if(granted){
-        const name=request.recipient.replace(/^my\s+/i,'').trim();
-        const result=await Contacts.getContactsAsync({name,fields:[Contacts.Fields.PhoneNumbers]});
-        const matches=result.data.filter(person=>person.name?.trim().toLowerCase()===name.toLowerCase());
-        const numbers=new Set(matches.flatMap(person=>(person.phoneNumbers || []).map(p=>phoneNumber(p.number || '')).filter(Boolean)));
-        if(matches.length===1 && numbers.size===1)number=[...numbers][0];
-      }
-      if(!number){
-        awaitingContact.current=request;
-        return 'Which phone number should I use for '+request.recipient+'? Give the number with its country code, or say cancel.';
-      }
+      try {
+        const permission=await Contacts.getPermissionsAsync();
+        if(permission.granted || (permission.canAskAgain && (await Contacts.requestPermissionsAsync()).granted)){
+          const field=mail?Contacts.Fields.Emails:Contacts.Fields.PhoneNumbers;
+          const {data}=await Contacts.getContactsAsync({fields:[field]});
+          const matches=contactChoices(request.recipient,data.flatMap(person=>{
+            const values=mail?(person.emails || []).map(e=>emailAddress(e.email || '')):(person.phoneNumbers || []).map(p=>phoneNumber(p.number || ''));
+            return values.flatMap(address=>address?[{name:person.name,address}]:[]);
+          }));
+          if(matches.length===1)target=matches[0];
+          if(matches.length>1 && matches.length<=5){
+            awaitingContact.current=request;choices.current=matches;
+            return 'Which one? '+matches.map((p,i)=>(i+1)+'. '+p.name+' '+p.address).join('\n');
+          }
+        }
+      } finally {permissionOpen.current=false;}
     }
-    if(request.kind==='whatsapp' && !number.startsWith('+')){
+    if(!target || (request.kind==='whatsapp' && !target.address.startsWith('+'))){
       awaitingContact.current=request;
-      return 'What is the full number with its country code for WhatsApp? You can also say cancel.';
+      return (mail?'Which email address':'Which phone number')+' should I use for '+request.recipient+'? '+(mail?'Enter the address':'Include the country code')+', or say cancel.';
     }
-    return String(await phoneApps.communicate(request.kind,number,request.body));
+    if(request.kind==='dial'){
+      event.current.outcome='Opened dialer';
+      return String(await phoneApps.communicate('dial',target.address,''));
+    }
+    return preview(request,target);
+  }
+  async function submitReview(draft:Review,composer=false){
+    showReview(null); // Consume approval before crossing into Android, including on a timeout.
+    await draftWrite.current;
+    const {request,destination,subject}=draft;
+    event.current={task:channel(request),outcome:'Handed to app'};
+    if(draft.notificationKey){
+      const receipt=String(await phoneApps.notificationAction('reply',draft.notificationKey,request.body));
+      event.current.outcome='Reply submitted';return receipt;
+    }
+    const directCall=request.kind==='call' && !composer;
+    const directSms=request.kind==='sms' && phoneApps.directSmsSupported && !request.draftOnly && !composer;
+    if(directCall || directSms){
+      permissionOpen.current=true;
+      const permission=directCall?PermissionsAndroid.PERMISSIONS.CALL_PHONE:PermissionsAndroid.PERMISSIONS.SEND_SMS;
+      let granted=false;
+      try {granted=await PermissionsAndroid.check(permission) || await PermissionsAndroid.request(permission)==='granted';}
+      finally {permissionOpen.current=false;}
+      if(!granted){
+        showReview(draft);event.current.outcome='Waiting for permission';
+        return 'Android permission was declined. Say “open '+(directCall?'dialer':'draft')+'” for a manual handoff, or cancel.';
+      }
+      if(directSms){
+        const receipt=String(await phoneApps.sendSms(destination.address,request.body));
+        event.current.outcome='SMS sent by Android';return receipt;
+      }
+      const receipt=String(await phoneApps.communicate('call',destination.address,''));
+      event.current.outcome='Call requested';return receipt;
+    }
+    if(request.kind==='email'){
+      try{return String(await phoneApps.emailDraft(destination.address,subject,request.body,draft.attachment?.uri || '',draft.attachment?.digest || ''));}
+      catch(e){showReview(draft);throw e;}
+    }
+    return String(await phoneApps.communicate(request.kind==='call'?'dial':request.kind,destination.address,request.body));
   }
   async function scheduledReminders(limit?:number) {
     const reminders=await Notifications.getAllScheduledNotificationsAsync();
@@ -368,15 +461,117 @@ function Assistant() {
         return checkScam(pasted);
       }
     }
+    const draft=pendingReview.current;
+    if(draft?.request.kind==='email' && /^(?:attach|add) (?:a file|an attachment|a document|my (?:resume|résumé|document)|the (?:file|report))[.!?]*$/i.test(question)){
+      event.current={task:'Email attachment',outcome:'Waiting for review'};
+      permissionOpen.current=true;
+      try{
+        const file=await Picker.getDocumentAsync({copyToCacheDirectory:false,multiple:false});
+        if(file.canceled)return 'Kept the draft as it was.';
+        const {uri,name}=file.assets[0];
+        const {size,digest}=await phoneApps.checkAttachment(uri) as {size:number;digest:string};
+        showReview({...draft,attachment:{uri,name,size,digest}});
+        return 'Attached '+name+' to your draft.';
+      }finally{permissionOpen.current=false;}
+    }
+    if(draft?.request.kind==='email' && /^remove (?:the )?attachment[.!?]*$/i.test(question)){
+      showReview({...draft,attachment:undefined});return 'Removed the attachment from the draft.';
+    }
+    if(draft && draft.request.kind!=='call' && /^(?:regenerate(?: (?:it|the draft))?|(?:make (?:it|the (?:message|email|draft))|rewrite (?:it|the draft)(?: to be)?) (?:shorter|longer|more (?:professional|formal|friendly|concise)|friendlier)(?: and (?:shorter|more (?:professional|formal|friendly|concise)))?)[.!?]*$/i.test(question)){
+      event.current={task:channel(draft.request),outcome:'Draft revised'};
+      setStep('Revising the draft on your phone…');
+      const body=await localChat('Revise the following message. Request: '+question+'. Keep the original meaning, names, times and language. Return only the revised message body.\n\n'+draft.request.body,[],undefined,true);
+      if(!body.trim() || body.length>4000)throw Error('The revision could not be used. Your original draft is still open.');
+      showReview({...draft,request:{...draft.request,body:body.trim()}});
+      return 'I’ve revised the draft. Say “read it aloud” to hear the new wording, or review it here.';
+    }
+    if(/^(?:resume|show|open) (?:my |the )?(?:saved |last )?draft[?.!]*$/i.test(question) && !draft){
+      const saved=await SecureStore.getItemAsync('communication.draft');
+      if(!saved)return 'There is no saved communication draft.';
+      const stored=JSON.parse(saved) as Review;
+      showReview(stored);event.current={task:channel(stored.request),outcome:'Waiting for review'};
+      return 'Resumed your draft for '+stored.destination.name+'. '+instruction(stored);
+    }
+    const command=reviewCommand(question);
+    if(draft && command){
+      event.current={task:channel(draft.request),outcome:'Waiting for review'};
+      if(command.kind==='cancel'){showReview(null);event.current.outcome='Cancelled';return 'Cancelled.';}
+      if(command.kind==='read'){
+        const text=[draft.destination.name,draft.subject,draft.request.body].filter(Boolean).join('. ');
+        return text;
+      }
+      if(command.kind==='edit'){
+        if(draft.request.kind==='call' || (command.field==='subject' && draft.request.kind!=='email'))return 'That field does not apply here.';
+        if(command.value.length>4000 || (command.field==='subject' && /[\r\n]/.test(command.value)))return 'Use a shorter message and a single line for the subject.';
+        const updated=command.field==='subject'?{...draft,subject:command.value}:{...draft,request:{...draft.request,body:command.value}};
+        showReview(updated);return 'Updated the '+command.field+'. '+instruction(updated);
+      }
+      if(command.kind==='yes' && draft.request.kind!=='call')return instruction(draft);
+      if(draft.notificationKey && /open (?:the )?draft/i.test(question))return instruction(draft);
+      if((/\b(?:call|dialer)\b/i.test(question) && draft.request.kind!=='call') ||
+        (/\b(?:send|draft)\b/i.test(question) && draft.request.kind==='call'))return instruction(draft);
+      return submitReview(draft,/open (?:the )?(?:draft|dialer)/i.test(question));
+    }
     const communication=communicationRequest(question);
-    if(communication){meetingId.current=null;return contactHandoff(communication);}
+    const alertReply=/^(?:please )?reply to (?:the |my )?(?:latest |last )?whatsapp (?:message|notification)(?: saying| with|:)\s+(.+)$/is.exec(question);
+    if(alertReply){
+      showReview(null);awaitingContact.current=null;choices.current=[];meetingId.current=null;
+      event.current={task:'WhatsApp notification',outcome:'Waiting for review'};
+      const target=JSON.parse(await phoneApps.notificationAction('target','','')) as {name:string;key:string};
+      return preview({kind:'whatsapp',recipient:target.name,body:alertReply[1]}, {name:target.name,address:target.name},target.key);
+    }
+    if(/^(?:(?:show|check|read|summarize)(?: me)? (?:my |the )?important (?:messages|notifications|emails)|what needs my attention)[?!.]*$/i.test(question)){
+      showReview(null);awaitingContact.current=null;choices.current=[];
+      event.current={task:'Priority notifications',outcome:'Alerts checked'};
+      const result=String(await phoneApps.notificationAction('list','',''));
+      spokenSummary.current=result.startsWith('No active')?result:'I’ve put your priority notification previews in this conversation.';
+      return result;
+    }
+    if(communication){showReview(null);meetingId.current=null;return contactHandoff(communication);}
     const unfinished=awaitingContact.current;
+    if(unfinished){
+      const destinations=choices.current;
+      const index=/^(?:option |number )?([1-5]|one|two|three|four|five)[.!]?$/i.exec(question.trim())?.[1].toLowerCase();
+      const choice=index && destinations[(Number(index) || ['','one','two','three','four','five'].indexOf(index))-1];
+      if(choice)return contactHandoff(unfinished,choice);
+      if(unfinished.kind==='email'?emailAddress(question):phoneNumber(question))return contactHandoff({...unfinished,recipient:question});
+    }
     awaitingContact.current=null;
-    if(unfinished && /^cancel[.!]?$/i.test(question)) return 'Cancelled.';
-    if(unfinished && phoneNumber(question))return contactHandoff({...unfinished,recipient:question});
+    choices.current=[];
+    if(unfinished && command?.kind==='cancel'){event.current={task:channel(unfinished),outcome:'Cancelled'};return 'Cancelled.';}
+    if(draft && /^(?:make it|add |attach |send it |change |schedule |regenerate)/i.test(question)){
+      event.current={task:channel(draft.request),outcome:'Waiting for review'};
+      return 'Your draft is still open. Say “change the message to” followed by your new wording, or change the subject.';
+    }
+    if(draft){pendingReview.current=null;setReview(null);} // New topic. Resume explicitly to use its saved draft.
     const reply=actionReply(question);
     if(previous && reply==='decline')return 'Okay, I’ll leave it there.';
     if(reply==='accept')return previous?executeSuggestion(previous):'What would you like me to do?';
+    if(command?.kind==='approve')return 'There is no open call or message to approve. Say “resume my draft” to check for a saved draft.';
+    const reads=requestedReads(question);
+    if(reads.length){
+      event.current={task:reads.map(id=>readTools[id]).join(' + '),outcome:'Reads verified'};
+      setStep('Planning the requested reads on this phone…');
+      const sections:string[]=[];
+      for(const tool of await planReads(question,reads)){
+        setStep('Checking '+readTools[tool].toLowerCase()+'…');
+        try{
+          let result:string;
+          if(tool==='nextMeeting'){
+            const queued=await executeSuggestion('meeting');
+            result=meetingId.current?await waitForMeetingBrief(meetingId.current) || queued:queued;
+            if(result===queued)event.current.outcome='Partially completed';
+          }else if(tool==='notes')result=await recall();
+          else if(tool==='reminders')result=await scheduledReminders();
+          else result=new Date().toLocaleTimeString();
+          sections.push(readTools[tool]+'\n'+result);
+        }catch(e){
+          event.current.outcome='Partially completed';
+          sections.push(readTools[tool]+'\n'+(e instanceof Error?e.message:'Unavailable.'));
+        }
+      }
+      return sections.join('\n\n');
+    }
     const suggested=suggestAction(question);
     if(suggested){
       meetingId.current=null;
@@ -387,7 +582,32 @@ function Assistant() {
     }
     if(isDayBrief(question))return executeSuggestion('day');
     const goal=deviceIntent(question);
-    if(goal){meetingId.current=null;return String(await phoneApps.execute(goal.kind,goal.value));}
+    if(goal){
+      meetingId.current=null;
+      if(goal.kind==='news'){
+        event.current={task:'BBC '+goal.value+' news',outcome:'Feed retrieved'};
+        setStep('Checking BBC News…');
+        const items:Story[]=await NativeModules.ArmanNews.headlines(goal.value);
+        setSources(items);
+        spokenSummary.current='From BBC News. '+items.slice(0,3).map(s=>s.title).join('. ');
+        return 'BBC News · '+goal.value+'\n\n'+items.map(s=>s.title+'\n'+s.published).join('\n\n');
+      }
+      if(goal.kind==='scheduleWorkbook'){
+        event.current={task:'Calendar to Excel',outcome:'Workbook verified'};
+        const permission=PermissionsAndroid.PERMISSIONS.READ_CALENDAR;
+        permissionOpen.current=true;
+        try {
+          if(!await PermissionsAndroid.check(permission) && await PermissionsAndroid.request(permission)!=='granted'){
+            event.current.outcome='Waiting for permission';return 'Allow calendar access to export your schedule.';
+          }
+        } finally {permissionOpen.current=false;}
+        setStep('Reading your calendar and writing the workbook…');
+        return String(await NativeModules.ScheduleWorkbook.export(goal.value));
+      }
+      if(goal.kind==='unsupported'){event.current={task:'Multi-step request',outcome:'Unsupported'};return goal.value;}
+      event.current={task:goal.kind==='app'?'Open '+goal.value:'Android '+goal.kind,outcome:goal.kind==='inbox'?'Inbox response':'Opened'};
+      return String(await phoneApps.execute(goal.kind,goal.value));
+    }
     if(/^(?:list|show|check|read)(?: me)? (?:my |the )?(?:upcoming |scheduled )?reminders[?.!]*$/i.test(question)){
       return scheduledReminders();
     }
@@ -401,7 +621,7 @@ function Assistant() {
       return answerMeetingFollowUp(meetingId.current,followUp);
     }
     meetingId.current=null;
-    const answer=await conversation(question,chat,confirm,id=>{meetingId.current=id;},open=>{permissionOpen.current=open;},streamAnswer);
+    const answer=await conversation(question,recentChat.current,confirm,id=>{meetingId.current=id;},open=>{permissionOpen.current=open;},streamAnswer);
     if(/^(?:read my notes[.!?]?$|remember )/i.test(question)) {
 
       return answer;
@@ -411,10 +631,12 @@ function Assistant() {
       await tx.runAsync('INSERT INTO chat(role,body) VALUES (?,?),(?,?)','user',question,'model',answer);
     });
     setChat(await messages());
+    recentChat.current=[...recentChat.current.slice(-4),{role:'user',body:question},{role:'model',body:answer}];
 
     return answer;
   }
   async function send(question=input.trim()) {
+    setSources([]);
     setTab('Chat');Keyboard.dismiss();
     setPending(question); setInput(''); setDraftAnswer(''); setStatus('');
     try {
@@ -474,15 +696,30 @@ function Assistant() {
   }
   const visibleTool=(name:Tool)=>tool===name || tool==='Phone tools';
   const latest=()=>void readMeetingBrief().then(result=>{showTools(false);setBrief(result);}).catch(()=>{setTab('Chat');setStatus('Could not read your meeting brief.');});
+  const reviewCard=review && <View style={s.proposal}>
+    <Text style={d.label}>{channel(review.request)} review</Text>
+    <Text selectable style={s.message}>To {review.destination.name}{review.destination.address===review.destination.name?'':' · '+review.destination.address}</Text>
+    {review.request.kind==='email' && <><Text style={d.muted}>Sending account · Choose in your email app</Text><TextInput accessibilityLabel="Draft subject" value={review.subject} style={s.input} editable={!busy} maxLength={200} onChangeText={subject=>showReview({...review,subject})}/></>}
+    {review.request.kind!=='call' && <TextInput accessibilityLabel="Draft body" multiline value={review.request.body} style={s.input} editable={!busy} maxLength={4000} onChangeText={body=>showReview({...review,request:{...review.request,body}})}/>}
+    {review.request.kind==='email' && <>
+      {review.attachment && <Text style={s.message}>{review.attachment.name} · {review.attachment.size} bytes</Text>}
+      <Button title={review.attachment?'Remove attachment':'Attach a file'} disabled={busy} onPress={()=>void run(()=>send(review.attachment?'Remove attachment':'Attach a file'))}/>
+    </>}
+    <Button title={review.notificationKey?'Reply in WhatsApp':review.request.kind==='call'?'Place call':review.request.kind==='sms' && phoneApps.directSmsSupported && !review.request.draftOnly?'Send SMS':'Open draft'} disabled={busy || (review.request.kind!=='call' && !review.request.body.trim())} onPress={()=>void run(()=>send(review.request.kind==='call'?'Call now':'Send it'))}/>
+    <Button title="Read aloud" disabled={busy || muted} onPress={()=>void run(()=>send('Read it aloud'))}/>
+    {review.request.kind!=='call' && <Button title="Regenerate" disabled={busy} onPress={()=>void run(()=>send('Regenerate the draft'))}/>}
+    <Button title="Cancel" disabled={busy} onPress={()=>void run(()=>send('Cancel'))}/>
+  </View>;
   return <SafeAreaView style={s.screen} edges={typing?['top','left','right']:['top','bottom','left','right']}>
     <StatusBar barStyle="light-content" backgroundColor={ink}/>
     <View style={s.header}>
       {activeVoice || tab==='Chat'?<><IconButton icon={ArrowLeft} label="Back to home" onPress={()=>{if(activeVoice)endSession();setTab('Home');}}/><Text style={d.label}>{activeVoice?'Voice session':'Conversation'}</Text></>:<Brand/>}
+      {compact && <IconButton icon={X} label="Minimize assistant" onPress={()=>{endSession();void phoneApps.floating('minimize');}}/>}
       <IconButton icon={Settings} label="Open menu" onPress={()=>setMenu(true)}/>
     </View>
     {activeVoice ? <View style={s.voicePage}>
       <View style={s.voiceArt}><VoiceArt size={Math.min(width*.75,height*.34,330)} phase={phase}/><Text style={s.voiceTitle}>{voiceLabel}</Text></View>
-      <ScrollView style={s.voiceReply} contentContainerStyle={{padding:12}}><Text selectable accessibilityLiveRegion="polite" style={s.voiceCopy}>{phase==='Listening' && partial ? partial : step || draftAnswer || status || pending}</Text></ScrollView>
+      <ScrollView style={s.voiceReply} contentContainerStyle={{padding:12}}><Text selectable accessibilityLiveRegion="polite" style={s.voiceCopy}>{phase==='Listening' && partial ? partial : step || draftAnswer || status || pending}</Text>{reviewCard}</ScrollView>
       {!!micHint && <Text style={s.voiceCopy}>{micHint}</Text>}
       {!!partial && !busy && !accepted.current && voiceMode==='talk' && <Button title="Use these words" onPress={()=>submitSpeech(partial,true)}/>}
       {offerSystem && <Button title="Try system speech" onPress={()=>void listen(false,true)}/>}
@@ -490,10 +727,12 @@ function Assistant() {
     </View> : <>
       {tab==='Home'?<ScrollView style={{flex:1}} keyboardShouldPersistTaps="handled"><Dashboard ready={ready} busy={busy} count={scheduled.length} size={Math.max(108,Math.min(height*.20,180))} voice={()=>void listen()} day={()=>ask('Brief me on my day')} open={openTool} latest={latest}/></ScrollView> :
         tab==='Tools'?<ScrollView><Toolkit open={openTool}/><View style={d.page}><Button title="Connections" onPress={()=>showConnections(true)}/><Button title="All phone tools" onPress={()=>openTool('Phone tools')}/><Button title="Windows link" onPress={()=>showDesktop(true)}/></View></ScrollView> :
-        tab==='Activity'?<ScrollView contentContainerStyle={d.page}><Text style={d.eyebrow}>AGENT ACTIVITY</Text><Text style={d.title}>Your activity.</Text><Text style={d.subtitle}>Requests from this session</Text>{busy && <Text style={s.message}>Working on your request…</Text>}{activity.length?activity.map((row,i)=><View key={i} style={d.meeting}><Text style={s.message}>{row}</Text></View>):<Text style={s.message}>Your next request will appear here.</Text>}</ScrollView> : <ScrollView ref={feed} style={{flex:1}} contentContainerStyle={s.feed} keyboardShouldPersistTaps="handled" onContentSizeChange={()=>feed.current?.scrollToEnd({animated:false})}>
+        tab==='Activity'?<ScrollView contentContainerStyle={d.page}><Text style={d.title}>Your activity.</Text>{busy && <Text style={s.message}>Working on your request…</Text>}{activity.length?activity.map(row=><View key={row.id} style={d.meeting}><View><Text style={s.message}>{row.task} · {row.outcome}</Text><Text style={d.muted}>{new Date(row.at).toLocaleString()}</Text></View></View>):<Text style={s.message}>Your next request will appear here.</Text>}</ScrollView> : <ScrollView ref={feed} style={{flex:1}} contentContainerStyle={s.feed} keyboardShouldPersistTaps="handled" onContentSizeChange={()=>feed.current?.scrollToEnd({animated:false})}>
         {!turns.length && !status && !pending && <Text style={d.subtitle}>What would you like to talk about?</Text>}{turns.map(transcript)}{pending && transcript({role:'user',body:pending},-1)}
         {!!pending && <View style={s.theirs}><Text style={s.byline}>Arman</Text><Text selectable style={s.message}>{step || draftAnswer || 'Thinking…'}</Text></View>}
         {!!extraStatus && <View style={s.theirs}><Text style={s.byline}>Arman</Text><Text accessibilityLiveRegion="polite" selectable style={s.message}>{status}</Text></View>}
+        {sources.map(story=><Button key={story.url} title={'Read source · '+story.title} onPress={()=>void Linking.openURL(story.url).catch(()=>setStatus('Android could not open this article.'))}/>)}
+        {reviewCard}
         {offered && !pending && <View style={s.proposal}>
           <Text style={d.label}>{actions[offered].title}</Text><Text style={d.muted}>{actions[offered].sources}</Text>
           <View style={d.row}><Button title="Do that" disabled={busy} onPress={()=>ask('Do that')}/><Button title="Not now" disabled={busy} onPress={()=>ask('Not now')}/></View>
@@ -515,6 +754,7 @@ function Assistant() {
     {menu && <Sheet title="Settings" close={()=>setMenu(false)}><Text style={d.title}>Make it yours.</Text><Button title={muted?'Spoken replies · Off':'Spoken replies · On'} onPress={toggleSound}/><Button title="Android permissions" onPress={()=>void Linking.openSettings()}/>
       <Button title="Connections" onPress={()=>{setMenu(false);showConnections(true);}}/>
       <Button title={'Voice language · '+locale} onPress={()=>{const options=Array.from(new Set([Intl.DateTimeFormat().resolvedOptions().locale || 'en-US','en-IN','en-US','hi-IN']));const next=options[(options.indexOf(locale)+1)%options.length];setLocale(next);void SecureStore.setItemAsync('speech.locale',next).catch(()=>{});}}/>
+      <Button title={'Speaking speed · '+(speechRate<1?'Slower':speechRate>1.1?'Faster':'Normal')} onPress={()=>{const next=speechRate===1.04?1.2:speechRate===1.2?.85:1.04;setSpeechRate(next);void SecureStore.setItemAsync('speech.rate',String(next)).catch(()=>{});}}/>
       <Button title="Try system speech" disabled={busy} onPress={()=>{setMenu(false);void listen(false,true);}}/>
       <Button title="Conversation history" onPress={()=>{setMenu(false);setHistoryOpen(true);}}/>
       <Button title="Listen for “Hey Arman”" disabled={!ready || busy || activeVoice} onPress={()=>{setMenu(false);void listen(true);}}/>
@@ -526,11 +766,33 @@ function Assistant() {
       <Text style={s.message}>Open an installed app by name, search YouTube or Maps, or open your inbox and calendar. Web services can open in your browser.</Text>
       {phoneApps.mailPreviewsSupported?<Button title={'Mail previews · '+(available?.mailAlerts?'Enabled':'Set up')} onPress={()=>void (async()=>{
         showConnections(false);
-        if(await confirm('Android notification access lets Arman read active notifications. Mail previews use only titles from supported email apps when you ask. Enable or revoke access in Android settings.')) {
+        if(await confirm('Android notification access lets Arman read supported mail and messaging alerts and use an available WhatsApp reply action after your review. You can revoke access in Android settings.')) {
           if(!await phoneApps.mailSettings()){setTab('Chat');setStatus('Open Notification access in Android settings.');}
         }
       })()}/>:<Text style={s.message}>For a private mail preview, select text in your email app, tap Share and choose Arman.</Text>}
+      {phoneApps.mailPreviewsSupported && available?.mailAlerts && <>
+        <Button title={'Priority alerts · '+(available.priorityAlerts?'On':'Off')} onPress={()=>void (async()=>{
+          try {
+            const enable=!available.priorityAlerts;
+            if(enable && !(await Notifications.requestPermissionsAsync()).granted)throw Error('Allow Android notifications to receive priority alerts.');
+            if(!await phoneApps.priorityAlerts(enable))throw Error('Could not save the alert setting.');
+            setAvailable(await phoneApps.connections());setConnectionError('');
+          }catch(e){setConnectionError(e instanceof Error?e.message:'Could not change priority alerts.');}
+        })()}/>
+        <Text style={d.muted}>Flag deadline and confirmation requests from supported mail and messaging apps, 8 am–9 pm. Alerts respect Do Not Disturb and keep message text off the lock screen.</Text>
+      </>}
       <Text style={d.section}>Installed apps</Text><Text selectable style={s.message}>{connectionError || available?.apps.join(' · ') || 'Checking Android…'}</Text>
+      {phoneApps.mailPreviewsSupported && available && <Button title={available.overlayRunning?'Quit floating assistant':available.overlayAllowed?'Start floating assistant':'Allow floating assistant'} onPress={()=>void (async()=>{
+        try{
+          if(!available.overlayAllowed && !available.overlayRunning){
+            if(!await phoneApps.floating('permission'))throw Error('Open Display over other apps in Android settings.');
+            return;
+          }
+          if(!available.overlayRunning && !(await Notifications.requestPermissionsAsync()).granted)throw Error('Allow notifications for the floating assistant controls.');
+          await phoneApps.floating(available.overlayRunning?'stop':'start');
+          setTimeout(()=>void phoneApps.connections().then(setAvailable).catch(()=>setConnectionError('Could not check the floating assistant.')),500);
+        }catch(e){setConnectionError(e instanceof Error?e.message:'Android could not start the floating assistant.');}
+      })()}/>}
     </Sheet>}
     {!!shared && ready && !busy && !approval && <Sheet title="Shared text" close={()=>setShared('')}>
       <Text style={s.message} selectable>{shared}</Text>

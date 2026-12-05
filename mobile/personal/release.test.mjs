@@ -1,9 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {reminderTime} from './reminderTime.ts';
+import {reminderTime,clockReminder} from './reminderTime.ts';
 import {repeatingReminder} from './repeatingReminder.ts';
 import {checkScam} from './scam.ts';
 test('calendar validation before Android scheduling',()=>{
+  const now=new Date(2026,11,5,16);
+  assert.equal(clockReminder('Remind me at 9 tonight to check the oven',now).due.getHours(),21);
+  assert.equal(clockReminder('Remind me to read at 9 PM',now).body,'read');
+  assert.equal(clockReminder('Remind me at 25:30 to read',now),undefined);
   for(const value of ['2028-02-31 09:30','2027-02-29 09:30','2028-04-31T10:00Z','2028-01-01 24:01'])
     assert.throws(()=>reminderTime(value,false,0));
   assert.equal(reminderTime('2028-02-29T09:30:00+05:30',true,0).toISOString(),'2028-02-29T04:00:00.000Z');

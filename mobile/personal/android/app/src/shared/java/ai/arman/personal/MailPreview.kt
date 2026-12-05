@@ -4,4 +4,7 @@ internal object MailPreview {
     const val supported = false
     const val enabled = false
     fun summaries(): List<String>? = null
+    fun messages():String = error("Share selected message text with Arman in this edition.")
+    fun replyTarget():String = error("Notification replies require the full edition and an active WhatsApp alert.")
+    fun reply(id:String,body:String):String = error("Notification replies require the full edition.")
 }

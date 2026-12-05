@@ -12,17 +12,26 @@ import com.facebook.react.defaults.DefaultReactActivityDelegate
 import expo.modules.ReactActivityDelegateWrapper
 
 class MainActivity : ReactActivity() {
+  private var compact = false
   override fun onNewIntent(intent: Intent) {
     setIntent(intent)
     super.onNewIntent(intent)
+    if(compact != (intent.getBooleanExtra("floating-panel",false) && FloatingControl.running())) recreate()
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     // Set the theme to AppTheme BEFORE onCreate to support
     // coloring the background, status bar, and navigation bar.
     // This is required for expo-splash-screen.
-    setTheme(R.style.AppTheme);
+    compact = intent.getBooleanExtra("floating-panel",false) && FloatingControl.running()
+    setTheme(if(compact) R.style.ArmanPanel else R.style.AppTheme)
     super.onCreate(null)
+    if(compact){
+      val dm=resources.displayMetrics
+      window.setLayout((dm.widthPixels*.94).toInt(), (dm.heightPixels*.72).toInt())
+      window.setGravity(android.view.Gravity.CENTER)
+      setFinishOnTouchOutside(false)
+    }
     // Edge-to-edge Android windows can keep their full height while the IME overlays
     // the content. Apply only the overlap that adjustResize has not already removed.
     val content = findViewById<android.view.View>(android.R.id.content)

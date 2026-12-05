@@ -1,0 +1,66 @@
+"""Exercise the full edition's floating service, real window, and background controls."""
+import re
+import time
+from verify_actions import enter, wait_foreground
+from verify_meeting import find, install_release, package, reduced_motion, reset_activity, shell, tap
+
+
+def orb():
+    windows=shell("dumpsys","window","windows")
+    for block in re.split(r"(?=Window #\d+ Window\{)",windows):
+        if block.startswith("Window #") and "ty=APPLICATION_OVERLAY" in block and package in block.splitlines()[0]:
+            match=re.search(r"(?:\bmFrame=|\bframe=)\[(\d+),(\d+)\]\[(\d+),(\d+)\]",block)
+            if match:return tuple(map(int,match.groups()))
+
+
+def wait_orb(visible=True):
+    for _ in range(30):
+        bounds=orb()
+        if bool(bounds)==visible:return bounds
+        time.sleep(.25)
+    raise AssertionError("Floating orb visibility did not become "+str(visible))
+
+
+def check():
+    install_release()
+    shell("pm","grant",package,"android.permission.POST_NOTIFICATIONS")
+    prior=shell("cmd","appops","get",package,"SYSTEM_ALERT_WINDOW")
+    previous=re.search(r"SYSTEM_ALERT_WINDOW: (allow|deny|ignore|default|foreground)",prior)
+    shell("cmd","appops","set",package,"SYSTEM_ALERT_WINDOW","allow")
+    try:
+        reset_activity()
+        tap("Open menu");tap("Connections",exact_text=True);tap("Start floating assistant",scroll=True,exact_text=True)
+        left,top,right,bottom=wait_orb()
+        shell("input","keyevent","KEYCODE_HOME")
+        cx,cy=(left+right)//2,(top+bottom)//2
+        # Move the orb to the opposite edge and open the compact assistant over Home.
+        shell("input","swipe",str(cx),str(cy),str(70 if left>200 else 1000),str(cy+80),"500")
+        time.sleep(.4)
+        x,y,r,b=wait_orb()
+        assert abs(x-left)>200,((left,top,right,bottom),(x,y,r,b))
+        shell("input","tap",str((x+r)//2),str((y+b)//2))
+        find("Minimize assistant")
+        enter("What time is it?")
+        for _ in range(20):
+            shell("uiautomator","dump","/sdcard/arman-meeting-ui.xml")
+            if re.search(r'\b\d{1,2}:\d{2}:\d{2}',shell("cat","/sdcard/arman-meeting-ui.xml")):break
+        else:raise AssertionError("Time response missing from compact chat.")
+        tap("Minimize assistant")
+        wait_orb()
+        shell("cmd","statusbar","expand-notifications")
+        tap("Hide",exact_text=True)
+        wait_orb(False)
+        shell("cmd","statusbar","expand-notifications")
+        tap("Show",exact_text=True)
+        assert abs(wait_orb()[0]-x)<4
+        shell("cmd","statusbar","expand-notifications");tap("Quit",exact_text=True)
+        wait_orb(False)
+        print("Verified a draggable orb, compact chat, minimize, hide, restore at the saved edge and quit.",flush=True)
+    finally:
+        shell("cmd","statusbar","collapse")
+        shell("am","force-stop",package)
+        shell("cmd","appops","set",package,"SYSTEM_ALERT_WINDOW",previous[1] if previous else "default")
+
+
+if __name__=="__main__":
+    with reduced_motion():check()

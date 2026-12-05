@@ -2,7 +2,8 @@ import {NativeModules} from 'react-native';
 import type {LlamaContext} from 'llama.rn';
 import type {Message} from './assistant';
 import * as SecureStore from 'expo-secure-store';
-import {startOnlineTurn} from './onlineSession';
+import {endOnlineSession,startOnlineTurn} from './onlineSession';
+import {checkedReadPlan,type ReadTool} from './devicePlan';
 
 let context: Promise<LlamaContext> | undefined;
 function localContext() {
@@ -19,7 +20,9 @@ export async function localChat(text: string, history: Message[], onText?: (text
   const turns = history.slice(-6).map(row => ({role:row.role === 'model' ? 'assistant' : 'user', content:row.body.slice(0,700)}));
   while (turns.length && turns[0].role !== 'user') turns.shift();
   const mode=phoneOnly?'phone':await SecureStore.getItemAsync('inference.mode');
+  let fallback=false;
   if(mode==='desktop' || mode==='online') {
+    try {
     const desktop=mode==='desktop';
     const saved=desktop?null:await SecureStore.getItemAsync('relay.connection');
     const relay=saved?JSON.parse(saved) as {url:string;token:string;followups:boolean}:null;
@@ -32,8 +35,16 @@ export async function localChat(text: string, history: Message[], onText?: (text
     if(typeof reply.text!=='string' || !reply.text.trim()) throw Error('The connected model returned an empty response.');
     online?.finish(reply.text);
     return reply.text.trim() as string;
+    } catch {
+      // Only fall back inward. A failed request never selects another network destination.
+      endOnlineSession();
+      fallback=true;
+    }
   }
-  const model = await localContext();
+  const model = await localContext().catch(error=>{
+    if(fallback)throw Error('The connected provider is unavailable and the phone model could not start. Check AI Engine.');
+    throw error;
+  });
   let partial = '';
   let lastUpdate = 0;
   const result = await model.completion({
@@ -44,10 +55,25 @@ export async function localChat(text: string, history: Message[], onText?: (text
   } : undefined);
   const answer = result.text.trim();
   if (!answer) throw Error('I missed that. Could you phrase it another way?');
-  return answer;
+  return fallback?'Answered on this phone because the selected provider was unavailable.\n\n'+answer:answer;
 }
 
 export async function describeLocalPhoto(uri: string) {
   const labels: string = await NativeModules.ArmanOnDevice.describePhoto(uri);
   return labels ? 'On this phone, I can pick out these details: ' + labels + '.' : 'I couldn’t make out clear details in this photo.';
+}
+
+export async function planReads(request:string,allowed:ReadTool[]){
+  try {
+    const model=await localContext();
+    const result=await model.completion({
+      messages:[{role:'system',content:'Plan local reads. Put every permitted tool exactly once in the order the user wants.'},
+        {role:'user',content:request+'\nPermitted tools: '+allowed.join(', ')}],
+      response_format:{type:'json_schema',json_schema:{strict:true,schema:{type:'object',properties:{
+        steps:{type:'array',items:{type:'string',enum:allowed},minItems:allowed.length,maxItems:allowed.length},
+      },required:['steps'],additionalProperties:false}}},
+      temperature:0,n_predict:70,
+    });
+    return checkedReadPlan(result.text,allowed);
+  }catch{return allowed;}
 }

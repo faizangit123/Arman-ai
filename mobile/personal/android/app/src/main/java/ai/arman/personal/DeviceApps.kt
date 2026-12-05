@@ -10,7 +10,8 @@ internal val mailPackages = setOf("com.google.android.gm", "com.microsoft.office
 
 class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaModule(ctx) {
     override fun getName() = "ArmanApps"
-    override fun getConstants(): Map<String,Any> = mapOf("mailPreviewsSupported" to MailPreview.supported)
+    override fun getConstants(): Map<String,Any> = mapOf("mailPreviewsSupported" to MailPreview.supported,
+        "directSmsSupported" to (BuildConfig.FLAVOR == "full"))
     private val shares=object: BaseActivityEventListener() {
         override fun onNewIntent(intent: Intent) {
             if(intent.action==Intent.ACTION_SEND && intent.type=="text/plain" && ctx.hasActiveReactInstance()) {
@@ -56,6 +57,9 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
             result.putArray("apps",items)
             result.putBoolean("mailAlerts",MailPreview.enabled)
             result.putBoolean("supportsMailAlerts",MailPreview.supported)
+            result.putBoolean("priorityAlerts",ctx.getSharedPreferences("priority-alerts",0).getBoolean("enabled",false))
+            result.putBoolean("overlayAllowed",FloatingControl.allowed(ctx))
+            result.putBoolean("overlayRunning",FloatingControl.running())
             result.putString("locale",Locale.getDefault().toLanguageTag())
             p.resolve(result)
         } catch(e:Exception){p.reject("CONNECTIONS","Could not inspect available Android apps.",e)}
@@ -63,20 +67,101 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
     @ReactMethod fun mailSettings(p:Promise) {
         p.resolve(MailPreview.supported && launch(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))
     }
+    @ReactMethod fun priorityAlerts(enabled:Boolean,p:Promise){
+        if(enabled && !MailPreview.enabled){p.reject("ACCESS","Enable Android notification access first.");return}
+        p.resolve(ctx.getSharedPreferences("priority-alerts",0).edit().putBoolean("enabled",enabled).commit())
+    }
+    @ReactMethod fun floating(action:String,p:Promise){
+        UiThreadUtil.runOnUiThread {
+            try {
+                if(BuildConfig.FLAVOR!="full")error("The floating assistant requires the full edition.")
+                when(action){
+                    "check"->p.resolve(ctx.currentActivity?.intent?.getBooleanExtra("floating-panel",false)==true && FloatingControl.running())
+                    "permission"->p.resolve(launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:"+ctx.packageName))))
+                    "start"->{FloatingControl.start(ctx);p.resolve(true)}
+                    "stop"->{FloatingControl.stop(ctx);p.resolve(true)}
+                    "minimize"->{ctx.currentActivity?.moveTaskToBack(true);p.resolve(true)}
+                    else->error("Unknown floating assistant control.")
+                }
+            } catch(e:Exception){p.reject("FLOATING",e.message,e)}
+        }
+    }
+    @ReactMethod fun notificationAction(kind:String,id:String,body:String,p:Promise){
+        try {
+            p.resolve(when(kind){
+                "list"->MailPreview.messages()
+                "target"->MailPreview.replyTarget()
+                "reply"->MailPreview.reply(id,body)
+                else->error("Unknown notification action.")
+            })
+        } catch(e:Exception){p.reject("ALERT",e.message ?: "The notification action is unavailable.",e)}
+    }
     @ReactMethod fun communicate(kind:String,number:String,body:String,p:Promise) {
         if(!number.matches(Regex("[+]?[0-9]{6,15}")) || body.length>4000) {
             p.reject("CONTACT","Choose a valid phone number and a message under 4,001 characters.")
             return
         }
         val intent=when(kind) {
+            "call" -> Intent(Intent.ACTION_CALL,Uri.fromParts("tel",number,null))
             "dial" -> Intent(Intent.ACTION_DIAL,Uri.fromParts("tel",number,null))
             "sms" -> Intent(Intent.ACTION_SENDTO,Uri.fromParts("smsto",number,null)).putExtra("sms_body",body)
             "whatsapp" -> link("https://wa.me/"+number.removePrefix("+")+"?text="+Uri.encode(body)).setPackage("com.whatsapp")
             else -> { p.reject("CHANNEL","Unsupported communication channel."); return }
         }
-        if(!launch(intent)) {p.resolve("Android could not open the requested "+kind+" app."); return}
-        p.resolve(if(kind=="dial") "Opened the dialer for "+number+". Tap Call when ready."
+        if(!launch(intent)) {p.reject("HANDOFF","Android could not start the requested "+kind+" action."); return}
+        p.resolve(if(kind=="call") "Requested a call to "+number+" through Android."
+                  else if(kind=="dial") "Opened the dialer for "+number+". Tap Call when ready."
                   else "Opened a "+(if(kind=="sms") "text message" else "WhatsApp")+" draft for "+number+". Review it and tap Send in the app.")
+    }
+    @ReactMethod fun sendSms(number:String,body:String,p:Promise) {
+        if(BuildConfig.FLAVOR != "full"){p.reject("UNAVAILABLE","Use the SMS composer in this edition.");return}
+        ApprovedSms.send(ctx,number,body,p)
+    }
+    private fun attachmentInfo(uri:Uri):Pair<Int,String> {
+        require(uri.scheme=="content"){"Choose a file with Android’s document picker."}
+        val stream=ctx.contentResolver.openInputStream(uri) ?: error("The attachment is no longer readable.")
+        return stream.use {
+            val buffer=ByteArray(16384);var count=0
+            val digest=java.security.MessageDigest.getInstance("SHA-256")
+            while(true){val bytes=it.read(buffer);if(bytes<0)break;count+=bytes
+                require(count<=16*1024*1024){"Choose an attachment under 16 MB."};digest.update(buffer,0,bytes)}
+            require(count>0){"The selected attachment is empty."}
+            count to digest.digest().joinToString(""){"%02x".format(it)}
+        }
+    }
+    @ReactMethod fun checkAttachment(value:String,p:Promise){
+        try{
+            val (size,digest)=attachmentInfo(Uri.parse(value))
+            p.resolve(Arguments.createMap().apply { putInt("size",size);putString("digest",digest) })
+        }catch(e:Exception){p.reject("ATTACHMENT",e.message,e)}
+    }
+    @ReactMethod fun emailDraft(address:String,subject:String,body:String,file:String,expectedDigest:String,p:Promise) {
+        if(!android.util.Patterns.EMAIL_ADDRESS.matcher(address).matches() || subject.contains('\n') || subject.contains('\r')) {
+            p.reject("EMAIL","Review the email address and subject.");return
+        }
+        val uri=Uri.parse("mailto:"+Uri.encode(address,"@")+"?subject="+Uri.encode(subject)+"&body="+Uri.encode(body))
+        if(file.isNotEmpty()){
+            try{
+                val doc=Uri.parse(file)
+                check(attachmentInfo(doc).second==expectedDigest){"The attachment changed. Select it again."}
+                val send=Intent(Intent.ACTION_SEND).setType(ctx.contentResolver.getType(doc) ?: "application/octet-stream")
+                    .putExtra(Intent.EXTRA_EMAIL,arrayOf(address)).putExtra(Intent.EXTRA_SUBJECT,subject)
+                    .putExtra(Intent.EXTRA_TEXT,body).putExtra(Intent.EXTRA_STREAM,doc)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                send.clipData=android.content.ClipData.newUri(ctx.contentResolver,"Attachment",doc)
+                val clients=pm.queryIntentActivities(Intent(Intent.ACTION_SENDTO,uri),0)
+                    .map { it.activityInfo.packageName }.distinct().map { Intent(send).setPackage(it) }
+                    .filter { it.resolveActivity(pm)!=null }
+                check(clients.isNotEmpty()){"No installed email app accepts this attachment."}
+                val intent=if(clients.size==1)clients.first() else Intent.createChooser(clients.first(),"Choose email app")
+                    .putExtra(Intent.EXTRA_INITIAL_INTENTS,clients.drop(1).toTypedArray())
+                check(launch(intent)){"Android could not open the attachment in an email app."}
+                p.resolve("Opened the email draft with your attachment. Review the account and tap Send in your email app.")
+            }catch(e:Exception){p.reject("ATTACHMENT",e.message ?: "Select the attachment again.",e)}
+            return
+        }
+        if(launch(Intent(Intent.ACTION_SENDTO,uri)))p.resolve("Opened the draft in your email app. Review the sending account and tap Send there.")
+        else p.reject("EMAIL","No email app could open this draft.")
     }
     @ReactMethod fun execute(kind:String,value:String,p:Promise) {
         try {
@@ -84,16 +169,22 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
                 "app" -> {
                     val matches=apps().filter { it.loadLabel(pm).toString().equals(value,true) }
                     when {
-                        matches.isEmpty() -> "I couldn’t find an installed app named “$value”. Check Connections for its name."
-                        matches.size>1 -> "More than one installed app is named “$value”. Open it from your launcher to choose."
+                        matches.isEmpty() -> throw IllegalStateException("I couldn’t find an installed app named “$value”. Check Connections for its name.")
+                        matches.size>1 -> throw IllegalStateException("More than one installed app is named “$value”. Open it from your launcher to choose.")
                         else -> {
                             val info=matches.first().activityInfo
-                            if(launch(launcher().setClassName(info.packageName,info.name))) "Opened $value." else "Android couldn’t open $value."
+                            if(launch(launcher().setClassName(info.packageName,info.name))) "Opened $value." else throw IllegalStateException("Android couldn’t open $value.")
                         }
                     }
                 }
+                "store" -> {
+                    require(value=="com.microsoft.office.excel")
+                    if(launch(link("market://details?id=$value").setPackage("com.android.vending")) ||
+                        launch(link("https://play.google.com/store/apps/details?id=$value"))) "Opened the Microsoft Excel listing. Choose Install in Google Play."
+                    else throw IllegalStateException("Android couldn’t open Google Play or a browser.")
+                }
                 "calendar" -> if(launch(category(Intent.CATEGORY_APP_CALENDAR)) || launch(knownApp("com.google.android.calendar"))) "Opened your calendar app."
-                    else if(launch(link("https://calendar.google.com/"))) "Opened Google Calendar in your browser." else "Install a calendar app or browser to open your calendar."
+                    else if(launch(link("https://calendar.google.com/"))) "Opened Google Calendar in your browser." else throw IllegalStateException("Install a calendar app or browser to open your calendar.")
                 "inbox","mail" -> {
                     val items=if(kind=="inbox") MailPreview.summaries() else null
                     if(items!=null) {
@@ -101,7 +192,7 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
                         else "Recent email alerts:\n"+items.joinToString("\n")
                     } else {
                         val opened=launch(category(Intent.CATEGORY_APP_EMAIL)) || mailPackages.any { launch(knownApp(it)) }
-                        val where=if(opened) "Opened your mail app." else if(launch(link("https://mail.google.com/"))) "Opened Gmail in your browser." else "No mail app or browser is available."
+                        val where=if(opened) "Opened your mail app." else if(launch(link("https://mail.google.com/"))) "Opened Gmail in your browser." else throw IllegalStateException("No mail app or browser is available.")
                         if(kind=="inbox" && !MailPreview.supported) "$where Share selected message text to Arman for a private summary."
                         else if(kind=="inbox") "$where For recent email alerts here, enable Mail previews in Connections." else where
                     }
@@ -116,11 +207,12 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
                     val preferred=when(kind){"youtube"->"com.google.android.youtube";"maps"->"com.google.android.apps.maps";else->null}
                     val opened=(preferred!=null && launch(link(url).setPackage(preferred))) || launch(link(url))
                     val name=when(kind){"youtube"->"YouTube";"maps"->"Maps";else->"Google"}
-                    if(!opened) "Android couldn’t open $name. Install its app or a browser." else if(value.isEmpty()) "Opened $name." else "Opened $name search for “$value”."
+                    if(!opened) throw IllegalStateException("Android couldn’t open $name. Install its app or a browser.") else if(value.isEmpty()) "Opened $name." else "Opened $name search for “$value”."
                 }
                 else -> throw IllegalArgumentException("Unknown Android action")
             }
             p.resolve(result)
-        } catch(e:Exception){p.reject("ACTION","Android could not complete this request.",e)}
+        } catch(e:IllegalStateException){p.reject("ACTION",e.message,e)}
+        catch(e:Exception){p.reject("ACTION","Android could not complete this request.",e)}
     }
 }

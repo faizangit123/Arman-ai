@@ -11,3 +11,19 @@ export function reminderTime(value: string, requireOffset = false, now = Date.no
   if (+date<=now) throw Error('Choose a future reminder time.');
   return date;
 }
+// Resolve local civil time on the device. "Tonight" only supplies a PM period.
+export function clockReminder(text:string,now=new Date()){
+  const match=/^remind me (?:to (.+?) (?:at (\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?: (tonight|today|tomorrow))?)|(?:at (\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?: (tonight|today|tomorrow))? to (.+?)))[.!?]?$/i.exec(text.trim());
+  if(!match)return;
+  const hour=Number(match[2] || match[6]),minute=Number(match[3] || match[7] || 0);
+  const day=(match[5] || match[9] || '').toLowerCase(),period=(match[4] || match[8] || (day==='tonight'?'pm':'')).toLowerCase();
+  if(minute>59 || hour>(period?12:23) || hour<(period?1:0))return;
+  const due=new Date(now);
+  if(day==='tomorrow')due.setDate(due.getDate()+1);
+  due.setHours(period?hour%12+(period==='pm'?12:0):hour,minute,0,0);
+  if(+due<=+now){
+    if(day)return;
+    due.setDate(due.getDate()+1);
+  }
+  return {due,body:(match[1] || match[10]).trim()};
+}

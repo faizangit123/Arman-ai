@@ -19,6 +19,8 @@ for artifact,listener in [('Arman-share.apk',False),('Arman-personal.apk',True)]
         return subprocess.check_output([str(args.build_tools/command),*map(str,params)],encoding='utf-8',errors='replace')
     manifest=inspect('aapt.exe','dump','xmltree',path,'AndroidManifest.xml')
     assert ('android.permission.BIND_NOTIFICATION_LISTENER_SERVICE' in manifest)==listener
+    assert ('android.permission.SEND_SMS' in manifest)==listener
+    assert ('ai.arman.personal.FloatingAssistant' in manifest or '.FloatingAssistant' in manifest)==listener
     for permission in ('READ_SMS','RECEIVE_SMS','BIND_ACCESSIBILITY_SERVICE'):
         assert 'android.permission.'+permission not in manifest
     assert 'android.intent.action.SEND' in manifest and 'text/plain' in manifest

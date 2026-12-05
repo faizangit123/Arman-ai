@@ -2,16 +2,18 @@ import * as SQLite from 'expo-sqlite';
 import {isNextMeetingRequest, prepareMeeting} from './meetingPrep';
 import * as Notifications from 'expo-notifications';
 import {repeatingReminder} from './repeatingReminder';
+import {clockReminder} from './reminderTime';
 
 import {localChat} from './onDevice';
 
-export const introduction = "Hi! I'm Arman, your personal AI assistant. I'm here to make your life easier. Need something done? Just tell me what you need, and I'll figure out the rest. How can I help you today?";
+export const introduction = "Hi, I'm Arman, your personal AI assistant. I can help manage your messages, calls, reminders, schedule and everyday tasks. Just tell me what you need, and I'll take care of what I can.";
 let database: Promise<SQLite.SQLiteDatabase> | undefined;
 export function openDatabase() {
   return database ??= (async () => {
     const db = await SQLite.openDatabaseAsync('personal.db');
     await db.execAsync('CREATE TABLE IF NOT EXISTS prep_files(name TEXT PRIMARY KEY, body TEXT NOT NULL)');
     await db.execAsync('CREATE TABLE IF NOT EXISTS memory(id INTEGER PRIMARY KEY, body TEXT NOT NULL UNIQUE); CREATE TABLE IF NOT EXISTS chat(id INTEGER PRIMARY KEY, role TEXT NOT NULL, body TEXT NOT NULL);');
+    await db.execAsync('CREATE TABLE IF NOT EXISTS phone_activity(id INTEGER PRIMARY KEY, at INTEGER NOT NULL, task TEXT NOT NULL, outcome TEXT NOT NULL);');
     return db;
   })().catch(error => { database = undefined; throw error; });
 }
@@ -51,7 +53,7 @@ async function schedule(body:string,trigger:Notifications.SchedulableNotificatio
 }
 
 export async function conversation(text: string, history: Message[], confirm:(summary:string)=>Promise<boolean>, onMeetingQueued?:(id:string)=>void, permissionDialog?:(open:boolean)=>void, onText?:(text:string)=>void) {
-  if (/^(?:hey[, ]+)?(?:arman[, ]+)?what can you (?:do|help (?:me )?with)(?: for me)?[?!. ]*$/i.test(text)) return 'I can open your apps, search YouTube or Maps, open your inbox, check mail previews, draft a message, save notes, set reminders and prepare your next meeting. Try “Search YouTube for games.”';
+  if (/^(?:hey[, ]+)?(?:arman[, ]+)?what can you (?:do|help (?:me )?with)(?: for me)?[?!. ]*$/i.test(text)) return 'I can prepare your next meeting, save a note, set reminders, look up contacts, and help you review a message. What would you like to start with?';
   if (/^what time is it\??$/i.test(text)) return new Date().toLocaleTimeString();
   if (/^read my notes[.!?]?$/i.test(text)) return recall();
   const note = /^remember (?:that )?(.+)$/is.exec(text);
@@ -78,7 +80,8 @@ export async function conversation(text: string, history: Message[], confirm:(su
     } else if(tomorrow && +tomorrow[2]>=1 && +tomorrow[2]<=12 && +(tomorrow[3] || 0)<60) {
       due=new Date();due.setDate(due.getDate()+1);due.setHours(+tomorrow[2]%12+(tomorrow[4].toLowerCase()==='pm'?12:0),+(tomorrow[3] || 0),0,0);body=tomorrow[1];
     }
-    if(!due) return 'When should I remind you? Try “Remind me in 10 minutes to stretch” or “Remind me to call Mom tomorrow at 9 am.”';
+    if(!due){const local=clockReminder(text);if(local){due=local.due;body=local.body;}}
+    if(!due) return 'When should I remind you, and what should the reminder say?';
     if(!await confirm('Schedule for '+due.toLocaleString()+'?\n'+body)) return 'Reminder kept off your schedule.';
     return remind(body,due);
   }

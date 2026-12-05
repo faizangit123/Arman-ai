@@ -1,8 +1,14 @@
-export type DeviceGoal = {kind:'youtube'|'web'|'maps'|'inbox'|'mail'|'calendar'|'app'; value:string};
+export type DeviceGoal = {kind:'youtube'|'web'|'maps'|'inbox'|'mail'|'calendar'|'app'|'store'|'scheduleWorkbook'|'news'|'unsupported'; value:string};
 
 /** Recognize requests to hand work to an Android app before generating chat text. */
 export function deviceIntent(text:string): DeviceGoal | undefined {
   const phrase=text.trim().replace(/[.!?]+$/,'').replace(/^(?:(?:hey arman|please|can you|could you|would you)[, ]+)+/i,'').trim();
+  const listing=/^(?:(?:open|launch|go to) (?:the )?(?:google )?play store (?:and then|and|then) )?(?:install|download|get) (?:the )?(?:microsoft )?excel(?: app)?(?: (?:on|from) (?:the )?(?:google )?play store)?$/i;
+  if(listing.test(phrase))return {kind:'store',value:'com.microsoft.office.excel'};
+  const news=/^(?:(?:what(?:'s| is| are)|show me|read me|give me|check|summarize) )?(?:the |some )?(?:latest |current |today['’]s |top )?(?:(world|technology|tech|business) )?(?:news|headlines)(?: today| right now)?$/i.exec(phrase);
+  if(news)return {kind:'news',value:/^tech/i.test(news[1] || '')?'technology':news[1]?.toLowerCase() || 'world'};
+  const workbook=/^(?:(?:open|launch|start) (?:microsoft )?excel (?:and then|and|then) (?:write|list|add|put|show|export) (?:my )?(?:meeting schedule|meetings|calendar|schedule)|(?:export|save|write|put) (?:my )?(?:meeting schedule|meetings|calendar|schedule) (?:to|in|as) (?:an? )?(?:excel(?: (?:file|workbook|spreadsheet))?|spreadsheet))(?: (?:for )?(today|tomorrow|the next seven days|the next 7 days))?$/i.exec(phrase);
+  if(workbook)return {kind:'scheduleWorkbook',value:workbook[1]?.toLowerCase()==='tomorrow'?'tomorrow':workbook[1]?.toLowerCase().startsWith('the next')?'week':'today'};
   const target='(youtube|you tube|google maps|maps|google|the web|the internet)';
   const inApp=new RegExp('^(?:(?:open|launch|go to)\\s+)?'+target+'(?:\\s+(?:and then|and|then)(?:\\s+d)?)?\\s+(?:search(?:\\s+for)?|look up|find)\\s+(.+)$','i').exec(phrase);
   const after=new RegExp('^(?:search(?: for)?|look up|find)\\s+(.+?)\\s+(?:on|in|using)\\s+'+target+'$','i').exec(phrase);
@@ -16,6 +22,8 @@ export function deviceIntent(text:string): DeviceGoal | undefined {
   const launch=/^(?:open|launch|start|go to|take me to|show me)\s+(?:(?:the|my)\s+)?(.+?)\s*$/i.exec(phrase);
   if(!launch) return;
   const app=launch[1].replace(/\s+app$/i,'').trim();
+  if(/\b(?:then|and (?:then |also )?(?:write|send|download|install|open|show|make|create|search|find|check|read|tell|play|type|put|add|go|set|call|email|update|post))\b|[,;]/i.test(app))
+    return {kind:'unsupported',value:'I can’t complete that combination of actions on this phone yet. Which step should we start with?'};
   if(/^(?:google )?calendar$/i.test(app)) return {kind:'calendar',value:''};
   if(/^(?:e-?mail|mail|inbox)$/i.test(app)) return {kind:'mail',value:''};
   if(/^you\s?tube$/i.test(app)) return {kind:'youtube',value:''};

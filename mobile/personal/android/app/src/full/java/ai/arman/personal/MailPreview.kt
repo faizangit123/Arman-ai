@@ -1,7 +1,20 @@
 package ai.arman.personal
 
 import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.RemoteInput
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
 import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import androidx.core.app.NotificationCompat
+import java.security.MessageDigest
+import java.util.Calendar
+import org.json.JSONObject
 
 class MailAlerts : NotificationListenerService() {
     companion object {
@@ -11,6 +24,34 @@ class MailAlerts : NotificationListenerService() {
     override fun onListenerConnected() { connected = this }
     override fun onListenerDisconnected() { connected = null }
     override fun onDestroy() { if (connected === this) connected = null; super.onDestroy() }
+    override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        if(sbn==null || !MailPreview.monitoring(this) || !MailPreview.supports(sbn)) return
+        val manager=getSystemService(NotificationManager::class.java)
+        val hour=Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        if(hour !in 8..20 || manager.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL) return
+        val title=MailPreview.title(sbn)
+        val body=MailPreview.content(sbn)
+        if(!MailPreview.important(title+" "+body))return
+        val prefs=getSharedPreferences("priority-alerts",Context.MODE_PRIVATE)
+        val digest=MailPreview.hash(sbn.packageName+"|"+title+"|"+body)
+        val now=System.currentTimeMillis()
+        if(now-prefs.getLong(digest,0)<86400000 || now-prefs.getLong("last",0)<120000)return
+        if(Build.VERSION.SDK_INT>=26)manager.createNotificationChannel(NotificationChannel("priority-attention","Important communications",NotificationManager.IMPORTANCE_DEFAULT))
+        val launch=packageManager.getLaunchIntentForPackage(packageName) ?: return
+        val alert=NotificationCompat.Builder(this,"priority-attention")
+            .setSmallIcon(applicationInfo.icon).setContentTitle("A message may need your attention")
+            .setContentText("Open Arman and ask for your important messages.")
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setOnlyAlertOnce(true).setAutoCancel(true)
+            .setContentIntent(PendingIntent.getActivity(this,23,launch,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build()
+        try {
+            if(!manager.areNotificationsEnabled())return
+            manager.notify(749018,alert)
+            prefs.edit().also { edit ->
+                prefs.all.forEach { (key,value) -> if(value is Long && now-value>86400000)edit.remove(key) }
+                edit.putLong("last",now).putLong(digest,now).apply()
+            }
+        } catch (_: SecurityException) { /* Android notification permission was revoked. */ }
+    }
     fun summaries(): List<String> = activeNotifications.orEmpty().asSequence()
         .filter { it.packageName in mailPackages && it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }
         .sortedByDescending { it.postTime }.mapNotNull {
@@ -22,4 +63,55 @@ internal object MailPreview {
     const val supported = true
     val enabled get() = MailAlerts.connected != null
     fun summaries() = MailAlerts.connected?.summaries()
+    private val whatsapp=setOf("com.whatsapp","com.whatsapp.w4b")
+    private val sms=setOf("com.google.android.apps.messaging","com.android.mms","com.samsung.android.messaging")
+    fun monitoring(ctx:Context)=ctx.getSharedPreferences("priority-alerts",Context.MODE_PRIVATE).getBoolean("enabled",false)
+    fun supports(s:StatusBarNotification)=s.notification.flags and Notification.FLAG_GROUP_SUMMARY==0 &&
+        (s.packageName in mailPackages || s.packageName in whatsapp || s.packageName in sms)
+    fun title(s:StatusBarNotification)=s.notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty().trim().take(140)
+    fun content(s:StatusBarNotification):String {
+        val extras=s.notification.extras
+        val latest=androidx.core.app.NotificationCompat.MessagingStyle
+            .extractMessagingStyleFromNotification(s.notification)?.messages?.lastOrNull()?.text
+        return listOf(latest,extras.getCharSequence(Notification.EXTRA_BIG_TEXT),extras.getCharSequence(Notification.EXTRA_TEXT))
+            .firstOrNull { !it.isNullOrBlank() }?.toString().orEmpty().trim().take(1000)
+    }
+    private val priority=Regex("\\b(?:deadline|urgent|interview|confirm|due today|by \\d{1,2}|missed call)\\b",RegexOption.IGNORE_CASE)
+    fun important(text:String)=priority.containsMatchIn(text)
+    fun hash(s:String)=MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString(""){ "%02x".format(it) }
+    private fun active()=checkNotNull(MailAlerts.connected){"Enable notification access in Connections first."}
+        .activeNotifications.orEmpty().filter(::supports).sortedByDescending { it.postTime }
+    private fun key(s:StatusBarNotification)=hash(s.key+"|"+s.postTime+"|"+title(s)+"|"+s.notification.extras.getCharSequence(Notification.EXTRA_TEXT))
+    private fun replyAction(s:StatusBarNotification)=s.notification.actions.orEmpty().firstOrNull { action ->
+        action.remoteInputs.orEmpty().any { it.allowFreeFormInput } &&
+        (Build.VERSION.SDK_INT<28 || action.semanticAction==Notification.Action.SEMANTIC_ACTION_REPLY ||
+            action.semanticAction==Notification.Action.SEMANTIC_ACTION_NONE && action.title.toString().equals("Reply",true))
+    }
+    fun messages():String {
+        val alerts=active()
+        val entries=alerts.filter { important(title(it)+" "+content(it)) }.take(8).map { s ->
+            val label=when(s.packageName){in whatsapp->"WhatsApp";in sms->"SMS";else->"Email"}
+            label+" · "+title(s)+"\n"+content(s).take(220)
+        }
+        return entries.joinToString("\n\n").ifEmpty {
+            if(alerts.isEmpty()) "No active alerts from supported mail or messaging apps are visible to Arman."
+            else "No priority words in the available previews from "+alerts.size+" active alerts."
+        }
+    }
+    fun replyTarget():String {
+        val latest=active().firstOrNull { it.packageName in whatsapp } ?: error("There is no active WhatsApp notification.")
+        val title=title(latest)
+        check(title.isNotBlank() && replyAction(latest)!=null){"The latest WhatsApp notification has no identifiable conversation with a reply action."}
+        return JSONObject().put("name",title).put("key",key(latest)).toString()
+    }
+    fun reply(id:String,body:String):String{
+        require(body.isNotBlank() && body.length<=4000)
+        val s=active().firstOrNull { it.packageName in whatsapp && key(it)==id } ?: error("The notification changed. Review the latest conversation again.")
+        val action=replyAction(s) ?: error("WhatsApp no longer offers a reply action.")
+        val inputs=action.remoteInputs.filter { it.allowFreeFormInput }.toTypedArray()
+        val intent=Intent()
+        RemoteInput.addResultsToIntent(inputs,intent,Bundle().apply { putCharSequence(inputs.first().resultKey,body) })
+        action.actionIntent.send(checkNotNull(MailAlerts.connected),0,intent)
+        return "Submitted the reply to WhatsApp through its notification. Delivery is unconfirmed."
+    }
 }

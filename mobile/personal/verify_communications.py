@@ -2,7 +2,7 @@
 import re
 import time
 from verify_actions import enter, wait_foreground
-from verify_meeting import content, find, install_release, package, reduced_motion, reset_activity, shell
+from verify_meeting import apk, content, find, install_release, package, reduced_motion, reset_activity, shell, tap
 
 
 def check():
@@ -20,15 +20,47 @@ def check():
         for mime,value in [('name',name),('phone_v2',number)]:
             content('insert',data,'--bind','raw_contact_id:i:'+contact_id,'--bind','mimetype:s:vnd.android.cursor.item/'+mime,'--bind','data1:s:'+value)
         reset_activity()
-        enter('Call '+name)
+        enter('Dial '+name)
         wait_foreground('dialer')
         find('0146')
         print('Resolved the seeded contact by name and verified its number in the Android dialer.',flush=True)
         reset_activity()
-        enter('Text '+name+' saying Bring the blue folder')
+        enter('Draft an SMS to '+name+' saying Bring the blue folder')
+        find('SMS review')
+        enter('Change the message to Bring the red folder')
+        find('Bring the red folder',exact_text=True)
+        enter('Open draft')
         wait_foreground('messaging')
-        find('Bring the blue folder')
-        print('Verified the requested text in the Android SMS composer. No call placed or message sent.',flush=True)
+        find('Bring the red folder')
+        print('Verified the revised text in the Android SMS composer.',flush=True)
+        reset_activity()
+        shell('pm','grant',package,'android.permission.CALL_PHONE')
+        enter('Call Zeev '+name.split()[-1])
+        find('Phone call review')
+        find(number)
+        enter('Call now')
+        try:
+            for _ in range(30):
+                if re.search(r'mCallState=([12])\b',shell('dumpsys','telephony.registry')):break
+                time.sleep(.2)
+            else:raise AssertionError('No outgoing emulator call was observed')
+        finally:shell('input','keyevent','KEYCODE_ENDCALL')
+        print('A confirmed spelling correction placed a call through the emulator radio.',flush=True)
+        reset_activity()
+        enter('Send an email to reviewer@example.org saying The draft is ready')
+        find('Email review')
+        enter('Change the subject to Test review')
+        find('Test review',exact_text=True)
+        enter('Cancel')
+        find('Cancelled.')
+        if 'personal.apk' in apk:
+            reset_activity()
+            shell('pm','grant',package,'android.permission.SEND_SMS')
+            enter('Text '+name+' saying Emulator test only')
+            find('SMS review')
+            enter('Perfect, send it')
+            find('Android confirmed the SMS was sent',attempts=22)
+            print('The emulator radio returned RESULT_OK for the approved SMS.',flush=True)
         reset_activity()
         enter('Call Nonexistent Fixture')
         find('Which phone number')

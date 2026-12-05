@@ -21,6 +21,9 @@ $phrases = @{
     calendar = 'Open my calendar.'
     offer = 'What should we do next?'
     accept = 'Do that.'
+    compose = 'Text Robin saying bring the folder.'
+    revise = 'Change the message to bring the blue folder.'
+    send = 'Send it.'
 }
 try {
     foreach ($entry in $phrases.GetEnumerator()) {
