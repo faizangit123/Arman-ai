@@ -1,4 +1,5 @@
 """Send a second recording during live TTS and check the new request's response."""
+import os
 import re
 import time
 import xml.etree.ElementTree as ET
@@ -38,7 +39,10 @@ def check():
         time.sleep(.1)
     else:
         raise AssertionError("Playback did not open an interruption microphone.")
-    time.sleep(2.1)
+    delay=float(os.environ.get("ARMAN_TEST_INTERRUPT_DELAY_SECONDS","2.1"))
+    if not 0 <= delay <= 10:
+        raise ValueError("Choose a playback delay from 0 to 10 seconds.")
+    time.sleep(delay)
     def observe_playback():
         shell("uiautomator","dump","/sdcard/arman-playback.xml")
         ui=shell("cat","/sdcard/arman-playback.xml")
@@ -55,7 +59,7 @@ def check():
             tap("End voice conversation", exact_text=True)
             tap("Chat", exact_text=True)
             find("What time is it", attempts=5)
-            print("Late interruption preserved the clock request including 'What' in chat and returned the local time.", flush=True)
+            print(f"After {delay:g}s, interruption preserved the clock request including 'What' in chat and returned the local time.", flush=True)
             return
     raise AssertionError("The clock result was not observed during the active voice conversation.")
 

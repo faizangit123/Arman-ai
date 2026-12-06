@@ -22,7 +22,9 @@ def check():
     find("Scheduled reminders\n")
     tree = ET.fromstring(shell("cat", "/sdcard/arman-meeting-ui.xml"))
     briefing = next(node.get("text") for node in tree.iter("node") if marker in node.get("text", "") and "Scheduled reminders\n" in node.get("text", ""))
-    reminders = briefing.split("Scheduled reminders\n", 1)[1].strip()
+    # A previous saved briefing may itself be one of the user's notes.
+    # The freshly queried reminders are the last section of this result.
+    reminders = briefing.rsplit("Scheduled reminders\n", 1)[1].strip()
     reset_activity()
     tap("Type a message", exact_text=True)
     enter("Save that briefing as a note", chunk_size=3)

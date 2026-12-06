@@ -1,6 +1,6 @@
 import {defaults,parsePresence,greeting,greetingModes,type Presence,type GreetingMode} from './presence';
 import {spokenIntent} from './spokenIntent';
-import {messageCursor} from './messageCursor';
+import {messageCursor,selectedEmailReply} from './messageCursor';
 import {collectEvent,noteRequest,savedNumber,stopPhrase,playbackRequest,type EventDetails} from './dialogue';
 import {completeFollowUp,joinFollowUp,meetingPrefix,spokenClause} from './voiceTurns';
 import {PhoneAccessNeeded,type AccessName,type BlockedAction} from './phoneAccess';
@@ -1038,7 +1038,7 @@ function Assistant() {
     const follow=/^(?:please )?(?:(?:show|read) (?:the )?thread(?: for)?|reply(?: all)? to) (?:email|message) (\d+)(?: (?:saying|that) (.+))?[.!?]*$/is.exec(question);
     const forward=/^forward (?:email|message) (\d+) to (\S+@\S+)(?: saying (.+))?$/is.exec(question);
     const detail=/^(?:please )?(read|summari[sz]e|open) (?:email|message)(?: number)? (\d+|one|two|three|four|five|six|seven|eight)[.!?]*$/i.exec(question);
-    const dictate=selectedEmail.current && /^(?:reply|respond)(?: to (?:it|them|that email))? (?:saying|that|with) (.+)$/is.exec(question);
+    const dictate=selectedEmail.current && selectedEmailReply(question,lastMessageSource.current);
     if(!search && !list && !follow && !forward && !goal && !detail && !dictate)return;
     lastMessageSource.current='email';selectedPreview.current='';whatsList.current=[];
     const account=await selectedMailbox();
@@ -1054,7 +1054,7 @@ function Assistant() {
       if(!item || (dictate && selectedEmail.current?.account!==id))return 'Check the inbox first and choose an email from the current list.';
       if(dictate){
         if(!item.replyTo)throw Error('This email has no verified reply address.');
-        return preview({kind:'email',recipient:item.replyTo,body:dictate[1]}, {name:item.sender,address:item.replyTo},undefined,item,{account:id});
+        return preview({kind:'email',recipient:item.replyTo,body:dictate}, {name:item.sender,address:item.replyTo},undefined,item,{account:id});
       }
       const source=await readMailText(account,item);
       selectedEmail.current={account:id,index};event.current.outcome='Email retrieved';

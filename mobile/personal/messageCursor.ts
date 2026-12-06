@@ -1,5 +1,10 @@
 // Resolve references against the last displayed list, never against a newly
 // sorted inbox. Zero-based positions are local to that account or preview list.
+export function selectedEmailReply(text:string,source:'email'|'whatsapp'|null){
+  if(source!=='email')return;
+  return /^(?:reply|respond)(?: to (?:it|them|that email))? (?:saying|that|with) (.+)$/is.exec(text)?.[1];
+}
+
 export function messageCursor(text:string,current:number,length:number){
   const phrase=text.trim().toLowerCase().replace(/[?.!।]+$/,'');
   let index:number;

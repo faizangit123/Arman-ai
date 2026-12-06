@@ -1,6 +1,6 @@
 """Exercise real permission recovery and a Hinglish follow-up on a disposable emulator."""
 import re
-from verify_actions import enter, return_to_assistant, wait_foreground
+from verify_actions import enter, wait_foreground
 from verify_meeting import (account, calendar_uri, content, find, install_release, package,
                             provider, reduced_motion, reset_activity, shell, stamp, tap)
 
@@ -31,7 +31,10 @@ def check():
         tap("Open Android settings", exact_text=True)
         wait_foreground("com.android.settings")
         shell("pm", "grant", package, "android.permission.READ_CALENDAR")
-        return_to_assistant()
+        # App info can live on top of Arman's own task. Bringing that task
+        # forward leaves Settings visible. Back returns as a phone user would.
+        shell("input", "keyevent", "KEYCODE_BACK")
+        wait_foreground(package)
         find("I’ll check your calendar and notify you")
         # Returning from Settings can bring back the home tab on a recreated activity.
         try:

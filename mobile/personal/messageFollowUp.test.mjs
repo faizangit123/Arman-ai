@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {joinFollowUp, completeFollowUp, meetingFollowUp} from './voiceTurns.ts';
 import {spokenIntent} from './spokenIntent.ts';
-import {messageCursor} from './messageCursor.ts';
+import {messageCursor,selectedEmailReply} from './messageCursor.ts';
 import {playbackRequest} from './dialogue.ts';
 import {selectPreview} from './conversational.ts';
 
@@ -47,4 +47,11 @@ test('dictated Hinglish preserves the reviewed reply and an ambiguous target nee
   assert.equal(selectPreview(text,[first,second]).item,undefined);
   assert.deepEqual(selectPreview(text,[first]),{item:first,body:'By 8, Mira!'});
   assert.equal(spokenIntent('rehne do'),'Cancel');
+});
+
+test('a WhatsApp follow-up cannot target a previously selected email',()=>{
+  const text=spokenIntent('iska reply likho: Thanks, I can meet at eight.');
+  assert.equal(selectedEmailReply(text,'email'),'Thanks, I can meet at eight.');
+  assert.equal(selectedEmailReply(text,'whatsapp'),undefined);
+  assert.equal(selectedEmailReply(text,null),undefined);
 });
