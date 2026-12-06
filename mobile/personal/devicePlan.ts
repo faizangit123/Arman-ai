@@ -12,15 +12,17 @@ export type ReadTool=keyof typeof readTools;
 // order reads; it cannot introduce a recipient, grant permission or execute a write.
 export function requestedReads(text:string):ReadTool[]{
   if(!/^(?:(?:can|could|would) you |please )?(?:tell|show|give|read|check|summarize|review|list|what|when)\b/i.test(text) ||
-     /["“”]|\b(?:don't|do not|except|without|ignore|send|call|write|delete|create|set|tomorrow|yesterday)\b/i.test(text))return [];
-  const found:ReadTool[]=[];
-  if(/\bnext (?:meeting|appointment)\b/i.test(text))found.push('nextMeeting');
-  if(/\b(?:my |scheduled |pending |upcoming )reminders\b/i.test(text))found.push('reminders');
-  if(/\b(?:my |saved )notes\b/i.test(text))found.push('notes');
-  if(/\b(?:my |pending |saved )commitments\b/i.test(text))found.push('commitments');
-  if(/\b(?:my |saved )preferences\b/i.test(text))found.push('preferences');
-  if(/\b(?:local time|current time|time (?:is it|right now))\b/i.test(text))found.push('clock');
-  return found.length>=2?found:[];
+     /["“”]|\b(?:don['’]t|not|except|without|ignore|instead of|unless|if|send|call|write|delete|create|set|tomorrow|yesterday)\b/i.test(text))return [];
+  const sources:[ReadTool,RegExp][]=[
+    ['nextMeeting',/\bnext (?:meeting|appointment)\b/i],
+    ['reminders',/\b(?:my |scheduled |pending |upcoming )reminders\b/i],
+    ['notes',/\b(?:my |saved )notes\b/i],
+    ['commitments',/\b(?:my |pending |saved )commitments\b/i],
+    ['preferences',/\b(?:my |saved )preferences\b/i],
+    ['clock',/\b(?:local time|current time|time (?:is it|right now))\b/i],
+  ];
+  const found=sources.map(([id,pattern])=>({id,index:text.search(pattern)})).filter(item=>item.index>=0);
+  return found.length>=2?found.sort((a,b)=>a.index-b.index).map(item=>item.id):[];
 }
 export function checkedReadPlan(raw:string,allowed:ReadTool[]):ReadTool[]{
   try {

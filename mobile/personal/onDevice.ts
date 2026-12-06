@@ -66,6 +66,9 @@ export async function describeLocalPhoto(uri: string) {
 }
 
 export async function planReads(request:string,allowed:ReadTool[]){
+  // Explicitly named sources already have a verified order. Loading a model for
+  // these reads can delay a two-step task by minutes on a memory-limited phone.
+  if(!/\b(?:you choose the order|in (?:any|whatever|whichever) order|prioriti[sz]e (?:them|these))\b/i.test(request))return allowed;
   try {
     const model=await localContext();
     const result=await model.completion({
