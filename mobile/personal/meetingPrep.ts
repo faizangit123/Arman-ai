@@ -55,10 +55,10 @@ export async function verifiedMeeting(id:string):Promise<{id:number;title:string
   return JSON.parse(await bridge.verifiedMeeting(id));
 }
 export async function answerMeetingFollowUp(id: string, field: 'location' | 'start' | 'agenda' | 'brief') {
-  let data = await bridge.readMeetingFacts(id);
-  if(!data && await waitForMeetingBrief(id))data=await bridge.readMeetingFacts(id);
-  if (!data) return field === 'brief' ? readMeetingBrief(id) : 'Please ask me to prepare a fresh brief for that meeting.';
-  const facts = JSON.parse(data);
+  const readFacts=async()=>JSON.parse(await bridge.readMeetingFacts(id) ?? 'null');
+  let facts=await readFacts();
+  if(facts?.pending && await waitForMeetingBrief(id))facts=await readFacts();
+  if (!facts) return field === 'brief' ? readMeetingBrief(id) : 'Please ask me to prepare a fresh brief for that meeting.';
   if (field === 'brief' || !facts.start) return String(facts.message);
   if (field === 'start') return 'It starts ' + facts.start + '.';
   if (field === 'location') return facts.location ? 'It’s at ' + facts.location + '.' : 'The calendar entry doesn’t list a location.';

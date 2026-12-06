@@ -45,7 +45,7 @@ class MeetingPrepModule(private val context: ReactApplicationContext) : ReactCon
         val store = meetingStore(context)
         val pending = store.getString("pending", null)
         if (pending != null && JSONObject(pending).optString("id") == id) {
-            promise.resolve(JSONObject().put("message", "I’m still preparing that meeting brief.").toString())
+            promise.resolve(JSONObject().put("pending", true).put("message", "I’m still preparing that meeting brief.").toString())
             return
         }
         promise.resolve(store.getString("facts-" + id, null))
