@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {newReadTask,executeReads,taskPending} from './readTask.ts';
+import {spokenIntent} from './spokenIntent.ts';
+import {spokenClause,voiceTurn} from './voiceTurns.ts';
+
+test('restart retries failed reads and retains a completed result',async()=>{
+  let stored,calls=[];
+  const options={save:async task=>{stored=JSON.stringify(task);},cancelled:()=>false,progress(){},
+    read:async tool=>{calls.push(tool);if(tool==='reminders')throw Error('permission needed');return 'saved';}};
+  await executeReads(newReadTask(['clock','reminders']),options);
+  const restored=JSON.parse(stored);
+  assert.equal(restored.errors.reminders,'permission needed');
+  assert.equal(taskPending(restored),true);
+  await executeReads(restored,{...options,read:async tool=>{calls.push(tool);return 'two reminders';}});
+  assert.deepEqual(calls,['clock','reminders','reminders']);
+  assert.equal(taskPending(JSON.parse(stored)),false);
+  assert.equal(restored.results.clock,'saved');
+});
+test('cancelling during a read discards its result and prevents subsequent reads',async()=>{
+  let stopped=false,reads=0;
+  const task=newReadTask(['notes','reminders']);
+  await executeReads(task,{save:async()=>{},cancelled:()=>stopped,progress(){},
+    read:async()=>{reads++;stopped=true;return 'do not retain';}});
+  assert.deepEqual(task.results,{});assert.equal(task.cancelled,true);assert.equal(reads,1);
+  assert.throws(()=>newReadTask(['send','clock']));
+});
+test('Hindi and Hinglish voice preserve names and wording through pauses, follow-ups and closing a session',()=>{
+  assert.equal(spokenClause('','मेरी अगली').waiting,true);
+  assert.equal(spokenIntent(spokenClause('मेरी अगली','मीटिंग की तैयारी करो').text),'Get me ready for my next meeting');
+  assert.equal(spokenIntent('मीटिंग से एक घंटे पहले याद दिलाना'),'Remind me 1 hours before the meeting');
+  assert.equal(spokenIntent('meeting kitne baje hai?'),'When is the meeting?');
+  assert.equal(spokenIntent('Robin ko WhatsApp bhejo ki Lunch 2 बजे!'),'Send a WhatsApp to Robin saying Lunch 2 बजे!');
+  assert.equal(voiceTurn('talk','सुनना बंद करो।').kind,'end');
+});

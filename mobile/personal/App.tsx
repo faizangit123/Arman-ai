@@ -20,6 +20,7 @@ import {communicationRequest,contactChoices,emailAddress,phoneNumber,reviewComma
 import {VoiceArt,type Phase} from './VoiceArt';
 import {describeLocalPhoto,localChat,planReads} from './onDevice';
 import {readTools,requestedReads} from './devicePlan';
+import {newReadTask,taskPending,executeReads,type ReadTask} from './readTask';
 import * as SecureStore from 'expo-secure-store';
 import * as Speech from 'expo-speech';
 import * as Notifications from 'expo-notifications';
@@ -83,6 +84,22 @@ function Assistant() {
   const [offered,setOffered]=useState<NextAction|null>(null);
   const offerRef=useRef<NextAction|null>(null);
   const [step,setStep]=useState('');
+  const [readTask,setReadTask]=useState<ReadTask|null>(null);
+  const currentTask=useRef<ReadTask|null>(null),stopReads=useRef(false),savingTask=useRef(Promise.resolve());
+  function checkpoint(task:ReadTask){
+    const raw=JSON.stringify(task);
+    const saved=savingTask.current.then(()=>SecureStore.setItemAsync('phone.readTask.v1',raw));
+    savingTask.current=saved.catch(()=>{});
+    currentTask.current=task;setReadTask(JSON.parse(raw));
+    return saved;
+  }
+  async function cancelReads(){
+    const task=currentTask.current;
+    if(!task || !taskPending(task))return 'There is no unfinished phone task.';
+    stopReads.current=true;task.cancelled=true;
+    await checkpoint(task);
+    return 'Phone task cancelled. No further reads will start.';
+  }
   type Story={title:string;url:string;published:string;source:string};
   const [sources,setSources]=useState<Story[]>([]);
   const spokenSummary=useRef('');
@@ -336,7 +353,9 @@ function Assistant() {
     if(clause.waiting){
       setPartial(clause.text);setMicHint('I’m listening for the rest.');return;
     }
-    if(partialOnly && (pendingReview.current || eventReview.current || approval || /^(?:yes|do that|confirm|send it|save anyway|call now)\b/i.test(clause.text))){
+    const turn=voiceTurn(mode.current,clause.text);
+    const intent=turn?.kind==='command'?spokenIntent(turn.text):'';
+    if(partialOnly && (pendingReview.current || eventReview.current || approval || /^(?:yes|do that|confirm|send it|save anyway|call now)\b/i.test(intent))){
       setPartial(clause.text);setMicHint('Please repeat your approval or tap “Use these words”.');return;
     }
     submitSpeech(clause.text);
@@ -390,6 +409,11 @@ function Assistant() {
       const saved=await messages();
       if (!active) return;
       setChat(saved);
+      const storedTask=await SecureStore.getItemAsync('phone.readTask.v1');
+      if(storedTask && active){
+        const task:ReadTask=JSON.parse(storedTask);
+        currentTask.current=task;setReadTask(task);
+      }
       if(phoneApps.mailPreviewsSupported && await phoneApps.floating('check')){setCompact(true);setTab('Chat');}
       setActivity(await (await openDatabase()).getAllAsync<ActivityRow>('SELECT * FROM phone_activity ORDER BY id DESC LIMIT 100'));
       const preferred=await SecureStore.getItemAsync('speech.locale');if(preferred)setLocale(preferred);
@@ -931,29 +955,46 @@ function Assistant() {
     if(previous && reply==='decline')return 'Okay, I’ll leave it there.';
     if(reply==='accept')return previous?executeSuggestion(previous):'What would you like me to do?';
     if(command?.kind==='approve')return 'There is no open call or message to approve. Say “resume my draft” to check for a saved draft.';
+    if(/^cancel (?:my |the )?phone task[.!?]*$/i.test(question))return cancelReads();
+    const resume=/^(?:resume|retry) (?:my |the )?phone task[.!?]*$/i.test(question);
     const reads=requestedReads(question);
-    if(reads.length){
-      event.current={task:reads.map(id=>readTools[id]).join(' + '),outcome:'Reads verified'};
-      setStep('Planning the requested reads on this phone…');
-      const sections:string[]=[];
-      for(const tool of await planReads(question,reads)){
-        setStep('Checking '+readTools[tool].toLowerCase()+'…');
-        try{
-          let result:string;
-          if(tool==='nextMeeting'){
-            const queued=await executeSuggestion('meeting');
-            result=meetingId.current?await waitForMeetingBrief(meetingId.current) || queued:queued;
-            if(result===queued)event.current.outcome='Partially completed';
-          }else if(tool==='notes')result=await recall();
-          else if(tool==='reminders')result=await scheduledReminders();
-          else result=new Date().toLocaleTimeString();
-          sections.push(readTools[tool]+'\n'+result);
-        }catch(e){
-          event.current.outcome='Partially completed';
-          sections.push(readTools[tool]+'\n'+(e instanceof Error?e.message:'Unavailable.'));
-        }
+    if(reads.length || resume){
+      const previousTask=currentTask.current;
+      if(resume && (!previousTask || !taskPending(previousTask)))return 'There is no unfinished phone task.';
+      if(!resume && previousTask && taskPending(previousTask))return 'An earlier phone task is unfinished. Resume or cancel it in Activity.';
+      stopReads.current=false;
+      const task=resume?previousTask!:newReadTask(reads);
+      event.current={task:task.steps.map(id=>readTools[id]).join(' + '),outcome:'In progress'};
+      await checkpoint(task);
+      if(!resume){
+        setStep('Planning your phone task…');
+        task.steps=await planReads(question,reads);await checkpoint(task);
       }
-      return sections.join('\n\n');
+      await executeReads(task,{save:checkpoint,cancelled:()=>stopReads.current,
+        progress:(tool,i)=>setStep((i+1)+' of '+task.steps.length+' · '+readTools[tool]),
+        read:async tool=>{
+          if(tool==='notes')return recall();
+          if(tool==='commitments' || tool==='preferences'){
+            const items=(await listFacts()).filter(f=>f.kind===(tool==='commitments'?'commitment':'preference'));
+            return items.map(f=>f.value+(f.due?' · '+new Date(f.due).toLocaleString():'')).join('\n') || 'None saved.';
+          }
+          if(tool==='reminders')return scheduledReminders();
+          if(tool==='clock')return new Date().toLocaleTimeString();
+          if(!task.meeting){
+            await executeSuggestion('meeting');
+            if(!meetingId.current)throw Error('The meeting brief could not be queued.');
+            task.meeting=meetingId.current;await checkpoint(task);
+          }
+          meetingId.current=task.meeting;
+          const brief=await waitForMeetingBrief(task.meeting);
+          if(!brief)throw Error('The meeting brief is pending. Resume this task to check again.');
+          if(/^(?:Calendar access was turned off|I couldn’t read your phone calendar)/.test(brief)){delete task.meeting;throw Error(brief);}
+          return brief;
+        }});
+      event.current.outcome=task.cancelled?'Cancelled':taskPending(task)?'Needs attention':'Reads verified';
+      if(task.cancelled)return 'Phone task cancelled.';
+      return task.steps.map(tool=>readTools[tool]+'\n'+(task.results[tool] ?? task.errors[tool])).join('\n\n')+
+        (taskPending(task)?'\n\nSay “resume my phone task” to retry the unfinished reads.':'');
     }
     const suggested=suggestAction(question);
     if(suggested){
@@ -1090,6 +1131,12 @@ function Assistant() {
   }
   const visibleTool=(name:Tool)=>tool===name || tool==='Phone tools';
   const latest=()=>void readMeetingBrief().then(result=>{showTools(false);setBrief(result);}).catch(()=>{setTab('Chat');setStatus('Could not read your meeting brief.');});
+  const readControls=readTask && taskPending(readTask) && <View style={s.proposal}>
+    <Text accessibilityRole="header" style={d.label}>Phone task</Text>
+    <Text accessibilityLiveRegion="polite" style={d.muted}>{readTask.steps.map(id=>readTools[id]+' · '+(readTask.results[id]!==undefined?'Done':readTask.errors[id]?'Needs attention':'Pending')).join('\n')}</Text>
+    {!busy && <Button title="Resume phone task" onPress={()=>ask('Resume my phone task')}/>}
+    <Button title="Cancel phone task" onPress={()=>void cancelReads().then(setStatus).catch(()=>setStatus('Could not save the cancellation.'))}/>
+  </View>;
   const reviewCard=review && <View style={s.proposal}>
     <Text style={d.label}>{channel(review.request)} review</Text>
     <Text selectable style={s.message}>To {review.destination.name}{review.destination.address===review.destination.name?'':' · '+review.destination.address}</Text>
@@ -1117,7 +1164,7 @@ function Assistant() {
     </View>
     {activeVoice ? <View style={s.voicePage}>
       <View style={s.voiceArt}><VoiceArt size={Math.min(width*.75,height*.34,330)} phase={phase}/><Text style={s.voiceTitle}>{voiceLabel}</Text></View>
-      <ScrollView style={s.voiceReply} contentContainerStyle={{padding:12}}><Text selectable accessibilityLiveRegion="polite" style={s.voiceCopy}>{phase==='Listening' && partial ? partial : step || draftAnswer || status || pending}</Text>{reviewCard}</ScrollView>
+      <ScrollView style={s.voiceReply} contentContainerStyle={{padding:12}}><Text selectable accessibilityLiveRegion="polite" style={s.voiceCopy}>{phase==='Listening' && partial ? partial : step || draftAnswer || status || pending}</Text>{readControls}{reviewCard}</ScrollView>
       {!!micHint && <Text style={s.voiceCopy}>{micHint}</Text>}
       {!!partial && !busy && !accepted.current && voiceMode==='talk' && <Button title="Use these words" onPress={()=>submitSpeech(partial,true)}/>}
       {offerSystem && <Button title="Try system speech" onPress={()=>void listen(false,true)}/>}
@@ -1125,12 +1172,12 @@ function Assistant() {
     </View> : <>
       {tab==='Home'?<ScrollView style={{flex:1}} keyboardShouldPersistTaps="handled"><Dashboard name={profile.name} welcome={welcome} customize={offerProfile?()=>{setNameEdit(profile.name);setProfileOpen(true);}:undefined} ready={ready} busy={busy} count={scheduled.length} size={Math.max(108,Math.min(height*.20,180))} voice={()=>void listen()} day={()=>ask('Brief me on my day')} open={openTool} latest={latest}/></ScrollView> :
         tab==='Tools'?<ScrollView><Toolkit open={openTool}/><View style={d.page}><Button title="Connections" onPress={()=>showConnections(true)}/><Button title="All phone tools" onPress={()=>openTool('Phone tools')}/><Button title="Windows link" onPress={()=>showDesktop(true)}/></View></ScrollView> :
-        tab==='Activity'?<ScrollView contentContainerStyle={d.page}><Text style={d.title}>Your activity.</Text>{busy && <Text style={s.message}>Working on your request…</Text>}{activity.length?activity.map(row=><View key={row.id} style={d.meeting}><View><Text style={s.message}>{row.task} · {row.outcome}</Text><Text style={d.muted}>{new Date(row.at).toLocaleString()}</Text></View></View>):<Text style={s.message}>Your next request will appear here.</Text>}</ScrollView> : <ScrollView ref={feed} style={{flex:1}} contentContainerStyle={s.feed} keyboardShouldPersistTaps="handled" onContentSizeChange={()=>feed.current?.scrollToEnd({animated:false})}>
+        tab==='Activity'?<ScrollView contentContainerStyle={d.page}><Text style={d.title}>Your activity.</Text>{readControls}{busy && <Text style={s.message}>Working on your request…</Text>}{activity.length?activity.map(row=><View key={row.id} style={d.meeting}><View><Text style={s.message}>{row.task} · {row.outcome}</Text><Text style={d.muted}>{new Date(row.at).toLocaleString()}</Text></View></View>):<Text style={s.message}>Your next request will appear here.</Text>}</ScrollView> : <ScrollView ref={feed} style={{flex:1}} contentContainerStyle={s.feed} keyboardShouldPersistTaps="handled" onContentSizeChange={()=>feed.current?.scrollToEnd({animated:false})}>
         {!turns.length && !status && !pending && <Text style={d.subtitle}>What would you like to talk about?</Text>}{turns.map(transcript)}{pending && transcript({role:'user',body:pending},-1)}
         {!!pending && <View style={s.theirs}><Text style={s.byline}>Arman</Text><Text selectable style={s.message}>{step || draftAnswer || 'Thinking…'}</Text></View>}
         {!!extraStatus && <View style={s.theirs}><Text style={s.byline}>Arman</Text><Text accessibilityLiveRegion="polite" selectable style={s.message}>{status}</Text></View>}
         {sources.map(story=><Button key={story.url} title={'Read source · '+story.title} onPress={()=>void Linking.openURL(story.url).catch(()=>setStatus('Android could not open this article.'))}/>)}
-        {reviewCard}
+        {readControls}{reviewCard}
         {offered && !pending && <View style={s.proposal}>
           <Text style={d.label}>{actions[offered].title}</Text><Text style={d.muted}>{actions[offered].sources}</Text>
           <View style={d.row}><Button title="Do that" disabled={busy} onPress={()=>ask('Do that')}/><Button title="Not now" disabled={busy} onPress={()=>ask('Not now')}/></View>

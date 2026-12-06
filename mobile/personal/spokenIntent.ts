@@ -10,13 +10,23 @@ export function spokenIntent(text:string){
     [/^(?:bhej do|भेज दो)$/i,'Send it'],
     [/^(?:rehne do|रहने दो|रद्द करो)$/i,'Cancel'],
     [/^(?:kahan hai|kidhar hai|कहाँ है)$/i,'Where is it?'],
+    [/^(?:(?:meeting|मीटिंग) )?(?:kab hai|kitne baje hai|कब है|कितने बजे है)$/i,'When is the meeting?'],
+    [/^(?:(?:meeting ka|मीटिंग का) )?(?:agenda kya hai|एजेंडा क्या है)$/i,'What is the agenda?'],
+    [/^(?:mere reminders (?:batao|dikhao)|मेरे रिमाइंडर दिखाओ)$/i,'Show my reminders'],
+    [/^(?:meri memories dikhao|मेरी यादें दिखाओ)$/i,'Show my memories'],
+    [/^(?:mere (?:mail tasks|scheduled emails) dikhao|मेरे शेड्यूल किए ईमेल दिखाओ)$/i,'List my mail tasks'],
+    [/^(?:notifications dikhao|नोटिफिकेशन दिखाओ)$/i,'Show my notification previews'],
+    [/^(?:phone task (?:jaari rakho|resume karo)|फ़ोन टास्क जारी रखो)$/i,'Resume my phone task'],
+    [/^(?:phone task (?:rok do|cancel karo)|फ़ोन टास्क रोक दो)$/i,'Cancel my phone task'],
     [/^(?:calendar kholo|कैलेंडर खोलो)$/i,'Open calendar'],
   ];
   for(const [pattern,goal] of commands)if(pattern.test(phrase))return goal;
   let m=/^(.+?) (?:ko call karo|को कॉल करो)$/i.exec(phrase);
   if(m)return 'Call '+m[1];
-  m=/^(.+?) (?:ko|को) (SMS|WhatsApp|email) (?:bhejo|भेजो)\s*[:：]\s*(.+)$/is.exec(text.trim());
-  if(m)return 'Send '+(m[2].toLowerCase()==='email'?'an email':'a '+m[2])+' to '+m[1]+' saying '+m[3];
+  m=/^(.+?) (?:ko|को) (SMS|WhatsApp|email|व्हाट्सऐप|एसएमएस|ईमेल) (?:bhejo|भेजो)(?:\s*[:：]\s*|\s+(?:ki|कि)\s+)(.+)$/is.exec(text.trim());
+  if(m)return 'Send '+(/email|ईमेल/i.test(m[2])?'an email':/whatsapp|व्हाट्सऐप/i.test(m[2])?'a WhatsApp':'a SMS')+' to '+m[1]+' saying '+m[3];
+  m=/^(?:meeting|मीटिंग) (?:se|से) (ek|एक|do|दो|\d{1,3}) (ghante?|घंटे?|minute|मिनट) (?:pehle|पहले) (?:yaad dila(?:na|o)|याद दिलाना|याद दिलाओ)$/i.exec(phrase);
+  if(m)return 'Remind me '+(/^(?:ek|एक)$/i.test(m[1])?'1':/^(?:do|दो)$/i.test(m[1])?'2':m[1])+' '+(/^(?:minute|मिनट)$/i.test(m[2])?'minutes':'hours')+' before the meeting';
   m=/^(.+?) (?:ka rasta dikhao|का रास्ता दिखाओ)$/i.exec(phrase);
   return m?'Directions to '+m[1]:text;
 }
