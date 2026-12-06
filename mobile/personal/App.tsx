@@ -114,7 +114,7 @@ function Assistant() {
   const interruptMonitor=useRef(false),playback=useRef('');
   const nextSpokenRequest=useRef('');
   const heardDuringPlayback=useRef('');
-  const heardAt=useRef(0),segmentedPlayback=useRef(true);
+  const heardAt=useRef(0),segmentsSupported=useRef(true),inSegmentSession=useRef(false);
   const finishPlayback=useRef<null|(()=>void)>(null);
   async function interruptSpeech(){
     heardDuringPlayback.current='';
@@ -351,7 +351,7 @@ function Assistant() {
     mode.current=value; setVoiceMode(value);
   }
   function endSession() {
-    heardAt.current=0;segmentedPlayback.current=true;
+    heardAt.current=0;segmentsSupported.current=true;inSegmentSession.current=false;
     heardDuringPlayback.current='';
     nextSpokenRequest.current='';
     interruptMonitor.current=false;playback.current='';utterance.current++;
@@ -366,12 +366,14 @@ function Assistant() {
   function startRecognition() {
     accepted.current=false;
     currentTranscript.current='';
-    const monitor=interruptMonitor.current && Number(Platform.Version)>=33 && segmentedPlayback.current;
+    const keepOpen=mode.current==='talk' && (interruptMonitor.current || heard.current)
+      && Number(Platform.Version)>=33 && segmentsSupported.current;
+    inSegmentSession.current=keepOpen;
     // Keep the platform recognizer on the real microphone. Expo continuous
     // mode supplies a file descriptor that some recognizers silently ignore.
     ExpoSpeechRecognitionModule.start({lang:recognitionLocale.current,continuous:false,interimResults:true,volumeChangeEventOptions:{enabled:true,intervalMillis:120},contextualStrings:['Hey Arman','get me ready for my next meeting','Aur woh kahan hai','What time is it','Kitne baje hai'],requiresOnDeviceRecognition:localSpeech.current,
       androidIntentOptions:{EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS:1500,EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS:3100,
-        ...(monitor?{EXTRA_SEGMENTED_SESSION:'android.speech.extras.SPEECH_INPUT_MINIMUM_LENGTH_MILLIS' as const,EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS:15000}:{})}});
+        ...(keepOpen?{EXTRA_SEGMENTED_SESSION:'android.speech.extras.SPEECH_INPUT_MINIMUM_LENGTH_MILLIS' as const,EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS:15000}:{})}});
   }
   function allowFollowUp() {
     clearTimeout(deadline.current);
@@ -434,13 +436,16 @@ function Assistant() {
   });
   useSpeechRecognitionEvent('speechend',()=>{
     if(interruptMonitor.current)finishPlaybackRead();
+    else if(inSegmentSession.current && !lock.current && !accepted.current &&
+      completeFollowUp(currentTranscript.current))finishTranscript(currentTranscript.current,true);
   });
   useSpeechRecognitionEvent('error',e=>{
     setListening(false);
-    if(interruptMonitor.current){
-      if(!['aborted','no-match','no-speech','speech-timeout'].includes(e.error))segmentedPlayback.current=false;
-      return;
+    if(inSegmentSession.current && !['aborted','no-match','no-speech','speech-timeout'].includes(e.error)){
+      segmentsSupported.current=false;inSegmentSession.current=false;
+      if(!interruptMonitor.current && ['client','service-not-allowed'].includes(e.error)){resumeSession();return;}
     }
+    if(interruptMonitor.current)return;
     if(mode.current==='off' || lock.current || e.error==='aborted')return;
     if(['no-speech','no-match','speech-timeout'].includes(e.error)){
       setMicHint('I didn’t catch that. Speak after Listening appears, or try the system speech service.');setOfferSystem(localSpeech.current);return;
@@ -496,7 +501,8 @@ function Assistant() {
     unfinished.current='';
     heard.current=true;
     accepted.current=true;
-    if(stopMic) ExpoSpeechRecognitionModule.stop();
+    if(inSegmentSession.current)ExpoSpeechRecognitionModule.abort();
+    else if(stopMic)ExpoSpeechRecognitionModule.stop();
     if(turn.kind==='end'){endSession();setStatus('Voice conversation ended.');return;}
     changeMode('talk');
     if(turn.kind==='wake'){void run(async()=>'I’m listening.');return;}
