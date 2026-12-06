@@ -1,4 +1,4 @@
-﻿# Arman AI
+# Arman AI
 
 Arman is my personal AI assistant for Android and Windows. I use it for conversation, meeting preparation, reminders, notes and work with documents. Sensitive actions can require my approval.
 
@@ -8,7 +8,7 @@ I maintain this repository for my own use. I do not grant permission to copy, re
 
 ## Owner’s reference
 
-The default branch is `main`. Android 1.12.1 uses version code 21. Both APK editions come from the same source commit and use the owner's release certificate. [Downloads, checksums and installation](docs/install-personal.md)
+The default branch is `main`. Android 1.13.0 uses version code 22. Both APK editions come from the same source commit and use the owner's release certificate. [Downloads, checksums and installation](docs/install-personal.md)
 
 The Android app uses React Native and TypeScript. The Windows app uses Electron, React and a bundled Python backend.
 

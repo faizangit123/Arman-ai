@@ -1,5 +1,11 @@
 # Arman capability audit
 
+## Android 1.13.0
+
+Build 22 adds a next-action home screen, spoken requests during playback, resumable briefings across local and connected sources, and a follow-up that saves a completed briefing as a verified phone note. The release source passed TypeScript and 56 tests. Account authorization and WhatsApp reply availability depend on the user's phone. Release-specific Android evidence and open checks are in [the handoff](../HANDOFF.md).
+
+The signed full APK passed Android 15 checks for interrupting spoken note playback with a clock request, preserving a paused meeting request, answering a follow-up without the wake phrase, restoring an unfinished calendar draft, opening a saved-number call review, handing off a Play Store search, and exercising the floating window. The two-source briefing test verified both the saved result and partial recovery when a mailbox was unavailable. Android also returned the real empty WhatsApp notification list and restored the pending Google account chooser after restart. Live provider delivery and physical Bluetooth speech were outside these device checks.
+
 ## Android 1.12.1
 
 Build 21 retains an unfinished meeting request when Android replaces its interim recognition text inside the same listening window. The test replays the observed sequence “Get me ready for my next”, “Meet”, “Meeting”, then an empty final result. It also checks that a new command can replace the unfinished request. The source passed TypeScript and 53 tests locally and in CI. [Private CI run](https://github.com/faizangit123/Arman-ai/actions/runs/47639596047)

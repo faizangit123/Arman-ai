@@ -1,6 +1,8 @@
 """Send a second recording during live TTS and check the new request's response."""
 import re
 import time
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 
 from verify_actions import enter
 from verify_meeting import call, find, install_release, package, reduced_motion, reset_activity, shell, tap
@@ -26,12 +28,30 @@ def check():
     else:
         raise AssertionError("Android did not open the microphone.")
     inject("readnotes")
-    find("Speaking", exact_text=True)
-    inject("interruptTime")
+    # A hierarchy dump can use most of the recognizer's short silent window.
+    # Start the recording at the native mic-open event and independently check
+    # that the device was still speaking the note at that moment.
+    for _ in range(100):
+        log=call("logcat", "-d", "--pid="+pid, "-s", "ExpoSpeechService")
+        recognition=re.search(r"transcript=\s*read my notes",log,re.I)
+        if recognition and "Start recognition." in log[recognition.end():]:
+            break
+        time.sleep(.1)
+    else:
+        raise AssertionError("Playback did not open an interruption microphone.")
+    def observe_playback():
+        shell("uiautomator","dump","/sdcard/arman-playback.xml")
+        ui=shell("cat","/sdcard/arman-playback.xml")
+        return 'text="Speaking"' in ui and "greenhouse" in ui
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        observation=pool.submit(observe_playback)
+        inject("interruptTime")
+        assert observation.result(), "Active playback of the fixture note could not be observed."
     for _ in range(12):
         shell("uiautomator", "dump", "/sdcard/arman-interrupt.xml")
         screen = shell("cat", "/sdcard/arman-interrupt.xml")
-        if re.search(r'\b\d{1,2}:\d{2}:\d{2}\b', screen):
+        nodes=ET.fromstring(screen).iter("node")
+        if any(re.fullmatch(r'\d{1,2}:\d{2}:\d{2}(?:\s*[AP]M)?',node.get("text",""),re.I) for node in nodes):
             print("Interrupted spoken note playback with a new clock request and saw the local time.", flush=True)
             return
     raise AssertionError("The clock result was not observed during the active voice conversation.")

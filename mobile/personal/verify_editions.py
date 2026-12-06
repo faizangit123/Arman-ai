@@ -11,6 +11,7 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('build_tools',type=Path)
 parser.add_argument('releases',type=Path)
 parser.add_argument('--match-local-build',action='store_true',help='Compare the packaged JS bytecode to both release bundles from this checkout.')
+parser.add_argument('--apk-only',action='store_true',help='Verify both signed APKs for a direct-download release.')
 args=parser.parse_args()
 model='SmolLM2-360M-Instruct-Q4_K_M.gguf'
 expected='2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2'
@@ -46,6 +47,8 @@ for artifact,listener in [('Arman-share.apk',False),('Arman-personal.apk',True)]
     print(artifact,'mail listener:',listener,'verified model and signature',flush=True)
 assert identities[0]==identities[1]
 assert identities[0][1]=='4e91246e54cf4a1f2b572ab490173156e1e8a601afaab205c548f6cdee33f5bb', 'Unexpected signing certificate for a personal upgrade'
-with zipfile.ZipFile(args.releases/'Arman-full.aab') as z,z.open('base/assets/'+model) as stream:
-    assert hashlib.file_digest(stream,'sha256').hexdigest()==expected
-print('APK identities match:',identities[0][0],'; full app bundle contains the verified model.')
+print('Both APK identities and release certificates match:',identities[0][0])
+if not args.apk_only:
+    with zipfile.ZipFile(args.releases/'Arman-full.aab') as z,z.open('base/assets/'+model) as stream:
+        assert hashlib.file_digest(stream,'sha256').hexdigest()==expected
+    print('Full app bundle contains the verified model.')
