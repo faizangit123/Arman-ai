@@ -1,5 +1,40 @@
 # Arman capability audit
 
+## Android 1.11.0
+
+| Try on the phone | Implementation and evidence |
+|---|---|
+| Answer “What should I call you?” or say “Skip for now” | First launch speaks the introduction when audio is allowed, then requests microphone access and listens. The preferred name is saved in encrypted storage. Existing profiles retain their preferences. The parser tests exercise English, Hindi, names with accents, skipping and going directly to a task. Actual speech depends on the Android recognition and voice services. |
+| “Show important WhatsApp messages”, “Reply to the second one” | The full edition lists accessible active previews and binds the selection to a notification and its content. It collects the dictated reply and presents a readback for approval. The sharing edition accepts text through Android Share. Live WhatsApp submission requires a current reply action on the selected alert. |
+| “Check my email”, “Read email one”, “Reply saying I can attend” | The Android Google account chooser can authorize a mailbox and return to the pending inbox request. Full Gmail reads verify the selected account, message and thread before extracting a plain-text body. Arman labels the provider preview when a body is unavailable. The reviewed draft, scheduled send and follow-up paths retain their existing approval requirements. No live mailbox was authorized in this build. |
+| Return from Android permissions | WhatsApp preview requests, calendar event preparation and contact relationship requests store the pending goal. Arman checks Android access on return or restart and resumes an eligible task. The original event or message still requires review before submission. |
+| Choose a voice language or go online | The picker offers 11 locales and defaults to US English. Recognition and available voices vary by device. Automatic routing uses an authorized private HTTPS service when configured and otherwise uses the bundled model. Online setup takes a temporary access pass. |
+
+The 1.11.0 source passed TypeScript and 46 mobile tests locally and on the private Linux CI runner. These checks cover selection, mail parsing, voice turn assembly and task state. Live mailbox delivery, WhatsApp receipt and microphone accuracy on physical phones require separate evidence. [Private CI run](https://github.com/faizangit123/Arman-ai/actions/runs/47624539712)
+
+Both build-18 APKs matched their final compiled JavaScript, offline model hash and existing signing certificate. The sharing APK excludes direct SMS permission and the notification listener. The full APK installed over the previous signed build on Android 15. With notification access revoked, “Show important WhatsApp messages” opened the real permission flow. Granting access and returning resumed the original request. The emulator had no real WhatsApp conversation to reply to. See `mobile/personal/verify_conversation_access.py`.
+
+## Android 1.10.0
+
+This section supersedes the corresponding 1.8 and 1.9 findings below. The mobile deliverable is the React Native app in `mobile/personal`. The responsive layout in Plan.pdf also applies to the desktop web interface.
+
+| Workflow | Current evidence and boundary |
+|---|---|
+| “Show my notes and current time” | Named reads start immediately in spoken order. The phone checkpoints each completed read in encrypted storage. Activity can cancel the remaining steps or resume unfinished ones after restart. Notes, reminders, clock, meeting briefs, commitments and preferences are supported. The planner cannot add an unrequested source or insert a write. See `readTask.ts`, `devicePlan.ts`, `App.tsx` and `readTask.test.mjs`. |
+| “Remind me if they don’t reply within two days” | Both mailbox adapters implement reviewed sending and reply checks. For monitored Outlook sends, Arman verifies an immutable draft reference and exact recipients before requesting submission. It checks the original sent item and looks for a newer message from the reviewed recipient in that conversation. Missing or inconsistent metadata requires attention. See `mailbox.ts`, `mailProtocol.ts` and `outlook.test.mjs`. Live Gmail and Outlook tests still need registered clients and account consent. |
+| “Show my mail tasks” | A persisted Android job can start the mail runtime after the app process exits. Connections now shows each job’s next check and outcome and offers cancellation or retry when eligible. Optional generic alerts keep mail details inside the app. An ambiguous send is never automatically replayed. See `MailConnections.tsx`, `mailJobs.ts`, `MailWork.kt` and `mailJobs.test.mjs`. |
+| Paused speech and follow-ups | `voiceTurns.ts` retains unfinished English, Hindi and Hinglish meeting phrases. `spokenIntent.ts` routes selected commands for meeting time, agenda, reminders, memories, mail jobs and message dictation. Partial-transcript approvals use the normalized command. Physical microphones, Bluetooth routes and unrestricted mixed-language dictation still need handset testing. |
+| Notifications and messages | The full edition distinguishes a withheld SMS body from readable content, also in the diagnostic count. A WhatsApp notification reply confirms Android submission; carrier or recipient delivery needs independent evidence. The share APK uses Android handoffs. |
+| USB pairing | Desktop controls and desktop Ollama read the same saved pairing. Replacing or forgetting a pair commits the token and certificate together. Existing pairs work after upgrade. See `desktopPair.ts`, `desktopPair.test.mjs` and `verify_pairing.py`. |
+
+The release uses version code 17. On Windows, TypeScript checking and 43 mobile tests passed. On GitHub's Linux runner, a clean dependency install, TypeScript and the tests also passed. Both APKs matched the app bytecode from the final Gradle build, the offline model checksum and the existing signing certificate. The share APK omits the full edition's notification listener and SMS permission. [Private CI run](https://github.com/faizangit123/Arman-ai/actions/runs/47619389230)
+
+On Android 15, the signed sharing edition passed a cold-start mail check after the original app process exited. Android dispatched it without forcing the job. An earlier full build recognized a virtual-microphone request with 2.5 seconds of silence before “meeting”, then answered “Where is it?” from the test calendar. The final 1.10.0 microphone replay timed out at the emulator audio interface. The final build recovered a checkpointed read task. Earlier checks exercised reviewed commitment persistence, confirmed deletion, Gmail chooser cancellation and opted-in active notification previews.
+
+Android withheld the body of the emulator SMS. Arman identified the unavailable text; the SMS priority banner remains unverified. The provider/adapter tests exercise synthetic data and make no live mail delivery claim.
+
+General-purpose cross-app automation, traffic estimates and unattended background hotword listening remain outside these verified workflows. Live account tests, real WhatsApp conversations and carrier receipts require an authorized account or handset.
+
 ## Android 1.9.1
 
 Approved mail now uses a persisted, network-constrained Android job. Both APK editions use the same encrypted queue and the same sending code when Arman is open or closed. Opening the updated app registers waiting tasks from 1.9.0. The updated worker uses silent authorization for the previously connected account and records an actionable failure if consent is needed again.

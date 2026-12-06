@@ -6,13 +6,17 @@ Sign in to the GitHub account that has access to this private repository. Choose
 
 | Download | SHA-256 |
 |---|---|
-| [Android 1.9.1 sharing edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.9.1/Arman-share.apk) | 73226d39e75634bb3cfc5870477348adc1854fbfdd5bd783561fd96554dc915a |
-| [Android 1.9.1 full edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.9.1/Arman-personal.apk) | 734aa294ccac44694783e39e1e26ae8942fb6b71cc7a2f861a90d33347408a80 |
+| [Android 1.11.0 sharing edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.11.0/Arman-share.apk) | 23d7a151352a47f2d904f710266852f8f886954a0cafb069875bb54f48a1a0a1 |
+| [Android 1.11.0 full edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.11.0/Arman-personal.apk) | eb997fe20b0803cf208897230c52bf3da50c6afa8b0bcabb666a36e2d0d01d93 |
 | [Windows 1.4.0 installer](https://github.com/faizangit123/Arman-ai/releases/download/personal-windows-1.4.0/Arman.Setup.1.4.0.exe) | `8de5670de87238ff13ce0ee6d349a255a0d9aa718e0e2196936421a58fc5c82f` |
 
 ## Android phone
 
-### Mail and memory in Android 1.9
+### Mail, voice and task recovery
+
+On first launch Arman asks what to call you. Answer by voice or type your name. You can also say **Skip for now**. Change it later with **My name is …**. Select the recognition and playback language in **Menu → Voice language**. Android must have a voice and a recognition service for that language.
+
+In the full edition, try **Show important WhatsApp messages**, **Reply to the second one**, then dictate the reply. Arman reads it back for confirmation. When a request needs notification access, say **Open notification settings**, enable Arman and return to the app. If Android withholds a preview or WhatsApp removes its reply action, Arman will tell you. In the sharing edition, share selected text from WhatsApp into Arman.
 
 Open **Menu → Connections → Email accounts** to choose a mailbox. A connected account lets Arman retrieve unread messages and prepare reviewed replies. The phone's general chat and voice work without a mailbox or Gemini key.
 
@@ -20,9 +24,11 @@ For Gmail, the owner must enable the Gmail API and register an Android OAuth cli
 
 Try **Check my important emails**, **Reply to email 1 saying I’ll review it tomorrow**, then **Read the draft**. Review the recipients and say **Send it** to authorize submission. A Gmail message ID or an Outlook acceptance response is evidence of provider acceptance. A recipient delivery receipt is a separate event.
 
-In Android 1.9.1, say **Send it tomorrow at 9 am**, review the recipient, account, text and time, then confirm. Android registers a persistent network job. You can leave Arman, swipe it away, or reboot. The job becomes eligible at the scheduled time. Battery restrictions, Doze and connectivity can delay it. Reopen Arman once after using Android’s **Force stop**, after upgrading from 1.9.0 to migrate waiting jobs, or when the provider requests consent again. **Show my mail tasks** displays the result. If a send is marked **check Sent**, inspect the provider’s Sent folder before sending again. [Android job scheduling](https://developer.android.com/reference/android/app/job/JobInfo.Builder)
+To schedule a reviewed message, say **Send it tomorrow at 9 am**, review the recipient, account, text and time, then confirm. Android registers a persistent network job. You can leave Arman, swipe it away, or reboot. The job becomes eligible at the scheduled time. Battery restrictions, Doze and connectivity can delay it. Reopen Arman once after using Android’s **Force stop**, after upgrading from 1.9.0 to migrate waiting jobs, or when the provider requests consent again. **Show my mail tasks** displays the result. If a send is marked **check Sent**, inspect the provider’s Sent folder before sending again. [Android job scheduling](https://developer.android.com/reference/android/app/job/JobInfo.Builder)
 
-**Cancel mail task 1** cancels a waiting task. A Gmail draft accepts **Remind me if they don’t reply within two days**. When a reply check reports that attention is needed, reconnect the original account and say **Retry reply check 1**. **Connections → Check background mail scheduling** registers a diagnostic job that reads the encrypted queue. Return to Connections to see when Android completed it. No mailbox is required for the diagnostic.
+**Cancel mail task 1** cancels a waiting task. A reviewed Gmail or Outlook draft accepts **Remind me if they don’t reply within two days**. Outlook requires delegated `User.Read`, `Mail.ReadWrite`, `Mail.Send` and offline access. Reconnect an older Outlook grant if Microsoft requests consent. **Connections → Scheduled mail and reply checks** shows the last outcome and the next scheduled attempt. Use **Mail task alerts** for a private update when background work finishes. When a reply check needs attention, reconnect the original account and choose **Retry reply check**. **Check background mail scheduling** tests Android’s ability to start the worker with the app closed.
+
+Try **Show my notes and current time**. If the app closes midway, open **Activity → Resume phone task**. Completed reads keep their saved results. **Cancel phone task** stops further reads. For a spoken meeting follow-up, try **meeting kitne baje hai?** or **मीटिंग से एक घंटे पहले याद दिलाना** after preparing the meeting. For a reviewed message, try **Robin ko WhatsApp bhejo ki lunch 2 बजे**.
 
 For memory, say **I need to finish the project by 9 tonight**, then **Do that** when Arman offers to remember it. **Show my commitments** displays the saved words and memory number. **Forget memory 1** requests confirmation before removal. In Settings you can choose a greeting name, spoken greetings and the follow-up listening time.
 
@@ -33,11 +39,11 @@ The signed APK declares Android 7.0 (API 24) as its minimum. It contains 32-bit 
 1. Choose **Arman-share.apk** for direct installation. The owner can download it from the private release and send the file to testers. A recipient can install the shared file without access to the source repository. Both editions have the same app identity and owner signature. Installing one updates the existing app in place.
 2. Open the APK from Files, allow that file manager to install the app if Android prompts, and tap **Install**. Open **Arman**.
 3. To try it with the laptop switched off, type **Remember the bicycle is in the garage** and tap **Ask Arman**. Close and reopen the app. Type **Read my notes**.
-4. Type an open-ended question or tap **Speak to Arman**. Chat runs on the phone using the bundled SmolLM2-360M-Instruct model. No account or API key is required. Model inference supports 64-bit Android processes. Allow at least 300 MB of additional free space for the first chat, beyond the installed app. Camera input uses bundled image labeling.
-5. **Phone tools** includes reminders, text files selected through Android's picker, contacts, SMS and WhatsApp drafts. Grant permissions when using a feature. Open **Tools** or the composer’s **+** button. The recipient's messaging app handles the final send. Reminders use Android notifications and are subject to system timing and permissions.
+4. Type an open-ended question or tap **Speak to Arman**. Automatic mode prefers your connected private online service. Without a connection, chat uses the bundled SmolLM2-360M-Instruct model on 64-bit devices. For online chat, open **Menu → AI Engine → Connect private online service** and enter the HTTPS address and temporary access pass from your service. Provider keys stay on that server. Allow at least 300 MB of additional free space for first-time offline inference. Camera input uses bundled image labeling.
+5. **Phone tools** includes reminders, text files selected through Android's picker, contacts, SMS and WhatsApp drafts. Grant permissions when using a feature. Open **Tools** or the composer’s **+** button. The share edition opens the messaging app for the final send. The full edition can submit an approved single-segment SMS through Android or reply to a supported active WhatsApp notification. Reminders use Android notifications and are subject to system timing and permissions.
 6. **Speak to Arman** opens a conversation immediately. **Settings → Listen for “Hey Arman”** waits for the wake phrase once. After Arman answers, the microphone listens for the next turn. The conversation closes after 30 seconds without another turn, when you leave the app, when you say **Stop listening**, or when you tap **End voice conversation**. **Stop speaking** interrupts the spoken reply. The microphone uses Android's recognition service and installed language support.
 
-Open **Tools → Connections** to see which apps Android can launch. Type or say **Open YouTube and search game**, **Open Calendar**, **Open Clock**, or **Check my email**. Searches open the target app or a web browser. Your mail app manages its own signed-in account.
+Open **Tools → Connections** to see which apps Android can launch. Type or say **Open YouTube and search game**, **Open Calendar**, **Open Clock**, or **Check my email**. Searches open the target app or a web browser. A connected mailbox can return actual unread messages. Without a connected account, Arman uses the available preview or mail-app handoff.
 
 To preview a message in either edition, select text in your mail or messaging app, tap **Share → Arman**, then choose **Summarize on this phone** or **Check for a scam**. The summary uses the bundled phone model even when your chat is configured to use a remote provider. The sharing edition has no notification listener. The full edition additionally supports reading up to five active mail notification titles after you enable **Mail previews**. Both editions can post their own reminder and meeting notifications.
 
@@ -99,7 +105,7 @@ For local speech transcription, use an internet connection for the first recordi
 
 ## Build and verify from source on Windows
 
-The existing browser development instructions remain in README.md. For a native release, use Python 3.11+, uv, Node 22+ and npm. Android requires JDK 17 and the Android SDK (API 36, build tools, NDK 27.1.12297006). Use the checked-in Android project, including its loopback-only network policy.
+For a native release, use Python 3.11+, uv, Node 24 and npm. Android requires JDK 17 and the Android SDK (API 36, build tools, NDK 27.1.12297006). Use the checked-in Android project, including its loopback-only network policy.
 
 ```powershell
 npm.cmd --prefix frontend ci
@@ -107,6 +113,7 @@ npm.cmd --prefix frontend ci
 python desktop/verify.py releases/desktop-verified/win-unpacked/resources/runtime releases/desktop-verified/win-unpacked/resources/ui
 npm.cmd --prefix mobile/personal ci
 npm.cmd --prefix mobile/personal run typecheck
+npm.cmd --prefix mobile/personal test
 .\mobile\personal\build.ps1 -Edition Both -PlayBundle
 ```
 

@@ -57,7 +57,7 @@ def check():
                 tree=ET.fromstring(shell("cat","/sdcard/arman-meeting-ui.xml"))
                 if any(re.search(r"SMS preview[^\n]*\nAndroid did not share the message text",n.get("text",""),re.I) for n in tree.iter("node")):
                     print("BLOCKED: Android supplied a redacted SMS preview. The unique test message and its priority could not be verified.",flush=True)
-                    return
+                    return 77
             except AssertionError:
                 pass
             tree=ET.fromstring(shell("cat","/sdcard/arman-meeting-ui.xml"))
@@ -82,4 +82,4 @@ def check():
 
 
 if __name__=="__main__":
-    with reduced_motion():check()
+    with reduced_motion():raise SystemExit(check())
