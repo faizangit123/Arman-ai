@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications';
 import {getDocumentAsync} from 'expo-document-picker';
 import {File} from 'expo-file-system';
 import type {SQLiteDatabase} from 'expo-sqlite';
+import {PhoneAccessNeeded} from './phoneAccess';
 
 const bridge = NativeModules.MeetingPrep as {
   enqueue(material: string): Promise<string>;
@@ -12,7 +13,7 @@ const bridge = NativeModules.MeetingPrep as {
 };
 
 export function isNextMeetingRequest(text: string) {
-  return /^(?:hey arman[, ]+)?(?:please )?(?:get me ready for|help me (?:get ready|prepare) for|prepare (?:me for|a brief for)|(?:prep|brief) me (?:on|for)) my next (?:meeting|appointment)(?: please)?[.!?]?$/i.test(text.trim());
+  return /^(?:hey arman[, ]+)?(?:please )?(?:get me ready for|help me (?:get ready|prepare) for|prepare (?:me for|a brief for)|(?:prep|brief) me (?:on|for)) (?:(?:my|the) )?next (?:meeting|appointment)(?: please)?[.!?]?$/i.test(text.trim());
 }
 
 export async function addPrepFile(db: SQLiteDatabase) {
@@ -35,7 +36,7 @@ export async function prepareMeeting(db: SQLiteDatabase, onQueued?: (id: string)
   const calendar = PermissionsAndroid.PERMISSIONS.READ_CALENDAR;
   if (!(await PermissionsAndroid.check(calendar)) &&
       await request(()=>PermissionsAndroid.request(calendar)) !== PermissionsAndroid.RESULTS.GRANTED) {
-    throw Error('Calendar access is needed to find your next meeting. You can allow it in Android app settings.');
+    throw new PhoneAccessNeeded({access:'Calendar',action:{kind:'meeting'}});
   }
   await Notifications.setNotificationChannelAsync('meeting-prep', {name:'Meeting preparation', importance:Notifications.AndroidImportance.DEFAULT});
   let permission = await Notifications.getPermissionsAsync();
@@ -54,7 +55,8 @@ export async function verifiedMeeting(id:string):Promise<{id:number;title:string
   return JSON.parse(await bridge.verifiedMeeting(id));
 }
 export async function answerMeetingFollowUp(id: string, field: 'location' | 'start' | 'agenda' | 'brief') {
-  const data = await bridge.readMeetingFacts(id);
+  let data = await bridge.readMeetingFacts(id);
+  if(!data && await waitForMeetingBrief(id))data=await bridge.readMeetingFacts(id);
   if (!data) return field === 'brief' ? readMeetingBrief(id) : 'Please ask me to prepare a fresh brief for that meeting.';
   const facts = JSON.parse(data);
   if (field === 'brief' || !facts.start) return String(facts.message);

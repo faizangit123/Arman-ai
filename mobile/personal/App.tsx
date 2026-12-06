@@ -1,7 +1,8 @@
 import {defaults,parsePresence,greeting,greetingModes,type Presence,type GreetingMode} from './presence';
 import {spokenIntent} from './spokenIntent';
 import {spokenClause} from './voiceTurns';
-import {addMailJob,cancelMailJob,mailJobs,restoreMailSchedule,retryReplyCheck,runDueMailJobs} from './mailJobs';
+import {PhoneAccessNeeded,type AccessName,type BlockedAction} from './phoneAccess';
+import {addMailJob,cancelMailJob,mailJobs,restoreMailSchedule,retryReplyCheck,runDueMailJobs,setMailAlerts} from './mailJobs';
 import {extractFact,type Fact} from './personalFacts';
 import {saveFact,listFacts,forgetFact} from './factStore';
 import {MailConnections} from './MailConnections';
@@ -32,12 +33,12 @@ import {File} from 'expo-file-system';
 import {DesktopLink} from './DesktopLink';
 import {MobileEngine} from './MobileEngine';
 import {reminderTime} from './reminderTime';
-import {verifiedMeeting,addPrepFile, answerMeetingFollowUp, prepareMeeting, readMeetingBrief, waitForMeetingBrief} from './meetingPrep';
+import {verifiedMeeting,addPrepFile, answerMeetingFollowUp, isNextMeetingRequest, prepareMeeting, readMeetingBrief, waitForMeetingBrief} from './meetingPrep';
 import {actionReply, actions, dayBriefReadout, isDayBrief, suggestAction, type NextAction} from './nextAction';
 import {meetingFollowUp, voiceTurn, type VoiceMode} from './voiceTurns';
 import {checkScam, scamRequest} from './scam';
 import {ExpoSpeechRecognitionModule, useSpeechRecognitionEvent} from 'expo-speech-recognition';
-import {conversation, Message, messages, openDatabase, recall, remember, remind, remindBeforeMeeting} from './assistant';
+import {conversation, Message, messages, openDatabase, recall, remember, remind, remindBeforeMeeting,scheduleReminder} from './assistant';
 
 Notifications.setNotificationHandler({handleNotification:async()=>({
   shouldShowBanner:true,shouldShowList:true,shouldPlaySound:true,shouldSetBadge:false
@@ -79,6 +80,18 @@ function Assistant() {
   const [calendarGoal,setCalendarGoal]=useState('');
   const [contactGoal,setContactGoal]=useState('');
   const resumeMic=useRef(false);
+  const [phonePending,setPhonePending]=useState<BlockedAction|null>(null);
+  const blockedPhone=useRef<BlockedAction|null>(null);
+  const checkOnReturn=useRef(false);
+  async function rememberBlocked(pending:BlockedAction|null){
+    if(pending){
+      await SecureStore.setItemAsync('phone.permission.action',JSON.stringify(pending));
+      await Promise.all(['notification.read.resume','calendar.review.resume','contact.relationship.resume'].map(key=>SecureStore.deleteItemAsync(key)));
+      setAccessGoal(null);setCalendarGoal('');setContactGoal('');
+    }
+    else await SecureStore.deleteItemAsync('phone.permission.action');
+    blockedPhone.current=pending;setPhonePending(pending);
+  }
   const [gmailGoal,setGmailGoal]=useState('');
   const greetingBusy=useRef(false),lastUnlock=useRef(0);
   async function saveProfile(value:Presence){
@@ -314,7 +327,7 @@ function Assistant() {
     accepted.current=false;
     currentTranscript.current='';
     ExpoSpeechRecognitionModule.start({lang:recognitionLocale.current,continuous:false,interimResults:true,contextualStrings:['Hey Arman','get me ready for my next meeting'],requiresOnDeviceRecognition:localSpeech.current,
-      androidIntentOptions:{EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS:1100,EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS:1700}});
+      androidIntentOptions:{EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS:1500,EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS:3100}});
   }
   function allowFollowUp() {
     clearTimeout(deadline.current);
@@ -331,7 +344,7 @@ function Assistant() {
         try{startRecognition();}
         catch(e){endSession();setStatus(String(e));}
       }
-    },350);
+    },unfinished.current?100:350);
   }
   useEffect(()=>{
     const sub=AppState.addEventListener('change',state=>{
@@ -341,7 +354,19 @@ function Assistant() {
     return ()=>{sub.remove();mode.current='off';clearTimeout(deadline.current);clearTimeout(restart.current);ExpoSpeechRecognitionModule.abort();};
   },[]);
   useSpeechRecognitionEvent('start',()=>setListening(mode.current!=='off'));
-  useSpeechRecognitionEvent('end',()=>{setListening(false);resumeSession();});
+  useSpeechRecognitionEvent('end',()=>{
+    // Some services close the microphone without either a final result or nomatch.
+    // Carry unfinished words across the gap. Only a read-only meeting request can
+    // complete here without an explicit final transcript.
+    const phrase=currentTranscript.current;
+    if(phrase && !accepted.current && !lock.current && mode.current!=='off'){
+      const clause=spokenClause(unfinished.current,phrase);
+      const turn=voiceTurn(mode.current,clause.text);
+      const intent=turn?.kind==='command'?spokenIntent(turn.text):'';
+      if(clause.waiting || isNextMeetingRequest(intent) || meetingFollowUp(intent))finishTranscript(phrase,true);
+    }
+    setListening(false);resumeSession();
+  });
   // Some Android recognizers deliver the complete transcript immediately before
   // an empty final bundle. Expo reports that final bundle as a nomatch event.
   useSpeechRecognitionEvent('nomatch',()=>{
@@ -368,6 +393,7 @@ function Assistant() {
     const clause=spokenClause(unfinished.current,phrase);
     unfinished.current=clause.waiting?clause.text:'';
     if(clause.waiting){
+      currentTranscript.current='';
       setPartial(clause.text);setMicHint('I’m listening for the rest.');return;
     }
     const turn=voiceTurn(mode.current,clause.text);
@@ -455,6 +481,13 @@ function Assistant() {
       if(active && calendarDraft && calendarRequest(calendarDraft))setCalendarGoal(calendarDraft);
       const contactLink=await SecureStore.getItemAsync('contact.relationship.resume');
       if(active && contactLink && relationshipCommand(contactLink)?.kind==='save')setContactGoal(contactLink);
+      const savedPhone=await SecureStore.getItemAsync('phone.permission.action');
+      if(savedPhone && active){
+        const pending:BlockedAction=JSON.parse(savedPhone);
+        blockedPhone.current=pending;setPhonePending(pending);setTab('Chat');
+        // Opening the camera, dialer or overlay after a cold start needs a fresh tap.
+        checkOnReturn.current=!['camera','recipient','floating'].includes(pending.action.kind) && await hasPhoneAccess(pending.access);
+      }
       if(active) setReady(true);
     })().catch(e=>{if(active)setStatus(String(e.message));});
     return ()=>{active=false;void Speech.stop();};
@@ -470,6 +503,86 @@ function Assistant() {
     })().catch(()=>{if(active)setStatus(welcomePrompt);});
     return ()=>{active=false;};
   },[ready,onboarding,typing]);
+  async function hasPhoneAccess(access:AccessName){
+    switch(access){
+      case 'Contacts':return (await Contacts.getPermissionsAsync()).granted;
+      case 'Notifications':return (await Notifications.getPermissionsAsync()).granted;
+      case 'Camera':return (await Camera.getCameraPermissionsAsync()).granted;
+      case 'Display over other apps':return (await phoneApps.connections()).overlayAllowed;
+      case 'Notification access':return (await phoneApps.connections()).mailAlerts;
+      case 'Calendar':return PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CALENDAR);
+      case 'Phone':return PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.CALL_PHONE);
+      case 'SMS':return PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.SEND_SMS);
+    }
+  }
+  async function lookupContact(name:string){
+    if(!(await Contacts.requestPermissionsAsync()).granted)throw new PhoneAccessNeeded({access:'Contacts',action:{kind:'lookup',name}});
+    const {data}=await Contacts.getContactsAsync({name,fields:[Contacts.Fields.PhoneNumbers],pageSize:8});
+    return data.map(c=>[c.name,c.phoneNumbers?.[0]?.number].filter(Boolean).join(' · ')).join('\n') || 'No matching contacts.';
+  }
+  async function enablePhoneAlerts(kind:'priority'|'floating'){
+    if(!phoneApps.mailPreviewsSupported)throw Error('This feature requires the full edition.');
+    const settings=await phoneApps.connections();
+    if(kind==='floating' && !settings.overlayAllowed)throw new PhoneAccessNeeded({access:'Display over other apps',action:{kind}});
+    if(!(await Notifications.requestPermissionsAsync()).granted)throw new PhoneAccessNeeded({access:'Notifications',action:{kind}});
+    if(kind==='priority'){
+      if(!settings.mailAlerts)throw new PhoneAccessNeeded({access:'Notification access',action:{kind}});
+      if(!await phoneApps.priorityAlerts(true))throw Error('Could not enable priority alerts.');
+    }else await phoneApps.floating('start');
+    setAvailable(await phoneApps.connections());
+    return kind==='priority'?'Priority alerts enabled.':'Started the floating assistant.';
+  }
+  async function resumePhoneAction(pending:BlockedAction):Promise<string>{
+    if(!await hasPhoneAccess(pending.access))return pending.access+' access is still off. Open Android settings or cancel the request.';
+    if(blockedPhone.current!==pending)return 'That request has changed.';
+    await rememberBlocked(null);
+    const action=pending.action;
+    switch(action.kind){
+      case 'meeting':case 'day':return executeSuggestion(action.kind);
+      case 'reads':return send('Resume my phone task');
+      case 'important':return send('Show important notifications');
+      case 'previews':return send('Show my notification previews');
+      case 'latestReply':return send('Reply to the latest WhatsApp message saying '+action.body);
+      case 'mailAlerts':await setMailAlerts(true);return 'Mail task alerts enabled.';
+      case 'recipient':return contactHandoff(action.request);
+      case 'camera':return photo();
+      case 'lookup':return lookupContact(action.name);
+      case 'workbook':return String(await NativeModules.ScheduleWorkbook.export(action.range));
+      case 'priority':case 'floating':return enablePhoneAlerts(action.kind);
+      case 'reminder':
+        await scheduleReminder(action.reminder);setScheduled(await Notifications.getAllScheduledNotificationsAsync());
+        return 'Scheduled your reminder: '+action.reminder.body;
+      case 'callReview':case 'smsReview':{
+        await draftWrite.current;
+        const raw=await SecureStore.getItemAsync('communication.draft');
+        const draft=raw?JSON.parse(raw) as Review:null;
+        if(!draft || draft.request.kind!==(action.kind==='callReview'?'call':'sms'))return 'That draft is no longer available.';
+        showReview(draft);return 'Permission granted. '+draft.destination.name+'. '+instruction(draft);
+      }
+    }
+  }
+  async function openPhoneSettings(pending:BlockedAction){
+    if(await hasPhoneAccess(pending.access))return resumePhoneAction(pending);
+    if(pending.access==='Display over other apps'){
+      if(!await phoneApps.floating('permission'))throw Error('Android could not open the display permission screen.');
+    }else if(pending.access==='Notification access'){
+      if(!await phoneApps.mailSettings())throw Error('Android could not open Notification access.');
+    }else await Linking.openSettings();
+    return 'Allow '+pending.access+' in Android settings, then return to Arman.';
+  }
+  useEffect(()=>{
+    if(!ready || !phonePending)return;
+    function check(){
+      if(!checkOnReturn.current || lock.current || AppState.currentState!=='active' || blockedPhone.current!==phonePending)return;
+      checkOnReturn.current=false;
+      void run(()=>resumePhoneAction(phonePending!));
+    }
+    const sub=AppState.addEventListener('change',state=>{
+      if(state!=='active')checkOnReturn.current=true;
+      else check();
+    });
+    check();return ()=>sub.remove();
+  },[ready,phonePending,busy]);
   useEffect(()=>{
     if(!ready)return;
     let live=true;
@@ -529,6 +642,13 @@ function Assistant() {
         if(rest && !mutedRef.current && !silenceReply.current && isVoiceActive())await speak(rest);
       } else if(!mutedRef.current && !voiceRequest && AppState.currentState==='active') void speak(aloud);
     } catch(error) {
+      if(error instanceof PhoneAccessNeeded){
+        await rememberBlocked(error.pending);
+        checkOnReturn.current=false;showTools(false);showConnections(false);setTab('Chat');setStatus(error.message);
+        await recordActivity(event.current.task,'Waiting for permission').catch(()=>{});
+        if(isVoiceActive() && !mutedRef.current)await speak(error.message);
+        return;
+      }
       const reason=error instanceof Error ? error.message : 'Could not complete this request.';
       setStatus(reason);
       await recordActivity(event.current.task,(error as {code?:string})?.code==='SMS_UNKNOWN' || /unconfirmed|Check Sent/i.test(reason)?'Sending unconfirmed':'Failed').catch(()=>{});
@@ -615,6 +735,9 @@ function Assistant() {
             awaitingContact.current=request;choices.current=matches;
             return 'Which one? '+matches.map((p,i)=>(i+1)+'. '+p.name+' '+p.address).join('\n');
           }
+        }else{
+          awaitingContact.current=request;
+          throw new PhoneAccessNeeded({access:'Contacts',action:{kind:'recipient',request}});
         }
       } finally {permissionOpen.current=false;}
     }
@@ -647,7 +770,8 @@ function Assistant() {
       finally {permissionOpen.current=false;}
       if(!granted){
         showReview(draft);event.current.outcome='Waiting for permission';
-        return 'Android permission was declined. Say “open '+(directCall?'dialer':'draft')+'” for a manual handoff, or cancel.';
+        await draftWrite.current;
+        throw new PhoneAccessNeeded({access:directCall?'Phone':'SMS',action:{kind:directCall?'callReview':'smsReview'}});
       }
       if(directSms){
         const receipt=String(await phoneApps.sendSms(destination.address,request.body));
@@ -698,7 +822,10 @@ function Assistant() {
       const queued=await queue();
       const brief=meetingId.current && await waitForMeetingBrief(meetingId.current);
       meeting=brief || queued;
-    } catch(e){meeting=e instanceof Error?e.message:'I couldn’t read your calendar.';}
+    } catch(e){
+      if(e instanceof PhoneAccessNeeded)throw new PhoneAccessNeeded({access:'Calendar',action:{kind:'day'}});
+      meeting=e instanceof Error?e.message:'I couldn’t read your calendar.';
+    }
     setStep('Checking your reminders…');
     let reminders:string;
     try {reminders=await scheduledReminders(5);}
@@ -865,6 +992,18 @@ function Assistant() {
   }
   async function resolveQuestion(question:string) {
     const originalQuestion=question;
+    const blocked=blockedPhone.current;
+    if(blocked){
+      const command=spokenIntent(question).trim().replace(/[.!?]+$/,'');
+      if(/^(?:open (?:android |app |permission )?settings|allow permission)$/i.test(command))return openPhoneSettings(blocked);
+      if(/^(?:resume|continue|try again)(?: (?:my |the )?(?:phone )?(?:action|request))?$/i.test(command))return resumePhoneAction(blocked);
+      await rememberBlocked(null);
+      if(/^(?:cancel|never mind|skip)$/i.test(command)){
+        awaitingContact.current=null;
+        if(blocked.action.kind==='callReview' || blocked.action.kind==='smsReview')showReview(null);
+        return 'Cancelled the waiting request.';
+      }
+    }
     const previous=offerRef.current;
     offer(null);
     const replyingTo=dictating.current;
@@ -1112,6 +1251,7 @@ function Assistant() {
     }
     if(/^(?:read|list|show)(?: me)? (?:my |the )?(?:active )?notification previews[.!?]*$/i.test(question)){
       event.current={task:'Notification previews',outcome:'Previews checked'};
+      if(phoneApps.mailPreviewsSupported && !(await phoneApps.connections()).mailAlerts)throw new PhoneAccessNeeded({access:'Notification access',action:{kind:'previews'}});
       return String(await phoneApps.notificationAction('previews','',''));
     }
     const memoryAnswer=await personalRequest(question);
@@ -1125,12 +1265,14 @@ function Assistant() {
     if(alertReply){
       showReview(null);awaitingContact.current=null;choices.current=[];meetingId.current=null;
       event.current={task:'WhatsApp notification',outcome:'Waiting for review'};
+      if(phoneApps.mailPreviewsSupported && !(await phoneApps.connections()).mailAlerts)throw new PhoneAccessNeeded({access:'Notification access',action:{kind:'latestReply',body:alertReply[1]}});
       const target=JSON.parse(await phoneApps.notificationAction('target','','')) as {name:string;key:string};
       return preview({kind:'whatsapp',recipient:target.name,body:alertReply[1]}, {name:target.name,address:target.name},target.key);
     }
     if(/^(?:(?:show|check|read|summarize)(?: me)? (?:my |the )?important (?:messages|notifications|emails)|what needs my attention)[?!.]*$/i.test(question)){
       showReview(null);awaitingContact.current=null;choices.current=[];
       event.current={task:'Priority notifications',outcome:'Alerts checked'};
+      if(phoneApps.mailPreviewsSupported && !(await phoneApps.connections()).mailAlerts)throw new PhoneAccessNeeded({access:'Notification access',action:{kind:'important'}});
       const result=String(await phoneApps.notificationAction('list','',''));
       spokenSummary.current=result.startsWith('No active')?result:'I’ve put your priority notification previews in this conversation.';
       return result;
@@ -1171,6 +1313,7 @@ function Assistant() {
         setStep('Planning your phone task…');
         task.steps=await planReads(question,reads);await checkpoint(task);
       }
+      let needsCalendar=false;
       await executeReads(task,{save:checkpoint,cancelled:()=>stopReads.current,
         progress:(tool,i)=>setStep((i+1)+' of '+task.steps.length+' · '+readTools[tool]),
         read:async tool=>{
@@ -1182,7 +1325,7 @@ function Assistant() {
           if(tool==='reminders')return scheduledReminders();
           if(tool==='clock')return new Date().toLocaleTimeString();
           if(!task.meeting){
-            await executeSuggestion('meeting');
+            try{await executeSuggestion('meeting');}catch(error){if(error instanceof PhoneAccessNeeded)needsCalendar=true;throw error;}
             if(!meetingId.current)throw Error('The meeting brief could not be queued.');
             task.meeting=meetingId.current;await checkpoint(task);
           }
@@ -1193,6 +1336,7 @@ function Assistant() {
           return brief;
         }});
       event.current.outcome=task.cancelled?'Cancelled':taskPending(task)?'Needs attention':'Reads verified';
+      if(needsCalendar && !task.cancelled)throw new PhoneAccessNeeded({access:'Calendar',action:{kind:'reads'}});
       if(task.cancelled)return 'Phone task cancelled.';
       return task.steps.map(tool=>readTools[tool]+'\n'+(task.results[tool] ?? task.errors[tool])).join('\n\n')+
         (taskPending(task)?'\n\nSay “resume my phone task” to retry the unfinished reads.':'');
@@ -1223,7 +1367,7 @@ function Assistant() {
         permissionOpen.current=true;
         try {
           if(!await PermissionsAndroid.check(permission) && await PermissionsAndroid.request(permission)!=='granted'){
-            event.current.outcome='Waiting for permission';return 'Allow calendar access to export your schedule.';
+            throw new PhoneAccessNeeded({access:'Calendar',action:{kind:'workbook',range:goal.value}});
           }
         } finally {permissionOpen.current=false;}
         setStep('Reading your calendar and writing the workbook…');
@@ -1285,7 +1429,7 @@ function Assistant() {
     } finally { setPending(''); setDraftAnswer(''); }
   }
   async function photo() {
-    if(!(await Camera.requestCameraPermissionsAsync()).granted) throw Error('Allow camera access to take a photo.');
+    if(!(await Camera.requestCameraPermissionsAsync()).granted) throw new PhoneAccessNeeded({access:'Camera',action:{kind:'camera'}});
     const shot=await Camera.launchCameraAsync({mediaTypes:['images'],quality:.45});
     if(shot.canceled) return 'Camera closed.';
     return describeLocalPhoto(shot.assets[0].uri);
@@ -1306,6 +1450,10 @@ function Assistant() {
   const extraStatus=status && !pending && turns[turns.length-1]?.body!==status;
   const ask=(q:string)=>void run(()=>send(q));
   const accessControls=<>
+    {phonePending && <><Text accessibilityLiveRegion="polite" style={d.muted}>{phonePending.access} access requested</Text>
+      <Button title="Open Android settings" disabled={busy} onPress={()=>ask('Open Android settings')}/>
+      <Button title="Resume request" disabled={busy} onPress={()=>ask('Resume request')}/>
+      <Button title="Cancel waiting request" disabled={busy} onPress={()=>ask('Cancel')}/></>}
     {onboarding && <Button title="Skip name for now" disabled={busy} onPress={()=>ask('Skip for now')}/>}
     {!!gmailGoal && <Button title="Choose Google account" disabled={busy} onPress={()=>ask('Connect Gmail')}/>}
     {accessGoal && <Button title="Open notification settings" disabled={busy} onPress={()=>ask('Open notification settings')}/>}
@@ -1424,7 +1572,7 @@ function Assistant() {
       {Object.entries(voiceLanguages).map(([code,label])=><Button key={code} title={(code===locale?'Selected · ':'')+label} onPress={()=>void SecureStore.setItemAsync('speech.locale',code).then(()=>{endSession();setLocale(code);setLanguageOpen(false);setMenu(true);}).catch(()=>setStatus('Could not save the voice language.'))}/>)}
     </Sheet>}
     {connections && <Sheet title="Connections" close={()=>showConnections(false)}>
-      <MailConnections/>
+      <MailConnections onAccessNeeded={error=>void run(async()=>{throw error;})}/>
       {available && phoneApps.mailPreviewsSupported && <Text accessibilityLiveRegion="polite" style={d.muted}>{available.listenerStatus} Arman’s notification permission is {available.canNotify?'on':'off'}.</Text>}
       <Text style={s.message}>Open an installed app by name, search YouTube or Maps, or open your inbox and calendar. Web services can open in your browser.</Text>
       {phoneApps.mailPreviewsSupported?<Button title={'Mail previews · '+(available?.mailAlerts?'Enabled':'Set up')} onPress={()=>void (async()=>{
@@ -1437,7 +1585,7 @@ function Assistant() {
         <Button title={'Priority alerts · '+(available.priorityAlerts?'On':'Off')} onPress={()=>void (async()=>{
           try {
             const enable=!available.priorityAlerts;
-            if(enable && !(await Notifications.requestPermissionsAsync()).granted)throw Error('Allow Android notifications to receive priority alerts.');
+            if(enable){void run(()=>enablePhoneAlerts('priority'));return;}
             if(!await phoneApps.priorityAlerts(enable))throw Error('Could not save the alert setting.');
             setAvailable(await phoneApps.connections());setConnectionError('');
           }catch(e){setConnectionError(e instanceof Error?e.message:'Could not change priority alerts.');}
@@ -1453,12 +1601,8 @@ function Assistant() {
         onPress={()=>void (async()=>{try{await phoneApps.alertPreference(app.key,available.prioritySources[app.key]?'off':'on');setAvailable(await phoneApps.connections());}catch{setConnectionError('Could not update this app.');}})()}/>)}
       {phoneApps.mailPreviewsSupported && available && <Button title={available.overlayRunning?'Quit floating assistant':available.overlayAllowed?'Start floating assistant':'Allow floating assistant'} onPress={()=>void (async()=>{
         try{
-          if(!available.overlayAllowed && !available.overlayRunning){
-            if(!await phoneApps.floating('permission'))throw Error('Open Display over other apps in Android settings.');
-            return;
-          }
-          if(!available.overlayRunning && !(await Notifications.requestPermissionsAsync()).granted)throw Error('Allow notifications for the floating assistant controls.');
-          await phoneApps.floating(available.overlayRunning?'stop':'start');
+          if(!available.overlayRunning){void run(()=>enablePhoneAlerts('floating'));return;}
+          await phoneApps.floating('stop');
           setTimeout(()=>void phoneApps.connections().then(setAvailable).catch(()=>setConnectionError('Could not check the floating assistant.')),500);
         }catch(e){setConnectionError(e instanceof Error?e.message:'Android could not start the floating assistant.');}
       })()}/>}
@@ -1497,11 +1641,7 @@ function Assistant() {
     })}/>
     }{visibleTool('Saved notes') && <><Button title="Remember this note" disabled={disabled} onPress={()=>void run(async()=>{const result=await remember(input);await refreshNotes();setInput('');return result;})}/>
     <Button title="Read my notes" disabled={!ready || busy} onPress={()=>void run(recall)}/>
-    </>}{tool==='Phone tools' && <Button title="Look up contact" disabled={disabled} onPress={()=>void run(async()=>{
-      if(!(await Contacts.requestPermissionsAsync()).granted) throw Error('Allow contact access to search your address book.');
-      const {data}=await Contacts.getContactsAsync({name:input.trim(),fields:[Contacts.Fields.PhoneNumbers],pageSize:8});
-      return data.map(c=>[c.name,c.phoneNumbers?.[0]?.number].filter(Boolean).join(' · ')).join('\n') || 'No matching contacts.';
-    })}/>
+    </>}{tool==='Phone tools' && <Button title="Look up contact" disabled={disabled} onPress={()=>void run(()=>lookupContact(input.trim()))}/>
     }{visibleTool('Selected files') && <><Button title="Read a text file" disabled={!ready || busy} onPress={()=>void run(async()=>{
       const picked=await Picker.getDocumentAsync({type:'text/plain',copyToCacheDirectory:true});
       if(picked.canceled) return 'File selection cancelled.';

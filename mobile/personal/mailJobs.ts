@@ -1,3 +1,4 @@
+import {PhoneAccessNeeded} from './phoneAccess';
 import * as SecureStore from 'expo-secure-store';
 import * as Notifications from 'expo-notifications';
 import {AppRegistry,NativeModules} from 'react-native';
@@ -126,7 +127,7 @@ export async function setMailAlerts(enabled:boolean){
       lockscreenVisibility:Notifications.AndroidNotificationVisibility.PRIVATE});
     let permission=await Notifications.getPermissionsAsync();
     if(!permission.granted && permission.canAskAgain)permission=await Notifications.requestPermissionsAsync();
-    if(!permission.granted)throw Error('Allow notifications in Android settings to receive mail updates.');
+    if(!permission.granted)throw new PhoneAccessNeeded({access:'Notifications',action:{kind:'mailAlerts'}});
   }
   await SecureStore.setItemAsync('mail.jobAlerts',enabled?'yes':'no');
 }

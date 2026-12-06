@@ -3,6 +3,7 @@ import {isNextMeetingRequest, prepareMeeting} from './meetingPrep';
 import * as Notifications from 'expo-notifications';
 import {repeatingReminder} from './repeatingReminder';
 import {clockReminder} from './reminderTime';
+import {PhoneAccessNeeded,type ReminderSpec} from './phoneAccess';
 
 import {localChat} from './onDevice';
 
@@ -39,19 +40,26 @@ export async function recall() {
 
 export async function remind(body: string, date: Date) {
   if (!body.trim() || !Number.isFinite(+date) || +date <= Date.now()) throw Error('Choose a future reminder time.');
-  await schedule(body,{type:Notifications.SchedulableTriggerInputTypes.DATE,date,channelId:'reminders'});
+  await scheduleReminder({body,at:+date});
   return 'Reminder scheduled for ' + date.toLocaleString() + '.';
 }
 export async function remindBeforeMeeting(title:string,when:number,key:string){
   if(when<=Date.now())throw Error('That reminder time has passed. Ask for a shorter lead time.');
   if((await Notifications.getAllScheduledNotificationsAsync()).some(n=>n.content.data?.repeatKey===key))return 'That meeting reminder is already scheduled.';
-  await schedule(title,{type:Notifications.SchedulableTriggerInputTypes.DATE,date:new Date(when),channelId:'reminders'},key);
+  await scheduleReminder({body:title,at:when,key});
   return 'Reminder scheduled for '+new Date(when).toLocaleString()+'.';
 }
-async function schedule(body:string,trigger:Notifications.SchedulableNotificationTriggerInput,repeatKey?:string) {
+export async function scheduleReminder(spec:ReminderSpec) {
+  if('at' in spec && spec.at<=Date.now())throw Error('The original reminder time has passed. Please choose a new time.');
   await Notifications.setNotificationChannelAsync('reminders', {name:'Reminders', importance:Notifications.AndroidImportance.HIGH});
-  if (!(await Notifications.requestPermissionsAsync()).granted) throw Error('Allow notifications to receive reminders.');
-  const id = await Notifications.scheduleNotificationAsync({content:{title:'Arman reminder',body,data:repeatKey?{repeatKey}:{}},trigger});
+  if (!(await Notifications.requestPermissionsAsync()).granted) throw new PhoneAccessNeeded({access:'Notifications',action:{kind:'reminder',reminder:spec}});
+  if(spec.key && (await Notifications.getAllScheduledNotificationsAsync()).some(r=>r.content.data?.repeatKey===spec.key))return;
+  const channelId='reminders';
+  const types=Notifications.SchedulableTriggerInputTypes;
+  const trigger:Notifications.SchedulableNotificationTriggerInput='at' in spec?{type:types.DATE,date:new Date(spec.at),channelId}
+    :spec.weekday?{type:types.WEEKLY,weekday:spec.weekday,hour:spec.hour,minute:spec.minute,channelId}
+    :{type:types.DAILY,hour:spec.hour,minute:spec.minute,channelId};
+  const id = await Notifications.scheduleNotificationAsync({content:{title:'Arman reminder',body:spec.body,data:spec.key?{repeatKey:spec.key}:{}},trigger});
   if (!(await Notifications.getAllScheduledNotificationsAsync()).some(item => item.identifier === id)) {
     throw Error('Android did not confirm the reminder schedule.');
   }
@@ -72,9 +80,7 @@ export async function conversation(text: string, history: Message[], confirm:(su
       const current=await Notifications.getAllScheduledNotificationsAsync();
       if(current.some(item=>item.content.data?.repeatKey===key))return 'That recurring reminder is already scheduled.';
       if(!await confirm('Remind you '+label+'?\n'+body))return 'Reminder cancelled.';
-      const common={hour,minute,channelId:'reminders'};
-      await schedule(body,weekday?{...common,type:Notifications.SchedulableTriggerInputTypes.WEEKLY,weekday}
-        :{...common,type:Notifications.SchedulableTriggerInputTypes.DAILY},key);
+      await scheduleReminder({body,hour,minute,weekday,key});
       return 'Recurring reminder scheduled '+label+'.';
     }
     const relative = /^remind me in (\d{1,4}) (minutes?|hours?|days?) to (.+)$/i.exec(text);

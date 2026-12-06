@@ -16,7 +16,7 @@ export function voiceTurn(mode: VoiceMode, phrase: string) {
 
 export function meetingFollowUp(text: string) {
   const question = text.toLowerCase().trim().replace(/[?!.]+$/, '').replace(/[’']/g, '');
-  if (/^(?:and )?where(?: is|s) (?:it|that|the meeting|my meeting)(?: being held| taking place)?$/.test(question)) return 'location';
+  if (/^(?:and )?(?:where(?: is|s) (?:it|that|the meeting|my meeting)(?: being held| taking place)?|where are we meeting|whats (?:the|its) location)$/.test(question)) return 'location';
   if (/^(?:and )?(?:when(?: is|s) (?:it|that|the meeting)|(?:what time|when) does (?:it|the meeting) (?:start|begin)|what time is (?:it|the meeting) scheduled for)$/.test(question)) return 'start';
   if (/^(?:and )?what(?: is|s) (?:on )?the agenda$/.test(question)) return 'agenda';
   if (/^(?:read|summarize) (?:it|(?:me )?(?:my|the|that) (?:meeting )?brief)(?: aloud)?$/.test(question)) return 'brief';
@@ -26,9 +26,15 @@ export function meetingFollowUp(text: string) {
 // clause for the next recognition session without guessing the missing word.
 export function spokenClause(before:string,heard:string):{text:string;waiting:boolean}{
   const part=heard.trim();
-  const restart=/^(?:hey\s+arman|stop\b|cancel\b|never mind\b|actually\b|please\b|(?:can|could|would) you\b|get me\b|open\b|check\b|what\b|where\b|call\b|send\b|text\b|remind me\b)/i.test(part);
-  const repeated=before && part.toLowerCase().startsWith(before.toLowerCase());
-  const text=before && !restart && !repeated?before.replace(/[,.…!?]+$/,'')+' '+part:part;
-  const waiting=/(?:\b(?:my next|my|your|the next|the|an|for my|saying|and then|remind me to|send (?:it )?to|meri agli|meri next)|मेरी अगली)\s*[,।.…!?]*$/i.test(text);
+  const restart=/^(?:hey\s+arman|stop\b|cancel\b|never mind\b|rehne do\b|ruko\b|रहने दो|रद्द करो|actually\b|please\b|(?:can|could|would) you\b|get me\b|open\b|check\b|what\b|where\b|call\b|send\b|text\b|remind me\b)/i.test(part);
+  const prefix=before.trim().replace(/[,।.…!?]+$/,'');
+  let text=part;
+  if(prefix && !restart){
+    const left=prefix.split(/\s+/), right=part.split(/\s+/);
+    let overlap=Math.min(left.length,right.length);
+    while(overlap && left.slice(-overlap).join(' ').toLowerCase()!==right.slice(0,overlap).join(' ').toLowerCase())overlap--;
+    text=[...left,...right.slice(overlap)].join(' ');
+  }
+  const waiting=/(?:\b(?:my next|my|your|the next|the|an|for my|ready for|prepare me for|saying|and then|remind me to|send (?:it )?to|meri agli|meri next|agli|agali|next)|मेरी अगली|अगली|नेक्स्ट)\s*[,।.…!?]*$/i.test(text);
   return {text,waiting};
 }

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
+import {PhoneAccessNeeded} from './phoneAccess.ts';
 
 // Exercise the same exported queue and registered headless entry with isolated
 // Android storage and provider adapters. No mailbox is accessed by this suite.
@@ -18,6 +19,7 @@ function fixture({send,arm=async()=>{},stored=null,alerts=false}={}){
     'react-native':{NativeModules:{ArmanMailWork:{arm,cancel(){},clearRecovery(){},finish:(...args)=>finishes.push(args)}},
       AppRegistry:{registerHeadlessTask:(_,factory)=>{task=factory();}}},
     './mailbox':{sendMail:send},
+    './phoneAccess':{PhoneAccessNeeded},
   };
   runInNewContext(compiled,{exports:out,require:id=>{assert.ok(id in deps,id);return deps[id];},Date,Error});
   return {api:out,fire:()=>task({token:'test',diagnostic:false}),finishes,notices,saved:()=>stored};

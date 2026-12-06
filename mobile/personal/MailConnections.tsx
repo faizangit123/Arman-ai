@@ -5,7 +5,9 @@ import {d} from './Dashboard';
 import {accountKey,connectMailbox,disconnectMailbox,mailboxes,outlookConfigured,selectMailbox} from './mailbox';
 import {cancelMailJob,mailAlertsEnabled,mailJobs,retryReplyCheck,setMailAlerts} from './mailJobs';
 
-export function MailConnections(){
+import {PhoneAccessNeeded} from './phoneAccess';
+
+export function MailConnections({onAccessNeeded}:{onAccessNeeded:(error:PhoneAccessNeeded)=>void}){
   const [tasks,setTasks]=useState<Awaited<ReturnType<typeof mailJobs>>>([]);
   const [alerts,setAlerts]=useState(false);
   const [check,setCheck]=useState('');
@@ -32,7 +34,7 @@ export function MailConnections(){
     if(lock.current)return;
     lock.current=true;setBusy(true);setError('');
     try{await action();await refreshTasks();}
-    catch(e){if(alive.current)setError(e instanceof Error?e.message:'Could not update the mail task.');}
+    catch(e){if(alive.current){if(e instanceof PhoneAccessNeeded)onAccessNeeded(e);else setError(e instanceof Error?e.message:'Could not update the mail task.');}}
     finally{lock.current=false;if(alive.current)setBusy(false);}
   }
   useEffect(()=>{alive.current=true;void mailboxes().then(value=>{if(alive.current)setState(value);}).catch(()=>{if(alive.current)setError('Could not load saved accounts.');});return ()=>{alive.current=false;};},[]);

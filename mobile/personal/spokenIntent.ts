@@ -3,14 +3,14 @@ export function spokenIntent(text:string){
   const phrase=text.trim().replace(/[।.!?]+$/,'');
   const commands:[RegExp,string][]=[
     [/^(?:aaj (?:kya hai|ka plan kya hai)|mera aaj ka schedule(?: batao)?|आज का शेड्यूल बताओ|आज क्या है)$/i,'Brief me on my day'],
-    [/^(?:meri (?:agli|next) meeting ki (?:taiyari|tayari) karo|मेरी अगली मीटिंग की तैयारी करो)$/i,'Get me ready for my next meeting'],
+    [/^(?:(?:meri |mujhe )?(?:agli|agali|next) meeting (?:ki (?:taiyari|tayari)(?: karwa do| karo)|ke liye (?:ready|prepare) (?:karo|kar do))|(?:मेरी |मुझे )?(?:अगली|नेक्स्ट) (?:मीटिंग|meeting) (?:की तैयारी करो|के लिए रेडी (?:करो|कर दो)))$/i,'Get me ready for my next meeting'],
     [/^(?:meri (?:email|mail)s? (?:check karo|padho)|मेरे ईमेल पढ़ो)$/i,'Check my email'],
     [/^(?:haan[, ]*(?:kar do|karo)|kar do|कर दो|हाँ कर दो)$/i,'Do that'],
     [/^(?:haan|हाँ|हां)$/i,'Yes'],
     [/^(?:bhej do|भेज दो)$/i,'Send it'],
     [/^(?:rehne do|रहने दो|रद्द करो)$/i,'Cancel'],
-    [/^(?:kahan hai|kidhar hai|कहाँ है)$/i,'Where is it?'],
-    [/^(?:(?:meeting|मीटिंग) )?(?:kab hai|kitne baje hai|कब है|कितने बजे है)$/i,'When is the meeting?'],
+    [/^(?:(?:aur|और) )?(?:(?:woh|wo|meri|वो|मेरी) )?(?:(?:meeting|मीटिंग) )?(?:kahaa?n|kaha|kidhar|कहाँ|कहां) (?:hai|hogi|है|होगी)$/i,'Where is it?'],
+    [/^(?:(?:aur|और) )?(?:(?:meeting|मीटिंग) )?(?:kab hai|kitne baje(?: hai| shuru (?:hai|hogi))?|kab start hogi|कब है|कितने बजे(?: है)?)$/i,'When is the meeting?'],
     [/^(?:(?:meeting ka|मीटिंग का) )?(?:agenda kya hai|एजेंडा क्या है)$/i,'What is the agenda?'],
     [/^(?:mere reminders (?:batao|dikhao)|मेरे रिमाइंडर दिखाओ)$/i,'Show my reminders'],
     [/^(?:meri memories dikhao|मेरी यादें दिखाओ)$/i,'Show my memories'],

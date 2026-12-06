@@ -20,6 +20,19 @@ test('meeting follow-ups match the requested fact and leave unrelated questions 
   ]) assert.equal(meetingFollowUp(text), expected);
 });
 import {spokenClause} from './voiceTurns.ts';
+import {spokenIntent} from './spokenIntent.ts';
+test('overlapping recognition windows keep one meeting goal and support a bilingual follow-up',()=>{
+  const prefix=spokenClause('','Hey Arman, get me ready for my next.');
+  assert.ok(prefix.waiting);
+  const complete=spokenClause(prefix.text,'my next meeting');
+  assert.deepEqual(voiceTurn('wake',complete.text),{kind:'command',text:'get me ready for my next meeting'});
+  const hindi=spokenClause('Meri agli','agli meeting ki tayari karo');
+  assert.equal(spokenIntent(hindi.text),'Get me ready for my next meeting');
+  for(const [phrase,field] of [['Where are we meeting?','location'],['Aur woh kahan hai?','location'],['मीटिंग कितने बजे है?','start'],['meeting ka agenda kya hai','agenda']]){
+    assert.equal(meetingFollowUp(spokenIntent(voiceTurn('talk',phrase).text)),field);
+  }
+  assert.equal(spokenIntent(spokenClause(prefix.text,'rehne do').text),'Cancel');
+});
 test('Android pause preserves the next word and an explicit new request replaces the fragment',()=>{
   const first=spokenClause('','Get me ready for my next');
   assert.equal(first.waiting,true);
