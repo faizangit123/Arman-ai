@@ -1,3 +1,4 @@
+import {completeFollowUp} from './voiceTurns.ts';
 export type EventDetails={title?:string;day?:string;time?:string;duration?:string};
 const eventStart=/^(?:(?:please|can you|could you)\s+)*(?:schedule|create|book|add|set up|arrange)\s+(?:(?:an?|my|another)\s+)?(?:calendar\s+)?(?:event|appointment|meeting)\b[\s:]*/i;
 export function collectEvent(text:string,previous:EventDetails|null,now=new Date()){
@@ -45,7 +46,7 @@ export function stopPhrase(text:string,playback:string){
 export function playbackRequest(heard:string,playing:string){
   const normalize=(s:string)=>s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   const addressed=/^(?:(?:hey\s+)?arm[ai]+n|actually|hold on|wait a second|ruko|रुको|अरमान)[\s,।:–-]+(.+)/iu.exec(heard.trim());
-  const request=addressed?.[1]?.trim() ?? (/^(?:what time is it|where is (?:it|my next meeting)|show my (?:notes|reminders)|read my notes|make a note that .+|meri agli meeting .+|aur woh kahan hai)[.?!।]*$/i.test(heard.trim())?heard.trim():undefined);
+  const request=addressed?.[1]?.trim() ?? (completeFollowUp(heard) || /^(?:where is my next meeting|make a note that .+|meri agli meeting .+)[.?!।]*$/i.test(heard.trim())?heard.trim():undefined);
   if(!request || normalize(request).split(' ').length<2 || !playing.trim())return;
   if(normalize(playing).includes(normalize(request)))return;
   // Approval stays a separate turn after the assistant has finished reading.

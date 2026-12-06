@@ -19,6 +19,7 @@ $phrases = @{
     suffix = 'Meeting.'
     wake = 'Hey Arman.'
     location = 'Where is it?'
+    mixedLocation = 'Aur, where is it?'
     readnotes = 'Read my notes.'
     interruptTime = 'What time is it?'
     question = 'What is the capital of France?'

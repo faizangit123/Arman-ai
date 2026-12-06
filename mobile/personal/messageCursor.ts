@@ -1,0 +1,15 @@
+// Resolve references against the last displayed list, never against a newly
+// sorted inbox. Zero-based positions are local to that account or preview list.
+export function messageCursor(text:string,current:number,length:number){
+  const phrase=text.trim().toLowerCase().replace(/[?.!।]+$/,'');
+  let index:number;
+  if(/^(?:(?:read|open|show)(?: me)? (?:the )?next(?: (?:one|message|email))?|next one|agla (?:padho|dikhao)|अगला पढ़ो)$/.test(phrase))index=current+1;
+  else if(/^(?:(?:read|open|show)(?: me)? (?:the )?(?:previous|last) one|previous one|pichhla padho|पिछला पढ़ो)$/.test(phrase))index=current-1;
+  else{
+    const match=/^(?:(?:read|open|show)(?: me)? (?:the )?(first|second|third|fourth)(?: one| message| email)?|(pehla|pehli|dusra|doosra|teesra|पहला|दूसरा|तीसरा)(?: wala)? (?:padho|dikhao|पढ़ो))$/.exec(phrase);
+    if(!match)return;
+    const word=match[1] || match[2];
+    index=[['first','pehla','pehli','पहला'],['second','dusra','doosra','दूसरा'],['third','teesra','तीसरा'],['fourth']].findIndex(group=>group.includes(word));
+  }
+  return {index,available:index>=0 && index<length};
+}

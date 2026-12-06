@@ -1,6 +1,26 @@
 export type VoiceMode = 'off' | 'wake' | 'talk';
 export const followUpWindowMs = 30_000;
 
+// Only reassemble prefixes of known reads. Never splice fragments into an
+// approval, a recipient, or dictated text. Short-lived history is per voice turn.
+const followUpReads=[
+  'aur where is it','or where is it','what time is it','where is it','where is the meeting','when does it start','what time does it start',
+  'what is on the agenda','read my notes','show my reminders','aur woh kahan hai','woh kahan hai',
+  'aur wo kahan hai','meeting kahan hai','aur kitne baje hai','kitne baje hai','aur kab shuru hogi',
+  'aur uska agenda kya hai','और वो कहाँ है','कितने बजे है','मीटिंग कहाँ है',
+];
+const speechWords=(text:string)=>text.toLowerCase().replace(/[,?.!।…]+/g,' ').trim().replace(/\s+/g,' ');
+export function joinFollowUp(previous:string,next:string){
+  const first=speechWords(previous),last=speechWords(next);
+  if(!first || !last || !followUpReads.some(item=>item.startsWith(first+' ')))return next;
+  const left=first.split(' '),right=last.split(' ');
+  let overlap=Math.min(left.length,right.length);
+  while(overlap && left.slice(-overlap).join(' ')!==right.slice(0,overlap).join(' '))overlap--;
+  const joined=[...left,...right.slice(overlap)].join(' ');
+  return followUpReads.some(item=>item===joined || item.startsWith(joined+' '))?joined:next;
+}
+export function completeFollowUp(text:string){return followUpReads.includes(speechWords(text));}
+
 // Android can replace the entire interim hypothesis with the final noun
 // without firing an end event. Anchor only an incomplete meeting frame.
 export function meetingPrefix(previous:string,next:string){
@@ -25,7 +45,7 @@ export function voiceTurn(mode: VoiceMode, phrase: string) {
 export function meetingFollowUp(text: string) {
   const question = text.toLowerCase().trim().replace(/[?!.]+$/, '').replace(/[’']/g, '');
   if (/^(?:and )?(?:where(?: is|s) (?:it|that|the meeting|my meeting)(?: being held| taking place)?|where are we meeting|whats (?:the|its) location)$/.test(question)) return 'location';
-  if (/^(?:and )?(?:when(?: is|s) (?:it|that|the meeting)|(?:what time|when) does (?:it|the meeting) (?:start|begin)|what time is (?:it|the meeting) scheduled for)$/.test(question)) return 'start';
+  if (/^(?:and )?(?:when(?: is|s) (?:it|that|the meeting)|(?:what time|when) does (?:it|the meeting) (?:start|begin)|what time is (?:it|the meeting) scheduled for|what time does that start)$/.test(question)) return 'start';
   if (/^(?:and )?what(?: is|s) (?:on )?the agenda$/.test(question)) return 'agenda';
   if (/^(?:read|summarize) (?:it|(?:me )?(?:my|the|that) (?:meeting )?brief)(?: aloud)?$/.test(question)) return 'brief';
   return null;

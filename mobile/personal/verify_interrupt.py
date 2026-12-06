@@ -28,9 +28,8 @@ def check():
     else:
         raise AssertionError("Android did not open the microphone.")
     inject("readnotes")
-    # A hierarchy dump can use most of the recognizer's short silent window.
-    # Start the recording at the native mic-open event and independently check
-    # that the device was still speaking the note at that moment.
+    # Start late in the old single-shot recognizer's silent window. The word
+    # "What" previously arrived just before that window closed.
     for _ in range(100):
         log=call("logcat", "-d", "--pid="+pid, "-s", "ExpoSpeechService")
         recognition=re.search(r"transcript=\s*read my notes",log,re.I)
@@ -39,6 +38,7 @@ def check():
         time.sleep(.1)
     else:
         raise AssertionError("Playback did not open an interruption microphone.")
+    time.sleep(2.1)
     def observe_playback():
         shell("uiautomator","dump","/sdcard/arman-playback.xml")
         ui=shell("cat","/sdcard/arman-playback.xml")

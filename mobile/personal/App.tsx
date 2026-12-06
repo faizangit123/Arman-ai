@@ -1,7 +1,8 @@
 import {defaults,parsePresence,greeting,greetingModes,type Presence,type GreetingMode} from './presence';
 import {spokenIntent} from './spokenIntent';
+import {messageCursor} from './messageCursor';
 import {collectEvent,noteRequest,savedNumber,stopPhrase,playbackRequest,type EventDetails} from './dialogue';
-import {meetingPrefix,spokenClause} from './voiceTurns';
+import {completeFollowUp,joinFollowUp,meetingPrefix,spokenClause} from './voiceTurns';
 import {PhoneAccessNeeded,type AccessName,type BlockedAction} from './phoneAccess';
 import {addMailJob,cancelMailJob,mailJobs,restoreMailSchedule,retryReplyCheck,runDueMailJobs,setMailAlerts} from './mailJobs';
 import {extractFact,type Fact} from './personalFacts';
@@ -12,7 +13,7 @@ import {nameReply,selectPreview,speechChunks,voiceLanguages,welcomePrompt,whatsa
 import {inboxGoal,replyCandidates,replyCopies,type MailItem} from './mailProtocol';
 import {calendarRequest} from './calendarRequest';
 import React, {useEffect, useRef, useState} from 'react';
-import {AppState, DeviceEventEmitter, Keyboard, Linking, NativeModules, PermissionsAndroid, ScrollView, StyleSheet, Text, TextInput, View, StatusBar, useWindowDimensions} from 'react-native';
+import {AppState, DeviceEventEmitter, Keyboard, Linking, NativeModules, PermissionsAndroid, Platform, ScrollView, StyleSheet, Text, TextInput, View, StatusBar, useWindowDimensions} from 'react-native';
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
 import {ArrowLeft, ArrowUp, Mic, Plus, Settings, Square, Volume2, X} from 'lucide-react-native';
 import {Brand,Dashboard,Navigation,Toolkit,d,type Tab,type Tool} from './Dashboard';
@@ -20,7 +21,7 @@ import {Action as Button, IconButton, Sheet, ink} from './AssistantUI';
 import {deviceIntent} from './deviceIntent';
 import {relationshipCommand,recipientRole,exactContactName} from './relationships';
 import {communicationRequest,contactChoices,emailAddress,phoneNumber,reviewCommand,type Destination,type Handoff,type Review} from './communication';
-import {VoiceArt,type Phase} from './VoiceArt';
+import {AuroraBackdrop,VoiceArt,type Phase} from './VoiceArt';
 import {describeLocalPhoto,localChat,planReads} from './onDevice';
 import {readTools,requestedReads} from './devicePlan';
 import {newReadTask,taskPending,executeReads,type ReadTask} from './readTask';
@@ -77,6 +78,7 @@ function Assistant() {
   const [onboarding,setOnboarding]=useState(false),[languageOpen,setLanguageOpen]=useState(false);
   const awaitingName=useRef(false),introPlayed=useRef(false);
   const whatsList=useRef<WhatsPreview[]>([]),dictating=useRef<WhatsPreview|null>(null);
+  const lastMessageSource=useRef<'email'|'whatsapp'|null>(null),selectedPreview=useRef('');
   const [accessGoal,setAccessGoal]=useState<'whatsapp'|'priority'|null>(null);
   const [calendarGoal,setCalendarGoal]=useState('');
   const [contactGoal,setContactGoal]=useState('');
@@ -112,6 +114,7 @@ function Assistant() {
   const interruptMonitor=useRef(false),playback=useRef('');
   const nextSpokenRequest=useRef('');
   const heardDuringPlayback=useRef('');
+  const heardAt=useRef(0),segmentedPlayback=useRef(true);
   const finishPlayback=useRef<null|(()=>void)>(null);
   async function interruptSpeech(){
     heardDuringPlayback.current='';
@@ -348,6 +351,7 @@ function Assistant() {
     mode.current=value; setVoiceMode(value);
   }
   function endSession() {
+    heardAt.current=0;segmentedPlayback.current=true;
     heardDuringPlayback.current='';
     nextSpokenRequest.current='';
     interruptMonitor.current=false;playback.current='';utterance.current++;
@@ -360,10 +364,10 @@ function Assistant() {
     void Speech.stop();
   }
   function startRecognition() {
-    heardDuringPlayback.current='';
     accepted.current=false;
     currentTranscript.current='';
-    ExpoSpeechRecognitionModule.start({lang:recognitionLocale.current,continuous:false,interimResults:true,volumeChangeEventOptions:{enabled:true,intervalMillis:120},contextualStrings:['Hey Arman','get me ready for my next meeting','Aur woh kahan hai'],requiresOnDeviceRecognition:localSpeech.current,
+    const continuous=interruptMonitor.current && Number(Platform.Version)>=33 && segmentedPlayback.current;
+    ExpoSpeechRecognitionModule.start({lang:recognitionLocale.current,continuous,interimResults:true,volumeChangeEventOptions:{enabled:true,intervalMillis:120},contextualStrings:['Hey Arman','get me ready for my next meeting','Aur woh kahan hai','What time is it','Kitne baje hai'],requiresOnDeviceRecognition:localSpeech.current,
       androidIntentOptions:{EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS:1500,EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS:3100}});
   }
   function allowFollowUp() {
@@ -420,7 +424,7 @@ function Assistant() {
       // An empty final bundle is common on Android. Only take over with
       // an unambiguous read; writes and approvals require a final transcript.
       const read=playbackRequest(heardDuringPlayback.current,playback.current);
-      if(read && /^(?:what time is it|where is it|read my notes|show my reminders|aur woh kahan hai)[?.!]*$/i.test(read) && !pendingReview.current && !eventReview.current && !approval){
+      if(Date.now()-heardAt.current<4500 && read && completeFollowUp(read) && !pendingReview.current && !eventReview.current && !approval){
         nextSpokenRequest.current=read;void interruptSpeech().then(drainSpokenRequest);
       }
       return;
@@ -429,7 +433,10 @@ function Assistant() {
   });
   useSpeechRecognitionEvent('error',e=>{
     setListening(false);
-    if(interruptMonitor.current)return;
+    if(interruptMonitor.current){
+      if(!['aborted','no-match','no-speech','speech-timeout'].includes(e.error))segmentedPlayback.current=false;
+      return;
+    }
     if(mode.current==='off' || lock.current || e.error==='aborted')return;
     if(['no-speech','no-match','speech-timeout'].includes(e.error)){
       setMicHint('I didn’t catch that. Speak after Listening appears, or try the system speech service.');setOfferSystem(localSpeech.current);return;
@@ -438,10 +445,11 @@ function Assistant() {
     setStatus('Voice input stopped. '+e.message+' Check microphone access and voice language in Settings.');
   });
   useSpeechRecognitionEvent('result',e=>{
-    const phrase=e.results[0]?.transcript?.trim();
+    const raw=e.results[0]?.transcript?.trim();
+    const phrase=raw && joinFollowUp(Date.now()-heardAt.current<4500?heardDuringPlayback.current:'',raw);
     if(interruptMonitor.current || playback.current){
       if(phrase && interruptMonitor.current){
-        heardDuringPlayback.current=phrase;
+        heardDuringPlayback.current=phrase;heardAt.current=Date.now();
         const request=playbackRequest(phrase,playback.current);
         if(request && e.isFinal && !approval && !pendingReview.current && !eventReview.current){
           nextSpokenRequest.current=request;
@@ -451,6 +459,7 @@ function Assistant() {
       return;
     }
     if(!phrase || mode.current==='off' || accepted.current || lock.current)return;
+    heardDuringPlayback.current=phrase;heardAt.current=Date.now();
     const anchor=meetingPrefix(currentTranscript.current,phrase);
     if(anchor)unfinished.current=anchor;
     currentTranscript.current=phrase;setPartial(spokenClause(unfinished.current,phrase).text);setMicHint('');setOfferSystem(false);allowFollowUp();
@@ -476,6 +485,7 @@ function Assistant() {
     if(accepted.current || lock.current || mode.current==='off')return;
     const turn=voiceTurn(mode.current,phrase);
     if(!turn) return;
+    heardDuringPlayback.current='';heardAt.current=0;
     unfinished.current='';
     heard.current=true;
     accepted.current=true;
@@ -548,6 +558,7 @@ function Assistant() {
       eventReview.current=session.eventReview??null;
       inbox.current=session.inbox??null;selectedEmail.current=session.selectedEmail??null;
       whatsList.current=session.whatsapp??[];dictating.current=session.dictating??null;
+      lastMessageSource.current=session.messageSource??null;selectedPreview.current=session.previewKey??'';
       awaitingContact.current=session.recipient??null;choices.current=session.choices??[];
       if(session.offer && session.offer in actions)offer(session.offer);
       systemConsent.current=await SecureStore.getItemAsync('speech.systemConsent')==='yes';setServiceAllowed(systemConsent.current);
@@ -1003,6 +1014,12 @@ function Assistant() {
     }
   }
   async function mailboxRequest(question:string):Promise<string|undefined>{
+    if(lastMessageSource.current==='email' && inbox.current){
+      const cursor=messageCursor(question,selectedEmail.current?.index??-1,inbox.current.items.length);
+      if(cursor && !cursor.available)return 'There is no email at that position in the displayed list.';
+      if(cursor)question='Read email '+(cursor.index+1);
+      if(selectedEmail.current && /^reply to (?:it|this email)[.!?]*$/i.test(question))question='Reply to email '+(selectedEmail.current.index+1);
+    }
     const gmailRequested=/\bgmail(?: inbox| messages| emails)?[.!?]*$/i.test(question) && !/\b(?:reply|forward)\b/i.test(question);
     if(gmailRequested)question=question.replace(/^(?:can|could|would) you\s+/i,'').replace(/\bgmail(?: inbox)?\b/i,'email');
     question=question.replace(/^give me (?:a|an) (?:quick )?summary of /i,'summarize ').replace(/^(?:what(?:’s|'s) new in|catch me up on) /i,'check ');
@@ -1016,6 +1033,7 @@ function Assistant() {
     const detail=/^(?:please )?(read|summari[sz]e|open) (?:email|message)(?: number)? (\d+|one|two|three|four|five|six|seven|eight)[.!?]*$/i.exec(question);
     const dictate=selectedEmail.current && /^(?:reply|respond)(?: to (?:it|them|that email))? (?:saying|that|with) (.+)$/is.exec(question);
     if(!search && !list && !follow && !forward && !goal && !detail && !dictate)return;
+    lastMessageSource.current='email';selectedPreview.current='';whatsList.current=[];
     const account=await selectedMailbox();
     if(!account || (gmailRequested && account.provider!=='google')){
       event.current={task:'Email',outcome:'Waiting for connection'};
@@ -1110,7 +1128,7 @@ function Assistant() {
             const account=await selectedMailbox();
             if(!account)throw Error('Connect Gmail or Outlook, choose the mailbox, then resume the briefing.');
             const items=await readMail(account,'',false);
-            inbox.current={account:accountKey(account),items};selectedEmail.current=null;
+            inbox.current={account:accountKey(account),items};selectedEmail.current=null;lastMessageSource.current='email';
             return items.length?items.map((item,i)=>(i+1)+'. '+item.sender+' · '+item.subject).join('\n'):'No unread messages in '+account.address+'.';
           }
           if(tool==='whatsapp'){
@@ -1118,7 +1136,7 @@ function Assistant() {
             const state=await phoneApps.connections();
             if(!state.mailAlerts || state.prioritySources.whatsapp===false)throw Error('Enable WhatsApp previews in Connections, then resume the briefing.');
             const items:WhatsPreview[]=JSON.parse(await phoneApps.notificationAction('whatsapp','',''));
-            whatsList.current=items;
+            whatsList.current=items;selectedPreview.current='';lastMessageSource.current='whatsapp';
             return items.length?items.map((item,i)=>(i+1)+'. '+item.name+' · '+(item.body || 'Text withheld by Android.')).join('\n'):'No active WhatsApp previews.';
           }
           if(tool==='notes')return recall();
@@ -1163,7 +1181,7 @@ function Assistant() {
     offer(null);
     const replyingTo=dictating.current;
     if(replyingTo && !pendingReview.current){
-      if(/^(?:cancel|never mind)[.!?]*$/i.test(question.trim())){
+      if(/^(?:cancel|never mind)[.!?]*$/i.test(spokenIntent(question.trim()))){
         dictating.current=null;whatsList.current=[];return 'Okay, no WhatsApp reply was sent.';
       }
       if(!question.trim() || question.length>4000)return 'Please give me a reply of up to 4,000 characters.';
@@ -1207,18 +1225,20 @@ function Assistant() {
       const state=await mailboxes();
       const matches=state.accounts.filter(a=>a.provider===provider);
       const preferred=matches.find(a=>accountKey(a)===state.selected) ?? (matches.length===1?matches[0]:undefined);
+      const goal=connect?gmailGoal:mailGoal.replace(/catch me up on/i,'summarize').replace(/\b(?:gmail|outlook)(?:\s+(?:emails?|messages|mail|inbox))?\b/i,'email');
+      if(goal){setGmailGoal(goal);await persistConversation(journal.current);}
       permissionOpen.current=true;
       try{
         if(!preferred || /another|add |connect|sign .*in/i.test(mailGoal))await connectMailbox(provider);
         else await selectMailbox(accountKey(preferred));
       }
       finally{permissionOpen.current=false;}
-      const goal=connect?gmailGoal:mailGoal.replace(/catch me up on/i,'summarize').replace(/\b(?:gmail|outlook)(?:\s+(?:emails?|messages|mail|inbox))?\b/i,'email');
       setGmailGoal('');
       return goal?await mailboxRequest(goal) ?? 'Your mailbox is connected. Ask me to check unread email.':'Your '+(provider==='google'?'Gmail':'Outlook')+' account is connected.';
     }
     const listWhats=whatsappList(question);
     if(listWhats){
+      lastMessageSource.current='whatsapp';selectedPreview.current='';
       whatsList.current=[];dictating.current=null;showReview(null);setGmailGoal('');
       if(!phoneApps.mailPreviewsSupported)return 'In the sharing edition, select the WhatsApp message and use Share → Arman to summarize it.';
       const settings=await phoneApps.connections();
@@ -1257,8 +1277,24 @@ function Assistant() {
     if(contactGoal && /^open (?:android |contact )?settings[.!?]*$/i.test(question)){
       await Linking.openSettings();return 'Allow Contacts, then return here.';
     }
-    if(!pendingReview.current && whatsList.current.length){
-      const choice=selectPreview(question,whatsList.current);
+    if(!pendingReview.current && lastMessageSource.current==='whatsapp' && whatsList.current.length){
+      const listed=whatsList.current;
+      const selected=listed.find(item=>item.key===selectedPreview.current);
+      const cursor=messageCursor(question,listed.findIndex(item=>item.key===selectedPreview.current),listed.length);
+      const picksSelected=selected && /^reply to (?:it|them|that)(?:[.!?]*$| saying )/i.test(question);
+      const choice=selectPreview(question,picksSelected?[selected!]:listed);
+      if(cursor || choice?.item){
+        const ref=cursor?listed[cursor.index]:choice?.item;
+        if(!ref)return 'There is no WhatsApp preview at that position in the displayed list.';
+        const access=await phoneApps.connections();
+        if(!phoneApps.mailPreviewsSupported || !access.mailAlerts || access.prioritySources.whatsapp===false)return 'WhatsApp previews are off. Check Connections to enable them.';
+        const live:WhatsPreview[]=JSON.parse(await phoneApps.notificationAction('whatsapp','',''));
+        const current=live.find(item=>item.key===ref.key && item.name===ref.name);
+        if(!current){selectedPreview.current='';return 'That WhatsApp notification is no longer active. Ask me to check WhatsApp again.';}
+        selectedPreview.current=current.key;
+        if(cursor)return current.name+' · '+(current.body || 'Android withheld the text.');
+        if(choice)choice.item=current;
+      }
       if(/^(?:cancel|never mind)[.!?]*$/i.test(question)){
         whatsList.current=[];dictating.current=null;return 'Okay, no WhatsApp reply was sent.';
       }
@@ -1597,8 +1633,11 @@ function Assistant() {
     if(question)rows.push({role:'user',body:question.slice(0,4000)});
     rows.push({role:'model',body:answer.slice(0,8000)});
     journal.current=rows;setTurns(rows);setChat(rows);
+    await persistConversation(rows);
+  }
+  async function persistConversation(rows:Message[]){
     try{await SecureStore.setItemAsync('conversation.checkpoint',JSON.stringify({turns:rows,mailGoal:mailboxGoalRef.current,details:eventDetails.current,meeting:meetingId.current,offer:offerRef.current,
-      eventReview:eventReview.current,inbox:inbox.current,selectedEmail:selectedEmail.current,whatsapp:whatsList.current,dictating:dictating.current,
+      eventReview:eventReview.current,inbox:inbox.current,selectedEmail:selectedEmail.current,whatsapp:whatsList.current,dictating:dictating.current,messageSource:lastMessageSource.current,previewKey:selectedPreview.current,
       recipient:awaitingContact.current,choices:choices.current}));}
     catch{setHistoryWarning('Conversation history could not be saved on this phone.');}
   }
@@ -1700,7 +1739,7 @@ function Assistant() {
       {compact && <IconButton icon={Plus} label="Expand assistant window" onPress={()=>{endSession();void phoneApps.floating('expand');}}/>}{compact && <IconButton icon={X} label="Minimize assistant" onPress={()=>{endSession();void phoneApps.floating('minimize');}}/>}
       <IconButton icon={Settings} label="Open menu" onPress={()=>setMenu(true)}/>
     </View>
-    {activeVoice ? <View style={s.voicePage}>
+    {activeVoice ? <View style={s.voicePage}><AuroraBackdrop/>
       <View style={s.voiceArt}><VoiceArt size={Math.min(width*.75,height*.34,330)} phase={phase} level={meter}/><Text accessibilityLiveRegion="polite" style={s.voiceTitle}>{voiceLabel==='Working'?'Thinking':voiceLabel}</Text></View>
       <ScrollView style={s.voiceReply} contentContainerStyle={{padding:12}}><Text selectable accessibilityLiveRegion="polite" style={s.voiceCopy}>{phase==='Listening' && partial ? partial : step || draftAnswer || status || pending || (onboarding?'What should I call you?':'')}</Text>{readControls}{reviewCard}</ScrollView>
       {accessControls}{!!micHint && <Text style={s.voiceCopy}>{micHint}</Text>}
@@ -1872,6 +1911,6 @@ const s=StyleSheet.create({
   proposal:{alignSelf:'stretch',borderRadius:20,padding:16,gap:9,backgroundColor:'#1e1d2c',borderWidth:1,borderColor:'#3c3851'},
   audioRow:{alignItems:'flex-start'},message:{color:'#efeaf4',fontSize:16,lineHeight:24},input:{backgroundColor:'#191b24',color:'white',padding:13,borderRadius:14,fontSize:16},
   voicePage:{flex:1,alignItems:'center',justifyContent:'space-between'},voiceArt:{flex:2,width:'100%',paddingHorizontal:20,justifyContent:'flex-end',alignItems:'center'},
-  voiceTitle:{color:'#fcf6ff',fontWeight:'500',fontSize:26,marginTop:12},voiceReply:{flexGrow:0,maxHeight:'30%',marginHorizontal:18},
-  voiceCopy:{color:'#d6c8db',fontSize:16,textAlign:'center',lineHeight:23},voiceControls:{flexDirection:'row',gap:20,alignItems:'center',paddingVertical:30},
+  voiceTitle:{color:'#fcf6ff',fontWeight:'500',fontSize:26,marginTop:12},voiceReply:{flexGrow:0,maxHeight:'30%',marginHorizontal:18,borderRadius:18,backgroundColor:'rgba(28,13,69,.78)'},
+  voiceCopy:{color:'#fff6fc',fontSize:16,textAlign:'center',lineHeight:23},voiceControls:{flexDirection:'row',gap:20,alignItems:'center',paddingVertical:30},
 });

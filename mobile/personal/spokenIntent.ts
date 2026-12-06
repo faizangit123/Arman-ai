@@ -1,7 +1,14 @@
 // Translate the action frame only. Names, dictated message bodies and destinations stay as spoken.
 export function spokenIntent(text:string){
   const phrase=text.trim().replace(/[।.!?]+$/,'');
+  const mixed=/^(?:aur|और|or)[, ]+(where is it|when does it start|what is on the agenda)$/i.exec(phrase);
+  if(mixed)return mixed[1];
   const commands:[RegExp,string][]=[
+    [/^(?:(?:aur|और) )?(?:(?:woh|wo|yeh|वो|यह) )?(?:kitne baje(?: hai)?|kab (?:shuru|start) (?:hogi|hai)|कितने बजे(?: है)?|कब शुरू होगी)$/i,'When is the meeting?'],
+    [/^(?:aur |और )?(?:uska agenda kya hai|उसका एजेंडा क्या है)$/i,'What is the agenda?'],
+    [/^(?:(?:mera|meri|mere) )?(?:gmail|जीमेल) (?:inbox )?(?:dikhao|padho|check karo|दिखाओ|पढ़ो)$/i,'Check Gmail'],
+    [/^(?:(?:mere|meri) )?(?:whatsapp|व्हाट्सऐप) (?:ke )?(?:messages|मैसेज) (?:dikhao|padho|दिखाओ|पढ़ो)$/i,'Show WhatsApp messages'],
+    [/^(?:iska reply (?:karo|likho)|इसका जवाब दो)$/i,'Reply to it'],
     [/^(?:aaj (?:kya hai|ka plan kya hai)|mera aaj ka schedule(?: batao)?|आज का शेड्यूल बताओ|आज क्या है)$/i,'Brief me on my day'],
     [/^(?:(?:meri |mujhe )?(?:agli|agali|next) meeting (?:ki (?:taiyari|tayari)(?: karwa do| karo)|ke liye (?:ready|prepare) (?:karo|kar do))|(?:मेरी |मुझे )?(?:अगली|नेक्स्ट) (?:मीटिंग|meeting) (?:की तैयारी करो|के लिए रेडी (?:करो|कर दो)))$/i,'Get me ready for my next meeting'],
     [/^(?:meri (?:email|mail)s? (?:check karo|padho)|मेरे ईमेल पढ़ो)$/i,'Check my email'],
@@ -21,6 +28,8 @@ export function spokenIntent(text:string){
     [/^(?:calendar kholo|कैलेंडर खोलो)$/i,'Open calendar'],
   ];
   for(const [pattern,goal] of commands)if(pattern.test(phrase))return goal;
+  const dictated=/^(?:iska reply (?:likho|karo)|इसका जवाब लिखो)(?:\s*[:：]\s*|\s+(?:ki|कि)\s+)(.+)$/is.exec(text.trim());
+  if(dictated)return 'Reply to it saying '+dictated[1];
   let m=/^(.+?) (?:ko call karo|को कॉल करो)$/i.exec(phrase);
   if(m)return 'Call '+m[1];
   m=/^(.+?) (?:ko|को) (SMS|WhatsApp|email|व्हाट्सऐप|एसएमएस|ईमेल) (?:bhejo|भेजो)(?:\s*[:：]\s*|\s+(?:ki|कि)\s+)(.+)$/is.exec(text.trim());

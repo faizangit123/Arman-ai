@@ -12,6 +12,9 @@ import time
 import wave
 
 wait_for_wake = "--wake" in sys.argv
+hinglish = "--hinglish" in sys.argv
+if hinglish:
+    sys.argv.remove("--hinglish")
 split_request = "--split" in sys.argv
 if split_request:
     sys.argv.remove("--split")
@@ -117,11 +120,11 @@ def check():
         # Give the ordinary follow-up only after Android has finished speaking.
         find("I’ll check your calendar", attempts=5)
         find("Listening", exact_text=True, attempts=8)
-        inject("location")
+        inject("mixedLocation" if hinglish else "location")
         top()
         find("It’s at Maple room.", exact_text=True, attempts=5)
         print("Two virtual-microphone turns passed using", "wake-word entry." if wait_for_wake else "tap-to-talk entry.",
-              "The follow-up contained no wake phrase.")
+              "The follow-up contained no wake phrase.", "Mixed Hindi/English." if hinglish else "English.")
         if wait_for_wake:
             time.sleep(34)
         else:
