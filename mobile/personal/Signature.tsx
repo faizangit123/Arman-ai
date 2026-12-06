@@ -1,0 +1,70 @@
+import React,{useEffect,useRef} from 'react';
+import {Animated,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
+import {History,Keyboard as Keys,Mic,ChevronRight,AudioLines} from 'lucide-react-native';
+import {LinearGradient} from 'expo-linear-gradient';
+import {AuroraBackdrop,VoiceArt,useReducedMotion} from './VoiceArt';
+import {voiceLanguages} from './conversational';
+import {design} from './design';
+
+const c=design.color;
+export type SetupStage='welcome'|'personalize'|'voice';
+function Entrance({first=false,children}:{first?:boolean;children:React.ReactNode}){
+  const reduced=useReducedMotion(),progress=useRef(new Animated.Value(0)).current;
+  useEffect(()=>{
+    if(reduced===null)return;
+    const animation=Animated.timing(progress,{toValue:1,duration:reduced?150:first?1400:220,useNativeDriver:true,isInteraction:false});
+    animation.start();return ()=>animation.stop();
+  },[first,reduced,progress]);
+  return <Animated.View style={{flex:1,opacity:progress.interpolate({inputRange:[0,.7,1],outputRange:[.32,.94,1]}),transform:[{translateY:reduced===false?progress.interpolate({inputRange:[0,1],outputRange:[first?12:3,0]}):0}]}}>{children}</Animated.View>;
+}
+function Button({label,press,secondary=false,disabled=false}:{label:string;press:()=>void;secondary?:boolean;disabled?:boolean}){
+  return <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{disabled}} onPress={press} style={({pressed})=>[secondary?s.secondary:s.button,{opacity:(pressed || disabled) ? .65 : 1}]}><Text style={s.buttonText}>{label}</Text></Pressable>;
+}
+export function SetupScreen(p:{stage:SetupStage;name:string;setName:(s:string)=>void;locale:string;setLocale:(s:string)=>void;spoken:boolean;toggle:()=>void;next:()=>void;skip:()=>void;error:string;saving:boolean}){
+  const {height,width}=useWindowDimensions(),first=p.stage==='welcome',personal=p.stage==='personalize';
+  return <View style={s.fill}><AuroraBackdrop/><Entrance key={p.stage} first={first}><ScrollView contentContainerStyle={s.setup} keyboardShouldPersistTaps="handled">
+    <Text style={s.brand}>Arman</Text>
+    <View style={s.center}>
+      <Text accessibilityRole="header" style={s.heading}>{first?'Your day, with a little help.':personal?'What should I call you?':'Talk with Arman'}</Text>
+      <Text style={s.body}>{first?'Talk, plan, and get things done.':personal?'Choose how we talk. You can change this later.':'Enable the microphone to talk and ask follow-up questions. You can also type any request.'}</Text>
+      {first?<VoiceArt welcome size={Math.min(width*.85,height*.37,340)}/>:personal?<View style={s.form}>
+        <TextInput accessibilityLabel="Preferred name" placeholder="Your name (optional)" placeholderTextColor={c.secondary} maxLength={45} value={p.name} onChangeText={p.setName} style={s.field}/>
+        <Text style={s.caption}>Voice language</Text><View style={s.choices}>{Object.entries(voiceLanguages).map(([code,label])=><Pressable key={code} accessibilityRole="radio" accessibilityState={{checked:code===p.locale}} onPress={()=>p.setLocale(code)} style={[s.choice,code===p.locale && s.selected]}><Text style={s.buttonText}>{label}</Text></Pressable>)}</View>
+        <Pressable accessibilityRole="switch" accessibilityState={{checked:p.spoken}} onPress={p.toggle} style={s.choice}><Text style={s.buttonText}>Spoken replies · {p.spoken?'On':'Off'}</Text></Pressable>
+      </View>:<Mic size={66} color="#8DEBFF" style={{margin:30}}/>}
+    </View>
+    {!!p.error && <Text accessibilityLiveRegion="polite" style={s.body}>{p.error}</Text>}
+    <Button disabled={p.saving} label={first?'Meet Arman':personal?'Continue':'Enable microphone'} press={p.next}/><Button disabled={p.saving} secondary label={personal?'Skip for now':'Use keyboard'} press={p.skip}/>
+  </ScrollView></Entrance></View>;
+}
+export function SignatureHome(p:{name:string;hint?:string;write:()=>void;voice:()=>void;recent:()=>void;ready:boolean;busy:boolean;speaking:boolean;continuation?:{title:string;detail:string;open:()=>void}}){
+  const {width,height}=useWindowDimensions(),hour=new Date().getHours(),next=p.continuation;
+  return <Entrance><ScrollView contentContainerStyle={s.home} keyboardShouldPersistTaps="handled">
+    <View style={s.center}><Text accessibilityRole="header" style={s.greeting}>Good {hour<12?'morning':hour<18?'afternoon':'evening'}{p.name?', '+p.name:''}.</Text>
+      <VoiceArt size={Math.min(width*.87,height*.39,365)} phase={p.speaking?'Speaking':p.busy?'Working':'Idle'}/>
+      <Text style={s.question}>What would you like to do?</Text>
+      {!next && !!p.hint && <Text style={s.sub}>{p.hint}</Text>}
+      {next && <Pressable accessibilityRole="button" onPress={next.open} style={s.next}><View style={{flexShrink:1}}><Text style={s.buttonText}>{next.title}</Text><Text style={s.sub}>{next.detail}</Text></View><ChevronRight size={18} color={c.text}/></Pressable>}
+    </View>
+    <View style={s.dock}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Type a message" onPress={p.write} style={s.side}><Keys color={c.text} size={24}/><Text style={s.sub}>Type</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Speak to Arman" disabled={!p.ready || p.busy} accessibilityState={{disabled:!p.ready || p.busy}} onPress={p.voice} style={s.side}>
+        <LinearGradient colors={['#FC8188','#B42675','#633D9A']} start={{x:0,y:0}} end={{x:1,y:1}} style={s.mic}>{p.speaking?<AudioLines color="white" size={32}/>:<Mic color="white" size={32}/>}</LinearGradient><Text style={s.sub}>Talk</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Recent conversation" onPress={p.recent} style={s.side}><History size={24} color={c.text}/><Text style={s.sub}>Recent</Text></Pressable>
+    </View>
+  </ScrollView></Entrance>;
+}
+const s=StyleSheet.create({
+  fill:{flex:1},setup:{flexGrow:1,padding:24,gap:8},home:{flexGrow:1,paddingHorizontal:24,paddingBottom:20},
+  center:{flexGrow:1,justifyContent:'center',alignItems:'center',gap:14,paddingVertical:16},brand:{color:c.text,fontSize:22,fontWeight:'700',textAlign:'center',letterSpacing:-.6},
+  heading:{color:c.text,fontSize:40,lineHeight:45,letterSpacing:-1.7,fontWeight:'700',textAlign:'center',maxWidth:330},body:{fontSize:16,lineHeight:23,color:c.secondary,textAlign:'center',maxWidth:360},
+  greeting:{fontSize:30,lineHeight:37,fontWeight:'600',letterSpacing:-1.1,color:c.text,textAlign:'center'},question:{fontSize:20,fontWeight:'500',color:c.text,textAlign:'center'},
+  button:{minHeight:56,justifyContent:'center',alignItems:'center',backgroundColor:'#A31970',borderRadius:18},secondary:{minHeight:48,justifyContent:'center',alignItems:'center'},
+  buttonText:{color:c.text,fontWeight:'600',fontSize:16},sub:{color:c.secondary,fontSize:14,textAlign:'center'},caption:{color:c.secondary,fontSize:14},
+  form:{alignSelf:'stretch',gap:12,paddingVertical:14},field:{backgroundColor:c.surface,color:c.text,borderRadius:16,padding:14,fontSize:18,minHeight:52},
+  choices:{flexDirection:'row',flexWrap:'wrap',gap:8},choice:{minHeight:48,justifyContent:'center',paddingHorizontal:14,paddingVertical:8,borderRadius:16,backgroundColor:c.surface},selected:{borderWidth:1,borderColor:'#8DEBFF'},
+  next:{minHeight:52,flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:18,paddingVertical:8,borderRadius:20,backgroundColor:c.surface},
+  dock:{flexDirection:'row',justifyContent:'space-evenly',alignItems:'center',paddingVertical:12},side:{alignItems:'center',justifyContent:'center',minWidth:64,minHeight:56,gap:6},
+  mic:{height:76,width:76,alignItems:'center',justifyContent:'center',borderRadius:38,borderWidth:1.5,borderColor:'#FFB5C8'},
+});

@@ -16,7 +16,7 @@ export function IconButton({icon:Icon,label,onPress,accent=false,disabled=false}
 export function Action({title,onPress,disabled=false}:{title:string;onPress:()=>void;disabled?:boolean}) {
   return <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{disabled}} disabled={disabled} onPress={onPress}
     style={({pressed})=>[u.action,{opacity:disabled ? .45 : pressed ? .72 : 1}]}>
-    <Text style={u.actionText}>{title}</Text><ChevronRight color="#938c9e" size={17}/>
+    <Text style={u.actionText}>{title}</Text><ChevronRight color="#C5C9E3" size={17}/>
   </Pressable>;
 }
 export function Sheet({title,children,close}:{title:string;children:React.ReactNode;close:()=>void}) {
@@ -39,7 +39,7 @@ export function Sheet({title,children,close}:{title:string;children:React.ReactN
 const u=StyleSheet.create({
   circle:{width:design.touch,height:design.touch,borderRadius:design.radius.control,overflow:'hidden',borderWidth:1,borderColor:design.color.line,backgroundColor:design.color.raised,alignItems:'center',justifyContent:'center'},
   accent:{width:48,height:48,borderRadius:16,borderColor:'#cabfff'},
-  action:{minHeight:47,backgroundColor:'#211d28',borderRadius:15,paddingHorizontal:16,paddingVertical:11,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10},
+  action:{minHeight:48,backgroundColor:design.color.raised,borderRadius:15,paddingHorizontal:16,paddingVertical:11,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10},
   actionText:{color:design.color.text,fontSize:design.type.body,flexShrink:1},
   backdrop:{flex:1,backgroundColor:'#0009',justifyContent:'flex-end'},
   sheet:{...design.overlay,maxHeight:'88%',backgroundColor:design.color.surface,borderTopLeftRadius:design.radius.sheet,borderTopRightRadius:design.radius.sheet,borderWidth:1,borderColor:design.color.line,paddingTop:design.space.compact},

@@ -4,12 +4,12 @@ import android.app.*
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
-import android.graphics.drawable.GradientDrawable
+
 import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
 import android.view.*
-import android.widget.TextView
+import android.widget.ImageView
 import androidx.core.app.NotificationCompat
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -28,8 +28,8 @@ class FloatingAssistant : Service() {
     companion object { @Volatile var running=false; private set }
     private val windows by lazy { getSystemService(WindowManager::class.java) }
     private val prefs by lazy { getSharedPreferences("floating-assistant", MODE_PRIVATE) }
-    private val size by lazy { (52 * resources.displayMetrics.density).roundToInt() }
-    private var orb:TextView?=null
+    private val size by lazy { (56 * resources.displayMetrics.density).roundToInt() }
+    private var orb:ImageView?=null
     override fun onBind(intent:Intent?):IBinder?=null
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int{
         if(Build.VERSION.SDK_INT<26 || !Settings.canDrawOverlays(this) || intent?.action=="quit"){stopSelf();return START_NOT_STICKY}
@@ -61,10 +61,10 @@ class FloatingAssistant : Service() {
             x=if(prefs.getBoolean("right",true))maxX() else 0
             y=(maxY()*prefs.getFloat("height",.45f)).roundToInt().coerceIn(0,maxY())
         }
-        val button=TextView(this).apply {
-            text="A"; textSize=24f; setTextColor(0xff221a38.toInt()); gravity=Gravity.CENTER
+        val button=ImageView(this).apply {
+            setImageResource(R.drawable.arman_floating)
+            scaleType=ImageView.ScaleType.FIT_CENTER
             contentDescription="Open floating Arman"; isClickable=true; isFocusable=true
-            background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(0xffc4b6ff.toInt(),0xff87d6bf.toInt())).apply { shape=GradientDrawable.OVAL }
             setOnClickListener {
                 startActivity(Intent(this@FloatingAssistant,MainActivity::class.java)
                     .putExtra("floating-panel",true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
