@@ -1,10 +1,13 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {NativeModules,Text,View} from 'react-native';
+import {AppState,NativeModules,Text,View} from 'react-native';
 import {Action} from './AssistantUI';
 import {d} from './Dashboard';
 import {accountKey,connectMailbox,disconnectMailbox,mailboxes,outlookConfigured,selectMailbox} from './mailbox';
+import {cancelMailJob,mailAlertsEnabled,mailJobs,retryReplyCheck,setMailAlerts} from './mailJobs';
 
 export function MailConnections(){
+  const [tasks,setTasks]=useState<Awaited<ReturnType<typeof mailJobs>>>([]);
+  const [alerts,setAlerts]=useState(false);
   const [check,setCheck]=useState('');
   useEffect(()=>{
     let mounted=true;
@@ -16,6 +19,22 @@ export function MailConnections(){
   const [state,setState]=useState<Awaited<ReturnType<typeof mailboxes>>>({accounts:[],selected:null});
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   const lock=useRef(false),alive=useRef(true);
+  async function refreshTasks(){
+    const [saved,enabled]=await Promise.all([mailJobs(),mailAlertsEnabled()]);
+    if(alive.current){setTasks(saved);setAlerts(enabled);}
+  }
+  useEffect(()=>{
+    const refresh=()=>void refreshTasks().catch(()=>{if(alive.current)setError('Could not read mail tasks.');});
+    refresh();const sub=AppState.addEventListener('change',state=>{if(state==='active')refresh();});
+    return ()=>sub.remove();
+  },[]);
+  async function taskAction(action:()=>Promise<unknown>){
+    if(lock.current)return;
+    lock.current=true;setBusy(true);setError('');
+    try{await action();await refreshTasks();}
+    catch(e){if(alive.current)setError(e instanceof Error?e.message:'Could not update the mail task.');}
+    finally{lock.current=false;if(alive.current)setBusy(false);}
+  }
   useEffect(()=>{alive.current=true;void mailboxes().then(value=>{if(alive.current)setState(value);}).catch(()=>{if(alive.current)setError('Could not load saved accounts.');});return ()=>{alive.current=false;};},[]);
   async function update(action:()=>ReturnType<typeof mailboxes>){
     if(lock.current)return;
@@ -40,5 +59,16 @@ export function MailConnections(){
       setCheck('Check scheduled. Close Arman, then return to Connections to see when Android ran it.');
     }).catch(()=>setCheck('Android declined the background check.'))}/>
     {!!check && <Text accessibilityLiveRegion="polite" style={d.muted}>{check}</Text>}
+    <Text accessibilityRole="header" style={d.label}>Scheduled mail and reply checks</Text>
+    <Action disabled={busy} title={'Mail task alerts · '+(alerts?'On':'Off')} onPress={()=>void taskAction(()=>setMailAlerts(!alerts))}/>
+    <Action disabled={busy} title="Refresh mail tasks" onPress={()=>void taskAction(refreshTasks)}/>
+    {!tasks.length && <Text style={d.muted}>No scheduled mail or reply checks.</Text>}
+    {tasks.map(j=><View key={j.id} style={{gap:4}}>
+      <Text selectable style={d.label}>{j.review.subject} · {j.state}</Text>
+      <Text selectable style={d.muted}>{j.kind==='send'?'Send':'Check for reply'} · {j.review.fromAddress} · {new Date(j.nextCheck ?? j.due).toLocaleString()}</Text>
+      {!!j.detail && <Text selectable style={d.muted}>{j.detail}</Text>}
+      {j.state==='waiting' && <Action title={'Cancel mail task '+j.id} disabled={busy} onPress={()=>void taskAction(()=>cancelMailJob(j.id))}/>}
+      {j.kind==='follow' && j.state==='needs attention' && <Action title={'Retry reply check '+j.id} disabled={busy} onPress={()=>void taskAction(()=>retryReplyCheck(j.id))}/>}
+    </View>)}
   </View>;
 }

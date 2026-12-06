@@ -94,7 +94,8 @@ internal object MailPreview {
             .extractMessagingStyleFromNotification(s.notification)?.messages?.lastOrNull()?.text
         return listOf(latest,extras.getCharSequence(Notification.EXTRA_BIG_TEXT),extras.getCharSequence(Notification.EXTRA_TEXT),
             extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.joinToString(" "))
-            .firstOrNull { !it.isNullOrBlank() }?.toString().orEmpty().trim().take(1000)
+            .mapNotNull { it?.toString()?.trim()?.takeIf(String::isNotEmpty) }
+            .firstOrNull { !it.equals("Sensitive notification content hidden", ignoreCase=true) }.orEmpty().take(1000)
     }
     private val priority=Regex("\\b(?:deadline|urgent|interview|confirm|due today|by \\d{1,2}|missed call)\\b",RegexOption.IGNORE_CASE)
     fun important(text:String)=priority.containsMatchIn(text)
@@ -128,7 +129,7 @@ internal object MailPreview {
         val service=checkNotNull(MailAlerts.connected)
         val entries=alerts.filter { selected(service,it) && (!priorityOnly || needsAttention(it)) }.take(8).map { s ->
             val label=when(source(s)){"whatsapp"->"WhatsApp";"sms"->"SMS";"calendar"->"Calendar";"calls"->"Missed call";"youtube"->"YouTube";"email"->"Email";else->s.packageName}
-            label+" preview · "+title(s)+"\n"+content(s).take(220).ifBlank { "Android did not include message text." }
+            label+" preview · "+title(s)+"\n"+content(s).take(220).ifBlank { "Android did not share the message text." }
         }
         return entries.joinToString("\n\n").ifEmpty {
             if(alerts.isEmpty()) "No active alerts from supported mail or messaging apps are visible to Arman."

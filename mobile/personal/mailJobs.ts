@@ -119,10 +119,29 @@ async function processDue(onUpdate:(s:string)=>void){
     });
 }
 
+export async function mailAlertsEnabled(){return (await SecureStore.getItemAsync('mail.jobAlerts'))==='yes';}
+export async function setMailAlerts(enabled:boolean){
+  if(enabled){
+    await Notifications.setNotificationChannelAsync('mail-task-updates',{name:'Mail task updates',importance:Notifications.AndroidImportance.DEFAULT,
+      lockscreenVisibility:Notifications.AndroidNotificationVisibility.PRIVATE});
+    let permission=await Notifications.getPermissionsAsync();
+    if(!permission.granted && permission.canAskAgain)permission=await Notifications.requestPermissionsAsync();
+    if(!permission.granted)throw Error('Allow notifications in Android settings to receive mail updates.');
+  }
+  await SecureStore.setItemAsync('mail.jobAlerts',enabled?'yes':'no');
+}
 AppRegistry.registerHeadlessTask('ArmanApprovedMail',()=>async({token,diagnostic}:{token:string;diagnostic:boolean})=>{
   try{
     if(diagnostic)await mailJobs(); // Exercise the encrypted queue without submitting any mail.
-    else await runDueMailJobs(()=>{});
+    else {
+      let changed=false;
+      await runDueMailJobs(()=>{changed=true;});
+      if(changed && await mailAlertsEnabled()){
+        // Mailbox addresses, subjects and the outcome stay inside Arman's encrypted history.
+        await Notifications.scheduleNotificationAsync({content:{title:'Mail task update',body:'Open Connections to see the result.'},
+          trigger:{channelId:'mail-task-updates'}}).catch(()=>{});
+      }
+    }
     worker.finish(token,false);
   }catch{worker.finish(token,true);}
 });

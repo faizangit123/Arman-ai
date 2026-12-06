@@ -9,21 +9,29 @@ import ts from 'typescript';
 const compiled=ts.transpileModule(readFileSync(new URL('./mailJobs.ts',import.meta.url),'utf8'),{
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
 }).outputText;
-function fixture({send,arm=async()=>{},stored=null}={}){
+function fixture({send,arm=async()=>{},stored=null,alerts=false}={}){
   let task;
-  const finishes=[],out={};
+  const finishes=[],notices=[],out={};
   const deps={
-    'expo-secure-store':{getItemAsync:async()=>stored,setItemAsync:async(_,value)=>{stored=value;}},
-    'expo-notifications':{cancelScheduledNotificationAsync:async()=>{}},
+    'expo-secure-store':{getItemAsync:async key=>key==='mail.jobAlerts'?(alerts?'yes':'no'):stored,setItemAsync:async(_,value)=>{stored=value;}},
+    'expo-notifications':{cancelScheduledNotificationAsync:async()=>{},scheduleNotificationAsync:async request=>notices.push(request)},
     'react-native':{NativeModules:{ArmanMailWork:{arm,cancel(){},clearRecovery(){},finish:(...args)=>finishes.push(args)}},
       AppRegistry:{registerHeadlessTask:(_,factory)=>{task=factory();}}},
     './mailbox':{sendMail:send},
   };
   runInNewContext(compiled,{exports:out,require:id=>{assert.ok(id in deps,id);return deps[id];},Date,Error});
-  return {api:out,fire:()=>task({token:'test',diagnostic:false}),finishes,saved:()=>stored};
+  return {api:out,fire:()=>task({token:'test',diagnostic:false}),finishes,notices,saved:()=>stored};
 }
 const review={mailAccount:'google.test',subject:'Scheduling check',request:{body:'Reviewed message'}};
 const pending={next:2,items:[{id:1,kind:'send',review,due:Date.now()-1000,state:'waiting'}]};
+test('an opted-in closed-app update keeps the subject and recipient off the lock screen and never replays a completed job',async()=>{
+  const f=fixture({alerts:true,stored:JSON.stringify(pending),send:async()=>({text:'Provider accepted this reviewed email.'})});
+  await f.fire();await f.fire();
+  assert.equal(f.notices.length,1);
+  assert.equal(f.notices[0].trigger.channelId,'mail-task-updates');
+  assert.ok(!JSON.stringify(f.notices[0]).includes(review.subject));
+  assert.equal((await f.api.mailJobs())[0].detail,'Provider accepted this reviewed email.');
+});
 test('pre-submission network failures get a future Android retry',async()=>{
   const retries=[];
   const f=fixture({stored:JSON.stringify(pending),arm:async(...args)=>retries.push(args),

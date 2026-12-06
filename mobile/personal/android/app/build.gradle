@@ -97,8 +97,8 @@ android {
         if (mailClient && !(mailClient ==~ /(?i)[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}/)) { throw new GradleException("Invalid public Outlook mobile client ID.") }
         buildConfigField "String", "OUTLOOK_MOBILE_CLIENT_ID", '"'+mailClient+'"'
         manifestPlaceholders += [appAuthRedirectScheme: "ai.arman.personal.mail"]
-        versionCode 16
-        versionName "1.9.1"
+        versionCode 17
+        versionName "1.10.0"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
     }
