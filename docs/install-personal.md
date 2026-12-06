@@ -1,13 +1,13 @@
 # Install Arman
 
-## December 5 downloads
+## December 6 downloads
 
 Sign in to the GitHub account that has access to this private repository. Choose the file for your device.
 
 | Download | SHA-256 |
 |---|---|
-| [Android 1.8.2 sharing edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.8.2/Arman-share.apk) | a895738996e6e0bdd5bd70d98ef60500cec83ccafe6adc1cfe83ea1a4ccc0783 |
-| [Android 1.8.2 full edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.8.2/Arman-personal.apk) | 5a11a4af64f15d980add54da6dd5b8add033a0e8168d59a73566eb150dd7c035 |
+| [Android 1.9.0 sharing edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.9.0/Arman-share.apk) | 5e54fcde9eee8c599868d360ff5c2d7f2f0d99802f3af21ea33a01720de18609 |
+| [Android 1.9.0 full edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.9.0/Arman-personal.apk) | d6b0d82dc071ea9dc530a86eda3d468178e4a56bf9ea8be2e2146aea46789990 |
 | [Windows 1.4.0 installer](https://github.com/faizangit123/Arman-ai/releases/download/personal-windows-1.4.0/Arman.Setup.1.4.0.exe) | `8de5670de87238ff13ce0ee6d349a255a0d9aa718e0e2196936421a58fc5c82f` |
 
 ## Android phone

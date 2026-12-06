@@ -4,6 +4,20 @@
 
 Android 1.8.3 is the verified starting release for this work. The 1.9.0 entries below distinguish phone acceptance, tests using sample provider responses, and features that still need a real account or handset.
 
+### Android 1.9.0 installed release results
+
+Both owner-signed APKs report version code 15. Their offline model, signatures and edition-specific permissions passed verification. The release checker also rejected an older signed APK. TypeScript passed and all 28 mobile logic tests passed. The published private APK and bundle hashes match their local files.
+
+| Android 15 emulator check | Observed result |
+|---|---|
+| Type a goal with the keyboard open, search YouTube, open email, Calendar and Clock | The editable draft and Send button stayed above the keyboard. Each requested Android app became the foreground activity. When mail previews were enabled, “Check my email” returned the available preview status inside Arman. |
+| Save a commitment, restart, recall its original wording, delete it and restart | Passed with the full APK. |
+| Connect Gmail and cancel | The real Android account chooser opened. Cancellation returned to Connections. Live mail still requires a registered app and account consent. |
+| Turn on previews for an active app | Passed. Android posted an ordinary test notification, and Arman returned its unique text. After its body changed, the priority list showed the new text. Android withheld the bodies of real SMS alerts on this emulator and supplied “Sensitive notification content hidden”. The diagnostics count can include these system placeholders. |
+| Move and use the floating assistant | Passed. The overlay moved to the opposite edge, answered in compact chat, minimized, hid, returned at the saved edge and quit. |
+| “Get me ready for my next meeting”, then “Where is it?” | Passed on repeat using audio through the Android emulator's virtual microphone. The first attempt lost the last spoken word and missed the follow-up. The repeat recognized both turns, returned the fixture meeting's actual location, and stopped listening when backgrounded. Physical-microphone accuracy remains unverified. |
+| Review a calendar conflict | Passed. A conflict arriving between review and save required renewed approval. Cancelling kept the calendar unchanged. Explicit override saved exactly one event. |
+
 | Capability and example | Status and evidence |
 |---|---|
 | “Schedule a meeting tomorrow at 3 PM for 45 minutes” | **Implemented and tested on Android 1.8.3.** Two submissions produced one event. A newly arrived conflict required a second review. Cancellation, an explicit “save anyway”, adjacent time slots and events marked free passed. See `MeetingPrepModule.kt`, `verify_phone_calendar.py` and `verify_calendar_conflicts.py`. |

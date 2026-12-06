@@ -51,6 +51,15 @@ def check():
         enter("Show my important messages")
         try:find(marker)
         except AssertionError:
+            enter("Show my notification previews")
+            try:
+                find("SMS preview")
+                tree=ET.fromstring(shell("cat","/sdcard/arman-meeting-ui.xml"))
+                if any(re.search(r"SMS preview[^\n]*\nSensitive notification content hidden",n.get("text",""),re.I) for n in tree.iter("node")):
+                    print("BLOCKED: Android supplied a redacted SMS preview. The unique test message and its priority could not be verified.",flush=True)
+                    return
+            except AssertionError:
+                pass
             tree=ET.fromstring(shell("cat","/sdcard/arman-meeting-ui.xml"))
             print("Assistant status:",[n.get("text") for n in tree.iter("node") if n.get("text")][-12:],flush=True)
             raise

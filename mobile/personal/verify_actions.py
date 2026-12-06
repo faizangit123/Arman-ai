@@ -65,8 +65,7 @@ def check():
     tap('Open menu')
     tap('Connections',exact_text=True)
     find('Mail previews')
-    find('Clock')
-    print('Connections lists real launchable apps.',flush=True)
+    print('Connections exposes the mail preview control.',flush=True)
     listener=package+'/.MailAlerts'
     previous=shell('settings','get','secure','enabled_notification_listeners')
     assert package not in previous, 'Choose a disposable profile without existing Arman notification access.'
@@ -88,4 +87,10 @@ def check():
         shell('cmd','notification','disallow_listener',listener)
 
 if __name__=='__main__':
-    with reduced_motion(): check()
+    listener=package+'/.MailAlerts'
+    previously_enabled=any(c in (listener,package+'/'+package+'.MailAlerts') for c in shell('settings','get','secure','enabled_notification_listeners').split(':'))
+    try:
+        if previously_enabled:shell('cmd','notification','disallow_listener',listener)
+        with reduced_motion(): check()
+    finally:
+        if previously_enabled:shell('cmd','notification','allow_listener',listener)

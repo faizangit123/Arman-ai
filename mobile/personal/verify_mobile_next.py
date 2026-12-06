@@ -2,6 +2,7 @@
 import re
 import subprocess
 import time
+import uuid
 import xml.etree.ElementTree as ET
 
 from verify_actions import enter
@@ -49,7 +50,9 @@ def check_gmail():
 
 def check_preview():
     tag='arman-preview-check'
-    marker='Urgent interview - bring folder '+str(time.time_ns())[-7:]
+    # Ordinary test notes contain no account numbers or sign-in codes.
+    suffix=uuid.uuid4().bytes[:6]
+    marker='Urgent interview - bring folder '+''.join(chr(97+b%26) for b in suffix)
     listener=package+'/.MailAlerts'
     previous=shell('settings','get','secure','enabled_notification_listeners').split(':')
     enabled=listener in previous or package+'/'+package+'.MailAlerts' in previous
@@ -62,7 +65,11 @@ def check_preview():
         find('Connected.',scroll=True)
         candidates=('Shell previews','com.android.shell previews','Android System previews')
         for label in candidates:
-            try:tap(label+' · Off',scroll=True,attempts=4);selected_label=label;break
+            try:
+                tap(label+' · Off',scroll=True,attempts=4)
+                find(label+' · On')
+                selected_label=label
+                break
             except AssertionError:
                 try:find(label+' · On',attempts=1);break
                 except AssertionError:continue
@@ -70,11 +77,17 @@ def check_preview():
         tap('Close connections')
         enter('Show my notification previews')
         find(marker)
-        # A fresh conversation ensures the previous answer cannot satisfy this assertion.
-        reset_activity()
+        print('Opted-in Android notification text appeared in active previews.',flush=True)
+        # A distinct body ensures the previous answer cannot satisfy the priority check.
+        marker='Urgent deadline for folder '+''.join(chr(97+b%26) for b in reversed(suffix))
+        call('shell','cmd notification post -t "Deadline change" '+tag+' "'+marker+'"')
         enter('Show my important messages')
         find(marker)
         print('Android posted a real test notification. After source opt-in, Arman returned the text in both the active and priority lists.',flush=True)
+    except AssertionError:
+        tree=ET.fromstring(shell('cat','/sdcard/arman-meeting-ui.xml'))
+        print('Visible test screen:',[n.get('text') for n in tree.iter('node') if n.get('text')][-14:],flush=True)
+        raise
     finally:
         if selected_label:
             reset_activity();tap('Open menu');tap('Connections',exact_text=True)
