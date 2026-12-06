@@ -1,3 +1,4 @@
+import {MessagePicker,type MessageRow} from './MessagePicker';
 import {MemoryLibrary} from './MemoryLibrary';
 import {SignatureHome,SetupScreen,type SetupStage} from './Signature';
 import {defaults,parsePresence,greeting,greetingModes,type Presence,type GreetingMode} from './presence';
@@ -204,6 +205,9 @@ function Assistant() {
   const [historyOpen,setHistoryOpen]=useState(false),[historyWarning,setHistoryWarning]=useState('');
   const [muted,setMuted]=useState(false);
   const [tab,setTab]=useState<Tab>('Home');
+  const [messageList,setMessageList]=useState(false);
+  const [historyQuery,setHistoryQuery]=useState('');
+  function openHistory(){setHistoryQuery('');setHistoryOpen(true);}
   const [dayOpen,setDayOpen]=useState(false);
   const [connectionSection,setConnectionSection]=useState<'mail'|'alerts'|'apps'|null>(null);
   const [tool,setTool]=useState<Tool|'Phone tools'|'AI Engine'>('Phone tools');
@@ -1297,7 +1301,7 @@ function Assistant() {
     if(!pendingReview.current && lastMessageSource.current==='whatsapp' && whatsList.current.length){
       const listed=whatsList.current;
       const selected=listed.find(item=>item.key===selectedPreview.current);
-      const cursor=messageCursor(question,listed.findIndex(item=>item.key===selectedPreview.current),listed.length);
+      const cursor=messageCursor(question,listed.findIndex(item=>item.key===selectedPreview.current),listed.length,'whatsapp');
       const picksSelected=selected && /^reply to (?:it|them|that)(?:[.!?]*$| saying )/i.test(question);
       const choice=selectPreview(question,picksSelected?[selected!]:listed);
       if(cursor || choice?.item){
@@ -1734,6 +1738,19 @@ function Assistant() {
     {!busy && <Button title="Resume phone task" onPress={()=>ask('Resume my phone task')}/>}
     <Button title="Cancel phone task" onPress={()=>void cancelReads().then(setStatus).catch(()=>setStatus('Could not save the cancellation.'))}/>
   </View>;
+  const emailList=lastMessageSource.current==='email';
+  const messagesAvailable=(!busy && !review && !approval && !dictating.current && !awaitingContact.current && !eventDetails.current && !eventReview.current && !phonePending && !gmailGoal)
+    && (emailList?!!inbox.current?.items.length:lastMessageSource.current==='whatsapp' && !!whatsList.current.length);
+  const messageRows:MessageRow[]=!messageList || !messagesAvailable?[]:emailList?
+    (inbox.current?.items ?? []).map(item=>({id:item.id,title:item.subject || '(No subject)',detail:item.sender+' · '+item.snippet,important:item.important,reply:!!item.replyTo})):
+    whatsList.current.map(item=>({id:item.key,title:item.name,detail:item.body || 'Android withheld the text.',important:item.important,reply:item.reply}));
+  function openMessage(id:string,reply:boolean){
+    if(!messagesAvailable || lock.current)return;
+    const index=emailList?inbox.current?.items.findIndex(item=>item.id===id) ?? -1:whatsList.current.findIndex(item=>item.key===id);
+    setMessageList(false);
+    if(index<0){setStatus('The displayed list changed. Check your messages again.');return;}
+    ask(emailList?(reply?'Reply to email ':'Read email ')+(index+1):(reply?'Reply to number ':'Read preview ')+(index+1));
+  }
   const calendar=eventReview.current;
   const selection=<>
     {calendar && <View style={s.proposal}><Text style={d.section}>Review event</Text><Text style={s.message}>{calendar.title}</Text>
@@ -1785,7 +1802,7 @@ function Assistant() {
       {phase==='Speaking' && interruptMonitor.current && <Text style={[d.muted,{textAlign:'center'}]}>Say “hold on” to pause, or “Arman” followed by your next request.</Text>}
       <View style={s.voiceControls}><IconButton icon={ArrowUp} label="Switch to typing" onPress={()=>{endSession();typeInChat();}}/><IconButton icon={Square} label="Stop speaking" disabled={!speaking} onPress={()=>void interruptSpeech()}/><IconButton icon={X} label="End voice conversation" accent onPress={endSession}/></View>
     </View> : <>
-      {home?<SignatureHome continuation={continuation} write={typeInChat} recent={()=>setHistoryOpen(true)} hint={welcome.startsWith('You have ')?welcome.split('. ')[0]+'.':undefined} speaking={speaking} name={profile.name} ready={ready} busy={busy} voice={()=>void listen()}/> :
+      {home?<SignatureHome continuation={continuation} write={typeInChat} recent={openHistory} hint={welcome.startsWith('You have ')?welcome.split('. ')[0]+'.':undefined} speaking={speaking} name={profile.name} ready={ready} busy={busy} voice={()=>void listen()}/> :
         tab==='Tools'?<ScrollView><Toolkit open={openTool}/><View style={d.page}><Button title="Connections" onPress={()=>showConnections(true)}/><Button title="All phone tools" onPress={()=>openTool('Phone tools')}/><Button title="Windows link" onPress={()=>showDesktop(true)}/></View></ScrollView> :
         tab==='Activity'?<ScrollView contentContainerStyle={d.page}><Text style={d.title}>Tasks</Text>
         {continuation && <><Text style={d.section}>Needs you</Text><Button title={continuation.title} onPress={continuation.open}/></>}
@@ -1795,6 +1812,7 @@ function Assistant() {
         {!!extraStatus && <View style={s.theirs}><Text style={s.byline}>Arman</Text><Text accessibilityLiveRegion="polite" selectable style={s.message}>{status}</Text></View>}
         {sources.map(story=><Button key={story.url} title={'Read source · '+story.title} onPress={()=>void Linking.openURL(story.url).catch(()=>setStatus('Android could not open this article.'))}/>)}
         {accessControls}{readControls}{selection}{reviewCard}
+        {messagesAvailable && <Button title={emailList?'Browse inbox results':'Browse WhatsApp previews'} onPress={()=>setMessageList(true)}/>}
         {offered && !pending && <View style={s.proposal}>
           <Text style={d.label}>{actions[offered].title}</Text><Text style={d.muted}>{actions[offered].sources}</Text>
           <View style={d.row}><Button title="Do that" disabled={busy} onPress={()=>ask('Do that')}/><Button title="Not now" disabled={busy} onPress={()=>ask('Not now')}/></View>
@@ -1834,7 +1852,7 @@ function Assistant() {
       <Button title={'Voice language · '+(voiceLanguages[locale] ?? locale)} onPress={()=>{setMenu(false);setLanguageOpen(true);}}/>
       <Button title={'Speaking speed · '+(speechRate<1?'Slower':speechRate>1.1?'Faster':'Normal')} onPress={()=>{const next=speechRate===1.04?1.2:speechRate===1.2?.85:1.04;setSpeechRate(next);void SecureStore.setItemAsync('speech.rate',String(next)).catch(()=>{});}}/>
       <Button title={serviceAllowed?'Forget system speech consent':'System speech · Ask before use'} disabled={!serviceAllowed || busy} onPress={()=>void SecureStore.deleteItemAsync('speech.systemConsent').then(()=>{endSession();systemConsent.current=false;setServiceAllowed(false);})}/><Button title="Try system speech" disabled={busy} onPress={()=>{setMenu(false);void listen(false,true);}}/>
-      <Button title="Conversation history" onPress={()=>{setMenu(false);setHistoryOpen(true);}}/>
+      <Button title="Conversation history" onPress={()=>{setMenu(false);openHistory();}}/>
       <Button title="Listen for “Hey Arman”" disabled={!ready || busy || activeVoice} onPress={()=>{setMenu(false);void listen(true);}}/>
       <Button title="Phone tools" onPress={()=>{setMenu(false);openTool('Phone tools');}}/>
       <Button title="AI Engine" onPress={()=>{setMenu(false);openTool('AI Engine');}}/>
@@ -1898,7 +1916,10 @@ function Assistant() {
       <Button title="Check for a scam" onPress={()=>{const body=shared;setShared('');setTab('Chat');void run(async()=>checkScam(body));}}/>
     </Sheet>}
     {desktopOpen && <Sheet title="Desktop link" close={()=>showDesktop(false)}><DesktopLink text={input}/></Sheet>}
-    {historyOpen && <Sheet title="Conversation history" close={()=>setHistoryOpen(false)}>{!!historyWarning && <Text style={d.muted}>{historyWarning}</Text>}{chat.length>0 && <Button title="Continue conversation" onPress={()=>{setHistoryOpen(false);typeInChat();}}/>}{chat.length?chat.map(transcript):<Text style={s.message}>Your saved conversations will appear here.</Text>}</Sheet>}
+    {messageList && messagesAvailable && <MessagePicker email={emailList} rows={messageRows} choose={openMessage} close={()=>setMessageList(false)}/>}
+    {historyOpen && <Sheet title="Conversation history" close={()=>setHistoryOpen(false)}>{!!historyWarning && <Text style={d.muted}>{historyWarning}</Text>}{chat.length>0 && <Button title="Continue conversation" onPress={()=>{setHistoryOpen(false);typeInChat();}}/>}{!!chat.length && <TextInput accessibilityLabel="Search recent conversation" placeholder="Search this conversation" placeholderTextColor="#C5C9E3" value={historyQuery} onChangeText={setHistoryQuery} style={s.input}/>}
+      {!!chat.length && !chat.some(turn=>turn.body.toLowerCase().includes(historyQuery.trim().toLowerCase()))?<Text style={d.subtitle}>No matching messages.</Text>:null}
+      {chat.length?chat.filter(turn=>turn.body.toLowerCase().includes(historyQuery.trim().toLowerCase())).map(transcript):<Text style={s.message}>Your saved conversations will appear here.</Text>}</Sheet>}
     {!!brief && <Sheet title="Meeting brief" close={()=>setBrief('')}><Text selectable style={s.message}>{brief}</Text><Button title="Read brief aloud" disabled={muted} onPress={()=>void speak(brief)}/><Button title="Ask a follow-up" onPress={()=>{setBrief('');typeInChat();}}/><Button title="Close brief" onPress={()=>setBrief('')}/></Sheet>}
     {approval && <Sheet title="Review action" close={()=>decide(false)}><Text style={d.eyebrow}>APPROVAL REQUIRED</Text><Text style={s.message}>{approval.text}</Text><Button title="Continue" onPress={()=>decide(true)}/><Button title="Cancel" onPress={()=>decide(false)}/></Sheet>}
     {toolsOpen && !approval && <Sheet title={tool} close={()=>showTools(false)}>

@@ -56,6 +56,13 @@ test('a WhatsApp follow-up cannot target a previously selected email',()=>{
   assert.equal(selectedEmailReply(text,null),undefined);
 });
 
+test('tapping a displayed WhatsApp preview selects only its numbered position and source',()=>{
+  assert.deepEqual(messageCursor('Read preview 6',-1,8,'whatsapp'),{index:5,available:true});
+  assert.deepEqual(messageCursor('Read preview 6',-1,2,'whatsapp'),{index:5,available:false});
+  assert.equal(messageCursor('Read preview 6',-1,8,'email'),undefined);
+  assert.equal(messageCursor('Read preview 0',0,8,'whatsapp'),undefined);
+});
+
 test('meeting context can use the alternate Android actually supplied for spoken Aur',()=>{
   const results=[{transcript:'Four where is it'},{transcript:'Or where is it'}];
   assert.equal(meetingHypothesis(results,true),'Or where is it');
