@@ -39,3 +39,35 @@ export function suggestAction(text:string):NextAction|undefined {
   if (/^(?:could|can) you help me (?:check my (?:email|inbox)|catch up on (?:my )?(?:email|mail))$/.test(phrase)) return 'inbox';
   if (/^(?:could|can) you help me (?:check|review) my reminders$/.test(phrase)) return 'reminders';
 }
+
+// Rank examples for ambiguous requests on the phone. A match proposes an
+// existing typed action; only the user's next affirmative turn executes it.
+const examples:Record<NextAction,string[]>={
+  meeting:['get prepared before my next appointment','get me up to speed ahead of my meeting','help me prepare for my upcoming meeting'],
+  day:['help me organize my day','help me plan the day ahead','walk me through what is on my plate today'],
+  reminders:['catch me up on my pending reminders','what reminders do I still have outstanding','which reminders did I set'],
+  inbox:['bring me up to speed on my inbox','help me catch up on my unread mail','is there anything waiting in my inbox'],
+};
+const ignore=new Set('a an and are at be before can could did do for from have help i in is it me my of on please the there through to up what which with would you'.split(' '));
+function intentWords(text:string){
+  return new Set(words(text).split(' ').map(t=>({appointment:'meeting',appointments:'meeting',meetings:'meeting',email:'mail',emails:'mail',organise:'organize',reminder:'reminders',prepared:'prepare'}[t]??t)).filter(t=>t && !ignore.has(t)));
+}
+const catalog=(Object.keys(examples) as NextAction[]).flatMap(tool=>examples[tool].map(example=>({tool,tokens:intentWords(example)})));
+export function relatedAction(text:string):NextAction|undefined{
+  if(text.length>200 || /["“”]|\b(?:not|never|don't|except|without|if|instead|explain|example|translate|write|delete|send|forward|reply|schedule|cancel|remind me)\b/i.test(text))return;
+  const requested=intentWords(text);
+  if(requested.size<2)return;
+  const scores=new Map<NextAction,number>();
+  for(const {tool,tokens} of catalog){
+    // Require a named domain as well as contextual overlap to avoid routing a
+    // generic “bring me up to speed” to someone's private inbox.
+    const domain={meeting:['meeting'],day:['day','today','plate'],reminders:['reminders'],inbox:['inbox','mail']}[tool];
+    if(!domain.some(token=>requested.has(token)))continue;
+    const matched=[...tokens].filter(token=>requested.has(token)).length;
+    if(matched<2)continue;
+    const score=2*matched/(requested.size+tokens.size);
+    scores.set(tool,Math.max(score,scores.get(tool)??0));
+  }
+  const ranked=[...scores].sort((a,b)=>b[1]-a[1]);
+  if(ranked[0] && ranked[0][1]>=.64 && ranked[0][1]-(ranked[1]?.[1]??0)>=.18)return ranked[0][0];
+}

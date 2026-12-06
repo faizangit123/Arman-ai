@@ -35,7 +35,7 @@ import {DesktopLink} from './DesktopLink';
 import {MobileEngine} from './MobileEngine';
 import {reminderTime} from './reminderTime';
 import {verifiedMeeting,addPrepFile, answerMeetingFollowUp, isNextMeetingRequest, prepareMeeting, readMeetingBrief, waitForMeetingBrief} from './meetingPrep';
-import {actionReply, actions, dayBriefReadout, isDayBrief, suggestAction, type NextAction} from './nextAction';
+import {actionReply, relatedAction, actions, dayBriefReadout, isDayBrief, suggestAction, type NextAction} from './nextAction';
 import {meetingFollowUp, voiceTurn, type VoiceMode} from './voiceTurns';
 import {checkScam, scamRequest} from './scam';
 import {ExpoSpeechRecognitionModule, useSpeechRecognitionEvent} from 'expo-speech-recognition';
@@ -1558,6 +1558,13 @@ function Assistant() {
       return answerMeetingFollowUp(meetingId.current,followUp);
     }
     meetingId.current=null;
+    if(!isNextMeetingRequest(question)){
+      const suggested=relatedAction(question);
+      if(suggested){
+        offer(suggested);event.current={task:actions[suggested].title,outcome:'Waiting for confirmation'};
+        return actions[suggested].offer;
+      }
+    }
     const answer=await conversation(question,recentChat.current,confirm,id=>{meetingId.current=id;},open=>{permissionOpen.current=open;},streamAnswer);
     if(/^(?:read my notes[.!?]?$|remember )/i.test(question)) {
 

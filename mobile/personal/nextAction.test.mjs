@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {actionReply, dayBriefReadout, isDayBrief, suggestAction} from './nextAction.ts';
+import {actionReply, dayBriefReadout, isDayBrief, suggestAction, relatedAction} from './nextAction.ts';
+
+test('ranks paraphrases into reviewable native actions and abstains on weak or excluded intents',()=>{
+  assert.equal(relatedAction('Please get me up to speed ahead of my appointment'),'meeting');
+  assert.equal(relatedAction('Could you bring me up to speed on the inbox'),'inbox');
+  assert.equal(relatedAction('Which of my pending reminders are still outstanding?'),'reminders');
+  assert.equal(relatedAction('Help me organize today and plan my day'),'day');
+  for(const text of ['Tell me a joke','Explain how to organize my day','Do not check pending reminders','Bring me up to speed'])assert.equal(relatedAction(text),undefined);
+});
 
 test('offers map to known executable actions',()=>{
   assert.equal(suggestAction('What should we do next?'),'day');
