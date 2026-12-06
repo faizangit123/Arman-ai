@@ -1,0 +1,2 @@
+# Preserve the owner-supplied design package and its SHA-256 manifest.
+docs/design/arman-mobile/** -text
