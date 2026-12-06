@@ -54,12 +54,12 @@ class MailAuthorization(private val ctx: ReactApplicationContext) : ReactContext
         if (token.isNullOrEmpty()) fail("Google did not grant mailbox access.")
         else complete(Arguments.createMap().apply { putString("access",token) })
     }
-    private fun google(activity: Activity, address: String, interactive:Boolean=true) {
+    private fun google(activity: Activity?, address: String, interactive:Boolean=true) {
         val req=GoogleRequest.builder().setAccount(Account(address,"com.google")).setRequestedScopes(googleScopes).build()
-        Identity.getAuthorizationClient(activity).authorize(req).addOnSuccessListener { response ->
+        Identity.getAuthorizationClient(activity ?: ctx).authorize(req).addOnSuccessListener { response ->
             try {
                 if(response.hasResolution() && !interactive){fail("Reconnect this Gmail account in Connections.");return@addOnSuccessListener}
-                if (response.hasResolution()) activity.startIntentSenderForResult(
+                if (response.hasResolution()) requireNotNull(activity).startIntentSenderForResult(
                     requireNotNull(response.pendingIntent).intentSender,8311,null,0,0,0)
                 else googleToken(response.accessToken)
             } catch (_: Exception) { fail("Could not open Google consent.") }
@@ -68,11 +68,12 @@ class MailAuthorization(private val ctx: ReactApplicationContext) : ReactContext
     @ReactMethod fun authorize(provider: String, address: String, interactive:Boolean, p: Promise) {
         UiThreadUtil.runOnUiThread {
             val activity=ctx.currentActivity
-            if (activity==null || pending!=null) { p.reject("MAIL_BUSY","Open Arman and finish any current sign-in."); return@runOnUiThread }
+            val silentGoogle=provider=="google" && address.isNotEmpty() && !interactive
+            if ((!silentGoogle && activity==null) || pending!=null) { p.reject("MAIL_BUSY","Finish the current mailbox sign-in and try again."); return@runOnUiThread }
             pending=p
             try {
                 when (provider) {
-                    "google" -> if (address.isNotEmpty()) google(activity,address,interactive) else activity.startActivityForResult(
+                    "google" -> if (address.isNotEmpty()) google(activity,address,interactive) else requireNotNull(activity).startActivityForResult(
                         AccountManager.newChooseAccountIntent(null,null,arrayOf("com.google"),null,null,null,null),8310)
                     "outlook" -> {
                         val client=BuildConfig.OUTLOOK_MOBILE_CLIENT_ID
@@ -80,7 +81,7 @@ class MailAuthorization(private val ctx: ReactApplicationContext) : ReactContext
                         val auth=AuthorizationRequest.Builder(config,client,ResponseTypeValues.CODE,redirect)
                             .setScope("offline_access User.Read Mail.Read Mail.Send").setPrompt("select_account").build()
                         request=auth
-                        activity.startActivityForResult(service.getAuthorizationRequestIntent(auth),8312)
+                        requireNotNull(activity).startActivityForResult(service.getAuthorizationRequestIntent(auth),8312)
                     }
                     else -> fail("Unknown mail provider.")
                 }

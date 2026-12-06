@@ -1,10 +1,18 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Text,View} from 'react-native';
+import {NativeModules,Text,View} from 'react-native';
 import {Action} from './AssistantUI';
 import {d} from './Dashboard';
 import {accountKey,connectMailbox,disconnectMailbox,mailboxes,outlookConfigured,selectMailbox} from './mailbox';
 
 export function MailConnections(){
+  const [check,setCheck]=useState('');
+  useEffect(()=>{
+    let mounted=true;
+    void NativeModules.ArmanMailWork.lastCheck().then((stamp:number)=>{
+      if(mounted && stamp)setCheck('Background mail check passed at '+new Date(stamp).toLocaleString()+'.');
+    }).catch(()=>{});
+    return ()=>{mounted=false;};
+  },[]);
   const [state,setState]=useState<Awaited<ReturnType<typeof mailboxes>>>({accounts:[],selected:null});
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   const lock=useRef(false),alive=useRef(true);
@@ -28,5 +36,9 @@ export function MailConnections(){
       <Text style={d.muted}>Outlook sign-in requires a registered mobile client in this build.</Text>}
     {state.selected && <Action disabled={busy} title="Use email app for new drafts" onPress={()=>void update(()=>selectMailbox(null))}/>}
     {!!error && <Text accessibilityLiveRegion="polite" style={d.muted}>{error}</Text>}
+    <Action title="Check background mail scheduling" onPress={()=>void NativeModules.ArmanMailWork.checkWorker().then(()=>{
+      setCheck('Check scheduled. Close Arman, then return to Connections to see when Android ran it.');
+    }).catch(()=>setCheck('Android declined the background check.'))}/>
+    {!!check && <Text accessibilityLiveRegion="polite" style={d.muted}>{check}</Text>}
   </View>;
 }

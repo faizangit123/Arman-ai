@@ -1,7 +1,7 @@
 import {defaults,parsePresence,greeting,greetingModes,type Presence,type GreetingMode} from './presence';
 import {spokenIntent} from './spokenIntent';
 import {spokenClause} from './voiceTurns';
-import {addMailJob,cancelMailJob,mailJobs,retryReplyCheck,runDueMailJobs} from './mailJobs';
+import {addMailJob,cancelMailJob,mailJobs,restoreMailSchedule,retryReplyCheck,runDueMailJobs} from './mailJobs';
 import {extractFact,type Fact} from './personalFacts';
 import {saveFact,listFacts,forgetFact} from './factStore';
 import {MailConnections} from './MailConnections';
@@ -252,7 +252,7 @@ function Assistant() {
   useEffect(()=>{
     if(!ready)return;
     const check=()=>{if(!lock.current && !isVoiceActive())void runDueMailJobs(setStatus).catch(()=>{});};
-    check();
+    void restoreMailSchedule().then(check).catch(()=>setStatus('Android could not restore your scheduled mail. Reopen Arman to retry.'));
     const timer=setInterval(check,60000);
     const resume=AppState.addEventListener('change',s=>{if(s==='active')check();});
     return ()=>{clearInterval(timer);resume.remove();};
@@ -555,7 +555,7 @@ function Assistant() {
         event.current.outcome='Sending unconfirmed';
         if(draft.sendAt){
           const job=await addMailJob('send',draft,draft.sendAt);
-          event.current.outcome='Scheduled';return 'Saved mail task '+job.id+'. It will run when Arman is open at or after '+new Date(draft.sendAt).toLocaleString()+'.';
+          event.current.outcome='Scheduled';return 'Android scheduled mail task '+job.id+' for '+new Date(draft.sendAt).toLocaleString()+'. It can send while Arman is closed. Network and battery restrictions can delay it.';
         }
         const receipt=await sendMail(draft);
         event.current.outcome='Provider accepted';
