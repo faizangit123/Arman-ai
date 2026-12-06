@@ -39,3 +39,16 @@ export function stopPhrase(text:string,playback:string){
   const phrase=clean(text);
   return /^(?:(?:hey )?arman )?(?:stop speaking|pause|hold on|wait a second|one second|ruko|bas karo|रुको|बस करो)$/.test(phrase) && !clean(playback).includes(phrase);
 }
+
+/** During playback only an explicitly addressed new turn may take over.
+ * Quoted instructions in Arman's own speech, including shortened echoes, are ignored. */
+export function playbackRequest(heard:string,playing:string){
+  const normalize=(s:string)=>s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const addressed=/^(?:(?:hey\s+)?arm[ai]+n|actually|hold on|wait a second|ruko|रुको|अरमान)[\s,।:–-]+(.+)/iu.exec(heard.trim());
+  const request=addressed?.[1]?.trim() ?? (/^(?:what time is it|where is (?:it|my next meeting)|show my (?:notes|reminders)|read my notes|make a note that .+|meri agli meeting .+|aur woh kahan hai)[.?!।]*$/i.test(heard.trim())?heard.trim():undefined);
+  if(!request || normalize(request).split(' ').length<2 || !playing.trim())return;
+  if(normalize(playing).includes(normalize(request)))return;
+  // Approval stays a separate turn after the assistant has finished reading.
+  if(/^(?:yes|confirm|approve|do (?:it|that)|send (?:it|now)|call now|save anyway|go ahead|हाँ|हां)\b/i.test(request))return;
+  return request;
+}

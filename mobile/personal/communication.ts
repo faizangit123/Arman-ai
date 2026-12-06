@@ -6,6 +6,8 @@ export function communicationRequest(text:string):Handoff | undefined {
   const goal=text.trim().replace(/^(?:(?:hey )?arman[, ]+|please |can you |could you )+/i,'');
   const call=/^(call|dial)\s+(.+?)[?.!]*$/i.exec(goal);
   if(call)return {kind:call[1].toLowerCase()==='call'?'call':'dial',recipient:call[2].trim(),body:''};
+  const contact=/^(?:give (.+?) a (?:phone )?call|(?:ring|phone) (.+?)|put me (?:in touch with|through to) (.+?))[?.!]*$/i.exec(goal);
+  if(contact)return {kind:'call',recipient:(contact[1] || contact[2] || contact[3]).trim(),body:''};
   const email=/^(?:(?:send|write|draft|compose) (?:an? )?(?:e-?mail|mail) to|e-?mail)\s+(.+?)(?:\s+(?:saying|that|about|to say)\s+|\s*:\s*)(.+)$/is.exec(goal);
   if(email)return {kind:'email',recipient:email[1].trim(),body:email[2].trim()};
   const draft=/^(?:send (?:an? )?(WhatsApp(?: message)?|SMS|text(?: message)?) to|(?:draft|compose) (?:an? )?(WhatsApp(?: message)?|SMS|text(?: message)?) to|(?:text|message))\s+(.+?)(?:\s+(?:and )?(?:tell (?:him|her|them)|saying|that)\s+|\s*:\s*)(.+)$/is.exec(goal);

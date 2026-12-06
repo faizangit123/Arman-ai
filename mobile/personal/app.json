@@ -2,11 +2,11 @@
   "expo": {
     "name": "Arman",
     "slug": "arman-personal",
-    "version": "1.12.1",
+    "version": "1.13.0",
     "newArchEnabled": false,
     "android": {
       "package": "ai.arman.personal",
-      "versionCode": 21,
+      "versionCode": 22,
       "allowBackup": false
     },
     "plugins": [

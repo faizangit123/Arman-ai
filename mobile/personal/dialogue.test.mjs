@@ -1,10 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {collectEvent,noteRequest,savedNumber,stopPhrase} from './dialogue.ts';
+import {collectEvent,noteRequest,savedNumber,stopPhrase,playbackRequest} from './dialogue.ts';
 import {calendarRequest} from './calendarRequest.ts';
 import {deviceIntent} from './deviceIntent.ts';
 import {whatsappList} from './conversational.ts';
 const today=new Date(2026,11,6,8);
+test('a new addressed turn during playback preserves content and excludes echoes and approvals',()=>{
+  assert.equal(playbackRequest('Arman, give Jo a call','Your next meeting is at noon.'),'give Jo a call');
+  assert.equal(playbackRequest('Ruko, meri agli meeting kab hai','Your next meeting is at noon.'),'meri agli meeting kab hai');
+  assert.equal(playbackRequest('Actually, check my calendar','You could check my calendar.'),undefined);
+  assert.equal(playbackRequest('Arman, send it','I have prepared a reply.'),undefined);
+  assert.equal(playbackRequest('send it','I have prepared a reply.'),undefined);
+  assert.equal(playbackRequest('What time is it?','Let me explain the agenda.'),'What time is it?');
+});
 test('event details survive a conversation and resolve tomorrow when the user says it',()=>{
   let step=collectEvent('Schedule a meeting tomorrow',null,today);
   assert.match(step.prompt,/call the event/);

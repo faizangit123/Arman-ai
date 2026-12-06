@@ -1,6 +1,6 @@
 import {defaults,parsePresence,greeting,greetingModes,type Presence,type GreetingMode} from './presence';
 import {spokenIntent} from './spokenIntent';
-import {collectEvent,noteRequest,savedNumber,stopPhrase,type EventDetails} from './dialogue';
+import {collectEvent,noteRequest,savedNumber,stopPhrase,playbackRequest,type EventDetails} from './dialogue';
 import {meetingPrefix,spokenClause} from './voiceTurns';
 import {PhoneAccessNeeded,type AccessName,type BlockedAction} from './phoneAccess';
 import {addMailJob,cancelMailJob,mailJobs,restoreMailSchedule,retryReplyCheck,runDueMailJobs,setMailAlerts} from './mailJobs';
@@ -93,7 +93,9 @@ function Assistant() {
     else await SecureStore.deleteItemAsync('phone.permission.action');
     blockedPhone.current=pending;setPhonePending(pending);
   }
-  const [gmailGoal,setGmailGoal]=useState('');
+  const [gmailGoal,displayGmailGoal]=useState('');
+  const mailboxGoalRef=useRef('');
+  function setGmailGoal(value:string){mailboxGoalRef.current=value;displayGmailGoal(value);}
   const greetingBusy=useRef(false),lastUnlock=useRef(0);
   async function saveProfile(value:Presence){
     await SecureStore.setItemAsync('personal.profile',JSON.stringify(value));
@@ -108,8 +110,11 @@ function Assistant() {
   const [serviceAllowed,setServiceAllowed]=useState(false);
   const [meter,setMeter]=useState(0);
   const interruptMonitor=useRef(false),playback=useRef('');
+  const nextSpokenRequest=useRef('');
+  const heardDuringPlayback=useRef('');
   const finishPlayback=useRef<null|(()=>void)>(null);
   async function interruptSpeech(){
+    heardDuringPlayback.current='';
     silenceReply.current=true;utterance.current++;playback.current='';
     finishPlayback.current?.();
     if(interruptMonitor.current){interruptMonitor.current=false;ExpoSpeechRecognitionModule.abort();}
@@ -343,6 +348,8 @@ function Assistant() {
     mode.current=value; setVoiceMode(value);
   }
   function endSession() {
+    heardDuringPlayback.current='';
+    nextSpokenRequest.current='';
     interruptMonitor.current=false;playback.current='';utterance.current++;
     finishPlayback.current?.();
     unfinished.current='';
@@ -353,6 +360,7 @@ function Assistant() {
     void Speech.stop();
   }
   function startRecognition() {
+    heardDuringPlayback.current='';
     accepted.current=false;
     currentTranscript.current='';
     ExpoSpeechRecognitionModule.start({lang:recognitionLocale.current,continuous:false,interimResults:true,volumeChangeEventOptions:{enabled:true,intervalMillis:120},contextualStrings:['Hey Arman','get me ready for my next meeting','Aur woh kahan hai'],requiresOnDeviceRecognition:localSpeech.current,
@@ -408,6 +416,15 @@ function Assistant() {
   // Some Android recognizers deliver the complete transcript immediately before
   // an empty final bundle. Expo reports that final bundle as a nomatch event.
   useSpeechRecognitionEvent('nomatch',()=>{
+    if(interruptMonitor.current){
+      // An empty final bundle is common on Android. Only take over with
+      // an unambiguous read; writes and approvals require a final transcript.
+      const read=playbackRequest(heardDuringPlayback.current,playback.current);
+      if(read && /^(?:what time is it|where is it|read my notes|show my reminders|aur woh kahan hai)[?.!]*$/i.test(read) && !pendingReview.current && !eventReview.current && !approval){
+        nextSpokenRequest.current=read;void interruptSpeech().then(drainSpokenRequest);
+      }
+      return;
+    }
     if(currentTranscript.current)finishTranscript(currentTranscript.current,true);
   });
   useSpeechRecognitionEvent('error',e=>{
@@ -423,7 +440,14 @@ function Assistant() {
   useSpeechRecognitionEvent('result',e=>{
     const phrase=e.results[0]?.transcript?.trim();
     if(interruptMonitor.current || playback.current){
-      if(phrase && interruptMonitor.current && stopPhrase(phrase,playback.current))void interruptSpeech();
+      if(phrase && interruptMonitor.current){
+        heardDuringPlayback.current=phrase;
+        const request=playbackRequest(phrase,playback.current);
+        if(request && e.isFinal && !approval && !pendingReview.current && !eventReview.current){
+          nextSpokenRequest.current=request;
+          void interruptSpeech().then(drainSpokenRequest);
+        }else if(e.isFinal && stopPhrase(phrase,playback.current))void interruptSpeech();
+      }
       return;
     }
     if(!phrase || mode.current==='off' || accepted.current || lock.current)return;
@@ -461,6 +485,14 @@ function Assistant() {
     if(turn.kind==='wake'){void run(async()=>'I’m listening.');return;}
     setInput(turn.text);
     void run(()=>send(turn.text));
+  }
+  function drainSpokenRequest(){
+    if(lock.current || !nextSpokenRequest.current || mode.current!=='talk' || AppState.currentState!=='active')return false;
+    const request=nextSpokenRequest.current;
+    nextSpokenRequest.current='';clearTimeout(restart.current);
+    accepted.current=true;heard.current=true;
+    void run(()=>send(request));
+    return true;
   }
   function confirm(summary:string) {
     return new Promise<boolean>(resolve=>setApproval({text:summary,resolve}));
@@ -512,7 +544,7 @@ function Assistant() {
       const session=checkpoint?JSON.parse(checkpoint):{};
       journal.current=Array.isArray(session.turns)?session.turns:saved;
       setChat(journal.current);setTurns(journal.current);
-      eventDetails.current=session.details??null;meetingId.current=session.meeting??null;
+      setGmailGoal(typeof session.mailGoal==='string'?session.mailGoal:'');eventDetails.current=session.details??null;meetingId.current=session.meeting??null;
       eventReview.current=session.eventReview??null;
       inbox.current=session.inbox??null;selectedEmail.current=session.selectedEmail??null;
       whatsList.current=session.whatsapp??[];dictating.current=session.dictating??null;
@@ -719,7 +751,7 @@ function Assistant() {
       await recordActivity(event.current.task,(error as {code?:string})?.code==='SMS_UNKNOWN' || /unconfirmed|Check Sent/i.test(reason)?'Sending unconfirmed':'Failed').catch(()=>{});
       if(isVoiceActive() && !mutedRef.current && !silenceReply.current)await speak(reason);
     }
-    finally {lock.current=false;setBusy(false);setStep('');setPartial('');allowFollowUp();resumeSession();}
+    finally {lock.current=false;setBusy(false);setStep('');setPartial('');if(!drainSpokenRequest()){allowFollowUp();resumeSession();}}
   }
   function isVoiceActive(){return mode.current!=='off';}
   function channel(request:Handoff){
@@ -1058,6 +1090,61 @@ function Assistant() {
     }
     return (items.length?'From '+account.address+':\n'+items.map((m,i)=>(i+1)+'. '+m.sender+' · '+m.subject+(m.important?' · Important':'')+'\n'+m.snippet).join('\n\n'):'No matching messages in '+account.address+'.');
   }
+  async function runPhoneReads(question:string,reads:ReturnType<typeof requestedReads>,resume:boolean){
+      const previousTask=currentTask.current;
+      if(resume && (!previousTask || !taskPending(previousTask)))return 'There is no unfinished phone task.';
+      if(!resume && previousTask && taskPending(previousTask))return 'An earlier phone task is unfinished. Resume or cancel it in Activity.';
+      stopReads.current=false;
+      const task=resume?previousTask!:newReadTask(reads);
+      event.current={task:task.steps.map(id=>readTools[id]).join(' + '),outcome:'In progress'};
+      await checkpoint(task);
+      if(!resume){
+        setStep('Planning your phone task…');
+        task.steps=await planReads(question,reads);await checkpoint(task);
+      }
+      let needsCalendar=false;
+      await executeReads(task,{save:checkpoint,cancelled:()=>stopReads.current,
+        progress:(tool,i)=>setStep((i+1)+' of '+task.steps.length+' · '+readTools[tool]),
+        read:async tool=>{
+          if(tool==='inbox'){
+            const account=await selectedMailbox();
+            if(!account)throw Error('Connect Gmail or Outlook, choose the mailbox, then resume the briefing.');
+            const items=await readMail(account,'',false);
+            inbox.current={account:accountKey(account),items};selectedEmail.current=null;
+            return items.length?items.map((item,i)=>(i+1)+'. '+item.sender+' · '+item.subject).join('\n'):'No unread messages in '+account.address+'.';
+          }
+          if(tool==='whatsapp'){
+            if(!phoneApps.mailPreviewsSupported)throw Error('The sharing edition can summarize messages shared into Arman.');
+            const state=await phoneApps.connections();
+            if(!state.mailAlerts || state.prioritySources.whatsapp===false)throw Error('Enable WhatsApp previews in Connections, then resume the briefing.');
+            const items:WhatsPreview[]=JSON.parse(await phoneApps.notificationAction('whatsapp','',''));
+            whatsList.current=items;
+            return items.length?items.map((item,i)=>(i+1)+'. '+item.name+' · '+(item.body || 'Text withheld by Android.')).join('\n'):'No active WhatsApp previews.';
+          }
+          if(tool==='notes')return recall();
+          if(tool==='commitments' || tool==='preferences'){
+            const items=(await listFacts()).filter(f=>f.kind===(tool==='commitments'?'commitment':'preference'));
+            return items.map(f=>f.value+(f.due?' · '+new Date(f.due).toLocaleString():'')).join('\n') || 'None saved.';
+          }
+          if(tool==='reminders')return scheduledReminders();
+          if(tool==='clock')return new Date().toLocaleTimeString();
+          if(!task.meeting){
+            try{await executeSuggestion('meeting');}catch(error){if(error instanceof PhoneAccessNeeded)needsCalendar=true;throw error;}
+            if(!meetingId.current)throw Error('The meeting brief could not be queued.');
+            task.meeting=meetingId.current;await checkpoint(task);
+          }
+          meetingId.current=task.meeting;
+          const brief=await waitForMeetingBrief(task.meeting);
+          if(!brief)throw Error('The meeting brief is pending. Resume this task to check again.');
+          if(/^(?:Calendar access was turned off|I couldn’t read your phone calendar)/.test(brief)){delete task.meeting;throw Error(brief);}
+          return brief;
+        }});
+      event.current.outcome=task.cancelled?'Cancelled':taskPending(task)?'Needs attention':'Reads verified';
+      if(needsCalendar && !task.cancelled)throw new PhoneAccessNeeded({access:'Calendar',action:{kind:'reads'}});
+      if(task.cancelled)return 'Phone task cancelled.';
+      return task.steps.map(tool=>readTools[tool]+'\n'+(task.results[tool] ?? task.errors[tool])).join('\n\n')+
+        (taskPending(task)?'\n\nSay “resume my phone task” to retry the unfinished reads.':'');
+  }
   async function resolveQuestion(question:string) {
     const originalQuestion=question;
     const blocked=blockedPhone.current;
@@ -1108,6 +1195,9 @@ function Assistant() {
       const renamed=nameReply(question.replace(/^change my (?:preferred )?name to/i,'my name is'),false);
       if(renamed?.name){await saveProfile({...preferences.current,name:renamed.name});return 'I’ll call you '+renamed.name+'.';}
     }
+    const reads=requestedReads(question);
+    const resume=/^(?:resume|retry|continue|finish)(?: (?:my|the|that|unfinished))? (?:phone task|briefing|unfinished task)[.!?]*$/i.test(question);
+    if(reads.length || resume)return runPhoneReads(question,reads,resume);
     const mailGoal=question.replace(/^(?:please |can you |could you )+/i,'').trim();
     const explicitMail=/\b(gmail|outlook)\b/i.exec(mailGoal);
     const connect=/^(?:connect|link|add|sign (?:me )?in to|switch to|use) (?:my |another )?(gmail|google (?:mail|account)|outlook)(?: (?:account|mailbox))?[.!?]*$/i.exec(mailGoal);
@@ -1205,6 +1295,15 @@ function Assistant() {
       if(old && old.address!==address && !await confirm('Replace the saved number for '+old.name+' with '+address+'?'))return 'Kept the existing number.';
       await SecureStore.setItemAsync('contacts.savedNumbers',JSON.stringify([...saved.filter(item=>item!==old),{name:number.name,address}]));
       return 'Saved '+number.name+'’s number. You can say “Call '+number.name+'”.';
+    }
+    if(/^(?:please )?(?:save|keep|remember) (?:that|this|my last|the last) briefing (?:as (?:a )?note|in my notes)[.!?]*$/i.test(question)){
+      const task=currentTask.current;
+      if(!task || task.cancelled || taskPending(task))return 'Finish the briefing first so I can save its verified results.';
+      const body=task.steps.map(tool=>readTools[tool]+'\n'+task.results[tool]).join('\n\n');
+      if(body.length>4000)return 'This briefing is too long for one note. Which part would you like to keep?';
+      await remember(body);
+      event.current={task:'Save briefing to notes',outcome:'Note verified'};
+      return 'Saved your briefing in phone notes.';
     }
     const note=noteRequest(question);
     if(note)return note.read?recall():remember(note.body!);
@@ -1399,48 +1498,6 @@ function Assistant() {
     if(reply==='accept')return previous?executeSuggestion(previous):'What would you like me to do?';
     if(command?.kind==='approve')return 'There is no open call or message to approve. Say “resume my draft” to check for a saved draft.';
     if(/^cancel (?:my |the )?phone task[.!?]*$/i.test(question))return cancelReads();
-    const resume=/^(?:resume|retry) (?:my |the )?phone task[.!?]*$/i.test(question);
-    const reads=requestedReads(question);
-    if(reads.length || resume){
-      const previousTask=currentTask.current;
-      if(resume && (!previousTask || !taskPending(previousTask)))return 'There is no unfinished phone task.';
-      if(!resume && previousTask && taskPending(previousTask))return 'An earlier phone task is unfinished. Resume or cancel it in Activity.';
-      stopReads.current=false;
-      const task=resume?previousTask!:newReadTask(reads);
-      event.current={task:task.steps.map(id=>readTools[id]).join(' + '),outcome:'In progress'};
-      await checkpoint(task);
-      if(!resume){
-        setStep('Planning your phone task…');
-        task.steps=await planReads(question,reads);await checkpoint(task);
-      }
-      let needsCalendar=false;
-      await executeReads(task,{save:checkpoint,cancelled:()=>stopReads.current,
-        progress:(tool,i)=>setStep((i+1)+' of '+task.steps.length+' · '+readTools[tool]),
-        read:async tool=>{
-          if(tool==='notes')return recall();
-          if(tool==='commitments' || tool==='preferences'){
-            const items=(await listFacts()).filter(f=>f.kind===(tool==='commitments'?'commitment':'preference'));
-            return items.map(f=>f.value+(f.due?' · '+new Date(f.due).toLocaleString():'')).join('\n') || 'None saved.';
-          }
-          if(tool==='reminders')return scheduledReminders();
-          if(tool==='clock')return new Date().toLocaleTimeString();
-          if(!task.meeting){
-            try{await executeSuggestion('meeting');}catch(error){if(error instanceof PhoneAccessNeeded)needsCalendar=true;throw error;}
-            if(!meetingId.current)throw Error('The meeting brief could not be queued.');
-            task.meeting=meetingId.current;await checkpoint(task);
-          }
-          meetingId.current=task.meeting;
-          const brief=await waitForMeetingBrief(task.meeting);
-          if(!brief)throw Error('The meeting brief is pending. Resume this task to check again.');
-          if(/^(?:Calendar access was turned off|I couldn’t read your phone calendar)/.test(brief)){delete task.meeting;throw Error(brief);}
-          return brief;
-        }});
-      event.current.outcome=task.cancelled?'Cancelled':taskPending(task)?'Needs attention':'Reads verified';
-      if(needsCalendar && !task.cancelled)throw new PhoneAccessNeeded({access:'Calendar',action:{kind:'reads'}});
-      if(task.cancelled)return 'Phone task cancelled.';
-      return task.steps.map(tool=>readTools[tool]+'\n'+(task.results[tool] ?? task.errors[tool])).join('\n\n')+
-        (taskPending(task)?'\n\nSay “resume my phone task” to retry the unfinished reads.':'');
-    }
     const suggested=suggestAction(question);
     if(suggested){
       meetingId.current=null;
@@ -1533,7 +1590,7 @@ function Assistant() {
     if(question)rows.push({role:'user',body:question.slice(0,4000)});
     rows.push({role:'model',body:answer.slice(0,8000)});
     journal.current=rows;setTurns(rows);setChat(rows);
-    try{await SecureStore.setItemAsync('conversation.checkpoint',JSON.stringify({turns:rows,details:eventDetails.current,meeting:meetingId.current,offer:offerRef.current,
+    try{await SecureStore.setItemAsync('conversation.checkpoint',JSON.stringify({turns:rows,mailGoal:mailboxGoalRef.current,details:eventDetails.current,meeting:meetingId.current,offer:offerRef.current,
       eventReview:eventReview.current,inbox:inbox.current,selectedEmail:selectedEmail.current,whatsapp:whatsList.current,dictating:dictating.current,
       recipient:awaitingContact.current,choices:choices.current}));}
     catch{setHistoryWarning('Conversation history could not be saved on this phone.');}
@@ -1552,6 +1609,13 @@ function Assistant() {
   }
   const disabled=!ready || busy || !input.trim();
   const activeVoice=voiceMode!=='off';
+  const continuation=readTask && taskPending(readTask)?{
+    title:'Continue your briefing',detail:readTask.steps.filter(id=>readTask.results[id]!==undefined).length+' of '+readTask.steps.length+' sources checked',
+    open:()=>ask('Resume my phone task')
+  }:phonePending?{title:'Finish permission setup',detail:phonePending.access,open:()=>setTab('Chat')}
+    :gmailGoal?{title:'Choose a mailbox',detail:gmailGoal,open:()=>setTab('Chat')}
+    :eventDetails.current?{title:'Finish your calendar event',detail:eventDetails.current.title || 'Continue with the event details',open:()=>setTab('Chat')}
+    :undefined;
   const phase:Phase=speaking?'Speaking':busy?'Working':listening?'Listening':'Idle';
   const voiceLabel=voiceMode==='wake' && phase==='Listening'?'Listening for “Hey Arman”':phase;
   const transcript=(m:Message,i:number)=><View key={i} style={m.role==='user'?s.mine:s.theirs}>
@@ -1635,10 +1699,10 @@ function Assistant() {
       {accessControls}{!!micHint && <Text style={s.voiceCopy}>{micHint}</Text>}
       {!!partial && !busy && !accepted.current && voiceMode==='talk' && <Button title="Use these words" onPress={()=>submitSpeech(partial,true)}/>}
       {offerSystem && <Button title="Try system speech" onPress={()=>void listen(false,true)}/>}
-      {phase==='Speaking' && <Text style={[d.muted,{textAlign:'center'}]}>Say “hold on” or “ruko” to interrupt.</Text>}
+      {phase==='Speaking' && <Text style={[d.muted,{textAlign:'center'}]}>Say “hold on” to pause, or “Arman” followed by your next request.</Text>}
       <View style={s.voiceControls}><IconButton icon={Square} label="Stop speaking" onPress={()=>void interruptSpeech()}/><IconButton icon={X} label="End voice conversation" accent onPress={endSession}/></View>
     </View> : <>
-      {tab==='Home'?<ScrollView style={{flex:1}} keyboardShouldPersistTaps="handled"><Dashboard write={()=>setTab('Chat')} speaking={speaking} name={profile.name} welcome={welcome} customize={offerProfile?()=>{setNameEdit(profile.name);setProfileOpen(true);}:undefined} ready={ready} busy={busy} count={scheduled.length} size={Math.max(108,Math.min(height*.20,180))} voice={()=>void listen()} day={()=>ask('Brief me on my day')} open={openTool} latest={latest}/></ScrollView> :
+      {tab==='Home'?<ScrollView style={{flex:1}} keyboardShouldPersistTaps="handled"><Dashboard continuation={continuation} write={()=>setTab('Chat')} speaking={speaking} name={profile.name} welcome={welcome} customize={offerProfile?()=>{setNameEdit(profile.name);setProfileOpen(true);}:undefined} ready={ready} busy={busy} count={scheduled.length} size={Math.max(108,Math.min(height*.20,180))} voice={()=>void listen()} day={()=>ask('Brief me on my day')} open={openTool} latest={latest}/></ScrollView> :
         tab==='Tools'?<ScrollView><Toolkit open={openTool}/><View style={d.page}><Button title="Connections" onPress={()=>showConnections(true)}/><Button title="All phone tools" onPress={()=>openTool('Phone tools')}/><Button title="Windows link" onPress={()=>showDesktop(true)}/></View></ScrollView> :
         tab==='Activity'?<ScrollView contentContainerStyle={d.page}><Text style={d.title}>Your activity.</Text>{readControls}{busy && <Text style={s.message}>Working on your request…</Text>}{activity.length?activity.map(row=><View key={row.id} style={d.meeting}><View><Text style={s.message}>{row.task} · {row.outcome}</Text><Text style={d.muted}>{new Date(row.at).toLocaleString()}</Text></View></View>):<Text style={s.message}>Your next request will appear here.</Text>}</ScrollView> : <ScrollView ref={feed} style={{flex:1}} contentContainerStyle={s.feed} keyboardShouldPersistTaps="handled" onContentSizeChange={()=>feed.current?.scrollToEnd({animated:false})}>
         {!turns.length && !status && !pending && <Text style={d.subtitle}>What would you like to talk about?</Text>}{turns.map(transcript)}{pending && transcript({role:'user',body:pending},-1)}
@@ -1800,7 +1864,7 @@ const s=StyleSheet.create({
   theirs:{alignSelf:'stretch',paddingVertical:4,paddingRight:12,gap:4},byline:{color:'#c1b5ff',fontSize:12,fontWeight:'600'},
   proposal:{alignSelf:'stretch',borderRadius:20,padding:16,gap:9,backgroundColor:'#1e1d2c',borderWidth:1,borderColor:'#3c3851'},
   audioRow:{alignItems:'flex-start'},message:{color:'#efeaf4',fontSize:16,lineHeight:24},input:{backgroundColor:'#191b24',color:'white',padding:13,borderRadius:14,fontSize:16},
-  voicePage:{flex:1,alignItems:'center',justifyContent:'space-between'},voiceArt:{flex:2,justifyContent:'flex-end',alignItems:'center'},
+  voicePage:{flex:1,alignItems:'center',justifyContent:'space-between'},voiceArt:{flex:2,width:'100%',paddingHorizontal:20,justifyContent:'flex-end',alignItems:'center'},
   voiceTitle:{color:'#fcf6ff',fontWeight:'500',fontSize:26,marginTop:12},voiceReply:{flexGrow:0,maxHeight:'30%',marginHorizontal:18},
   voiceCopy:{color:'#d6c8db',fontSize:16,textAlign:'center',lineHeight:23},voiceControls:{flexDirection:'row',gap:20,alignItems:'center',paddingVertical:30},
 });

@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {requestedReads,checkedReadPlan} from './devicePlan.ts';
+test('a connected briefing only reads the specifically requested sources',()=>{
+  assert.deepEqual(requestedReads('Catch me up on my unread email and WhatsApp previews'),['inbox','whatsapp']);
+  assert.deepEqual(requestedReads('Walk me through my notes and my reminders'),['notes','reminders']);
+  assert.deepEqual(requestedReads('Read my unread email from Alex and my notes'),[]);
+  assert.deepEqual(requestedReads('Check WhatsApp previews then reply and show my notes'),[]);
+  assert.deepEqual(requestedReads('Show unread email about my notes and WhatsApp previews'),[]);
+});
 
 test('a compound read plan cannot add a data source or approve an external write',()=>{
   const allowed=requestedReads('Please show my reminders and the current time');
