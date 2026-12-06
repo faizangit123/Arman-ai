@@ -20,7 +20,7 @@ if wait_for_wake:
 from verify_meeting import account, calendar_uri, call, content, find, install_release, package, provider, reduced_motion, reset_activity, shell, tap, top
 
 
-def inject(name):
+def inject(name,continuation=None):
     import grpc
     audio = Path(".arman-android/voice-audio").resolve()
     sys.path.insert(0, str(audio))
@@ -35,7 +35,13 @@ def inject(name):
         raise RuntimeError("Start the test emulator with -grpc 8562 -grpc-use-token.")
     with wave.open(str(audio / (name + ".wav")), "rb") as wav:
         assert (wav.getnchannels(), wav.getframerate(), wav.getsampwidth()) == (1, 16000, 2)
-        samples = b"\0" * 8000 + wav.readframes(wav.getnframes()) + b"\0" * 32000
+        samples = b"\0" * 8000 + wav.readframes(wav.getnframes())
+    if continuation:
+        # The microphone receives one continuous stream, including a natural
+        # two-and-a-half-second pause across Android recognition boundaries.
+        with wave.open(str(audio/(continuation+'.wav')),'rb') as second:
+            samples+=b"\0"*80000+second.readframes(second.getnframes())
+    samples+=b"\0"*32000
     # Let the emulator request each packet. Its experimental real-time queue can
     # discard speech when a busy host delivers several packets together.
     fmt = wire.AudioFormat(samplingRate=16000, format=wire.AudioFormat.AUD_FMT_S16, mode=wire.AudioFormat.MODE_UNSPECIFIED)
@@ -89,26 +95,23 @@ def check():
         time.sleep(1)
         # The recognizer closes silent turns after a few seconds. Inspect its Android
         # start event so a slow UI hierarchy dump cannot straddle a mic restart.
-        def wait_for_next_turn(count):
+        def wait_for_next_turn(words):
             for _ in range(100):
                 log = call("logcat", "-d", "--pid=" + pid, "-s", "ExpoSpeechService")
-                turns = log.split("onResults(), results:")
-                if len(turns) > count and "Start recognition." in turns[count]:
-                    time.sleep(1.2)
+                heard=re.search(r'transcript=[^\n,]*'+re.escape(words),log,re.I)
+                if heard and "Start recognition." in log[heard.end():]:
+                    time.sleep(.45)
                     return
                 time.sleep(.2)
             raise AssertionError("Android did not start a follow-up recognition turn.")
         if wait_for_wake:
             inject("wake")
-            wait_for_next_turn(1)
-        turns = 1 if wait_for_wake else 0
+            wait_for_next_turn("arm")
         if split_request:
-            inject("prefix");turns+=1
-            wait_for_next_turn(turns)
-            inject("suffix")
+            inject("prefix","suffix")
         else:
             inject("start")
-        wait_for_next_turn(turns+1)
+        wait_for_next_turn("meeting")
         inject("location")
         top()
         find("It’s at Maple room.", exact_text=True, attempts=5)

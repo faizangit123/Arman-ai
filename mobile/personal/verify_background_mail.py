@@ -14,10 +14,18 @@ def check():
     old_pid=shell('pidof',package)
     shell('input','keyevent','KEYCODE_HOME')
     shell('am','kill',package)
-    for _ in range(20):
-        if not running():break
+    for _ in range(6):
+        if running()!=old_pid:break
         time.sleep(.3)
-    assert not running(),'The process remained resident, so this would not prove cold startup'
+    if running()==old_pid:
+        # ActivityManager can keep a recently-visible process protected from "am kill".
+        # Simulate abrupt process loss on this disposable emulator only, without
+        # force-stopping the package (which explicitly cancels Android jobs).
+        shell('am','crash','--user','current',old_pid)
+        for _ in range(30):
+            if running()!=old_pid:break
+            time.sleep(.3)
+    assert running()!=old_pid,'Android retained the original process'
     for _ in range(90):
         pid=running()
         if pid and pid!=old_pid:break

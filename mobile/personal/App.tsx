@@ -311,10 +311,7 @@ function Assistant() {
   // Some Android recognizers deliver the complete transcript immediately before
   // an empty final bundle. Expo reports that final bundle as a nomatch event.
   useSpeechRecognitionEvent('nomatch',()=>{
-    if(currentTranscript.current){
-      setPartial(currentTranscript.current);
-      setMicHint('I only heard part of that. Repeat it, or tap “Use these words”.');
-    }
+    if(currentTranscript.current)finishTranscript(currentTranscript.current,true);
   });
   useSpeechRecognitionEvent('error',e=>{
     setListening(false);
@@ -330,13 +327,20 @@ function Assistant() {
     if(!phrase || mode.current==='off' || accepted.current || lock.current)return;
     currentTranscript.current=phrase;setPartial(phrase);setMicHint('');setOfferSystem(false);allowFollowUp();
     if(!e.isFinal)return;
+    finishTranscript(phrase,false);
+  });
+  function finishTranscript(phrase:string,partialOnly:boolean){
+    if(accepted.current || lock.current || mode.current==='off')return;
     const clause=spokenClause(unfinished.current,phrase);
     unfinished.current=clause.waiting?clause.text:'';
     if(clause.waiting){
       setPartial(clause.text);setMicHint('I’m listening for the rest.');return;
     }
+    if(partialOnly && (pendingReview.current || eventReview.current || approval || /^(?:yes|do that|confirm|send it|save anyway|call now)\b/i.test(clause.text))){
+      setPartial(clause.text);setMicHint('Please repeat your approval or tap “Use these words”.');return;
+    }
     submitSpeech(clause.text);
-  });
+  }
   function submitSpeech(phrase:string,stopMic=false) {
     if(accepted.current || lock.current || mode.current==='off')return;
     const turn=voiceTurn(mode.current,phrase);
