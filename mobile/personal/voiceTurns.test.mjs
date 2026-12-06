@@ -26,5 +26,7 @@ test('Android pause preserves the next word and an explicit new request replaces
   assert.deepEqual(spokenClause(first.text,'meeting'),{text:'Get me ready for my next meeting',waiting:false});
   assert.equal(spokenClause(first.text,'Open Calendar').text,'Open Calendar');
   assert.equal(spokenClause(first.text,'cancel').text,'cancel');
+  assert.equal(spokenClause('','Get me ready for my next.').waiting,true);
+  assert.equal(spokenClause('Get me ready for my next.','meeting').text,'Get me ready for my next meeting');
   assert.equal(spokenClause(first.text,'Get me ready for my next meeting').text,'Get me ready for my next meeting');
 });

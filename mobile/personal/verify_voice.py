@@ -12,6 +12,9 @@ import time
 import wave
 
 wait_for_wake = "--wake" in sys.argv
+split_request = "--split" in sys.argv
+if split_request:
+    sys.argv.remove("--split")
 if wait_for_wake:
     sys.argv.remove("--wake")
 from verify_meeting import account, calendar_uri, call, content, find, install_release, package, provider, reduced_motion, reset_activity, shell, tap, top
@@ -98,8 +101,14 @@ def check():
         if wait_for_wake:
             inject("wake")
             wait_for_next_turn(1)
-        inject("start")
-        wait_for_next_turn(2 if wait_for_wake else 1)
+        turns = 1 if wait_for_wake else 0
+        if split_request:
+            inject("prefix");turns+=1
+            wait_for_next_turn(turns)
+            inject("suffix")
+        else:
+            inject("start")
+        wait_for_next_turn(turns+1)
         inject("location")
         top()
         find("It’s at Maple room.", exact_text=True, attempts=5)

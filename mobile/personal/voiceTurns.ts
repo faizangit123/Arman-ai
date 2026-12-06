@@ -28,7 +28,7 @@ export function spokenClause(before:string,heard:string):{text:string;waiting:bo
   const part=heard.trim();
   const restart=/^(?:hey\s+arman|stop\b|cancel\b|never mind\b|actually\b|please\b|(?:can|could|would) you\b|get me\b|open\b|check\b|what\b|where\b|call\b|send\b|text\b|remind me\b)/i.test(part);
   const repeated=before && part.toLowerCase().startsWith(before.toLowerCase());
-  const text=before && !restart && !repeated?before+' '+part:part;
-  const waiting=/\b(?:my next|my|your|the next|the|an|for my|saying|and then|remind me to|send (?:it )?to)\s*[,.…]?$/i.test(text);
+  const text=before && !restart && !repeated?before.replace(/[,.…!?]+$/,'')+' '+part:part;
+  const waiting=/\b(?:my next|my|your|the next|the|an|for my|saying|and then|remind me to|send (?:it )?to)\s*[,.…!?]*$/i.test(text);
   return {text,waiting};
 }
