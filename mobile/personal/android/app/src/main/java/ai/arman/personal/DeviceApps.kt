@@ -220,6 +220,7 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
                 "list"->MailPreview.messages()
                 "previews"->MailPreview.messages(false)
                 "target"->MailPreview.replyTarget()
+                  "whatsapp"->MailPreview.whatsAppPreviews()
                 "reply"->MailPreview.reply(id,body)
                 else->error("Unknown notification action.")
             })

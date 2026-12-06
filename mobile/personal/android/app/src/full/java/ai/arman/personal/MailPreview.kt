@@ -15,6 +15,7 @@ import androidx.core.app.NotificationCompat
 import java.security.MessageDigest
 import java.util.Calendar
 import org.json.JSONObject
+import org.json.JSONArray
 
 class MailAlerts : NotificationListenerService() {
     companion object {
@@ -104,7 +105,7 @@ internal object MailPreview {
         val listener=checkNotNull(MailAlerts.connected){"Enable notification access in Connections first."}
         return listener.activeNotifications.orEmpty().filter { selected(listener,it) && supports(it) }.sortedByDescending { it.postTime }
     }
-    private fun key(s:StatusBarNotification)=hash(s.key+"|"+s.postTime+"|"+title(s)+"|"+s.notification.extras.getCharSequence(Notification.EXTRA_TEXT))
+    private fun key(s:StatusBarNotification)=hash(s.key+"|"+s.postTime+"|"+title(s)+"|"+content(s))
     private fun replyAction(s:StatusBarNotification)=s.notification.actions.orEmpty().firstOrNull { action ->
         action.remoteInputs.orEmpty().any { it.allowFreeFormInput } &&
         (Build.VERSION.SDK_INT<28 || action.semanticAction==Notification.Action.SEMANTIC_ACTION_REPLY ||
@@ -141,6 +142,16 @@ internal object MailPreview {
         val title=title(latest)
         check(title.isNotBlank() && replyAction(latest)!=null){"The latest WhatsApp notification has no identifiable conversation with a reply action."}
         return JSONObject().put("name",title).put("key",key(latest)).toString()
+    }
+    fun whatsAppPreviews():String{
+        val list=JSONArray()
+        active().filter { it.packageName in whatsapp }.take(8).forEach { alert ->
+            val name=title(alert)
+            list.put(JSONObject().put("name",name.ifBlank { "Unknown conversation" }).put("key",key(alert))
+                .put("body",content(alert).take(300)).put("important",needsAttention(alert))
+                .put("reply",name.isNotBlank() && replyAction(alert)!=null))
+        }
+        return list.toString()
     }
     fun reply(id:String,body:String):String{
         require(body.isNotBlank() && body.length<=4000)

@@ -20,12 +20,14 @@ export async function localChat(text: string, history: Message[], onText?: (text
   const system = {role:'system', content:'You are Arman, a friendly personal assistant. Respond in the user’s language, including Hindi or Hinglish. Answer directly and briefly. You can draft and explain things. Never claim to have performed an external action.'};
   const turns = history.slice(-6).map(row => ({role:row.role === 'model' ? 'assistant' : 'user', content:row.body.slice(0,700)}));
   while (turns.length && turns[0].role !== 'user') turns.shift();
-  const mode=phoneOnly?'phone':await SecureStore.getItemAsync('inference.mode');
+  const preference=phoneOnly?'phone':await SecureStore.getItemAsync('inference.mode') ?? 'auto';
+  const onlineConfig=preference==='auto' || preference==='online'?await SecureStore.getItemAsync('relay.connection'):null;
+  const mode=preference==='auto'?(onlineConfig?'online':'phone'):preference;
   let fallback=false;
   if(mode==='desktop' || mode==='online') {
     try {
     const desktop=mode==='desktop';
-    const saved=desktop?null:await SecureStore.getItemAsync('relay.connection');
+    const saved=onlineConfig;
     const relay=saved?JSON.parse(saved) as {url:string;token:string;followups:boolean}:null;
     const pair=desktop?await desktopPair():null;
     const token=desktop?pair?.token:relay?.token ?? await SecureStore.getItemAsync('relay.token');

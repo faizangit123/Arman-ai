@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {nameReply,selectPreview,speechChunks,whatsappList} from './conversational.ts';
+import {plainGmailText} from './mailProtocol.ts';
+
+test('name onboarding handles dictation, skipping and proceeding directly to a task',()=>{
+  assert.deepEqual(nameReply('My name is María José.',true),{name:'María José'});
+  assert.deepEqual(nameReply('मेरा नाम अमन है',true),{name:'अमन'});
+  assert.deepEqual(nameReply('skip for now',true),{skip:true});
+  assert.equal(nameReply('Open calendar',true),undefined);
+  assert.equal(nameReply('Get me ready',true),undefined);
+  assert.equal(nameReply('Faizan',false),undefined);
+});
+test('spoken WhatsApp selection binds the displayed number and keeps the dictated body intact',()=>{
+  const rows=[{key:'a',name:'Mom'},{key:'b',name:'Mom'}];
+  assert.deepEqual(whatsappList('Could you summarize important WhatsApp messages?'),{important:true});
+  assert.equal(selectPreview('reply to Mom',rows).item,undefined);
+  assert.equal(selectPreview('reply to number two',rows).item.key,'b');
+  assert.equal(selectPreview('reply to the second one',rows).item.key,'b');
+  assert.equal(selectPreview('reply to one saying Call me at 8!',rows).body,'Call me at 8!');
+});
+test('mail readback skips attachment payloads and chunks long speech without losing words',()=>{
+  const data=s=>Buffer.from(s).toString('base64url');
+  assert.equal(plainGmailText({mimeType:'multipart/mixed',parts:[
+    {mimeType:'text/plain',body:{data:data('Meet at 10.')}},
+    {mimeType:'text/plain',filename:'private.txt',body:{data:data('Attachment')}},
+  ]}),'Meet at 10.');
+  const text=('First sentence. Second sentence. ').repeat(120).trim();
+  const chunks=speechChunks(text);assert.equal(chunks.join(' '),text);
+  assert.ok(chunks.length>1 && chunks.every(c=>c.length<=1800));
+});

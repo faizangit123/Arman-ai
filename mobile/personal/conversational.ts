@@ -1,0 +1,43 @@
+export const welcomePrompt='Hi, I’m Arman, your personal assistant. I’m here to help with your day. What should I call you?';
+export const voiceLanguages:Record<string,string>={'en-US':'English (US)','en-IN':'English (India)','hi-IN':'हिन्दी','bn-IN':'বাংলা','ta-IN':'தமிழ்','te-IN':'తెలుగు','ur-PK':'اردو','es-ES':'Español','fr-FR':'Français','de-DE':'Deutsch','ar-SA':'العربية'};
+export function speechChunks(text:string,limit=1800){
+  const chunks:string[]=[];
+  let rest=text.trim();
+  while(rest.length>limit){
+    const window=rest.slice(0,limit);
+    const ends=Array.from(window.matchAll(/[.!?।]\s+|\n+/g));
+    const last=ends[ends.length-1];
+    const cut=last && last.index!>limit/3?last.index!+1:window.lastIndexOf(' ') || limit;
+    const n=cut>0?cut:limit;
+    chunks.push(rest.slice(0,n).trim());rest=rest.slice(n).trimStart();
+  }
+  if(rest)chunks.push(rest);return chunks;
+}
+
+export function nameReply(text:string,expecting:boolean){
+  const words=text.trim().replace(/[.!?।]+$/,'');
+  if(expecting && /^(?:skip(?: for now)?|later|no thanks|never mind|cancel)$/i.test(words))return {skip:true} as const;
+  const match=/^(?:(?:please )?call me|my (?:preferred )?name is|you can call me|मेरा नाम)\s+(.+)$/i.exec(words);
+  if(!match && !expecting)return;
+  const name=(match?.[1] ?? words.replace(/^(?:I'm|I’m|I am|it's|it’s)\s+/i,'')).replace(/ है$/,'').trim();
+  if(!name || name.length>45 || !/^[\p{L}\p{M}]+(?:[ ’'-][\p{L}\p{M}]+){0,3}$/u.test(name) ||
+    (!match && /^(?:hi|hello|what|when|who|where|how|yes|no|do|get|can|could|please|prepare|show|open|check|read|send|call|help|remind|tell|set|cancel|connect|summari[sz]e)\b/i.test(name)))return;
+  return {name} as const;
+}
+
+export type WhatsPreview={key:string;name:string;body:string;important:boolean;reply:boolean};
+export function whatsappList(text:string){
+  if(!/\bwhats\s?app\b/i.test(text) || !/^(?:(?:please|can you|could you) )?(?:read|check|show|summari[sz]e|list|what(?:’s|'s| are| is))\b/i.test(text))return;
+  return {important:/\b(?:urgent|important|priority)\b/i.test(text)};
+}
+export function selectPreview(text:string,items:WhatsPreview[]){
+  const m=/^(?:please )?(?:reply|respond)(?: to)?\s+(.+?)(?:\s+(?:saying|with|that)\s+|:\s*)([\s\S]+)$/i.exec(text.trim());
+  const pick=m || /^(?:please )?(?:reply|respond)(?: to)?\s+(.+?)[.!?]*$/i.exec(text.trim());
+  if(!pick)return;
+  const who=pick[1].replace(/^(?:(?:message|number|option)\s+)/i,'').trim();
+  const ordinal=who.toLowerCase().replace(/^the /,'').replace(/ (?:one|message|conversation)$/,'');
+  const n=Number(who) || Math.max(['','one','two','three','four','five','six','seven','eight'].indexOf(who.toLowerCase()),
+    ['','first','second','third','fourth','fifth','sixth','seventh','eighth'].indexOf(ordinal));
+  const matches=n>0?(items[n-1]?[items[n-1]]:[]):/^(it|that|them|this one)$/i.test(who)?items:items.filter(i=>i.name.toLowerCase()===who.toLowerCase());
+  return {item:matches.length===1?matches[0]:undefined,body:m?.[2]?.trim()};
+}

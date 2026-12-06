@@ -9,6 +9,20 @@ export const gmail='https://gmail.googleapis.com/gmail/v1/users/me';
 export const graph='https://graph.microsoft.com/v1.0/me';
 
 type GraphAddress={emailAddress?:{address?:string}};
+type GmailPart={mimeType?:string;filename?:string;headers?:{name:string;value:string}[];body?:{data?:string};parts?:GmailPart[]};
+export function plainGmailText(root:GmailPart):string{
+  const paragraphs:string[]=[];
+  let remaining=12000;
+  function visit(part:GmailPart,depth:number){
+    if(!part || !remaining || depth>12 || part.filename || part.headers?.some(h=>h.name.toLowerCase()==='content-disposition' && /^attachment/i.test(h.value)))return;
+    if(part.mimeType==='text/plain' && part.body?.data){
+      const encoded=part.body.data.slice(0,Math.ceil(remaining/3)*4).replace(/-/g,'+').replace(/_/g,'/');
+      const text=Buffer.from(encoded,'base64').toString('utf8').trim().slice(0,remaining);
+      if(text){paragraphs.push(text);remaining-=text.length;}
+    }else if(part.mimeType?.startsWith('multipart/'))part.parts?.forEach(child=>visit(child,depth+1));
+  }
+  visit(root,0);return paragraphs.join('\n');
+}
 export type GraphMessage={id?:string;conversationId?:string;isDraft?:boolean;sentDateTime?:string;receivedDateTime?:string;
   from?:GraphAddress;toRecipients?:GraphAddress[];ccRecipients?:GraphAddress[];bccRecipients?:GraphAddress[]};
 const addressList=(items:GraphAddress[]=[])=>items.map(x=>x.emailAddress?.address?.toLowerCase() ?? '').sort();

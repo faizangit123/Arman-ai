@@ -1,6 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import {NativeModules} from 'react-native';
-import {receivedGmailReply,verifyOutlookDraft,outlookReplyInPage,gmail,graph,gmailItem,outlookItem,gmailPayload,graphPayload,type MailAccount,type MailItem,type MailFile,type Provider} from './mailProtocol';
+import {plainGmailText,receivedGmailReply,verifyOutlookDraft,outlookReplyInPage,gmail,graph,gmailItem,outlookItem,gmailPayload,graphPayload,type MailAccount,type MailItem,type MailFile,type Provider} from './mailProtocol';
 import type {Review} from './communication';
 
 type Grant={access:string;refresh?:string;expires?:number};
@@ -134,6 +134,16 @@ export async function readThread(a:MailAccount,item:MailItem):Promise<MailItem[]
   const clause="conversationId eq '"+item.thread.replace(/'/g,"''")+"'";
   const {data}=await api(graph+'/messages?$top=8&$filter='+encodeURIComponent(clause)+'&$select=id,conversationId,subject,from,replyTo,toRecipients,ccRecipients,bodyPreview,importance',token);
   return data.value.map(outlookItem);
+}
+export async function readMailText(account:MailAccount,item:MailItem){
+  if((await mailboxes()).selected!==accountKey(account))throw Error('The selected mailbox changed. Check your inbox again.');
+  if(account.provider==='google'){
+    const {data}=await api(gmail+'/messages/'+encodeURIComponent(item.id)+'?format=full&fields=id,threadId,snippet,payload',await access(account));
+    if(data?.id!==item.id || data.threadId!==item.thread)throw Error('The selected email could not be verified.');
+    const body=plainGmailText(data.payload);
+    if(body)return {text:body,label:'Message text'};
+  }
+  return {text:item.snippet,label:'Provider preview'};
 }
 export async function sendMail(review:Review,interactive=true):Promise<{text:string;thread?:string;message?:string}>{
   const state=await mailboxes();
