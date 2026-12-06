@@ -208,6 +208,7 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
                     "permission"->p.resolve(launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:"+ctx.packageName))))
                     "start"->{FloatingControl.start(ctx);p.resolve(true)}
                     "stop"->{FloatingControl.stop(ctx);p.resolve(true)}
+                    "expand"->p.resolve(launch(Intent(ctx,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)))
                     "minimize"->{ctx.currentActivity?.moveTaskToBack(true);p.resolve(true)}
                     else->error("Unknown floating assistant control.")
                 }
@@ -338,9 +339,13 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
                     }
                 }
                 "store" -> {
-                    require(value=="com.microsoft.office.excel")
-                    if(launch(link("market://details?id=$value").setPackage("com.android.vending")) ||
-                        launch(link("https://play.google.com/store/apps/details?id=$value"))) "Opened the Microsoft Excel listing. Choose Install in Google Play."
+                    require(value.isNotBlank() && value.length<=100)
+                    val excel=value=="com.microsoft.office.excel"
+                    val query=Uri.encode(value)
+                    val market=if(excel)"market://details?id=$query" else "market://search?q=$query&c=apps"
+                    val web=if(excel)"https://play.google.com/store/apps/details?id=$query" else "https://play.google.com/store/search?q=$query&c=apps"
+                    if(launch(link(market).setPackage("com.android.vending")) || launch(link(web)))
+                        if(excel)"Opened the Microsoft Excel listing. Choose Install in Google Play." else "Opened Google Play results for $value. Choose the app and review Install."
                     else throw IllegalStateException("Android couldn’t open Google Play or a browser.")
                 }
                 "calendar" -> if(launch(category(Intent.CATEGORY_APP_CALENDAR)) || launch(knownApp("com.google.android.calendar"))) "Opened your calendar app."

@@ -5,6 +5,12 @@ export function deviceIntent(text:string): DeviceGoal | undefined {
   const phrase=text.trim().replace(/[.!?]+$/,'').replace(/^(?:(?:hey arman|please|can you|could you|would you)[, ]+)+/i,'').trim();
   const listing=/^(?:(?:open|launch|go to) (?:the )?(?:google )?play store (?:and then|and|then) )?(?:install|download|get) (?:the )?(?:microsoft )?excel(?: app)?(?: (?:on|from) (?:the )?(?:google )?play store)?$/i;
   if(listing.test(phrase))return {kind:'store',value:'com.microsoft.office.excel'};
+  const install=/^(?:(?:open|launch|go to) (?:the )?(?:google )?play store (?:and then|then|and) )?(?:install|download|search (?:the )?play store for)\s+(.+?)(?:\s+(?:on|from) (?:the )?(?:google )?play store)?$/i.exec(phrase);
+  if(install){
+    const query=install[1].replace(/^(?:the )|(?: app)$/gi,'').trim();
+    if(!query || query.length>100 || /https?:|\.apk\b|[;&]|\band (?:send|call|buy|open|then)\b/i.test(query))return {kind:'unsupported',value:'Which app should I look up in Google Play?'};
+    return {kind:'store',value:query};
+  }
   const news=/^(?:(?:what(?:'s| is| are)|show me|read me|give me|check|summarize) )?(?:the |some )?(?:latest |current |today['’]s |top )?(?:(world|technology|tech|business) )?(?:news|headlines)(?: today| right now)?$/i.exec(phrase);
   if(news)return {kind:'news',value:/^tech/i.test(news[1] || '')?'technology':news[1]?.toLowerCase() || 'world'};
   const workbook=/^(?:(?:open|launch|start) (?:microsoft )?excel (?:and then|and|then) (?:write|list|add|put|show|export) (?:my )?(?:meeting schedule|meetings|calendar|schedule)|(?:export|save|write|put) (?:my )?(?:meeting schedule|meetings|calendar|schedule) (?:to|in|as) (?:an? )?(?:excel(?: (?:file|workbook|spreadsheet))?|spreadsheet))(?: (?:for )?(today|tomorrow|the next seven days|the next 7 days))?$/i.exec(phrase);

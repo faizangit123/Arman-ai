@@ -27,7 +27,7 @@ export function nameReply(text:string,expecting:boolean){
 
 export type WhatsPreview={key:string;name:string;body:string;important:boolean;reply:boolean};
 export function whatsappList(text:string){
-  if(!/\bwhats\s?app\b/i.test(text) || !/^(?:(?:please|can you|could you) )?(?:read|check|show|summari[sz]e|list|what(?:’s|'s| are| is))\b/i.test(text))return;
+  if(!/\bwhats\s?app\b/i.test(text) || !/^(?:(?:please|can you|could you) )?(?:catch me up|bring me up to date|any (?:new|important)|read|check|show|summari[sz]e|list|what(?:’s|'s| are| is))\b/i.test(text))return;
   return {important:/\b(?:urgent|important|priority)\b/i.test(text)};
 }
 export function selectPreview(text:string,items:WhatsPreview[]){

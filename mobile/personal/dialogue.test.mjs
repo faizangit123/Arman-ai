@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {collectEvent,noteRequest,savedNumber,stopPhrase} from './dialogue.ts';
+import {calendarRequest} from './calendarRequest.ts';
+import {deviceIntent} from './deviceIntent.ts';
+import {whatsappList} from './conversational.ts';
+const today=new Date(2026,11,6,8);
+test('event details survive a conversation and resolve tomorrow when the user says it',()=>{
+  let step=collectEvent('Schedule a meeting tomorrow',null,today);
+  assert.match(step.prompt,/call the event/);
+  step=collectEvent('Design review',JSON.parse(JSON.stringify(step.details)),today);
+  assert.match(step.prompt,/What time/);
+  step=collectEvent('at noon for 45 minutes',step.details,new Date(2026,11,7,8));
+  const event=calendarRequest(step.command,today);
+  assert.equal(event.title,'Design review');assert.equal(event.start,+new Date(2026,11,7,12));
+  assert.equal(event.end-event.start,45*60000);
+  assert.ok(collectEvent('cancel',{title:'A'}).cancel);
+  assert.equal(collectEvent('Open calendar',{title:'A'}),undefined);
+});
+test('local actions preserve the dictated content and shop for arbitrary app names',()=>{
+  assert.deepEqual(noteRequest('Could you make a note that Call Dev at 9?'),{body:'Call Dev at 9?'});
+  assert.ok(noteRequest('read me my notes').read);
+  assert.deepEqual(savedNumber("Save Jo’s number is +1 555 123 4567"),{name:'Jo',number:'+1 555 123 4567'});
+  assert.deepEqual(deviceIntent('Open Play Store and install VLC'),{kind:'store',value:'VLC'});
+  assert.equal(deviceIntent('download unknown.apk').kind,'unsupported');
+  assert.deepEqual(whatsappList('Catch me up on WhatsApp'),{important:false});
+});
+test('spoken interruption accepts English and Hinglish controls and ignores playback echo',()=>{
+  assert.ok(stopPhrase('Ruko!','Your appointment is tomorrow.'));
+  assert.ok(stopPhrase('Arman, hold on.','Here is the time.'));
+  assert.equal(stopPhrase('hold on','She said hold on before leaving.'),false);
+  assert.equal(stopPhrase('send it','Here is the draft.'),false);
+});

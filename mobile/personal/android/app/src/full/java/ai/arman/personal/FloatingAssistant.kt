@@ -42,6 +42,9 @@ class FloatingAssistant : Service() {
         val notification=NotificationCompat.Builder(this,"floating-assistant")
             .setSmallIcon(applicationInfo.icon).setContentTitle("Arman floating assistant")
             .setContentText(if(hide)"Orb hidden. Tap Show to bring it back." else "Tap the orb to talk or type.")
+            .setContentIntent(PendingIntent.getActivity(this,1,Intent(this,MainActivity::class.java)
+                .putExtra("floating-panel",true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .setOngoing(true).setOnlyAlertOnce(true).addAction(0,if(hide)"Show" else "Hide",command(toggle))
             .addAction(0,"Quit",command("quit")).build()
         startForeground(749019,notification)
@@ -50,14 +53,13 @@ class FloatingAssistant : Service() {
         return START_NOT_STICKY
     }
     private fun addOrb(){
-        val metrics=resources.displayMetrics
-        val maxX=(metrics.widthPixels-size).coerceAtLeast(0)
-        val maxY=(metrics.heightPixels-size).coerceAtLeast(0)
+        fun maxX()=(resources.displayMetrics.widthPixels-size).coerceAtLeast(0)
+        fun maxY()=(resources.displayMetrics.heightPixels-size).coerceAtLeast(0)
         val layout=WindowManager.LayoutParams(size,size,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT).apply {
             gravity=Gravity.TOP or Gravity.LEFT
-            x=if(prefs.getBoolean("right",true))maxX else 0
-            y=(maxY*prefs.getFloat("height",.45f)).roundToInt().coerceIn(0,maxY)
+            x=if(prefs.getBoolean("right",true))maxX() else 0
+            y=(maxY()*prefs.getFloat("height",.45f)).roundToInt().coerceIn(0,maxY())
         }
         val button=TextView(this).apply {
             text="A"; textSize=24f; setTextColor(0xff221a38.toInt()); gravity=Gravity.CENTER
@@ -76,19 +78,23 @@ class FloatingAssistant : Service() {
                 MotionEvent.ACTION_MOVE->{
                     val dx=event.rawX-downX;val dy=event.rawY-downY
                     if(abs(dx)>slop || abs(dy)>slop)moved=true
-                    if(moved){layout.x=(startX+dx).roundToInt().coerceIn(0,maxX);layout.y=(startY+dy).roundToInt().coerceIn(0,maxY);windows.updateViewLayout(v,layout)}
+                    if(moved){layout.x=(startX+dx).roundToInt().coerceIn(0,maxX());layout.y=(startY+dy).roundToInt().coerceIn(0,maxY());windows.updateViewLayout(v,layout)}
                 }
                 MotionEvent.ACTION_UP->if(!moved)v.performClick() else {
                     // The final MOVE can lag or be coalesced during a drag. Use the release coordinates.
-                    layout.x=(startX+event.rawX-downX).roundToInt().coerceIn(0,maxX)
-                    layout.y=(startY+event.rawY-downY).roundToInt().coerceIn(0,maxY)
-                    val right=layout.x>maxX/2;layout.x=if(right)maxX else 0;windows.updateViewLayout(v,layout)
-                    prefs.edit().putBoolean("right",right).putFloat("height",layout.y.toFloat()/maxY.coerceAtLeast(1)).apply()
+                    layout.x=(startX+event.rawX-downX).roundToInt().coerceIn(0,maxX())
+                    layout.y=(startY+event.rawY-downY).roundToInt().coerceIn(0,maxY())
+                    val right=layout.x>maxX()/2;layout.x=if(right)maxX() else 0;windows.updateViewLayout(v,layout)
+                    prefs.edit().putBoolean("right",right).putFloat("height",layout.y.toFloat()/maxY().coerceAtLeast(1)).apply()
                 }
                 else->return@setOnTouchListener false
             };true
         }
         windows.addView(button,layout);orb=button
+    }
+    override fun onConfigurationChanged(config:android.content.res.Configuration){
+        super.onConfigurationChanged(config)
+        if(orb!=null && Settings.canDrawOverlays(this)){removeOrb();try{addOrb()}catch(_:RuntimeException){stopSelf()}}
     }
     private fun removeOrb(){orb?.let { windows.removeView(it) };orb=null}
     override fun onDestroy(){removeOrb();running=false;stopForeground(STOP_FOREGROUND_REMOVE);super.onDestroy()}

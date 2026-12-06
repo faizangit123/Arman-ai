@@ -1,5 +1,5 @@
-import React from 'react';
-import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
+import React,{useEffect,useRef} from 'react';
+import {AccessibilityInfo,Animated,Easing,Image,Pressable,StyleSheet,Text,View} from 'react-native';
 import {Activity, Bell, CalendarDays, Camera, ChevronRight, FileText, Home, LayoutGrid, MessageCircle, Mic, NotebookPen, ShieldCheck, type LucideIcon} from 'lucide-react-native';
 import {VoiceArt} from './VoiceArt';
 import {design} from './design';
@@ -17,18 +17,32 @@ export function Navigation({tab,select}:{tab:Tab;select:(t:Tab)=>void}){
 export function Tile({icon:Icon,title,hint,press}:{icon:LucideIcon;title:string;hint?:string;press:()=>void}){
   return <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={press} style={({pressed})=>[d.tile,pressed && {opacity:.72}]}><Icon color="#c2b4ff" size={20}/><Text style={d.label}>{title}</Text>{hint && <Text style={d.muted}>{hint}</Text>}</Pressable>;
 }
-export function Dashboard({size,ready,busy,count,open,voice,day,latest,name,welcome,customize}:{name:string;welcome:string;customize?:()=>void;size:number;ready:boolean;busy:boolean;count:number;open:(t:Tool)=>void;voice:()=>void;day:()=>void;latest:()=>void}){
+let presented=false;
+export function Dashboard({size,ready,busy,count,open,voice,day,latest,name,welcome,customize,write,speaking}:{name:string;welcome:string;customize?:()=>void;size:number;ready:boolean;busy:boolean;count:number;open:(t:Tool)=>void;voice:()=>void;write:()=>void;speaking:boolean;day:()=>void;latest:()=>void}){
   const today=new Date();
   const hour=today.getHours();
+  const entrance=useRef(new Animated.Value(1)).current;
+  useEffect(()=>{
+    if(presented)return;presented=true;let alive=true;
+    void AccessibilityInfo.isReduceMotionEnabled().then(reduce=>{
+      if(!alive || reduce)return;
+      entrance.setValue(0);Animated.timing(entrance,{toValue:1,duration:620,easing:Easing.out(Easing.cubic),useNativeDriver:true,isInteraction:false}).start();
+    });
+    return ()=>{alive=false;entrance.stopAnimation();};
+  },[entrance]);
+  const phase=speaking?'Speaking':busy?'Working':'Idle';
   return <View style={d.page}>
-    <View style={d.between}><Text style={d.eyebrow}>{today.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}).toLocaleUpperCase()}</Text><View style={d.pill}><View style={[d.dot,{backgroundColor:ready?'#88d8bc':'#b1a7c4'}]}/><Text style={d.small}>{busy?'Working':ready?'Ready':'Starting'}</Text></View></View>
-    <Text accessibilityRole="header" style={d.title}>Good {hour<12?'morning':hour<18?'afternoon':'evening'}{name?', '+name:''}.</Text>
-    {!!welcome && <Text style={d.muted}>{welcome}</Text>}
-    {customize && <Text accessibilityRole="button" onPress={customize} style={d.link}>Personalize my greeting</Text>}
-    <LinearGradient colors={['#211e32','#12131c','#171821']} start={{x:0,y:0}} end={{x:1,y:1}} style={d.voicePanel}>
-      <VoiceArt size={size} phase={busy?'Working':'Idle'}/>
-      <Pressable accessibilityRole="button" disabled={!ready || busy} onPress={voice} style={({pressed})=>[d.primary,{opacity:!ready || busy ? .55 : pressed ? .8 : 1}]}><Mic color="#1b1728" size={18}/><Text style={d.primaryText}>Speak to Arman</Text></Pressable>
+    <LinearGradient colors={['#292338','#171724','#10161c']} start={{x:0,y:0}} end={{x:1,y:1}} style={d.voicePanel}>
+      <View style={[d.between,{alignSelf:'stretch'}]}><Text style={d.eyebrow}>{today.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}).toLocaleUpperCase()}</Text><View style={d.pill}><View style={[d.dot,{backgroundColor:ready?'#88d8bc':'#b1a7c4'}]}/><Text style={d.small}>{speaking?'Speaking':busy?'Thinking':ready?'Ready':'Starting'}</Text></View></View>
+      <Animated.View style={{transform:[{scale:entrance.interpolate({inputRange:[0,1],outputRange:[.78,1]})},{translateY:entrance.interpolate({inputRange:[0,1],outputRange:[12,0]})}]}}><VoiceArt size={size} phase={phase}/></Animated.View>
+      <Text accessibilityRole="header" style={[d.title,{textAlign:'center',fontFamily:'serif',fontWeight:'normal'}]}>Good {hour<12?'morning':hour<18?'afternoon':'evening'}{name?', '+name:''}.</Text>
+      {!!welcome && <Text style={[d.muted,{textAlign:'center'}]}>{welcome}</Text>}
+      <View style={[d.row,{alignSelf:'stretch',marginTop:10}]}>
+        <Pressable accessibilityRole="button" disabled={!ready || busy} onPress={voice} style={({pressed})=>[d.primary,{flex:1,opacity:!ready || busy ? .55 : pressed ? .8 : 1}]}><Mic color="#1b1728" size={18}/><Text style={d.primaryText}>Speak to Arman</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Type a message" onPress={write} style={d.typeButton}><MessageCircle color="#ddd4ff" size={20}/></Pressable>
+      </View>
     </LinearGradient>
+    {customize && <Text accessibilityRole="button" onPress={customize} style={d.link}>Personalize my greeting</Text>}
     <View style={d.between}><Text accessibilityRole="header" style={d.section}>Your day</Text><Text accessibilityRole="button" onPress={latest} style={d.link}>View brief</Text></View>
     <Pressable accessibilityRole="button" accessibilityLabel="Brief me on my day" disabled={!ready || busy} onPress={day} style={({pressed})=>[d.meeting,d.dayCard,pressed && {opacity:.76}]}><View style={[d.badge,{backgroundColor:'#253938'}]}><Activity color="#a4dec8" size={20}/></View><View style={{flex:1}}><Text style={d.label}>Brief me on my day</Text><Text style={d.muted}>Meeting prep and scheduled reminders</Text></View><ChevronRight color="#a4dec8" size={17}/></Pressable>
     <Pressable accessibilityRole="button" onPress={()=>open('Meeting briefs')} style={d.meeting}><View style={d.badge}><CalendarDays color="#c2b4ff" size={20}/></View><View style={{flex:1}}><Text style={d.label}>Next meeting</Text><Text style={d.muted}>Prepare a brief from your calendar</Text></View><ChevronRight color="#aaa5b6" size={17}/></Pressable>
@@ -43,7 +57,7 @@ export const d=StyleSheet.create({
   between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},eyebrow:{fontSize:10,letterSpacing:1.6,color:'#b4accf',fontWeight:'600'},
   title:{color:design.color.text,fontSize:design.type.title,lineHeight:40,letterSpacing:-1.3,fontWeight:'600'},subtitle:{fontSize:design.type.body,color:design.color.secondary,lineHeight:22},
   pill:{backgroundColor:'#1f2028',borderRadius:20,paddingHorizontal:9,paddingVertical:5,flexDirection:'row',alignItems:'center',gap:6},dot:{width:6,height:6,borderRadius:3},small:{color:'#cacbd3',fontSize:11},
-  voicePanel:{alignItems:'center',padding:12,borderRadius:26,borderWidth:1,borderColor:'#353244',gap:4},dayCard:{backgroundColor:'#182222',borderColor:'#31413d'},
+  voicePanel:{alignItems:'center',padding:18,borderRadius:28,borderWidth:1,borderColor:'#353244',gap:6},typeButton:{backgroundColor:'#292738',borderRadius:18,minWidth:50,minHeight:48,alignItems:'center',justifyContent:'center'},dayCard:{backgroundColor:'#182222',borderColor:'#31413d'},
   primary:{alignSelf:'stretch',borderRadius:18,backgroundColor:'#cdc2ff',minHeight:46,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:8},primaryText:{color:'#171420',fontWeight:'600',fontSize:15},
   section:{fontSize:design.type.section,fontWeight:'600',color:design.color.text},link:{color:design.color.lavender,fontSize:design.type.small,paddingVertical:design.space.compact},meeting:{backgroundColor:design.color.raised,borderWidth:1,borderColor:design.color.line,padding:design.space.control,borderRadius:design.radius.control,flexDirection:'row',alignItems:'center',gap:10},
   badge:{width:38,height:38,borderRadius:11,backgroundColor:'#302a42',alignItems:'center',justifyContent:'center'},grid:{flexDirection:'row',flexWrap:'wrap',gap:8},tile:{width:'48.5%',flexGrow:1,minHeight:76,borderRadius:16,borderWidth:1,borderColor:'#2b2d37',backgroundColor:'#15171e',padding:12,gap:4},

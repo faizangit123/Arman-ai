@@ -6,7 +6,7 @@ export type Phase='Idle'|'Listening'|'Working'|'Speaking';
 import {design} from './design';
 const phases={Idle:{tint:'#555167',wave:.19},Listening:{tint:design.color.lavender,wave:.78},Working:{tint:design.color.mint,wave:.6},Speaking:{tint:'#cfc4ff',wave:1}};
 
-export const VoiceArt=memo(function VoiceArt({size,phase='Idle'}:{size:number;phase?:Phase}){
+export const VoiceArt=memo(function VoiceArt({size,phase='Idle',level=0}:{size:number;phase?:Phase;level?:number}){
   const motion=useRef(new Animated.Value(0)).current;
   const {tint,wave}=phases[phase],speed=design.orbitDuration[phase];
   useEffect(()=>{
@@ -38,7 +38,7 @@ export const VoiceArt=memo(function VoiceArt({size,phase='Idle'}:{size:number;ph
       <View style={StyleSheet.absoluteFill}><Svg width="100%" height="100%" viewBox="0 0 200 200"><Path d="M83 117l14-30q3-6 6 0l14 30m-26-10q9-6 18 0" stroke="#e7e0ff" strokeWidth="4" strokeLinecap="round" fill="none"/></Svg></View>
     </View>
     <View style={{height:18,flexDirection:'row',gap:3,alignItems:'center'}}>{Array.from({length:25},(_,i)=>{
-      const h=3+14*Math.abs(Math.sin(i*1.2)*Math.cos(i*.39))*wave;
+      const h=3+(phase==='Listening'?3+22*level:14)*Math.abs(Math.sin(i*1.2)*Math.cos(i*.39))*wave;
       return <Animated.View key={i} style={{height:h,width:2.5,backgroundColor:tint,borderRadius:2,transform:[{scaleY:motion.interpolate({inputRange:[0,.5,1],outputRange:i%2?[.48,1,.62]:[1,.52,.92]})}]}}/>;
     })}</View>
   </View>;
