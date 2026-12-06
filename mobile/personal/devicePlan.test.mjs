@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {requestedReads,checkedReadPlan} from './devicePlan.ts';
 test('a connected briefing only reads the specifically requested sources',()=>{
+  assert.deepEqual(requestedReads("Show me tomorrow's calendar and my reminders"),['tomorrowAgenda','reminders']);
+  assert.deepEqual(requestedReads('Read my calendar for today and my calendar for tomorrow'),['todayAgenda','tomorrowAgenda']);
+  assert.deepEqual(requestedReads("Show tomorrow's reminders and my notes"),[]);
   assert.deepEqual(requestedReads('Catch me up on my unread email and WhatsApp previews'),['inbox','whatsapp']);
   assert.deepEqual(requestedReads('Walk me through my notes and my reminders'),['notes','reminders']);
   assert.deepEqual(requestedReads('Read my unread email from Alex and my notes'),[]);

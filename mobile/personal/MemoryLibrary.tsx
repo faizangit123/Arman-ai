@@ -1,5 +1,8 @@
 import React,{useEffect,useState} from 'react';
-import {Text,TextInput,View} from 'react-native';
+import {Alert,Pressable,Text,TextInput,View} from 'react-native';
+import * as Contacts from 'expo-contacts';
+import * as SecureStore from 'expo-secure-store';
+import {roles} from './relationships';
 import {listFacts,type StoredFact} from './factStore';
 import {Action} from './AssistantUI';
 import {d} from './Dashboard';
@@ -9,22 +12,47 @@ export function MemoryLibrary({ask}:{ask:(request:string)=>void}){
   const [items,setItems]=useState<StoredFact[]>([]),[query,search]=useState('');
   const [error,setError]=useState(''),[loading,setLoading]=useState(true);
   const [editing,edit]=useState<number|null>(null),[draft,setDraft]=useState('');
+  const [section,select]=useState('All'),[people,setPeople]=useState<{role:string;name:string}[]>([]);
+  const [linkIssue,setLinkIssue]=useState(''),[readingPeople,setReadingPeople]=useState(false);
+  useEffect(()=>{
+    if(section!=='People')return;
+    let active=true;setReadingPeople(true);setLinkIssue('');
+    void (async()=>{
+      const granted=(await Contacts.getPermissionsAsync()).granted;
+      const links=await Promise.all(roles.map(async role=>{
+        const id=await SecureStore.getItemAsync('contact.role.'+role.replace(/ /g,'.'));
+        if(!id)return null;
+        const contact=granted?await Contacts.getContactByIdAsync(id,[Contacts.Fields.Name]).catch(()=>null):null;
+        return {role,name:contact?.name??(granted?'Contact unavailable':'Contact access is off')};
+      }));
+      if(active)setPeople(links.filter((p):p is {role:string;name:string}=>p!==null));
+    })().catch(()=>{if(active)setLinkIssue('Could not read contact relationships.');}).finally(()=>{if(active)setReadingPeople(false);});
+    return ()=>{active=false;};
+  },[section]);
   useEffect(()=>{
     let mounted=true;setLoading(true);
     void listFacts(query).then(rows=>{if(mounted){setItems(rows);setError('');}}).catch(()=>{if(mounted)setError('Could not read your saved memories.');}).finally(()=>{if(mounted)setLoading(false);});
     return ()=>{mounted=false;};
   },[query]);
   const field={minHeight:48,fontSize:16,borderRadius:16,padding:12,color:design.color.text,backgroundColor:design.color.raised};
+  const matching=items.filter(item=>section==='All'||(section==='Preferences'?item.kind==='preference':section==='Places'?item.kind==='place':item.kind==='commitment'));
+  const peopleShown=people.filter(item=>(item.name+' '+item.role).toLowerCase().includes(query.trim().toLowerCase()));
   return <View style={{gap:12}}>
     <TextInput accessibilityLabel="Search memories" placeholder="Search your memories" placeholderTextColor={design.color.secondary} style={field} value={query} onChangeText={search}/>
-    {error || loading || !items.length?<Text style={d.subtitle}>{error || (loading?'Reading memories…':query?'No matching memories.':'Preferences, places and commitments you choose to remember appear here.')}</Text>:null}
-    {items.map(item=><View key={item.id} style={{backgroundColor:design.color.raised,borderRadius:20,padding:16,gap:8}}>
+    <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{['All','Preferences','People','Commitments','Places'].map(label=><Pressable key={label} accessibilityRole="tab" accessibilityState={{selected:section===label}} onPress={()=>{select(label);edit(null);}} style={{minHeight:48,justifyContent:'center',borderRadius:18,paddingHorizontal:13,backgroundColor:label===section?design.color.raised:design.color.background}}><Text style={d.label}>{label}</Text></Pressable>)}</View>
+    {section==='People'?<>
+      {!!(linkIssue||readingPeople||!peopleShown.length)&&<Text style={d.subtitle}>{linkIssue || (readingPeople?'Reading relationships…':query?'No matching relationships.':'No contact relationships saved. Say “Remember that my manager is” followed by their contact name.')}</Text>}
+      {peopleShown.map(person=><View key={person.role} style={d.page}><Text style={d.muted}>{person.role}</Text><Text style={d.label}>{person.name}</Text>
+        <Action title={'Forget '+person.role+' relationship'} onPress={()=>Alert.alert('Forget this relationship?',person.role+' · '+person.name,[{text:'Keep',style:'cancel'},{text:'Forget',onPress:()=>ask('Forget who my '+person.role+' is')}])}/></View>)}
+    </>:<>
+    {error || loading || !matching.length?<Text style={d.subtitle}>{error || (loading?'Reading memories…':query?'No matching memories.':'No saved entries in this category.')}</Text>:null}
+    {matching.map(item=><View key={item.id} style={{backgroundColor:design.color.raised,borderRadius:20,padding:16,gap:8}}>
       <Text style={d.muted}>{item.kind} · {new Date(item.created).toLocaleDateString()}</Text>
       <Text selectable style={d.subtitle}>{item.source}</Text>
       {!!item.due && <Text style={d.muted}>Due {new Date(item.due).toLocaleString()}</Text>}
       {editing===item.id?<><TextInput accessibilityLabel="Revised memory" multiline style={field} maxLength={480} value={draft} onChangeText={setDraft}/>
         <Action title="Review change" disabled={!draft.trim()} onPress={()=>ask('Edit memory '+item.id+' to '+draft.trim())}/><Action title="Keep original" onPress={()=>edit(null)}/></>:
         <><Action title="Edit memory" onPress={()=>{edit(item.id);setDraft(item.source);}}/><Action title="Forget memory" onPress={()=>ask('Forget memory '+item.id)}/></>}
-    </View>)}
+    </View>)}</>}
   </View>;
 }

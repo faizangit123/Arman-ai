@@ -1,5 +1,7 @@
 import {MessagePicker,type MessageRow} from './MessagePicker';
+import {NoteBook} from './NoteBook';
 import {MemoryLibrary} from './MemoryLibrary';
+import {PhonePermissions} from './PhonePermissions';
 import {DayAgenda,appointments,describeAppointments} from './DayAgenda';
 import {reminderTurn,type ReminderDraft} from './reminderDialogue';
 import {SignatureHome,SetupScreen,type SetupStage} from './Signature';
@@ -220,13 +222,8 @@ function Assistant() {
   function openHistory(){setHistoryQuery('');setHistoryOpen(true);}
   const [dayOpen,setDayOpen]=useState(false);
   const [briefSources,setBriefSources]=useState<ReturnType<typeof requestedReads>|null>(null);
-  const [connectionSection,setConnectionSection]=useState<'mail'|'alerts'|'apps'|null>(null);
+  const [connectionSection,setConnectionSection]=useState<'mail'|'alerts'|'apps'|'phone'|null>(null);
   const [tool,setTool]=useState<Tool|'Phone tools'|'AI Engine'>('Phone tools');
-  const [notes,setNotes]=useState<{id:number;body:string}[]>([]);
-  const [noteSearch,setNoteSearch]=useState('');
-  const [editingNote,setEditingNote]=useState<{id:number;body:string}|null>(null);
-  const [noteDraft,setNoteDraft]=useState('');
-  const noteQuery=useRef(0);
   type ActivityRow={id:number;at:number;task:string;outcome:string};
   const [activity,setActivity]=useState<ActivityRow[]>([]);
   const event=useRef({task:'Assistant request',outcome:'Answered'});
@@ -1207,6 +1204,11 @@ function Assistant() {
       await executeReads(task,{save:checkpoint,cancelled:()=>stopReads.current,only,
         progress:(tool,i)=>setStep((i+1)+' of '+task.steps.length+' · '+readTools[tool]),
         read:async tool=>{
+          if(tool==='todayAgenda'||tool==='tomorrowAgenda'){
+            const offset=tool==='tomorrowAgenda'?1:0;
+            try{return await readAgenda(offset);}
+            catch(error){if(error instanceof PhoneAccessNeeded)needsCalendar=true;throw error;}
+          }
           if(tool==='inbox'){
             const account=await selectedMailbox();
             if(!account)throw Error('Connect Gmail or Outlook, choose the mailbox, then resume the briefing.');
@@ -1240,7 +1242,7 @@ function Assistant() {
           if(/^(?:Calendar access was turned off|I couldn’t read your phone calendar)/.test(brief)){delete task.meeting;throw Error(brief);}
           return brief;
         }});
-      event.current.outcome=task.cancelled?'Cancelled':taskPending(task)?'Needs attention':'Reads verified';
+      event.current={task:task.steps.map(id=>readTools[id]).join(' + '),outcome:task.cancelled?'Cancelled':taskPending(task)?'Needs attention':'Reads verified'};
       if(needsCalendar && !task.cancelled)throw new PhoneAccessNeeded({access:'Calendar',action:{kind:'reads'}});
       if(task.cancelled)return 'Phone task cancelled.';
       return task.steps.map(tool=>readTools[tool]+'\n'+(task.results[tool] ?? task.errors[tool])).join('\n\n')+
@@ -1804,29 +1806,11 @@ function Assistant() {
     {!!calendarGoal && <Button title="Open calendar settings" disabled={busy} onPress={()=>ask('Open calendar settings')}/>}
     {!!contactGoal && <Button title="Open contact settings" disabled={busy} onPress={()=>ask('Open contact settings')}/>}
   </>;
-  async function refreshNotes(){
-    const sequence=++noteQuery.current;
-    const db=await openDatabase();
-    const rows=await db.getAllAsync<{id:number;body:string}>('SELECT id,body FROM memory WHERE instr(lower(body),lower(?))>0 ORDER BY id DESC LIMIT 60',noteSearch.trim());
-    if(noteQuery.current===sequence)setNotes(rows);
-  }
-  useEffect(()=>{
-    if(toolsOpen && tool==='Saved notes')void refreshNotes().catch(()=>setStatus('Could not read your notes.'));
-    return ()=>{noteQuery.current++;};
-  },[toolsOpen,tool,noteSearch]);
-  async function changeNote(note:{id:number;body:string},remove:boolean){
-    if(remove && !await confirm('Delete this saved note?\n'+note.body))return 'Note kept.';
-    const db=await openDatabase();
-    const result=remove?await db.runAsync('DELETE FROM memory WHERE id=? AND body=?',note.id,note.body)
-      :await db.runAsync('UPDATE OR IGNORE memory SET body=? WHERE id=? AND body=?',noteDraft.trim(),note.id,note.body);
-    if(result.changes!==1)throw Error('The note changed, or that text is already saved. Reopen Saved notes to review.');
-    setEditingNote(null);await refreshNotes();return remove?'Note deleted.':'Note updated.';
-  }
   function openTool(name: Tool | 'Phone tools' | 'AI Engine'){
     if(name==='Scam checker'){ask('That message looks odd');return;}
     if(name==='Photo input'){setTab('Chat');void run(photo);return;}
     setToolInput(draftText.current);setTool(name);showTools(true);
-    if(name==='Saved notes'){setNoteSearch('');setEditingNote(null);}
+
     if(name==='Reminders') void Notifications.getAllScheduledNotificationsAsync().then(setScheduled).catch(()=>setStatus('Could not read your reminders.'));
   }
   const visibleTool=(name:Tool)=>tool===name || tool==='Phone tools';
@@ -1964,6 +1948,7 @@ function Assistant() {
       <Button title="Connections" onPress={()=>{setMenu(false);showConnections(true);}}/>
       <Button title="My day" onPress={()=>{setMenu(false);setDayOpen(true);}}/>
       <Button title="Tasks and activity" onPress={()=>{setMenu(false);setTab('Activity');}}/>
+      <Button title="My notes" onPress={()=>{setMenu(false);openTool('Saved notes');}}/>
       <Button title="Notes, reminders and tools" onPress={()=>{setMenu(false);setTab('Tools');}}/>
       <Button title="Meeting brief" onPress={()=>{setMenu(false);openTool('Meeting briefs');}}/>
       <Text style={d.section}>Personal</Text><Button title="Personal preferences" onPress={()=>{setMenu(false);setNameEdit(profile.name);setProfileOpen(true);}}/>
@@ -1995,14 +1980,16 @@ function Assistant() {
       <Text style={d.muted}>Recognition and voices depend on the languages installed on your phone.</Text>
       {Object.entries(voiceLanguages).map(([code,label])=><Button key={code} title={(code===locale?'Selected · ':'')+label} onPress={()=>void SecureStore.setItemAsync('speech.locale',code).then(()=>{endSession();setLocale(code);setLanguageOpen(false);setVoiceSettings(true);}).catch(()=>setStatus('Could not save the voice language.'))}/>)}
     </Sheet>}
-    {connections && <Sheet title={connectionSection==='mail'?'Mail accounts and scheduled sends':connectionSection==='alerts'?'Notification previews':connectionSection==='apps'?'Installed apps':'Connections'} close={()=>{if(connectionSection)setConnectionSection(null);else showConnections(false);}}>
+    {connections && <Sheet title={connectionSection==='mail'?'Mail accounts and scheduled sends':connectionSection==='alerts'?'Notification previews':connectionSection==='apps'?'Installed apps':connectionSection==='phone'?'Phone access':'Connections'} close={()=>{if(connectionSection)setConnectionSection(null);else showConnections(false);}}>
       {!connectionSection && <>
-        <Button title="Gmail and Outlook" onPress={()=>setConnectionSection('mail')}/>
+        <Text style={d.section}>Accounts</Text><Button title="Gmail and Outlook" onPress={()=>setConnectionSection('mail')}/>
+        <Text style={d.section}>Phone access</Text><Button title="Calendar, contacts and microphone" onPress={()=>setConnectionSection('phone')}/>
         {phoneApps.mailPreviewsSupported && <Button title={'Mail previews · '+(available?.mailAlerts?'Enabled':'Set up')} onPress={()=>setConnectionSection('alerts')}/>}
         <Button title="Installed apps" onPress={()=>setConnectionSection('apps')}/>
-        <Button title="Link a desktop" onPress={()=>{showConnections(false);showDesktop(true);}}/>
+        <Text style={d.section}>Devices</Text><Button title="Link a desktop" onPress={()=>{showConnections(false);showDesktop(true);}}/>
         {!phoneApps.mailPreviewsSupported && <Text style={d.subtitle}>Share selected text from another app to check or summarize it in Arman. The full edition also supports notification previews and a floating assistant.</Text>}
       </>}
+      {connectionSection==='phone' && <PhonePermissions/>}
       {connectionSection==='mail' &&
       <MailConnections onAccessNeeded={error=>{setConnectionSection(null);showConnections(false);void run(async()=>{throw error;});}}/>}
       {connectionSection==='alerts' && <>
@@ -2058,20 +2045,13 @@ function Assistant() {
       }):<Text style={s.message}>Your saved conversations will appear here.</Text>}</Sheet>}
     {!!brief && <Sheet title="Meeting brief" close={()=>setBrief('')}><Text selectable style={s.message}>{brief}</Text><Button title="Read brief aloud" disabled={muted} onPress={()=>void speak(brief)}/><Button title="Ask a follow-up" onPress={()=>{setBrief('');typeInChat();}}/><Button title="Close brief" onPress={()=>setBrief('')}/></Sheet>}
     {approval && <Sheet title="Review action" close={()=>decide(false)}><Text style={d.eyebrow}>APPROVAL REQUIRED</Text><Text style={s.message}>{approval.text}</Text><Button title="Continue" onPress={()=>decide(true)}/><Button title="Cancel" onPress={()=>decide(false)}/></Sheet>}
-    {toolsOpen && !approval && <Sheet title={tool} close={()=>showTools(false)}>
+    {toolsOpen && tool==='Saved notes' && <NoteBook close={()=>showTools(false)} speak={text=>void speak(text)} canSpeak={!muted&&!busy}/>}
+    {toolsOpen && tool!=='Saved notes' && !approval && <Sheet title={tool} close={()=>showTools(false)}>
     {tool==='AI Engine' && <MobileEngine/>}
     {tool==='Personal memory' && <MemoryLibrary ask={request=>{showTools(false);ask(request);}}/>}
-    {tool==='Saved notes' && <><TextInput accessibilityLabel="Search saved notes" placeholder="Search saved notes" placeholderTextColor="#aaa" style={s.input} value={noteSearch} onChangeText={setNoteSearch}/>
-      {notes.map(note=><View key={note.id}>
-        {editingNote?.id===note.id?<><TextInput multiline maxLength={4000} accessibilityLabel="Edit saved note" style={s.input} value={noteDraft} onChangeText={setNoteDraft}/>
-          <Button title="Save changes" disabled={busy || !noteDraft.trim()} onPress={()=>void run(()=>changeNote(note,false))}/>
-          <Button title="Cancel edit" onPress={()=>setEditingNote(null)}/></>:<><Text style={s.message}>{note.body}</Text>
-          <Button title="Edit note" disabled={busy} onPress={()=>{setEditingNote(note);setNoteDraft(note.body);}}/>
-          <Button title="Delete note" disabled={busy} onPress={()=>void run(()=>changeNote(note,true))}/></>}
-      </View>)}{!notes.length && <Text style={d.subtitle}>{noteSearch?'No matching notes.':'Your saved notes will appear here.'}</Text>}</>}
     {tool==='Reminders' && <><Text style={d.title}>Stay on track.</Text><Text style={d.subtitle}>{scheduled.length} upcoming</Text></>}
     {tool==='Meeting briefs' && <Button title="Prepare my next meeting" disabled={busy} onPress={()=>{showTools(false);ask('Get me ready for my next meeting');}}/>}
-    {!['AI Engine','Personal memory','Meeting briefs'].includes(tool) && <TextInput accessibilityLabel="Tool text" placeholder={tool==='Saved notes'?'Write a note':tool==='Reminders'?'What should I remind you about?':'Text, note or contact name'} placeholderTextColor="#a79fae" style={s.input} value={input} onChangeText={setInput} maxLength={4000}/>}
+    {!['AI Engine','Personal memory','Meeting briefs'].includes(tool) && <TextInput accessibilityLabel="Tool text" placeholder={tool==='Reminders'?'What should I remind you about?':'Text, note or contact name'} placeholderTextColor="#a79fae" style={s.input} value={input} onChangeText={setInput} maxLength={4000}/>}
     {!!status && <Text accessibilityLiveRegion="polite" selectable style={s.message}>{status}</Text>}
     {visibleTool('Meeting briefs') && <><Button title="Open latest meeting brief" disabled={busy} onPress={()=>void readMeetingBrief().then(result=>{showTools(false);setBrief(result);}).catch(()=>setStatus('Could not open the meeting brief.'))}/>
     <Button title="Add a text file for meeting prep" disabled={busy} onPress={()=>void run(async()=>addPrepFile(await openDatabase()))}/>
@@ -2081,7 +2061,7 @@ function Assistant() {
       setCheckingMessage(!pasted);setInput('');
       return checkScam(pasted);
     })}/>
-    }{visibleTool('Saved notes') && <><Button title="Remember this note" disabled={disabled} onPress={()=>void run(async()=>{const result=await remember(input);await refreshNotes();setInput('');return result;})}/>
+    }{visibleTool('Saved notes') && <><Button title="Remember this note" disabled={disabled} onPress={()=>void run(async()=>{const result=await remember(input);setInput('');return result;})}/>
     <Button title="Read my notes" disabled={!ready || busy} onPress={()=>void run(recall)}/>
     </>}{tool==='Phone tools' && <Button title="Look up contact" disabled={disabled} onPress={()=>void run(()=>lookupContact(input.trim()))}/>
     }{visibleTool('Selected files') && <><Button title="Read a text file" disabled={!ready || busy} onPress={()=>void run(async()=>{

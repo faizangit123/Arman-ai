@@ -1,4 +1,4 @@
-const roles = [
+export const roles = [
   'manager','boss','supervisor','colleague','assistant','doctor','dentist',
   'mother','mom','mum','father','dad','sister','brother','husband','wife',
   'partner','son','daughter','friend','best friend','roommate','teacher',

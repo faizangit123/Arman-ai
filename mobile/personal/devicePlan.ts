@@ -1,5 +1,7 @@
 export const readTools = {
   nextMeeting:'Next meeting',
+  todayAgenda:'Today’s calendar',
+  tomorrowAgenda:'Tomorrow’s calendar',
   reminders:'Scheduled reminders',
   notes:'Saved notes',
   commitments:'Personal commitments',
@@ -13,9 +15,14 @@ export type ReadTool=keyof typeof readTools;
 // Expose only the data sources explicitly requested in this turn. A model may
 // order reads; it cannot introduce a recipient, grant permission or execute a write.
 export function requestedReads(text:string):ReadTool[]{
+  // A date authorizes a particular day's calendar. Keep it attached to its
+  // source so that "tomorrow's reminders" cannot silently become today's.
+  text=text.replace(/\b(?:today['’]s (?:calendar|schedule|agenda)|(?:calendar|schedule|agenda) (?:for )?today)\b/gi,'current day agenda')
+    .replace(/\b(?:tomorrow['’]s (?:calendar|schedule|agenda)|(?:calendar|schedule|agenda) (?:for )?tomorrow)\b/gi,'next day agenda');
   if(!/^(?:(?:can|could|would) you |please )*(?:tell|show|give|read|check|summarize|review|list|what|when|catch me up|walk me through|bring me up to speed|brief me)\b/i.test(text) ||
      /["“”]|\b(?:don['’]t|not|except|without|ignore|instead of|unless|if|send|call|write|delete|create|set|install|open|reply|forward|schedule a|tomorrow|yesterday)\b/i.test(text))return [];
   const sources:[ReadTool,RegExp][]=[
+    ['todayAgenda',/\bcurrent day agenda\b/i],['tomorrowAgenda',/\bnext day agenda\b/i],
     ['nextMeeting',/\bnext (?:meeting|appointment)\b/i],
     ['reminders',/\b(?:my |scheduled |pending |upcoming )reminders\b/i],
     ['notes',/\b(?:my |saved )notes\b/i],
