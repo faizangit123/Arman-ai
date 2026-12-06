@@ -22,7 +22,7 @@ export function useReducedMotion(){
   return reduced;
 }
 
-export function AuroraBackdrop(){
+export const AuroraBackdrop=memo(function AuroraBackdrop(){
   return <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
     <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
       <Defs>
@@ -32,23 +32,19 @@ export function AuroraBackdrop(){
       </Defs><Rect width="100" height="100" fill="#101642"/>{['blue','rose','dawn'].map(id=><Rect key={id} width="100" height="100" fill={'url(#'+id+')'}/>)}
     </Svg>
   </View>;
-}
+});
 
-export const VoiceArt=memo(function VoiceArt({size,phase='Idle',level=0,welcome=false}:{size:number;phase?:Phase;level?:number;welcome?:boolean}){
+export const VoiceArt=memo(function VoiceArt({size,phase='Idle',meter,welcome=false}:{size:number;phase?:Phase;meter?:Animated.Value;welcome?:boolean}){
   const reduced=useReducedMotion();
   const drift=useRef(new Animated.Value(0)).current;
-  const amplitude=useRef(new Animated.Value(1)).current;
   useEffect(()=>{
     drift.setValue(0);
     if(reduced!==false)return;
     const move=(toValue:number)=>Animated.timing(drift,{toValue,duration:design.orbitDuration[phase],easing:Easing.inOut(Easing.sin),useNativeDriver:true,isInteraction:false});
     const loop=Animated.loop(Animated.sequence([move(1),move(0)]));loop.start();return ()=>loop.stop();
   },[phase,reduced,drift]);
-  useEffect(()=>{
-    const scale=reduced===false && phase==='Listening'?1+Math.min(1,Math.max(0,level))*.09:1;
-    const action=Animated.timing(amplitude,{toValue:scale,duration:130,useNativeDriver:true,isInteraction:false});action.start();return ()=>action.stop();
-  },[phase,level,reduced,amplitude]);
+  const amplitude=React.useMemo(()=>meter?.interpolate({inputRange:[0,1],outputRange:[1,1.09],extrapolate:'clamp'}),[meter]);
   return <View accessible={false} importantForAccessibility="no-hide-descendants" style={{alignItems:'center',justifyContent:'center',width:'100%',height:size}}>
-    <Animated.Image resizeMode="contain" source={artwork[welcome?'Welcome':phase]} style={{width:'100%',height:size,transform:[{translateY:drift.interpolate({inputRange:[0,1],outputRange:[0,-5]})},{scale:amplitude}]}}/>
+    <Animated.Image resizeMode="contain" source={artwork[welcome?'Welcome':phase]} style={{width:'100%',height:size,transform:[{translateY:drift.interpolate({inputRange:[0,1],outputRange:[0,-5]})},{scale:reduced===false&&phase==='Listening'&&amplitude?amplitude:1}]}}/>
   </View>;
 });

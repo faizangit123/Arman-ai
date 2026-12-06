@@ -3,6 +3,23 @@ import assert from 'node:assert/strict';
 import {reminderTime,clockReminder} from './reminderTime.ts';
 import {repeatingReminder} from './repeatingReminder.ts';
 import {checkScam} from './scam.ts';
+import {reminderTurn} from './reminderDialogue.ts';
+import {spokenIntent} from './spokenIntent.ts';
+test('a reviewed reminder keeps its subject and deadline across turns, corrections and restart',()=>{
+  const now=+new Date(2026,11,6,12);
+  const collecting=reminderTurn('Remind me to bring my passport',null,now);
+  assert.equal(collecting.draft.body,'bring my passport');
+  const reviewed=reminderTurn(spokenIntent('kal subah 8 baje'),JSON.parse(JSON.stringify(collecting.draft)),now);
+  assert.equal(reviewed.draft.at,+new Date(2026,11,7,8));
+  const revised=reminderTurn('Actually, tomorrow at 9 AM',reviewed.draft,now);
+  assert.equal(revised.draft.at,+new Date(2026,11,7,9));
+  assert.equal(revised.draft.body,'bring my passport');
+  assert.equal(reminderTurn('confirm reminder',revised.draft,now).kind,'approve');
+  assert.equal(reminderTurn('yes',revised.draft,revised.draft.at).kind,'collect');
+  assert.equal(reminderTurn('Remind me an hour before my next meeting',null,now),undefined);
+  assert.equal(reminderTurn('Show my notes',collecting.draft,now),undefined);
+  assert.equal(reminderTurn('remind me at 7 to pack',null,now).draft.at,undefined);
+});
 test('calendar validation before Android scheduling',()=>{
   const now=new Date(2026,11,5,16);
   assert.equal(clockReminder('Remind me at 9 tonight to check the oven',now).due.getHours(),21);

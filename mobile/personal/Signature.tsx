@@ -8,6 +8,17 @@ import {design} from './design';
 import {Sheet,Action} from './AssistantUI';
 
 const c=design.color;
+function OpeningCompanion({size}:{size:number}){
+  const motion=useReducedMotion(),light=useRef(new Animated.Value(0)).current;
+  useEffect(()=>{
+    if(motion!==false){light.setValue(1);return;}
+    light.setValue(0);
+    const reveal=Animated.timing(light,{toValue:1,duration:1400,useNativeDriver:true,isInteraction:false});
+    reveal.start();return ()=>reveal.stop();
+  },[motion,light]);
+  const scale=light.interpolate({inputRange:[0,.34,.61,.82,1],outputRange:[.76,.88,1.04,.99,1]});
+  return <Animated.View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={{alignSelf:'stretch',opacity:light.interpolate({inputRange:[0,.12,.65,1],outputRange:[.15,.32,1,1]}),transform:[{scale},{translateY:light.interpolate({inputRange:[0,.61,1],outputRange:[16,-4,0]})}]}}><VoiceArt welcome size={size}/></Animated.View>;
+}
 export type SetupStage='welcome'|'personalize'|'voice';
 function Entrance({first=false,children}:{first?:boolean;children:React.ReactNode}){
   const reduced=useReducedMotion(),progress=useRef(new Animated.Value(0)).current;
@@ -29,7 +40,7 @@ export function SetupScreen(p:{stage:SetupStage;name:string;setName:(s:string)=>
     <View style={s.center}>
       <Text accessibilityRole="header" style={s.heading}>{first?'Your day, with a little help.':personal?'What should I call you?':'Talk with Arman'}</Text>
       <Text style={s.body}>{first?'Talk, plan, and get things done.':personal?'Choose how we talk. You can change this later.':'Enable the microphone to talk and ask follow-up questions. You can also type any request.'}</Text>
-      {first?<VoiceArt welcome size={Math.min(width*.85,height*.37,340)}/>:personal?<View style={s.form}>
+      {first?<OpeningCompanion size={Math.min(width*.85,height*.37,340)}/>:personal?<View style={s.form}>
         <TextInput accessibilityLabel="Preferred name" placeholder="Your name (optional)" placeholderTextColor={c.secondary} maxLength={45} value={p.name} onChangeText={p.setName} style={s.field}/>
         <Action title={'Voice language · '+(voiceLanguages[p.locale] ?? p.locale)} onPress={()=>setChoosingLanguage(true)}/>
         {choosingLanguage && <Sheet title="Voice language" close={()=>setChoosingLanguage(false)}>
@@ -43,25 +54,27 @@ export function SetupScreen(p:{stage:SetupStage;name:string;setName:(s:string)=>
   </ScrollView></Entrance></View>;
 }
 export function SignatureHome(p:{name:string;hint?:string;write:()=>void;voice:()=>void;recent:()=>void;ready:boolean;busy:boolean;speaking:boolean;continuation?:{title:string;detail:string;open:()=>void}}){
-  const {width,height}=useWindowDimensions(),hour=new Date().getHours(),next=p.continuation;
-  return <Entrance><ScrollView contentContainerStyle={s.home} keyboardShouldPersistTaps="handled">
+  const {width,height,fontScale}=useWindowDimensions(),hour=new Date().getHours(),next=p.continuation;
+  const landscape=width>height*1.3&&height<600&&fontScale<1.4;
+  return <Entrance><ScrollView contentContainerStyle={[s.home,{paddingHorizontal:width<390?20:24},landscape&&s.wide]} keyboardShouldPersistTaps="handled">
     <View style={s.center}><Text accessibilityRole="header" style={s.greeting}>Good {hour<12?'morning':hour<18?'afternoon':'evening'}{p.name?', '+p.name:''}.</Text>
       <VoiceArt size={Math.min(width*.87,height*.39,365)} phase={p.speaking?'Speaking':p.busy?'Working':'Idle'}/>
       <Text style={s.question}>What would you like to do?</Text>
       {!next && !!p.hint && <Text style={s.sub}>{p.hint}</Text>}
       {next && <Pressable accessibilityRole="button" onPress={next.open} style={s.next}><View style={{flexShrink:1}}><Text style={s.buttonText}>{next.title}</Text><Text style={s.sub}>{next.detail}</Text></View><ChevronRight size={18} color={c.text}/></Pressable>}
     </View>
-    <View style={s.dock}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Type a message" onPress={p.write} style={s.side}><Keys color={c.text} size={24}/><Text style={s.sub}>Type</Text></Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Speak to Arman" disabled={!p.ready || p.busy} accessibilityState={{disabled:!p.ready || p.busy}} onPress={p.voice} style={s.side}>
+    <View style={[s.dock,landscape&&s.sideDock]}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Type a message" onPress={p.write} style={({pressed})=>[s.side,pressed&&s.pressed]}><Keys color={c.text} size={24}/><Text style={s.sub}>Type</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Speak to Arman" disabled={!p.ready || p.busy} accessibilityState={{disabled:!p.ready || p.busy}} onPress={p.voice} style={({pressed})=>[s.side,pressed&&s.pressed]}>
         <LinearGradient colors={['#FC8188','#B42675','#633D9A']} start={{x:0,y:0}} end={{x:1,y:1}} style={s.mic}>{p.speaking?<AudioLines color="white" size={32}/>:<Mic color="white" size={32}/>}</LinearGradient><Text style={s.sub}>Talk</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Recent conversation" onPress={p.recent} style={s.side}><History size={24} color={c.text}/><Text style={s.sub}>Recent</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Recent conversation" onPress={p.recent} style={({pressed})=>[s.side,pressed&&s.pressed]}><History size={24} color={c.text}/><Text style={s.sub}>Recent</Text></Pressable>
     </View>
   </ScrollView></Entrance>;
 }
 const s=StyleSheet.create({
-  fill:{flex:1},setup:{flexGrow:1,padding:24,gap:8},home:{flexGrow:1,paddingHorizontal:24,paddingBottom:20},
+  fill:{flex:1},setup:{flexGrow:1,padding:24,gap:8,width:'100%',maxWidth:620,alignSelf:'center'},home:{flexGrow:1,paddingHorizontal:24,paddingBottom:20,width:'100%',maxWidth:820,alignSelf:'center'},
+  wide:{flexDirection:'row',alignItems:'center',justifyContent:'space-evenly',gap:20},sideDock:{flexDirection:'column',gap:8},pressed:{opacity:.7,transform:[{scale:.96}]},
   center:{flexGrow:1,justifyContent:'center',alignItems:'center',gap:14,paddingVertical:16},brand:{color:c.text,fontSize:22,fontWeight:'700',textAlign:'center',letterSpacing:-.6},
   heading:{color:c.text,fontSize:40,lineHeight:45,letterSpacing:-1.7,fontWeight:'700',textAlign:'center',maxWidth:330},body:{fontSize:16,lineHeight:23,color:c.secondary,textAlign:'center',maxWidth:360},
   greeting:{fontSize:30,lineHeight:37,fontWeight:'600',letterSpacing:-1.1,color:c.text,textAlign:'center'},question:{fontSize:20,fontWeight:'500',color:c.text,textAlign:'center'},

@@ -1,4 +1,4 @@
-import {NativeModules} from 'react-native';
+import {AppState,NativeModules,type NativeEventSubscription} from 'react-native';
 import type {LlamaContext} from 'llama.rn';
 import type {Message} from './assistant';
 import * as SecureStore from 'expo-secure-store';
@@ -7,6 +7,32 @@ import {checkedReadPlan,type ReadTool} from './devicePlan';
 import {desktopPair} from './desktopPair';
 
 let context: Promise<LlamaContext> | undefined;
+let users=0;
+let idle:ReturnType<typeof setTimeout>|undefined;
+let watching:NativeEventSubscription|undefined;
+let releasing:Promise<void>=Promise.resolve();
+function evictWhenIdle(){
+  clearTimeout(idle);
+  if(users||!context)return;
+  const delay=AppState.currentState==='active'?(NativeModules.ArmanOnDevice.lowMemory?45000:180000):1000;
+  idle=setTimeout(()=>{
+    if(users||!context)return;
+    const old=context;context=undefined;watching?.remove();watching=undefined;
+    releasing=old.then(model=>model.release()).catch(()=>{});
+  },delay);
+}
+async function useModel<T>(work:(model:LlamaContext)=>Promise<T>){
+  users++;clearTimeout(idle);
+  try{
+    await releasing;
+    watching??=AppState.addEventListener('change',evictWhenIdle);
+    return await work(await localContext());
+  }finally{
+    users--;
+    if(!context && !users){watching?.remove();watching=undefined;}
+    evictWhenIdle();
+  }
+}
 function localContext() {
   return context ??= (async () => {
     const model: string = await NativeModules.ArmanOnDevice.modelPath();
@@ -45,18 +71,27 @@ export async function localChat(text: string, history: Message[], onText?: (text
       fallback=true;
     }
   }
-  const model = await localContext().catch(error=>{
-    if(fallback)throw Error('The connected provider is unavailable and the phone model could not start. Check AI Engine.');
-    throw error;
-  });
   let partial = '';
   let lastUpdate = 0;
-  const result = await model.completion({
-    messages:[system, ...turns, {role:'user',content:text}], n_predict:160, temperature:0.45, stop:['<|im_end|>','<|im_start|>'],
+  const result = await useModel(async model=>{
+    const available=NativeModules.ArmanOnDevice.lowMemory?1024:2048;
+    const prompt=[system,...turns,{role:'user',content:text}];
+    // Keep the latest request intact. Old tool readouts can otherwise crowd a
+    // new question out of the small phone model's context.
+    const tokenCounts=await Promise.all(prompt.map(async row=>(await model.tokenize(row.content)).tokens.length+12));
+    let used=tokenCounts.reduce((sum,n)=>sum+n,0)+8;
+    while(used+160>available && prompt.length>2){
+      used-=tokenCounts.splice(1,1)[0];prompt.splice(1,1);
+      while(prompt.length>2 && prompt[1].role!=='user'){used-=tokenCounts.splice(1,1)[0];prompt.splice(1,1);}
+    }
+    if(used+32>available)throw Error('This request is longer than the phone model can read at once. Send a shorter passage.');
+    return model.completion({
+    messages:prompt, n_predict:Math.min(160,available-used), temperature:0.45, stop:['<|im_end|>','<|im_start|>'],
   }, onText ? chunk => {
     partial += chunk.token;
     if(Date.now()-lastUpdate>=75 || /[.!?]\s*$/.test(partial)) { lastUpdate=Date.now();onText(partial); }
   } : undefined);
+  });
   const answer = result.text.trim();
   if (!answer) throw Error('I missed that. Could you phrase it another way?');
   return fallback?'Answered on this phone because the selected provider was unavailable.\n\n'+answer:answer;
@@ -72,15 +107,14 @@ export async function planReads(request:string,allowed:ReadTool[]){
   // these reads can delay a two-step task by minutes on a memory-limited phone.
   if(!/\b(?:you choose the order|in (?:any|whatever|whichever) order|prioriti[sz]e (?:them|these))\b/i.test(request))return allowed;
   try {
-    const model=await localContext();
-    const result=await model.completion({
+    const result=await useModel(model=>model.completion({
       messages:[{role:'system',content:'Plan local reads. Put every permitted tool exactly once in the order the user wants.'},
         {role:'user',content:request+'\nPermitted tools: '+allowed.join(', ')}],
       response_format:{type:'json_schema',json_schema:{strict:true,schema:{type:'object',properties:{
         steps:{type:'array',items:{type:'string',enum:allowed},minItems:allowed.length,maxItems:allowed.length},
       },required:['steps'],additionalProperties:false}}},
       temperature:0,n_predict:70,
-    });
+    }));
     return checkedReadPlan(result.text,allowed);
   }catch{return allowed;}
 }

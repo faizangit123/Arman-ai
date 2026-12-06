@@ -42,8 +42,8 @@ const u=StyleSheet.create({
   action:{minHeight:48,backgroundColor:design.color.raised,borderRadius:15,paddingHorizontal:16,paddingVertical:11,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10},
   actionText:{color:design.color.text,fontSize:design.type.body,flexShrink:1},
   backdrop:{flex:1,backgroundColor:'#0009',justifyContent:'flex-end'},
-  sheet:{...design.overlay,maxHeight:'88%',backgroundColor:design.color.surface,borderTopLeftRadius:design.radius.sheet,borderTopRightRadius:design.radius.sheet,borderWidth:1,borderColor:design.color.line,paddingTop:design.space.compact},
+  sheet:{...design.overlay,width:'100%',maxWidth:680,alignSelf:'center',maxHeight:'92%',backgroundColor:design.color.surface,borderTopLeftRadius:design.radius.sheet,borderTopRightRadius:design.radius.sheet,borderWidth:1,borderColor:design.color.line,paddingTop:design.space.compact},
   handle:{alignSelf:'center',height:4,width:34,borderRadius:2,backgroundColor:'#514857'},
   sheetTitle:{paddingHorizontal:20,paddingVertical:13,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
-  title:{fontSize:23,fontWeight:'600',color:'#faf6ff'},sheetBody:{paddingHorizontal:18,paddingBottom:18,gap:8},
+  title:{fontSize:23,fontWeight:'600',flexShrink:1,color:'#faf6ff'},sheetBody:{paddingHorizontal:18,paddingBottom:18,gap:8},
 });

@@ -14,6 +14,9 @@ export function spokenIntent(text:string){
     [/^(?:meri (?:email|mail)s? (?:check karo|padho)|मेरे ईमेल पढ़ो)$/i,'Check my email'],
     [/^(?:haan[, ]*(?:kar do|karo)|kar do|कर दो|हाँ कर दो)$/i,'Do that'],
     [/^(?:haan|हाँ|हां)$/i,'Yes'],
+    [/^(?:reminder (?:laga do|set karo)|रिमाइंडर लगा दो)$/i,'Set a reminder'],
+    [/^(?:aaj|आज) (?:ka |का )?(?:calendar|कैलेंडर) (?:batao|dikhao|बताओ|दिखाओ)$/i,'Show my calendar today'],
+    [/^(?:kal|कल) (?:ka |का )?(?:calendar|schedule|कैलेंडर|शेड्यूल) (?:batao|dikhao|बताओ|दिखाओ)$/i,'Show my calendar tomorrow'],
     [/^(?:bhej do|भेज दो)$/i,'Send it'],
     [/^(?:rehne do|रहने दो|रद्द करो)$/i,'Cancel'],
     [/^(?:(?:aur|और) )?(?:(?:woh|wo|meri|वो|मेरी) )?(?:(?:meeting|मीटिंग) )?(?:kahaa?n|kaha|kidhar|कहाँ|कहां) (?:hai|hogi|है|होगी)$/i,'Where is it?'],
@@ -32,6 +35,10 @@ export function spokenIntent(text:string){
   if(dictated)return 'Reply to it saying '+dictated[1];
   let m=/^(.+?) (?:ko call karo|को कॉल करो)$/i.exec(phrase);
   if(m)return 'Call '+m[1];
+  m=/^(aaj|kal|आज|कल) (subah|shaam|शाम|सुबह) (\d{1,2})(?::(\d{2}))? (?:baje|बजे)$/i.exec(phrase);
+  if(m)return (/kal|कल/i.test(m[1])?'tomorrow':'today')+' at '+m[3]+(m[4]?':'+m[4]:'')+(/subah|सुबह/i.test(m[2])?' AM':' PM');
+  m=/^(?:mujhe |मुझे )?(.+?) (?:yaad dila(?:na|o)|याद दिलाना|याद दिलाओ)$/i.exec(phrase);
+  if(m && !/(?:pehle|पहले)$/i.test(m[1]))return 'Remind me to '+m[1];
   m=/^(.+?) (?:ko|को) (SMS|WhatsApp|email|व्हाट्सऐप|एसएमएस|ईमेल) (?:bhejo|भेजो)(?:\s*[:：]\s*|\s+(?:ki|कि)\s+)(.+)$/is.exec(text.trim());
   if(m)return 'Send '+(/email|ईमेल/i.test(m[2])?'an email':/whatsapp|व्हाट्सऐप/i.test(m[2])?'a WhatsApp':'a SMS')+' to '+m[1]+' saying '+m[3];
   m=/^(?:meeting|मीटिंग) (?:se|से) (ek|एक|do|दो|\d{1,3}) (ghante?|घंटे?|minute|मिनट) (?:pehle|पहले) (?:yaad dila(?:na|o)|याद दिलाना|याद दिलाओ)$/i.exec(phrase);

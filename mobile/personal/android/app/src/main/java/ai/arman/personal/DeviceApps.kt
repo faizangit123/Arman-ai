@@ -11,7 +11,8 @@ internal val mailPackages = setOf("com.google.android.gm", "com.microsoft.office
 class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaModule(ctx) {
     override fun getName() = "ArmanApps"
     override fun getConstants(): Map<String,Any> = mapOf("mailPreviewsSupported" to MailPreview.supported,
-        "directSmsSupported" to (BuildConfig.FLAVOR == "full"))
+        "directSmsSupported" to (BuildConfig.FLAVOR == "full"), "edition" to BuildConfig.FLAVOR,
+        "appVersion" to BuildConfig.VERSION_NAME, "buildNumber" to BuildConfig.VERSION_CODE)
     private val shares=object: BaseActivityEventListener() {
         override fun onNewIntent(intent: Intent) {
             if(intent.action==Intent.ACTION_SEND && intent.type=="text/plain" && ctx.hasActiveReactInstance()) {
@@ -98,6 +99,43 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
             })
             p.resolve(result)
         } catch(e:Exception){p.reject("CALENDAR_READ","Android could not list writable calendars.",e)}
+    }
+
+    @ReactMethod fun dayAgenda(startMs:Double, endMs:Double, p:Promise) {
+        try {
+            val start = startMs.toLong()
+            val end = endMs.toLong()
+            require(end - start in 1L..(27 * 3600000L))
+            val day = 86400000L
+            val uri = android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon().apply {
+                android.content.ContentUris.appendId(this, start - day)
+                android.content.ContentUris.appendId(this, end + day)
+            }.build()
+            val result = Arguments.createArray()
+            val fields = arrayOf("event_id", "title", "begin", "end", "allDay", "eventLocation", "calendar_displayName", "eventStatus", "selfAttendeeStatus")
+            val rows = ctx.contentResolver.query(uri, fields, "visible=1", null, "begin,event_id")
+                ?: error("Android did not return the calendar.")
+            rows.use {
+                while (it.moveToNext()) {
+                    if (it.getInt(7) == android.provider.CalendarContract.Events.STATUS_CANCELED ||
+                        it.getInt(8) == android.provider.CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED) continue
+                    val allDay = it.getInt(4) != 0
+                    val begin = if (allDay) localMidnight(it.getLong(2)) else it.getLong(2)
+                    val finish = if (allDay) localMidnight(it.getLong(3)) else it.getLong(3)
+                    if (begin >= end || finish <= start) continue
+                    result.pushMap(Arguments.createMap().apply {
+                        putString("id", it.getString(0))
+                        putString("title", it.getString(1).orEmpty().ifBlank { "Untitled event" })
+                        putDouble("start", begin.toDouble())
+                        putDouble("end", finish.toDouble())
+                        putBoolean("allDay", allDay)
+                        putString("place", it.getString(5).orEmpty())
+                        putString("source", it.getString(6).orEmpty())
+                    })
+                }
+            }
+            p.resolve(result)
+        } catch (e:Exception) { p.reject("AGENDA", "Android could not read this day from your calendar.", e) }
     }
 
     @ReactMethod fun checkEventConflicts(id:String,title:String,startMs:Double,endMs:Double,p:Promise) {

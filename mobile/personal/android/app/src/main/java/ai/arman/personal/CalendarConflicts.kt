@@ -19,7 +19,7 @@ internal data class CalendarConflicts(val signature: String, val description: St
 }
 
 // Android stores an all-day event’s civil dates at midnight UTC.
-private fun localMidnight(utcMillis: Long): Long {
+internal fun localMidnight(utcMillis: Long): Long {
     val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = utcMillis }
     return Calendar.getInstance().apply {
         clear()

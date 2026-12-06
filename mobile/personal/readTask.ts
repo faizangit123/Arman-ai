@@ -9,10 +9,12 @@ export function newReadTask(steps:ReadTool[]):ReadTask{
 export function taskPending(task:ReadTask){return !task.cancelled && task.steps.some(step=>task.results[step]===undefined);}
 export async function executeReads(task:ReadTask,options:{
   save:(task:ReadTask)=>Promise<void>;cancelled:()=>boolean;
+  only?:ReadTool;
   read:(step:ReadTool)=>Promise<string>;progress:(step:ReadTool,index:number)=>void;
 }){
   for(const [i,step] of task.steps.entries()){
     if(task.cancelled || options.cancelled())break;
+    if(options.only && options.only!==step)continue;
     if(task.results[step]!==undefined)continue;
     options.progress(step,i);
     try{

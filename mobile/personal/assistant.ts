@@ -18,7 +18,7 @@ export function openDatabase() {
   })().catch(error => { database = undefined; throw error; });
 }
 
-export type Message = {role: 'user' | 'model'; body: string};
+export type Message = {role: 'user' | 'model'; body: string; at?:number};
 export async function messages(): Promise<Message[]> {
   const db = await openDatabase();
   return db.getAllAsync('SELECT role,body FROM (SELECT * FROM chat ORDER BY id DESC LIMIT 60) ORDER BY id');
@@ -59,7 +59,8 @@ export async function scheduleReminder(spec:ReminderSpec) {
   const trigger:Notifications.SchedulableNotificationTriggerInput='at' in spec?{type:types.DATE,date:new Date(spec.at),channelId}
     :spec.weekday?{type:types.WEEKLY,weekday:spec.weekday,hour:spec.hour,minute:spec.minute,channelId}
     :{type:types.DAILY,hour:spec.hour,minute:spec.minute,channelId};
-  const id = await Notifications.scheduleNotificationAsync({content:{title:'Arman reminder',body:spec.body,data:spec.key?{repeatKey:spec.key}:{}},trigger});
+  const timing='at' in spec?{at:spec.at}:{hour:spec.hour,minute:spec.minute,...(spec.weekday?{weekday:spec.weekday}:{})};
+  const id = await Notifications.scheduleNotificationAsync({content:{title:'Arman reminder',body:spec.body,data:{...timing,...(spec.key?{repeatKey:spec.key}:{})}},trigger});
   if (!(await Notifications.getAllScheduledNotificationsAsync()).some(item => item.identifier === id)) {
     throw Error('Android did not confirm the reminder schedule.');
   }

@@ -61,6 +61,8 @@ export function voiceTurn(mode: VoiceMode, phrase: string) {
 
 export function meetingFollowUp(text: string) {
   const question = text.toLowerCase().trim().replace(/[?!.]+$/, '').replace(/[’']/g, '');
+  if(/^(?:(?:and|so) )?(?:which room(?: is (?:it|that|the meeting) in)?|what room are we in|wheres (?:that|it) happening|where will (?:it|we) (?:be|meet)|where is (?:my |the )?next meeting)$/.test(question))return 'location';
+  if(/^(?:(?:and|so) )?(?:what time again|when do we (?:meet|start)|what time are we meeting)$/.test(question))return 'start';
   if (/^(?:and )?(?:where(?: is|s) (?:it|that|the meeting|my meeting)(?: being held| taking place)?|where are we meeting|whats (?:the|its) location)$/.test(question)) return 'location';
   if (/^(?:and )?(?:when(?: is|s) (?:it|that|the meeting)|(?:what time|when) does (?:it|the meeting) (?:start|begin)|what time is (?:it|the meeting) scheduled for|what time does that start)$/.test(question)) return 'start';
   if (/^(?:and )?what(?: is|s) (?:on )?the agenda$/.test(question)) return 'agenda';
