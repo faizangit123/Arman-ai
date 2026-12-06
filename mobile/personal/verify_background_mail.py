@@ -56,6 +56,8 @@ def check():
     try:find('Email accounts',attempts=1)
     except AssertionError:tap('Open menu');tap('Connections',exact_text=True)
     find('Background mail check passed at',scroll=True)
+    find('Scheduled mail and reply checks',scroll=True)
+    find('Refresh mail tasks',scroll=True,exact_text=True)
     print('Android registered a persisted mail job, cold-started a new process, read the encrypted queue without opening an activity, and recorded completion.',flush=True)
 
 def running():

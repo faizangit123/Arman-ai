@@ -10,6 +10,7 @@ import zipfile
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('build_tools',type=Path)
 parser.add_argument('releases',type=Path)
+parser.add_argument('--match-local-build',action='store_true',help='Compare the packaged JS bytecode to both release bundles from this checkout.')
 args=parser.parse_args()
 model='SmolLM2-360M-Instruct-Q4_K_M.gguf'
 expected='2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2'
@@ -36,6 +37,10 @@ for artifact,listener in [('Arman-share.apk',False),('Arman-personal.apk',True)]
     identities.append((identity,re.search(r'certificate SHA-256 digest: ([a-f0-9]{64})',signature)[1]))
     with zipfile.ZipFile(path) as z,z.open('assets/'+model) as stream:
         assert hashlib.file_digest(stream,'sha256').hexdigest()==expected
+        if args.match_local_build:
+            variant='Full' if listener else 'Shared'
+            generated=Path(__file__).parent/'android/app/build/generated/assets'/('createBundle'+variant+'ReleaseJsAndAssets')/'index.android.bundle'
+            assert generated.read_bytes()==z.read('assets/index.android.bundle'), f'{artifact} contains stale JS bytecode'
         assert any(b'Lai/arman/personal/MailAlerts;' in z.read(name) for name in z.namelist()
                    if re.fullmatch(r'classes\d*\.dex',name))==listener
     print(artifact,'mail listener:',listener,'verified model and signature',flush=True)
