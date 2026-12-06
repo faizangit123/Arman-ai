@@ -7,14 +7,14 @@ import {LinearGradient} from 'expo-linear-gradient';
 import {design} from './design';
 export const ink = design.color.background;
 export function IconButton({icon:Icon,label,onPress,accent=false,disabled=false}:{icon:LucideIcon;label:string;onPress:()=>void;accent?:boolean;disabled?:boolean}) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress}
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{disabled}} disabled={disabled} onPress={onPress}
       style={({pressed})=>[u.circle,accent && u.accent,{opacity:disabled ? .4 : pressed ? .72 : 1}]}>
     {accent && <LinearGradient colors={['#d3caff','#c1b5ff']} start={{x:0,y:0}} end={{x:.75,y:1}} style={StyleSheet.absoluteFill}/>}
     <Icon size={22} strokeWidth={1.65} color={accent?'#201a30':'#e8e7f0'}/>
   </Pressable>;
 }
 export function Action({title,onPress,disabled=false}:{title:string;onPress:()=>void;disabled?:boolean}) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={title} disabled={disabled} onPress={onPress}
+  return <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{disabled}} disabled={disabled} onPress={onPress}
     style={({pressed})=>[u.action,{opacity:disabled ? .45 : pressed ? .72 : 1}]}>
     <Text style={u.actionText}>{title}</Text><ChevronRight color="#938c9e" size={17}/>
   </Pressable>;

@@ -4,6 +4,7 @@ import type {Message} from './assistant';
 import * as SecureStore from 'expo-secure-store';
 import {endOnlineSession,startOnlineTurn} from './onlineSession';
 import {checkedReadPlan,type ReadTool} from './devicePlan';
+import {desktopPair} from './desktopPair';
 
 let context: Promise<LlamaContext> | undefined;
 function localContext() {
@@ -26,8 +27,9 @@ export async function localChat(text: string, history: Message[], onText?: (text
     const desktop=mode==='desktop';
     const saved=desktop?null:await SecureStore.getItemAsync('relay.connection');
     const relay=saved?JSON.parse(saved) as {url:string;token:string;followups:boolean}:null;
-    const token=relay?.token ?? await SecureStore.getItemAsync(desktop?'desktop.token':'relay.token');
-    const pin=desktop?await SecureStore.getItemAsync('desktop.certificate'):'';
+    const pair=desktop?await desktopPair():null;
+    const token=desktop?pair?.token:relay?.token ?? await SecureStore.getItemAsync('relay.token');
+    const pin=pair?.certificate;
     const url=desktop?'https://127.0.0.1:8766/inference':relay?.url ?? await SecureStore.getItemAsync('relay.url');
     if(!token || !url || (desktop && !pin)) throw Error('Reconnect the selected provider in AI Engine.');
     const online=desktop?null:startOnlineTurn(text,relay?.followups===true);

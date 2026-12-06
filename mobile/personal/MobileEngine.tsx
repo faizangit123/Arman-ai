@@ -3,6 +3,7 @@ import {Text,TextInput,View} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import {Action} from './AssistantUI';
 import {endOnlineSession} from './onlineSession';
+import {desktopPair} from './desktopPair';
 
 export function MobileEngine(){
   const [mode,setMode]=useState('phone'),[url,setUrl]=useState(''),[token,setToken]=useState(''),[message,setMessage]=useState('');
@@ -11,7 +12,7 @@ export function MobileEngine(){
   async function select(value:string){
     setBusy(true);
     try{
-      if(value==='desktop' && !(await SecureStore.getItemAsync('desktop.certificate')))throw Error('Use Link a desktop to pair with an updated Windows installation.');
+      if(value==='desktop' && !(await desktopPair())?.certificate)throw Error('Use Link a desktop to pair with an updated Windows installation.');
       if(value==='online'){
         const address=new URL(url.trim());
         if(address.protocol!=='https:' || address.username || address.password || address.search || address.hash || token.trim().length<32)
