@@ -1,6 +1,14 @@
 export type VoiceMode = 'off' | 'wake' | 'talk';
 export const followUpWindowMs = 30_000;
 
+// Android can replace the entire interim hypothesis with the final noun
+// without firing an end event. Anchor only an incomplete meeting frame.
+export function meetingPrefix(previous:string,next:string){
+  const frame=previous.trim().replace(/[,।.!?]+$/,'');
+  return /(?:\b(?:my |the )?next|\bmeri (?:agli|agali)|अगली|नेक्स्ट)$/i.test(frame) &&
+    /^(?:m(?:e(?:e(?:t(?:i(?:n(?:g)?)?)?)?)?)?|appointment|मीटिंग)(?:\s|$)/i.test(next.trim())?frame:'';
+}
+
 export function voiceTurn(mode: VoiceMode, phrase: string) {
   if (mode === 'off') return null;
   // Android's English recognizer can transcribe the spoken name “Arman” as “Armin”.

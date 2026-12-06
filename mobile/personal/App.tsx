@@ -1,7 +1,7 @@
 import {defaults,parsePresence,greeting,greetingModes,type Presence,type GreetingMode} from './presence';
 import {spokenIntent} from './spokenIntent';
 import {collectEvent,noteRequest,savedNumber,stopPhrase,type EventDetails} from './dialogue';
-import {spokenClause} from './voiceTurns';
+import {meetingPrefix,spokenClause} from './voiceTurns';
 import {PhoneAccessNeeded,type AccessName,type BlockedAction} from './phoneAccess';
 import {addMailJob,cancelMailJob,mailJobs,restoreMailSchedule,retryReplyCheck,runDueMailJobs,setMailAlerts} from './mailJobs';
 import {extractFact,type Fact} from './personalFacts';
@@ -427,7 +427,9 @@ function Assistant() {
       return;
     }
     if(!phrase || mode.current==='off' || accepted.current || lock.current)return;
-    currentTranscript.current=phrase;setPartial(phrase);setMicHint('');setOfferSystem(false);allowFollowUp();
+    const anchor=meetingPrefix(currentTranscript.current,phrase);
+    if(anchor)unfinished.current=anchor;
+    currentTranscript.current=phrase;setPartial(spokenClause(unfinished.current,phrase).text);setMicHint('');setOfferSystem(false);allowFollowUp();
     if(!e.isFinal)return;
     finishTranscript(phrase,false);
   });

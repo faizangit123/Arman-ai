@@ -19,7 +19,15 @@ test('meeting follow-ups match the requested fact and leave unrelated questions 
     ['Read me the brief aloud.', 'brief'], ['Where is my phone?', null],
   ]) assert.equal(meetingFollowUp(text), expected);
 });
-import {spokenClause} from './voiceTurns.ts';
+import {meetingPrefix,spokenClause} from './voiceTurns.ts';
+test('same Android window replaces its interim clause with Meet, Meeting, then an empty final',()=>{
+  let previous='',anchor='';
+  for(const part of ['Get me ready for my','Get me ready for my next','Meet','Meeting',' Meeting']){
+    anchor=meetingPrefix(previous,part)||anchor;previous=part;
+  }
+  assert.deepEqual(spokenClause(anchor,previous),{text:'Get me ready for my next Meeting',waiting:false});
+  assert.equal(meetingPrefix('Get me ready for my next','Open calendar'),'');
+});
 import {spokenIntent} from './spokenIntent.ts';
 test('overlapping recognition windows keep one meeting goal and support a bilingual follow-up',()=>{
   const prefix=spokenClause('','Hey Arman, get me ready for my next.');
