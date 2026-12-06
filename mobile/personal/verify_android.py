@@ -38,6 +38,12 @@ def tap(label, scroll=False):
     command("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2))
 
 def goal(text, button="Ask Arman"):
+    command("shell","uiautomator","dump","/sdcard/arman-ui.xml")
+    screen=command("shell","cat","/sdcard/arman-ui.xml")
+    if 'content-desc="Type a message"' in screen:
+        tap("Type a message")
+    elif 'text="Meet Arman"' in screen:
+        tap("Use keyboard")
     tap("Message or note")
     command("shell","input","text",text.replace(" ","%s"))
     if "mInputShown=true" in command("shell","dumpsys","input_method"):

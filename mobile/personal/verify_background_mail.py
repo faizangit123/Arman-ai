@@ -6,7 +6,7 @@ from verify_meeting import find,install_release,package,reduced_motion,reset_act
 def check():
     install_release()
     reset_activity()
-    tap('Open menu');tap('Connections',exact_text=True)
+    tap('Open menu');tap('Connections',exact_text=True);tap('Gmail and Outlook',exact_text=True)
     tap('Check background mail scheduling',scroll=True,exact_text=True)
     find('Check scheduled.')
     jobs=shell('dumpsys','jobscheduler',package)
@@ -54,7 +54,8 @@ def check():
     shell('am','start','-W','-n',package+'/.MainActivity')
     # Android may restore the previous sheet.
     try:find('Email accounts',attempts=1)
-    except AssertionError:tap('Open menu');tap('Connections',exact_text=True)
+    except AssertionError:
+        tap('Open menu');tap('Connections',exact_text=True);tap('Gmail and Outlook',exact_text=True)
     find('Background mail check passed at',scroll=True)
     find('Scheduled mail and reply checks',scroll=True)
     find('Refresh mail tasks',scroll=True,exact_text=True)

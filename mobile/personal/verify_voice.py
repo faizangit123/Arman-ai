@@ -20,7 +20,8 @@ if split_request:
     sys.argv.remove("--split")
 if wait_for_wake:
     sys.argv.remove("--wake")
-from verify_meeting import account, calendar_uri, call, content, find, install_release, package, provider, reduced_motion, reset_activity, shell, tap, top
+from verify_meeting import open_composer
+from verify_meeting import account, calendar_uri, call, content, find, install_release, package, provider, reduced_motion, reset_activity, shell, stamp, tap, top
 
 
 def inject(name,continuation=None):
@@ -78,10 +79,11 @@ def check():
     calendar_id = re.search(r"_id=(\d+)", row)[1]
     try:
         begin = (int(shell("date", "+%s")) + 240) * 1000
+        room = "Maple room " + stamp
         content("insert", provider + "/events", "--bind", "calendar_id:i:" + calendar_id,
                 "--bind", "title:s:Planning session", "--bind", "dtstart:l:" + str(begin),
                 "--bind", "dtend:l:" + str(begin+1800000), "--bind", "eventTimezone:s:UTC",
-                "--bind", "eventLocation:s:Maple room")
+                "--bind", "eventLocation:s:" + room)
         reset_activity()
         pid = shell("pidof", package).split()[0]
         if wait_for_wake:
@@ -96,10 +98,9 @@ def check():
             time.sleep(.2)
         else:
             raise AssertionError("Android did not reopen the microphone after silence.")
-        # Playback already contains a quarter-second pre-roll. Delaying another
-        # second here can hit the recognizer's next silent-window restart.
-        # The recognizer closes silent turns after a few seconds. Inspect its Android
-        # start event so a slow UI hierarchy dump cannot straddle a mic restart.
+        # The start log precedes Android opening the input device. Allow one
+        # audio buffer to settle before the recording's own silent pre-roll.
+        time.sleep(.35)
         def wait_for_next_turn(words):
             for _ in range(100):
                 log = call("logcat", "-d", "--pid=" + pid, "-s", "ExpoSpeechService")
@@ -122,7 +123,20 @@ def check():
         find("Listening", exact_text=True, attempts=8)
         inject("mixedLocation" if hinglish else "location")
         top()
-        find("It’s at Maple room.", exact_text=True, attempts=5)
+        try:
+            find("It’s at " + room + ".", exact_text=True, attempts=5)
+        except AssertionError:
+            # A voice answer can leave the live panel when TTS ends. Check the
+            # exchange from this specific session in its durable conversation.
+            # A unique event location prevents an earlier run from passing.
+            if wait_for_wake:
+                raise
+            try:
+                tap("End voice conversation", exact_text=True, attempts=1)
+            except AssertionError:
+                pass
+            open_composer()
+            find("It’s at " + room + ".", exact_text=True, attempts=3)
         print("Two virtual-microphone turns passed using", "wake-word entry." if wait_for_wake else "tap-to-talk entry.",
               "The follow-up contained no wake phrase.", "Mixed Hindi/English." if hinglish else "English.")
         if wait_for_wake:

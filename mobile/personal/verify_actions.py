@@ -1,7 +1,7 @@
 """Exercise the reported Android actions and check real IME bounds on a disposable emulator."""
 import re
 import time
-from verify_meeting import find, install_release, package, reduced_motion, reset_activity, shell, tap
+from verify_meeting import find, open_composer, install_release, package, reduced_motion, reset_activity, shell, tap
 from verify_local_chat import screenshot
 
 
@@ -23,6 +23,7 @@ def return_to_assistant():
 
 
 def enter(text, check_keyboard=False, chunk_size=16):
+    open_composer()
     tap('Message or note')
     # Android stamps every key in one 'input text' call at the same instant. On
     # slow emulators InputDispatcher discards the tail of long, stale batches.
@@ -49,7 +50,7 @@ def enter(text, check_keyboard=False, chunk_size=16):
 def check():
     install_release()
     reset_activity()
-    find('Brief me on my day',exact_text=True)
+    find('Type a message',exact_text=True)
     for i,(request,expected) in enumerate([
         ('Open youtube and d search game','com.google.android.youtube'),
         ('Open my email app','com.google.android.gm'),
@@ -70,6 +71,7 @@ def check():
     previous=shell('settings','get','secure','enabled_notification_listeners')
     assert package not in previous, 'Choose a disposable profile without existing Arman notification access.'
     tap('Mail previews')
+    tap('Mail previews · Set up')
     tap('Continue',exact_text=True)
     wait_foreground('com.android.settings')
     try:

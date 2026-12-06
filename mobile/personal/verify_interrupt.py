@@ -6,6 +6,7 @@ import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 
 from verify_actions import enter
+from verify_meeting import open_composer
 from verify_meeting import call, find, install_release, package, reduced_motion, reset_activity, shell, tap
 from verify_voice import inject, prepare_audio
 
@@ -57,7 +58,7 @@ def check():
         nodes=ET.fromstring(screen).iter("node")
         if any(re.fullmatch(r'\d{1,2}:\d{2}:\d{2}(?:\s*[AP]M)?',node.get("text",""),re.I) for node in nodes):
             tap("End voice conversation", exact_text=True)
-            tap("Chat", exact_text=True)
+            open_composer()
             find("What time is it", attempts=5)
             print(f"After {delay:g}s, interruption preserved the clock request including 'What' in chat and returned the local time.", flush=True)
             return

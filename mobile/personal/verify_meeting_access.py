@@ -1,6 +1,7 @@
 """Exercise real permission recovery and a Hinglish follow-up on a disposable emulator."""
 import re
 from verify_actions import enter, wait_foreground
+from verify_meeting import open_composer
 from verify_meeting import (account, calendar_uri, content, find, install_release, package,
                             provider, reduced_motion, reset_activity, shell, stamp, tap)
 
@@ -25,7 +26,7 @@ def check():
             shell("pm", "clear-permission-flags", package, "android.permission." + perm, "user-set", "user-fixed")
         shell("pm", "grant", package, "android.permission.POST_NOTIFICATIONS")
         reset_activity()
-        tap("Chat", exact_text=True)
+        open_composer()
         enter("Get me ready for my next meeting", chunk_size=3)
         tap("Don’t allow")
         tap("Open Android settings", exact_text=True)
@@ -40,7 +41,7 @@ def check():
         try:
             find("Message or note", exact_text=True, attempts=1)
         except AssertionError:
-            tap("Chat", exact_text=True)
+            open_composer()
         enter("Aur woh kahan hai", chunk_size=3)
         find("It’s at " + room + ".", exact_text=True)
         print("Calendar access resumed meeting preparation. The Hinglish follow-up returned the fixture’s exact room.")

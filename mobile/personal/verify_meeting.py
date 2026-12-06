@@ -24,7 +24,7 @@ calendar_uri = provider + "/calendars?caller_is_syncadapter=true&account_name=" 
 def call(*args):
     # The signed offline-model APK is over 400 MB. A loaded emulator can need
     # more than six minutes just to transfer it before Android starts verifying.
-    timeout = 1200 if args[0] == "install" else 90
+    timeout = 1200 if args[0] == "install" or args[:2] == ("shell", "sha256sum") else 90
     return subprocess.check_output([adb, "-s", device, *args], encoding="utf-8", errors="replace", timeout=timeout).strip()
 
 
@@ -51,7 +51,8 @@ def install_release():
         last = None
     if path.startswith("/data/app/") and last == [boot,path,expected]:
         return
-    if path.startswith("/data/app/") and shell("sha256sum", path).split()[0] == expected:
+    known_install = isinstance(last, list) and len(last) == 3 and last[:2] == [boot, path]
+    if not known_install and path.startswith("/data/app/") and call("shell", "sha256sum", path).split()[0] == expected:
         marker.write_text(json.dumps([boot,path,expected]))
         return
     assert "Success" in call("install","--no-incremental","-r",apk)
@@ -117,7 +118,24 @@ def start():
     shell("wm", "dismiss-keyguard")
 
 
+def open_composer():
+    """Allow the keyboard and navigation transition to settle before choosing a surface."""
+    for _ in range(12):
+        if "dumped" not in shell("uiautomator", "dump", "/sdcard/arman-meeting-ui.xml"):
+            time.sleep(.35)
+            continue
+        tree = ET.fromstring(shell("cat", "/sdcard/arman-meeting-ui.xml"))
+        labels = {row.get("content-desc") for row in tree.iter("node")}
+        if "Message or note" in labels:
+            return
+        if "Type a message" in labels:
+            tap("Type a message", exact_text=True)
+        time.sleep(.35)
+    raise AssertionError("Android did not expose the conversation editor")
+
+
 def goal(text):
+    open_composer()
     tap("Message or note", True)
     shell("input", "text", text.replace(" ", "%s"))
     if "mInputShown=true" in shell("dumpsys", "input_method"):

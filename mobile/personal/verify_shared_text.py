@@ -26,7 +26,7 @@ def check():
         assert 'Summarize on this phone' not in shell('cat','/sdcard/arman-meeting-ui.xml')
         tap('Open menu',exact_text=True)
         tap('Connections',exact_text=True)
-        find('select text in your email app')
+        find('Share selected text from another app')
         xml=shell('cat','/sdcard/arman-meeting-ui.xml')
         assert 'Mail previews · Set up' not in xml
         print('Sharing edition received cold and warm Android text shares, checked the first for scam signals and summarized the second with Paris in airplane mode.',flush=True)

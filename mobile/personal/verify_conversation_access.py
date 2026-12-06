@@ -1,5 +1,6 @@
 """Verify a permission round trip with the signed full APK on a disposable emulator."""
 from verify_actions import enter, return_to_assistant, wait_foreground
+from verify_meeting import open_composer
 from verify_meeting import find, install_release, package, reduced_motion, reset_activity, shell, tap
 
 
@@ -11,7 +12,7 @@ def check():
     try:
         shell("cmd", "notification", "disallow_listener", listener)
         reset_activity()
-        tap("Chat", exact_text=True)
+        open_composer()
         enter("Show important WhatsApp messages")
         find("I need Android notification access")
         enter("Open notification settings")

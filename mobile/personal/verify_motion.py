@@ -15,7 +15,7 @@ def check():
     install_release()
     with reduced_motion():
         reset_activity()
-        find('Brief me on my day',exact_text=True)
+        find('Type a message',exact_text=True)
         time.sleep(1)
         first=frame()
         time.sleep(1.2)

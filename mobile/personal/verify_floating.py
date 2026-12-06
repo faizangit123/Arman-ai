@@ -1,9 +1,11 @@
 """Exercise the full edition's floating service, real window, and background controls."""
 import re
+import subprocess
+from pathlib import Path
 import time
 import xml.etree.ElementTree as ET
 from verify_actions import enter, wait_foreground
-from verify_meeting import find, install_release, package, reduced_motion, reset_activity, shell, tap
+from verify_meeting import adb, apk, device, find, install_release, package, reduced_motion, reset_activity, shell, tap
 
 
 def orb():
@@ -74,6 +76,17 @@ def check():
             shell("uiautomator","dump","/sdcard/arman-meeting-ui.xml")
             if re.search(r'\b\d{1,2}:\d{2}:\d{2}',shell("cat","/sdcard/arman-meeting-ui.xml")):break
         else:raise AssertionError("Time response missing from compact chat.")
+        # The app can expand into full screen and the edge control can reopen
+        # the same conversation. Verify the new compact window before minimizing.
+        folder = Path(apk).parent / "screenshots"
+        folder.mkdir(exist_ok=True)
+        (folder / "06-floating.png").write_bytes(subprocess.check_output([adb, "-s", device, "exec-out", "screencap", "-p"]))
+        tap("Expand assistant window")
+        wait_foreground(package)
+        shell("input","keyevent","KEYCODE_HOME")
+        x,y,r,b=wait_orb()
+        shell("input","tap",str((x+r)//2),str((y+b)//2))
+        find("Minimize assistant")
         tap("Minimize assistant")
         wait_orb()
         notification_action("Hide")

@@ -42,7 +42,7 @@ def check():
                 '--bind','dtend:l:'+str(begin+1800000),'--bind','eventTimezone:s:UTC',
                 '--bind','eventLocation:s:Garden room')
         reset_activity()
-        find('Brief me on my day',exact_text=True)
+        find('Type a message',exact_text=True)
         screenshot('home-1.7')
         enter('Remind me in 30 minutes to '+task)
         tap('Continue',exact_text=True)
@@ -70,6 +70,7 @@ def check():
         if prior!='enabled':shell('cmd','connectivity','airplane-mode','disable')
         if reminder_created:
             reset_activity()
+            tap('Open menu');tap('Notes, reminders and tools',scroll=True)
             tap('Reminders',scroll=True,exact_text=True)
             tap('Cancel reminder · '+task,scroll=True)
             tap('Continue',exact_text=True)
