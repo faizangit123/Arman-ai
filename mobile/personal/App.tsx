@@ -1,5 +1,6 @@
 import {defaults,parsePresence,greeting,greetingModes,type Presence,type GreetingMode} from './presence';
 import {spokenIntent} from './spokenIntent';
+import {spokenClause} from './voiceTurns';
 import {addMailJob,cancelMailJob,mailJobs,retryReplyCheck,runDueMailJobs} from './mailJobs';
 import {extractFact,type Fact} from './personalFacts';
 import {saveFact,listFacts,forgetFact} from './factStore';
@@ -200,6 +201,7 @@ function Assistant() {
   const offlineLanguages=useRef<Promise<string[]>|null>(null);
   const [partial,setPartial]=useState('');
   const currentTranscript=useRef('');
+  const unfinished=useRef('');
   const [micHint,setMicHint]=useState('');
   const [speaking,setSpeaking]=useState(false);
   const [offerSystem,setOfferSystem]=useState(false);
@@ -267,6 +269,7 @@ function Assistant() {
     mode.current=value; setVoiceMode(value);
   }
   function endSession() {
+    unfinished.current='';
     currentTranscript.current='';
     changeMode('off');clearTimeout(restart.current);clearTimeout(deadline.current);
     setListening(false);setPartial('');setSpeaking(false);
@@ -276,7 +279,8 @@ function Assistant() {
   function startRecognition() {
     accepted.current=false;
     currentTranscript.current='';
-    ExpoSpeechRecognitionModule.start({lang:recognitionLocale.current,continuous:false,interimResults:true,contextualStrings:['Hey Arman'],requiresOnDeviceRecognition:localSpeech.current});
+    ExpoSpeechRecognitionModule.start({lang:recognitionLocale.current,continuous:false,interimResults:true,contextualStrings:['Hey Arman','get me ready for my next meeting'],requiresOnDeviceRecognition:localSpeech.current,
+      androidIntentOptions:{EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS:1100,EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS:1700}});
   }
   function allowFollowUp() {
     clearTimeout(deadline.current);
@@ -307,7 +311,10 @@ function Assistant() {
   // Some Android recognizers deliver the complete transcript immediately before
   // an empty final bundle. Expo reports that final bundle as a nomatch event.
   useSpeechRecognitionEvent('nomatch',()=>{
-    if(currentTranscript.current)submitSpeech(currentTranscript.current);
+    if(currentTranscript.current){
+      setPartial(currentTranscript.current);
+      setMicHint('I only heard part of that. Repeat it, or tap “Use these words”.');
+    }
   });
   useSpeechRecognitionEvent('error',e=>{
     setListening(false);
@@ -323,12 +330,18 @@ function Assistant() {
     if(!phrase || mode.current==='off' || accepted.current || lock.current)return;
     currentTranscript.current=phrase;setPartial(phrase);setMicHint('');setOfferSystem(false);allowFollowUp();
     if(!e.isFinal)return;
-    submitSpeech(phrase);
+    const clause=spokenClause(unfinished.current,phrase);
+    unfinished.current=clause.waiting?clause.text:'';
+    if(clause.waiting){
+      setPartial(clause.text);setMicHint('I’m listening for the rest.');return;
+    }
+    submitSpeech(clause.text);
   });
   function submitSpeech(phrase:string,stopMic=false) {
     if(accepted.current || lock.current || mode.current==='off')return;
     const turn=voiceTurn(mode.current,phrase);
     if(!turn) return;
+    unfinished.current='';
     heard.current=true;
     accepted.current=true;
     if(stopMic) ExpoSpeechRecognitionModule.stop();

@@ -19,3 +19,12 @@ test('meeting follow-ups match the requested fact and leave unrelated questions 
     ['Read me the brief aloud.', 'brief'], ['Where is my phone?', null],
   ]) assert.equal(meetingFollowUp(text), expected);
 });
+import {spokenClause} from './voiceTurns.ts';
+test('Android pause preserves the next word and an explicit new request replaces the fragment',()=>{
+  const first=spokenClause('','Get me ready for my next');
+  assert.equal(first.waiting,true);
+  assert.deepEqual(spokenClause(first.text,'meeting'),{text:'Get me ready for my next meeting',waiting:false});
+  assert.equal(spokenClause(first.text,'Open Calendar').text,'Open Calendar');
+  assert.equal(spokenClause(first.text,'cancel').text,'cancel');
+  assert.equal(spokenClause(first.text,'Get me ready for my next meeting').text,'Get me ready for my next meeting');
+});
