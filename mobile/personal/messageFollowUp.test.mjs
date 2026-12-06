@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {joinFollowUp, completeFollowUp, meetingFollowUp} from './voiceTurns.ts';
+import {joinFollowUp, completeFollowUp, meetingFollowUp,meetingHypothesis} from './voiceTurns.ts';
 import {spokenIntent} from './spokenIntent.ts';
 import {messageCursor,selectedEmailReply} from './messageCursor.ts';
 import {playbackRequest} from './dialogue.ts';
@@ -54,4 +54,12 @@ test('a WhatsApp follow-up cannot target a previously selected email',()=>{
   assert.equal(selectedEmailReply(text,'email'),'Thanks, I can meet at eight.');
   assert.equal(selectedEmailReply(text,'whatsapp'),undefined);
   assert.equal(selectedEmailReply(text,null),undefined);
+});
+
+test('meeting context can use the alternate Android actually supplied for spoken Aur',()=>{
+  const results=[{transcript:'Four where is it'},{transcript:'Or where is it'}];
+  assert.equal(meetingHypothesis(results,true),'Or where is it');
+  assert.equal(meetingHypothesis(results,false),'Four where is it');
+  assert.equal(meetingHypothesis([results[0]],true),'Four where is it');
+  assert.equal(meetingHypothesis([results[0],{transcript:'send it'}],true),'Four where is it');
 });

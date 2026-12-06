@@ -1,3 +1,4 @@
+import {spokenIntent} from './spokenIntent.ts';
 export type VoiceMode = 'off' | 'wake' | 'talk';
 export const followUpWindowMs = 30_000;
 
@@ -20,6 +21,22 @@ export function joinFollowUp(previous:string,next:string){
   return followUpReads.some(item=>item===joined || item.startsWith(joined+' '))?joined:next;
 }
 export function completeFollowUp(text:string){return followUpReads.includes(speechWords(text));}
+
+// Android's English recognizer sometimes ranks "four where is it" ahead
+// of "or where is it". Recover only a meeting question actually heard as
+// an alternative, with the same question words and a single differing lead-in.
+export function meetingHypothesis(results:{transcript:string}[],hasMeeting:boolean){
+  const primary=results[0]?.transcript?.trim() ?? '';
+  if(!hasMeeting || !primary || meetingFollowUp(spokenIntent(primary)))return primary;
+  const lead=/^(?:four|for|our|or|aur|और) (.+)$/;
+  const tail=lead.exec(speechWords(primary))?.[1];
+  if(!tail)return primary;
+  for(const result of results.slice(1)){
+    const words=speechWords(result.transcript);
+    if((words===tail || lead.exec(words)?.[1]===tail) && meetingFollowUp(spokenIntent(result.transcript)))return result.transcript.trim();
+  }
+  return primary;
+}
 
 // Android can replace the entire interim hypothesis with the final noun
 // without firing an end event. Anchor only an incomplete meeting frame.

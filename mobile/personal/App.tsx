@@ -2,7 +2,7 @@ import {defaults,parsePresence,greeting,greetingModes,type Presence,type Greetin
 import {spokenIntent} from './spokenIntent';
 import {messageCursor,selectedEmailReply} from './messageCursor';
 import {collectEvent,noteRequest,savedNumber,stopPhrase,playbackRequest,type EventDetails} from './dialogue';
-import {completeFollowUp,joinFollowUp,meetingPrefix,spokenClause} from './voiceTurns';
+import {completeFollowUp,joinFollowUp,meetingHypothesis,meetingPrefix,spokenClause} from './voiceTurns';
 import {PhoneAccessNeeded,type AccessName,type BlockedAction} from './phoneAccess';
 import {addMailJob,cancelMailJob,mailJobs,restoreMailSchedule,retryReplyCheck,runDueMailJobs,setMailAlerts} from './mailJobs';
 import {extractFact,type Fact} from './personalFacts';
@@ -454,7 +454,7 @@ function Assistant() {
     setStatus('Voice input stopped. '+e.message+' Check microphone access and voice language in Settings.');
   });
   useSpeechRecognitionEvent('result',e=>{
-    const raw=e.results[0]?.transcript?.trim();
+    const raw=meetingHypothesis(e.results,meetingId.current!=null);
     const phrase=raw && joinFollowUp(Date.now()-heardAt.current<4500?heardDuringPlayback.current:'',raw);
     if(interruptMonitor.current || playback.current){
       // Some Android services return one empty transcript for a finished
