@@ -366,9 +366,12 @@ function Assistant() {
   function startRecognition() {
     accepted.current=false;
     currentTranscript.current='';
-    const continuous=interruptMonitor.current && Number(Platform.Version)>=33 && segmentedPlayback.current;
-    ExpoSpeechRecognitionModule.start({lang:recognitionLocale.current,continuous,interimResults:true,volumeChangeEventOptions:{enabled:true,intervalMillis:120},contextualStrings:['Hey Arman','get me ready for my next meeting','Aur woh kahan hai','What time is it','Kitne baje hai'],requiresOnDeviceRecognition:localSpeech.current,
-      androidIntentOptions:{EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS:1500,EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS:3100}});
+    const monitor=interruptMonitor.current && Number(Platform.Version)>=33 && segmentedPlayback.current;
+    // Keep the platform recognizer on the real microphone. Expo continuous
+    // mode supplies a file descriptor that some recognizers silently ignore.
+    ExpoSpeechRecognitionModule.start({lang:recognitionLocale.current,continuous:false,interimResults:true,volumeChangeEventOptions:{enabled:true,intervalMillis:120},contextualStrings:['Hey Arman','get me ready for my next meeting','Aur woh kahan hai','What time is it','Kitne baje hai'],requiresOnDeviceRecognition:localSpeech.current,
+      androidIntentOptions:{EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS:1500,EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS:3100,
+        ...(monitor?{EXTRA_SEGMENTED_SESSION:'android.speech.extras.SPEECH_INPUT_MINIMUM_LENGTH_MILLIS' as const,EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS:15000}:{})}});
   }
   function allowFollowUp() {
     clearTimeout(deadline.current);
@@ -428,6 +431,9 @@ function Assistant() {
   useSpeechRecognitionEvent('nomatch',()=>{
     if(interruptMonitor.current){finishPlaybackRead();return;}
     if(currentTranscript.current)finishTranscript(currentTranscript.current,true);
+  });
+  useSpeechRecognitionEvent('speechend',()=>{
+    if(interruptMonitor.current)finishPlaybackRead();
   });
   useSpeechRecognitionEvent('error',e=>{
     setListening(false);
