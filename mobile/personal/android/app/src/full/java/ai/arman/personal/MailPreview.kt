@@ -58,7 +58,7 @@ class MailAlerts : NotificationListenerService() {
         } catch (_: SecurityException) { /* Android notification permission was revoked. */ }
     }
     fun summaries(): List<String> = activeNotifications.orEmpty().asSequence()
-        .filter { it.packageName in mailPackages && it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }
+        .filter { it.packageName in mailPackages && MailPreview.selected(this,it) && it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }
         .sortedByDescending { it.postTime }.mapNotNull {
             it.notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim()?.take(140)
         }.filter { it.isNotEmpty() }.take(5).toList()
@@ -92,15 +92,17 @@ internal object MailPreview {
         val extras=s.notification.extras
         val latest=androidx.core.app.NotificationCompat.MessagingStyle
             .extractMessagingStyleFromNotification(s.notification)?.messages?.lastOrNull()?.text
-        return listOf(extras.getCharSequence(Notification.EXTRA_BIG_TEXT),extras.getCharSequence(Notification.EXTRA_TEXT), latest,
+        return listOf(latest,extras.getCharSequence(Notification.EXTRA_BIG_TEXT),extras.getCharSequence(Notification.EXTRA_TEXT),
             extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.joinToString(" "))
             .firstOrNull { !it.isNullOrBlank() }?.toString().orEmpty().trim().take(1000)
     }
     private val priority=Regex("\\b(?:deadline|urgent|interview|confirm|due today|by \\d{1,2}|missed call)\\b",RegexOption.IGNORE_CASE)
     fun important(text:String)=priority.containsMatchIn(text)
     fun hash(s:String)=MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString(""){ "%02x".format(it) }
-    private fun active()=checkNotNull(MailAlerts.connected){"Enable notification access in Connections first."}
-        .activeNotifications.orEmpty().filter(::supports).sortedByDescending { it.postTime }
+    private fun active():List<StatusBarNotification>{
+        val listener=checkNotNull(MailAlerts.connected){"Enable notification access in Connections first."}
+        return listener.activeNotifications.orEmpty().filter { selected(listener,it) && supports(it) }.sortedByDescending { it.postTime }
+    }
     private fun key(s:StatusBarNotification)=hash(s.key+"|"+s.postTime+"|"+title(s)+"|"+s.notification.extras.getCharSequence(Notification.EXTRA_TEXT))
     private fun replyAction(s:StatusBarNotification)=s.notification.actions.orEmpty().firstOrNull { action ->
         action.remoteInputs.orEmpty().any { it.allowFreeFormInput } &&

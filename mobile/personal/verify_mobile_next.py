@@ -49,15 +49,16 @@ def check_gmail():
 
 def check_preview():
     tag='arman-preview-check'
-    marker='Urgent interview — bring the blue folder'
+    marker='Urgent interview - bring folder '+str(time.time_ns())[-7:]
     listener=package+'/.MailAlerts'
     previous=shell('settings','get','secure','enabled_notification_listeners').split(':')
     enabled=listener in previous or package+'/'+package+'.MailAlerts' in previous
+    reset_activity()
     call('shell','cmd notification post -t "Interview follow-up" '+tag+' "'+marker+'"')
     shell('cmd','notification','allow_listener',listener)
     selected_label=None
     try:
-        reset_activity();tap('Open menu');tap('Connections',exact_text=True)
+        tap('Open menu');tap('Connections',exact_text=True)
         find('Connected.',scroll=True)
         candidates=('Shell previews','com.android.shell previews','Android System previews')
         for label in candidates:
@@ -68,9 +69,11 @@ def check_preview():
         else:raise AssertionError('No selectable notification source for the posted Android test notification.')
         tap('Close connections')
         enter('Show my notification previews')
-        find('bring the blue folder')
+        find(marker)
+        # A fresh conversation ensures the previous answer cannot satisfy this assertion.
+        reset_activity()
         enter('Show my important messages')
-        find('bring the blue folder')
+        find(marker)
         print('Android posted a real test notification. After source opt-in, Arman returned the text in both the active and priority lists.',flush=True)
     finally:
         if selected_label:

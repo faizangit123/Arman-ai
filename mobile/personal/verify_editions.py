@@ -1,6 +1,7 @@
 """Verify the permissions, identity and bundled offline model in both release APKs."""
 import argparse
 import hashlib
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -13,6 +14,8 @@ args=parser.parse_args()
 model='SmolLM2-360M-Instruct-Q4_K_M.gguf'
 expected='2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2'
 identities=[]
+config=json.loads(Path(__file__).with_name('app.json').read_text(encoding='utf-8-sig'))['expo']
+expected_identity=(config['android']['package'],str(config['android']['versionCode']),config['version'])
 for artifact,listener in [('Arman-share.apk',False),('Arman-personal.apk',True)]:
     path=args.releases/artifact
     def inspect(command,*params):
@@ -27,6 +30,7 @@ for artifact,listener in [('Arman-share.apk',False),('Arman-personal.apk',True)]
     info=inspect('aapt.exe','dump','badging',path).splitlines()[0]
     assert "name='ai.arman.personal'" in info
     identity=re.search(r"name='([^']+)' versionCode='(\d+)' versionName='([^']+)'",info).groups()
+    assert identity==expected_identity, f'{artifact} declares {identity}, expected {expected_identity}'
     signature=inspect('apksigner.bat','verify','--verbose','--print-certs',path)
     assert 'Verified using v2 scheme (APK Signature Scheme v2): true' in signature
     identities.append((identity,re.search(r'certificate SHA-256 digest: ([a-f0-9]{64})',signature)[1]))
