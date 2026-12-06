@@ -1,5 +1,15 @@
 # Arman capability audit
 
+## Android 1.9.1
+
+Approved mail now uses a persisted, network-constrained Android job. Both APK editions use the same encrypted queue and the same sending code when Arman is open or closed. Opening the updated app registers waiting tasks from 1.9.0. The updated worker uses silent authorization for the previously connected account and records an actionable failure if consent is needed again.
+
+On Android 15, the scheduler started a new Arman process after the old process exited, read the encrypted queue and recorded completion while the launcher stayed on screen. The diagnostic needed neither a forced scheduler command nor a mailbox. Separate tests with a simulated provider exercised approved submission, competing foreground and background triggers, pre-submission retries, uncertain sends and cancellation. Actual acceptance by Gmail or Outlook still needs an authorized mobile test account. A recipient address alone cannot grant permission to send.
+
+Speech recognition now retains an unfinished clause when Android ends a recognition turn during a pause, including when its final result is empty after usable interim words. A new command can replace the fragment. The app requires a clearer confirmation when a pending action's approval is recognized only provisionally.
+
+The signed full APK passed an Android 15 virtual-microphone test with “Get me ready for my next”, 2.5 seconds of silence, then “meeting”. “Where is it?” returned the test calendar location without another wake phrase. Unpaused speech passed separately. An earlier playback began just before the Android microphone restarted and lost the beginning of the sentence. The paused test passed with playback aligned to the listening window. Physical microphones and other speech engines remain unverified. The release passed TypeScript checking and 33 mobile tests. Download checksums for the published APKs appear in the installation guide.
+
 ## December 6 mobile development
 
 Android 1.8.3 is the verified starting release for this work. The 1.9.0 entries below distinguish phone acceptance, tests using sample provider responses, and features that still need a real account or handset.

@@ -92,7 +92,8 @@ def check():
             time.sleep(.2)
         else:
             raise AssertionError("Android did not reopen the microphone after silence.")
-        time.sleep(1)
+        # Playback already contains a quarter-second pre-roll. Delaying another
+        # second here can hit the recognizer's next silent-window restart.
         # The recognizer closes silent turns after a few seconds. Inspect its Android
         # start event so a slow UI hierarchy dump cannot straddle a mic restart.
         def wait_for_next_turn(words):
@@ -100,7 +101,6 @@ def check():
                 log = call("logcat", "-d", "--pid=" + pid, "-s", "ExpoSpeechService")
                 heard=re.search(r'transcript=[^\n,]*'+re.escape(words),log,re.I)
                 if heard and "Start recognition." in log[heard.end():]:
-                    time.sleep(.45)
                     return
                 time.sleep(.2)
             raise AssertionError("Android did not start a follow-up recognition turn.")
