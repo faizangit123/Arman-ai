@@ -1,5 +1,17 @@
 # Arman capability audit
 
+## Android 1.15.1
+
+Build 25 adds an optional voice-language picker at setup, local conversation search and tappable results backed by the selected mailbox or notification identity. Runtime speech and action dispatch are shared with build 24. On the signed full edition, Android 15 preserved the first word during a spoken interruption and answered a Hinglish meeting follow-up. Two English runs missed the expected room or failed to reopen the microphone after silence. Both APKs passed package and signature verification. Private CI passed 63 tests. Live account access, a reply-capable notification and physical audio routes require separate checks. [Current handoff](../HANDOFF.md)
+
+## Android 1.15.0
+
+Build 24 brings the supplied companion into the Android app, from first-run setup to Home, live conversation and the full-edition floating control. The app has action review cards, resumable source-by-source briefings and a searchable, editable personal memory view. Both signed artifacts passed identity, content and edition verification. Private CI passed TypeScript and 62 tests. Android 15 verified reduced motion, calendar permission recovery and notification access recovery. Release-specific evidence and open device/account checks are recorded in [the Android handoff](../HANDOFF.md).
+
+## Android 1.14.0
+
+Build 23 adds segmented recognition during spoken replies, conservative joining of split read-only questions, and English/Hinglish conversation navigation for email and WhatsApp previews. Selecting a WhatsApp preview checks its live notification identity. A pending mailbox request is saved before Android opens account selection. The refreshed home and active voice screens retain accessible controls and reduced-motion support. TypeScript and 62 local tests passed. The release evidence and account requirements are in [the handoff](../HANDOFF.md).
+
 ## Android 1.13.0
 
 Build 22 adds a next-action home screen, spoken requests during playback, resumable briefings across local and connected sources, and a follow-up that saves a completed briefing as a verified phone note. The release source passed TypeScript and 56 tests. Account authorization and WhatsApp reply availability depend on the user's phone. Release-specific Android evidence and open checks are in [the handoff](../HANDOFF.md).
