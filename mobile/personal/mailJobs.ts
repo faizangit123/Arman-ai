@@ -4,7 +4,7 @@ import {AppRegistry,NativeModules} from 'react-native';
 import type {Review} from './communication';
 import {readReplyStatus,sendMail} from './mailbox';
 
-type Job={id:number;kind:'send'|'follow';due:number;state:'waiting'|'checking'|'submitted'|'reply received'|'follow up'|'check Sent'|'needs attention'|'cancelled';review:Review;thread?:string;message?:string;notification?:string;nextCheck?:number;attempts?:number};
+type Job={id:number;kind:'send'|'follow';due:number;state:'waiting'|'checking'|'submitted'|'reply received'|'follow up'|'check Sent'|'needs attention'|'cancelled';review:Review;thread?:string;message?:string;notification?:string;nextCheck?:number;attempts?:number;detail?:string};
 type Store={next:number;items:Job[]};
 const key='mail.jobs.v1';
 const worker=NativeModules.ArmanMailWork;
@@ -44,7 +44,7 @@ export async function retryReplyCheck(id:number){
     const job=s.items.find(j=>j.id===id && j.kind==='follow' && j.state==='needs attention');
     if(!job)return 'Choose a reply check marked “needs attention”.';
     await worker.arm(id,Date.now());
-    job.state='waiting';job.nextCheck=Date.now();job.attempts=0;
+    job.state='waiting';job.nextCheck=Date.now();job.attempts=0;delete job.detail;
     return 'Android has queued reply check '+id+'.';
   });
 }
@@ -67,7 +67,10 @@ export function runDueMailJobs(onUpdate:(s:string)=>void){
 async function processDue(onUpdate:(s:string)=>void){
     // A persisted in-flight send may already have reached the provider at process death.
     const due=await transaction(s=>{
-      for(const j of s.items)if(j.state==='checking')j.state=j.kind==='send'?'check Sent':'waiting';
+      for(const j of s.items)if(j.state==='checking'){
+        j.state=j.kind==='send'?'check Sent':'waiting';
+        if(j.kind==='send')j.detail='Arman restarted during submission. Check the sending account before preparing another email.';
+      }
       return s.items.filter(j=>j.state==='waiting' && (j.nextCheck ?? j.due)<=Date.now()).map(j=>j.id);
     });
     for(const id of due){
@@ -81,7 +84,7 @@ async function processDue(onUpdate:(s:string)=>void){
           if(j.review.watchHours && receipt.thread && receipt.message){
             try{await addMailJob('follow',j.review,Date.now()+j.review.watchHours*3600000,receipt.thread,receipt.message);}
             catch{update+=' I could not save the reply check.';}
-          }
+          }else if(j.review.watchHours)update+=' The provider returned no verifiable reference for a reply check.';
         }else{
           const replied=await readReplyStatus(j.review,j.thread!,j.message!);
           state=replied?'reply received':'follow up';
@@ -105,7 +108,7 @@ async function processDue(onUpdate:(s:string)=>void){
       }
       await transaction(s=>{
         const job=s.items.find(x=>x.id===id);
-        if(job){job.state=state;job.nextCheck=nextCheck;if(nextCheck)job.attempts=(job.attempts ?? 0)+1;}
+        if(job){job.state=state;job.detail=update;job.nextCheck=nextCheck;if(nextCheck)job.attempts=(job.attempts ?? 0)+1;}
       });
       if(nextCheck)await worker.arm(id,nextCheck);
       if(j.notification)await Notifications.cancelScheduledNotificationAsync(j.notification).catch(()=>{});

@@ -79,7 +79,7 @@ class MailAuthorization(private val ctx: ReactApplicationContext) : ReactContext
                         val client=BuildConfig.OUTLOOK_MOBILE_CLIENT_ID
                         require(client.isNotEmpty())
                         val auth=AuthorizationRequest.Builder(config,client,ResponseTypeValues.CODE,redirect)
-                            .setScope("offline_access User.Read Mail.Read Mail.Send").setPrompt("select_account").build()
+                            .setScope("offline_access User.Read Mail.ReadWrite Mail.Send").setPrompt("select_account").build()
                         request=auth
                         requireNotNull(activity).startActivityForResult(service.getAuthorizationRequestIntent(auth),8312)
                     }

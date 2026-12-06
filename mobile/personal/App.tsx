@@ -700,13 +700,12 @@ function Assistant() {
       const items=await readMail(account,'',goal.important);
       const candidates=replyCandidates(items);
       inbox.current={account:id,items:candidates};
-      const hours=goal.monitor && account.provider==='google'?goal.hours:undefined;
+      const hours=goal.monitor?goal.hours:undefined;
       mailIntent.current={account:id,hours};
-      const note=goal.monitor && !hours?' Automatic reply monitoring is available for Gmail.':'';
-      if(candidates.length===1)return (await makeReply(candidates[0],hours))+note;
+      if(candidates.length===1)return makeReply(candidates[0],hours);
       event.current.outcome=candidates.length?'Waiting for selection':'Mailbox checked';
       return (candidates.length?'Which message should I draft a reply to? Say “reply to email” and its number.\n'+candidates.map((m,i)=>(i+1)+'. '+m.sender+' · '+m.subject+'\n'+m.snippet).join('\n\n'):
-        'I checked '+items.length+' matching unread message'+(items.length===1?'':'s')+'. None showed a clear request for a reply in the available preview.')+note;
+        'I checked '+items.length+' matching unread message'+(items.length===1?'':'s')+'. None showed a clear request for a reply in the available preview.');
     }
     if(follow || forward){
       const original=inbox.current?.account===id?inbox.current.items[Number((follow || forward)![1])-1]:undefined;
@@ -805,7 +804,7 @@ function Assistant() {
       eventReview.current=null;
     }
     if(/^(?:show|list)(?: my)? (?:mail tasks|scheduled emails|email follow-ups)[.!?]*$/i.test(question)){
-      const jobs=await mailJobs();return jobs.map(j=>j.id+'. '+j.review.subject+' · '+j.state+' · '+new Date(j.due).toLocaleString()).join('\n') || 'No saved mail tasks.';
+      const jobs=await mailJobs();return jobs.map(j=>j.id+'. '+j.review.subject+' · '+j.state+' · '+new Date(j.nextCheck ?? j.due).toLocaleString()+(j.detail?'\n'+j.detail:'')).join('\n\n') || 'No saved mail tasks.';
     }
     const cancelJob=/^cancel (?:mail task|scheduled email|reply check) (\d+)[.!?]*$/i.exec(question);
     if(cancelJob)return cancelMailJob(Number(cancelJob[1]));
@@ -825,7 +824,6 @@ function Assistant() {
     if(draft?.mailAccount){
       const watch=/^(?:and )?(?:remind me|follow up) if (?:they|the recipient) (?:do not|don.t) (?:reply|respond) (?:in|within) (\d{1,2}|one|two) (hours?|days?)[.!?]*$/i.exec(question);
       if(watch){
-        if(!draft.mailAccount.startsWith('google.'))return 'This reply check requires a Gmail send receipt.';
         const hours=(Number(watch[1]) || ({one:1,two:2} as Record<string,number>)[watch[1].toLowerCase()])*(watch[2].toLowerCase().startsWith('day')?24:1);
         if(!(hours>=1 && hours<=90*24))return 'Choose a reply deadline between one hour and 90 days.';
         showReview({...draft,watchHours:hours});return 'I’ll check for a reply '+hours+' hours after sending. Review the email and say “send it” when ready.';

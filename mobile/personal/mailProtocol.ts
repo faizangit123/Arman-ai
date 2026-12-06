@@ -8,6 +8,32 @@ export type MailFile={name:string;bytes:string};
 export const gmail='https://gmail.googleapis.com/gmail/v1/users/me';
 export const graph='https://graph.microsoft.com/v1.0/me';
 
+type GraphAddress={emailAddress?:{address?:string}};
+export type GraphMessage={id?:string;conversationId?:string;isDraft?:boolean;sentDateTime?:string;receivedDateTime?:string;
+  from?:GraphAddress;toRecipients?:GraphAddress[];ccRecipients?:GraphAddress[];bccRecipients?:GraphAddress[]};
+const addressList=(items:GraphAddress[]=[])=>items.map(x=>x.emailAddress?.address?.toLowerCase() ?? '').sort();
+export function verifyOutlookDraft(d:GraphMessage,to:string,cc:string[]){
+  if(!d?.id || !d.conversationId || d.isDraft!==true || !Array.isArray(d.ccRecipients) || !Array.isArray(d.bccRecipients) ||
+    JSON.stringify(addressList(d.toRecipients))!==JSON.stringify([to.toLowerCase()]) ||
+    JSON.stringify(addressList(d.ccRecipients))!==JSON.stringify(cc.map(x=>x.toLowerCase()).sort()) || d.bccRecipients?.length)
+    throw Error('The Outlook draft recipients could not be verified. Check Drafts before continuing.');
+  return {message:d.id,thread:d.conversationId};
+}
+export function outlookReplyInPage(sent:GraphMessage,items:GraphMessage[],thread:string,id:string,owner:string,recipient:string){
+  const since=Date.parse(sent.sentDateTime || '');
+  if(sent.id!==id || sent.conversationId!==thread || sent.isDraft!==false || !Number.isFinite(since) ||
+    sent.from?.emailAddress?.address?.toLowerCase()!==owner.toLowerCase() || !addressList(sent.toRecipients).includes(recipient.toLowerCase()))
+    throw Error('The original Outlook send could not be verified. Check Sent.');
+  for(const m of items){
+    if(m.id===id || m.isDraft===true || m.conversationId!==thread)continue;
+    const at=Date.parse(m.receivedDateTime || '');
+    if(!m.id || m.isDraft!==false || !Number.isFinite(at) || !m.from?.emailAddress?.address)throw Error('Outlook returned an incomplete thread.');
+    const sender=m.from.emailAddress.address.toLowerCase();
+    if(at>since && sender!==owner.toLowerCase() && sender===recipient.toLowerCase())return true;
+  }
+  return false;
+}
+
 export function inboxGoal(text:string){
   const t=text.toLowerCase();
   if(!/\b(?:mail|emails?|inbox)\b/.test(t) || !/\b(?:check|read|review|scan|find|look|summarize)\b/.test(t) ||

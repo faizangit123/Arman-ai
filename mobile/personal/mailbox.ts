@@ -1,6 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import {NativeModules} from 'react-native';
-import {receivedGmailReply,gmail,graph,gmailItem,outlookItem,gmailPayload,graphPayload,type MailAccount,type MailItem,type MailFile,type Provider} from './mailProtocol';
+import {receivedGmailReply,verifyOutlookDraft,outlookReplyInPage,gmail,graph,gmailItem,outlookItem,gmailPayload,graphPayload,type MailAccount,type MailItem,type MailFile,type Provider} from './mailProtocol';
 import type {Review} from './communication';
 
 type Grant={access:string;refresh?:string;expires?:number};
@@ -26,7 +26,7 @@ async function api(url:string,access:string,method='GET',body?:unknown){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),18000);
   let response:Response;
   try{
-    response=await fetch(url,{method,headers:{Authorization:'Bearer '+access,...(body?{'Content-Type':'application/json'}:{})},
+    response=await fetch(url,{method,headers:{Authorization:'Bearer '+access,...(url.startsWith(graph)?{Prefer:'IdType="ImmutableId"'}:{}),...(body?{'Content-Type':'application/json'}:{})},
       ...(body?{body:JSON.stringify(body)}:{}),signal:controller.signal,redirect:'error'});
   }catch{throw Error(method==='GET'?'Could not reach the mail provider.':'Mail submission is unconfirmed. Check Sent before trying again.');}
   finally{clearTimeout(timer);}
@@ -105,7 +105,23 @@ export async function readMail(a:MailAccount,query='',important=false):Promise<M
 }
 export async function readReplyStatus(review:Review,thread:string,original:string){
   const a=await selectedMailbox();
-  if(!a || a.provider!=='google' || accountKey(a)!==review.mailAccount)throw Error('Select the original Gmail account to check for a reply.');
+  if(!a || accountKey(a)!==review.mailAccount)throw Error('Select the original account to check for a reply.');
+  if(a.provider==='outlook'){
+    const token=await access(a,false);
+    const fields='id,conversationId,isDraft,from,toRecipients,sentDateTime,receivedDateTime';
+    const sent=(await api(graph+'/messages/'+encodeURIComponent(original)+'?$select='+fields,token)).data;
+    const filter=encodeURIComponent("conversationId eq '"+thread.replace(/'/g,"''")+"'");
+    let url=graph+'/messages?$top=50&$select='+fields+'&$filter='+filter;
+    for(let page=0;page<10;page++){
+      const {data}=await api(url,token);
+      if(!Array.isArray(data?.value))throw Error('Outlook returned an incomplete thread.');
+      if(outlookReplyInPage(sent,data.value,thread,original,a.address,review.destination.address))return true;
+      url=data['@odata.nextLink'];
+      if(!url)return false;
+      if(!url.startsWith(graph+'/messages?'))throw Error('Unexpected Outlook continuation address.');
+    }
+    throw Error('The Outlook thread exceeds the mobile check limit. Review it in Outlook.');
+  }
   const {data}=await api(gmail+'/threads/'+encodeURIComponent(thread)+'?format=metadata&metadataHeaders=From',await access(a,false));
   return receivedGmailReply(data,thread,original,review.destination.address);
 }
@@ -146,6 +162,22 @@ export async function sendMail(review:Review,interactive=true):Promise<{text:str
     const {data}=await submit(gmail+'/messages/send',gmailPayload(a,address,review.subject,body,review.forward?undefined:review.replyToMessage,file,review.cc));
     if(!data?.id)throw Error('Gmail returned no message receipt. Check Sent before trying again.');
     return {text:'Gmail accepted your email to '+address+'.',thread:data.threadId,message:data.id};
+  }
+  if(review.watchHours){
+    const origin=review.replyToMessage;
+    if(origin && !review.forward && origin.replyTo!==address)throw Error('Review the original reply address.');
+    const payload=graphPayload(address,review.subject,body,file,review.cc).message;
+    const route=origin?'/messages/'+encodeURIComponent(origin.id)+(review.forward?'/createForward':review.cc?.length?'/createReplyAll':'/createReply'):'/messages';
+    let data;
+    try{({data}=await submit(graph+route,origin?{message:payload}:payload));}
+    catch(error){
+      if(error instanceof Error && /unconfirmed/i.test(error.message))throw Error('Outlook could not confirm draft creation. Check Drafts. No send was requested.');
+      throw error;
+    }
+    const ref=verifyOutlookDraft(data,address,review.cc || []);
+    const {status}=await submit(graph+'/messages/'+encodeURIComponent(ref.message)+'/send',undefined);
+    if(status!==202)throw Error('Outlook did not confirm acceptance. Check Sent.');
+    return {text:'Outlook accepted your email to '+address+'.',...ref};
   }
   if(review.replyToMessage){
     const original=review.replyToMessage;
