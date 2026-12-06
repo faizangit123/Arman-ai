@@ -17,6 +17,8 @@ def check():
     find("Place call", exact_text=True)
     tap("Cancel", exact_text=True)
     print("A saved number survived restart and opened a call review.", flush=True)
+    reset_activity()
+    tap("Type a message", exact_text=True)
     enter("Install VLC", chunk_size=3)
     for _ in range(25):
         activity = shell("dumpsys", "activity", "activities")

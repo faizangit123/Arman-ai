@@ -42,13 +42,14 @@ def inject(name,continuation=None):
         with wave.open(str(audio/(continuation+'.wav')),'rb') as second:
             samples+=b"\0"*80000+second.readframes(second.getnframes())
     samples+=b"\0"*32000
-    # Let the emulator request each packet. Its experimental real-time queue can
-    # discard speech when a busy host delivers several packets together.
-    fmt = wire.AudioFormat(samplingRate=16000, format=wire.AudioFormat.AUD_FMT_S16, mode=wire.AudioFormat.MODE_UNSPECIFIED)
+    # A recognizer may briefly close the mic between segments. Emulate wall-clock
+    # playback so that transition cannot block the entire gRPC write.
+    fmt = wire.AudioFormat(samplingRate=16000, format=wire.AudioFormat.AUD_FMT_S16, mode=wire.AudioFormat.MODE_REAL_TIME)
     print(time.strftime('%H:%M:%S'), 'Playing', name, 'into the virtual microphone.', flush=True)
     def packets():
         for offset in range(0, len(samples), 640):
             yield wire.AudioPacket(format=fmt, audio=samples[offset:offset+640])
+            time.sleep(.020)  # 320 mono samples at 16 kHz
     with grpc.insecure_channel("127.0.0.1:8562") as channel:
         EmulatorControllerStub(channel).injectAudio(packets(), timeout=25,
             metadata=(("authorization", "Bearer " + keys["grpc.token"]),))

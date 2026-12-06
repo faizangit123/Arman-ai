@@ -1,6 +1,7 @@
 """Exercise the full edition's floating service, real window, and background controls."""
 import re
 import time
+import xml.etree.ElementTree as ET
 from verify_actions import enter, wait_foreground
 from verify_meeting import find, install_release, package, reduced_motion, reset_activity, shell, tap
 
@@ -30,7 +31,18 @@ def notification_action(label):
         bounds=find("Arman floating assistant",scroll=True,attempts=6)
         x=(bounds[0]+bounds[2])//2
         y=(bounds[1]+bounds[3])//2
-        shell("input","swipe",str(x),str(y),str(x),str(y+250),"450")
+        # Use the expand button on Arman's row. Dragging the title can scroll
+        # the entire shade when other notifications are already present.
+        tree=ET.fromstring(shell("cat","/sdcard/arman-meeting-ui.xml"))
+        for node in tree.iter("node"):
+            if node.get("resource-id") != "android:id/expand_button":
+                continue
+            left,top,right,bottom=map(int,re.findall(r"\d+",node.get("bounds","")))
+            if top <= y <= bottom:
+                shell("input","tap",str((left+right)//2),str((top+bottom)//2))
+                break
+        else:
+            shell("input","swipe",str(x),str(y),str(x),str(y+250),"450")
         tap(label,exact_text=True)
     shell("cmd","statusbar","collapse")
 

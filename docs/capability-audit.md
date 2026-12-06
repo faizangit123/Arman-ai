@@ -4,6 +4,8 @@
 
 Build 21 retains an unfinished meeting request when Android replaces its interim recognition text inside the same listening window. The test replays the observed sequence “Get me ready for my next”, “Meet”, “Meeting”, then an empty final result. It also checks that a new command can replace the unfinished request. The source passed TypeScript and 53 tests locally and in CI. [Private CI run](https://github.com/faizangit123/Arman-ai/actions/runs/47639596047)
 
+On Android 15, the installed full APK recognized a recorded meeting request with a 2.5-second pause before “meeting”. A second recording asked for the location without a wake phrase and Arman returned the exact calendar room. Separate device checks verified resuming after a calendar permission grant, answering a typed Hinglish follow-up, saving a note and restoring both conversation and calendar-draft state after a process restart. The sharing APK passed signing, version, packaged-model and edition-boundary checks. [Release and signed downloads](https://github.com/faizangit123/Arman-ai/releases/tag/personal-android-1.12.1)
+
 In the preceding signed build 20, device tests verified a note saved from natural language, conversation and calendar-draft restoration after process restart, return from Android Calendar settings, and a typed Hinglish follow-up that returned the exact test event location. The full-edition orb passed drag, compact chat, minimize, hide, restore and quit checks. The build-20 audio test exposed the transcript replacement fixed in build 21. See [the handoff](../HANDOFF.md) for the final device results. Sections below retain the evidence for their named releases.
 
 ## Android 1.12.0 and the 1.11.1 permission update
