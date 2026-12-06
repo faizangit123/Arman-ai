@@ -6,7 +6,7 @@ import {clockReminder} from './reminderTime';
 
 import {localChat} from './onDevice';
 
-export const introduction = "Hi, I'm Arman, your personal AI assistant. I can help manage your messages, calls, reminders, schedule and everyday tasks. Just tell me what you need, and I'll take care of what I can.";
+export const introduction = "Hi! I'm Arman, your personal AI assistant. I'm here to make your life easier. Need something done? Just tell me what you need, and I'll figure out the rest. How can I help you today?";
 let database: Promise<SQLite.SQLiteDatabase> | undefined;
 export function openDatabase() {
   return database ??= (async () => {
@@ -42,6 +42,12 @@ export async function remind(body: string, date: Date) {
   if (!body.trim() || !Number.isFinite(+date) || +date <= Date.now()) throw Error('Choose a future reminder time.');
   await schedule(body,{type:Notifications.SchedulableTriggerInputTypes.DATE,date,channelId:'reminders'});
   return 'Reminder scheduled for ' + date.toLocaleString() + '.';
+}
+export async function remindBeforeMeeting(title:string,when:number,key:string){
+  if(when<=Date.now())throw Error('That reminder time has passed. Ask for a shorter lead time.');
+  if((await Notifications.getAllScheduledNotificationsAsync()).some(n=>n.content.data?.repeatKey===key))return 'That meeting reminder is already scheduled.';
+  await schedule(title,{type:Notifications.SchedulableTriggerInputTypes.DATE,date:new Date(when),channelId:'reminders'},key);
+  return 'Reminder scheduled for '+new Date(when).toLocaleString()+'.';
 }
 async function schedule(body:string,trigger:Notifications.SchedulableNotificationTriggerInput,repeatKey?:string) {
   await Notifications.setNotificationChannelAsync('reminders', {name:'Reminders', importance:Notifications.AndroidImportance.HIGH});

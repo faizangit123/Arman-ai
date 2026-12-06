@@ -19,8 +19,39 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
             }
         }
     }
-    init { ctx.addActivityEventListener(shares) }
+    private var lastUnlock=0L
+    private val unlock=object:android.content.BroadcastReceiver(){
+        override fun onReceive(context:android.content.Context,intent:Intent){
+            if(intent.action!=Intent.ACTION_USER_PRESENT)return
+            lastUnlock=System.currentTimeMillis()
+            if(ctx.hasActiveReactInstance())ctx.emitDeviceEvent("ArmanUnlocked",null)
+        }
+    }
+    init {
+        ctx.addActivityEventListener(shares)
+        androidx.core.content.ContextCompat.registerReceiver(ctx,unlock,android.content.IntentFilter(Intent.ACTION_USER_PRESENT),
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+    @ReactMethod fun presenceStatus(p:Promise){
+        try{
+            val audio=ctx.getSystemService(android.media.AudioManager::class.java)
+            val manager=ctx.getSystemService(android.app.NotificationManager::class.java)
+            val locked=ctx.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
+            val prefs=ctx.getSharedPreferences("priority-alerts",0)
+            val quiet=prefs.getString("quiet","21:00-08:00") ?: "21:00-08:00"
+            val time=java.text.SimpleDateFormat("HH:mm",Locale.ROOT).format(java.util.Date())
+            val start=quiet.take(5);val end=quiet.takeLast(5)
+            val night=if(start>end) time>=start || time<end else time>=start && time<end
+            val available=!locked && !night && audio.mode==android.media.AudioManager.MODE_NORMAL &&
+                manager.currentInterruptionFilter==android.app.NotificationManager.INTERRUPTION_FILTER_ALL
+            p.resolve(Arguments.createMap().apply{
+                putBoolean("eligible",available);putBoolean("audible",available && audio.ringerMode==android.media.AudioManager.RINGER_MODE_NORMAL)
+                putDouble("unlock",lastUnlock.toDouble())
+            })
+        } catch(e:Exception){p.reject("PRESENCE","Could not check whether now is a good time to greet you.",e)}
+    }
     override fun invalidate() {
+        ctx.unregisterReceiver(unlock)
         ctx.removeActivityEventListener(shares)
         super.invalidate()
     }
@@ -117,11 +148,29 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
             result.putArray("apps",items)
             result.putBoolean("mailAlerts",MailPreview.enabled)
             result.putBoolean("supportsMailAlerts",MailPreview.supported)
+            val granted=androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
+            val restricted=android.os.Build.VERSION.SDK_INT>=28 && ctx.getSystemService(android.app.ActivityManager::class.java).isBackgroundRestricted
+            result.putString("listenerStatus",when{
+                !MailPreview.supported->"Available in the full edition"
+                !granted->"Notification access is off"
+                !MailPreview.enabled->"Access is on. Android has not connected the listener."
+                else->"Connected. "+MailPreview.diagnostic()
+            }+(if(restricted)" Android reports that background activity is restricted." else ""))
+            result.putBoolean("canNotify",androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled())
             val prefs=ctx.getSharedPreferences("priority-alerts",0)
             result.putBoolean("priorityAlerts",prefs.getBoolean("enabled",false))
             result.putString("quietHours",prefs.getString("quiet","21:00-08:00"))
             val channels=Arguments.createMap()
-            listOf("email","sms","whatsapp").forEach { channels.putBoolean(it,prefs.getBoolean("source."+it,true)) }
+            listOf("email","sms","whatsapp","calendar","calls","youtube").forEach { channels.putBoolean(it,prefs.getBoolean("source."+it,it in setOf("email","sms","whatsapp"))) }
+            val optional=Arguments.createArray()
+            val saved=prefs.all.keys.filter { it.startsWith("source.app.") }.map { it.removePrefix("source.app.") }
+            for(pkg in (saved+MailPreview.selectable()).distinct()){
+                val key="app."+pkg
+                val label=try{pm.getApplicationLabel(pm.getApplicationInfo(pkg,0)).toString()}catch(_:Exception){pkg}
+                optional.pushMap(Arguments.createMap().apply { putString("key",key);putString("label",label) })
+                channels.putBoolean(key,prefs.getBoolean("source."+key,false))
+            }
+            result.putArray("optionalSources",optional)
             result.putMap("prioritySources",channels)
             result.putBoolean("overlayAllowed",FloatingControl.allowed(ctx))
             result.putBoolean("overlayRunning",FloatingControl.running())
@@ -138,7 +187,10 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
         val clock="(?:[01][0-9]|2[0-3]):[0-5][0-9]"
         when {
             key=="quiet" && Regex("$clock-$clock").matches(value) && value.take(5)!=value.takeLast(5) -> editor.putString(key,value)
-            key in setOf("email","sms","whatsapp") && value in setOf("on","off") -> editor.putBoolean("source."+key,value=="on")
+            key in setOf("email","sms","whatsapp","calendar","calls","youtube") && value in setOf("on","off") -> editor.putBoolean("source."+key,value=="on")
+            key.startsWith("app.") && key.length<=260 && value in setOf("on","off") &&
+                (key.removePrefix("app.") in MailPreview.selectable() || ctx.getSharedPreferences("priority-alerts",0).contains("source."+key)) ->
+                    editor.putBoolean("source."+key,value=="on")
             else -> {p.reject("INVALID","Use two different 24-hour times or a supported alert source.");return}
         }
         if(editor.commit())p.resolve(true) else p.reject("PREFERENCES","Android could not save the alert setting.")
@@ -166,6 +218,7 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
         try {
             p.resolve(when(kind){
                 "list"->MailPreview.messages()
+                "previews"->MailPreview.messages(false)
                 "target"->MailPreview.replyTarget()
                 "reply"->MailPreview.reply(id,body)
                 else->error("Unknown notification action.")
@@ -204,6 +257,26 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
             require(count>0){"The selected attachment is empty."}
             count to digest.digest().joinToString(""){"%02x".format(it)}
         }
+    }
+    @ReactMethod fun mailAttachment(value:String,expected:String,p:Promise){
+        try {
+            val uri=Uri.parse(value)
+            require(uri.scheme=="content" && expected.matches(Regex("[0-9a-f]{64}")))
+            val output=java.io.ByteArrayOutputStream()
+            ctx.contentResolver.openInputStream(uri)!!.use { stream ->
+                val buffer=ByteArray(16384)
+                while(true){
+                    val count=stream.read(buffer)
+                    if(count<0)break
+                    require(output.size()+count<=2*1024*1024)
+                    output.write(buffer,0,count)
+                }
+            }
+            val bytes=output.toByteArray()
+            val digest=java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it)}
+            require(digest==expected)
+            p.resolve(android.util.Base64.encodeToString(bytes,android.util.Base64.NO_WRAP))
+        }catch(e:Exception){p.reject("ATTACHMENT","The reviewed attachment changed, is unavailable or exceeds 2 MB.",e)}
     }
     @ReactMethod fun checkAttachment(value:String,p:Promise){
         try{

@@ -3,11 +3,12 @@ import {AccessibilityInfo, Animated, Easing, StyleSheet, View} from 'react-nativ
 import Svg, {Circle,Defs,Ellipse,G,LinearGradient,Path,RadialGradient,Stop} from 'react-native-svg';
 
 export type Phase='Idle'|'Listening'|'Working'|'Speaking';
-const phases={Idle:{speed:4200,tint:'#555167',wave:.19},Listening:{speed:1700,tint:'#c4b6ff',wave:.78},Working:{speed:1000,tint:'#8bd8c1',wave:.6},Speaking:{speed:650,tint:'#cfc4ff',wave:1}};
+import {design} from './design';
+const phases={Idle:{tint:'#555167',wave:.19},Listening:{tint:design.color.lavender,wave:.78},Working:{tint:design.color.mint,wave:.6},Speaking:{tint:'#cfc4ff',wave:1}};
 
 export const VoiceArt=memo(function VoiceArt({size,phase='Idle'}:{size:number;phase?:Phase}){
   const motion=useRef(new Animated.Value(0)).current;
-  const {speed,tint,wave}=phases[phase];
+  const {tint,wave}=phases[phase],speed=design.orbitDuration[phase];
   useEffect(()=>{
     let active=true,loop:Animated.CompositeAnimation|undefined;
     function animate(reduced:boolean){

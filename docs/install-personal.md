@@ -12,6 +12,18 @@ Sign in to the GitHub account that has access to this private repository. Choose
 
 ## Android phone
 
+### Mail and memory in Android 1.9
+
+Open **Menu → Connections → Email accounts** to choose a mailbox. A connected account lets Arman retrieve unread messages and prepare reviewed replies. The phone's general chat and voice work without a mailbox or Gemini key.
+
+For Gmail, the owner must enable the Gmail API and register an Android OAuth client for `ai.arman.personal` with release certificate SHA-1 `94:77:AD:F9:67:D4:B5:88:3C:7B:62:8C:FF:E5:E8:3A:B6:17:52:98`. An OAuth app in testing also needs the intended tester on its consent screen. Connect the account using the Android account chooser. For Outlook, register a public mobile client with redirect URI `ai.arman.personal.mail:/oauth2redirect`, and set its public app ID as `ARMAN_OUTLOOK_CLIENT_ID` before building. The app requests delegated mailbox permissions. A mobile client secret is unnecessary.
+
+Try **Check my important emails**, **Reply to email 1 saying I’ll review it tomorrow**, then **Read the draft**. Review the recipients and say **Send it** to authorize submission. A Gmail message ID or an Outlook acceptance response is evidence of provider acceptance. A recipient delivery receipt is a separate event.
+
+To schedule a reviewed draft, say **Send it tomorrow at 9 am**, then confirm. The phone keeps the approved task and processes it while Arman is open. If Android permits notifications you can receive a reminder to reopen the app. **Show my mail tasks** displays the result. **Cancel mail task 1** cancels a waiting task. A Gmail draft also accepts **Remind me if they don’t reply within two days**. When a reply check reports that attention is needed, reconnect the original account and say **Retry reply check 1**.
+
+For memory, say **I need to finish the project by 9 tonight**, then **Do that** when Arman offers to remember it. **Show my commitments** displays the saved words and memory number. **Forget memory 1** requests confirmation before removal. In Settings you can choose a greeting name, spoken greetings and the follow-up listening time.
+
 The personal app lives in `mobile/personal`. It uses native Android views through React Native, TypeScript and Expo native modules. The Java USB client is retained separately for users of the old pairing workflow.
 
 The signed APK declares Android 7.0 (API 24) as its minimum. It contains 32-bit and 64-bit ARM and x86 native libraries. Release testing used an Android 15 emulator.

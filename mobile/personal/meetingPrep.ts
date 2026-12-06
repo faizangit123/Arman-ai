@@ -6,6 +6,7 @@ import type {SQLiteDatabase} from 'expo-sqlite';
 
 const bridge = NativeModules.MeetingPrep as {
   enqueue(material: string): Promise<string>;
+  verifiedMeeting(id:string):Promise<string>;
   readMeetingFacts(id: string): Promise<string | null>;
   readBrief(id: string | null): Promise<string | null>;
 };
@@ -49,6 +50,9 @@ export async function prepareMeeting(db: SQLiteDatabase, onQueued?: (id: string)
     : 'I’ll check your calendar. Notifications are off. You can open the latest meeting brief in Phone tools.';
 }
 
+export async function verifiedMeeting(id:string):Promise<{id:number;title:string;start:number}>{
+  return JSON.parse(await bridge.verifiedMeeting(id));
+}
 export async function answerMeetingFollowUp(id: string, field: 'location' | 'start' | 'agenda' | 'brief') {
   const data = await bridge.readMeetingFacts(id);
   if (!data) return field === 'brief' ? readMeetingBrief(id) : 'Please ask me to prepare a fresh brief for that meeting.';

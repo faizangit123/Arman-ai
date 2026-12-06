@@ -84,7 +84,7 @@ class MeetingPrepService : JobService() {
         val uri = Instances.CONTENT_URI.buildUpon()
         ContentUris.appendId(uri, now)
         ContentUris.appendId(uri, now + TimeUnit.DAYS.toMillis(30))
-        val fields = arrayOf(Instances.TITLE, Instances.BEGIN, Instances.END, Instances.EVENT_LOCATION, Instances.DESCRIPTION)
+        val fields = arrayOf(Instances.TITLE, Instances.BEGIN, Instances.END, Instances.EVENT_LOCATION, Instances.DESCRIPTION, Instances.EVENT_ID)
         val selection = "begin >= ? AND allDay=0 AND visible=1 AND deleted=0 AND " +
             "(eventStatus IS NULL OR eventStatus != 2) AND (selfAttendeeStatus IS NULL OR selfAttendeeStatus != 2)"
         val cursor = contentResolver.query(uri.build(), fields, selection, arrayOf(now.toString()), "begin ASC, event_id ASC")
@@ -106,6 +106,7 @@ class MeetingPrepService : JobService() {
             }.filter { pair -> pair.first > 0 }.sortedByDescending { pair -> pair.first }.take(3)
             val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
             val time = DateFormat.getTimeInstance(DateFormat.SHORT)
+            facts.put("eventId",it.getLong(5)).put("beginMillis",begin).put("title",title)
             facts.put("location", location).put("start", date.format(Date(begin))).put("agenda", agenda)
             return buildString {
                 append(title).append("\n").append(date.format(Date(begin)))

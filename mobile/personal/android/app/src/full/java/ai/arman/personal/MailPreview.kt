@@ -28,7 +28,7 @@ class MailAlerts : NotificationListenerService() {
         if(sbn==null || !MailPreview.monitoring(this) || !MailPreview.supports(sbn)) return
         val manager=getSystemService(NotificationManager::class.java)
         val prefs=getSharedPreferences("priority-alerts",Context.MODE_PRIVATE)
-        if(!prefs.getBoolean("source."+MailPreview.source(sbn),true))return
+        if(!MailPreview.selected(this,sbn))return
         val local=Calendar.getInstance()
         val time=String.format(java.util.Locale.ROOT,"%02d:%02d",local.get(Calendar.HOUR_OF_DAY),local.get(Calendar.MINUTE))
         val period=prefs.getString("quiet","21:00-08:00") ?: "21:00-08:00"
@@ -37,7 +37,7 @@ class MailAlerts : NotificationListenerService() {
         if(quiet || manager.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL)return
         val title=MailPreview.title(sbn)
         val body=MailPreview.content(sbn)
-        if(!MailPreview.important(title+" "+body))return
+        if(!MailPreview.needsAttention(sbn))return
         val digest=MailPreview.hash(sbn.packageName+"|"+title+"|"+body)
         val now=System.currentTimeMillis()
         if(now-prefs.getLong(digest,0)<86400000 || now-prefs.getLong("last",0)<120000)return
@@ -70,16 +70,30 @@ internal object MailPreview {
     fun summaries() = MailAlerts.connected?.summaries()
     private val whatsapp=setOf("com.whatsapp","com.whatsapp.w4b")
     private val sms=setOf("com.google.android.apps.messaging","com.android.mms","com.samsung.android.messaging")
-    fun source(s:StatusBarNotification)=when(s.packageName){in whatsapp->"whatsapp";in sms->"sms";else->"email"}
+    private val calendars=setOf("com.google.android.calendar","com.android.calendar","com.samsung.android.calendar")
+    private val dialers=setOf("com.google.android.dialer","com.android.dialer","com.samsung.android.dialer")
+    fun source(s:StatusBarNotification)=when(s.packageName){
+        in whatsapp->"whatsapp";in sms->"sms";in calendars->"calendar";in dialers->"calls"
+        "com.google.android.youtube"->"youtube";in mailPackages->"email";else->"app."+s.packageName
+    }
+    fun selected(ctx:Context,s:StatusBarNotification):Boolean{
+        val channel=source(s)
+        return ctx.getSharedPreferences("priority-alerts",Context.MODE_PRIVATE)
+            .getBoolean("source."+channel,channel in setOf("email","sms","whatsapp"))
+    }
     fun monitoring(ctx:Context)=ctx.getSharedPreferences("priority-alerts",Context.MODE_PRIVATE).getBoolean("enabled",false)
     fun supports(s:StatusBarNotification)=s.notification.flags and Notification.FLAG_GROUP_SUMMARY==0 &&
-        (s.packageName in mailPackages || s.packageName in whatsapp || s.packageName in sms)
+        (s.packageName in mailPackages || s.packageName in whatsapp || s.packageName in sms ||
+         s.packageName in calendars || s.packageName=="com.google.android.youtube" ||
+         s.packageName in dialers && (s.notification.category=="missed_call" || important(title(s))) ||
+         (s.packageName!=MailAlerts.connected?.packageName && MailAlerts.connected?.let { selected(it,s) }==true && source(s).startsWith("app.")))
     fun title(s:StatusBarNotification)=s.notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty().trim().take(140)
     fun content(s:StatusBarNotification):String {
         val extras=s.notification.extras
         val latest=androidx.core.app.NotificationCompat.MessagingStyle
             .extractMessagingStyleFromNotification(s.notification)?.messages?.lastOrNull()?.text
-        return listOf(latest,extras.getCharSequence(Notification.EXTRA_BIG_TEXT),extras.getCharSequence(Notification.EXTRA_TEXT))
+        return listOf(extras.getCharSequence(Notification.EXTRA_BIG_TEXT),extras.getCharSequence(Notification.EXTRA_TEXT), latest,
+            extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.joinToString(" "))
             .firstOrNull { !it.isNullOrBlank() }?.toString().orEmpty().trim().take(1000)
     }
     private val priority=Regex("\\b(?:deadline|urgent|interview|confirm|due today|by \\d{1,2}|missed call)\\b",RegexOption.IGNORE_CASE)
@@ -93,11 +107,26 @@ internal object MailPreview {
         (Build.VERSION.SDK_INT<28 || action.semanticAction==Notification.Action.SEMANTIC_ACTION_REPLY ||
             action.semanticAction==Notification.Action.SEMANTIC_ACTION_NONE && action.title.toString().equals("Reply",true))
     }
-    fun messages():String {
+    fun needsAttention(s:StatusBarNotification)=important(title(s)+" "+content(s)) ||
+        s.notification.category=="missed_call" || source(s) in setOf("calendar","youtube")
+    fun selectable():List<String>{
+        return MailAlerts.connected?.activeNotifications.orEmpty().filter {
+            it.packageName!=MailAlerts.connected?.packageName && source(it).startsWith("app.")
+        }.map { it.packageName }.distinct().sorted()
+    }
+    fun diagnostic():String{
+        return try {
+            val items=active()
+            val readable=items.count { content(it).isNotBlank() }
+            "${items.size} supported active alerts, ${readable} with preview text."
+        } catch(_:Exception){"Android has not made the current alerts available."}
+    }
+    fun messages(priorityOnly:Boolean=true):String {
         val alerts=active()
-        val entries=alerts.filter { important(title(it)+" "+content(it)) }.take(8).map { s ->
-            val label=when(s.packageName){in whatsapp->"WhatsApp";in sms->"SMS";else->"Email"}
-            label+" · "+title(s)+"\n"+content(s).take(220)
+        val service=checkNotNull(MailAlerts.connected)
+        val entries=alerts.filter { selected(service,it) && (!priorityOnly || needsAttention(it)) }.take(8).map { s ->
+            val label=when(source(s)){"whatsapp"->"WhatsApp";"sms"->"SMS";"calendar"->"Calendar";"calls"->"Missed call";"youtube"->"YouTube";"email"->"Email";else->s.packageName}
+            label+" preview · "+title(s)+"\n"+content(s).take(220).ifBlank { "Android did not include message text." }
         }
         return entries.joinToString("\n\n").ifEmpty {
             if(alerts.isEmpty()) "No active alerts from supported mail or messaging apps are visible to Arman."

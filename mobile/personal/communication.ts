@@ -1,3 +1,5 @@
+import type {MailItem} from './mailProtocol';
+
 export type Handoff = {kind:'dial'|'call'|'sms'|'whatsapp'|'email'; recipient:string; body:string; draftOnly?:true};
 
 export function communicationRequest(text:string):Handoff | undefined {
@@ -12,7 +14,7 @@ export function communicationRequest(text:string):Handoff | undefined {
 
 export const emailAddress=(value:string)=>/^[^\s@,;<>:?&\r\n]+@[^\s@,;<>:?&\r\n]+\.[^\s@,;<>:?&\r\n]+$/.test(value)?value:undefined;
 export type Destination={name:string;address:string};
-export type Review={request:Handoff;destination:Destination;subject:string;notificationKey?:string;attachment?:{uri:string;name:string;size:number;digest:string}};
+export type Review={request:Handoff;destination:Destination;subject:string;mailAccount?:string;fromAddress?:string;sendAt?:number;watchHours?:number;cc?:string[];forward?:boolean;replyToMessage?:MailItem;notificationKey?:string;attachment?:{uri:string;name:string;size:number;digest:string}};
 
 function normalized(value:string){
   return value.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();

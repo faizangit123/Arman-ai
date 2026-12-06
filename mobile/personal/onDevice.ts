@@ -16,7 +16,7 @@ function localContext() {
 }
 
 export async function localChat(text: string, history: Message[], onText?: (text: string) => void, phoneOnly=false) {
-  const system = {role:'system', content:'You are Arman, a friendly personal assistant. Answer the user directly and briefly in plain language. You can draft and explain things. Never claim to have performed an external action.'};
+  const system = {role:'system', content:'You are Arman, a friendly personal assistant. Respond in the user’s language, including Hindi or Hinglish. Answer directly and briefly. You can draft and explain things. Never claim to have performed an external action.'};
   const turns = history.slice(-6).map(row => ({role:row.role === 'model' ? 'assistant' : 'user', content:row.body.slice(0,700)}));
   while (turns.length && turns[0].role !== 'user') turns.shift();
   const mode=phoneOnly?'phone':await SecureStore.getItemAsync('inference.mode');

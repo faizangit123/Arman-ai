@@ -79,6 +79,9 @@ class FloatingAssistant : Service() {
                     if(moved){layout.x=(startX+dx).roundToInt().coerceIn(0,maxX);layout.y=(startY+dy).roundToInt().coerceIn(0,maxY);windows.updateViewLayout(v,layout)}
                 }
                 MotionEvent.ACTION_UP->if(!moved)v.performClick() else {
+                    // The final MOVE can lag or be coalesced during a drag. Use the release coordinates.
+                    layout.x=(startX+event.rawX-downX).roundToInt().coerceIn(0,maxX)
+                    layout.y=(startY+event.rawY-downY).roundToInt().coerceIn(0,maxY)
                     val right=layout.x>maxX/2;layout.x=if(right)maxX else 0;windows.updateViewLayout(v,layout)
                     prefs.edit().putBoolean("right",right).putFloat("height",layout.y.toFloat()/maxY.coerceAtLeast(1)).apply()
                 }

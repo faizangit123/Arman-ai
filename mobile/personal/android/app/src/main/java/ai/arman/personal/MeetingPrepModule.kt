@@ -52,6 +52,21 @@ class MeetingPrepModule(private val context: ReactApplicationContext) : ReactCon
     }
 
     @ReactMethod
+    fun verifiedMeeting(id:String,p:Promise){
+        try{
+            val facts=JSONObject(meetingStore(context).getString("facts-"+id,null) ?: error("No meeting brief"))
+            val begin=facts.getLong("beginMillis");val event=facts.getLong("eventId")
+            val instances=android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon()
+            android.content.ContentUris.appendId(instances,begin)
+            android.content.ContentUris.appendId(instances,begin+1)
+            val filter="event_id=? AND begin=? AND visible=1 AND deleted=0 AND (eventStatus IS NULL OR eventStatus!=2) AND (selfAttendeeStatus IS NULL OR selfAttendeeStatus!=2)"
+            val title=context.contentResolver.query(instances.build(),arrayOf("title"),filter,arrayOf(event.toString(),begin.toString()),null)?.use {
+                if(it.moveToFirst())it.getString(0) ?: "Untitled event" else null
+            } ?: error("Event moved or unavailable")
+            p.resolve(JSONObject().put("id",event).put("title",title).put("start",begin).toString())
+        }catch(e:Exception){p.reject("MEETING_CHANGED","I couldn’t verify that meeting. Ask for a fresh meeting brief.",e)}
+    }
+    @ReactMethod
     fun readBrief(id: String?, promise: Promise) {
         val store = meetingStore(context)
         if (id == null && store.contains("pending") &&
@@ -66,6 +81,6 @@ class MeetingPrepModule(private val context: ReactApplicationContext) : ReactCon
 
 class MeetingPrepPackage : ReactPackage {
     override fun createNativeModules(context: ReactApplicationContext): List<NativeModule> =
-        listOf(MeetingPrepModule(context), OnDeviceModule(context), DeviceApps(context), ScheduleWorkbook(context), NewsModule(context))
+        listOf(MeetingPrepModule(context), OnDeviceModule(context), DeviceApps(context), ScheduleWorkbook(context), NewsModule(context), MailAuthorization(context))
     override fun createViewManagers(context: ReactApplicationContext): List<ViewManager<*, *>> = emptyList()
 }

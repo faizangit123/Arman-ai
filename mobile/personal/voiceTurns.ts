@@ -4,7 +4,7 @@ export const followUpWindowMs = 30_000;
 export function voiceTurn(mode: VoiceMode, phrase: string) {
   if (mode === 'off') return null;
   // Android's English recognizer can transcribe the spoken name “Arman” as “Armin”.
-  const wake = /^hey[,\s]+(?:armaan|arman|armin)\b[\s,.!?:-]*/i;
+  const wake = /^(?:(?:hey[,\s]+)?(?:armaan|arman|armin)\b|(?:हे\s+)?अरमान(?=[\s,।.!?:-]|$))[\s,।.!?:-]*/i;
   const spoken = phrase.trim();
   if (!spoken || (mode === 'wake' && !wake.test(spoken))) return null;
   const text = spoken.replace(wake, '').trim();
