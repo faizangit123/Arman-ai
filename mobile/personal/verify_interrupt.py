@@ -52,7 +52,10 @@ def check():
         screen = shell("cat", "/sdcard/arman-interrupt.xml")
         nodes=ET.fromstring(screen).iter("node")
         if any(re.fullmatch(r'\d{1,2}:\d{2}:\d{2}(?:\s*[AP]M)?',node.get("text",""),re.I) for node in nodes):
-            print("Interrupted spoken note playback with a new clock request and saw the local time.", flush=True)
+            tap("End voice conversation", exact_text=True)
+            tap("Chat", exact_text=True)
+            find("What time is it", attempts=5)
+            print("Late interruption preserved the clock request including 'What' in chat and returned the local time.", flush=True)
             return
     raise AssertionError("The clock result was not observed during the active voice conversation.")
 

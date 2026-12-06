@@ -29,8 +29,8 @@ export function AuroraBackdrop(){
   return <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
     <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
       <Defs><LinearGradient id="sun" x1="0%" y1="5%" x2="100%" y2="95%">
-        <Stop stopColor="#151d68"/><Stop offset=".34" stopColor="#233598"/><Stop offset=".48" stopColor="#7031aa"/><Stop offset=".60" stopColor="#e45188"/><Stop offset=".68" stopColor="#ff884d"/><Stop offset=".74" stopColor="#ec4380"/><Stop offset="1" stopColor="#681669"/>
-      </LinearGradient><LinearGradient id="shade" x2="0%" y2="100%"><Stop stopColor="#120f47" stopOpacity=".18"/><Stop offset=".5" stopColor="#22104c" stopOpacity="0"/><Stop offset="1" stopColor="#240e49" stopOpacity=".9"/></LinearGradient></Defs>
+        <Stop stopColor="#151d68"/><Stop offset="0.34" stopColor="#233598"/><Stop offset="0.48" stopColor="#7031aa"/><Stop offset="0.60" stopColor="#e45188"/><Stop offset="0.68" stopColor="#ff884d"/><Stop offset="0.74" stopColor="#ec4380"/><Stop offset="1" stopColor="#681669"/>
+      </LinearGradient><LinearGradient id="shade" x2="0%" y2="100%"><Stop stopColor="#120f47" stopOpacity=".18"/><Stop offset="0.5" stopColor="#22104c" stopOpacity="0"/><Stop offset="1" stopColor="#240e49" stopOpacity=".9"/></LinearGradient></Defs>
       <Rect width="100" height="100" fill="url(#sun)"/><Rect width="100" height="100" fill="url(#shade)"/>
     </Svg>
   </View>;
@@ -61,8 +61,8 @@ export const VoiceArt=memo(function VoiceArt({size,phase='Idle',level=0}:{size:n
   return <View accessible={false} importantForAccessibility="no-hide-descendants" style={{width:'100%',height:size*1.05,justifyContent:'center',alignItems:'center'}}>
     <Animated.View style={[StyleSheet.absoluteFill,{transform:[{scaleY:amplitude},{translateY:motion.interpolate({inputRange:[0,1],outputRange:[0,-5]})},{scaleX:motion.interpolate({inputRange:[0,1],outputRange:[1,.95]})}]}]}>
       <Svg width="100%" height="100%" viewBox="0 0 320 144" preserveAspectRatio="xMidYMid meet">
-        <Defs><LinearGradient id="rim" x1="15%" y1="0%" x2="85%" y2="100%"><Stop stopColor={palette[0]}/><Stop offset=".42" stopColor="#a687ff"/><Stop offset=".72" stopColor={palette[1]}/><Stop offset="1" stopColor={palette[2]}/></LinearGradient>
-          <RadialGradient id="glass" cx="32%" cy="22%" rx="80%" ry="82%"><Stop stopColor="#bfffff"/><Stop offset=".13" stopColor="#547dff"/><Stop offset=".4" stopColor="#3427a1"/><Stop offset=".68" stopColor="#8d287f"/><Stop offset=".88" stopColor="#ee619a"/><Stop offset="1" stopColor="#ffc3a0"/></RadialGradient>
+        <Defs><LinearGradient id="rim" x1="15%" y1="0%" x2="85%" y2="100%"><Stop stopColor={palette[0]}/><Stop offset="0.42" stopColor="#a687ff"/><Stop offset="0.72" stopColor={palette[1]}/><Stop offset="1" stopColor={palette[2]}/></LinearGradient>
+          <RadialGradient id="glass" cx="32%" cy="22%" rx="80%" ry="82%"><Stop stopColor="#bfffff"/><Stop offset="0.13" stopColor="#547dff"/><Stop offset="0.4" stopColor="#3427a1"/><Stop offset="0.68" stopColor="#8d287f"/><Stop offset="0.88" stopColor="#ee619a"/><Stop offset="1" stopColor="#ffc3a0"/></RadialGradient>
         </Defs>
         {ripples.map((path,i)=><Path key={i} d={path} fill="none" stroke="url(#rim)" strokeWidth=".7" opacity=".72"/>)}
         <Circle cx="160" cy="72" r="57" fill="#dfa8ff" opacity=".16"/><Circle cx="160" cy="72" r="53" fill="url(#glass)" stroke="url(#rim)" strokeWidth="1.8"/>

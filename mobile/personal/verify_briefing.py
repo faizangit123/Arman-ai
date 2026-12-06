@@ -4,14 +4,14 @@ import subprocess
 import xml.etree.ElementTree as ET
 
 from verify_actions import enter
-from verify_meeting import adb, device, find, install_release, reduced_motion, reset_activity, shell, stamp, tap
+from verify_meeting import adb, apk, device, find, install_release, reduced_motion, reset_activity, shell, stamp, tap
 
 
 def check():
     install_release()
     reset_activity()
     find("Speak to Arman", exact_text=True)
-    image = Path(".arman-android/1130-home.png")
+    image = Path(".arman-android") / (Path(apk).parent.name + "-home.png")
     image.write_bytes(subprocess.check_output([adb, "-s", device, "exec-out", "screencap", "-p"]))
     tap("Type a message", exact_text=True)
     marker = "Maple ticket " + stamp[-5:]

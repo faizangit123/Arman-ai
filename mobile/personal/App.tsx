@@ -419,16 +419,14 @@ function Assistant() {
   });
   // Some Android recognizers deliver the complete transcript immediately before
   // an empty final bundle. Expo reports that final bundle as a nomatch event.
-  useSpeechRecognitionEvent('nomatch',()=>{
-    if(interruptMonitor.current){
-      // An empty final bundle is common on Android. Only take over with
-      // an unambiguous read; writes and approvals require a final transcript.
-      const read=playbackRequest(heardDuringPlayback.current,playback.current);
-      if(Date.now()-heardAt.current<4500 && read && completeFollowUp(read) && !pendingReview.current && !eventReview.current && !approval){
-        nextSpokenRequest.current=read;void interruptSpeech().then(drainSpokenRequest);
-      }
-      return;
+  function finishPlaybackRead(){
+    const read=playbackRequest(heardDuringPlayback.current,playback.current);
+    if(Date.now()-heardAt.current<4500 && read && completeFollowUp(read) && !pendingReview.current && !eventReview.current && !approval){
+      nextSpokenRequest.current=read;void interruptSpeech().then(drainSpokenRequest);
     }
+  }
+  useSpeechRecognitionEvent('nomatch',()=>{
+    if(interruptMonitor.current){finishPlaybackRead();return;}
     if(currentTranscript.current)finishTranscript(currentTranscript.current,true);
   });
   useSpeechRecognitionEvent('error',e=>{
@@ -448,6 +446,9 @@ function Assistant() {
     const raw=e.results[0]?.transcript?.trim();
     const phrase=raw && joinFollowUp(Date.now()-heardAt.current<4500?heardDuringPlayback.current:'',raw);
     if(interruptMonitor.current || playback.current){
+      // Some Android services return one empty transcript for a finished
+      // segment. Expo emits a final result for it instead of a nomatch event.
+      if(!raw && e.isFinal && interruptMonitor.current){finishPlaybackRead();return;}
       if(phrase && interruptMonitor.current){
         heardDuringPlayback.current=phrase;heardAt.current=Date.now();
         const request=playbackRequest(phrase,playback.current);
