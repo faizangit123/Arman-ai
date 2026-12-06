@@ -22,12 +22,12 @@ def return_to_assistant():
     wait_foreground(package)
 
 
-def enter(text, check_keyboard=False):
+def enter(text, check_keyboard=False, chunk_size=16):
     tap('Message or note')
     # Android stamps every key in one 'input text' call at the same instant. On
     # slow emulators InputDispatcher discards the tail of long, stale batches.
-    for start in range(0,len(text),16):
-        shell('input','text',text[start:start+16].replace(' ','%s'))
+    for start in range(0,len(text),chunk_size):
+        shell('input','text',text[start:start+chunk_size].replace(' ','%s'))
     try:
         field=find(text,exact_text=True)
     except AssertionError:
@@ -52,7 +52,7 @@ def check():
     find('Brief me on my day',exact_text=True)
     for i,(request,expected) in enumerate([
         ('Open youtube and d search game','com.google.android.youtube'),
-        ('Check my email','com.google.android.gm'),
+        ('Open my email app','com.google.android.gm'),
         ('Open calendar','com.google.android.calendar'),
         ('Open Clock','com.google.android.deskclock')]):
         enter(request,check_keyboard=i==0)
@@ -79,8 +79,8 @@ def check():
         tap('Connections',exact_text=True)
         find('Mail previews · Enabled')
         tap('Close connections',exact_text=True)
-        enter('Check my email')
-        find('There are no active email alerts')
+        enter('Show my notification previews')
+        find('No active alerts')
         assert package in foreground()
         print('Opt-in mail preview read the empty Android notification list in-app.',flush=True)
     finally:

@@ -8,13 +8,19 @@ I maintain this repository for my own use. I do not grant permission to copy, re
 
 ## Owner’s reference
 
+The default branch is `main`. Android 1.12.1 uses version code 21. Both APK editions come from the same source commit and use the owner's release certificate. [Downloads, checksums and installation](docs/install-personal.md)
+
 The Android app uses React Native and TypeScript. The Windows app uses Electron, React and a bundled Python backend.
 
 For people I invite to test the app, I can share the signed **Arman-share.apk** directly. It works with text I explicitly share, reviews communication drafts and exports my calendar to Excel. The full personal edition adds opt-in priority notifications, supported WhatsApp notification replies, single-segment SMS sending and a floating conversation panel. Tester distribution grants access to the app binary only. The source repository stays private.
 
-Windows starts with local inference enabled and paid AI usage locked. In Settings, AI Engine shows which Ollama models this PC can run. Android includes its own offline chat model and can also use Ollama on my paired PC over USB.
+Try **Get me ready for my next meeting**, then **Aur woh kahan hai?** during the same conversation. You can also say **Schedule a meeting tomorrow** and supply the title and time in later turns. Settings includes voice language and system-speech consent.
+
+Windows starts with local inference enabled and paid AI usage locked. Android supports a configured private online service, the bundled offline model on compatible phones and Ollama on the paired PC over USB.
 
 - [Installation and release checks](docs/install-personal.md)
 - [Verified capabilities and remaining limitations](docs/capability-audit.md)
+- [Android handoff and next steps](HANDOFF.md)
+- [Original project requirements](Plan.pdf)
 
 Personal API keys, signing credentials, local databases and generated release files stay outside Git.

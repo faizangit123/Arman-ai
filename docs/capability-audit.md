@@ -1,5 +1,24 @@
 # Arman capability audit
 
+## Android 1.12.1
+
+Build 21 retains an unfinished meeting request when Android replaces its interim recognition text inside the same listening window. The test replays the observed sequence “Get me ready for my next”, “Meet”, “Meeting”, then an empty final result. It also checks that a new command can replace the unfinished request. The source passed TypeScript and 53 tests locally and in CI. [Private CI run](https://github.com/faizangit123/Arman-ai/actions/runs/47639596047)
+
+In the preceding signed build 20, device tests verified a note saved from natural language, conversation and calendar-draft restoration after process restart, return from Android Calendar settings, and a typed Hinglish follow-up that returned the exact test event location. The full-edition orb passed drag, compact chat, minimize, hide, restore and quit checks. The build-20 audio test exposed the transcript replacement fixed in build 21. See [the handoff](../HANDOFF.md) for the final device results. Sections below retain the evidence for their named releases.
+
+## Android 1.12.0 and the 1.11.1 permission update
+
+| Capability | Evidence and limits |
+|---|---|
+| Voice consent and interruption | Android checks the actual microphone grant on entry. Arman stores revocable consent for the system recognition service. During foreground playback, “hold on” or “ruko” interrupts; the tap control stops playback immediately. Ordinary approvals, dictation and tool requests are ignored during playback. Automated tests cover interruption wording and playback echo. Physical speech accuracy depends on the installed recognizer. |
+| Meeting and calendar dialogue | The app retains trailing words across recognition windows. English and Hinglish location, start and agenda follow-ups use the selected meeting. Calendar drafts collect missing details, resolve relative dates when supplied, and still go through calendar selection, conflict detection and review. |
+| Permission recovery | Android 1.11.1 extended recovery to calendar, camera, contacts, exports, reminders, notification services and the overlay. Reviewed calls and SMS remain drafts when returning from Android Settings. A reminder regression test checks the original scheduled time, expiry and duplicate prevention. |
+| Conversation, contacts and mail | The encrypted local checkpoint restores recent conversations and tool selections. Named numbers prepare a reviewed call. Outlook requires a configured mobile client. Gmail and Outlook direct sending still need account consent. WhatsApp previews are limited to the authorized full edition and replies require an active action. |
+| Home and floating controls | Voice and text share the home screen. The entrance respects reduced motion, a live input meter drives the listening waveform, and foreground playback has a stop control. The full edition's floating panel can expand or minimize, and the orb repositions when the display rotates. The interaction design drew on caption and interruption controls documented for Gemini Live. [Google's voice controls](https://support.google.com/gemini/answer/15274899?hl=en-GB) |
+| Store actions | “Install VLC” opens Google Play results and leaves installation to the user. The app reports which handoff Android accepted. |
+
+The 1.12.0 source passed TypeScript and 52 tests locally and in private CI. See [the release handoff](../HANDOFF.md) for the exact tested APK, emulator results and outstanding checks. [Private CI run](https://github.com/faizangit123/Arman-ai/actions/runs/47633199435)
+
 ## Android 1.11.0
 
 | Try on the phone | Implementation and evidence |

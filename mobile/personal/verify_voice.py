@@ -112,6 +112,10 @@ def check():
         else:
             inject("start")
         wait_for_next_turn("meeting")
+        # A recording window also runs during playback to hear an interruption.
+        # Give the ordinary follow-up only after Android has finished speaking.
+        find("I’ll check your calendar", attempts=5)
+        find("Listening", exact_text=True, attempts=8)
         inject("location")
         top()
         find("It’s at Maple room.", exact_text=True, attempts=5)

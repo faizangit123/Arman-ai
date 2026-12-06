@@ -22,7 +22,10 @@ calendar_uri = provider + "/calendars?caller_is_syncadapter=true&account_name=" 
 
 
 def call(*args):
-    return subprocess.check_output([adb, "-s", device, *args], encoding="utf-8", errors="replace", timeout=360 if args[0]=="install" else 90).strip()
+    # The signed offline-model APK is over 400 MB. A loaded emulator can need
+    # more than six minutes just to transfer it before Android starts verifying.
+    timeout = 1200 if args[0] == "install" else 90
+    return subprocess.check_output([adb, "-s", device, *args], encoding="utf-8", errors="replace", timeout=timeout).strip()
 
 
 def shell(*args):
@@ -47,6 +50,9 @@ def install_release():
     except (OSError,ValueError):
         last = None
     if path.startswith("/data/app/") and last == [boot,path,expected]:
+        return
+    if path.startswith("/data/app/") and shell("sha256sum", path).split()[0] == expected:
+        marker.write_text(json.dumps([boot,path,expected]))
         return
     assert "Success" in call("install","--no-incremental","-r",apk)
     path = installed_path()
@@ -131,6 +137,7 @@ def top():
 
 def verify_meeting():
     install_release()
+    shell("pm", "revoke", package, "android.permission.WRITE_CALENDAR")
     shell("pm", "revoke", package, "android.permission.READ_CALENDAR")
     shell("pm", "clear-permission-flags", package, "android.permission.READ_CALENDAR", "user-set", "user-fixed")
     shell("pm", "grant", package, "android.permission.POST_NOTIFICATIONS")
@@ -138,8 +145,9 @@ def verify_meeting():
     goal("Get me ready for my next meeting")
     tap("Don’t allow")
     top()
-    find("Calendar access is needed")
+    find("Allow Calendar in Android settings")
     print("Denying calendar access produces an actionable response.", flush=True)
+    tap("Cancel waiting request", True)
     shell("pm", "grant", package, "android.permission.READ_CALENDAR")
     reset_activity()
     content("insert", calendar_uri, "--bind", "account_name:s:" + account, "--bind", "account_type:s:LOCAL",
