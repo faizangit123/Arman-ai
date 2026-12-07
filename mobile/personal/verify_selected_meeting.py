@@ -2,7 +2,7 @@
 import re
 import xml.etree.ElementTree as ET
 from verify_actions import enter
-from verify_design import capture
+from verify_design import capture, tap
 from verify_meeting import account,calendar_uri,content,find,install_release,package,provider,reduced_motion,reset_activity,shell,stamp
 
 
@@ -31,6 +31,13 @@ def check():
         reset_activity()
         enter('Prepare meeting number '+index)
         find('Where: '+room)
+        tap('Open menu')
+        tap('Meeting brief',scroll=True)
+        tap('Open latest meeting brief',scroll=True)
+        find(room)
+        find('Remind me 15 minutes before',scroll=True)
+        capture('meeting-brief-detail')
+        tap('Ask a follow-up',scroll=True)
         enter('Where is it')
         find('It’s at '+room+'.',exact_text=True)
         capture('selected-meeting-follow-up')

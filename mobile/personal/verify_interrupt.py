@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from verify_actions import enter
 from verify_meeting import open_composer
 from verify_meeting import call, find, install_release, package, reduced_motion, reset_activity, shell, tap
+from verify_next_action import wait_for_mic
 from verify_voice import inject, prepare_audio
 
 
@@ -23,12 +24,7 @@ def check():
     reset_activity()
     tap("Speak to Arman", exact_text=True)
     pid = shell("pidof", package).split()[0]
-    for _ in range(100):
-        if call("logcat", "-d", "--pid=" + pid, "-s", "ExpoSpeechService").count("Start recognition.") >= 2:
-            break
-        time.sleep(.2)
-    else:
-        raise AssertionError("Android did not open the microphone.")
+    wait_for_mic(pid, 0)
     inject("readnotes")
     # Start late in the old single-shot recognizer's silent window. The word
     # "What" previously arrived just before that window closed.
@@ -39,7 +35,9 @@ def check():
             break
         time.sleep(.1)
     else:
-        raise AssertionError("Playback did not open an interruption microphone.")
+        if not recognition:
+            raise AssertionError("Android never transcribed the initial read-notes fixture.")
+        raise AssertionError("Read-notes was recognized but no playback recognition window opened.")
     delay=float(os.environ.get("ARMAN_TEST_INTERRUPT_DELAY_SECONDS","2.1"))
     if not 0 <= delay <= 10:
         raise ValueError("Choose a playback delay from 0 to 10 seconds.")

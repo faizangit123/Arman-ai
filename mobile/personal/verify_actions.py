@@ -1,6 +1,7 @@
 """Exercise the reported Android actions and check real IME bounds on a disposable emulator."""
 import re
 import time
+import xml.etree.ElementTree as ET
 from verify_meeting import find, open_composer, install_release, package, reduced_motion, reset_activity, shell, tap
 from verify_local_chat import screenshot
 
@@ -24,7 +25,18 @@ def return_to_assistant():
 
 def enter(text, check_keyboard=False, chunk_size=16):
     open_composer()
-    tap('Message or note')
+    # Type opens a focused editor. Tapping its old bounds during an IME resize
+    # can hit the keyboard instead. Confirm Android input focus before typing.
+    for _ in range(4):
+        bounds = find('Message or note', exact_text=True)
+        tree = ET.fromstring(shell('cat', '/sdcard/arman-meeting-ui.xml'))
+        if any(node.get('class') == 'android.widget.EditText' and
+               node.get('content-desc') == 'Message or note' and node.get('focused') == 'true'
+               for node in tree.iter('node')):
+            break
+        shell('input','tap',str((bounds[0]+bounds[2])//2),str((bounds[1]+bounds[3])//2))
+    else:
+        raise AssertionError('Android did not focus the message editor.')
     # Android stamps every key in one 'input text' call at the same instant. On
     # slow emulators InputDispatcher discards the tail of long, stale batches.
     for start in range(0,len(text),chunk_size):
@@ -32,7 +44,6 @@ def enter(text, check_keyboard=False, chunk_size=16):
     try:
         field=find(text,exact_text=True)
     except AssertionError:
-        import xml.etree.ElementTree as ET
         screen=ET.fromstring(shell("cat","/sdcard/arman-meeting-ui.xml"))
         draft=next((node.get("text") for node in screen.iter("node") if node.get("class")=="android.widget.EditText"),None)
         raise AssertionError(f"The disposable test typed {text!r}; the visible editor reported {draft!r}.") from None
