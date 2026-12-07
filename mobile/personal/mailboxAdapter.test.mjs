@@ -58,3 +58,18 @@ test('account change and provider-added recipients stop a monitored send before 
     assert.equal(calls.filter(([method])=>method==='POST').length,1);
   }
 });
+
+test('checking Sent uses a read-only search in the original account and never resubmits an uncertain job',async()=>{
+  for(const scenario of ['match','other recipient','switched account']){
+    const {api,calls}=mailbox((route,request,disconnect)=>{
+      assert.match(route,/^\/mailFolders\/sentitems\/messages\?/);
+      assert.equal(request.method,'GET');
+      if(scenario==='switched account')disconnect();
+      const address=scenario==='other recipient'?'someone-else@example.org':sendTo;
+      return [200,{value:[{subject:review.subject,toRecipients:[{emailAddress:{address}}],sentDateTime:'2026-01-01T12:00:00Z'}]}];
+    });
+    if(scenario==='switched account')await assert.rejects(api.checkSentFolder(review),/Mailbox selection changed/);
+    else assert.match(await api.checkSentFolder(review),scenario==='match'?/matching subject and recipient/:/remains unconfirmed/);
+    assert.ok(calls.every(([method])=>method==='GET'));
+  }
+});
