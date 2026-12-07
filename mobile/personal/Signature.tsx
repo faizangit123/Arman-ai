@@ -27,7 +27,9 @@ function Entrance({first=false,children}:{first?:boolean;children:React.ReactNod
     const animation=Animated.timing(progress,{toValue:1,duration:reduced?150:first?1400:220,useNativeDriver:true,isInteraction:false});
     animation.start();return ()=>animation.stop();
   },[first,reduced,progress]);
-  return <Animated.View style={{flex:1,opacity:progress.interpolate({inputRange:[0,.7,1],outputRange:[.32,.94,1]}),transform:[{translateY:reduced===false?progress.interpolate({inputRange:[0,1],outputRange:[first?12:3,0]}):0}]}}>{children}</Animated.View>;
+  // Translating the whole page during a fade requires a full-screen offscreen layer.
+  // Keep the controls stable and limit the spatial reveal to the companion itself.
+  return <Animated.View style={{flex:1,opacity:progress.interpolate({inputRange:[0,.7,1],outputRange:[first ? .32 : .84,.96,1]})}}>{children}</Animated.View>;
 }
 function Button({label,press,secondary=false,disabled=false}:{label:string;press:()=>void;secondary?:boolean;disabled?:boolean}){
   return <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{disabled}} onPress={press} style={({pressed})=>[secondary?s.secondary:s.button,{opacity:(pressed || disabled) ? .65 : 1}]}><Text style={s.buttonText}>{label}</Text></Pressable>;
@@ -38,9 +40,10 @@ export function SetupScreen(p:{stage:SetupStage;name:string;setName:(s:string)=>
   return <View style={s.fill}><AuroraBackdrop/><Entrance key={p.stage} first={first}><ScrollView contentContainerStyle={s.setup} keyboardShouldPersistTaps="handled">
     <Text style={s.brand}>Arman</Text>
     <View style={s.center}>
-      <Text accessibilityRole="header" style={s.heading}>{first?'Your day, with a little help.':personal?'What should I call you?':'Talk with Arman'}</Text>
+      <Text accessibilityRole="header" style={s.heading}>{first?'Your day, with a little help.':personal?'Make Arman yours':'Let’s hear you'}</Text>
       <Text style={s.body}>{first?'Talk, plan, and get things done.':personal?'Choose how we talk. You can change this later.':'Enable the microphone to talk and ask follow-up questions. You can also type any request.'}</Text>
       {first?<OpeningCompanion size={Math.min(width*.85,height*.37,340)}/>:personal?<View style={s.form}>
+        <View style={{flexDirection:'row',alignItems:'center',gap:10}}><View style={{width:54}}><VoiceArt welcome size={54}/></View><Text style={[s.body,{flexShrink:1,textAlign:'left'}]}>{p.name.trim()?'Hi, '+p.name.trim()+'.':'What should I call you?'}</Text></View>
         <TextInput accessibilityLabel="Preferred name" placeholder="Your name (optional)" placeholderTextColor={c.secondary} maxLength={45} value={p.name} onChangeText={p.setName} style={s.field}/>
         <Action title={'Voice language · '+(voiceLanguages[p.locale] ?? p.locale)} onPress={()=>setChoosingLanguage(true)}/>
         {choosingLanguage && <Sheet title="Voice language" close={()=>setChoosingLanguage(false)}>

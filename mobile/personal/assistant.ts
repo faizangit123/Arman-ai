@@ -11,14 +11,15 @@ let database: Promise<SQLite.SQLiteDatabase> | undefined;
 export function openDatabase() {
   return database ??= (async () => {
     const db = await SQLite.openDatabaseAsync('personal.db');
-    await db.execAsync('CREATE TABLE IF NOT EXISTS prep_files(name TEXT PRIMARY KEY, body TEXT NOT NULL)');
-    await db.execAsync('CREATE TABLE IF NOT EXISTS memory(id INTEGER PRIMARY KEY, body TEXT NOT NULL UNIQUE); CREATE TABLE IF NOT EXISTS chat(id INTEGER PRIMARY KEY, role TEXT NOT NULL, body TEXT NOT NULL);');
-    await db.execAsync('CREATE TABLE IF NOT EXISTS phone_activity(id INTEGER PRIMARY KEY, at INTEGER NOT NULL, task TEXT NOT NULL, outcome TEXT NOT NULL);');
+    await db.execAsync(`CREATE TABLE IF NOT EXISTS prep_files(name TEXT PRIMARY KEY, body TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS memory(id INTEGER PRIMARY KEY, body TEXT NOT NULL UNIQUE);
+      CREATE TABLE IF NOT EXISTS chat(id INTEGER PRIMARY KEY, role TEXT NOT NULL, body TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS phone_activity(id INTEGER PRIMARY KEY, at INTEGER NOT NULL, task TEXT NOT NULL, outcome TEXT NOT NULL);`);
     return db;
   })().catch(error => { database = undefined; throw error; });
 }
 
-export type Message = {role: 'user' | 'model'; body: string; at?:number};
+export type Message = {role: 'user' | 'model'; body: string; at?:number; receipt?:{task:string;outcome:string}};
 export async function messages(): Promise<Message[]> {
   const db = await openDatabase();
   return db.getAllAsync('SELECT role,body FROM (SELECT * FROM chat ORDER BY id DESC LIMIT 60) ORDER BY id');

@@ -661,8 +661,8 @@ function Assistant() {
   useEffect(()=>{
     let active=true;
     (async()=>{
-      const [saved,floating,checkpoint,consent,storedTask,preferred,storedRate,storedMute,persisted,stage,greeted,pendingAccess,calendarDraft,contactLink,savedPhone,storedReview]=await Promise.all([
-        messages(),phoneApps.mailPreviewsSupported?phoneApps.floating('check'):false,
+      const [floating,checkpoint,consent,storedTask,preferred,storedRate,storedMute,persisted,stage,greeted,pendingAccess,calendarDraft,contactLink,savedPhone,storedReview]=await Promise.all([
+        phoneApps.mailPreviewsSupported?phoneApps.floating('check'):false,
         SecureStore.getItemAsync('conversation.checkpoint'),
         SecureStore.getItemAsync('speech.systemConsent'),
         SecureStore.getItemAsync('phone.readTask.v1'),
@@ -679,9 +679,10 @@ function Assistant() {
         SecureStore.getItemAsync('communication.draft')
       ] as const);
       if (!active) return;
-      recentChat.current=saved.slice(-6);
       const session=checkpoint?JSON.parse(checkpoint):{};
-      journal.current=Array.isArray(session.turns)?session.turns:saved;
+      const restoredTurns=Array.isArray(session.turns)?session.turns:await messages();
+      if(!active)return;
+      journal.current=restoredTurns;
       recentChat.current=journal.current.slice(-6);
       reminderDraft.current=session.reminderDraft??null;
       agendaList.current=Array.isArray(session.agendaList)?session.agendaList.slice(0,40):[];
@@ -1774,7 +1775,9 @@ function Assistant() {
       await saveExchange(question,answer);
       return answer;
     } catch(error) {
-      await saveExchange(question,error instanceof Error?error.message:'This request failed.');
+      const reason=error instanceof Error?error.message:'This request failed.';
+      event.current.outcome=error instanceof PhoneAccessNeeded?'Waiting for permission':/unconfirmed|check sent/i.test(reason)?'Submission unconfirmed':'Failed';
+      await saveExchange(question,reason);
       throw error;
     } finally { setPending(''); setDraftAnswer(''); }
   }
@@ -1801,7 +1804,8 @@ function Assistant() {
     const rows:Message[]=journal.current.slice(-38);
     const at=Date.now();
     if(question)rows.push({role:'user',body:question.slice(0,4000),at});
-    rows.push({role:'model',body:answer.slice(0,8000),at});
+    const receipt=event.current.outcome==='Answered'?undefined:{...event.current};
+    rows.push({role:'model',body:answer.slice(0,8000),at,receipt});
     recentChat.current=rows.slice(-6);
     journal.current=rows;setTurns(rows);setChat(rows);
     await persistConversation(rows);
@@ -1849,7 +1853,9 @@ function Assistant() {
   const phase:Phase=speaking?'Speaking':busy?'Working':listening?'Listening':'Idle';
   const voiceLabel=voiceMode==='wake' && phase==='Listening'?'Listening for “Hey Arman”':phase;
   const transcript=(m:Message,i:number)=><View key={i} onLayout={e=>{messagePositions.current.set(i,e.nativeEvent.layout.y);if(i===selectedTurn.current)positionTranscript();}} style={m.role==='user'?s.mine:s.theirs}>
-    {m.role==='model' && <Text style={s.byline}>Arman</Text>}<Text selectable style={s.message}>{m.body}</Text>
+    {m.role==='model' && <Text style={s.byline}>Arman</Text>}
+    {m.receipt&&<View style={s.receipt}><Text style={d.label}>{m.receipt.task}</Text><Text style={d.muted}>{m.receipt.outcome}</Text></View>}
+    <Text selectable style={s.message}>{m.body}</Text>
   </View>;
   const extraStatus=status && !pending && turns[turns.length-1]?.body!==status;
   const ask=(q:string)=>void run(()=>send(q));
@@ -2175,6 +2181,7 @@ function Assistant() {
   </SafeAreaView>;
 }
 const s=StyleSheet.create({
+  receipt:{borderLeftWidth:2,borderLeftColor:'#86D7D6',paddingLeft:12,paddingVertical:3,gap:2},
   loading:{flex:1,justifyContent:'center',alignItems:'center'},headerTitle:{alignItems:'center',flexShrink:1},availability:{color:'#8DEBFF',fontSize:12},screen:{flex:1,backgroundColor:ink},header:{height:56,paddingHorizontal:18,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   bottom:{paddingHorizontal:12,paddingTop:4,paddingBottom:9,gap:6},composeRow:{flexDirection:'row',alignItems:'flex-end',gap:8},
   composer:{flex:1,flexDirection:'row',alignItems:'center',minHeight:54,backgroundColor:'#242B5D',borderWidth:1,borderColor:'#39313f',borderRadius:29,padding:3,gap:3},

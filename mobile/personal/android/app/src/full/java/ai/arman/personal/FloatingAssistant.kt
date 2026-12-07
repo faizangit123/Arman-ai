@@ -70,6 +70,27 @@ class FloatingAssistant : Service() {
                     .putExtra("floating-panel",true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
             }
         }
+        // Switch Access and TalkBack users can move the overlay without dragging.
+        button.accessibilityDelegate = object : View.AccessibilityDelegate() {
+            private val moveSide = android.R.id.button1
+            private val moveHeight = android.R.id.button2
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                info.className = android.widget.Button::class.java.name
+                info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(moveSide, "Move to opposite edge"))
+                info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(moveHeight, "Change height"))
+            }
+            override fun performAccessibilityAction(host: View, action: Int, args: android.os.Bundle?): Boolean {
+                when(action) {
+                    moveSide -> layout.x = if(layout.x > maxX()/2) 0 else maxX()
+                    moveHeight -> layout.y = (maxY() * (if(layout.y < maxY()*.4f) .5f else if(layout.y < maxY()*.7f) .8f else .2f)).roundToInt()
+                    else -> return super.performAccessibilityAction(host, action, args)
+                }
+                windows.updateViewLayout(host,layout)
+                prefs.edit().putBoolean("right",layout.x>maxX()/2).putFloat("height",layout.y.toFloat()/maxY().coerceAtLeast(1)).apply()
+                return true
+            }
+        }
         var downX=0f;var downY=0f;var startX=0;var startY=0;var moved=false
         val slop=ViewConfiguration.get(this).scaledTouchSlop
         button.setOnTouchListener { v,event ->
