@@ -38,10 +38,6 @@ import {newReadTask,taskPending,executeReads,type ReadTask} from './readTask';
 import * as SecureStore from 'expo-secure-store';
 import * as Speech from 'expo-speech';
 import * as Notifications from 'expo-notifications';
-import * as Contacts from 'expo-contacts';
-import * as Picker from 'expo-document-picker';
-import * as Camera from 'expo-image-picker';
-import {File} from 'expo-file-system';
 import {DesktopLink} from './DesktopLink';
 import {MobileEngine} from './MobileEngine';
 import {reminderTime} from './reminderTime';
@@ -728,9 +724,9 @@ function Assistant() {
   },[startupAttempt]);
   async function hasPhoneAccess(access:AccessName){
     switch(access){
-      case 'Contacts':return (await Contacts.getPermissionsAsync()).granted;
+      case 'Contacts':return PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CONTACTS);
       case 'Notifications':return (await Notifications.getPermissionsAsync()).granted;
-      case 'Camera':return (await Camera.getCameraPermissionsAsync()).granted;
+      case 'Camera':return PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.CAMERA);
       case 'Display over other apps':return (await phoneApps.connections()).overlayAllowed;
       case 'Notification access':return (await phoneApps.connections()).mailAlerts;
       case 'Calendar':return PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CALENDAR);
@@ -739,6 +735,7 @@ function Assistant() {
     }
   }
   async function lookupContact(name:string){
+    const Contacts=await import('expo-contacts');
     if(!(await Contacts.requestPermissionsAsync()).granted)throw new PhoneAccessNeeded({access:'Contacts',action:{kind:'lookup',name}});
     const {data}=await Contacts.getContactsAsync({name,fields:[Contacts.Fields.PhoneNumbers],pageSize:8});
     return data.map(c=>[c.name,c.phoneNumbers?.[0]?.number].filter(Boolean).join(' · ')).join('\n') || 'No matching contacts.';
@@ -827,7 +824,7 @@ function Assistant() {
         if(allowed)void run(()=>send(accessGoal==='priority'?'Show important WhatsApp messages':'Show my WhatsApp messages'));
         else if(returned)setStatus('Notification access is still unavailable. You can share message text with Arman or cancel this request.');
       }else if(contactGoal){
-        const granted=(await Contacts.getPermissionsAsync()).granted;
+        const granted=await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CONTACTS);
         if(!live || lock.current)return;
         if(granted)void run(()=>send(contactGoal));
         else if(returned)setStatus('Contact access is still off. I’ll leave the relationship unchanged.');
@@ -926,6 +923,7 @@ function Assistant() {
     }
     permissionOpen.current=true;
     try {
+      const Contacts=await import('expo-contacts');
       if(!(await Contacts.requestPermissionsAsync()).granted){
         await SecureStore.setItemAsync('contact.relationship.resume',question);setContactGoal(question);
         return 'I need contact access to find the right person. Say “open contact settings”, then return here to continue.';
@@ -955,6 +953,7 @@ function Assistant() {
     if(!target){
       permissionOpen.current=true;
       try {
+        const Contacts=await import('expo-contacts');
         const permission=await Contacts.getPermissionsAsync();
         if(permission.granted || (permission.canAskAgain && (await Contacts.requestPermissionsAsync()).granted)){
           const field=mail?Contacts.Fields.Emails:Contacts.Fields.PhoneNumbers;
@@ -1572,7 +1571,8 @@ function Assistant() {
       event.current={task:'Email attachment',outcome:'Waiting for review'};
       permissionOpen.current=true;
       try{
-        const file=await Picker.getDocumentAsync({copyToCacheDirectory:false,multiple:false});
+        const {getDocumentAsync}=await import('expo-document-picker');
+        const file=await getDocumentAsync({copyToCacheDirectory:false,multiple:false});
         if(file.canceled)return 'Kept the draft as it was.';
         const {uri,name}=file.assets[0];
         const {size,digest}=await phoneApps.checkAttachment(uri) as {size:number;digest:string};
@@ -1817,6 +1817,7 @@ function Assistant() {
     catch{setHistoryWarning('Conversation history could not be saved on this phone.');}
   }
   async function photo() {
+    const Camera=await import('expo-image-picker');
     if(!(await Camera.requestCameraPermissionsAsync()).granted) throw new PhoneAccessNeeded({access:'Camera',action:{kind:'camera'}});
     const shot=await Camera.launchCameraAsync({mediaTypes:['images'],quality:.45});
     if(shot.canceled) return 'Camera closed.';
@@ -2145,8 +2146,10 @@ function Assistant() {
     <Button title="Read my notes" disabled={!ready || busy} onPress={()=>void run(recall)}/>
     </>}{tool==='Phone tools' && <Button title="Look up contact" disabled={disabled} onPress={()=>void run(()=>lookupContact(input.trim()))}/>
     }{visibleTool('Selected files') && <><Button title="Read a text file" disabled={!ready || busy} onPress={()=>void run(async()=>{
-      const picked=await Picker.getDocumentAsync({type:'text/plain',copyToCacheDirectory:true});
+      const {getDocumentAsync}=await import('expo-document-picker');
+      const picked=await getDocumentAsync({type:'text/plain',copyToCacheDirectory:true});
       if(picked.canceled) return 'File selection cancelled.';
+      const {File}=await import('expo-file-system');
       const file=new File(picked.assets[0].uri);
       if(file.size>48000) throw Error('Choose a text file smaller than 48 KB.');
       return picked.assets[0].name+' · Plain text\n\n'+(await file.text() || 'This file is empty.');

@@ -30,14 +30,20 @@ export const AuroraBackdrop=memo(function AuroraBackdrop(){
 export const VoiceArt=memo(function VoiceArt({size,phase='Idle',meter,welcome=false}:{size:number;phase?:Phase;meter?:Animated.Value;welcome?:boolean}){
   const reduced=useReducedMotion();
   const drift=useRef(new Animated.Value(0)).current;
+  const [imageReady,setImageReady]=useState(false);
   useEffect(()=>{
     drift.setValue(0);
-    if(reduced!==false)return;
-    const move=(toValue:number)=>Animated.timing(drift,{toValue,duration:design.orbitDuration[phase],easing:Easing.inOut(Easing.sin),useNativeDriver:true,isInteraction:false});
-    const loop=Animated.loop(Animated.sequence([move(1),move(0)]));loop.start();return ()=>loop.stop();
-  },[phase,reduced,drift]);
+    if(!imageReady || reduced!==false)return;
+    // A single native timing loop keeps running while JavaScript handles speech
+    // and restores tools. Reversing a sequence would schedule each leg on JS.
+    const loop=Animated.loop(Animated.timing(drift,{toValue:1,duration:2*design.orbitDuration[phase],easing:Easing.linear,useNativeDriver:true,isInteraction:false}));
+    loop.start();return ()=>loop.stop();
+  },[phase,reduced,drift,imageReady]);
+  const lift=React.useMemo(()=>drift.interpolate({
+    inputRange:[0,.125,.25,.375,.5,.625,.75,.875,1],outputRange:[0,-.7,-2.5,-4.3,-5,-4.3,-2.5,-.7,0]
+  }),[drift]);
   const amplitude=React.useMemo(()=>meter?.interpolate({inputRange:[0,1],outputRange:[1,1.09],extrapolate:'clamp'}),[meter]);
   return <View accessible={false} importantForAccessibility="no-hide-descendants" style={{alignItems:'center',justifyContent:'center',width:'100%',height:size}}>
-    <Animated.Image fadeDuration={0} resizeMode="contain" source={artwork[welcome?'Welcome':phase]} style={{width:'100%',height:size,transform:[{translateY:drift.interpolate({inputRange:[0,1],outputRange:[0,-5]})},{scale:reduced===false&&phase==='Listening'&&amplitude?amplitude:1}]}}/>
+    <Animated.Image onLoad={()=>setImageReady(true)} fadeDuration={reduced===false && phase==='Idle' && !welcome?200:0} resizeMode="contain" source={artwork[welcome?'Welcome':phase]} style={{width:'100%',height:size,transform:[{translateY:lift},{scale:reduced===false&&phase==='Listening'&&amplitude?amplitude:1}]}}/>
   </View>;
 });

@@ -1,4 +1,4 @@
-import * as SQLite from 'expo-sqlite';
+import type {SQLiteDatabase} from 'expo-sqlite';
 import {isNextMeetingRequest, prepareMeeting} from './meetingPrep';
 import * as Notifications from 'expo-notifications';
 import {repeatingReminder} from './repeatingReminder';
@@ -7,10 +7,11 @@ import {PhoneAccessNeeded,type ReminderSpec} from './phoneAccess';
 
 import {localChat} from './onDevice';
 
-let database: Promise<SQLite.SQLiteDatabase> | undefined;
+let database: Promise<SQLiteDatabase> | undefined;
 export function openDatabase() {
   return database ??= (async () => {
-    const db = await SQLite.openDatabaseAsync('personal.db');
+    const {openDatabaseAsync}=await import('expo-sqlite');
+    const db = await openDatabaseAsync('personal.db');
     await db.execAsync(`CREATE TABLE IF NOT EXISTS prep_files(name TEXT PRIMARY KEY, body TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS memory(id INTEGER PRIMARY KEY, body TEXT NOT NULL UNIQUE);
       CREATE TABLE IF NOT EXISTS chat(id INTEGER PRIMARY KEY, role TEXT NOT NULL, body TEXT NOT NULL);

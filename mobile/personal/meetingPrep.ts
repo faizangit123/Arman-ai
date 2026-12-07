@@ -1,7 +1,5 @@
 import {NativeModules, PermissionsAndroid, Platform} from 'react-native';
 import * as Notifications from 'expo-notifications';
-import {getDocumentAsync} from 'expo-document-picker';
-import {File} from 'expo-file-system';
 import type {SQLiteDatabase} from 'expo-sqlite';
 import {PhoneAccessNeeded} from './phoneAccess';
 
@@ -19,9 +17,11 @@ export function isNextMeetingRequest(text: string) {
 }
 
 export async function addPrepFile(db: SQLiteDatabase) {
+  const {getDocumentAsync}=await import('expo-document-picker');
   const result = await getDocumentAsync({type:'text/plain', copyToCacheDirectory:true});
   if (result.canceled) return 'No file added.';
   const {uri, name} = result.assets[0];
+  const {File}=await import('expo-file-system');
   const file = new File(uri);
   if (file.size > 48_000) throw Error('Choose a text file smaller than 48 KB.');
   const text = (await file.text()).trim();

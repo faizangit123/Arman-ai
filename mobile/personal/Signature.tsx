@@ -59,7 +59,7 @@ export function SetupScreen(p:{stage:SetupStage;name:string;setName:(s:string)=>
 export function SignatureHome(p:{name:string;hint?:string;write:()=>void;voice:()=>void;recent:()=>void;ready:boolean;busy:boolean;speaking:boolean;continuation?:{title:string;detail:string;open:()=>void}}){
   const {width,height,fontScale}=useWindowDimensions(),hour=new Date().getHours(),next=p.continuation;
   const landscape=width>height*1.3&&height<600&&fontScale<1.4;
-  return <Entrance><ScrollView contentContainerStyle={[s.home,{paddingHorizontal:width<390?20:24},landscape&&s.wide]} keyboardShouldPersistTaps="handled">
+  return <ScrollView contentContainerStyle={[s.home,{paddingHorizontal:width<390?20:24},landscape&&s.wide]} keyboardShouldPersistTaps="handled">
     <View style={s.center}><Text accessibilityRole="header" style={s.greeting}>Good {hour<12?'morning':hour<18?'afternoon':'evening'}{p.name?', '+p.name:''}.</Text>
       <VoiceArt size={Math.min(width*.87,height*.39,365)} phase={p.speaking?'Speaking':p.busy?'Working':'Idle'}/>
       <Text style={s.question}>What would you like to do?</Text>
@@ -73,7 +73,7 @@ export function SignatureHome(p:{name:string;hint?:string;write:()=>void;voice:(
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Recent conversation" onPress={p.recent} style={({pressed})=>[s.side,pressed&&s.pressed]}><History size={24} color={c.text}/><Text style={s.sub}>Recent</Text></Pressable>
     </View>
-  </ScrollView></Entrance>;
+  </ScrollView>;
 }
 const s=StyleSheet.create({
   fill:{flex:1},setup:{flexGrow:1,padding:24,gap:8,width:'100%',maxWidth:620,alignSelf:'center'},home:{flexGrow:1,paddingHorizontal:24,paddingBottom:20,width:'100%',maxWidth:820,alignSelf:'center'},

@@ -1,6 +1,5 @@
 import React,{useEffect,useState} from 'react';
 import {Alert,Pressable,Text,TextInput,View} from 'react-native';
-import * as Contacts from 'expo-contacts';
 import * as SecureStore from 'expo-secure-store';
 import {roles} from './relationships';
 import {listFacts,type StoredFact} from './factStore';
@@ -18,6 +17,7 @@ export function MemoryLibrary({ask}:{ask:(request:string)=>void}){
     if(section!=='People')return;
     let active=true;setReadingPeople(true);setLinkIssue('');
     void (async()=>{
+      const Contacts=await import('expo-contacts');
       const granted=(await Contacts.getPermissionsAsync()).granted;
       const links=await Promise.all(roles.map(async role=>{
         const id=await SecureStore.getItemAsync('contact.role.'+role.replace(/ /g,'.'));
