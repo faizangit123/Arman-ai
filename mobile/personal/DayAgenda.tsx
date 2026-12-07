@@ -1,7 +1,7 @@
 import React,{useCallback,useEffect,useState} from 'react';
 import {AppState,Linking,NativeModules,PermissionsAndroid,Pressable,StyleSheet,Text,View} from 'react-native';
 import * as Notifications from 'expo-notifications';
-import {Bell,CalendarDays,MapPin} from 'lucide-react-native';
+import {Bell,CalendarDays,MapPin} from './icons';
 import {Action,Sheet} from './AssistantUI';
 import {design} from './design';
 import {d} from './Dashboard';

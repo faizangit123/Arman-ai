@@ -2,13 +2,14 @@ import React,{useEffect,useRef,useState} from 'react';
 import {AppState,NativeModules,Text,View} from 'react-native';
 import {Action} from './AssistantUI';
 import {d} from './Dashboard';
-import {accountKey,connectMailbox,disconnectMailbox,mailboxes,outlookConfigured,selectMailbox} from './mailbox';
+import {accountKey,checkSentFolder,connectMailbox,disconnectMailbox,mailboxes,outlookConfigured,selectMailbox} from './mailbox';
 import {cancelMailJob,mailAlertsEnabled,mailJobs,retryReplyCheck,setMailAlerts} from './mailJobs';
 
 import {PhoneAccessNeeded} from './phoneAccess';
 
 export function MailConnections({onAccessNeeded}:{onAccessNeeded:(error:PhoneAccessNeeded)=>void}){
   const [tasks,setTasks]=useState<Awaited<ReturnType<typeof mailJobs>>>([]);
+  const [receipts,setReceipts]=useState<Record<number,string>>({});
   const [alerts,setAlerts]=useState(false);
   const [check,setCheck]=useState('');
   useEffect(()=>{
@@ -69,6 +70,9 @@ export function MailConnections({onAccessNeeded}:{onAccessNeeded:(error:PhoneAcc
       <Text selectable style={d.label}>{j.review.subject} · {j.state}</Text>
       <Text selectable style={d.muted}>{j.kind==='send'?'Send':'Check for reply'} · {j.review.fromAddress} · {new Date(j.nextCheck ?? j.due).toLocaleString()}</Text>
       {!!j.detail && <Text selectable style={d.muted}>{j.detail}</Text>}
+      {j.state==='check Sent' && <><Action title={'Check Sent for '+j.review.subject} disabled={busy} onPress={()=>void taskAction(async()=>{
+        const receipt=await checkSentFolder(j.review);setReceipts(previous=>({...previous,[j.id]:receipt}));
+      })}/>{!!receipts[j.id]&&<Text selectable accessibilityLiveRegion="polite" style={d.muted}>{receipts[j.id]}</Text>}</>}
       {j.state==='waiting' && <Action title={'Cancel mail task '+j.id} disabled={busy} onPress={()=>void taskAction(()=>cancelMailJob(j.id))}/>}
       {j.kind==='follow' && j.state==='needs attention' && <Action title={'Retry reply check '+j.id} disabled={busy} onPress={()=>void taskAction(()=>retryReplyCheck(j.id))}/>}
     </View>)}

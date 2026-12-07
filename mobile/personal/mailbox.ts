@@ -88,6 +88,32 @@ async function access(a:MailAccount,interactive=true){
   }
   return request;
 }
+export async function checkSentFolder(review:Review){
+  const account=await selectedMailbox();
+  if(!account||accountKey(account)!==review.mailAccount)throw Error('Select the original sending account to check its Sent folder.');
+  const token=await access(account);
+  const address=review.destination.address.toLowerCase(),subject=review.subject.trim().toLowerCase();
+  let times:number[];
+  if(account.provider==='google'){
+    const {data}=await api(gmail+'/messages?labelIds=SENT&maxResults=12&q='+encodeURIComponent('to:'+address),token);
+    const rows=await Promise.all((data.messages??[]).map(async (item:{id:string})=>{
+      const url=gmail+'/messages/'+encodeURIComponent(item.id)+'?format=metadata&metadataHeaders=Subject';
+      const row=(await api(url,token)).data;
+      const header=row.payload?.headers?.find((h:{name:string})=>h.name.toLowerCase()==='subject');
+      return String(header?.value??'').trim().toLowerCase()===subject?Number(row.internalDate):0;
+    }));
+    times=rows.filter((stamp:number)=>stamp>0);
+  }else{
+    const {data}=await api(graph+'/mailFolders/sentitems/messages?$top=30&$orderby=sentDateTime%20desc&$select=subject,toRecipients,sentDateTime',token);
+    times=data.value.filter((m:{subject:string;toRecipients:{emailAddress:{address:string}}[]})=>
+      (m.subject??'').trim().toLowerCase()===subject && m.toRecipients.some(r=>r.emailAddress.address.toLowerCase()===address)
+    ).map((m:{sentDateTime:string})=>Date.parse(m.sentDateTime)).filter(Number.isFinite);
+  }
+  if((await mailboxes()).selected!==review.mailAccount)throw Error('Mailbox selection changed. Check again in the original account.');
+  return times.length?'Sent contains a matching subject and recipient dated '+new Date(Math.max(...times)).toLocaleString()+'. Review the copy in your mail app before sending again.':
+    'No matching copy appeared in the recent Sent results. Submission remains unconfirmed.';
+}
+
 export async function readMail(a:MailAccount,query='',important=false):Promise<MailItem[]>{
   const token=await access(a);
   if(a.provider==='google'){

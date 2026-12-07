@@ -89,6 +89,24 @@ class MeetingPrepModule(private val context: ReactApplicationContext) : ReactCon
         }catch(e:Exception){p.reject("MEETING_CHANGED","I couldn’t verify that meeting. Ask for a fresh meeting brief.",e)}
     }
     @ReactMethod
+    fun briefSnapshot(id: String?, promise: Promise) {
+        try {
+            val entries = meetingStore(context).all
+            val pending = (entries["pending"] as? String)?.let { JSONObject(it).getString("id") }
+            val wanted = id ?: pending ?: entries["latest"] as? String
+            val text = entries["brief-" + wanted] as? String
+            val facts = (entries["facts-" + wanted] as? String)?.let { JSONObject(it) }
+            promise.resolve(JSONObject().apply {
+                put("id", wanted ?: JSONObject.NULL)
+                put("text", text ?: if (pending != null && pending == wanted) "I’m still preparing your meeting brief." else "There is no saved brief for this meeting.")
+                put("hasEvent", facts?.has("eventId") == true)
+            }.toString())
+        } catch (error: Exception) {
+            promise.reject("BRIEF_READ", "Could not open the saved meeting brief.", error)
+        }
+    }
+
+    @ReactMethod
     fun readBrief(id: String?, promise: Promise) {
         val store = meetingStore(context)
         if (id == null && store.contains("pending") &&

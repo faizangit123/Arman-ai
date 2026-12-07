@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Animated,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
-import {History,Keyboard as Keys,Mic,ChevronRight,AudioLines} from 'lucide-react-native';
+import {History,Keyboard as Keys,Mic,ChevronRight,AudioLines} from './icons';
 import {LinearGradient} from 'expo-linear-gradient';
 import {AuroraBackdrop,VoiceArt,useReducedMotion} from './VoiceArt';
 import {voiceLanguages} from './conversational';

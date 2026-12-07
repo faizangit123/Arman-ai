@@ -1,7 +1,7 @@
 import React from 'react';
 import {AccessibilityInfo, Modal, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {ChevronRight, X, type LucideIcon} from 'lucide-react-native';
+import {ChevronRight, X, type LucideIcon} from './icons';
 import {LinearGradient} from 'expo-linear-gradient';
 
 import {design} from './design';
@@ -19,7 +19,7 @@ export function Action({title,onPress,disabled=false}:{title:string;onPress:()=>
     <Text style={u.actionText}>{title}</Text><ChevronRight color="#C5C9E3" size={17}/>
   </Pressable>;
 }
-export function Sheet({title,children,close}:{title:string;children:React.ReactNode;close:()=>void}) {
+export function Sheet({title,children,close,fullHeight=false}:{fullHeight?:boolean;title:string;children:React.ReactNode;close:()=>void}) {
   const [reduced,setReduced]=React.useState(true);
   React.useEffect(()=>{
     let active=true;
@@ -29,9 +29,9 @@ export function Sheet({title,children,close}:{title:string;children:React.ReactN
   },[]);
   return <Modal transparent visible animationType={reduced?'none':'slide'} onRequestClose={close} statusBarTranslucent>
     <View style={u.backdrop}><Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={close}/>
-      <SafeAreaView edges={['bottom','left','right']} style={u.sheet}>
+      <SafeAreaView edges={['bottom','left','right']} style={[u.sheet,fullHeight&&{height:'92%'}]}>
         <View style={u.handle}/><View style={u.sheetTitle}><Text accessibilityRole="header" style={u.title}>{title}</Text><IconButton icon={X} label={'Close '+title.toLowerCase()} onPress={close}/></View>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={u.sheetBody}>{children}</ScrollView>
+        <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={u.sheetBody}>{children}</ScrollView>
       </SafeAreaView>
     </View>
   </Modal>;

@@ -1,6 +1,5 @@
 import React,{memo,useEffect,useRef,useState} from 'react';
-import {AccessibilityInfo,Animated,Easing,StyleSheet,View} from 'react-native';
-import Svg,{Defs,RadialGradient,Rect,Stop} from 'react-native-svg';
+import {AccessibilityInfo,Animated,Easing,Image,StyleSheet,View} from 'react-native';
 import {design} from './design';
 
 export type Phase='Idle'|'Listening'|'Working'|'Speaking';
@@ -24,13 +23,7 @@ export function useReducedMotion(){
 
 export const AuroraBackdrop=memo(function AuroraBackdrop(){
   return <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
-    <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
-      <Defs>
-        <RadialGradient id="blue" cx="52%" cy="22%" rx="75%" ry="62%"><Stop stopColor="#28458C"/><Stop offset="1" stopColor="#101642" stopOpacity="0"/></RadialGradient>
-        <RadialGradient id="rose" cx="104%" cy="64%" rx="76%" ry="46%"><Stop stopColor="#AA345E"/><Stop offset="0.53" stopColor="#682957" stopOpacity="0.80"/><Stop offset="1" stopColor="#101642" stopOpacity="0"/></RadialGradient>
-        <RadialGradient id="dawn" cx="-3%" cy="82%" rx="70%" ry="49%"><Stop stopColor="#C05657"/><Stop offset="0.48" stopColor="#7C355B" stopOpacity="0.76"/><Stop offset="1" stopColor="#101642" stopOpacity="0"/></RadialGradient>
-      </Defs><Rect width="100" height="100" fill="#101642"/>{['blue','rose','dawn'].map(id=><Rect key={id} width="100" height="100" fill={'url(#'+id+')'}/>)}
-    </Svg>
+    <Image source={require('./assets/aurora-field.png')} resizeMode="stretch" fadeDuration={0} style={{width:'100%',height:'100%'}}/>
   </View>;
 });
 
@@ -45,6 +38,6 @@ export const VoiceArt=memo(function VoiceArt({size,phase='Idle',meter,welcome=fa
   },[phase,reduced,drift]);
   const amplitude=React.useMemo(()=>meter?.interpolate({inputRange:[0,1],outputRange:[1,1.09],extrapolate:'clamp'}),[meter]);
   return <View accessible={false} importantForAccessibility="no-hide-descendants" style={{alignItems:'center',justifyContent:'center',width:'100%',height:size}}>
-    <Animated.Image resizeMode="contain" source={artwork[welcome?'Welcome':phase]} style={{width:'100%',height:size,transform:[{translateY:drift.interpolate({inputRange:[0,1],outputRange:[0,-5]})},{scale:reduced===false&&phase==='Listening'&&amplitude?amplitude:1}]}}/>
+    <Animated.Image fadeDuration={0} resizeMode="contain" source={artwork[welcome?'Welcome':phase]} style={{width:'100%',height:size,transform:[{translateY:drift.interpolate({inputRange:[0,1],outputRange:[0,-5]})},{scale:reduced===false&&phase==='Listening'&&amplitude?amplitude:1}]}}/>
   </View>;
 });

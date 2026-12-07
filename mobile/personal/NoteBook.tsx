@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Alert,Pressable,StyleSheet,Text,TextInput,View} from 'react-native';
-import {ChevronRight,FileText} from 'lucide-react-native';
+import {ChevronRight,FileText} from './icons';
 import {Action,Sheet} from './AssistantUI';
 import {openDatabase,remember} from './assistant';
 import {design} from './design';

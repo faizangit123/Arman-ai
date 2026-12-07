@@ -11,6 +11,7 @@ const bridge = NativeModules.MeetingPrep as {
   verifiedMeeting(id:string):Promise<string>;
   readMeetingFacts(id: string): Promise<string | null>;
   readBrief(id: string | null): Promise<string | null>;
+  briefSnapshot(id:string|null):Promise<string>;
 };
 
 export function isNextMeetingRequest(text: string) {
@@ -70,6 +71,10 @@ export async function answerMeetingFollowUp(id: string, field: 'location' | 'sta
 
 export async function readMeetingBrief(id: string | null = null) {
   return await bridge.readBrief(id) ?? (id ? 'This brief is no longer saved.' : 'There is no saved meeting brief yet.');
+}
+
+export async function openMeetingBrief(id:string|null=null):Promise<{id:string|null;text:string;hasEvent:boolean}>{
+  return JSON.parse(await bridge.briefSnapshot(id));
 }
 
 export async function waitForMeetingBrief(id:string) {
