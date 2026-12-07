@@ -4,6 +4,8 @@
 
 My day and numbered calendar results can prepare a specific timed appointment using its Android event ID and occurrence start. The conversation retains the selection across restart and rechecks the native calendar for changes. Follow-up location, time and reminder requests use the selected brief. This workflow uses the phone calendar and works without a connected mailbox. TypeScript and 65 logic tests passed. See the [Android handoff](../HANDOFF.md) for release and device evidence.
 
+On the signed full APK, a calendar move invalidated the old selection, note edits survived restart, and Android retained and cancelled a recurring reminder. English and Hinglish microphone follow-ups and a first-word interruption passed on a fresh Android 15 emulator session. An earlier run on the same APK returned no speech while the Windows audio driver reported a lost buffer. Physical microphone, Bluetooth and lower-memory device performance remain unverified.
+
 ## Android 1.16.0
 
 Both signed editions contain native daily calendar reads, a today/tomorrow timeline, contextual reminder collection, source-selectable briefings, individual source retries, a note editor and contact-relationship browsing. Existing Android, Gmail, Outlook, SMS and WhatsApp operations retain their prior authorization and edition requirements. New logic tests cover reminder corrections, restart serialization, bilingual time input, expiry, and restrictions on which calendar and mailbox sources a compound read may use. Device-specific results and limitations are recorded in [the release handoff](../HANDOFF.md).
