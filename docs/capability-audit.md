@@ -1,5 +1,13 @@
 # Arman capability audit
 
+## Android 1.16.1
+
+My day and numbered calendar results can prepare a specific timed appointment using its Android event ID and occurrence start. The conversation retains the selection across restart and rechecks the native calendar for changes. Follow-up location, time and reminder requests use the selected brief. This workflow uses the phone calendar and works without a connected mailbox. TypeScript and 65 logic tests passed. See the [Android handoff](../HANDOFF.md) for release and device evidence.
+
+## Android 1.16.0
+
+Both signed editions contain native daily calendar reads, a today/tomorrow timeline, contextual reminder collection, source-selectable briefings, individual source retries, a note editor and contact-relationship browsing. Existing Android, Gmail, Outlook, SMS and WhatsApp operations retain their prior authorization and edition requirements. New logic tests cover reminder corrections, restart serialization, bilingual time input, expiry, and restrictions on which calendar and mailbox sources a compound read may use. Device-specific results and limitations are recorded in [the release handoff](../HANDOFF.md).
+
 ## Android 1.15.1
 
 Build 25 adds an optional voice-language picker at setup, local conversation search and tappable results backed by the selected mailbox or notification identity. Runtime speech and action dispatch are shared with build 24. On the signed full edition, Android 15 preserved the first word during a spoken interruption and answered a Hinglish meeting follow-up. Two English runs missed the expected room or failed to reopen the microphone after silence. Both APKs passed package and signature verification. Private CI passed 63 tests. Live account access, a reply-capable notification and physical audio routes require separate checks. [Current handoff](../HANDOFF.md)

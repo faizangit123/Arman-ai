@@ -83,7 +83,7 @@ def content(action, uri, *args):
     return result
 
 
-def find(label, scroll=False, exact_text=False, attempts=10):
+def find(label, scroll=False, exact_text=False, attempts=10, attributes=("text", "content-desc")):
     for _ in range(attempts):
         try:
             result=shell("uiautomator", "dump", "/sdcard/arman-meeting-ui.xml")
@@ -98,8 +98,8 @@ def find(label, scroll=False, exact_text=False, attempts=10):
             continue
         tree = ET.fromstring(shell("cat", "/sdcard/arman-meeting-ui.xml"))
         for row in tree.iter("node"):
-            matches = any(row.get(key, "").casefold() == label.casefold() for key in ("text","content-desc")) if exact_text else any(
-                label.casefold() in row.get(key, "").casefold() for key in ("text", "content-desc"))
+            matches = any(row.get(key, "").casefold() == label.casefold() for key in attributes) if exact_text else any(
+                label.casefold() in row.get(key, "").casefold() for key in attributes)
             if matches:
                 return list(map(int, re.findall(r"\d+", row.get("bounds"))))
         if scroll:

@@ -8,7 +8,7 @@ I maintain this repository for my own use. I do not grant permission to copy, re
 
 ## Owner’s reference
 
-The default branch is `main`. Android 1.15.1 uses version code 25. Both APK editions come from the same source commit and use the owner's release certificate. [Downloads, checksums and installation](docs/install-personal.md)
+The default branch is `main`. Android 1.16.1 uses version code 27. Both APK editions come from the same source commit and use the owner's release certificate. [Downloads, checksums and installation](docs/install-personal.md)
 
 Home opens one conversation through Type, Talk and Recent. The menu opens My day, connections and phone tools. First-time setup waits for an explicit choice before requesting microphone access. [Mobile design boards](docs/design/arman-mobile/START_HERE.md)
 
