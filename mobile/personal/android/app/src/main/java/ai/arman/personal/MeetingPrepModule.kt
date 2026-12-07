@@ -20,15 +20,37 @@ class MeetingPrepModule(private val context: ReactApplicationContext) : ReactCon
 
     @ReactMethod
     fun enqueue(material: String, promise: Promise) {
+        queue(material,null,0,promise)
+    }
+
+    @ReactMethod
+    fun enqueueOccurrence(material:String,eventId:String,begin:Double,promise:Promise) {
+        val event=eventId.toLongOrNull()
+        if(event==null || event<=0 || !begin.isFinite() || begin<=System.currentTimeMillis()){
+            promise.reject("prep_event","Select a future timed event from your calendar.")
+            return
+        }
+        queue(material,event,begin.toLong(),promise)
+    }
+
+    private fun queue(material:String,event:Long?,begin:Long,promise:Promise) {
         try {
             val store = meetingStore(context)
             val scheduler = context.getSystemService(JobScheduler::class.java)
             val pending = store.getString("pending", null)
             var id = pending?.let { JSONObject(it).getString("id") }
+            if(pending!=null && scheduler.getPendingJob(PREP_JOB)!=null){
+                val active=JSONObject(pending)
+                if(active.optLong("event",-1)!=(event ?: -1L) || active.optLong("begin")!=begin){
+                    promise.reject("prep_busy","A different brief is being prepared. Try this event again when that brief is ready.")
+                    return
+                }
+            }
             if (pending == null || scheduler.getPendingJob(PREP_JOB) == null) {
                 id = UUID.randomUUID().toString()
                 val request = JSONObject().put("id", id)
                     .put("material", JSONArray(material))
+                if(event!=null)request.put("event",event).put("begin",begin)
                 check(store.edit().putString("pending", request.toString()).commit())
                 val job = JobInfo.Builder(PREP_JOB, ComponentName(context, MeetingPrepService::class.java))
                     .setOverrideDeadline(0).build()

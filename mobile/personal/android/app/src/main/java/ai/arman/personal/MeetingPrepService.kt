@@ -36,7 +36,7 @@ class MeetingPrepService : JobService() {
             val request = JSONObject(raw)
             val facts = JSONObject()
             val brief = try {
-                nextMeeting(request.getJSONArray("material"), facts)
+                nextMeeting(request, facts)
             } catch (e: SecurityException) {
                 "Calendar access was turned off. Allow calendar access and ask me to prepare again."
             } catch (e: Exception) {
@@ -79,18 +79,23 @@ class MeetingPrepService : JobService() {
         super.onDestroy()
     }
 
-    private fun nextMeeting(material: JSONArray, facts: JSONObject): String {
+    private fun nextMeeting(request: JSONObject, facts: JSONObject): String {
+        val material=request.getJSONArray("material")
+        val selected=request.has("event")
         val now = System.currentTimeMillis()
         val uri = Instances.CONTENT_URI.buildUpon()
-        ContentUris.appendId(uri, now)
-        ContentUris.appendId(uri, now + TimeUnit.DAYS.toMillis(30))
+        val first=if(selected)request.getLong("begin") else now
+        ContentUris.appendId(uri, first)
+        ContentUris.appendId(uri, if(selected)first+1 else now + TimeUnit.DAYS.toMillis(30))
         val fields = arrayOf(Instances.TITLE, Instances.BEGIN, Instances.END, Instances.EVENT_LOCATION, Instances.DESCRIPTION, Instances.EVENT_ID)
         val selection = "begin >= ? AND allDay=0 AND visible=1 AND deleted=0 AND " +
             "(eventStatus IS NULL OR eventStatus != 2) AND (selfAttendeeStatus IS NULL OR selfAttendeeStatus != 2)"
-        val cursor = contentResolver.query(uri.build(), fields, selection, arrayOf(now.toString()), "begin ASC, event_id ASC")
+        val filter=if(selected)"$selection AND event_id=? AND begin=?" else selection
+        val parameters=if(selected)arrayOf(now.toString(),request.getLong("event").toString(),first.toString()) else arrayOf(now.toString())
+        val cursor = contentResolver.query(uri.build(), fields, filter, parameters, "begin ASC, event_id ASC")
             ?: throw IllegalStateException("Calendar provider unavailable")
         cursor.use {
-            if (!it.moveToFirst()) return "You have no upcoming timed events on your visible phone calendars in the next 30 days."
+            if (!it.moveToFirst()) return if(selected)"That occurrence changed or is no longer upcoming on your visible calendars. Open My day to choose it again." else "You have no upcoming timed events on your visible phone calendars in the next 30 days."
             val title = it.getString(0)?.trim()?.take(200).orEmpty().ifEmpty { "Untitled event" }
             val begin = it.getLong(1)
             val end = it.getLong(2)

@@ -21,3 +21,10 @@ test('a follow-up spoken before calendar preparation finishes reads the same mee
   assert.equal(await api.answerMeetingFollowUp('meeting-42','location'),'It’s at Maple.');
   assert.deepEqual(ids,['meeting-42','meeting-42','meeting-42']);
 });
+import {agendaChoice} from './agendaChoice.ts';
+test('calendar selection distinguishes event numbers from other numbered results',()=>{
+  assert.equal(agendaChoice('Prepare the second meeting.'),1);
+  assert.equal(agendaChoice('Brief me on calendar event number three'),2);
+  assert.equal(agendaChoice('Meri doosri meeting ki taiyari karo'),1);
+  for(const phrase of ['Read the second one','Reply to number two','Prepare my next meeting','Do not prepare the first event'])assert.equal(agendaChoice(phrase),undefined);
+});

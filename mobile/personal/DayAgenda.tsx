@@ -6,8 +6,8 @@ import {Action,Sheet} from './AssistantUI';
 import {design} from './design';
 import {d} from './Dashboard';
 
-type Appointment={id:string;start:number;end:number;allDay:boolean;title:string;place:string;source:string};
-type Entry={key:string;at:number;label:string;time:string;detail:string;place?:string};
+export type Appointment={id:string;start:number;end:number;allDay:boolean;title:string;place:string;source:string};
+type Entry={key:string;at:number;label:string;time:string;detail:string;place?:string;meeting?:Appointment};
 const clock=(at:number)=>new Date(at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
 function bounds(offset:number){
   const date=new Date();date.setHours(0,0,0,0);date.setDate(date.getDate()+offset);
@@ -22,7 +22,7 @@ export async function appointments(offset:number){
 export function describeAppointments(items:Appointment[],offset:number){
   const day=offset?'tomorrow':'today';
   if(!items.length)return 'Your visible calendars have no events '+day+'.';
-  return 'On your calendar '+day+':\n'+items.map(i=>(i.allDay?'All day':clock(i.start))+' · '+i.title+(i.place?' · '+i.place:'')).join('\n');
+  return 'On your calendar '+day+':\n'+items.slice(0,40).map((i,n)=>(n+1)+'. '+(i.allDay?'All day':clock(i.start))+' · '+i.title+(i.place?' · '+i.place:'')).join('\n')+(items.length>40?'\nOpen My day for the remaining events.':'');
 }
 function reminderEntry(item:Notifications.NotificationRequest,start:number,end:number):Entry|null{
   // New schedules retain their civil time. Earlier Android releases also expose native date/daily/weekly triggers.
@@ -39,7 +39,7 @@ function reminderEntry(item:Notifications.NotificationRequest,start:number,end:n
   if(typeof at!=='number'||at<start||at>=end)return null;
   return {key:'reminder-'+item.identifier,at,time:clock(at),label:item.content.body||'Reminder',detail:'Arman reminder'};
 }
-export function DayAgenda({close,brief,meeting,reminders}:{close:()=>void;brief:()=>void;meeting:()=>void;reminders:()=>void}){
+export function DayAgenda({close,brief,meeting,prepare,reminders}:{close:()=>void;brief:()=>void;meeting:()=>void;prepare:(item:Appointment)=>void;reminders:()=>void}){
   const [offset,selectDay]=useState(0),[revision,reload]=useState(0),[limit,setLimit]=useState(24);
   const [items,setItems]=useState<Entry[]>([]),[pending,setPending]=useState(true);
   const [calendarIssue,setCalendarIssue]=useState(''),[alertIssue,setAlertIssue]=useState(''),[denied,setDenied]=useState(false);
@@ -60,7 +60,7 @@ export function DayAgenda({close,brief,meeting,reminders}:{close:()=>void;brief:
       setCalendarIssue(cal.status==='rejected'?'Calendar could not be read.':cal.value===null?'Calendar access is off.':'');
       if(cal.status==='fulfilled')for(const item of cal.value??[])entries.push({
         key:item.id+'-'+item.start,at:item.allDay?start-1:item.start,label:item.title,time:item.allDay?'All day':clock(item.start),
-        detail:[item.source,item.allDay?'All day':clock(item.start)+' – '+clock(item.end)].filter(Boolean).join(' · '),place:item.place});
+        detail:[item.source,item.allDay?'All day':clock(item.start)+' – '+clock(item.end)].filter(Boolean).join(' · '),place:item.place,meeting:item});
       setAlertIssue(alerts.status==='rejected'?'Scheduled reminders could not be read.':'');
       if(alerts.status==='fulfilled')for(const item of alerts.value){const entry=reminderEntry(item,start,end);if(entry)entries.push(entry);}
       setItems(entries.sort((a,b)=>a.at-b.at));setPending(false);
@@ -76,6 +76,7 @@ export function DayAgenda({close,brief,meeting,reminders}:{close:()=>void;brief:
   }
   return <Sheet title={selected?'Schedule detail':'My day'} close={selected?()=>inspect(null):close}>
     {selected?<><Text style={d.title}>{selected.label}</Text><Text style={d.subtitle}>{selected.detail}</Text>
+      {selected.meeting&&!selected.meeting.allDay&&selected.meeting.start>Date.now()&&<Action title="Prepare this meeting" onPress={()=>prepare(selected.meeting!)}/>}
       {!!selected.place&&<><Text selectable style={d.label}>{selected.place}</Text><Action title="Open directions" onPress={()=>void Linking.openURL('geo:0,0?q='+encodeURIComponent(selected.place!)).catch(()=>setMapError('No maps app could open this location.'))}/></>}
       {!!mapError&&<Text style={d.subtitle}>{mapError}</Text>}<Action title="Back to my day" onPress={()=>inspect(null)}/></>:<>
       <View style={s.days}>{['Today','Tomorrow'].map((label,i)=><Pressable key={label} accessibilityRole="tab" accessibilityState={{selected:i===offset}} onPress={()=>selectDay(i)} style={[s.day,i===offset&&s.selected]}><Text style={d.label}>{label}</Text></Pressable>)}</View>

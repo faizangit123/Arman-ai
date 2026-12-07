@@ -3,6 +3,7 @@ import {NoteBook} from './NoteBook';
 import {MemoryLibrary} from './MemoryLibrary';
 import {PhonePermissions} from './PhonePermissions';
 import {DayAgenda,appointments,describeAppointments} from './DayAgenda';
+import {agendaChoice} from './agendaChoice';
 import {reminderTurn,type ReminderDraft} from './reminderDialogue';
 import {SignatureHome,SetupScreen,type SetupStage} from './Signature';
 import {defaults,parsePresence,greeting,greetingModes,type Presence,type GreetingMode} from './presence';
@@ -141,6 +142,7 @@ function Assistant() {
   const [serviceAllowed,setServiceAllowed]=useState(false);
   const meter=useRef(new Animated.Value(0)).current;
   const reminderDraft=useRef<ReminderDraft|null>(null);
+  const agendaList=useRef<{id:string;start:number;allDay:boolean}[]>([]);
   const interimTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
   const micGuard=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
   const speechWindow=useRef(0);
@@ -637,6 +639,7 @@ function Assistant() {
       journal.current=Array.isArray(session.turns)?session.turns:saved;
       recentChat.current=journal.current.slice(-6);
       reminderDraft.current=session.reminderDraft??null;
+      agendaList.current=Array.isArray(session.agendaList)?session.agendaList.slice(0,40):[];
       setChat(journal.current);setTurns(journal.current);
       setGmailGoal(typeof session.mailGoal==='string'?session.mailGoal:'');eventDetails.current=session.details??null;meetingId.current=session.meeting??null;
       eventReview.current=session.eventReview??null;proposedFact.current=session.proposedFact??null;
@@ -720,6 +723,7 @@ function Assistant() {
     const action=pending.action;
     switch(action.kind){
       case 'agenda':return readAgenda(action.offset);
+      case 'occurrence':return prepareOccurrence(action);
       case 'meeting':case 'day':return executeSuggestion(action.kind);
       case 'reads':return send('Resume my phone task');
       case 'important':return send('Show important notifications');
@@ -1206,7 +1210,7 @@ function Assistant() {
         read:async tool=>{
           if(tool==='todayAgenda'||tool==='tomorrowAgenda'){
             const offset=tool==='tomorrowAgenda'?1:0;
-            try{return await readAgenda(offset);}
+            try{return await readAgenda(offset,false);}
             catch(error){if(error instanceof PhoneAccessNeeded)needsCalendar=true;throw error;}
           }
           if(tool==='inbox'){
@@ -1286,6 +1290,13 @@ function Assistant() {
       }
     }
     question=spokenIntent(question);
+    const index=agendaChoice(question);
+    if(index!==undefined){
+      const item=agendaList.current[index];
+      if(!item)return 'Show me your calendar for today or tomorrow first, then choose an event number from that list.';
+      if(item.allDay||item.start<=Date.now())return 'Choose a future timed event from your calendar to prepare a meeting brief.';
+      return prepareOccurrence(item);
+    }
     if(/^resume (?:my |the )?reminder[.!?]*$/i.test(question) && reminderDraft.current){
       const item=reminderDraft.current;
       if(!item.body)return 'What should I remind you to do?';
@@ -1728,7 +1739,14 @@ function Assistant() {
       throw error;
     } finally { setPending(''); setDraftAnswer(''); }
   }
-  async function readAgenda(offset:number){
+  async function prepareOccurrence(item:{id:string;start:number}){
+    event.current={task:'Selected meeting brief',outcome:'Reading calendar'};
+    const queued=await prepareMeeting(await openDatabase(),id=>{meetingId.current=id;},open=>{permissionOpen.current=open;},item);
+    const result=meetingId.current?await waitForMeetingBrief(meetingId.current):null;
+    event.current.outcome=result?.startsWith('That occurrence changed')?'Event unavailable':result?'Calendar returned a result':'Brief queued';
+    return result||queued;
+  }
+  async function readAgenda(offset:number,selectable=true){
     const permission=PermissionsAndroid.PERMISSIONS.READ_CALENDAR;
     permissionOpen.current=true;
     try{
@@ -1736,6 +1754,7 @@ function Assistant() {
         throw new PhoneAccessNeeded({access:'Calendar',action:{kind:'agenda',offset}});
     }finally{permissionOpen.current=false;}
     const items=await appointments(offset);
+    agendaList.current=selectable?items.slice(0,40).map(({id,start,allDay})=>({id,start,allDay})):[];
     event.current={task:offset?'Tomorrow’s calendar':'Today’s calendar',outcome:'Calendar checked'};
     return describeAppointments(items,offset);
   }
@@ -1751,7 +1770,7 @@ function Assistant() {
   async function persistConversation(rows:Message[]){
     try{await SecureStore.setItemAsync('conversation.checkpoint',JSON.stringify({turns:rows,mailGoal:mailboxGoalRef.current,details:eventDetails.current,meeting:meetingId.current,offer:offerRef.current,
       eventReview:eventReview.current,proposedFact:proposedFact.current,inbox:inbox.current,selectedEmail:selectedEmail.current,whatsapp:whatsList.current,dictating:dictating.current,messageSource:lastMessageSource.current,previewKey:selectedPreview.current,
-      reminderDraft:reminderDraft.current,recipient:awaitingContact.current,choices:choices.current}));}
+      agendaList:agendaList.current,reminderDraft:reminderDraft.current,recipient:awaitingContact.current,choices:choices.current}));}
     catch{setHistoryWarning('Conversation history could not be saved on this phone.');}
   }
   async function photo() {
@@ -1918,7 +1937,7 @@ function Assistant() {
           onTools={()=>openTool('Phone tools')} onSend={ask} onVoice={()=>void listen()}/>
       </View>}{!home && !compact && !typing && <Navigation tab={tab} select={setTab}/>}
     </>}
-    {dayOpen && <DayAgenda close={()=>setDayOpen(false)} brief={()=>{setDayOpen(false);setBriefSources(['nextMeeting','reminders']);}} meeting={()=>{setDayOpen(false);ask('Get me ready for my next meeting');}} reminders={()=>{setDayOpen(false);openTool('Reminders');}}/>}
+    {dayOpen && <DayAgenda close={()=>setDayOpen(false)} brief={()=>{setDayOpen(false);setBriefSources(['nextMeeting','reminders']);}} meeting={()=>{setDayOpen(false);ask('Get me ready for my next meeting');}} prepare={item=>{setDayOpen(false);setTab('Chat');void run(()=>prepareOccurrence(item));}} reminders={()=>{setDayOpen(false);openTool('Reminders');}}/>}
     {briefSources && <Sheet title="Briefing sources" close={()=>{setBriefSources(null);setDayOpen(true);}}>
       <Text style={d.subtitle}>Choose two or more sources for this briefing.</Text>
       {(Object.keys(readTools) as Array<keyof typeof readTools>).filter(id=>id!=='whatsapp'||phoneApps.mailPreviewsSupported).map(id=><Button key={id} title={(briefSources.includes(id)?'Selected · ':'')+readTools[id]} onPress={()=>setBriefSources(ids=>ids?.includes(id)?ids.filter(key=>key!==id):[...(ids??[]),id])}/>)}

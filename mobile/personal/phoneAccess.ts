@@ -4,6 +4,7 @@ export type ReminderSpec =
   | {body:string; at:number; key?:string}
   | {body:string; hour:number; minute:number; weekday?:number; key:string};
 export type PhoneAction =
+  | {kind:'occurrence';id:string;start:number}
   | {kind:'agenda';offset:number}
   | {kind:'meeting'|'day'|'reads'|'camera'|'priority'|'mailAlerts'|'floating'|'callReview'|'smsReview'|'previews'|'important'}
   | {kind:'latestReply'; body:string}
