@@ -43,7 +43,7 @@ import {MobileEngine} from './MobileEngine';
 import {reminderTime} from './reminderTime';
 import {verifiedMeeting,addPrepFile, answerMeetingFollowUp, isNextMeetingRequest, prepareMeeting, openMeetingBrief, readMeetingBrief, waitForMeetingBrief} from './meetingPrep';
 import {actionReply, relatedAction, actions, dayBriefReadout, isDayBrief, suggestAction, type NextAction} from './nextAction';
-import {meetingFollowUp, voiceTurn, type VoiceMode} from './voiceTurns';
+import {meetingFollowUp, recognitionRetryDelay, voiceTurn, type VoiceMode} from './voiceTurns';
 import {checkScam, scamRequest} from './scam';
 import {ExpoSpeechRecognitionModule, useSpeechRecognitionEvent} from 'expo-speech-recognition';
 import {conversation, Message, messages, openDatabase, recall, remember, remind, remindBeforeMeeting,scheduleReminder} from './assistant';
@@ -420,11 +420,13 @@ function Assistant() {
     if(first)early.current={text:first,done:speak(first)};
   }
   const restart=useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const serviceRetries=useRef(0),retryAfter=useRef(0);
   const deadline=useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   function changeMode(value: VoiceMode) {
     mode.current=value; setVoiceMode(value);
   }
   function endSession() {
+    serviceRetries.current=0;retryAfter.current=0;
     setLiveTranscript(false);
     setPaused(false);
     ++speechWindow.current;clearTimeout(interimTimer.current);clearTimeout(micGuard.current);
@@ -475,7 +477,7 @@ function Assistant() {
         try{startRecognition();}
         catch(e){endSession();setStatus(String(e));}
       }
-    },unfinished.current?100:350);
+    },Math.max(unfinished.current?100:350,retryAfter.current-Date.now()));
   }
   useEffect(()=>{
     const sub=AppState.addEventListener('change',state=>{
@@ -532,6 +534,12 @@ function Assistant() {
     }
     if(interruptMonitor.current)return;
     if(mode.current==='off' || lock.current || e.error==='aborted')return;
+    const retry=recognitionRetryDelay(e.code,serviceRetries.current);
+    if(retry && AppState.currentState==='active'){
+      serviceRetries.current++;retryAfter.current=Date.now()+retry;
+      clearTimeout(interimTimer.current);currentTranscript.current='';
+      setMicHint('Reconnecting to Android speech…');resumeSession();return;
+    }
     if(['no-speech','no-match','speech-timeout'].includes(e.error)){
       setMicHint('Listening again. You can also switch to typing.');setOfferSystem(localSpeech.current);resumeSession();return;
     }
@@ -556,6 +564,7 @@ function Assistant() {
       return;
     }
     if(!phrase || mode.current==='off' || accepted.current || lock.current)return;
+    serviceRetries.current=0;retryAfter.current=0;
     heardDuringPlayback.current=phrase;heardAt.current=Date.now();
     const anchor=meetingPrefix(currentTranscript.current,phrase);
     if(anchor)unfinished.current=anchor;

@@ -2,6 +2,13 @@ import {spokenIntent} from './spokenIntent.ts';
 export type VoiceMode = 'off' | 'wake' | 'talk';
 export const followUpWindowMs = 30_000;
 
+export function recognitionRetryDelay(androidCode:number|undefined, attempts:number):number {
+  // Android ERROR_RECOGNIZER_BUSY and ERROR_SERVER_DISCONNECTED can occur
+  // during a local service cold start, even with a valid offline model.
+  if(androidCode!==8 && androidCode!==11)return 0;
+  return [650,1500][attempts] ?? 0;
+}
+
 // Only reassemble prefixes of known reads. Never splice fragments into an
 // approval, a recipient, or dictated text. Short-lived history is per voice turn.
 const followUpReads=[

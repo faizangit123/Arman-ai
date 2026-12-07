@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {voiceTurn, meetingFollowUp} from './voiceTurns.ts';
+import {voiceTurn, meetingFollowUp, recognitionRetryDelay} from './voiceTurns.ts';
+
+test('a disconnected or busy Android recognizer gets two bounded retries on its existing service',()=>{
+  for(const code of [8,11]){
+    assert.ok(recognitionRetryDelay(code,0)>0);
+    assert.ok(recognitionRetryDelay(code,1)>recognitionRetryDelay(code,0));
+    assert.equal(recognitionRetryDelay(code,2),0);
+  }
+  for(const code of [undefined,1,2,7,9,10,12,13])assert.equal(recognitionRetryDelay(code,0),0);
+});
 
 test('one wake phrase opens a conversation, including a stand-alone greeting', () => {
   assert.equal(voiceTurn('wake', 'Where is it?'), null);
