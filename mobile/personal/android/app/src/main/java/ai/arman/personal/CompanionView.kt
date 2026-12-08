@@ -42,6 +42,8 @@ class CompanionView(context: Context) : View(context) {
         0xffff609b.toInt(),0xffffa965.toInt(),0xff8d49f5.toInt(),0xff81edff.toInt())
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
     private val face = RectF()
+    private val visor = RadialGradient(-.2f,-.29f,.92f,intArrayOf(0xff897bd4.toInt(),0xff373363.toInt(),0xff17152f.toInt(),0xff5c365b.toInt()),null,Shader.TileMode.CLAMP)
+    private val metal = LinearGradient(-.6f,-.7f,.6f,.5f,intArrayOf(0xff94ecff.toInt(),0xff9c85ff.toInt(),0xffff8ca6.toInt(),0xffffc78e.toInt()),null,Shader.TileMode.CLAMP)
     private val rim = Path()
     private val rimLight = LinearGradient(-.8f,-.5f,.8f,.45f,
         intArrayOf(0x45a2f7ff,0xcc9ceaff.toInt(),0x44d3a3ff,0xbfffabad.toInt(),0x48ffbd81),null,Shader.TileMode.CLAMP)
@@ -135,6 +137,15 @@ class CompanionView(context: Context) : View(context) {
         paint.shader=null
         paint.style=Paint.Style.FILL
         if(welcome){
+            paint.shader=visor
+            canvas.drawOval(-.51f,-.35f,.51f,.38f,paint)
+            paint.shader=metal
+            paint.style=Paint.Style.STROKE;paint.strokeWidth=.05f;paint.strokeCap=Paint.Cap.ROUND
+            canvas.drawArc(-.8f,-.76f,.8f,.85f,173f,194f,false,paint)
+            paint.style=Paint.Style.FILL
+            canvas.drawRoundRect(-.87f,-.13f,-.71f,.22f,.08f,.08f,paint)
+            canvas.drawRoundRect(.71f,-.13f,.87f,.22f,.08f,.08f,paint)
+            paint.shader=null
             paint.style=Paint.Style.STROKE; paint.strokeWidth=.038f; paint.strokeCap=Paint.Cap.ROUND
             paint.color=0xffffcfb0.toInt()
             for(i in 0..1){
@@ -142,6 +153,7 @@ class CompanionView(context: Context) : View(context) {
                 face.set(x-.067f,-.025f,x+.067f,.09f)
                 canvas.drawArc(face,196f,148f,false,paint)
             }
+            canvas.drawArc(-.09f,.06f,.09f,.18f,18f,144f,false,paint)
             paint.style=Paint.Style.FILL
         }
         canvas.restore()

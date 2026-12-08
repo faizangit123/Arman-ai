@@ -213,9 +213,16 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
     @ReactMethod fun connections(p:Promise) {
         try {
             val items=Arguments.createArray()
-            apps().map { it.loadLabel(pm).toString() }.distinct().sorted().forEach { items.pushString(it) }
+            val launchers=Arguments.createArray()
+            val installed=apps().map { it.loadLabel(pm).toString() to android.content.ComponentName(it.activityInfo.packageName,it.activityInfo.name) }
+                .distinctBy { it.second }.sortedBy { it.first.lowercase(Locale.ROOT) }
+            installed.map { it.first }.distinct().forEach { items.pushString(it) }
+            installed.forEach { (name,component)->launchers.pushMap(Arguments.createMap().apply {
+                putString("name",name);putString("component",component.flattenToString());putString("appId",component.packageName)
+            }) }
             val result=Arguments.createMap()
             result.putArray("apps",items)
+            result.putArray("launchers",launchers)
             result.putBoolean("mailAlerts",MailPreview.enabled)
             result.putBoolean("supportsMailAlerts",MailPreview.supported)
             val granted=androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
@@ -397,6 +404,13 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
     @ReactMethod fun execute(kind:String,value:String,p:Promise) {
         try {
             val result=when(kind) {
+                "launcher" -> {
+                    val target=android.content.ComponentName.unflattenFromString(value)
+                    val exact=apps().firstOrNull{it.activityInfo.packageName==target?.packageName && it.activityInfo.name==target.className}
+                        ?: throw IllegalStateException("That app is no longer available. Refresh the installed apps.")
+                    if(launch(launcher().setComponent(target)))"Opened "+exact.loadLabel(pm)+"."
+                    else throw IllegalStateException("Android could not launch this app.")
+                }
                 "app" -> {
                     val matches=apps().filter { it.loadLabel(pm).toString().equals(value,true) }
                     when {

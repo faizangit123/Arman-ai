@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Animated,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
+import {Animated,AppState,PermissionsAndroid,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
+import {appointments,type Appointment} from './DayAgenda';
 import {History,CalendarDays,Keyboard as Keys,Mic,ChevronRight,AudioLines} from './icons';
 import {LinearGradient} from 'expo-linear-gradient';
 import {AuroraBackdrop,VoiceArt,useReducedMotion} from './VoiceArt';
@@ -56,16 +57,36 @@ export function SetupScreen(p:{stage:SetupStage;name:string;setName:(s:string)=>
     <Button disabled={p.saving} label={first?'Meet Arman':personal?'Continue':'Enable microphone'} press={p.next}/><Button disabled={p.saving} secondary label={personal?'Skip for now':'Use keyboard'} press={p.skip}/>
   </ScrollView></Entrance></View>;
 }
-export function SignatureHome(p:{day:()=>void;name:string;hint?:string;write:()=>void;voice:()=>void;recent:()=>void;ready:boolean;busy:boolean;speaking:boolean;continuation?:{title:string;detail:string;open:()=>void}}){
+export function SignatureHome(p:{day:()=>void;prepare:(event:Appointment)=>void;name:string;hint?:string;write:()=>void;voice:()=>void;recent:()=>void;ready:boolean;busy:boolean;speaking:boolean;continuation?:{title:string;detail:string;open:()=>void}}){
   const {width,height,fontScale}=useWindowDimensions(),hour=new Date().getHours(),next=p.continuation;
+  const [upcoming,setUpcoming]=useState<Appointment|null>(null);
+  useEffect(()=>{
+    let alive=true,revision=0;
+    async function read(){
+      if(AppState.currentState!=='active')return;
+      const id=++revision;
+      try{
+        const granted=await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CALENDAR);
+        const events=granted?await appointments(0):[];
+        if(alive&&id===revision)setUpcoming(events.find(e=>!e.allDay&&e.start>Date.now())??null);
+      }catch{if(alive&&id===revision)setUpcoming(null);}
+    }
+    const idle=requestIdleCallback(()=>void read(),{timeout:1800});
+    const sub=AppState.addEventListener('change',state=>{if(state==='active')void read();});
+    const clock=setInterval(()=>void read(),60000);
+    return ()=>{alive=false;cancelIdleCallback(idle);sub.remove();clearInterval(clock);};
+  },[]);
   const landscape=width>height*1.3&&height<600&&fontScale<1.4;
   return <ScrollView contentContainerStyle={[s.home,{paddingHorizontal:width<390?20:24},landscape&&s.wide]} keyboardShouldPersistTaps="handled">
     <View style={s.center}><Pressable accessibilityRole="button" accessibilityLabel="Open my day" onPress={p.day} style={s.datePill}>
       <CalendarDays size={15} color="#A5EBFF"/><Text style={s.caption}>{new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'})}</Text><ChevronRight size={15} color="#A5EBFF"/></Pressable>
       <Text accessibilityRole="header" style={s.greeting}>Good {hour<12?'morning':hour<18?'afternoon':'evening'}{p.name?', '+p.name:''}.</Text>
-      <VoiceArt size={Math.min(width*.87,height*.39,365)} phase={p.speaking?'Speaking':p.busy?'Working':'Idle'}/>
+      <VoiceArt size={Math.min(width*.85,height*((upcoming || next) ? .32 : .37),350)} phase={p.speaking?'Speaking':p.busy?'Working':'Idle'}/>
       <Text style={s.question}>What would you like to do?</Text>
-      {!next && !!p.hint && <Text style={s.sub}>{p.hint}</Text>}
+      {!next && !upcoming && !!p.hint && <Text style={s.sub}>{p.hint}</Text>}
+      {!next&&upcoming&&<Pressable accessibilityRole="button" accessibilityLabel={'Prepare '+upcoming.title} disabled={p.busy} onPress={()=>p.prepare(upcoming)} style={s.next}>
+        <CalendarDays size={21} color="#A5EBFF"/><View style={{flexShrink:1}}><Text style={s.caption}>{new Date(upcoming.start).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+' · Prepare meeting'}</Text>
+          <Text style={s.buttonText} numberOfLines={2}>{upcoming.title}</Text></View><ChevronRight size={18} color={c.text}/></Pressable>}
       {next && <Pressable accessibilityRole="button" onPress={next.open} style={s.next}><View style={{flexShrink:1}}><Text style={s.buttonText}>{next.title}</Text><Text style={s.sub}>{next.detail}</Text></View><ChevronRight size={18} color={c.text}/></Pressable>}
     </View>
     <View style={[s.dock,landscape&&s.sideDock]}>

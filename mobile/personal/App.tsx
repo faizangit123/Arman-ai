@@ -6,7 +6,7 @@ import {MemoryLibrary} from './MemoryLibrary';
 import {PhonePermissions} from './PhonePermissions';
 import {DayAgenda,appointments,describeAppointments} from './DayAgenda';
 import {agendaChoice} from './agendaChoice';
-import {reminderTurn,type ReminderDraft} from './reminderDialogue';
+import {noteWithReminder,reminderTurn,type ReminderDraft} from './reminderDialogue';
 import {SignatureHome,SetupScreen,type SetupStage} from './Signature';
 import {defaults,parsePresence,greeting,greetingModes,type Presence,type GreetingMode} from './presence';
 import {spokenIntent} from './spokenIntent';
@@ -27,7 +27,8 @@ import {Animated,AppState,FlatList,BackHandler, DeviceEventEmitter, Keyboard, Li
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
 import {AssistantMenu,type DestinationRow} from './AssistantMenu';
 import {ContactBook} from './ContactBook';
-import {AppLibrary} from './AppLibrary';
+import {EventComposer,clearSubmittedEvent} from './EventComposer';
+import {AppLibrary,type AppEntry} from './AppLibrary';
 import {TimeChoice} from './TimeChoice';
 import {Activity,CalendarDays,FileText,History,LayoutGrid,MessageCircle,NotebookPen,ShieldCheck,AudioLines,ArrowLeft, ArrowUp, Menu, Bell, Mic, Plus, Settings, Square, Volume2, X} from './icons';
 import {Navigation,Toolkit,d,type Tab,type Tool} from './Dashboard';
@@ -40,7 +41,9 @@ import {describeLocalPhoto,localChat,planReads} from './onDevice';
 import {readTools,requestedReads} from './devicePlan';
 import {newReadTask,taskPending,executeReads,type ReadTask} from './readTask';
 import * as SecureStore from 'expo-secure-store';
-import * as Speech from 'expo-speech';
+import {VoiceStage,VoiceControls} from './VoiceStage';
+import {ReminderStudio} from './ReminderStudio';
+import {MessageCheck} from './MessageCheck';
 import * as Notifications from 'expo-notifications';
 import {DesktopLink} from './DesktopLink';
 import {MobileEngine} from './MobileEngine';
@@ -165,13 +168,13 @@ function Assistant() {
   const nextSpokenRequest=useRef('');
   const heardDuringPlayback=useRef('');
   const heardAt=useRef(0),segmentsSupported=useRef(true),inSegmentSession=useRef(false);
-  const finishPlayback=useRef<null|(()=>void)>(null);
+  const voiceOutput=NativeModules.ArmanSpeech as {stop:()=>Promise<void>;isSpeaking:()=>Promise<boolean>;play:(id:string,text:string,language:string,rate:number)=>Promise<string>};
   async function interruptSpeech(){
     heardDuringPlayback.current='';
     silenceReply.current=true;utterance.current++;playback.current='';
-    finishPlayback.current?.();
+
     if(interruptMonitor.current){interruptMonitor.current=false;ExpoSpeechRecognitionModule.abort();}
-    setSpeaking(false);await Speech.stop();
+    setSpeaking(false);await voiceOutput.stop();
     if(!lock.current){allowFollowUp();resumeSession();}
   }
   const [turns,setTurns]=useState<Message[]>([]);
@@ -203,7 +206,7 @@ function Assistant() {
   function offer(action:NextAction|null){offerRef.current=action;setOffered(action);}
   const [typing,setTyping]=useState(false);
   const [connections,showConnections]=useState(false);
-  const [available,setAvailable]=useState<{apps:string[];mailAlerts:boolean;priorityAlerts:boolean;quietHours:string;prioritySources:Record<string,boolean>;listenerStatus:string;canNotify:boolean;optionalSources:{key:string;label:string}[];overlayAllowed:boolean;overlayRunning:boolean}|null>(null);
+  const [available,setAvailable]=useState<{apps:string[];launchers:AppEntry[];mailAlerts:boolean;priorityAlerts:boolean;quietHours:string;prioritySources:Record<string,boolean>;listenerStatus:string;canNotify:boolean;optionalSources:{key:string;label:string}[];overlayAllowed:boolean;overlayRunning:boolean}|null>(null);
   const [connectionError,setConnectionError]=useState('');
   const phoneApps=NativeModules.ArmanApps;
   const [compact,setCompact]=useState(false);
@@ -239,6 +242,7 @@ function Assistant() {
   const [messageList,setMessageList]=useState(false);
   const [historyQuery,setHistoryQuery]=useState('');
   function openHistory(){setHistoryQuery('');setHistoryOpen(true);}
+  const [eventEditor,showEventEditor]=useState(false);
   const [dayOpen,setDayOpen]=useState(false);
   const [briefSources,setBriefSources]=useState<ReturnType<typeof requestedReads>|null>(null);
   const [connectionSection,setConnectionSection]=useState<'mail'|'alerts'|'apps'|'phone'|null>(null);
@@ -347,46 +351,39 @@ function Assistant() {
   const [speechIssue,setSpeechIssue]=useState('');
   const [speaking,setSpeaking]=useState(false);
   const [offerSystem,setOfferSystem]=useState(false);
-  const voices=useRef<Speech.Voice[]>([]);
-  useEffect(()=>{
-    if(!ready)return;
-    let mounted=true;
-    const idle=requestIdleCallback(()=>{void Speech.getAvailableVoicesAsync().then(list=>{if(mounted)voices.current=list;}).catch(()=>{});},{timeout:1800});
-    return ()=>{mounted=false;cancelIdleCallback(idle);void Speech.stop();};
-  },[ready]);
   const heard=useRef(false);
   const silenceReply=useRef(false);
   const utterance=useRef(0);
+  const returnReply=useRef<{body:string;expires:number}|null>(null);
   const early=useRef<{text:string;done:Promise<void>}|null>(null);
   async function speak(text:string):Promise<void>{
     const id=++utterance.current;
-    finishPlayback.current?.();
+
     setSpeechIssue('');
-    await Speech.stop().catch(()=>{});
+    await voiceOutput.stop().catch(()=>{});
     if(id!==utterance.current)return;
-    const enhanced=voices.current.find(v=>v.quality==='Enhanced' && !v.identifier.includes('network') && v.language.replace('_','-').toLowerCase()===locale.toLowerCase());
+    let part=0;
     try{
       for(const chunk of speechChunks(text)){
         if(id!==utterance.current || AppState.currentState!=='active')break;
-        const play=(fallback:boolean)=>new Promise<'done'|'stop'|'failed'>(resolve=>{
-          let started=false;
-          const finish=(ok:'done'|'stop'|'failed')=>{clearTimeout(timer);if(finishPlayback.current===interrupt)finishPlayback.current=null;resolve(ok);};
-          const interrupt=()=>finish('stop');finishPlayback.current=interrupt;
-          const timer=setTimeout(()=>{if(id===utterance.current)void Speech.stop().catch(()=>{});finish(started?'stop':'failed');},Math.max(9000,chunk.length*115+5000));
-          Speech.speak(chunk,{...(fallback?{}:{language:locale,voice:enhanced?.identifier}),rate:speechRate,onStart:()=>{
-            if(id!==utterance.current)return;
-            started=true;setSpeaking(true);playback.current=chunk;
+        async function play(language:string){
+          const key=id+'-'+(++part);
+          const sub=DeviceEventEmitter.addListener('ArmanSpeechStarted',(token:string)=>{
+            if(token!==key || id!==utterance.current)return;
+            setSpeaking(true);playback.current=chunk;
             if(mode.current==='talk' && !interruptMonitor.current && AppState.currentState==='active'){
-              interruptMonitor.current=true;
-              try{startRecognition();}catch{interruptMonitor.current=false;}
+              interruptMonitor.current=true;try{startRecognition();}catch{interruptMonitor.current=false;}
             }
-          },
-            onDone:()=>finish('done'),onStopped:()=>finish('stop'),onError:()=>finish(started?'stop':'failed')});
-        });
-        let outcome=await play(false);
-        if(outcome==='failed' && id===utterance.current && AppState.currentState==='active')outcome=await play(true);
-        if(outcome==='failed' && id===utterance.current)setSpeechIssue('Android could not speak this reply. Check the installed voice in speech settings.');
-        if(outcome!=='done')break;
+          });
+          try{return await voiceOutput.play(key,chunk,language,speechRate);}finally{sub.remove();}
+        }
+        let outcome=await play(locale);
+        if(['languageUnavailable','engineError','timeout'].includes(outcome) && id===utterance.current && AppState.currentState==='active')outcome=await play('');
+        if(id!==utterance.current || outcome==='stopped' || outcome==='background')break;
+        if(outcome!=='done'){
+          setSpeechIssue(outcome==='focusDenied'||outcome==='focusLost'?'Android gave audio to another app. Tap Read reply aloud to retry.':'Android speech stopped before the reply finished. Check the installed voice or tap Read reply aloud.');
+          break;
+        }
       }
     }catch{if(id===utterance.current)setSpeechIssue('Android speech playback is unavailable.');}
     finally{if(id===utterance.current){
@@ -409,7 +406,7 @@ function Assistant() {
       lastUnlock.current=state.unlock;
       await SecureStore.setItemAsync('greeting.last',String(now.getTime()));
       setWelcome(entry.detail);
-      if(pref.spoken && state.audible && !mutedRef.current && !await Speech.isSpeakingAsync())
+      if(pref.spoken && state.audible && !mutedRef.current && !await voiceOutput.isSpeaking())
         await speak('Good '+entry.period+(pref.name?', '+pref.name:'')+'. '+entry.detail);
     }catch{/* The home screen remains available when Android cannot report attention state. */}
     finally{greetingBusy.current=false;}
@@ -419,7 +416,11 @@ function Assistant() {
     void greet();
     const unlock=DeviceEventEmitter.addListener('ArmanUnlocked',()=>{void greet();});
     const visit=AppState.addEventListener('change',state=>{
-      if(state==='active')void greet();
+      if(state==='active'){
+        const reply=returnReply.current;returnReply.current=null;
+        if(reply && reply.expires>Date.now() && !mutedRef.current && !isVoiceActive())void speak(reply.body);
+        else void greet();
+      }
       else if(state==='background')void SecureStore.setItemAsync('presence.lastVisit',String(Date.now())).catch(()=>{});
     });
     return ()=>{unlock.remove();visit.remove();};
@@ -453,13 +454,13 @@ function Assistant() {
     heardDuringPlayback.current='';
     nextSpokenRequest.current='';
     interruptMonitor.current=false;playback.current='';utterance.current++;
-    finishPlayback.current?.();
+
     unfinished.current='';
     currentTranscript.current='';
     changeMode('off');clearTimeout(restart.current);clearTimeout(deadline.current);
     setListening(false);setPartial('');setSpeaking(false);
     ExpoSpeechRecognitionModule.abort();
-    void Speech.stop();
+    void voiceOutput.stop();
   }
   function startRecognition() {
     const window=++speechWindow.current;
@@ -650,7 +651,7 @@ function Assistant() {
     if(starting.current || !ready || busy) return;
     starting.current=true;
     try {
-      await Speech.stop();
+      utterance.current++;returnReply.current=null;await voiceOutput.stop().catch(()=>{});
       let mic=await ExpoSpeechRecognitionModule.getPermissionsAsync();
       if(!mic.granted && mic.canAskAgain)mic=await ExpoSpeechRecognitionModule.requestPermissionsAsync();
       if(!mic.granted){
@@ -873,6 +874,7 @@ function Assistant() {
 
   async function run(action:()=>Promise<string>) {
     if(lock.current) return;
+    returnReply.current=null;
     journalingTurn.current=false;
     const voiceRequest=mode.current!=='off';early.current=null;silenceReply.current=false;spokenSummary.current='';
     lock.current=true;
@@ -883,14 +885,17 @@ function Assistant() {
     if(mode.current!=='off' && listening && !accepted.current) ExpoSpeechRecognitionModule.stop();
     setBusy(true);
     try {
-      utterance.current++;finishPlayback.current?.();await Speech.stop().catch(()=>{});
+      utterance.current++;await voiceOutput.stop().catch(()=>{});
       const result=await action();
       if(!journalingTurn.current && result && !/^Allow .+ in Android settings/.test(result)){
         await saveExchange('',result);
       }
       const aloud=spokenSummary.current || result;
       setStatus(result);
-      await recordActivity(event.current.task,event.current.outcome).catch(()=>{});
+      const recording=recordActivity(event.current.task,event.current.outcome).catch(()=>{});
+      if(AppState.currentState!=='active' && !mutedRef.current && !silenceReply.current && aloud){
+        returnReply.current={body:aloud,expires:Date.now()+90000};
+      }
       if(mode.current!=='off' && AppState.currentState!=='active') endSession();
       if(mode.current!=='off' && !mutedRef.current) {
         const first=early.current as {text:string;done:Promise<void>}|null;
@@ -898,12 +903,13 @@ function Assistant() {
         const rest=first && aloud.startsWith(first.text)?aloud.slice(first.text.length).trim():aloud;
         if(rest && !mutedRef.current && !silenceReply.current && isVoiceActive())await speak(rest);
       } else if(!mutedRef.current && !voiceRequest && AppState.currentState==='active') void speak(aloud);
+      await recording;
     } catch(error) {
       if(error instanceof PhoneAccessNeeded){
         await rememberBlocked(error.pending);
         checkOnReturn.current=false;showTools(false);showConnections(false);setTab('Chat');setStatus(error.message);
         await recordActivity(event.current.task,'Waiting for permission').catch(()=>{});
-        if(isVoiceActive() && !mutedRef.current)await speak(error.message);
+        if(!mutedRef.current && AppState.currentState==='active'){if(isVoiceActive())await speak(error.message);else void speak(error.message);}
         return;
       }
       const reason=error instanceof Error ? error.message : 'Could not complete this request.';
@@ -1502,6 +1508,14 @@ function Assistant() {
       event.current={task:'Save briefing to notes',outcome:'Note verified'};
       return 'Saved your briefing in phone notes.';
     }
+    const combined=noteWithReminder(question);
+    if(combined){
+      await remember(combined.note);
+      reminderDraft.current=combined.draft;
+      event.current={task:'Save note and set reminder',outcome:combined.draft.at?'Note saved · reminder awaiting review':'Note saved · waiting for reminder time'};
+      const prompt=combined.draft.at?'Remind you to '+combined.draft.body+' on '+new Date(combined.draft.at).toLocaleString()+'? Say “set it” to schedule.':'When should I remind you about this note?';
+      return prompt+' Your note is saved.';
+    }
     const note=noteRequest(question);
     if(note)return note.read?recall():remember(note.body!);
     let calendar=calendarRequest(question);
@@ -1558,6 +1572,7 @@ function Assistant() {
           return 'Your calendar changed. '+conflictWarning(receipt.description);
         }
         eventReview.current=null;
+        await clearSubmittedEvent(pendingEvent).catch(()=>setHistoryWarning('Could not clear the saved event form.'));
         event.current.outcome=receipt.startsWith('Already')?'Already scheduled':'Event verified';
         return receipt+' '+pendingEvent.title;
       }
@@ -1907,11 +1922,17 @@ function Assistant() {
     {!!calendarGoal && <Button title="Open calendar settings" disabled={busy} onPress={()=>ask('Open calendar settings')}/>}
     {!!contactGoal && <Button title="Open contact settings" disabled={busy} onPress={()=>ask('Open contact settings')}/>}
   </>;
-  function launchFromLibrary(kind:'app'|'store',name:string){
+  function launchFromLibrary(kind:'launcher'|'store',name:string){
     setConnectionSection(null);showConnections(false);setTab('Chat');void run(()=>phoneApps.execute(kind,name));
   }
+  function cancelScheduled(id:string,label:string){void run(async()=>{
+      if(!await confirm('Cancel this reminder?\n'+label))return 'Reminder kept.';
+      await Notifications.cancelScheduledNotificationAsync(id);
+      const remaining=await Notifications.getAllScheduledNotificationsAsync();setScheduled(remaining);
+      if(remaining.some(r=>r.identifier===id))throw Error('Android still lists this reminder.');
+      return 'Reminder cancelled.';
+    });}
   function openTool(name: Tool | 'Phone tools' | 'AI Engine'){
-    if(name==='Scam checker'){ask('That message looks odd');return;}
     if(name==='Photo input'){setTab('Chat');void run(photo);return;}
     setToolInput(draftText.current);setTool(name);showTools(true);
 
@@ -2031,16 +2052,18 @@ function Assistant() {
     {!!speechIssue && !muted && <View style={d.page}><Text accessibilityLiveRegion="polite" style={d.muted}>{speechIssue}</Text>
       <Button title="Open speech settings" onPress={()=>void Linking.sendIntent('com.android.settings.TTS_SETTINGS').catch(()=>Linking.openSettings())}/></View>}
     {activeVoice ? <View style={s.voicePage}>
-      <View style={s.voiceArt}><VoiceArt size={Math.min(width*.75,height*.34,330)} phase={phase} meter={meter}/><Text accessibilityLiveRegion="polite" style={s.voiceTitle}>{paused?'Microphone paused':voiceLabel==='Working'?'Thinking':phase==='Idle'?'Starting microphone…':voiceLabel}</Text></View>
+      <VoiceStage meter={meter} size={Math.min(width*.72,height*.30,310)} phase={phase} title={paused?'Microphone paused':voiceLabel==='Working'?'Thinking':phase==='Idle'?'Starting microphone…':voiceLabel}/>
       <ScrollView style={s.voiceReply} contentContainerStyle={{padding:12}}><Text selectable accessibilityLiveRegion="polite" style={s.voiceCopy}>{phase==='Listening' && partial ? partial : step || draftAnswer || status || pending || ''}</Text>{readControls}{selection}{reviewCard}</ScrollView>
       {(turns.length>0||!!draftAnswer)&&<Pressable accessibilityRole="button" accessibilityLabel="Read conversation transcript" style={{minHeight:48,justifyContent:'center'}} onPress={()=>setLiveTranscript(true)}><Text style={d.link}>Transcript</Text></Pressable>}
       {accessControls}{!!micHint && <Text style={s.voiceCopy}>{micHint}</Text>}
       {!!partial && !busy && !accepted.current && voiceMode==='talk' && <Button title="Use these words" onPress={()=>submitSpeech(partial,true)}/>}
       {offerSystem && <Button title="Try system speech" onPress={()=>void listen(false,true)}/>}
       {phase==='Speaking' && interruptMonitor.current && <Text style={[d.muted,{textAlign:'center'}]}>Say “hold on” to pause, or “Arman” followed by your next request.</Text>}
-      <View style={s.voiceControls}><IconButton icon={ArrowUp} label="Switch to typing" onPress={()=>{endSession();typeInChat();}}/>{speaking?<IconButton icon={Square} label="Stop speaking" onPress={()=>void interruptSpeech()}/>:<IconButton icon={paused?Mic:Square} label={paused?'Resume microphone':'Pause microphone'} disabled={busy} onPress={()=>{if(paused)void listen();else{endSession();setPaused(true);}}}/>}<IconButton icon={X} label="End voice conversation" accent onPress={endSession}/></View>
+      <VoiceControls speaking={speaking} paused={paused} busy={busy} type={()=>{endSession();typeInChat();}} end={endSession} toggle={()=>{
+        if(speaking)void interruptSpeech();else if(paused)void listen();else{endSession();setPaused(true);}
+      }}/>
     </View> : <>
-      {home?<SignatureHome day={()=>setDayOpen(true)} continuation={continuation} write={typeInChat} recent={openHistory} hint={welcome.startsWith('You have ')?welcome.split('. ')[0]+'.':undefined} speaking={speaking} name={profile.name} ready={ready} busy={busy} voice={()=>void listen()}/> :
+      {home?<SignatureHome prepare={item=>{setTab('Chat');void run(()=>prepareOccurrence(item));}} day={()=>setDayOpen(true)} continuation={continuation} write={typeInChat} recent={openHistory} hint={welcome.startsWith('You have ')?welcome.split('. ')[0]+'.':undefined} speaking={speaking} name={profile.name} ready={ready} busy={busy} voice={()=>void listen()}/> :
         tab==='Tools'?<ScrollView><Toolkit open={openTool} contacts={()=>setContactBook(true)} apps={()=>{setConnectionSection('apps');showConnections(true);}}/><View style={d.page}><Button title="Connections" onPress={()=>showConnections(true)}/><Button title="All phone tools" onPress={()=>openTool('Phone tools')}/><Button title="Windows link" onPress={()=>showDesktop(true)}/></View></ScrollView> :
         tab==='Activity'?<FlatList data={activity.filter(row=>activityFilter==='All'||(activityFilter==='Needs review'?/waiting|review|approval/i.test(row.outcome):/fail|unavailable|unconfirmed|denied|blocked/i.test(row.outcome)))} keyExtractor={row=>String(row.id)} contentContainerStyle={d.page}
         initialNumToRender={8} windowSize={5} ListHeaderComponent={<View style={{gap:9}}>
@@ -2077,7 +2100,8 @@ function Assistant() {
       {!!draftAnswer&&busy&&<Text style={s.message}>{draftAnswer}</Text>}
       <Button title="Return to voice" onPress={()=>setLiveTranscript(false)}/>
     </Sheet>}
-    {dayOpen && <DayAgenda close={()=>setDayOpen(false)} brief={()=>{setDayOpen(false);setBriefSources(['nextMeeting','reminders']);}} meeting={()=>{setDayOpen(false);ask('Get me ready for my next meeting');}} prepare={item=>{setDayOpen(false);setTab('Chat');void run(()=>prepareOccurrence(item));}} reminders={()=>{setDayOpen(false);openTool('Reminders');}}/>}
+    {eventEditor && <EventComposer close={()=>{showEventEditor(false);setDayOpen(true);}} review={command=>{showEventEditor(false);ask(command);}}/>}
+    {dayOpen && <DayAgenda create={()=>{setDayOpen(false);showEventEditor(true);}} close={()=>setDayOpen(false)} brief={()=>{setDayOpen(false);setBriefSources(['nextMeeting','reminders']);}} meeting={()=>{setDayOpen(false);ask('Get me ready for my next meeting');}} prepare={item=>{setDayOpen(false);setTab('Chat');void run(()=>prepareOccurrence(item));}} reminders={()=>{setDayOpen(false);openTool('Reminders');}}/>}
     {briefSources && <Sheet fullHeight title="Briefing sources" close={()=>{setBriefSources(null);setDayOpen(true);}}>
       <Text style={d.subtitle}>Choose two or more sources for this briefing.</Text>
       {(Object.keys(readTools) as Array<keyof typeof readTools>).filter(id=>id!=='whatsapp'||phoneApps.mailPreviewsSupported).map(id=><Button key={id} title={(briefSources.includes(id)?'Selected · ':'')+readTools[id]} onPress={()=>setBriefSources(ids=>ids?.includes(id)?ids.filter(key=>key!==id):[...(ids??[]),id])}/>)}
@@ -2169,8 +2193,8 @@ function Assistant() {
         title={app.label+' previews · '+(available.prioritySources[app.key]?'On':'Off')}
         onPress={()=>void (async()=>{try{await phoneApps.alertPreference(app.key,available.prioritySources[app.key]?'off':'on');setAvailable(await phoneApps.connections());}catch{setConnectionError('Could not update this app.');}})()}/>)}
       </>}
-      {connectionSection==='apps' && <AppLibrary apps={available?.apps} issue={connectionError}
-        open={name=>launchFromLibrary('app',name)} store={name=>launchFromLibrary('store',name)}/>}
+      {connectionSection==='apps' && <AppLibrary apps={available?.launchers} issue={connectionError}
+        open={component=>launchFromLibrary('launcher',component)} store={name=>launchFromLibrary('store',name)}/>}
       {!connectionSection && phoneApps.mailPreviewsSupported && available && <Button title={available.overlayRunning?'Quit floating assistant':available.overlayAllowed?'Start floating assistant':'Allow floating assistant'} onPress={()=>void (async()=>{
         try{
           if(!available.overlayRunning){void run(()=>enablePhoneAlerts('floating'));return;}
@@ -2204,10 +2228,16 @@ function Assistant() {
       event.current={task:'Reminder from note',outcome:'Waiting for details'};
       return 'When should I remind you about this note?';
     });}} close={()=>showTools(false)} speak={text=>void speak(text)} canSpeak={!muted&&!busy}/>}
-    {toolsOpen && tool!=='Saved notes' && !approval && <Sheet fullHeight title={tool} close={()=>showTools(false)}>
+    {toolsOpen && tool==='Reminders' && !approval && <ReminderStudio items={scheduled} busy={busy} close={()=>showTools(false)}
+      talk={()=>{showTools(false);ask('Set a reminder');}} save={spec=>{showTools(false);setTab('Chat');void run(async()=>{
+        event.current={task:'Schedule reminder',outcome:'Checking Android schedule'};
+        await scheduleReminder(spec);setScheduled(await Notifications.getAllScheduledNotificationsAsync());
+        event.current.outcome='Reminder verified';return 'Scheduled '+spec.body+'.';
+      });}} cancel={cancelScheduled}/>}
+    {toolsOpen && tool==='Scam checker' && <MessageCheck initial={input} spoken={!muted} speak={text=>void speak(text)} close={()=>showTools(false)}/>}
+    {toolsOpen && !['Saved notes','Reminders','Scam checker'].includes(tool) && !approval && <Sheet fullHeight title={tool} close={()=>showTools(false)}>
     {tool==='AI Engine' && <MobileEngine/>}
     {tool==='Personal memory' && <MemoryLibrary ask={request=>{showTools(false);ask(request);}}/>}
-    {tool==='Reminders' && <><Button title="Add reminder in conversation" onPress={()=>{showTools(false);ask('Set a reminder');}}/><Text style={d.subtitle}>{scheduled.length} upcoming</Text></>}
     {tool==='Meeting briefs' && <Button title="Prepare my next meeting" disabled={busy} onPress={()=>{showTools(false);ask('Get me ready for my next meeting');}}/>}
     {!['AI Engine','Personal memory','Meeting briefs'].includes(tool) && <TextInput accessibilityLabel="Tool text" placeholder={tool==='Reminders'?'What should I remind you about?':'Text, note or contact name'} placeholderTextColor="#a79fae" style={s.input} value={input} onChangeText={setInput} maxLength={4000}/>}
     {!!status && <Text accessibilityLiveRegion="polite" selectable style={s.message}>{status}</Text>}
@@ -2242,13 +2272,7 @@ function Assistant() {
       setScheduled(reminders);
       return reminders.map(item=>item.content.body).filter(Boolean).join('\n') || 'No upcoming reminders.';
     })}/>
-    <ReminderList items={scheduled} busy={busy} cancel={(id,label)=>void run(async()=>{
-      if(!await confirm('Cancel this reminder?\n'+label))return 'Reminder kept.';
-      await Notifications.cancelScheduledNotificationAsync(id);
-      const remaining=await Notifications.getAllScheduledNotificationsAsync();setScheduled(remaining);
-      if(remaining.some(r=>r.identifier===id))throw Error('Android still lists this reminder.');
-      return 'Reminder cancelled.';
-    })}/>
+    <ReminderList items={scheduled} busy={busy} cancel={cancelScheduled}/>
     </>}{tool==='Phone tools' && <><TextInput accessibilityLabel="Phone number with country code" value={number} onChangeText={setNumber} keyboardType="phone-pad" placeholder="+91…" placeholderTextColor="#999" style={s.input}/>
     <Button title="Open SMS draft" disabled={disabled || !/^\+[1-9]\d{6,14}$/.test(number)} onPress={()=>void run(async()=>{
       await Linking.openURL('sms:'+number+'?body='+encodeURIComponent(input));return 'Opened SMS draft for review.';

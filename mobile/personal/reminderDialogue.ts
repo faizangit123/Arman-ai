@@ -1,6 +1,32 @@
 export type ReminderDraft={body:string;at?:number;key:string};
+/** The note is written independently. The reminder still goes through time collection and confirmation. */
+export function noteWithReminder(text:string,now=Date.now()){
+  const parts=text.trim().split(/\s*(?:,?\s+(?:and(?: then)?|and also|aur)|;)\s+(?=(?:please )?(?:also )?(?:remind me|set (?:a )?reminder|mujhe yaad))/i);
+  if(parts.length!==2)return;
+  const note=/^(?:(?:please|can you|could you)\s+)*(?:(?:save|take|make|write|add) (?:a |this |a quick )?note(?: that| about)?|note down|jot down|remember(?: that)?|note karo)\s*[:,-]?\s+(.+)$/is.exec(parts[0])?.[1].trim();
+  if(!note||note.length>4000)return;
+  let suffix=parts[1].replace(/^(?:please )?(?:also )?(?:remind me|set (?:a )?reminder|mujhe yaad dilana)\b/i,'').trim();
+  suffix=suffix.replace(/^(?:(?:about|of|for) (?:this|it|that)(?: note)?|to do (?:this|that))\b\s*/i,'');
+  const draft:ReminderDraft={key:'note-dialogue-'+now,body:note};
+  // Interpret the second action on its own. Numbers and dates inside the saved
+  // note must never silently select a reminder time.
+  const explicitBody=/^(?:to|for)\s+(.+)/i.test(suffix);
+  const next=explicitBody?reminderTurn('remind me '+suffix,null,now):suffix?reminderTurn(suffix,draft,now):undefined;
+  if(next?.kind==='collect')return {note,draft:{...next.draft,key:draft.key}};
+  return {note,draft};
+}
 type Turn={kind:'collect'|'approve'|'cancel';draft:ReminderDraft;message:string};
+function timeWords(phrase:string){
+  return phrase.replace(/^in (?:half an hour|half hour)$/i,'in 30 minutes')
+    .replace(/^in (?:an|one) hour$/i,'in 1 hour').replace(/^in a minute$/i,'in 1 minute')
+    .replace(/^(?:aadhe|adhe|aadha) ghante? (?:mein|me|baad)$/i,'in 30 minutes')
+    .replace(/^(\d+|ek)\s+(minute?s?|min|ghant[ae]|din)\s+(?:mein|me|baad)$/i,(_,n:string,unit:string)=>
+      'in '+(n.toLowerCase()==='ek'?'1':n)+' '+(/^gh/i.test(unit)?'hours':/^din/i.test(unit)?'days':'minutes'))
+    .replace(/^(aaj|kal)\s+(subah|shaam|sham|raat)\s+(\d{1,2})(?::(\d{2}))?\s*(?:baje)?$/i,(_,day:string,period:string,h:string,m?:string)=>
+      (day.toLowerCase()==='kal'?'tomorrow':'today')+' at '+h+(m?':'+m:'')+(period.toLowerCase()==='subah'?' am':' pm'));
+}
 function parseTime(phrase:string,now:number){
+  phrase=timeWords(phrase);
   const relative=/^in (\d{1,4}) (minutes?|hours?|days?)$/i.exec(phrase);
   if(relative && +relative[1]>0)return now+(+relative[1])*(/^minute/i.test(relative[2])?60000:/^hour/i.test(relative[2])?3600000:86400000);
   const civil=/^(?:(today|tomorrow|tonight) )?(?:at )?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?: (today|tomorrow|tonight))?$/i.exec(phrase);

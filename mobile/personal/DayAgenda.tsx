@@ -39,7 +39,7 @@ function reminderEntry(item:Notifications.NotificationRequest,start:number,end:n
   if(typeof at!=='number'||at<start||at>=end)return null;
   return {key:'reminder-'+item.identifier,at,time:clock(at),label:item.content.body||'Reminder',detail:'Arman reminder'};
 }
-export function DayAgenda({close,brief,meeting,prepare,reminders}:{close:()=>void;brief:()=>void;meeting:()=>void;prepare:(item:Appointment)=>void;reminders:()=>void}){
+export function DayAgenda({close,brief,meeting,prepare,reminders,create}:{close:()=>void;brief:()=>void;meeting:()=>void;prepare:(item:Appointment)=>void;reminders:()=>void;create:()=>void}){
   const [offset,selectDay]=useState(0),[revision,reload]=useState(0),[limit,setLimit]=useState(24);
   const [items,setItems]=useState<Entry[]>([]),[pending,setPending]=useState(true);
   const [calendarIssue,setCalendarIssue]=useState(''),[alertIssue,setAlertIssue]=useState(''),[denied,setDenied]=useState(false);
@@ -89,7 +89,7 @@ export function DayAgenda({close,brief,meeting,prepare,reminders}:{close:()=>voi
           <Icon size={20} color={design.color.cyan}/><View style={{flex:1}}><Text style={d.muted}>{row.time}</Text><Text style={d.label}>{row.label}</Text></View>{!!row.place&&<MapPin size={16} color={design.color.secondary}/>}</Pressable>;})}
         {items.length>limit&&<Action title="Show more entries" onPress={()=>setLimit(n=>n+24)}/>}
       </>}
-      <Action primary icon={CalendarDays} title="Prepare my briefing" onPress={brief}/><Action title="Next meeting" onPress={meeting}/><Action title="Manage reminders" onPress={reminders}/>
+      <Action primary icon={CalendarDays} title="New calendar event" onPress={create}/><Action icon={CalendarDays} title="Prepare my briefing" onPress={brief}/><Action title="Next meeting" onPress={meeting}/><Action title="Manage reminders" onPress={reminders}/>
     </>}
   </Sheet>;
 }
