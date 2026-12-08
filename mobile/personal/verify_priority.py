@@ -19,7 +19,7 @@ def check():
     sms_before=True
     try:
         reset_activity()
-        tap("Open menu");tap("Connections",exact_text=True)
+        tap("Open menu");tap('Actions',exact_text=True);tap("Connections",exact_text=True)
         find("Mail previews · Enabled")
         try:find("Priority alerts · On",exact_text=True,attempts=1);enabled_before=True
         except AssertionError:tap("Priority alerts · Off",exact_text=True)
@@ -39,7 +39,7 @@ def check():
         enter(f"Set quiet hours from {start} to {end}")
         find("Quiet hours for priority alerts are")
         reset_activity()
-        tap("Open menu");tap("Connections",exact_text=True)
+        tap("Open menu");tap('Actions',exact_text=True);tap("Connections",exact_text=True)
         find(start+"-"+end,scroll=True)
         tap("Close connections")
         shell("input","keyevent","KEYCODE_HOME")
@@ -75,7 +75,7 @@ def check():
         if not sms_before:
             enter("Turn off priority alerts for SMS")
         if not enabled_before:
-            reset_activity();tap("Open menu");tap("Connections",exact_text=True)
+            reset_activity();tap("Open menu");tap('Actions',exact_text=True);tap("Connections",exact_text=True)
             try:tap("Priority alerts · On",exact_text=True,attempts=1)
             except AssertionError:pass
         if not granted:shell("cmd","notification","disallow_listener",listener)

@@ -39,6 +39,7 @@ def check():
         capture('shared-local-summary')
         assert 'Summarize on this phone' not in shell('cat','/sdcard/arman-meeting-ui.xml')
         tap('Open menu',exact_text=True)
+        tap('Actions',exact_text=True)
         tap('Connections',exact_text=True)
         find('Share selected text from another app')
         xml=shell('cat','/sdcard/arman-meeting-ui.xml')

@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Animated,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
-import {History,Keyboard as Keys,Mic,ChevronRight,AudioLines} from './icons';
+import {History,CalendarDays,Keyboard as Keys,Mic,ChevronRight,AudioLines} from './icons';
 import {LinearGradient} from 'expo-linear-gradient';
 import {AuroraBackdrop,VoiceArt,useReducedMotion} from './VoiceArt';
 import {voiceLanguages} from './conversational';
@@ -56,11 +56,13 @@ export function SetupScreen(p:{stage:SetupStage;name:string;setName:(s:string)=>
     <Button disabled={p.saving} label={first?'Meet Arman':personal?'Continue':'Enable microphone'} press={p.next}/><Button disabled={p.saving} secondary label={personal?'Skip for now':'Use keyboard'} press={p.skip}/>
   </ScrollView></Entrance></View>;
 }
-export function SignatureHome(p:{name:string;hint?:string;write:()=>void;voice:()=>void;recent:()=>void;ready:boolean;busy:boolean;speaking:boolean;continuation?:{title:string;detail:string;open:()=>void}}){
+export function SignatureHome(p:{day:()=>void;name:string;hint?:string;write:()=>void;voice:()=>void;recent:()=>void;ready:boolean;busy:boolean;speaking:boolean;continuation?:{title:string;detail:string;open:()=>void}}){
   const {width,height,fontScale}=useWindowDimensions(),hour=new Date().getHours(),next=p.continuation;
   const landscape=width>height*1.3&&height<600&&fontScale<1.4;
   return <ScrollView contentContainerStyle={[s.home,{paddingHorizontal:width<390?20:24},landscape&&s.wide]} keyboardShouldPersistTaps="handled">
-    <View style={s.center}><Text accessibilityRole="header" style={s.greeting}>Good {hour<12?'morning':hour<18?'afternoon':'evening'}{p.name?', '+p.name:''}.</Text>
+    <View style={s.center}><Pressable accessibilityRole="button" accessibilityLabel="Open my day" onPress={p.day} style={s.datePill}>
+      <CalendarDays size={15} color="#A5EBFF"/><Text style={s.caption}>{new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'})}</Text><ChevronRight size={15} color="#A5EBFF"/></Pressable>
+      <Text accessibilityRole="header" style={s.greeting}>Good {hour<12?'morning':hour<18?'afternoon':'evening'}{p.name?', '+p.name:''}.</Text>
       <VoiceArt size={Math.min(width*.87,height*.39,365)} phase={p.speaking?'Speaking':p.busy?'Working':'Idle'}/>
       <Text style={s.question}>What would you like to do?</Text>
       {!next && !!p.hint && <Text style={s.sub}>{p.hint}</Text>}
@@ -80,12 +82,12 @@ const s=StyleSheet.create({
   wide:{flexDirection:'row',alignItems:'center',justifyContent:'space-evenly',gap:20},sideDock:{flexDirection:'column',gap:8},pressed:{opacity:.7,transform:[{scale:.96}]},
   center:{flexGrow:1,justifyContent:'center',alignItems:'center',gap:14,paddingVertical:16},brand:{color:c.text,fontSize:22,fontWeight:'700',textAlign:'center',letterSpacing:-.6},
   heading:{color:c.text,fontSize:40,lineHeight:45,letterSpacing:-1.7,fontWeight:'700',textAlign:'center',maxWidth:330},body:{fontSize:16,lineHeight:23,color:c.secondary,textAlign:'center',maxWidth:360},
-  greeting:{fontSize:30,lineHeight:37,fontWeight:'600',letterSpacing:-1.1,color:c.text,textAlign:'center'},question:{fontSize:20,fontWeight:'500',color:c.text,textAlign:'center'},
+  datePill:{minHeight:44,gap:8,paddingHorizontal:15,flexDirection:'row',alignItems:'center',borderRadius:24,backgroundColor:'#25275E'},greeting:{fontSize:36,lineHeight:43,fontWeight:'600',letterSpacing:-1.1,color:c.text,textAlign:'center'},question:{fontSize:20,fontWeight:'500',color:c.text,textAlign:'center'},
   button:{minHeight:56,justifyContent:'center',alignItems:'center',backgroundColor:'#A31970',borderRadius:18},secondary:{minHeight:48,justifyContent:'center',alignItems:'center'},
   buttonText:{color:c.text,fontWeight:'600',fontSize:16},sub:{color:c.secondary,fontSize:14,textAlign:'center'},caption:{color:c.secondary,fontSize:14},
   form:{alignSelf:'stretch',gap:12,paddingVertical:14},field:{backgroundColor:c.surface,color:c.text,borderRadius:16,padding:14,fontSize:18,minHeight:52},
   choice:{minHeight:48,justifyContent:'center',paddingHorizontal:14,paddingVertical:8,borderRadius:16,backgroundColor:c.surface},
   next:{minHeight:52,flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:18,paddingVertical:8,borderRadius:20,backgroundColor:c.surface},
-  dock:{flexDirection:'row',justifyContent:'space-evenly',alignItems:'center',paddingVertical:12},side:{alignItems:'center',justifyContent:'center',minWidth:64,minHeight:56,gap:6},
+  dock:{flexDirection:'row',justifyContent:'space-evenly',alignItems:'center',paddingVertical:14,borderRadius:34,backgroundColor:'#191A49',borderWidth:1,borderColor:'#453766'},side:{alignItems:'center',justifyContent:'center',minWidth:64,minHeight:56,gap:6},
   mic:{height:76,width:76,alignItems:'center',justifyContent:'center',borderRadius:38,borderWidth:1.5,borderColor:'#FFB5C8'},
 });

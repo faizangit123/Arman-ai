@@ -35,7 +35,7 @@ def check_memory():
 
 def check_gmail():
     reset_activity()
-    tap('Open menu');tap('Connections',exact_text=True)
+    tap('Open menu');tap('Actions',exact_text=True);tap('Connections',exact_text=True)
     find('Email accounts')
     tap('Connect Gmail',exact_text=True)
     for _ in range(20):
@@ -61,7 +61,7 @@ def check_preview():
     shell('cmd','notification','allow_listener',listener)
     selected_label=None
     try:
-        tap('Open menu');tap('Connections',exact_text=True)
+        tap('Open menu');tap('Actions',exact_text=True);tap('Connections',exact_text=True)
         find('Connected.',scroll=True)
         candidates=('Shell previews','com.android.shell previews','Android System previews')
         for label in candidates:
@@ -90,7 +90,7 @@ def check_preview():
         raise
     finally:
         if selected_label:
-            reset_activity();tap('Open menu');tap('Connections',exact_text=True)
+            reset_activity();tap('Open menu');tap('Actions',exact_text=True);tap('Connections',exact_text=True)
             tap(selected_label+' · On',scroll=True)
         if not enabled:shell('cmd','notification','disallow_listener',listener)
 

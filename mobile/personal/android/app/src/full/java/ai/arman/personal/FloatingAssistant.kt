@@ -9,7 +9,7 @@ import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
 import android.view.*
-import android.widget.ImageView
+import android.graphics.drawable.GradientDrawable
 import androidx.core.app.NotificationCompat
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -29,7 +29,7 @@ class FloatingAssistant : Service() {
     private val windows by lazy { getSystemService(WindowManager::class.java) }
     private val prefs by lazy { getSharedPreferences("floating-assistant", MODE_PRIVATE) }
     private val size by lazy { (56 * resources.displayMetrics.density).roundToInt() }
-    private var orb:ImageView?=null
+    private var orb:CompanionView?=null
     override fun onBind(intent:Intent?):IBinder?=null
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int{
         if(Build.VERSION.SDK_INT<26 || !Settings.canDrawOverlays(this) || intent?.action=="quit"){stopSelf();return START_NOT_STICKY}
@@ -61,9 +61,13 @@ class FloatingAssistant : Service() {
             x=if(prefs.getBoolean("right",true))maxX() else 0
             y=(maxY()*prefs.getFloat("height",.45f)).roundToInt().coerceIn(0,maxY())
         }
-        val button=ImageView(this).apply {
-            setImageResource(R.drawable.arman_floating)
-            scaleType=ImageView.ScaleType.FIT_CENTER
+        val button=CompanionView(this).apply {
+            background=GradientDrawable().apply {
+                shape=GradientDrawable.OVAL
+                setColor(0xf51a204b.toInt())
+                setStroke((resources.displayMetrics.density*1.5f).roundToInt(),0xff9585d8.toInt())
+            }
+            outlineProvider=ViewOutlineProvider.BACKGROUND
             contentDescription="Open floating Arman"; isClickable=true; isFocusable=true
             setOnClickListener {
                 startActivity(Intent(this@FloatingAssistant,MainActivity::class.java)
@@ -95,18 +99,20 @@ class FloatingAssistant : Service() {
         val slop=ViewConfiguration.get(this).scaledTouchSlop
         button.setOnTouchListener { v,event ->
             when(event.actionMasked){
-                MotionEvent.ACTION_DOWN->{downX=event.rawX;downY=event.rawY;startX=layout.x;startY=layout.y;moved=false}
+                MotionEvent.ACTION_DOWN->{v.isPressed=true;v.invalidate();downX=event.rawX;downY=event.rawY;startX=layout.x;startY=layout.y;moved=false}
                 MotionEvent.ACTION_MOVE->{
                     val dx=event.rawX-downX;val dy=event.rawY-downY
                     if(abs(dx)>slop || abs(dy)>slop)moved=true
                     if(moved){layout.x=(startX+dx).roundToInt().coerceIn(0,maxX());layout.y=(startY+dy).roundToInt().coerceIn(0,maxY());windows.updateViewLayout(v,layout)}
                 }
-                MotionEvent.ACTION_UP->if(!moved)v.performClick() else {
+                MotionEvent.ACTION_CANCEL->{v.isPressed=false;v.invalidate()}
+                MotionEvent.ACTION_UP->{v.isPressed=false;v.invalidate();if(!moved)v.performClick() else {
                     // The final MOVE can lag or be coalesced during a drag. Use the release coordinates.
                     layout.x=(startX+event.rawX-downX).roundToInt().coerceIn(0,maxX())
                     layout.y=(startY+event.rawY-downY).roundToInt().coerceIn(0,maxY())
                     val right=layout.x>maxX()/2;layout.x=if(right)maxX() else 0;windows.updateViewLayout(v,layout)
                     prefs.edit().putBoolean("right",right).putFloat("height",layout.y.toFloat()/maxY().coerceAtLeast(1)).apply()
+                }
                 }
                 else->return@setOnTouchListener false
             };true

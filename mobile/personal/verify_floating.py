@@ -57,7 +57,7 @@ def check():
     shell("cmd","appops","set",package,"SYSTEM_ALERT_WINDOW","allow")
     try:
         reset_activity()
-        tap("Open menu");tap("Connections",exact_text=True);tap("Start floating assistant",scroll=True,exact_text=True)
+        tap("Open menu");tap('Actions',exact_text=True);tap("Connections",exact_text=True);tap("Start floating assistant",scroll=True,exact_text=True)
         left,top,right,bottom=wait_orb()
         shell("input","keyevent","KEYCODE_HOME")
         cx,cy=(left+right)//2,(top+bottom)//2

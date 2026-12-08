@@ -4,6 +4,7 @@ import subprocess
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from verify_actions import enter
 
 from verify_meeting import adb, apk, device, install_release, package, reduced_motion, shell
 
@@ -12,7 +13,9 @@ dump = "/data/local/tmp/arman-design-ui.xml"
 
 
 def element(label, scroll=False):
-    for _ in range(12):
+    previous_labels = None
+    stalled = 0
+    for _ in range(18 if scroll else 12):
         try:
             result = shell("uiautomator", "dump", dump)
         except subprocess.CalledProcessError as error:
@@ -22,15 +25,30 @@ def element(label, scroll=False):
             continue
         if "dumped" in result:
             tree = ET.fromstring(shell("cat", dump))
+            visible = []
             for node in tree.iter("node"):
+                bounds = tuple(map(int, re.findall(r"\d+", node.get("bounds", ""))))
+                if len(bounds) != 4 or bounds[2] <= bounds[0] or bounds[3] <= bounds[1]:
+                    continue
+                visible.append(node)
                 if label in (node.get("text"), node.get("content-desc")):
-                    return tuple(map(int, re.findall(r"\d+", node.get("bounds", ""))))
+                    return bounds
             if scroll:
-                view = next((n for n in tree.iter("node") if n.get("scrollable") == "true"), None)
+                labels = tuple((n.get("content-desc") or n.get("text"), n.get("bounds")) for n in visible if n.get("content-desc") or n.get("text"))
+                stalled = stalled + 1 if labels == previous_labels else 0
+                previous_labels = labels
+                view = next((n for n in visible if n.get("scrollable") == "true"), None)
                 if view is not None:
                     x, y, right, bottom = map(int, re.findall(r"\d+", view.get("bounds", "")))
-                    middle = str((x + right) // 2)
-                    shell("input", "swipe", middle, str((3 * bottom + y) // 4), middle, str((bottom + 3 * y) // 4), "350")
+                    # The middle of the sheet is often a clickable row or an editor.
+                    # Swipe inside the scroll container's gutter if the content did not move.
+                    if stalled >= 2:
+                        # Some Android releases scroll the old accessibility focus
+                        # back into view whenever the hierarchy inspector attaches.
+                        shell("input","keyevent","KEYCODE_TAB","KEYCODE_TAB","KEYCODE_TAB")
+                    else:
+                        middle = str(x + 24 if stalled else (x + right) // 2)
+                        shell("input", "swipe", middle, str((3 * bottom + y) // 4), middle, str((bottom + 3 * y) // 4), "350")
         time.sleep(.35)
     raise AssertionError("Missing element: " + label)
 
@@ -57,14 +75,23 @@ def switch(user):
 def open_app(user):
     for _ in range(8):
         try:
-            shell("am", "start", "--user", user, "-W", "-n", package + "/.MainActivity")
-            break
+            shell("wm", "dismiss-keyguard")
+            started = shell("am", "start", "--user", user, "-W", "--activity-reorder-to-front", "-n", package + "/.MainActivity")
+            if "Status: ok" in started:
+                # The Google emulator setup activity can reclaim Home a second
+                # after the first launch of a secondary Android profile.
+                for _ in range(4):
+                    time.sleep(.8)
+                    top = shell("dumpsys", "activity", "activities")
+                    if not any("topResumedActivity=" in line and package + "/.MainActivity" in line
+                               for line in top.splitlines()):
+                        break
+                else:
+                    return
         except subprocess.CalledProcessError as error:
             print(error.output.strip(), flush=True)
-            time.sleep(1)
-    else:
-        raise AssertionError("Android did not start the isolated test activity")
-    shell("wm", "dismiss-keyguard")
+        time.sleep(1)
+    raise AssertionError("Android did not foreground Arman for the requested test user")
 
 
 def remove_test_user(user):
@@ -121,10 +148,7 @@ def check():
         assert user_state and "android.permission.RECORD_AUDIO: granted=true" not in user_state[1]
         capture("03-home")
         tap("Type a message")
-        tap("Message or note")
-        for value in ["Remember", "%sreview", "%sthe", "%sgarden", "%snotes"]:
-            shell("input", "text", value)
-        tap("Ask Arman")
+        enter("Remember review the garden notes", chunk_size=5)
         element("Saved in your phone memory.")
         shell("am", "force-stop", "--user", user, package)
         open_app(user)
@@ -141,9 +165,7 @@ def check():
         if "mInputShown=true" in shell("dumpsys","input_method"):
             shell("input", "keyevent", "4")
         tap("Continue conversation")
-        tap("Message or note")
-        shell("input", "text", "Read%smy%snotes")
-        tap("Ask Arman")
+        enter("Read my notes", chunk_size=5)
         element("review the garden notes")
         capture("05-notes-recalled")
         print("Fresh Welcome held, name persisted, keyboard setup completed without a mic request, and the signed app saved and recalled an actual note after process death.", flush=True)

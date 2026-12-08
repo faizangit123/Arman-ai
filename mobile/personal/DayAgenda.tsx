@@ -74,9 +74,9 @@ export function DayAgenda({close,brief,meeting,prepare,reminders}:{close:()=>voi
       refresh();
     }catch{setCalendarIssue('Android could not open calendar access.');}
   }
-  return <Sheet title={selected?'Schedule detail':'My day'} close={selected?()=>inspect(null):close}>
+  return <Sheet fullHeight title={selected?'Schedule detail':'My day'} close={selected?()=>inspect(null):close}>
     {selected?<><Text style={d.title}>{selected.label}</Text><Text style={d.subtitle}>{selected.detail}</Text>
-      {selected.meeting&&!selected.meeting.allDay&&selected.meeting.start>Date.now()&&<Action title="Prepare this meeting" onPress={()=>prepare(selected.meeting!)}/>}
+      {selected.meeting&&!selected.meeting.allDay&&selected.meeting.start>Date.now()&&<Action primary title="Prepare this meeting" onPress={()=>prepare(selected.meeting!)}/>}
       {!!selected.place&&<><Text selectable style={d.label}>{selected.place}</Text><Action title="Open directions" onPress={()=>void Linking.openURL('geo:0,0?q='+encodeURIComponent(selected.place!)).catch(()=>setMapError('No maps app could open this location.'))}/></>}
       {!!mapError&&<Text style={d.subtitle}>{mapError}</Text>}<Action title="Back to my day" onPress={()=>inspect(null)}/></>:<>
       <View style={s.days}>{['Today','Tomorrow'].map((label,i)=><Pressable key={label} accessibilityRole="tab" accessibilityState={{selected:i===offset}} onPress={()=>selectDay(i)} style={[s.day,i===offset&&s.selected]}><Text style={d.label}>{label}</Text></Pressable>)}</View>
@@ -89,7 +89,7 @@ export function DayAgenda({close,brief,meeting,prepare,reminders}:{close:()=>voi
           <Icon size={20} color={design.color.cyan}/><View style={{flex:1}}><Text style={d.muted}>{row.time}</Text><Text style={d.label}>{row.label}</Text></View>{!!row.place&&<MapPin size={16} color={design.color.secondary}/>}</Pressable>;})}
         {items.length>limit&&<Action title="Show more entries" onPress={()=>setLimit(n=>n+24)}/>}
       </>}
-      <Action title="Prepare my briefing" onPress={brief}/><Action title="Next meeting" onPress={meeting}/><Action title="Manage reminders" onPress={reminders}/>
+      <Action primary icon={CalendarDays} title="Prepare my briefing" onPress={brief}/><Action title="Next meeting" onPress={meeting}/><Action title="Manage reminders" onPress={reminders}/>
     </>}
   </Sheet>;
 }

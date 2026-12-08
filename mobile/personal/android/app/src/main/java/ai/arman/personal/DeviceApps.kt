@@ -10,6 +10,38 @@ internal val mailPackages = setOf("com.google.android.gm", "com.microsoft.office
 
 class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaModule(ctx) {
     override fun getName() = "ArmanApps"
+    @ReactMethod fun chooseLocalTime(initial: Double, result: Promise) {
+        UiThreadUtil.runOnUiThread {
+            val activity = ctx.currentActivity
+            if (activity == null || activity.isFinishing || activity.isDestroyed) {
+                result.reject("NO_ACTIVITY", "Open Arman to choose a time.")
+                return@runOnUiThread
+            }
+            val choice = java.util.Calendar.getInstance().apply { timeInMillis = initial.toLong() }
+            try {
+                android.app.DatePickerDialog(activity, { _, year, month, day ->
+                    if (activity.isDestroyed || activity.isFinishing) {
+                        result.resolve(null)
+                    } else try {
+                        android.app.TimePickerDialog(activity, { _, hour, minute ->
+                            choice.clear()
+                            choice.isLenient = false
+                            choice.set(year, month, day, hour, minute)
+                            try { result.resolve(choice.timeInMillis.toDouble()) }
+                            catch (_: IllegalArgumentException) { result.reject("INVALID_TIME", "That local time does not exist. Choose another time.") }
+                        }, choice.get(java.util.Calendar.HOUR_OF_DAY), choice.get(java.util.Calendar.MINUTE),
+                            android.text.format.DateFormat.is24HourFormat(activity)).apply {
+                            setOnCancelListener { result.resolve(null) }
+                        }.show()
+                    } catch (e: RuntimeException) { result.reject("TIME_PICKER", "Could not open the Android clock.", e) }
+                }, choice.get(java.util.Calendar.YEAR), choice.get(java.util.Calendar.MONTH),
+                    choice.get(java.util.Calendar.DAY_OF_MONTH)).apply {
+                    datePicker.minDate = System.currentTimeMillis()
+                    setOnCancelListener { result.resolve(null) }
+                }.show()
+            } catch (e: RuntimeException) { result.reject("DATE_PICKER", "Could not open the Android calendar.", e) }
+        }
+    }
     override fun getConstants(): Map<String,Any> = mapOf("mailPreviewsSupported" to MailPreview.supported,
         "directSmsSupported" to (BuildConfig.FLAVOR == "full"), "edition" to BuildConfig.FLAVOR,
         "appVersion" to BuildConfig.VERSION_NAME, "buildNumber" to BuildConfig.VERSION_CODE)

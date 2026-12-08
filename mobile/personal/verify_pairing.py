@@ -41,6 +41,7 @@ def check():
             install_release()
             reset_activity()
             tap('Open menu')
+            tap('Settings',exact_text=True)
             tap('Link a desktop',scroll=True)
             try:find('Forget pairing',exact_text=True,attempts=1)
             except AssertionError:pass
@@ -63,6 +64,7 @@ def check():
             print('Windows verified the pairing and completed the phone battery request.',flush=True)
             tap('Close desktop link')
             tap('Open menu')
+            tap('Settings',exact_text=True)
             tap('AI Engine',scroll=True)
             tap('Use paired desktop Ollama')
             find('Ollama on your paired PC')
@@ -74,6 +76,7 @@ def check():
             loaded=api('engine')['loaded']
             assert loaded and (not model or any(m['name']==model for m in loaded)), 'The expected model was not resident on the PC'
             tap('Open menu')
+            tap('Settings',exact_text=True)
             tap('Link a desktop',scroll=True)
             api('devices/'+str(device['id']),'DELETE')
             tap('Check laptop battery')

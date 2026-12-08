@@ -2,6 +2,7 @@ import React from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {Activity, Bell, CalendarDays, Camera, ChevronRight, FileText, Home, LayoutGrid, MessageCircle, Mic, NotebookPen, ShieldCheck, type LucideIcon} from './icons';
 import {design} from './design';
+import {Action} from './AssistantUI';
 
 
 export type Tab='Home'|'Chat'|'Activity'|'Tools';
@@ -21,9 +22,9 @@ export function Tile({icon:Icon,title,hint,press}:{icon:LucideIcon;title:string;
 export function Toolkit({open,contacts,apps}:{open:(t:Tool)=>void;contacts:()=>void;apps:()=>void}){
   return <View style={d.page}><Text accessibilityRole="header" style={d.title}>Phone tools</Text>
     {groups.map(group=><React.Fragment key={group.title}><Text accessibilityRole="header" style={d.section}>{group.title}</Text>
-      <View style={d.grid}>{group.tools.map(([title,icon,hint])=><Tile key={title} icon={icon} title={title} hint={hint} press={()=>open(title)}/>)}</View></React.Fragment>)}
-    <Text accessibilityRole="header" style={d.section}>Act</Text><View style={d.grid}><Tile icon={MessageCircle} title="Contacts and messaging" press={contacts}/>
-      <Tile icon={LayoutGrid} title="Installed apps" press={apps}/></View></View>;
+      {group.tools.map(([title,icon,hint])=><Action key={title} icon={icon} title={title} detail={hint} onPress={()=>open(title)}/>)}</React.Fragment>)}
+    <Text accessibilityRole="header" style={d.section}>Act</Text><View style={{gap:8}}><Action icon={MessageCircle} title="Contacts and messaging" detail="Choose a saved number or email address" onPress={contacts}/>
+      <Action icon={LayoutGrid} title="Installed apps" detail="Find an app on this phone or in Google Play" onPress={apps}/></View></View>;
 }
 export const d=StyleSheet.create({
   page:{gap:10,paddingHorizontal:20,paddingTop:8,paddingBottom:18},row:{flexDirection:'row',alignItems:'center',gap:9},brand:{fontSize:24,fontWeight:'600',letterSpacing:-1,color:'#f3f2f8'},ai:{fontSize:11,color:'#aba8b9',letterSpacing:.4},

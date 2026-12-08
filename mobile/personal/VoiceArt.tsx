@@ -1,6 +1,6 @@
-import React,{memo,useEffect,useRef,useState} from 'react';
-import {AccessibilityInfo,Animated,Easing,Image,StyleSheet,View} from 'react-native';
-import {design} from './design';
+import React,{memo,useEffect,useState} from 'react';
+import {AccessibilityInfo,Animated,Image,Platform,requireNativeComponent,StyleSheet,View,type ViewProps} from 'react-native';
+const Ribbon=Platform.OS==='android'?requireNativeComponent<ViewProps & {phase:string;still:boolean;touchEnabled:boolean}>('ArmanCompanion'):null;
 
 export type Phase='Idle'|'Listening'|'Working'|'Speaking';
 const artwork={
@@ -29,21 +29,9 @@ export const AuroraBackdrop=memo(function AuroraBackdrop(){
 
 export const VoiceArt=memo(function VoiceArt({size,phase='Idle',meter,welcome=false}:{size:number;phase?:Phase;meter?:Animated.Value;welcome?:boolean}){
   const reduced=useReducedMotion();
-  const drift=useRef(new Animated.Value(0)).current;
-  const [imageReady,setImageReady]=useState(false);
-  useEffect(()=>{
-    drift.setValue(0);
-    if(!imageReady || reduced!==false)return;
-    // A single native timing loop keeps running while JavaScript handles speech
-    // and restores tools. Reversing a sequence would schedule each leg on JS.
-    const loop=Animated.loop(Animated.timing(drift,{toValue:1,duration:2*design.orbitDuration[phase],easing:Easing.linear,useNativeDriver:true,isInteraction:false}));
-    loop.start();return ()=>loop.stop();
-  },[phase,reduced,drift,imageReady]);
-  const lift=React.useMemo(()=>drift.interpolate({
-    inputRange:[0,.125,.25,.375,.5,.625,.75,.875,1],outputRange:[0,-.7,-2.5,-4.3,-5,-4.3,-2.5,-.7,0]
-  }),[drift]);
-  const amplitude=React.useMemo(()=>meter?.interpolate({inputRange:[0,1],outputRange:[1,1.09],extrapolate:'clamp'}),[meter]);
-  return <View accessible={false} importantForAccessibility="no-hide-descendants" style={{alignItems:'center',justifyContent:'center',width:'100%',height:size}}>
-    <Animated.Image onLoad={()=>setImageReady(true)} fadeDuration={reduced===false && phase==='Idle' && !welcome?200:0} resizeMode="contain" source={artwork[welcome?'Welcome':phase]} style={{width:'100%',height:size,transform:[{translateY:lift},{scale:reduced===false&&phase==='Listening'&&amplitude?amplitude:1}]}}/>
-  </View>;
+  const amplitude=React.useMemo(()=>meter?.interpolate({inputRange:[0,1],outputRange:[1,1.13],extrapolate:'clamp'}),[meter]);
+  return <Animated.View accessible={false} importantForAccessibility="no-hide-descendants" style={{width:'100%',height:size,alignSelf:'center',transform:[{scale:reduced===false && phase==='Listening' && amplitude?amplitude:1}]}}>
+    {Ribbon?<Ribbon phase={welcome?'Welcome':phase} still={reduced!==false} touchEnabled={size>90} style={StyleSheet.absoluteFill}/>:
+      <Image source={artwork[welcome?'Welcome':phase]} resizeMode="contain" style={{width:'100%',height:size}}/>}
+  </Animated.View>;
 });

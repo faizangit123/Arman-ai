@@ -7,7 +7,7 @@ import {design} from './design';
 import {d} from './Dashboard';
 
 type Note={id:number;body:string};
-export function NoteBook({close,speak,canSpeak}:{close:()=>void;speak:(text:string)=>void;canSpeak:boolean}){
+export function NoteBook({close,speak,canSpeak,remind}:{remind:(body:string)=>void;close:()=>void;speak:(text:string)=>void;canSpeak:boolean}){
   const [query,search]=useState(''),[limit,more]=useState(30),[revision,reload]=useState(0);
   const [rows,setRows]=useState<Note[]>([]),[loading,setLoading]=useState(true),[issue,setIssue]=useState('');
   const [selected,select]=useState<Note|null>(null),[editing,edit]=useState(false),[body,write]=useState('');
@@ -58,15 +58,15 @@ export function NoteBook({close,speak,canSpeak}:{close:()=>void;speak:(text:stri
     }catch(error){setIssue(error instanceof Error?error.message:'Could not save this change.');}
     finally{lock.current=false;setSaving(false);}
   }
-  return <Sheet title={editing?(selected?'Edit note':'New note'):selected?'Note detail':'Saved notes'} close={back}>
+  return <Sheet fullHeight title={editing?(selected?'Edit note':'New note'):selected?'Note detail':'Saved notes'} close={back}>
     {!!issue&&<Text accessibilityLiveRegion="polite" style={d.subtitle}>{issue}</Text>}
     {editing?<><TextInput accessibilityLabel="Edit saved note" autoFocus multiline maxLength={4000} editable={!saving} value={body} onChangeText={write} placeholder="Write your note" placeholderTextColor={design.color.secondary} style={[s.field,s.editor]}/>
-      <Action title={selected?'Save changes':'Save note'} disabled={saving||!body.trim()} onPress={()=>void save()}/><Action title="Cancel edit" disabled={saving} onPress={back}/></>:
-      selected?<><Text selectable style={s.body}>{selected.body}</Text><Action title="Read aloud" disabled={!canSpeak||saving} onPress={()=>speak(selected.body)}/>
+      <Action primary title={selected?'Save changes':'Save note'} disabled={saving||!body.trim()} onPress={()=>void save()}/><Action title="Cancel edit" disabled={saving} onPress={back}/></>:
+      selected?<><Text selectable style={s.body}>{selected.body}</Text><Action primary title="Make a reminder" disabled={saving} onPress={()=>remind(selected.body)}/><Action title="Read aloud" disabled={!canSpeak||saving} onPress={()=>speak(selected.body)}/>
         <Action title="Edit note" disabled={saving} onPress={()=>{edit(true);setIssue('');}}/>
         <Action title="Delete note" disabled={saving} onPress={()=>Alert.alert('Delete this note?',selected.body.slice(0,180),[{text:'Keep note',style:'cancel'},{text:'Delete',style:'destructive',onPress:()=>void save(true)}])}/></>:
       <><TextInput accessibilityLabel="Search saved notes" placeholder="Search saved notes" placeholderTextColor={design.color.secondary} value={query} onChangeText={value=>{search(value);more(30);setIssue('');}} style={s.field}/>
-        <Action title="New note" onPress={()=>{write('');edit(true);setIssue('');}}/>
+        <Action primary title="New note" onPress={()=>{write('');edit(true);setIssue('');}}/>
         {loading?<Text style={d.subtitle}>Reading your notes…</Text>:rows.length===0?<Text style={d.subtitle}>{query?'No matching notes.':'Your saved notes will appear here.'}</Text>:rows.slice(0,limit).map(note=><Pressable key={note.id} accessibilityRole="button" accessibilityLabel={note.body} onPress={()=>void open(note.id)} style={s.row}>
           <FileText size={19} color={design.color.cyan}/><Text numberOfLines={2} style={[s.body,{flex:1}]}>{note.body}</Text><ChevronRight size={18} color={design.color.secondary}/></Pressable>)}
         {rows.length>limit&&<Action title="Show more notes" onPress={()=>more(n=>n+30)}/>}

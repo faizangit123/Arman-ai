@@ -88,6 +88,7 @@ def check():
         pid = shell("pidof", package).split()[0]
         if wait_for_wake:
             tap("Open menu", exact_text=True)
+            tap("Settings", exact_text=True)
         tap("Listen for “Hey Arman”" if wait_for_wake else "Speak to Arman", True, exact_text=True)
         # The emulator can drop audio while opening the virtual microphone for
         # the first time. Start playback after its first silent window closes.
