@@ -1,5 +1,13 @@
 # Arman capability audit
 
+## Android 1.20.0
+
+Both Android editions support on-device personal checklists. Checklist details, item status and the selected list survive process restarts. Conversation receipts retain their list ID. Calendar-linked lists use the event ID and occurrence start time. Reviewed reminders still require Android notification access. Account and speech prerequisites for the other tools are unchanged. See [current device evidence](../HANDOFF.md).
+
+## Android 1.19.0
+
+Build 30 adds native speech synthesis and audio-focus ownership, calendar draft editing, recurring reminder creation, combined note and reminder collection, component-specific app launches and an on-device message-check screen. Current hands-on results and remaining device/provider checks are recorded in [HANDOFF.md](../HANDOFF.md). Both signed packages passed release identity, permission and bytecode checks.
+
 ## Android 1.17.0
 
 The [30-screen table](design/arman-mobile/implementation.md) maps each design surface to its entry point and implementation. The release adds explicit receipt, draft and permission state to the conversation and recovery screens. Local workflow checks and frame samples are recorded separately from provider and handset validation in [the handoff](../HANDOFF.md). The Outlook Sent-folder adapter test exercises positive matches, a different recipient and a change of account with read-only provider fixtures. A live account is needed to verify the provider result.

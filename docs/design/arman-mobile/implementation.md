@@ -1,26 +1,26 @@
 # Android screen implementation
 
-Android 1.17.0 (28) uses the existing React Native app, native Android services and encrypted session checkpoint. Screen numbers refer to the [design handoff](Arman_AI_Design_Handoff.md). Several screens are sheets or contextual steps in a conversation. The table lists their entry points and behavior. Current device evidence and unresolved checks are in [HANDOFF.md](../../../HANDOFF.md).
+Android 1.20.0 (31) uses the existing React Native app, native Android services and encrypted session checkpoint. The searchable menu groups destinations under Your day, Actions and Settings. Screen numbers refer to the [design handoff](Arman_AI_Design_Handoff.md). Several screens open as sheets or steps in a conversation. Device checks and remaining gaps are recorded against the specific APK in [HANDOFF.md](../../../HANDOFF.md).
 
 | Screen | Where to open it | Behavior in the signed source |
 |---|---|---|
-| 01 · Opening | Cold launch | Restores setup, conversation, pending tools and speech consent together. The companion uses native transforms and observes Android reduced motion. |
+| 01 · Opening | Cold launch | Restores setup, conversation, pending tools and speech consent. Android draws the companion ribbon directly and observes reduced motion. |
 | 02 · Welcome | New Android profile | Waits for Meet Arman or keyboard entry. |
 | 03 · Personalize | Welcome → Meet Arman | Shows a name preview and saves the chosen name, language and spoken-reply preference. |
 | 04 · Enable voice | Personalize → Continue | Offers Android microphone authorization or typing. System speech processing has separate consent. |
-| 05 · Home | Open Arman after setup | Type, Talk and Recent share the conversation. Pending work supplies the continuation card and activity indicator. |
-| 06 · Live voice | Talk | Shows listening, processing and playback states. Transcript expands without ending the session. Pause, interrupt or switch to typing. |
+| 05 · Home | Open Arman after setup | Type, Talk and Recent share the conversation. Pending work supplies the continuation card and activity indicator. When calendar access is available, Home can prepare the next timed meeting directly. |
+| 06 · Live voice | Talk | Shows a level-driven waveform while listening and native speech state during playback. Android requests audio focus for each utterance. Transcript expands without ending the session. Pause, interrupt or switch to typing. An active foreground session retries a disconnected or temporarily busy Android recognizer twice using the same recognition service. |
 | 07 · Conversation | Type | The composer stays above the keyboard. Tool responses retain their task and outcome when recorded. |
 | 08 · Recent | Home → Recent | Search the dated rolling transcript. A result returns to its position in conversation. Undated older messages retain their original text. |
 | 09 · My day | Menu → My day | Today and Tomorrow combine Android calendar instances and scheduled reminders. Tap a timed event for its details, location and preparation. |
 | 10 · Briefing | My day → Prepare my briefing | Pick sources, inspect results, resume missing reads, retry a source or save checked results as a note. |
-| 11 · Tasks | Home → Activity bell | Lists ongoing work, requests awaiting input and dated outcomes. Older activity rows load as the list scrolls. |
-| 12 · Event review | Ask to schedule a meeting | Collects missing fields; reviews calendar, start and duration; rechecks conflicts before writing. |
+| 11 · Tasks | Home → Activity bell | Filter historical results or open My checklists to manage unfinished work. Select Remaining to see unchecked items. The bell on an item opens reminder review. |
+| 12 · Event review | My day → New calendar event, or ask to schedule a meeting | The editable form saves its title, local time and duration. Both the form and conversation feed the calendar review and conflict check before writing. |
 | 13 · Meeting brief | Menu → Meeting brief → Open latest meeting brief | Shows the saved sections, reads the brief aloud and links reminders and questions to the exact event behind the displayed brief. |
-| 14 · Reminders | Tools → Reminders | Lists the Android queue chronologically with recurrence; starts conversational collection; verifies cancellation against the queue. |
-| 15 · Notes | Menu → My notes | Search, read, create, edit or delete SQLite notes. Updates check the original and final values. |
+| 14 · Reminders | Tools → Reminders | Create a one-time, daily or weekly reminder with the Android date and time picker. Search the native schedule, start conversational collection or cancel an entry and verify removal. |
+| 15 · Notes | Menu → My notes | Search, read, create, edit or delete SQLite notes. Make a reminder carries the selected note into a pending reminder. Choose a time by voice, text or Android’s picker and review it before scheduling. |
 | 16 · Memory | Tools → Personal memory | Browse facts by type and saved relationship by role. Edits and removal use the original memory identity. |
-| 17 · Contacts and calls | Ask to call a contact | Resolves supported names and numbers, shows ambiguous matches and reviews the selected destination. |
+| 17 · Contacts and calls | Menu → Actions → Contacts, or ask to call a contact | Search the Android address book, choose a saved phone number or email address and review the call or message. |
 | 18 · Email reading | Check email → Browse inbox results | Shows the mailbox address on new lists. Reading a result verifies the selected account and retrieves available content. |
 | 19 · Communication review | Prepare an email, call, SMS or WhatsApp reply | Review the intended destination and channel-specific action. Reopening Arman restores the saved draft for explicit review. |
 | 20 · Scheduled mail | Connections → Gmail and Outlook | Shows account, due time and state. Waiting jobs can be cancelled. Check Sent reads the original account for possible matches after an uncertain submission. |
