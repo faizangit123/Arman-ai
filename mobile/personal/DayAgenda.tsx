@@ -5,6 +5,7 @@ import {Bell,CalendarDays,MapPin} from './icons';
 import {Action,Sheet} from './AssistantUI';
 import {design} from './design';
 import {d} from './Dashboard';
+import {meetingList} from './checklists';
 
 export type Appointment={id:string;start:number;end:number;allDay:boolean;title:string;place:string;source:string};
 type Entry={key:string;at:number;label:string;time:string;detail:string;place?:string;meeting?:Appointment};
@@ -39,7 +40,7 @@ function reminderEntry(item:Notifications.NotificationRequest,start:number,end:n
   if(typeof at!=='number'||at<start||at>=end)return null;
   return {key:'reminder-'+item.identifier,at,time:clock(at),label:item.content.body||'Reminder',detail:'Arman reminder'};
 }
-export function DayAgenda({close,brief,meeting,prepare,reminders,create}:{close:()=>void;brief:()=>void;meeting:()=>void;prepare:(item:Appointment)=>void;reminders:()=>void;create:()=>void}){
+export function DayAgenda({close,brief,meeting,prepare,reminders,create,openList}:{close:()=>void;brief:()=>void;meeting:()=>void;prepare:(item:Appointment)=>void;reminders:()=>void;create:()=>void;openList:(id:number)=>void}){
   const [offset,selectDay]=useState(0),[revision,reload]=useState(0),[limit,setLimit]=useState(24);
   const [items,setItems]=useState<Entry[]>([]),[pending,setPending]=useState(true);
   const [calendarIssue,setCalendarIssue]=useState(''),[alertIssue,setAlertIssue]=useState(''),[denied,setDenied]=useState(false);
@@ -77,6 +78,7 @@ export function DayAgenda({close,brief,meeting,prepare,reminders,create}:{close:
   return <Sheet fullHeight title={selected?'Schedule detail':'My day'} close={selected?()=>inspect(null):close}>
     {selected?<><Text style={d.title}>{selected.label}</Text><Text style={d.subtitle}>{selected.detail}</Text>
       {selected.meeting&&!selected.meeting.allDay&&selected.meeting.start>Date.now()&&<Action primary title="Prepare this meeting" onPress={()=>prepare(selected.meeting!)}/>}
+      {selected.meeting&&<Action title="Meeting checklist" onPress={()=>void meetingList(selected.meeting!).then(openList).catch(()=>setMapError('Could not open the checklist for this calendar event.'))}/>}
       {!!selected.place&&<><Text selectable style={d.label}>{selected.place}</Text><Action title="Open directions" onPress={()=>void Linking.openURL('geo:0,0?q='+encodeURIComponent(selected.place!)).catch(()=>setMapError('No maps app could open this location.'))}/></>}
       {!!mapError&&<Text style={d.subtitle}>{mapError}</Text>}<Action title="Back to my day" onPress={()=>inspect(null)}/></>:<>
       <View style={s.days}>{['Today','Tomorrow'].map((label,i)=><Pressable key={label} accessibilityRole="tab" accessibilityState={{selected:i===offset}} onPress={()=>selectDay(i)} style={[s.day,i===offset&&s.selected]}><Text style={d.label}>{label}</Text></Pressable>)}</View>

@@ -44,6 +44,8 @@ import * as SecureStore from 'expo-secure-store';
 import {VoiceStage,VoiceControls} from './VoiceStage';
 import {ReminderStudio} from './ReminderStudio';
 import {MessageCheck} from './MessageCheck';
+import {ChecklistScreen} from './ChecklistScreen';
+import {checklistReply} from './listDialogue';
 import * as Notifications from 'expo-notifications';
 import {DesktopLink} from './DesktopLink';
 import {MobileEngine} from './MobileEngine';
@@ -244,6 +246,7 @@ function Assistant() {
   function openHistory(){setHistoryQuery('');setHistoryOpen(true);}
   const [eventEditor,showEventEditor]=useState(false);
   const [dayOpen,setDayOpen]=useState(false);
+  const [listPage,showLists]=useState<{id?:number;seed?:string}|null>(null);
   const [briefSources,setBriefSources]=useState<ReturnType<typeof requestedReads>|null>(null);
   const [connectionSection,setConnectionSection]=useState<'mail'|'alerts'|'apps'|'phone'|null>(null);
   const [tool,setTool]=useState<Tool|'Phone tools'|'AI Engine'>('Phone tools');
@@ -252,7 +255,7 @@ function Assistant() {
   const [activityFilter,setActivityFilter]=useState<'All'|'Needs review'|'Problems'>('All');
   const [receipt,setReceipt]=useState<ActivityRow|null>(null);
   const [activityIssue,setActivityIssue]=useState('');
-  const event=useRef({task:'Assistant request',outcome:'Answered'});
+  const event=useRef<NonNullable<Message['receipt']>>({task:'Assistant request',outcome:'Answered'});
   async function recordActivity(task:string,outcome:string){
     const db=await openDatabase();
     await db.withExclusiveTransactionAsync(async tx=>{
@@ -1508,6 +1511,11 @@ function Assistant() {
       event.current={task:'Save briefing to notes',outcome:'Note verified'};
       return 'Saved your briefing in phone notes.';
     }
+    if(!pendingReview.current && !eventReview.current && !awaitingContact.current && !reminderInFocus && !eventDetails.current){
+      const last=journal.current[journal.current.length-1];
+      const reply=await checklistReply(originalQuestion,last?.receipt?.listId);
+      if(reply){event.current={task:'Personal checklist',outcome:reply.outcome,listId:reply.id};spokenSummary.current=reply.spoken??'';return reply.text;}
+    }
     const combined=noteWithReminder(question);
     if(combined){
       await remember(combined.note);
@@ -1908,6 +1916,7 @@ function Assistant() {
     {m.role==='model' && <Text style={s.byline}>Arman</Text>}
     {m.receipt&&<View style={s.receipt}><Text style={d.label}>{m.receipt.task}</Text><Text style={d.muted}>{m.receipt.outcome}</Text></View>}
     <Text selectable style={s.message}>{m.body}</Text>
+    {!!m.receipt?.listId&&<Button title="Open checklist" disabled={busy} onPress={()=>showLists({id:m.receipt?.listId})}/>}
   </View>;
   const extraStatus=status && !pending && turns[turns.length-1]?.body!==status;
   const ask=(q:string)=>void run(()=>send(q));
@@ -2020,6 +2029,7 @@ function Assistant() {
   const menuRows=[
     destination('Your day','My day','Appointments and reminders',CalendarDays,()=>setDayOpen(true)),
     destination('Your day','Tasks and activity','Progress, approvals and results',Activity,()=>setTab('Activity')),
+    destination('Your day','My checklists','Create lists, track items and set reminders',NotebookPen,()=>showLists({})),
     destination('Your day','My notes','Search, edit or create a note',NotebookPen,()=>openTool('Saved notes')),
     destination('Your day','Meeting brief','Prepare for your next meeting',CalendarDays,()=>openTool('Meeting briefs')),
     destination('Your day','Conversation history','Find a previous exchange',History,openHistory),
@@ -2071,7 +2081,7 @@ function Assistant() {
           {busy&&<><Text style={d.section}>In progress</Text><Text accessibilityLiveRegion="polite" style={s.message}>{step || event.current.task}</Text></>}
           {continuation&&<><Text style={d.section}>Needs you</Text><Button title={continuation.title} onPress={continuation.open}/></>}
           {readTask&&<Button title="View briefing results" onPress={()=>setSourceDetail(true)}/>}
-           {readControls}<Text style={d.section}>Recent results</Text>
+           {readControls}<Button icon={NotebookPen} title="My checklists" onPress={()=>showLists({})}/><Text style={d.section}>Recent results</Text>
           <View style={s.filters}>{(['All','Needs review','Problems'] as const).map(filter=><Pressable key={filter} accessibilityRole="tab" accessibilityState={{selected:filter===activityFilter}} onPress={()=>setActivityFilter(filter)} style={[s.filter,filter===activityFilter&&s.selectedFilter]}><Text style={d.label}>{filter}</Text></Pressable>)}</View>{!!activityIssue&&<Text style={d.muted}>{activityIssue}</Text>}
         </View>} ListEmptyComponent={<Text style={s.message}>{activityFilter==='All'?'Your next request will appear here.':'No matching results.'}</Text>}
         renderItem={({item})=><Pressable accessibilityRole="button" onPress={()=>setReceipt(item)} style={d.meeting}><Activity size={19} color="#8DEBFF"/><View style={{flexShrink:1}}><Text style={d.label}>{item.task}</Text><Text selectable style={s.message}>{item.outcome}</Text><Text style={d.muted}>{new Date(item.at).toLocaleString()}</Text></View></Pressable>}/> : <ScrollView ref={feed} style={{flex:1}} contentContainerStyle={s.feed} keyboardShouldPersistTaps="handled" onContentSizeChange={positionTranscript}>
@@ -2100,8 +2110,12 @@ function Assistant() {
       {!!draftAnswer&&busy&&<Text style={s.message}>{draftAnswer}</Text>}
       <Button title="Return to voice" onPress={()=>setLiveTranscript(false)}/>
     </Sheet>}
+    {listPage&&<ChecklistScreen seed={listPage.seed} initialId={listPage.id} close={()=>showLists(null)} read={text=>void speak(text)} remind={body=>{
+      showLists(null);typeInChat();void run(async()=>{reminderDraft.current={body,key:'list-reminder-'+Date.now()};
+        event.current={task:'Checklist reminder',outcome:'Waiting for details'};return 'When should I remind you about '+body+'?';});
+    }}/>}
     {eventEditor && <EventComposer close={()=>{showEventEditor(false);setDayOpen(true);}} review={command=>{showEventEditor(false);ask(command);}}/>}
-    {dayOpen && <DayAgenda create={()=>{setDayOpen(false);showEventEditor(true);}} close={()=>setDayOpen(false)} brief={()=>{setDayOpen(false);setBriefSources(['nextMeeting','reminders']);}} meeting={()=>{setDayOpen(false);ask('Get me ready for my next meeting');}} prepare={item=>{setDayOpen(false);setTab('Chat');void run(()=>prepareOccurrence(item));}} reminders={()=>{setDayOpen(false);openTool('Reminders');}}/>}
+    {dayOpen && <DayAgenda openList={id=>{setDayOpen(false);showLists({id});}} create={()=>{setDayOpen(false);showEventEditor(true);}} close={()=>setDayOpen(false)} brief={()=>{setDayOpen(false);setBriefSources(['nextMeeting','reminders']);}} meeting={()=>{setDayOpen(false);ask('Get me ready for my next meeting');}} prepare={item=>{setDayOpen(false);setTab('Chat');void run(()=>prepareOccurrence(item));}} reminders={()=>{setDayOpen(false);openTool('Reminders');}}/>}
     {briefSources && <Sheet fullHeight title="Briefing sources" close={()=>{setBriefSources(null);setDayOpen(true);}}>
       <Text style={d.subtitle}>Choose two or more sources for this briefing.</Text>
       {(Object.keys(readTools) as Array<keyof typeof readTools>).filter(id=>id!=='whatsapp'||phoneApps.mailPreviewsSupported).map(id=><Button key={id} title={(briefSources.includes(id)?'Selected · ':'')+readTools[id]} onPress={()=>setBriefSources(ids=>ids?.includes(id)?ids.filter(key=>key!==id):[...(ids??[]),id])}/>)}
@@ -2223,7 +2237,7 @@ function Assistant() {
         <Button title="Ask a follow-up" onPress={()=>{meetingId.current=brief.id;void persistConversation(journal.current);setBrief(null);typeInChat();}}/></>}
       <Button title="Close brief" onPress={()=>setBrief(null)}/></Sheet>}
     {approval && <Sheet title="Review action" close={()=>decide(false)}><Text style={d.eyebrow}>APPROVAL REQUIRED</Text><Text style={s.message}>{approval.text}</Text><Button title="Continue" onPress={()=>decide(true)}/><Button title="Cancel" onPress={()=>decide(false)}/></Sheet>}
-    {toolsOpen && tool==='Saved notes' && <NoteBook remind={body=>{showTools(false);typeInChat();void run(async()=>{
+    {toolsOpen && tool==='Saved notes' && <NoteBook makeList={body=>{showTools(false);showLists({seed:body});}} remind={body=>{showTools(false);typeInChat();void run(async()=>{
       reminderDraft.current={body,key:'note-reminder-'+Date.now()};
       event.current={task:'Reminder from note',outcome:'Waiting for details'};
       return 'When should I remind you about this note?';

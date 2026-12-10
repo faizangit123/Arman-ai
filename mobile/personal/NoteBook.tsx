@@ -7,7 +7,7 @@ import {design} from './design';
 import {d} from './Dashboard';
 
 type Note={id:number;body:string};
-export function NoteBook({close,speak,canSpeak,remind}:{remind:(body:string)=>void;close:()=>void;speak:(text:string)=>void;canSpeak:boolean}){
+export function NoteBook({close,speak,canSpeak,remind,makeList}:{makeList:(body:string)=>void;remind:(body:string)=>void;close:()=>void;speak:(text:string)=>void;canSpeak:boolean}){
   const [query,search]=useState(''),[limit,more]=useState(30),[revision,reload]=useState(0);
   const [rows,setRows]=useState<Note[]>([]),[loading,setLoading]=useState(true),[issue,setIssue]=useState('');
   const [selected,select]=useState<Note|null>(null),[editing,edit]=useState(false),[body,write]=useState('');
@@ -63,6 +63,7 @@ export function NoteBook({close,speak,canSpeak,remind}:{remind:(body:string)=>vo
     {editing?<><TextInput accessibilityLabel="Edit saved note" autoFocus multiline maxLength={4000} editable={!saving} value={body} onChangeText={write} placeholder="Write your note" placeholderTextColor={design.color.secondary} style={[s.field,s.editor]}/>
       <Action primary title={selected?'Save changes':'Save note'} disabled={saving||!body.trim()} onPress={()=>void save()}/><Action title="Cancel edit" disabled={saving} onPress={back}/></>:
       selected?<><Text selectable style={s.body}>{selected.body}</Text><Action primary title="Make a reminder" disabled={saving} onPress={()=>remind(selected.body)}/><Action title="Read aloud" disabled={!canSpeak||saving} onPress={()=>speak(selected.body)}/>
+        <Action icon={FileText} title="Turn into a checklist" disabled={saving} onPress={()=>makeList(selected.body)}/>
         <Action title="Edit note" disabled={saving} onPress={()=>{edit(true);setIssue('');}}/>
         <Action title="Delete note" disabled={saving} onPress={()=>Alert.alert('Delete this note?',selected.body.slice(0,180),[{text:'Keep note',style:'cancel'},{text:'Delete',style:'destructive',onPress:()=>void save(true)}])}/></>:
       <><TextInput accessibilityLabel="Search saved notes" placeholder="Search saved notes" placeholderTextColor={design.color.secondary} value={query} onChangeText={value=>{search(value);more(30);setIssue('');}} style={s.field}/>

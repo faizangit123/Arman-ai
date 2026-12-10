@@ -15,12 +15,16 @@ export function openDatabase() {
     await db.execAsync(`CREATE TABLE IF NOT EXISTS prep_files(name TEXT PRIMARY KEY, body TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS memory(id INTEGER PRIMARY KEY, body TEXT NOT NULL UNIQUE);
       CREATE TABLE IF NOT EXISTS chat(id INTEGER PRIMARY KEY, role TEXT NOT NULL, body TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS phone_activity(id INTEGER PRIMARY KEY, at INTEGER NOT NULL, task TEXT NOT NULL, outcome TEXT NOT NULL);`);
+      CREATE TABLE IF NOT EXISTS phone_activity(id INTEGER PRIMARY KEY, at INTEGER NOT NULL, task TEXT NOT NULL, outcome TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS personal_lists(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,name_key TEXT NOT NULL UNIQUE,touched INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS meeting_lists(event_id TEXT NOT NULL,starts INTEGER NOT NULL,list_id INTEGER NOT NULL UNIQUE,PRIMARY KEY(event_id,starts));
+      CREATE TABLE IF NOT EXISTS personal_list_items(id INTEGER PRIMARY KEY AUTOINCREMENT,list_id INTEGER NOT NULL,body TEXT NOT NULL,body_key TEXT NOT NULL,done INTEGER NOT NULL DEFAULT 0,UNIQUE(list_id,body_key));
+      CREATE TABLE IF NOT EXISTS personal_list_focus(slot INTEGER PRIMARY KEY,list_id INTEGER NOT NULL);`);
     return db;
   })().catch(error => { database = undefined; throw error; });
 }
 
-export type Message = {role: 'user' | 'model'; body: string; at?:number; receipt?:{task:string;outcome:string}};
+export type Message = {role: 'user' | 'model'; body: string; at?:number; receipt?:{task:string;outcome:string;listId?:number}};
 export async function messages(): Promise<Message[]> {
   const db = await openDatabase();
   return db.getAllAsync('SELECT role,body FROM (SELECT * FROM chat ORDER BY id DESC LIMIT 60) ORDER BY id');
