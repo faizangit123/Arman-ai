@@ -3,11 +3,11 @@ import {Pressable,StyleSheet,Text,TextInput,View} from 'react-native';
 import {Action,Sheet} from './AssistantUI';
 import {TimeChoice} from './TimeChoice';
 import {design} from './design';
-import {labels,stateOf,type Goal,type GoalPerson} from './goalPlan';
+import {canNarrow,labels,stateOf,type Goal,type GoalPerson} from './goalPlan';
 const c=design.color;
 export type BriefChannel='email'|'sms'|'whatsapp';
 type Props={goals:Goal[];id?:string;close:()=>void;select:(id:string|undefined)=>void;draft:(g:Goal,channel:BriefChannel,to:string)=>void;search:(g:Goal,name:string)=>Promise<void>;call:(person:GoalPerson)=>void;
-  action:(g:Goal,op:'approve'|'cancel'|'retry'|'calendar'|'notifications'|'connections'|'time'|'book',at?:number)=>Promise<void>};
+  action:(g:Goal,op:'approve'|'cancel'|'retry'|'calendar'|'notifications'|'connections'|'time'|'book'|'narrow',at?:number)=>Promise<void>};
 const status={done:'Verified',blocked:'Needs attention',review:'Needs you',running:'Working',queued:'Waiting',skipped:'Skipped'};
 export function GoalProgress({goal,open}:{goal:Goal;open:()=>void}){
   const current=goal.nodes.find(n=>n.state==='running');
@@ -41,6 +41,8 @@ export function GoalCenter({goals,id,select,close,action,draft,search,call}:Prop
         <TextInput accessibilityLabel="Search name in address book" value={contactName} onChangeText={typeName} maxLength={100} placeholder="Contact name" placeholderTextColor={c.secondary} style={{backgroundColor:c.raised,borderRadius:14,padding:14,color:c.text}}/>
         <Action title="Find this contact" disabled={pending||!contactName.trim()} onPress={async()=>{setPending(true);issue('');try{await search(g,contactName);}catch(e){issue(e instanceof Error?e.message:'Contact search failed.');}finally{setPending(false);}}}/></>}
       {!g.cancelled&&g.people?.map(p=><Action key={p.id+'-'+p.number} title={'Review call to '+p.name} detail={p.number} onPress={()=>call(p)}/>)}
+      {g.conflict&&<Text style={s.copy}>Calendar overlap found. Arman added a search for preparation time to this plan.</Text>}
+      {canNarrow(g)&&<Action title="Finish with available sources" detail="Skip unavailable sources and rebuild the briefing" disabled={pending} onPress={()=>void act('narrow')}/>}
       {!g.cancelled&&<>{!g.reviewedPlan&&<Action primary title="Start this plan" disabled={pending} onPress={()=>void act('approve')}/>}
         {reminder&&<><Text style={s.label}>{reminder.text}</Text><TimeChoice label="Choose reminder time" value={g.at} disabled={pending} choose={at=>void act('time',at)}/>
         {!!g.at&&<Action primary title="Confirm work reminder" disabled={pending} onPress={()=>void act('approve')}/>}</>}

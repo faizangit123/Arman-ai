@@ -1,4 +1,4 @@
-param([ValidateSet('Full','Shared','Both')][string]$Edition='Full',[switch]$PlayBundle,[string]$OutputDirectory)
+param([ValidateSet('Full','Shared','Both')][string]$Edition='Full',[switch]$PlayBundle,[string]$OutputDirectory,[switch]$Offline)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $toolsDir = Join-Path $root '.arman-android'
@@ -15,6 +15,7 @@ try {
   $variants=if($Edition -eq 'Both'){@('Shared','Full')}else{@($Edition)}
   $tasks=@(foreach($variant in $variants){":app:assemble${variant}Release"})
   if($PlayBundle){$tasks+=':app:bundleFullRelease'}
+  if($Offline){$tasks+='--offline'}
   .\gradlew.bat @tasks --max-workers=3 --console=plain
   if ($LASTEXITCODE) { throw 'Gradle failed to build the Android release.' }
   $out = New-Item -ItemType Directory -Force $OutputDirectory

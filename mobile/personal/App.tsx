@@ -1,3 +1,7 @@
+import {PersonalDesk} from './PersonalDesk';
+import {readDesk,readout,setWatch,inspectWatch,watchEnabled,type DeskItem} from './deskSources';
+import {recoverAvailableGoals,useAvailableSources} from './goalRunner';
+import {canNarrow} from './goalPlan';
 import {SharedText} from './SharedText';
 import {ReminderList} from './ReminderList';
 import {MessagePicker,type MessageRow} from './MessagePicker';
@@ -192,7 +196,40 @@ function Assistant() {
   const offerRef=useRef<NextAction|null>(null);
   const [step,setStep]=useState('');
   const [goals,setGoals]=useState<Goal[]>([]),[goalPage,showGoalPage]=useState<string|null>(null);
+  const [deskOpen,showDesk]=useState(false);
   const runningGoal=useRef('');
+  useEffect(()=>{
+    let live=true;
+    function notice(r:Notifications.NotificationResponse|null){
+      if(!live||!r?.notification.request.content.data?.armanDesk)return;
+      showDesk(true);void Notifications.clearLastNotificationResponseAsync().catch(()=>{});
+    }
+    void Notifications.getLastNotificationResponseAsync().then(notice).catch(()=>{});
+    const sub=Notifications.addNotificationResponseReceivedListener(notice);
+    const returned=AppState.addEventListener('change',s=>{if(s==='active')void recoverAvailableGoals().catch(()=>{});});
+    return ()=>{live=false;sub.remove();returned.remove();};
+  },[]);
+  function openDeskItem(item:DeskItem){
+    showDesk(false);
+    if(item.goal){showGoalPage(item.goal);return;}
+    if(item.mailId){setTab('Chat');void run(()=>mailDeskAction(item.mailId!));return;}
+    if(item.meeting){
+      if(!item.meeting.allDay&&item.meeting.start>Date.now()){
+        const meeting=item.meeting;setTab('Chat');void run(()=>prepareOccurrence(meeting));
+      }else setDayOpen(true);
+      return;
+    }
+    if(item.memory)openTool('Personal memory');
+    if(item.reminder)openTool('Reminders');
+  }
+  const deskProps={open:()=>showDesk(true),close:()=>showDesk(false),select:openDeskItem};
+  async function mailDeskAction(id:number){
+    const job=(await mailJobs()).find(j=>j.id===id);
+    if(!job)return 'This mail task is no longer saved.';
+    if(job.state==='follow up'&&!pendingReview.current)return resolveQuestion('draft follow-up '+id);
+    if(job.kind==='follow'&&job.state==='needs attention')return retryReplyCheck(id);
+    return (job.review.subject||'Email task')+' · '+job.state+'. '+(job.detail||'Scheduled for '+new Date(job.nextCheck??job.due).toLocaleString()+'.');
+  }
   const segmentFrame=useRef(newSpeechSegments());
   useEffect(()=>{
     let active=true;
@@ -1365,7 +1402,7 @@ function Assistant() {
       const result=brief.text.split('\n\n')[0].replace('First to review\n','').slice(0,520);
       const reminder=g.nodes.find(n=>n.tool==='remind');
       const unavailable=g.nodes.filter(n=>!n.needs.length&&n.state==='blocked').map(n=>labels[n.tool]);
-      spokenSummary.current=[result,unavailable.length?'Still unavailable: '+unavailable.join(', ')+'.':'',
+      spokenSummary.current=[result,unavailable.length?'Still unavailable: '+unavailable.join(', ')+'.':'',canNarrow(g)?'Say finish with available sources to revise the plan.':'',g.nodes.find(n=>n.tool==='save'&&n.state==='done')?.text,
         reminder?.state==='review'?reminder.text+(g.at?' at '+new Date(g.at).toLocaleString()+'. Say confirm reminder to schedule it.':'. When should I remind you?'):reminder?.text].filter(Boolean).join(' ');
     }
     return goalReport(g);
@@ -1449,9 +1486,53 @@ function Assistant() {
     }
     const reads=requestedReads(question);
     if(!pendingReview.current&&!dictating.current&&!eventReview.current&&!awaitingContact.current&&!eventDetails.current&&!reminderInFocus){
+      const cmd=question.trim().replace(/[.!?]+$/,'').toLowerCase();
+      if(/^(?:what (?:can|will) you (?:handle|do) automatically|are automatic follow[ -]?ups (?:on|enabled))$/.test(cmd)){
+        return await watchEnabled()?'Automatic follow-ups are on. I check for calendar conflicts, due commitments and goals that can resume. I will bring a decision back to you when it needs approval.':'Automatic follow-ups are off. Say “enable automatic follow-ups” if you want periodic checks.';
+      }
+      if(/^(?:(?:show|read|give me|open) (?:my |the )?(?:personal |daily |live )?overview|what (?:needs (?:my )?attention|have you (?:done|completed)|are you working on|is (?:blocked|coming up))|any (?:calendar )?conflicts|mera update|kya baaki hai)$/.test(cmd)){
+        const desk=await readDesk();
+        const group=/have you/.test(cmd)?'Completed':/working on/.test(cmd)?'In progress':/coming up/.test(cmd)?'Coming up':/attention|blocked|baaki/.test(cmd)?'Needs attention':undefined;
+        if(group)desk.items=desk.items.filter(row=>row.group===group);
+        if(/conflicts/.test(cmd))desk.items=desk.items.filter(row=>row.meeting&&row.group==='Needs attention');
+        if(!desk.items.length&&(group||/conflicts/.test(cmd)))return ['No '+(group==='Completed'?'completed work':group==='In progress'?'active work':group==='Coming up'?'upcoming items':group?'pending decisions':'calendar conflicts')+' found in the available sources.',...desk.issues].join(' ');
+        const next=desk.items.find(row=>row.group!=='Completed');
+        event.current={task:'Personal overview',outcome:'Checked available sources',deskKey:next?.key};
+        const offer=next?'First up: '+next.title+'. '+next.detail+'. Say “handle that” to continue.':'';
+        spokenSummary.current=offer||readout(desk);
+        return [readout(desk),offer].filter(Boolean).join('\n\n');
+      }
+      const offeredKey=journal.current[journal.current.length-1]?.receipt?.deskKey;
+      const acceptsOffer=offeredKey&&/^(?:handle that|do that|yes please|haan kar do|kar do)$/.test(cmd);
+      if(acceptsOffer||/^(?:handle (?:the |my )?next (?:item|priority)|take care of (?:the |my )?next priority|agla kaam karo)$/.test(cmd)){
+        const desk=await readDesk(),item=acceptsOffer?desk.items.find(row=>row.key===offeredKey):desk.items.find(row=>row.group!=='Completed');
+        if(acceptsOffer&&!item)return 'That item changed since the overview. Ask for a fresh overview to choose the next action.';
+        if(!item)return ['Nothing is waiting in the available sources.',...desk.issues].join(' ');
+        if(item.goal){
+          const g=(await goalHistory()).find(g=>g.id===item.goal);
+          if(!g)return 'That goal is no longer in history.';
+          if(!g.reviewedPlan||g.nodes.some(n=>n.state==='review'))return reportGoal(g);
+          return reportGoal(await retryGoal(g.id));
+        }
+        if(item.meeting&&item.meeting.start>Date.now())return prepareOccurrence(item.meeting);
+        if(item.mailId)return mailDeskAction(item.mailId);
+        if(item.memory){
+          reminderDraft.current={body:item.title,key:'desk-'+item.key};
+          return 'When should I remind you to '+item.title+'?';
+        }
+        return item.title+'. '+item.detail+'.';
+      }
+      if(/^(?:enable|start|turn on|disable|stop|turn off) automatic follow[ -]?ups$/.test(cmd)){
+        const active=await setWatch(/^(?:enable|start|turn on)/.test(cmd));
+        if(active)await inspectWatch();
+        return active?'Automatic follow-ups are on. Android will periodically check your goals, calendar and commitments.':'Automatic follow-ups are off.';
+      }
+    }
+    if(!pendingReview.current&&!dictating.current&&!eventReview.current&&!awaitingContact.current&&!eventDetails.current&&!reminderInFocus){
       const previous=journal.current[journal.current.length-1]?.receipt?.goalId;
       const g=previous?goals.find(row=>row.id===previous):undefined;
       if(g&&!g.cancelled){
+        if(canNarrow(g)&&/^(?:finish|continue|proceed) (?:with|using) (?:the )?(?:available|remaining) sources[.!?]*$/i.test(question))return reportGoal(await useAvailableSources(g.id));
         const call=/^(?:call|dial) (?:the )?(first|second|third|\d+)(?: contact| number| result)?[.!?]*$/i.exec(question);
         if(call&&g.people?.length){
           const index=['first','second','third'].indexOf(call[1].toLowerCase());
@@ -2003,7 +2084,7 @@ function Assistant() {
     });
     return ()=>back.remove();
   },[tab,activeVoice,compact]);
-  const unfinishedGoal=goals.find(g=>!['Cancelled','Completed'].includes(stateOf(g)));
+  const unfinishedGoal=goals.find(g=>!['Cancelled','Completed','Completed with omissions'].includes(stateOf(g)));
   const continuation=unfinishedGoal?{title:'Continue your goal',detail:stateOf(unfinishedGoal),open:()=>showGoalPage(unfinishedGoal.id)}:readTask && taskPending(readTask)?{
     title:'Continue your briefing',detail:readTask.steps.filter(id=>readTask.results[id]!==undefined).length+' of '+readTask.steps.length+' sources checked',
     open:()=>ask('Resume my phone task')
@@ -2023,6 +2104,7 @@ function Assistant() {
     <Text selectable style={s.message}>{m.body}</Text>
     {!!m.receipt?.listId&&<Button title="Open checklist" disabled={busy} onPress={()=>showLists({id:m.receipt?.listId})}/>}
     {!!m.receipt?.goalId&&<Button title="Open task detail" onPress={()=>showGoalPage(m.receipt!.goalId!)}/>}
+    {!!m.receipt?.deskKey&&i===turns.length-1&&<Button title="Handle that" disabled={busy} onPress={()=>ask('Handle that')}/>}
     {!!m.receipt?.proposal&&i===turns.length-1&&<Button title="Use that tool" disabled={busy} onPress={()=>ask('Use that tool')}/>}
   </View>;
   const extraStatus=status && !pending && turns[turns.length-1]?.body!==status;
@@ -2137,6 +2219,7 @@ function Assistant() {
     destination('Your day','My day','Appointments and reminders',CalendarDays,()=>setDayOpen(true)),
     destination('Your day','Tasks and activity','Progress, approvals and results',Activity,()=>setTab('Activity')),
     destination('Your day','My checklists','Create lists, track items and set reminders',NotebookPen,()=>showLists({})),
+    destination('Your day','Personal overview','Upcoming obligations, decisions and automatic follow-ups',Activity,()=>showDesk(true)),
     destination('Your day','Your goals','Results, permissions and unfinished steps',Activity,()=>showGoalPage('')),
     destination('Your day','My notes','Search, edit or create a note',NotebookPen,()=>openTool('Saved notes')),
     destination('Your day','Meeting brief','Prepare for your next meeting',CalendarDays,()=>openTool('Meeting briefs')),
@@ -2182,7 +2265,7 @@ function Assistant() {
         if(speaking)void interruptSpeech();else if(paused)void listen();else{endSession();setPaused(true);}
       }}/>
     </View> : <>
-      {home?<SignatureHome prepare={item=>{setTab('Chat');void run(()=>prepareOccurrence(item));}} day={()=>setDayOpen(true)} continuation={continuation} write={typeInChat} recent={openHistory} hint={welcome.startsWith('You have ')?welcome.split('. ')[0]+'.':undefined} speaking={speaking} name={profile.name} ready={ready} busy={busy} voice={()=>void listen()}/> :
+      {home?<SignatureHome overview={<PersonalDesk {...deskProps} expanded={false}/>} prepare={item=>{setTab('Chat');void run(()=>prepareOccurrence(item));}} day={()=>setDayOpen(true)} continuation={continuation} write={typeInChat} recent={openHistory} hint={welcome.startsWith('You have ')?welcome.split('. ')[0]+'.':undefined} speaking={speaking} name={profile.name} ready={ready} busy={busy} voice={()=>void listen()}/> :
         tab==='Tools'?<ScrollView><Toolkit open={openTool} contacts={()=>setContactBook(true)} apps={()=>{setConnectionSection('apps');showConnections(true);}}/><View style={d.page}><Button title="Connections" onPress={()=>showConnections(true)}/><Button title="All phone tools" onPress={()=>openTool('Phone tools')}/><Button title="Windows link" onPress={()=>showDesktop(true)}/></View></ScrollView> :
         tab==='Activity'?<FlatList data={activity.filter(row=>activityFilter==='All'||(activityFilter==='Needs review'?/waiting|review|approval/i.test(row.outcome):/fail|unavailable|unconfirmed|denied|blocked/i.test(row.outcome)))} keyExtractor={row=>String(row.id)} contentContainerStyle={d.page}
         initialNumToRender={8} windowSize={5} ListHeaderComponent={<View style={{gap:9}}>
@@ -2220,6 +2303,7 @@ function Assistant() {
       {!!draftAnswer&&busy&&<Text style={s.message}>{draftAnswer}</Text>}
       <Button title="Return to voice" onPress={()=>setLiveTranscript(false)}/>
     </Sheet>}
+    {deskOpen&&<PersonalDesk {...deskProps} expanded/>}
     {goalPage!==null&&<GoalCenter key={goalPage} goals={goals} id={goalPage} close={()=>showGoalPage(null)} select={id=>showGoalPage(id??'')} search={async(g,name)=>{
       const granted=await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.READ_CONTACTS);
       if(granted==='never_ask_again'){await Linking.openSettings();return;}
@@ -2236,6 +2320,7 @@ function Assistant() {
         if(granted!=='granted')throw Error('Calendar access is still off.');
       }
       if(op==='notifications'&&!(await Notifications.requestPermissionsAsync()).granted)throw Error('Android notification permission is still off.');
+      if(op==='narrow'){await useAvailableSources(g.id);return;}
       if(op==='cancel'){await cancelGoal(g.id);return;}
       if(op==='time'){await timeGoal(g.id,at!);return;}
       const updated=op==='approve'?await approveGoal(g.id):await retryGoal(g.id);

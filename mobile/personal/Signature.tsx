@@ -57,7 +57,7 @@ export function SetupScreen(p:{stage:SetupStage;name:string;setName:(s:string)=>
     <Button disabled={p.saving} label={first?'Meet Arman':personal?'Continue':'Enable microphone'} press={p.next}/><Button disabled={p.saving} secondary label={personal?'Skip for now':'Use keyboard'} press={p.skip}/>
   </ScrollView></Entrance></View>;
 }
-export function SignatureHome(p:{day:()=>void;prepare:(event:Appointment)=>void;name:string;hint?:string;write:()=>void;voice:()=>void;recent:()=>void;ready:boolean;busy:boolean;speaking:boolean;continuation?:{title:string;detail:string;open:()=>void}}){
+export function SignatureHome(p:{overview:React.ReactNode;day:()=>void;prepare:(event:Appointment)=>void;name:string;hint?:string;write:()=>void;voice:()=>void;recent:()=>void;ready:boolean;busy:boolean;speaking:boolean;continuation?:{title:string;detail:string;open:()=>void}}){
   const {width,height,fontScale}=useWindowDimensions(),hour=new Date().getHours(),next=p.continuation;
   const [upcoming,setUpcoming]=useState<Appointment|null>(null);
   useEffect(()=>{
@@ -77,7 +77,8 @@ export function SignatureHome(p:{day:()=>void;prepare:(event:Appointment)=>void;
     return ()=>{alive=false;cancelIdleCallback(idle);sub.remove();clearInterval(clock);};
   },[]);
   const landscape=width>height*1.3&&height<600&&fontScale<1.4;
-  return <ScrollView contentContainerStyle={[s.home,{paddingHorizontal:width<390?20:24},landscape&&s.wide]} keyboardShouldPersistTaps="handled">
+  return <ScrollView contentContainerStyle={[s.home,{paddingHorizontal:width<390?20:24}]} keyboardShouldPersistTaps="handled">
+    <View style={landscape?s.wide:undefined}>
     <View style={s.center}><Pressable accessibilityRole="button" accessibilityLabel="Open my day" onPress={p.day} style={s.datePill}>
       <CalendarDays size={15} color="#A5EBFF"/><Text style={s.caption}>{new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'})}</Text><ChevronRight size={15} color="#A5EBFF"/></Pressable>
       <Text accessibilityRole="header" style={s.greeting}>Good {hour<12?'morning':hour<18?'afternoon':'evening'}{p.name?', '+p.name:''}.</Text>
@@ -96,6 +97,8 @@ export function SignatureHome(p:{day:()=>void;prepare:(event:Appointment)=>void;
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Recent conversation" onPress={p.recent} style={({pressed})=>[s.side,pressed&&s.pressed]}><History size={24} color={c.text}/><Text style={s.sub}>Recent</Text></Pressable>
     </View>
+    </View>
+    {p.overview}
   </ScrollView>;
 }
 const s=StyleSheet.create({

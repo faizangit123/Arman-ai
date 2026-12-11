@@ -19,6 +19,8 @@ export async function observe(goal:Goal,node:Node):Promise<string>{
       const rows:Appointment[]=await apps.dayAgenda(goal.day,+end);
       goal.slot=availableSlot(goal.day,rows);
       const ordered=rows.sort((a,b)=>a.start-b.start);
+      let lastEnd=0;
+      goal.conflict=ordered.filter(e=>!e.allDay).some(e=>{const overlap=e.start<lastEnd;lastEnd=Math.max(lastEnd,e.end);return overlap;});
       const visible=ordered.slice(0,30);
       let previous:Appointment|undefined;
       const lines=visible.map(e=>{
@@ -86,7 +88,18 @@ export async function observe(goal:Goal,node:Node):Promise<string>{
       const brief=goal.nodes.find(n=>n.tool==='brief'&&n.state==='done');
       if(!brief)throw Error('Waiting for the briefing.');
       const text=brief.text;
-      if(text.length>4000)throw Error('The combined briefing exceeds the 4,000-character note limit.');
+      if(text.length>4000){
+        const parts=text.match(/[\s\S]{1,3750}/gu)??[];
+        const db=await openDatabase();
+        await db.withExclusiveTransactionAsync(async tx=>{
+          for(const [i,part] of parts.entries()){
+            const body='Briefing '+(i+1)+' of '+parts.length+'\n'+part;
+            await tx.runAsync('INSERT OR IGNORE INTO memory(body) VALUES(?)',body);
+            if(!await tx.getFirstAsync('SELECT id FROM memory WHERE body=?',body))throw Error('Could not verify briefing notes.');
+          }
+        });
+        return 'Saved and verified in '+parts.length+' phone notes.';
+      }
       await remember(text);return 'Saved and verified in phone notes.';
     }
     case 'draft':{

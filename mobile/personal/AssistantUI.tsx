@@ -1,5 +1,5 @@
 import React from 'react';
-import {AccessibilityInfo, Modal, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
+import {AccessibilityInfo, Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {ChevronRight, ArrowLeft, X, type LucideIcon} from './icons';
 import {LinearGradient} from 'expo-linear-gradient';
@@ -22,19 +22,29 @@ export function Action({title,onPress,disabled=false,primary=false,icon:Icon,det
   </Pressable>;
 }
 export function Sheet({title,children,close,fullHeight=false}:{fullHeight?:boolean;title:string;children:React.ReactNode;close:()=>void}) {
-  const [reduced,setReduced]=React.useState(true);
+  const [reduced,setReduced]=React.useState<boolean|null>(null);
+  const entrance=React.useRef(new Animated.Value(1)).current;
+  const {width}=useWindowDimensions();
   React.useEffect(()=>{
     let active=true;
     void AccessibilityInfo.isReduceMotionEnabled().then(value=>{if(active)setReduced(value);});
     const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',setReduced);
     return ()=>{active=false;sub.remove();};
   },[]);
-  return <Modal transparent visible animationType={reduced?'none':'slide'} onRequestClose={close} statusBarTranslucent>
+  React.useEffect(()=>{
+    if(reduced!==false){entrance.setValue(1);return;}
+    entrance.setValue(0);
+    const transition=Animated.timing(entrance,{toValue:1,duration:180,easing:Easing.out(Easing.cubic),useNativeDriver:true,isInteraction:false});
+    transition.start();return ()=>transition.stop();
+  },[title,entrance,reduced]);
+  return <Modal transparent visible animationType="none" onRequestClose={close} statusBarTranslucent>
     <View style={u.backdrop}><Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={close}/>
+      <Animated.View style={[fullHeight?{flex:1}:{maxHeight:'96%'},{width:'100%',maxWidth:fullHeight&&width<720?undefined:760,alignSelf:'center',
+        opacity:entrance.interpolate({inputRange:[0,1],outputRange:[0.86,1]}),transform:[{translateY:entrance.interpolate({inputRange:[0,1],outputRange:[fullHeight?8:20,0]})}]}]}>
       <SafeAreaView edges={fullHeight?['top','bottom','left','right']:['bottom','left','right']} style={[u.sheet,fullHeight&&u.page]}>
         {!fullHeight&&<View style={u.handle}/>}<View style={u.sheetTitle}>{fullHeight&&<IconButton icon={ArrowLeft} label={'Close '+title.toLowerCase()} onPress={close}/>}<Text accessibilityRole="header" style={[u.title,{flex:1}]}>{title}</Text>{!fullHeight&&<IconButton icon={X} label={'Close '+title.toLowerCase()} onPress={close}/>}</View>
         <ScrollView key={title} style={fullHeight?{flex:1}:{flexShrink:1}} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={u.sheetBody}>{children}</ScrollView>
-      </SafeAreaView>
+      </SafeAreaView></Animated.View>
     </View>
   </Modal>;
 }

@@ -1,9 +1,9 @@
 import * as SecureStore from 'expo-secure-store';
-import {AppRegistry,NativeModules} from 'react-native';
+import {AppRegistry,NativeModules,PermissionsAndroid} from 'react-native';
 import {accountKey,selectedMailbox} from './mailbox';
-import {assemble,labels,makeGoal,stateOf,type Goal,type Node,type Selection} from './goalPlan';
+import {assemble,labels,makeGoal,narrowPlan,stateOf,type Goal,type Node,type Selection} from './goalPlan';
 import {observe,reminderBody} from './goalTools';
-import {selectEvidence} from './onDevice';
+import {chooseRecoveryRead,selectEvidence} from './onDevice';
 
 const key='agent.goals.v1',worker=NativeModules.ArmanMailWork;
 const listeners=new Set<(goals:Goal[])=>void>();
@@ -28,13 +28,44 @@ export async function createGoal(request:string,selection:Selection,origin:strin
   const goal=makeGoal(request,assemble(request,selection,origin));
   const mailbox=await selectedMailbox();if(mailbox)goal.mailbox=accountKey(mailbox);
   await storage(rows=>{
-    for(let index=rows.length-1;rows.length>=12&&index>=0;index--)if(['Completed','Cancelled'].includes(stateOf(rows[index])))rows.splice(index,1);
+    for(let index=rows.length-1;rows.length>=12&&index>=0;index--)if(['Completed','Completed with omissions','Cancelled'].includes(stateOf(rows[index])))rows.splice(index,1);
     if(rows.length>=12)throw Error('Resolve or cancel an unfinished goal before starting another.');
     rows.unshift(goal);
   },true);
   return goal;
 }
 export const cancelGoal=(id:string)=>change(id,g=>{g.cancelled=true;});
+export async function useAvailableSources(id:string){
+  await change(id,narrowPlan);
+  return executeGoal(id);
+}
+// Recheck the specific missing prerequisite. Never change the approved account or
+// start an outgoing action from a background permission change.
+export async function recoverAvailableGoals(){
+  for(const g of await goalHistory()){
+    if(g.cancelled||!g.reviewedPlan||flights.has(g.id))continue;
+    const ready=new Set<Node['tool']>();
+    for(const n of g.nodes.filter(n=>!n.needs.length&&n.state==='blocked')){
+      if(n.retryAfter&&n.retryAfter<=Date.now())ready.add(n.tool);
+      else if(n.tool==='agenda'&&n.text.startsWith('Allow calendar')&&await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CALENDAR))ready.add(n.tool);
+      else if(n.tool==='contacts'&&n.text.startsWith('Allow contacts')&&await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CONTACTS))ready.add(n.tool);
+      else if((n.tool==='alerts'||n.tool==='whatsapp')&&n.text.startsWith('Enable notification access')&&(await NativeModules.ArmanApps.connections()).mailAlerts)ready.add(n.tool);
+      else if(n.tool==='mail'&&g.mailbox&&n.text.includes('disconnected')){
+        const account=await selectedMailbox();if(account&&accountKey(account)===g.mailbox)ready.add(n.tool);
+      }
+    }
+    if(!ready.size)continue;
+    await change(g.id,current=>{
+      if(current.cancelled)return;
+      for(const n of current.nodes){
+        if(ready.has(n.tool)&&n.state==='blocked'||n.needs.some(k=>ready.has(k))&&(n.state==='blocked'||n.tool==='brief')){
+          n.state='queued';delete n.retryAfter;ready.add(n.tool);
+        }
+      }
+    });
+    await executeGoal(g.id,false);
+  }
+}
 export async function searchGoalContact(id:string,name:string){
   const match=name.trim();
   if(!match||match.length>100)throw Error('Enter a contact name of up to 100 characters.');
@@ -84,7 +115,11 @@ function nodeOf(g:Goal,tool:Node['tool']){return g.nodes.find(n=>n.tool===tool)!
 async function execute(id:string){
   let g=await change(id,()=>{});
   if(!g.reviewedPlan||g.cancelled)return g;
-  for(const planned of g.nodes){
+  // New read-only steps can become relevant after observing the real calendar.
+  // Reload each checkpoint so a new dependency runs before its consumer.
+  while(!g.cancelled){
+    const planned=g.nodes.find(n=>n.state==='queued'||n.state==='running');
+    if(!planned)break;
     g=await change(id,goal=>{
       const n=nodeOf(goal,planned.tool);
       if(goal.cancelled||!['queued','running'].includes(n.state))return;
@@ -114,9 +149,31 @@ async function execute(id:string){
         await new Promise(resolve=>setTimeout(resolve,450));
         value=await observe(g,node);
       }
-      g=await change(id,current=>{const n=nodeOf(current,node.tool);if(n.tool==='agenda')current.slot=g.slot;if(n.tool==='contacts')current.people=g.people;n.text=value.length>6000?value.slice(0,5980)+'… (preview shortened)':value;n.state='done';});
+      g=await change(id,current=>{
+        const n=nodeOf(current,node.tool);
+        if(n.tool==='agenda'){
+          current.slot=g.slot;
+          if(!current.cancelled&&g.conflict&&/prepare|plan|organize|organise|तैयार|taiyar/i.test(current.request)&&!current.nodes.some(s=>s.tool==='slot')){
+            const index=current.nodes.findIndex(s=>s.tool==='brief');
+            if(index>=0){current.nodes[index].needs.push('slot');current.nodes.splice(index,0,{tool:'slot',needs:['agenda'],state:'queued',attempts:0,text:''});current.conflict=true;}
+          }
+        }
+        if(n.tool==='contacts')current.people=g.people;
+        n.text=value.length>6000?value.slice(0,5980)+'… (preview shortened)':value;n.state='done';n.finished=Date.now();delete n.retryAfter;
+      });
     }catch(e){
-      g=await change(id,current=>{const n=nodeOf(current,node.tool);n.text=e instanceof Error?e.message:'Tool was unavailable.';n.state='blocked';});
+      g=await change(id,current=>{const n=nodeOf(current,node.tool);n.text=e instanceof Error?e.message:'Tool was unavailable.';n.state='blocked';
+        if(!n.needs.length&&n.attempts<6&&/network|could not reach|temporarily|provider is busy|HTTP (429|50[234])|SQLITE_BUSY/i.test(n.text))n.retryAfter=Date.now()+Math.min(60,n.attempts*5)*60000;
+        else delete n.retryAfter;});
+      if(!node.needs.length&&!g.cancelled){
+        const candidates=g.nodes.filter(n=>!n.needs.length&&n.state==='queued').map(n=>n.tool);
+        const next=await chooseRecoveryRead(g.request,node.tool,candidates);
+        if(next&&next!==candidates[0])g=await change(id,current=>{
+          const from=current.nodes.findIndex(n=>n.tool===next&&n.state==='queued');
+          const to=current.nodes.findIndex(n=>!n.needs.length&&n.state==='queued');
+          if(from>to&&to>=0)current.nodes.splice(to,0,current.nodes.splice(from,1)[0]);
+        });
+      }
     }
   }
   return g;

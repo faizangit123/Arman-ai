@@ -20,6 +20,7 @@ private const val BASE = 110000000
 private const val RECOVERY = BASE - 1
 private const val DIAGNOSTIC = BASE
 private const val GOALS = BASE - 2
+private const val PERSONAL_WATCH = BASE - 3
 
 /** Android stores only an opaque job number and time. The reviewed mail stays encrypted. */
 class MailWork(private val ctx:ReactApplicationContext):ReactContextBaseJavaModule(ctx){
@@ -44,6 +45,19 @@ class MailWork(private val ctx:ReactApplicationContext):ReactContextBaseJavaModu
     }
     @ReactMethod fun cancel(id:Int){if(id in 1..(Int.MAX_VALUE-BASE))scheduler.cancel(BASE+id)}
     @ReactMethod fun clearRecovery(){scheduler.cancel(RECOVERY)}
+    @ReactMethod fun watchEnabled(p:Promise) {
+        try { p.resolve(scheduler.getPendingJob(PERSONAL_WATCH)!=null) }
+        catch(e:Exception){p.reject("WATCH_STATE","Could not read the Android follow-up schedule.",e)}
+    }
+    @ReactMethod fun setWatch(enabled:Boolean,p:Promise) {
+        try {
+            if(!enabled) scheduler.cancel(PERSONAL_WATCH)
+            else if(scheduler.getPendingJob(PERSONAL_WATCH)==null)
+                submit(JobInfo.Builder(PERSONAL_WATCH,ComponentName(ctx,MailWorkService::class.java))
+                    .setPeriodic(30*60*1000L).setPersisted(true).build())
+            p.resolve(scheduler.getPendingJob(PERSONAL_WATCH)!=null)
+        }catch(e:Exception){p.reject("WATCH_SCHEDULE","Android could not update periodic follow-ups.",e)}
+    }
     @ReactMethod fun armGoals(p:Promise){
         try {
             if(scheduler.getPendingJob(GOALS)==null){
@@ -91,7 +105,7 @@ class MailWorkService:JobService(){
             if(!runs.containsKey(token))return
             try{
                 val data=Arguments.createMap().apply{putString("token",token);putBoolean("diagnostic",params.jobId==DIAGNOSTIC)}
-                val name=if(params.jobId==GOALS)"ArmanGoalWork" else "ArmanApprovedMail"
+                val name=when(params.jobId){GOALS->"ArmanGoalWork";PERSONAL_WATCH->"ArmanPersonalWatch";else->"ArmanApprovedMail"}
                 HeadlessJsTaskContext.getInstance(context).startTask(HeadlessJsTaskConfig(name,data,100000,true))
             }catch(e:Exception){finish(token,true)}
         }

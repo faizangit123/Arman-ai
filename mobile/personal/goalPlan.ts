@@ -9,9 +9,9 @@ export const labels:Record<Operation,string>={...sources,brief:'Prepare your bri
 export type ToolQuery={source:Source;match:string};
 export type Selection={tools:Source[];queries:ToolQuery[];operations:Operation[]};
 export type Plan={sources:Source[];day:0|1;save:boolean;remind:boolean;origin:string;queries:ToolQuery[];slot:boolean};
-export type Node={tool:Operation;needs:Operation[];state:'queued'|'running'|'done'|'blocked'|'review'|'skipped';text:string;attempts:number};
+export type Node={tool:Operation;needs:Operation[];state:'queued'|'running'|'done'|'blocked'|'review'|'skipped';text:string;attempts:number;retryAfter?:number;finished?:number};
 export type GoalPerson={id:string;name:string;number:string};
-export type Goal={id:string;request:string;created:number;day:number;origin:string;nodes:Node[];cancelled:boolean;at?:number;approved?:boolean;mailbox?:string;reviewedPlan:boolean;slot?:number;queries?:ToolQuery[];people?:GoalPerson[];draft?:{kind:'email'|'sms'|'whatsapp';recipient:string}};
+export type Goal={id:string;request:string;created:number;day:number;origin:string;nodes:Node[];cancelled:boolean;at?:number;approved?:boolean;mailbox?:string;reviewedPlan:boolean;conflict?:boolean;slot?:number;queries?:ToolQuery[];people?:GoalPerson[];draft?:{kind:'email'|'sms'|'whatsapp';recipient:string}};
 export function availableSlot(day:number,events:{start:number;end:number}[],now=Date.now()){
   const start=new Date(day),end=new Date(day);start.setHours(9);end.setHours(17);
   let cursor=Math.max(+start,Math.ceil((now+60000)/900000)*900000);
@@ -116,5 +116,21 @@ export function stateOf(goal:Goal){
   if(goal.nodes.some(n=>n.state==='running'||n.state==='queued'))return 'In progress';
   if(goal.nodes.some(n=>n.state==='review'))return 'Waiting for reminder review';
   if(goal.nodes.some(n=>n.state==='blocked'))return 'Needs attention';
-  return 'Completed';
+  return goal.nodes.some(n=>n.state==='skipped'&&n.text.startsWith('Omitted'))?'Completed with omissions':'Completed';
+}
+export function canNarrow(g:Goal){
+  return g.reviewedPlan&&!g.cancelled&&g.nodes.some(n=>n.tool in sources&&n.state==='blocked')&&g.nodes.some(n=>n.tool in sources&&n.state==='done');
+}
+/** Rebuild dependent work from observed results, keeping submitted actions final. */
+export function narrowPlan(g:Goal){
+  if(!canNarrow(g))throw Error('There must be a verified source and an unavailable source to narrow this plan.');
+  const omitted=new Set<Operation>();
+  for(const n of g.nodes){
+    if((n.tool in sources&&n.state==='blocked')||(n.tool!=='brief'&&n.needs.some(id=>omitted.has(id)))){
+      if(n.state==='done')continue;
+      n.state='skipped';n.text='Omitted from the revised plan. '+n.text;delete n.retryAfter;omitted.add(n.tool);
+    }else if(n.tool==='brief'||n.state==='blocked'&&n.needs.length){
+      n.state='queued';n.text='';
+    }
+  }
 }

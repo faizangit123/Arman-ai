@@ -24,7 +24,7 @@ export function openDatabase() {
   })().catch(error => { database = undefined; throw error; });
 }
 
-export type Message = {role: 'user' | 'model'; body: string; at?:number; receipt?:{task:string;outcome:string;listId?:number;goalId?:string;proposal?:import('./deviceCall').DeviceCall}};
+export type Message = {role: 'user' | 'model'; body: string; at?:number; receipt?:{task:string;outcome:string;listId?:number;goalId?:string;deskKey?:string;proposal?:import('./deviceCall').DeviceCall}};
 export async function messages(): Promise<Message[]> {
   const db = await openDatabase();
   return db.getAllAsync('SELECT role,body FROM (SELECT * FROM chat ORDER BY id DESC LIMIT 60) ORDER BY id');

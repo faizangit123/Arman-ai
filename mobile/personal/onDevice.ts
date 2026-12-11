@@ -53,6 +53,21 @@ export async function chooseGoalTools(goal:string):Promise<{selection:Selection;
 }
 
 let context: Promise<LlamaContext> | undefined;
+/** Choose which independent read to run next after a tool failed. The executor supplies
+ * only authorized, pending candidates. Raw inbox and calendar contents stay out of this prompt. */
+export async function chooseRecoveryRead(goal:string,failed:string,candidates:string[]){
+  if(candidates.length<2)return candidates[0];
+  try{
+    const result=await timedDecision(3500,m=>m.completion({
+      messages:[{role:'system',content:'A read failed in a personal task. Pick the remaining authorized source most likely to answer the goal independently. Return its identifier.'},
+        {role:'user',content:JSON.stringify({goal:goal.slice(0,400),unavailable:failed,remaining:candidates})}],
+      response_format:{type:'json_schema',json_schema:{strict:true,schema:{type:'object',properties:{next:{type:'string',enum:candidates}},required:['next'],additionalProperties:false}}},
+      temperature:0,n_predict:24,
+    }));
+    if(result){const next=JSON.parse(result.text).next;if(candidates.includes(next))return next as string;}
+  }catch{/* Continue in the original dependency order when inference is unavailable. */}
+  return candidates[0];
+}
 export async function selectEvidence(goal:string,rows:string[]):Promise<number[]>{
   if(rows.length<=4)return rows.map((_,i)=>i);
   // Personal observations stay on the phone. The model may select evidence IDs;
