@@ -3,13 +3,15 @@ import * as Notifications from 'expo-notifications';
 import {openDatabase} from './assistant';
 import {listFacts} from './factStore';
 import {mailJobs} from './mailJobs';
+import {routines,routineTime} from './routines';
+import {notifyFollowUp} from './deskAlerts';
 import {goalHistory,recoverAvailableGoals} from './goalRunner';
 import {labels,stateOf,type Goal} from './goalPlan';
 import type {Appointment} from './DayAgenda';
 
 const worker=NativeModules.ArmanMailWork;
 const hour=3600000;
-export type DeskItem={key:string;title:string;detail:string;group:'Needs attention'|'Coming up'|'In progress'|'Completed';rank:number;at:number;goal?:string;meeting?:Appointment;memory?:boolean;reminder?:boolean;mailId?:number};
+export type DeskItem={key:string;title:string;detail:string;group:'Needs attention'|'Coming up'|'In progress'|'Completed';rank:number;at:number;goal?:string;meeting?:Appointment;memory?:boolean;reminder?:boolean;mailId?:number;routineId?:number};
 export type Desk={items:DeskItem[];issues:string[];checked:number};
 const clock=(at:number)=>new Date(at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
 const when=(at:number)=>new Date(at).toLocaleDateString(undefined,{weekday:'short'})+' '+clock(at);
@@ -32,6 +34,13 @@ export async function readDesk():Promise<Desk>{
   }
   await Promise.all([
     source('Goals',async()=>{for(const g of await goalHistory()){const item=goalItem(g);if(item)items.push(item);}}),
+    source('Scheduled briefings',async()=>{
+      for(const row of await routines()){
+        if(row.state!=='on'||row.due>now+24*hour)continue;
+        items.push({key:'routine-'+row.id+'-'+row.due,title:row.request,detail:routineTime(row)+' · Scheduled briefing',
+          group:'Coming up',rank:45,at:row.due,routineId:row.id});
+      }
+    }),
     source('Mail tasks',async()=>{
       for(const job of (await mailJobs()).slice(0,24)){
         if(job.state==='cancelled')continue;
@@ -101,17 +110,9 @@ async function inspect(){
   if(!await watchEnabled())return;
   await db.runAsync('INSERT OR REPLACE INTO desk_watch(slot,checked,brief) VALUES(1,?,?)',desk.checked,readout(desk));
   const now=Date.now();
-  await db.runAsync('DELETE FROM desk_alerts WHERE issued<?',now-7*24*hour);
-  if(!(await Notifications.getPermissionsAsync()).granted||!(await NativeModules.ArmanApps.presenceStatus()).eligible)return;
-  if(await db.getFirstAsync('SELECT item FROM desk_alerts WHERE issued>? LIMIT 1',now-hour))return;
   for(const item of desk.items.filter(row=>row.group==='Needs attention'||(row.meeting&&row.at<=now+hour))){
-    const claim=await db.runAsync('INSERT OR IGNORE INTO desk_alerts(item,issued) VALUES(?,?)',item.key,now);
-    if(!claim.changes)continue;
-    try{
-      if(!await watchEnabled()){await db.runAsync('DELETE FROM desk_alerts WHERE item=?',item.key);return;}
-      await Notifications.scheduleNotificationAsync({identifier:'arman-watch-'+item.key,content:{title:'Arman follow-up',body:'Your personal overview has an item to review.',data:{armanDesk:true}},trigger:null});
-    }catch(e){await db.runAsync('DELETE FROM desk_alerts WHERE item=?',item.key);throw e;}
-    break;
+    if(await db.getFirstAsync('SELECT item FROM desk_alerts WHERE item=?',item.key))continue;
+    await notifyFollowUp(item.key,item.goal);break;
   }
 }
 let scanning:Promise<void>|undefined;

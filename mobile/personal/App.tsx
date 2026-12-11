@@ -1,4 +1,7 @@
 import {PersonalDesk} from './PersonalDesk';
+import {RoutineList} from './RoutineList';
+import {recurringRequest} from './routineTime';
+import {changeRoutine,proposeRoutine,restoreRoutines,retimeRoutine,routines,routineTime,runRoutine,scope} from './routines';
 import {readDesk,readout,setWatch,inspectWatch,watchEnabled,type DeskItem} from './deskSources';
 import {recoverAvailableGoals,useAvailableSources} from './goalRunner';
 import {canNarrow} from './goalPlan';
@@ -197,12 +200,21 @@ function Assistant() {
   const [step,setStep]=useState('');
   const [goals,setGoals]=useState<Goal[]>([]),[goalPage,showGoalPage]=useState<string|null>(null);
   const [deskOpen,showDesk]=useState(false);
+  const [routineOpen,showRoutines]=useState(false);
+  const [selectedRoutine,selectRoutine]=useState<number>();
+  function openRoutines(id?:number){selectRoutine(id);showRoutines(true);}
+  useEffect(()=>{void restoreRoutines().catch(()=>{});},[]);
   const runningGoal=useRef('');
   useEffect(()=>{
     let live=true;
     function notice(r:Notifications.NotificationResponse|null){
       if(!live||!r?.notification.request.content.data?.armanDesk)return;
-      showDesk(true);void Notifications.clearLastNotificationResponseAsync().catch(()=>{});
+      const id=r.notification.request.content.data?.goalId;
+      if(typeof id==='string')void goalHistory().then(rows=>{
+        if(!live)return;
+        if(rows.some(g=>g.id===id))showGoalPage(id);else showDesk(true);
+      }).catch(()=>{if(live)showDesk(true);});else showDesk(true);
+      void Notifications.clearLastNotificationResponseAsync().catch(()=>{});
     }
     void Notifications.getLastNotificationResponseAsync().then(notice).catch(()=>{});
     const sub=Notifications.addNotificationResponseReceivedListener(notice);
@@ -212,6 +224,7 @@ function Assistant() {
   function openDeskItem(item:DeskItem){
     showDesk(false);
     if(item.goal){showGoalPage(item.goal);return;}
+    if(item.routineId){openRoutines(item.routineId);return;}
     if(item.mailId){setTab('Chat');void run(()=>mailDeskAction(item.mailId!));return;}
     if(item.meeting){
       if(!item.meeting.allDay&&item.meeting.start>Date.now()){
@@ -222,7 +235,7 @@ function Assistant() {
     if(item.memory)openTool('Personal memory');
     if(item.reminder)openTool('Reminders');
   }
-  const deskProps={open:()=>showDesk(true),close:()=>showDesk(false),select:openDeskItem};
+  const deskProps={open:()=>showDesk(true),close:()=>showDesk(false),select:openDeskItem,routines:()=>{showDesk(false);openRoutines();}};
   async function mailDeskAction(id:number){
     const job=(await mailJobs()).find(j=>j.id===id);
     if(!job)return 'This mail task is no longer saved.';
@@ -1487,6 +1500,30 @@ function Assistant() {
     const reads=requestedReads(question);
     if(!pendingReview.current&&!dictating.current&&!eventReview.current&&!awaitingContact.current&&!eventDetails.current&&!reminderInFocus){
       const cmd=question.trim().replace(/[.!?]+$/,'').toLowerCase();
+      const recurring=recurringRequest(question);
+      if(recurring&&!/^(?:remind me|yaad dila)/i.test(recurring.request)){
+        const row=await proposeRoutine(recurring);
+        event.current={task:'Scheduled briefing',outcome:row.state==='on'?'Already enabled':'Ready for schedule review',routineId:row.id};
+        return 'Routine '+row.id+'. '+routineTime(row)+'. '+scope(row)+'. '+(row.state==='on'?'This schedule is already enabled.':'Say “enable this routine” to authorize these steps.');
+      }
+      if(/^(?:show|list|read) (?:my )?(?:routines|scheduled briefings)$/.test(cmd)){
+        const rows=await routines();return rows.map(r=>'Routine '+r.id+'. '+r.request+'. '+routineTime(r)+'. '+r.state+'. '+r.outcome).join('\n')||'No scheduled briefings yet.';
+      }
+      const move=/^(?:move|change|reschedule) (?:this routine|routine (\d+)) to (.+)$/.exec(cmd);
+      if(move){
+        const id=Number(move[1]||journal.current[journal.current.length-1]?.receipt?.routineId);
+        if(!id)return 'Which routine should I change? Say “list my routines” for their numbers.';
+        const result=await retimeRoutine(id,move[2]);
+        event.current={task:'Briefing time changed',outcome:result,routineId:id};return result;
+      }
+      const rcmd=/^(enable|pause|run|remove) (?:this routine|routine (\d+))(?: now)?$/.exec(cmd);
+      if(rcmd){
+        const id=Number(rcmd[2]||journal.current[journal.current.length-1]?.receipt?.routineId);
+        if(!id)return 'Which routine? Say “list my routines” to hear their numbers.';
+        if(rcmd[1]==='run'){const result=await runRoutine(id);return result?reportGoal(result):'Today’s run was already recorded. Open Scheduled briefings for the outcome.';}
+        const result=await changeRoutine(id,rcmd[1] as 'enable'|'pause'|'remove');
+        event.current={task:'Scheduled briefing',outcome:result,routineId:id};return result;
+      }
       if(/^(?:what (?:can|will) you (?:handle|do) automatically|are automatic follow[ -]?ups (?:on|enabled))$/.test(cmd)){
         return await watchEnabled()?'Automatic follow-ups are on. I check for calendar conflicts, due commitments and goals that can resume. I will bring a decision back to you when it needs approval.':'Automatic follow-ups are off. Say “enable automatic follow-ups” if you want periodic checks.';
       }
@@ -1516,6 +1553,7 @@ function Assistant() {
         }
         if(item.meeting&&item.meeting.start>Date.now())return prepareOccurrence(item.meeting);
         if(item.mailId)return mailDeskAction(item.mailId);
+        if(item.routineId){const result=await runRoutine(item.routineId);return result?reportGoal(result):'Today’s briefing was already recorded.';}
         if(item.memory){
           reminderDraft.current={body:item.title,key:'desk-'+item.key};
           return 'When should I remind you to '+item.title+'?';
@@ -2104,6 +2142,7 @@ function Assistant() {
     <Text selectable style={s.message}>{m.body}</Text>
     {!!m.receipt?.listId&&<Button title="Open checklist" disabled={busy} onPress={()=>showLists({id:m.receipt?.listId})}/>}
     {!!m.receipt?.goalId&&<Button title="Open task detail" onPress={()=>showGoalPage(m.receipt!.goalId!)}/>}
+    {!!m.receipt?.routineId&&<Button title="Open briefing schedule" onPress={()=>openRoutines(m.receipt!.routineId)}/>}
     {!!m.receipt?.deskKey&&i===turns.length-1&&<Button title="Handle that" disabled={busy} onPress={()=>ask('Handle that')}/>}
     {!!m.receipt?.proposal&&i===turns.length-1&&<Button title="Use that tool" disabled={busy} onPress={()=>ask('Use that tool')}/>}
   </View>;
@@ -2220,6 +2259,7 @@ function Assistant() {
     destination('Your day','Tasks and activity','Progress, approvals and results',Activity,()=>setTab('Activity')),
     destination('Your day','My checklists','Create lists, track items and set reminders',NotebookPen,()=>showLists({})),
     destination('Your day','Personal overview','Upcoming obligations, decisions and automatic follow-ups',Activity,()=>showDesk(true)),
+    destination('Your day','Scheduled briefings','Review recurring goals and their results',CalendarDays,()=>openRoutines()),
     destination('Your day','Your goals','Results, permissions and unfinished steps',Activity,()=>showGoalPage('')),
     destination('Your day','My notes','Search, edit or create a note',NotebookPen,()=>openTool('Saved notes')),
     destination('Your day','Meeting brief','Prepare for your next meeting',CalendarDays,()=>openTool('Meeting briefs')),
@@ -2304,6 +2344,7 @@ function Assistant() {
       <Button title="Return to voice" onPress={()=>setLiveTranscript(false)}/>
     </Sheet>}
     {deskOpen&&<PersonalDesk {...deskProps} expanded/>}
+    {routineOpen&&<RoutineList initial={selectedRoutine} close={()=>showRoutines(false)} openGoal={id=>{showRoutines(false);showGoalPage(id);}}/>}
     {goalPage!==null&&<GoalCenter key={goalPage} goals={goals} id={goalPage} close={()=>showGoalPage(null)} select={id=>showGoalPage(id??'')} search={async(g,name)=>{
       const granted=await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.READ_CONTACTS);
       if(granted==='never_ask_again'){await Linking.openSettings();return;}

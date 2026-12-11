@@ -7,8 +7,8 @@ import {inspectWatch,lastWatch,readDesk,setWatch,watchEnabled,type Desk,type Des
 import {subscribeGoals} from './goalRunner';
 
 const c=design.color;
-type Props={expanded:boolean;open:()=>void;close:()=>void;select:(row:DeskItem)=>void};
-export function PersonalDesk({expanded,open,close,select}:Props){
+type Props={expanded:boolean;open:()=>void;close:()=>void;select:(row:DeskItem)=>void;routines:()=>void};
+export function PersonalDesk({expanded,open,close,select,routines}:Props){
   const [data,setData]=useState<Desk>(),[error,issue]=useState(''),[revision,refresh]=useState(0);
   const [enabled,enable]=useState(false),[saving,busy]=useState(false),[last,setLast]=useState<{checked:number;brief:string}|null>(null);
   const [showAll,expand]=useState<string[]>([]);
@@ -50,6 +50,7 @@ export function PersonalDesk({expanded,open,close,select}:Props){
     {data&&!data.items.length&&<Text style={s.detail}>No upcoming items or saved goals in the available sources.</Text>}
     {!!data?.issues.length&&<Text style={s.detail}>{data.issues.join(' · ')}</Text>}
     <Text accessibilityRole="header" style={s.tag}>Automatic follow-ups</Text>
+    <Action title="Scheduled briefings" detail="Choose what Arman checks and saves each day" onPress={routines}/>
     <Text style={s.detail}>Android can check goals, calendar conflicts, saved commitments, reminders and mail task status about every 30 minutes. Alerts respect quiet hours. Calls and messages keep their approval step.</Text>
     <Action title={enabled?'Turn off automatic follow-ups':'Enable automatic follow-ups'} disabled={saving} onPress={()=>void toggle()}/>
     {last&&<><Text style={s.tag}>Last automatic check · {new Date(last.checked).toLocaleString()}</Text><Text selectable style={s.detail}>{last.brief}</Text></>}

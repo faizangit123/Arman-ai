@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import {AppRegistry,NativeModules,PermissionsAndroid} from 'react-native';
 import {accountKey,selectedMailbox} from './mailbox';
-import {assemble,labels,makeGoal,narrowPlan,stateOf,type Goal,type Node,type Selection} from './goalPlan';
+import {assemble,labels,makeGoal,narrowPlan,stateOf,type Goal,type Node,type Plan,type Selection} from './goalPlan';
 import {observe,reminderBody} from './goalTools';
 import {chooseRecoveryRead,selectEvidence} from './onDevice';
 
@@ -24,15 +24,24 @@ export function subscribeGoals(listener:(rows:Goal[])=>void){listeners.add(liste
 function change(id:string,fn:(goal:Goal)=>void){return storage(rows=>{
   const goal=rows.find(r=>r.id===id);if(!goal)throw Error('This goal is no longer saved.');fn(goal);return goal;
 },true);}
+async function insertGoal(goal:Goal){
+  return storage(rows=>{
+    const prior=rows.find(row=>row.id===goal.id);
+    if(prior)return prior;
+    for(let index=rows.length-1;rows.length>=12&&index>=0;index--)if(['Completed','Completed with omissions','Cancelled'].includes(stateOf(rows[index])))rows.splice(index,1);
+    if(rows.length>=12)throw Error('Resolve or cancel an unfinished goal before starting another.');
+    rows.unshift(goal);return goal;
+  },true);
+}
 export async function createGoal(request:string,selection:Selection,origin:string){
   const goal=makeGoal(request,assemble(request,selection,origin));
   const mailbox=await selectedMailbox();if(mailbox)goal.mailbox=accountKey(mailbox);
-  await storage(rows=>{
-    for(let index=rows.length-1;rows.length>=12&&index>=0;index--)if(['Completed','Completed with omissions','Cancelled'].includes(stateOf(rows[index])))rows.splice(index,1);
-    if(rows.length>=12)throw Error('Resolve or cancel an unfinished goal before starting another.');
-    rows.unshift(goal);
-  },true);
-  return goal;
+  return insertGoal(goal);
+}
+export function createRoutineGoal(id:string,request:string,plan:Plan,mailbox:string|undefined,at:number){
+  const goal=makeGoal(request,plan,at);
+  goal.id=id;goal.reviewedPlan=true;goal.mailbox=mailbox;
+  return insertGoal(goal);
 }
 export const cancelGoal=(id:string)=>change(id,g=>{g.cancelled=true;});
 export async function useAvailableSources(id:string){

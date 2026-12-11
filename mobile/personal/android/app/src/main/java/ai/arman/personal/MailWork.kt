@@ -21,6 +21,7 @@ private const val RECOVERY = BASE - 1
 private const val DIAGNOSTIC = BASE
 private const val GOALS = BASE - 2
 private const val PERSONAL_WATCH = BASE - 3
+private const val ROUTINES = BASE - 4
 
 /** Android stores only an opaque job number and time. The reviewed mail stays encrypted. */
 class MailWork(private val ctx:ReactApplicationContext):ReactContextBaseJavaModule(ctx){
@@ -48,6 +49,15 @@ class MailWork(private val ctx:ReactApplicationContext):ReactContextBaseJavaModu
     @ReactMethod fun watchEnabled(p:Promise) {
         try { p.resolve(scheduler.getPendingJob(PERSONAL_WATCH)!=null) }
         catch(e:Exception){p.reject("WATCH_STATE","Could not read the Android follow-up schedule.",e)}
+    }
+    @ReactMethod fun setRoutines(enabled:Boolean,p:Promise){
+        try{
+            if(!enabled)scheduler.cancel(ROUTINES)
+            else if(scheduler.getPendingJob(ROUTINES)==null)
+                submit(JobInfo.Builder(ROUTINES,ComponentName(ctx,MailWorkService::class.java))
+                    .setPersisted(true).setPeriodic(15*60*1000L).build())
+            p.resolve((scheduler.getPendingJob(ROUTINES)!=null)==enabled)
+        }catch(e:Exception){p.reject("ROUTINE_SCHEDULE","Android could not update scheduled briefings.",e)}
     }
     @ReactMethod fun setWatch(enabled:Boolean,p:Promise) {
         try {
@@ -105,7 +115,7 @@ class MailWorkService:JobService(){
             if(!runs.containsKey(token))return
             try{
                 val data=Arguments.createMap().apply{putString("token",token);putBoolean("diagnostic",params.jobId==DIAGNOSTIC)}
-                val name=when(params.jobId){GOALS->"ArmanGoalWork";PERSONAL_WATCH->"ArmanPersonalWatch";else->"ArmanApprovedMail"}
+                val name=when(params.jobId){GOALS->"ArmanGoalWork";PERSONAL_WATCH->"ArmanPersonalWatch";ROUTINES->"ArmanRoutineWork";else->"ArmanApprovedMail"}
                 HeadlessJsTaskContext.getInstance(context).startTask(HeadlessJsTaskConfig(name,data,100000,true))
             }catch(e:Exception){finish(token,true)}
         }
