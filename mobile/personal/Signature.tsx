@@ -77,12 +77,14 @@ export function SignatureHome(p:{overview:React.ReactNode;day:()=>void;prepare:(
     return ()=>{alive=false;cancelIdleCallback(idle);sub.remove();clearInterval(clock);};
   },[]);
   const landscape=width>height*1.3&&height<600&&fontScale<1.4;
-  return <ScrollView contentContainerStyle={[s.home,{paddingHorizontal:width<390?20:24}]} keyboardShouldPersistTaps="handled">
-    <View style={landscape?s.wide:undefined}>
+  const compact=height<700||width<390;
+  const artHeight=compact ? .25 : (upcoming || next) ? .32 : .37;
+  return <View style={[s.homeShell,landscape&&s.wide,{paddingHorizontal:compact?12:20}]}>
+    <ScrollView style={s.fill} contentContainerStyle={s.home} keyboardShouldPersistTaps="handled">
     <View style={s.center}><Pressable accessibilityRole="button" accessibilityLabel="Open my day" onPress={p.day} style={s.datePill}>
       <CalendarDays size={15} color="#A5EBFF"/><Text style={s.caption}>{new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'})}</Text><ChevronRight size={15} color="#A5EBFF"/></Pressable>
       <Text accessibilityRole="header" style={s.greeting}>Good {hour<12?'morning':hour<18?'afternoon':'evening'}{p.name?', '+p.name:''}.</Text>
-      <VoiceArt size={Math.min(width*.85,height*((upcoming || next) ? .32 : .37),350)} phase={p.speaking?'Speaking':p.busy?'Working':'Idle'}/>
+      <VoiceArt size={Math.min(width*.85,height*artHeight,350)} phase={p.speaking?'Speaking':p.busy?'Working':'Idle'}/>
       <Text style={s.question}>What would you like to do?</Text>
       {!next && !upcoming && !!p.hint && <Text style={s.sub}>{p.hint}</Text>}
       {!next&&upcoming&&<Pressable accessibilityRole="button" accessibilityLabel={'Prepare '+upcoming.title} disabled={p.busy} onPress={()=>p.prepare(upcoming)} style={s.next}>
@@ -90,20 +92,20 @@ export function SignatureHome(p:{overview:React.ReactNode;day:()=>void;prepare:(
           <Text style={s.buttonText} numberOfLines={2}>{upcoming.title}</Text></View><ChevronRight size={18} color={c.text}/></Pressable>}
       {next && <Pressable accessibilityRole="button" onPress={next.open} style={s.next}><View style={{flexShrink:1}}><Text style={s.buttonText}>{next.title}</Text><Text style={s.sub}>{next.detail}</Text></View><ChevronRight size={18} color={c.text}/></Pressable>}
     </View>
-    <View style={[s.dock,landscape&&s.sideDock]}>
+    {p.overview}
+    </ScrollView>
+    <View style={[s.dock,compact&&s.compactDock,landscape&&s.sideDock]}>
       <Pressable accessibilityRole="button" accessibilityLabel="Type a message" onPress={p.write} style={({pressed})=>[s.side,pressed&&s.pressed]}><Keys color={c.text} size={24}/><Text style={s.sub}>Type</Text></Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Speak to Arman" disabled={!p.ready || p.busy} accessibilityState={{disabled:!p.ready || p.busy}} onPress={p.voice} style={({pressed})=>[s.side,pressed&&s.pressed]}>
-        <LinearGradient colors={['#FC8188','#B42675','#633D9A']} start={{x:0,y:0}} end={{x:1,y:1}} style={s.mic}>{p.speaking?<AudioLines color="white" size={32}/>:<Mic color="white" size={32}/>}</LinearGradient><Text style={s.sub}>Talk</Text>
+        <LinearGradient colors={['#FC8188','#B42675','#633D9A']} start={{x:0,y:0}} end={{x:1,y:1}} style={[s.mic,compact&&s.compactMic]}>{p.speaking?<AudioLines color="white" size={32}/>:<Mic color="white" size={32}/>}</LinearGradient><Text style={s.sub}>Talk</Text>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Recent conversation" onPress={p.recent} style={({pressed})=>[s.side,pressed&&s.pressed]}><History size={24} color={c.text}/><Text style={s.sub}>Recent</Text></Pressable>
     </View>
-    </View>
-    {p.overview}
-  </ScrollView>;
+  </View>;
 }
 const s=StyleSheet.create({
-  fill:{flex:1},setup:{flexGrow:1,padding:24,gap:8,width:'100%',maxWidth:620,alignSelf:'center'},home:{flexGrow:1,paddingHorizontal:24,paddingBottom:20,width:'100%',maxWidth:820,alignSelf:'center'},
-  wide:{flexDirection:'row',alignItems:'center',justifyContent:'space-evenly',gap:20},sideDock:{flexDirection:'column',gap:8},pressed:{opacity:.7,transform:[{scale:.96}]},
+  fill:{flex:1},setup:{flexGrow:1,padding:24,gap:8,width:'100%',maxWidth:620,alignSelf:'center'},homeShell:{flex:1,width:'100%',maxWidth:820,alignSelf:'center',paddingBottom:8},home:{flexGrow:1,paddingHorizontal:6,paddingBottom:16},
+  wide:{flexDirection:'row',gap:16},compactDock:{paddingVertical:6},compactMic:{height:48,width:48},sideDock:{flexDirection:'column',alignSelf:'center',paddingHorizontal:8,gap:4},pressed:{opacity:.7,transform:[{scale:.96}]},
   center:{flexGrow:1,justifyContent:'center',alignItems:'center',gap:14,paddingVertical:16},brand:{color:c.text,fontSize:22,fontWeight:'700',textAlign:'center',letterSpacing:-.6},
   heading:{color:c.text,fontSize:40,lineHeight:45,letterSpacing:-1.7,fontWeight:'700',textAlign:'center',maxWidth:330},body:{fontSize:16,lineHeight:23,color:c.secondary,textAlign:'center',maxWidth:360},
   datePill:{minHeight:44,gap:8,paddingHorizontal:15,flexDirection:'row',alignItems:'center',borderRadius:24,backgroundColor:'#25275E'},greeting:{fontSize:36,lineHeight:43,fontWeight:'600',letterSpacing:-1.1,color:c.text,textAlign:'center'},question:{fontSize:20,fontWeight:'500',color:c.text,textAlign:'center'},
