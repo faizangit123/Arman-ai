@@ -1,5 +1,9 @@
 # Arman capability audit
 
+## Android 1.22.0 · Proactive overview
+
+Android 15 verified calendar conflict reporting, recovery of the offered event after restart, closed-activity execution of the registered overview worker, and narrowing a blocked goal before saving. Android 10 verified note persistence and the overview on a small low-memory emulator. The worker test explicitly dispatched the registered job through Android. It does not measure unattended scheduling latency. Live provider submission and handset audio routes require separate checks. [Evidence](../HANDOFF.md)
+
 ## Android 1.21.1 · Voice and contact tools
 
 The signed full edition retained both sentences of a spoken goal on an Android 15 emulator, read a uniquely named event from tomorrow’s Android calendar and saved the result in phone notes. Contact lookup queries the Android address book, and a subsequent call request revalidates the saved contact and number before showing call approval. The emulator exercised this review with a local test contact. Live calls and provider message delivery were outside this check. [Release evidence](../HANDOFF.md)

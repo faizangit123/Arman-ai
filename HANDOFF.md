@@ -1,5 +1,15 @@
 # Android handoff
 
+## Android 1.22.0 · Personal overview and adaptive recovery
+
+Android 15 found two overlapping test calendar events. After process restart, “Handle that” prepared the offered occurrence and a follow-up returned its unique room. After the activity closed, an Android JobScheduler run read an event added afterward and saved an updated overview. The disconnected-mailbox check held a note write until the user accepted a narrower plan. Android 10 with 1.5 GB configured RAM and a 360dp viewport installed the full APK, saved and recovered a note after restart, and displayed the overview. [Screenshots and APKs](https://github.com/faizangit123/Arman-ai/releases/tag/personal-android-1.22.0)
+
+Build **34**, application source [e86ce5d](https://github.com/faizangit123/Arman-ai/commit/e86ce5d0e80fc6f12816ffd96f6e16dae134f456). Both owner-signed editions are in `releases/android-1.22.0/`. TypeScript and 69 logic tests passed. Both edition manifests, release certificates, models and packaged Hermes bytecode were checked. Metro source maps matched the new production sources.
+
+- Home and the Your day menu open Personal overview. Calendar overlaps, upcoming timed events, due commitments, Android reminders, mail-task records and goal receipts determine which items appear. The overview groups completed, active and waiting work and explains inaccessible sources. An overview receipt retains the identity of the suggested next action across restart. “Handle that” rechecks that identity before preparing an occurrence, resuming a goal or opening a supported mail follow-up.
+- Automatic follow-ups are opt-in. Android JobScheduler requests a persisted 30-minute interval. The worker rechecks authorized goals and saves a current overview in the app database. Notification text hides personal details. Quiet hours, phone lock, calls, Do Not Disturb, deduplication and an hourly cap govern alerts. Exact execution time depends on Android. A force-stop can suspend work.
+- When a source fails, the executor can reorder independent authorized reads using a constrained on-device model. It rechecks missing prerequisites, limits transient read retries, and can add a preparation-slot search after observing an overlap. The user can finish a partial plan with available sources. Omitted information stays visible and an omitted dependency cannot trigger a reminder. Long briefings save in verified note parts in one transaction.
+
 ## Android 1.21.1 · Spoken goals and scoped tool calls
 
 Build **33**, application source [029cbd6](https://github.com/faizangit123/Arman-ai/commit/029cbd665391e50d92f1aa96705e40680650f75b). Signed packages are in `releases/android-1.21.1-final/`. Both edition manifests, embedded models, release certificate and Hermes bundles passed verification. Both Metro source maps contained the updated agent and voice sources. TypeScript and 68 logic tests passed.

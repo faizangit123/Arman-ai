@@ -6,8 +6,8 @@ Sign in to the GitHub account that has access to this private repository. Choose
 
 | Download | SHA-256 |
 |---|---|
-| [Android 1.21.1 sharing edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.21.1/Arman-share.apk) | 32c517d7db65528380805dbfe4abb325dc4bbe23746adaf495b7e440bf09ef83 |
-| [Android 1.21.1 full edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.21.1/Arman-personal.apk) | c1253c2c6472d73c6f32ae635b692d17a050789d06f39424b26d5a7313cadbd7 |
+| [Android 1.22.0 sharing edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.22.0/Arman-share.apk) | 3efbf80220d704f39ee047aa265387b19bff431fba411bd8761ba97ff74f038e |
+| [Android 1.22.0 full edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.22.0/Arman-personal.apk) | f2e3337c4b8a15aaac824580b2e2eb57a09f010fce83b083b15106926f69f494 |
 | [Windows 1.4.0 installer](https://github.com/faizangit123/Arman-ai/releases/download/personal-windows-1.4.0/Arman.Setup.1.4.0.exe) | `8de5670de87238ff13ce0ee6d349a255a0d9aa718e0e2196936421a58fc5c82f` |
 
 ## Android phone
@@ -21,6 +21,8 @@ The full edition offers **Connections → Start floating assistant** when Androi
 Open **My day** and choose **Today** or **Tomorrow** to see visible calendar events and Arman reminders. **Prepare my briefing** lets you choose sources. Under **Tasks → View briefing results**, you can retry one source or save checked results. **My notes** opens the note editor, and **Voice and language** holds playback and speech-service settings.
 
 ### Mail, voice and task recovery
+
+Say **show my personal overview** for actual appointments, goals, due work, reminders and mail tasks. **Handle that** rechecks the item Arman just suggested. **Enable automatic follow-ups** registers recurring work with Android. **Turn off automatic follow-ups** cancels it. The last stored automatic check appears in **Home → Personal overview**. Android controls background timing. Force-stopping the app can interrupt scheduled work.
 
 After checking Gmail or listing WhatsApp previews, try **read the second one**, then **iska reply likho: I’ll be there at eight**. Arman prepares a draft for review. A WhatsApp preview must still be present and offer a reply action. After a meeting brief, try **Aur, where is it?** without repeating the wake phrase.
 
