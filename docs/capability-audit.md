@@ -1,5 +1,15 @@
 # Arman capability audit
 
+## Android 1.21.1 · Voice and contact tools
+
+The signed full edition retained both sentences of a spoken goal on an Android 15 emulator, read a uniquely named event from tomorrow’s Android calendar and saved the result in phone notes. Contact lookup queries the Android address book, and a subsequent call request revalidates the saved contact and number before showing call approval. The emulator exercised this review with a local test contact. Live calls and provider message delivery were outside this check. [Release evidence](../HANDOFF.md)
+
+## Android 1.21 · Goal execution
+
+The voice session, chat, Home continuation and Activity now share persistent goals. The runner records permission failures and verified observations separately, retries eligible reads and preserves approvals. It can prepare a free-slot proposal, save a briefing, prepare a reviewed message and schedule a confirmed reminder derived from open work. Android 15 verified the calendar → briefing → free-slot review and unfinished work → restart → reminder paths. The task detail shows the exact sources used. [Device evidence and release history](../HANDOFF.md)
+
+The model operates within a registered tool set. Important-notification access requires the full edition and a connected Android listener. Mail reads require the selected authorized account. Calendar changes and communications continue to use the existing review flows. Restricted background scheduling, locked devices, account access and the installed Android voice service affect availability.
+
 ## Android 1.20.0
 
 Both Android editions support on-device personal checklists. Checklist details, item status and the selected list survive process restarts. Conversation receipts retain their list ID. Calendar-linked lists use the event ID and occurrence start time. Reviewed reminders still require Android notification access. Account and speech prerequisites for the other tools are unchanged. See [current device evidence](../HANDOFF.md).

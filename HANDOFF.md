@@ -1,5 +1,31 @@
 # Android handoff
 
+## Android 1.21.1 · Spoken goals and scoped tool calls
+
+Build **33**, application source [029cbd6](https://github.com/faizangit123/Arman-ai/commit/029cbd665391e50d92f1aa96705e40680650f75b). Signed packages are in `releases/android-1.21.1-final/`. Both edition manifests, embedded models, release certificate and Hermes bundles passed verification. Both Metro source maps contained the updated agent and voice sources. TypeScript and 68 logic tests passed.
+
+The local planner accepts structured calls with a tool and literal search argument. The executor checks scope and dependencies, then runs the approved tools. Notes, prep files, unfinished work, installed apps and named contacts support scoped lookup. Contact call review rereads the saved Android contact ID and number before presenting the call. A disconnected remote planner gets a 3.5-second response window. The phone limits local planning time on slower hardware and falls back to the explicitly requested tools. Inferred sources require review.
+
+Android acoustic boundaries now preserve the first sentence when the recognizer starts a fresh hypothesis for the second. The transcript and the tool executor receive the same combined request. A regression check covers the observed recognition sequence. [Current private downloads](https://github.com/faizangit123/Arman-ai/releases/tag/personal-android-1.21.1)
+
+On the final full APK, the Android 15 virtual microphone received “Prepare me for tomorrow. Check my schedule and save the summary.” Android supplied the test event “Linden ticket 46300” for 14:00–14:30 the next day. Arman returned its title and time, saved the briefing and returned it through phone notes. [Running app screenshot](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.21.1/voice-calendar-note.png)
+
+On the same installed APK, a compound request searched the Android contacts provider for “Cobalt” and the notes database for “Aurora.” “Call the first contact” opened the matching test number for approval. The check cancelled there, before dialing. [Call review screenshot](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.21.1/agent-contact-review.png)
+
+The final full edition also recognized an English request with a 2.5-second pause before “meeting.” Without another tap or wake phrase, a recorded Hinglish follow-up retrieved the test meeting’s unique room. Backgrounding Arman closed the voice session.
+
+Next device checks need a consented Gmail or Outlook account, a signed-in WhatsApp handset with a current notification offering Reply, and physical audio routes for interruption and Bluetooth. The Android 15 result covers the emulator and its installed speech service. The complete design still needs screen-by-screen visual acceptance and Android 10 and low-memory performance measurements.
+
+## Android 1.21.0 · Persistent goal execution
+
+Build 32 introduces a shared goal runner for voice and text. The model selects from a typed tool catalog. Explicit source requests constrain its choices. An inferred set of sources needs review before private data is read. The phone model can select observations to prioritize by ID. A message or calendar entry cannot supply a tool instruction.
+
+- Source adapters check real calendars, priority notification previews, WhatsApp previews, a selected Gmail or Outlook mailbox, unfinished checklist items, commitments, notes, imported preparation files, preferences, installed apps and scheduled reminders. Permission and account failures are recorded per step. Successful independent steps stay available.
+- A goal can find a preparation slot from the requested day’s actual calendar, produce a briefing, save it in notes, draft a message from its checked sources, and prepare a reminder for unfinished work. The slot finder considers 30-minute openings between 09:00 and 17:00 local time. Booking uses the existing calendar conflict and approval workflow. Sending stays in the existing recipient and message review.
+- Encrypted checkpoints store dependencies, actual results, approval state and the goal’s date. JobScheduler can resume authorized unfinished steps subject to Android scheduling. Opening Arman also resumes queued steps. A revoked permission, disconnected account or missing user decision stays visible. Force-stop prevents background execution until Android allows the app to start again.
+- Activity → Your goals opens execution history. Task detail shows results and recovery controls. Conversation receipts reopen the matching goal. A separate on-device tool interpreter can turn unfamiliar phone-action wording into a reviewable, source-grounded contact, messaging, note, maps, app or Play Store request.
+- Source [edcfe36](https://github.com/faizangit123/Arman-ai/commit/edcfe36f55b5c7a03f2c48b754ee76af35cb5ca1). The signed full APK read a real Android calendar fixture and a saved unfinished checklist item, calculated a preparation slot, reopened the goal after process death and verified an Android reminder following time selection and confirmation. Both package signatures and bundled JavaScript matched. Testing speech revealed that a second sentence could replace the first within a recognition window. [Release and screenshots](https://github.com/faizangit123/Arman-ai/releases/tag/personal-android-1.21.0)
+
 ## Android 1.20.0 · Personal checklists
 
 Application source [3186d4e](https://github.com/faizangit123/Arman-ai/commit/3186d4ea1f11fc9031a6c7b77e555bd2c16906b1), version code **31**. Both editions use the existing signing identity. The full edition includes the floating assistant and notification integrations.

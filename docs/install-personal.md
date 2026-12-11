@@ -6,8 +6,8 @@ Sign in to the GitHub account that has access to this private repository. Choose
 
 | Download | SHA-256 |
 |---|---|
-| [Android 1.20.0 sharing edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.20.0/Arman-share.apk) | 9df8902867663054cf2579e0334a2a44f4a8d0b926126c6c60ed113448fb3560 |
-| [Android 1.20.0 full edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.20.0/Arman-personal.apk) | 869f447eba60ff3208b582af4c979fd703370246be47c93bc427c25f6ee40979 |
+| [Android 1.21.1 sharing edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.21.1/Arman-share.apk) | 32c517d7db65528380805dbfe4abb325dc4bbe23746adaf495b7e440bf09ef83 |
+| [Android 1.21.1 full edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.21.1/Arman-personal.apk) | c1253c2c6472d73c6f32ae635b692d17a050789d06f39424b26d5a7313cadbd7 |
 | [Windows 1.4.0 installer](https://github.com/faizangit123/Arman-ai/releases/download/personal-windows-1.4.0/Arman.Setup.1.4.0.exe) | `8de5670de87238ff13ce0ee6d349a255a0d9aa718e0e2196936421a58fc5c82f` |
 
 ## Android phone

@@ -1,6 +1,6 @@
 # Android screen implementation
 
-Android 1.20.0 (31) uses the existing React Native app, native Android services and encrypted session checkpoint. The searchable menu groups destinations under Your day, Actions and Settings. Screen numbers refer to the [design handoff](Arman_AI_Design_Handoff.md). Several screens open as sheets or steps in a conversation. Device checks and remaining gaps are recorded against the specific APK in [HANDOFF.md](../../../HANDOFF.md).
+Android 1.21.1 (33) uses the existing React Native app, native Android services and encrypted goal and session checkpoints. The searchable menu groups destinations under Your day, Actions and Settings. Screen numbers refer to the [design handoff](Arman_AI_Design_Handoff.md). Several screens open as sheets or steps in a conversation. Device checks and remaining gaps are recorded against the specific APK in [HANDOFF.md](../../../HANDOFF.md).
 
 | Screen | Where to open it | Behavior in the signed source |
 |---|---|---|
@@ -13,8 +13,8 @@ Android 1.20.0 (31) uses the existing React Native app, native Android services 
 | 07 · Conversation | Type | The composer stays above the keyboard. Tool responses retain their task and outcome when recorded. |
 | 08 · Recent | Home → Recent | Search the dated rolling transcript. A result returns to its position in conversation. Undated older messages retain their original text. |
 | 09 · My day | Menu → My day | Today and Tomorrow combine Android calendar instances and scheduled reminders. Tap a timed event for its details, location and preparation. |
-| 10 · Briefing | My day → Prepare my briefing | Pick sources, inspect results, resume missing reads, retry a source or save checked results as a note. |
-| 11 · Tasks | Home → Activity bell | Filter historical results or open My checklists to manage unfinished work. Select Remaining to see unchecked items. The bell on an item opens reminder review. |
+| 10 · Briefing | Ask Arman to prepare your day, or My day → Prepare my briefing | Goals collect actual source observations, highlight items to review and identify calendar openings. Open the saved result to review a preparation block or prepare a message. Manual source selection remains available. |
+| 11 · Tasks | Home → Activity bell → Your goals | Select a goal for its dependency progress, source details, pending approvals, retry or cancellation. Home can resume a waiting goal. Open My checklists to manage individual items. |
 | 12 · Event review | My day → New calendar event, or ask to schedule a meeting | The editable form saves its title, local time and duration. Both the form and conversation feed the calendar review and conflict check before writing. |
 | 13 · Meeting brief | Menu → Meeting brief → Open latest meeting brief | Shows the saved sections, reads the brief aloud and links reminders and questions to the exact event behind the displayed brief. |
 | 14 · Reminders | Tools → Reminders | Create a one-time, daily or weekly reminder with the Android date and time picker. Search the native schedule, start conversational collection or cancel an entry and verify removal. |
