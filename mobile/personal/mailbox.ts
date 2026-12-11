@@ -114,8 +114,8 @@ export async function checkSentFolder(review:Review){
     'No matching copy appeared in the recent Sent results. Submission remains unconfirmed.';
 }
 
-export async function readMail(a:MailAccount,query='',important=false):Promise<MailItem[]>{
-  const token=await access(a);
+export async function readMail(a:MailAccount,query='',important=false,interactive=true):Promise<MailItem[]>{
+  const token=await access(a,interactive);
   if(a.provider==='google'){
     const q=query.trim() || ('in:inbox is:unread'+(important?' is:important':''));
     const {data}=await api(gmail+'/messages?maxResults=8&q='+encodeURIComponent(q),token);

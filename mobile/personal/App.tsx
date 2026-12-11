@@ -45,6 +45,11 @@ import {VoiceStage,VoiceControls} from './VoiceStage';
 import {ReminderStudio} from './ReminderStudio';
 import {MessageCheck} from './MessageCheck';
 import {ChecklistScreen} from './ChecklistScreen';
+import {GoalCenter,GoalProgress} from './GoalCenter';
+import {goalCandidate,labels,slotCommand,stateOf,type Goal} from './goalPlan';
+import {goalHistory,subscribeGoals,createGoal,executeGoal,approveGoal,cancelGoal,retryGoal,timeGoal,goalReport,askAboutGoal} from './goalRunner';
+import {chooseGoalTools,interpretDeviceCall} from './onDevice';
+import {canInterpret,callText} from './deviceCall';
 import {checklistReply} from './listDialogue';
 import * as Notifications from 'expo-notifications';
 import {DesktopLink} from './DesktopLink';
@@ -185,6 +190,24 @@ function Assistant() {
   const [offered,setOffered]=useState<NextAction|null>(null);
   const offerRef=useRef<NextAction|null>(null);
   const [step,setStep]=useState('');
+  const [goals,setGoals]=useState<Goal[]>([]),[goalPage,showGoalPage]=useState<string|null>(null);
+  const runningGoal=useRef('');
+  useEffect(()=>{
+    let active=true;
+    const refresh=(rows:Goal[])=>{
+      if(!active)return;
+      setGoals(rows);
+      const node=rows.find(g=>g.id===runningGoal.current)?.nodes.find(n=>n.state==='running');
+      if(node)setStep(labels[node.tool]);
+    };
+    void goalHistory().then(rows=>{
+      refresh(rows);
+      for(const goal of rows)if(!goal.cancelled&&goal.reviewedPlan&&goal.nodes.some(n=>n.state==='queued'||n.state==='running')){
+        void executeGoal(goal.id).catch(()=>{});
+      }
+    }).catch(()=>{});
+    const unsub=subscribeGoals(refresh);return ()=>{active=false;unsub();};
+  },[]);
   const [readTask,setReadTask]=useState<ReadTask|null>(null);
   const [sourceDetail,setSourceDetail]=useState(false);
   const currentTask=useRef<ReadTask|null>(null),stopReads=useRef(false),savingTask=useRef(Promise.resolve());
@@ -1328,11 +1351,45 @@ function Assistant() {
       return task.steps.map(tool=>readTools[tool]+'\n'+(task.results[tool] ?? task.errors[tool])).join('\n\n')+
         (taskPending(task)?'\n\nSay “resume my phone task” to retry the unfinished reads.':'');
   }
-  async function resolveQuestion(question:string) {
+  function reportGoal(g:Goal){
+    event.current={task:'Personal goal',outcome:stateOf(g),goalId:g.id};
+    const brief=g.nodes.find(n=>n.tool==='brief'&&n.state==='done');
+    if(brief){
+      const result=brief.text.split('\n\n')[0].replace('First to review\n','').slice(0,520);
+      const reminder=g.nodes.find(n=>n.tool==='remind');
+      const unavailable=g.nodes.filter(n=>!n.needs.length&&n.state==='blocked').map(n=>labels[n.tool]);
+      spokenSummary.current=[result,unavailable.length?'Still unavailable: '+unavailable.join(', ')+'.':'',
+        reminder?.state==='review'?reminder.text+(g.at?' at '+new Date(g.at).toLocaleString()+'. Say confirm reminder to schedule it.':'. When should I remind you?'):reminder?.text].filter(Boolean).join(' ');
+    }
+    return goalReport(g);
+  }
+  async function draftFromGoal(g:Goal,kind:'email'|'sms'|'whatsapp',recipient:string){
+    if(pendingReview.current||awaitingContact.current)return 'Finish or cancel the current message or call review first.';
+    const brief=g.nodes.find(n=>n.tool==='brief'&&n.state==='done');
+    if(!brief)return 'This goal has no verified briefing to share yet.';
+    const body=brief.text.split('\n\n')[0].replace(/^First to review\n/,'').trim();
+    if(!body||body.length>4000)return 'Select a shorter part of the briefing to share.';
+    event.current={task:'Draft from personal goal',outcome:'Waiting for recipient review',goalId:g.id};
+    return contactHandoff({kind,recipient,body});
+  }
+  async function startPersonalGoal(question:string){
+    setStep('Choosing tools for your goal…');
+    if(mode.current==='talk'&&!mutedRef.current)void speak('I’ll work out which tools I need.');
+    const selected=await chooseGoalTools(question);
+    const goal=await createGoal(question,selected.tools,selected.origin);
+    runningGoal.current=goal.id;
+    try{return reportGoal(await executeGoal(goal.id));}finally{runningGoal.current='';}
+  }
+  async function resolveQuestion(question:string,interpreted=false):Promise<string> {
     const originalQuestion=question;
     // A different topic can create another review. Only an explicit reminder
     // action may approve an older reminder after such a topic switch.
     const lastReply=journal.current[journal.current.length-1]?.body??'';
+    const proposed=journal.current[journal.current.length-1]?.receipt?.proposal;
+    if(proposed&&!interpreted&&!pendingReview.current&&!eventReview.current&&!dictating.current){
+      if(/^(?:use that tool|do that|yes|haan|kar do)[.!?]*$/i.test(question.trim()))return resolveQuestion(callText(proposed),true);
+      if(/^(?:cancel|no|nahin|nahi)[.!?]*$/i.test(question.trim()))return 'Cancelled the proposed action.';
+    }
     const reminderInFocus=/^(?:What should I remind you|When should I remind you|Remind you to |What future time should I use|That time has passed\. When should I remind you)/.test(lastReply);
     const blocked=blockedPhone.current;
     if(blocked){
@@ -1384,6 +1441,31 @@ function Assistant() {
       if(renamed?.name){await saveProfile({...preferences.current,name:renamed.name});return 'I’ll call you '+renamed.name+'.';}
     }
     const reads=requestedReads(question);
+    if(!pendingReview.current&&!dictating.current&&!eventReview.current&&!awaitingContact.current&&!eventDetails.current&&!reminderInFocus){
+      const previous=journal.current[journal.current.length-1]?.receipt?.goalId;
+      const g=previous?goals.find(row=>row.id===previous):undefined;
+      if(g&&!g.cancelled){
+        if(g.slot&&g.nodes.some(n=>n.tool==='slot'&&n.state==='done')&&/^(?:book that time|book that slot|reserve that time)[.!?]*$/i.test(question))return resolveQuestion(slotCommand(g.slot),true);
+        if(g.draft&&/^(?:review|open|read) (?:my |the )?draft[.!?]*$/i.test(question)&&g.nodes.some(n=>n.tool==='draft'&&n.state==='done'))return draftFromGoal(g,g.draft.kind,g.draft.recipient);
+        const share=/^(?:please )?(email|text|sms|whatsapp) (?:this|it|that|the summary|(?:this |that |the )?(?:brief|briefing|plan)) to (.{1,150}?)[.!?]*$/i.exec(originalQuestion);
+        if(share)return draftFromGoal(g,/email/i.test(share[1])?'email':/whatsapp/i.test(share[1])?'whatsapp':'sms',share[2]);
+        const cmd=question.toLowerCase().replace(/[.!?]+$/,'').trim();
+        if(/^(?:cancel (?:this |the )?(?:goal|plan)|stop this task)$/.test(cmd))return reportGoal(await cancelGoal(g.id));
+        if(/^(?:retry|resume|continue)(?: (?:this |the )?(?:goal|plan))?$/.test(cmd))return reportGoal(await retryGoal(g.id));
+        if(/^(?:read (?:it|my plan)|what did you find|show (?:the |my )?results)$/.test(cmd))return reportGoal(g);
+        if(/^(?:which|what|when|where|kya|kaun|kab|kahan|क्या|कब|कौन|कहाँ)\b/i.test(cmd)&&/this (?:goal|plan|brief)|from (?:that|the) brief|which (?:item|one|meeting|task)|what (?:comes first|is most important)|isme|inmein|इनमें/i.test(cmd)){
+          event.current={task:'Personal goal follow-up',outcome:'Retrieved saved evidence',goalId:g.id};
+          return askAboutGoal(g,originalQuestion);
+        }
+        if(!g.reviewedPlan&&/^(?:start this plan|approve plan|yes|haan)$/.test(cmd))return reportGoal(await approveGoal(g.id));
+        if(g.nodes.some(n=>n.tool==='remind'&&n.state==='review')){
+          if(g.at&&/^(?:confirm reminder|set it|schedule it|haan kar do)$/.test(cmd))return reportGoal(await approveGoal(g.id));
+          const timing=reminderTurn(cmd,{body:'Review unfinished work',key:g.id});
+          if(timing?.kind==='collect'&&timing.draft.at)return reportGoal(await timeGoal(g.id,timing.draft.at));
+        }
+      }
+      if(goalCandidate(originalQuestion)&&!reads.length)return startPersonalGoal(originalQuestion);
+    }
     const resume=/^(?:resume|retry|continue|finish)(?: (?:my|the|that|unfinished))? (?:phone task|briefing|unfinished task)[.!?]*$/i.test(question);
     if(reads.length || resume)return runPhoneReads(question,reads,resume);
     const mailGoal=question.replace(/^(?:please |can you |could you )+/i,'').trim();
@@ -1808,6 +1890,14 @@ function Assistant() {
         return actions[suggested].offer;
       }
     }
+    if(!interpreted&&!isNextMeetingRequest(question)&&!/^read my notes|^remember |^what can you do/i.test(question)&&canInterpret(originalQuestion)){
+      setStep('Selecting a phone tool…');
+      const proposal=await interpretDeviceCall(originalQuestion);
+      if(proposal){
+        event.current={task:'Proposed phone action',outcome:'Waiting for interpretation review',proposal};
+        return callText(proposal)+'. Is that what you meant?';
+      }
+    }
     const answer=await conversation(question,recentChat.current,confirm,id=>{meetingId.current=id;},open=>{permissionOpen.current=open;},streamAnswer);
     if(/^(?:read my notes[.!?]?$|remember )/i.test(question)) {
 
@@ -1899,7 +1989,8 @@ function Assistant() {
     });
     return ()=>back.remove();
   },[tab,activeVoice,compact]);
-  const continuation=readTask && taskPending(readTask)?{
+  const unfinishedGoal=goals.find(g=>!['Cancelled','Completed'].includes(stateOf(g)));
+  const continuation=unfinishedGoal?{title:'Continue your goal',detail:stateOf(unfinishedGoal),open:()=>showGoalPage(unfinishedGoal.id)}:readTask && taskPending(readTask)?{
     title:'Continue your briefing',detail:readTask.steps.filter(id=>readTask.results[id]!==undefined).length+' of '+readTask.steps.length+' sources checked',
     open:()=>ask('Resume my phone task')
   }:phonePending?{title:'Finish permission setup',detail:phonePending.access,open:()=>setTab('Chat')}
@@ -1917,6 +2008,8 @@ function Assistant() {
     {m.receipt&&<View style={s.receipt}><Text style={d.label}>{m.receipt.task}</Text><Text style={d.muted}>{m.receipt.outcome}</Text></View>}
     <Text selectable style={s.message}>{m.body}</Text>
     {!!m.receipt?.listId&&<Button title="Open checklist" disabled={busy} onPress={()=>showLists({id:m.receipt?.listId})}/>}
+    {!!m.receipt?.goalId&&<Button title="Open task detail" onPress={()=>showGoalPage(m.receipt!.goalId!)}/>}
+    {!!m.receipt?.proposal&&i===turns.length-1&&<Button title="Use that tool" disabled={busy} onPress={()=>ask('Use that tool')}/>}
   </View>;
   const extraStatus=status && !pending && turns[turns.length-1]?.body!==status;
   const ask=(q:string)=>void run(()=>send(q));
@@ -2030,6 +2123,7 @@ function Assistant() {
     destination('Your day','My day','Appointments and reminders',CalendarDays,()=>setDayOpen(true)),
     destination('Your day','Tasks and activity','Progress, approvals and results',Activity,()=>setTab('Activity')),
     destination('Your day','My checklists','Create lists, track items and set reminders',NotebookPen,()=>showLists({})),
+    destination('Your day','Your goals','Results, permissions and unfinished steps',Activity,()=>showGoalPage('')),
     destination('Your day','My notes','Search, edit or create a note',NotebookPen,()=>openTool('Saved notes')),
     destination('Your day','Meeting brief','Prepare for your next meeting',CalendarDays,()=>openTool('Meeting briefs')),
     destination('Your day','Conversation history','Find a previous exchange',History,openHistory),
@@ -2063,6 +2157,7 @@ function Assistant() {
       <Button title="Open speech settings" onPress={()=>void Linking.sendIntent('com.android.settings.TTS_SETTINGS').catch(()=>Linking.openSettings())}/></View>}
     {activeVoice ? <View style={s.voicePage}>
       <VoiceStage meter={meter} size={Math.min(width*.72,height*.30,310)} phase={phase} title={paused?'Microphone paused':voiceLabel==='Working'?'Thinking':phase==='Idle'?'Starting microphone…':voiceLabel}/>
+      {busy&&runningGoal.current!==''&&goals[0]?.id===runningGoal.current&&<GoalProgress goal={goals[0]} open={()=>showGoalPage(goals[0].id)}/>}
       <ScrollView style={s.voiceReply} contentContainerStyle={{padding:12}}><Text selectable accessibilityLiveRegion="polite" style={s.voiceCopy}>{phase==='Listening' && partial ? partial : step || draftAnswer || status || pending || ''}</Text>{readControls}{selection}{reviewCard}</ScrollView>
       {(turns.length>0||!!draftAnswer)&&<Pressable accessibilityRole="button" accessibilityLabel="Read conversation transcript" style={{minHeight:48,justifyContent:'center'}} onPress={()=>setLiveTranscript(true)}><Text style={d.link}>Transcript</Text></Pressable>}
       {accessControls}{!!micHint && <Text style={s.voiceCopy}>{micHint}</Text>}
@@ -2078,6 +2173,7 @@ function Assistant() {
         tab==='Activity'?<FlatList data={activity.filter(row=>activityFilter==='All'||(activityFilter==='Needs review'?/waiting|review|approval/i.test(row.outcome):/fail|unavailable|unconfirmed|denied|blocked/i.test(row.outcome)))} keyExtractor={row=>String(row.id)} contentContainerStyle={d.page}
         initialNumToRender={8} windowSize={5} ListHeaderComponent={<View style={{gap:9}}>
           <Text accessibilityRole="header" style={d.title}>Tasks</Text>
+          <Button icon={Activity} title="Your goals" detail={goals.length?goals.length+' saved':'View goal progress and results'} onPress={()=>showGoalPage('')}/>
           {busy&&<><Text style={d.section}>In progress</Text><Text accessibilityLiveRegion="polite" style={s.message}>{step || event.current.task}</Text></>}
           {continuation&&<><Text style={d.section}>Needs you</Text><Button title={continuation.title} onPress={continuation.open}/></>}
           {readTask&&<Button title="View briefing results" onPress={()=>setSourceDetail(true)}/>}
@@ -2086,7 +2182,7 @@ function Assistant() {
         </View>} ListEmptyComponent={<Text style={s.message}>{activityFilter==='All'?'Your next request will appear here.':'No matching results.'}</Text>}
         renderItem={({item})=><Pressable accessibilityRole="button" onPress={()=>setReceipt(item)} style={d.meeting}><Activity size={19} color="#8DEBFF"/><View style={{flexShrink:1}}><Text style={d.label}>{item.task}</Text><Text selectable style={s.message}>{item.outcome}</Text><Text style={d.muted}>{new Date(item.at).toLocaleString()}</Text></View></Pressable>}/> : <ScrollView ref={feed} style={{flex:1}} contentContainerStyle={s.feed} keyboardShouldPersistTaps="handled" onContentSizeChange={positionTranscript}>
         {!turns.length && !status && !pending && <Text style={d.subtitle}>What would you like to talk about?</Text>}{turns.map(transcript)}{pending && transcript({role:'user',body:pending},-1)}
-        {!!pending && <View style={s.theirs}><Text style={s.byline}>Arman</Text><Text selectable style={s.message}>{step || draftAnswer || 'Thinking…'}</Text></View>}
+        {!!pending && <View style={s.theirs}><Text style={s.byline}>Arman</Text>{runningGoal.current&&goals[0]?.id===runningGoal.current?<GoalProgress goal={goals[0]} open={()=>showGoalPage(goals[0].id)}/>:<Text selectable style={s.message}>{step || draftAnswer || 'Thinking…'}</Text>}</View>}
         {!!extraStatus && <View style={s.theirs}><Text style={s.byline}>Arman</Text><Text accessibilityLiveRegion="polite" selectable style={s.message}>{status}</Text></View>}
         {sources.map(story=><Button key={story.url} title={'Read source · '+story.title} onPress={()=>void Linking.openURL(story.url).catch(()=>setStatus('Android could not open this article.'))}/>)}
         {accessControls}{readControls}{selection}{reviewCard}
@@ -2110,6 +2206,22 @@ function Assistant() {
       {!!draftAnswer&&busy&&<Text style={s.message}>{draftAnswer}</Text>}
       <Button title="Return to voice" onPress={()=>setLiveTranscript(false)}/>
     </Sheet>}
+    {goalPage!==null&&<GoalCenter key={goalPage} goals={goals} id={goalPage} close={()=>showGoalPage(null)} select={id=>showGoalPage(id??'')} draft={(g,kind,recipient)=>{
+      showGoalPage(null);setTab('Chat');void run(()=>draftFromGoal(g,kind,recipient));
+    }} action={async(g,op,at)=>{
+      if(op==='book'&&g.slot){showGoalPage(null);setTab('Chat');ask(slotCommand(g.slot));return;}
+      if(op==='connections'){showGoalPage(null);setConnectionSection(null);showConnections(true);return;}
+      if(op==='calendar'){
+        const granted=await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.READ_CALENDAR);
+        if(granted==='never_ask_again'){await Linking.openSettings();return;}
+        if(granted!=='granted')throw Error('Calendar access is still off.');
+      }
+      if(op==='notifications'&&!(await Notifications.requestPermissionsAsync()).granted)throw Error('Android notification permission is still off.');
+      if(op==='cancel'){await cancelGoal(g.id);return;}
+      if(op==='time'){await timeGoal(g.id,at!);return;}
+      const updated=op==='approve'?await approveGoal(g.id):await retryGoal(g.id);
+      if(!mutedRef.current)void speak(stateOf(updated));
+    }}/>}
     {listPage&&<ChecklistScreen seed={listPage.seed} initialId={listPage.id} close={()=>showLists(null)} read={text=>void speak(text)} remind={body=>{
       showLists(null);typeInChat();void run(async()=>{reminderDraft.current={body,key:'list-reminder-'+Date.now()};
         event.current={task:'Checklist reminder',outcome:'Waiting for details'};return 'When should I remind you about '+body+'?';});

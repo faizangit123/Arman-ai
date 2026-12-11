@@ -19,6 +19,7 @@ import java.util.UUID
 private const val BASE = 110000000
 private const val RECOVERY = BASE - 1
 private const val DIAGNOSTIC = BASE
+private const val GOALS = BASE - 2
 
 /** Android stores only an opaque job number and time. The reviewed mail stays encrypted. */
 class MailWork(private val ctx:ReactApplicationContext):ReactContextBaseJavaModule(ctx){
@@ -43,6 +44,15 @@ class MailWork(private val ctx:ReactApplicationContext):ReactContextBaseJavaModu
     }
     @ReactMethod fun cancel(id:Int){if(id in 1..(Int.MAX_VALUE-BASE))scheduler.cancel(BASE+id)}
     @ReactMethod fun clearRecovery(){scheduler.cancel(RECOVERY)}
+    @ReactMethod fun armGoals(p:Promise){
+        try {
+            if(scheduler.getPendingJob(GOALS)==null){
+                submit(JobInfo.Builder(GOALS,ComponentName(ctx,MailWorkService::class.java))
+                    .setMinimumLatency(15000).setPersisted(true).build())
+            }
+            p.resolve(true)
+        }catch(e:Exception){p.reject("GOAL_SCHEDULE","Android could not register goal recovery.",e)}
+    }
     @ReactMethod fun checkWorker(p:Promise){
         try{submit(builder(DIAGNOSTIC).setMinimumLatency(30000).build());p.resolve(true)}
         catch(e:Exception){p.reject("MAIL_SCHEDULE","Android could not register the background check.",e)}
@@ -81,7 +91,8 @@ class MailWorkService:JobService(){
             if(!runs.containsKey(token))return
             try{
                 val data=Arguments.createMap().apply{putString("token",token);putBoolean("diagnostic",params.jobId==DIAGNOSTIC)}
-                HeadlessJsTaskContext.getInstance(context).startTask(HeadlessJsTaskConfig("ArmanApprovedMail",data,100000,true))
+                val name=if(params.jobId==GOALS)"ArmanGoalWork" else "ArmanApprovedMail"
+                HeadlessJsTaskContext.getInstance(context).startTask(HeadlessJsTaskConfig(name,data,100000,true))
             }catch(e:Exception){finish(token,true)}
         }
         handler.postDelayed(timeout,95000)
