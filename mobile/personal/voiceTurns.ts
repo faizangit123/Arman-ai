@@ -29,6 +29,28 @@ export function joinFollowUp(previous:string,next:string){
 }
 export function completeFollowUp(text:string){return followUpReads.includes(speechWords(text));}
 
+// Android can close an acoustic segment while the same recognition request is
+// still running. Its next interim result then starts from the new sentence.
+export type SpeechSegments={prefix:string;last:string;ended:boolean};
+export function newSpeechSegments():SpeechSegments{return {prefix:'',last:'',ended:false};}
+export function segmentWords(state:SpeechSegments,raw:string){
+  const text=raw.trim(),current=speechWords(text),previous=speechWords(state.last);
+  if(!current)return state.prefix+' '+state.last;
+  if(/^(?:actually|instead|never mind|cancel|stop listening|nahi|रद्द करो)\b/i.test(text)){
+    state.prefix='';state.ended=false;
+  }else if(state.ended&&previous){
+    const a=previous.split(' '),b=current.split(' ');
+    const revised=a[0]===b[0]||previous.startsWith(current)||current.startsWith(previous);
+    if(!revised){
+      state.prefix=[state.prefix,state.last].filter(Boolean).join(' ').slice(0,1700);
+      state.ended=false;
+    }
+  }
+  state.last=text;
+  if(state.prefix&&current.startsWith(speechWords(state.prefix)+' '))state.prefix='';
+  return [state.prefix,text].filter(Boolean).join(' ');
+}
+
 // Android's English recognizer sometimes ranks "four where is it" ahead
 // of "or where is it". Recover only a meeting question actually heard as
 // an alternative, with the same question words and a single differing lead-in.

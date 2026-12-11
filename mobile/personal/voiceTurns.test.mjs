@@ -1,6 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {voiceTurn, meetingFollowUp, recognitionRetryDelay} from './voiceTurns.ts';
+import {voiceTurn, meetingFollowUp, recognitionRetryDelay, newSpeechSegments, segmentWords} from './voiceTurns.ts';
+
+test('a second acoustic segment keeps tomorrow as the date of the requested calendar work',()=>{
+  const frame=newSpeechSegments();
+  segmentWords(frame,'Prepare me for tomorrow');
+  frame.ended=true;
+  segmentWords(frame,'Prepare me for tomorrow');
+  segmentWords(frame,'Check');
+  assert.equal(segmentWords(frame,'Check my schedule and save the summary'),'Prepare me for tomorrow Check my schedule and save the summary');
+  assert.equal(segmentWords(frame,'Actually cancel that'),'Actually cancel that');
+});
 
 test('a disconnected or busy Android recognizer gets two bounded retries on its existing service',()=>{
   for(const code of [8,11]){

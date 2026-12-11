@@ -5,10 +5,13 @@ import {openDatabase,recall,remember,scheduleReminder} from './assistant';
 import {accountKey,readMail,selectedMailbox} from './mailbox';
 import {selectEvidence} from './onDevice';
 import type {Appointment} from './DayAgenda';
-import {availableSlot,labels,type Goal,type Node} from './goalPlan';
+import {availableSlot,labels,type Goal,type GoalPerson,type Node} from './goalPlan';
+import {phoneNumber} from './communication';
 const apps=NativeModules.ArmanApps;
 const time=(n:number)=>new Date(n).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
 export async function observe(goal:Goal,node:Node):Promise<string>{
+  const match=goal.queries?.find(q=>q.source===node.tool)?.match??'';
+  const contains=(text:string)=>text.toLocaleLowerCase().includes(match.toLocaleLowerCase());
   switch(node.tool){
     case 'agenda':{
       if(!await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CALENDAR))throw Error('Allow calendar access to read this day.');
@@ -28,6 +31,7 @@ export async function observe(goal:Goal,node:Node):Promise<string>{
     case 'mail':{
       const account=await selectedMailbox();
       if(!account||accountKey(account)!==goal.mailbox)throw Error('The selected mailbox changed or is disconnected. Start a new goal after selecting the account.');
+      if((/\bgmail\b/i.test(goal.request)&&account.provider!=='google')||(/\boutlook\b/i.test(goal.request)&&account.provider!=='outlook'))throw Error('Select the requested mail provider before reading its inbox.');
       const rows=await readMail(account,'',true,false);
       return account.address+'\n'+(rows.map(r=>r.sender+' · '+r.subject).join('\n')||'No important unread messages returned.');
     }
@@ -41,18 +45,30 @@ export async function observe(goal:Goal,node:Node):Promise<string>{
       return rows.slice(0,12).map(r=>r.name+' · '+(r.body||'Preview hidden')).join('\n')||'No active WhatsApp previews.';
     }
     case 'work':{
-      const rows=await (await openDatabase()).getAllAsync<{name:string;body:string}>('SELECT l.name,i.body FROM personal_list_items i JOIN personal_lists l ON l.id=i.list_id WHERE i.done=0 ORDER BY l.touched DESC,i.id LIMIT 25');
-      const facts=(await listFacts()).filter(f=>f.kind==='commitment').sort((a,b)=>(a.due||Infinity)-(b.due||Infinity));
+      const rows=await (await openDatabase()).getAllAsync<{name:string;body:string}>('SELECT l.name,i.body FROM personal_list_items i JOIN personal_lists l ON l.id=i.list_id WHERE i.done=0 AND instr(lower(l.name || char(32) || i.body),lower(?))>0 ORDER BY l.touched DESC,i.id LIMIT 25',match);
+      const facts=(await listFacts()).filter(f=>f.kind==='commitment'&&contains(f.value)).sort((a,b)=>(a.due||Infinity)-(b.due||Infinity));
       return [...facts.slice(0,12).map(f=>f.value+(f.due?' · '+new Date(f.due).toLocaleString():'')),...rows.map(r=>r.name+' · '+r.body)].join('\n');
     }
     case 'slot':return goal.slot?'Visible calendars have a 30-minute opening at '+time(goal.slot)+' (09:00–17:00). Say “book that time” to review.':'No 30-minute opening between 09:00 and 17:00 in the visible calendars.';
-    case 'notes':return recall();
+    case 'notes':{
+      if(!match)return recall();
+      const notes=await (await openDatabase()).getAllAsync<{body:string}>('SELECT body FROM memory WHERE instr(lower(body),lower(?))>0 ORDER BY id DESC LIMIT 12',match);
+      return notes.map(n=>n.body).join('\n')||'No saved notes matched '+match+'.';
+    }
+    case 'contacts':{
+      if(!match)throw Error('Choose the name to search for in Task detail.');
+      if(!await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CONTACTS))throw Error('Allow contacts access and retry.');
+      const book=await import('expo-contacts');
+      const result=await book.getContactsAsync({name:match,pageSize:10,fields:[book.Fields.Name,book.Fields.PhoneNumbers]});
+      goal.people=result.data.filter(p=>contains(p.name)).flatMap(p=>[...new Set((p.phoneNumbers??[]).map(n=>phoneNumber(n.number??'')).filter((n):n is string=>!!n))].map(number=>({id:p.id,name:p.name,number}))).slice(0,12);
+      return goal.people.map((p,i)=>(i+1)+'. '+p.name+' · '+p.number).join('\n')||'No callable contact matched '+match+'.';
+    }
     case 'files':{
-      const rows=await (await openDatabase()).getAllAsync<{name:string;excerpt:string}>('SELECT name,substr(body,1,220) AS excerpt FROM prep_files ORDER BY rowid DESC LIMIT 10');
+      const rows=await (await openDatabase()).getAllAsync<{name:string;excerpt:string}>('SELECT name,substr(body,max(1,instr(lower(body),lower(?))-55),220) AS excerpt FROM prep_files WHERE instr(lower(name),lower(?))>0 OR instr(lower(body),lower(?))>0 ORDER BY rowid DESC LIMIT 10',match,match,match);
       return rows.map(r=>r.name+' · '+r.excerpt).join('\n')||'No preparation files imported.';
     }
     case 'preferences':return (await listFacts()).filter(f=>f.kind==='preference').map(f=>f.value).join('\n')||'No preferences saved.';
-    case 'apps':return (await apps.connections()).apps.join(', ')||'Android returned no launchable apps.';
+    case 'apps':return (await apps.connections()).apps.filter(contains).join(', ')||'Android returned no matching launchable apps.';
     case 'reminders':{
       const rows=await Notifications.getAllScheduledNotificationsAsync();
       return rows.filter(r=>r.content.title==='Arman reminder').slice(0,30).map(r=>String(r.content.body)+(typeof r.content.data?.at==='number'?' · '+new Date(r.content.data.at).toLocaleString():'')).join('\n')||'No Arman reminders scheduled.';
@@ -93,3 +109,10 @@ export async function observe(goal:Goal,node:Node):Promise<string>{
   }
 }
 export function reminderBody(work:string){return 'Review unfinished work: '+work.split('\n').filter(Boolean).slice(0,4).join('; ').slice(0,420);}
+export async function verifyGoalPerson(person:GoalPerson){
+  if(!await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CONTACTS))throw Error('Allow contacts access before reviewing this call.');
+  const book=await import('expo-contacts');
+  const live=await book.getContactByIdAsync(person.id,[book.Fields.Name,book.Fields.PhoneNumbers]);
+  if(!live||live.name!==person.name||!live.phoneNumbers?.some(n=>phoneNumber(n.number??'')===person.number))throw Error('The saved contact changed. Search the address book again.');
+  return {name:person.name,address:person.number};
+}

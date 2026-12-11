@@ -3,10 +3,10 @@ import {Pressable,StyleSheet,Text,TextInput,View} from 'react-native';
 import {Action,Sheet} from './AssistantUI';
 import {TimeChoice} from './TimeChoice';
 import {design} from './design';
-import {labels,stateOf,type Goal} from './goalPlan';
+import {labels,stateOf,type Goal,type GoalPerson} from './goalPlan';
 const c=design.color;
 export type BriefChannel='email'|'sms'|'whatsapp';
-type Props={goals:Goal[];id?:string;close:()=>void;select:(id:string|undefined)=>void;draft:(g:Goal,channel:BriefChannel,to:string)=>void;
+type Props={goals:Goal[];id?:string;close:()=>void;select:(id:string|undefined)=>void;draft:(g:Goal,channel:BriefChannel,to:string)=>void;search:(g:Goal,name:string)=>Promise<void>;call:(person:GoalPerson)=>void;
   action:(g:Goal,op:'approve'|'cancel'|'retry'|'calendar'|'notifications'|'connections'|'time'|'book',at?:number)=>Promise<void>};
 const status={done:'Verified',blocked:'Needs attention',review:'Needs you',running:'Working',queued:'Waiting',skipped:'Skipped'};
 export function GoalProgress({goal,open}:{goal:Goal;open:()=>void}){
@@ -17,12 +17,13 @@ export function GoalProgress({goal,open}:{goal:Goal;open:()=>void}){
     <Text style={s.copy}>{goal.nodes.filter(n=>n.state==='done').length} of {goal.nodes.length} steps verified · Task detail</Text>
   </Pressable>;
 }
-export function GoalCenter({goals,id,select,close,action,draft}:Props){
+export function GoalCenter({goals,id,select,close,action,draft,search,call}:Props){
   const g=goals.find(r=>r.id===id);
   const [expanded,expand]=useState(''),[error,issue]=useState(''),[pending,setPending]=useState(false);
   const [sharing,share]=useState(false),[recipient,address]=useState(''),[channel,setChannel]=useState<BriefChannel>('email');
+  const [contactName,typeName]=useState('');
   async function act(op:Parameters<Props['action']>[1],at?:number){
-    if(!g||pending)return;setPending(true);issue('');
+    if(!g||(pending&&op!=='cancel'))return;setPending(true);issue('');
     try{await action(g,op,at);}catch(e){issue(e instanceof Error?e.message:'Could not update this goal.');}finally{setPending(false);}
   }
   const reminder=g?.nodes.find(n=>n.tool==='remind'&&n.state==='review');
@@ -34,7 +35,12 @@ export function GoalCenter({goals,id,select,close,action,draft}:Props){
         key={n.tool} onPress={()=>expand(expanded===n.tool?'':n.tool)} style={s.row}>
         <View style={[s.dot,{backgroundColor:n.state==='done'?c.mint:n.state==='blocked'||n.state==='review'?c.warning:c.lavender}]}/>
         <View style={s.info}><Text style={s.label}>{labels[n.tool]}</Text><Text style={s.copy}>{g.cancelled&&n.state==='queued'?'Cancelled':status[n.state]}</Text>
+        {g.queries?.some(q=>q.source===n.tool)&&<Text style={s.copy}>Matching {g.queries.find(q=>q.source===n.tool)?.match}</Text>}
         {expanded===n.tool&&<Text selectable style={s.evidence}>{n.text||(n.needs.length?'Depends on '+n.needs.map(k=>labels[k]).join(', '):'Reads the authorized source on this phone.')}</Text>}</View></Pressable>)}
+      {!g.cancelled&&g.nodes.some(n=>n.tool==='contacts'&&n.state==='blocked')&&<>
+        <TextInput accessibilityLabel="Search name in address book" value={contactName} onChangeText={typeName} maxLength={100} placeholder="Contact name" placeholderTextColor={c.secondary} style={{backgroundColor:c.raised,borderRadius:14,padding:14,color:c.text}}/>
+        <Action title="Find this contact" disabled={pending||!contactName.trim()} onPress={async()=>{setPending(true);issue('');try{await search(g,contactName);}catch(e){issue(e instanceof Error?e.message:'Contact search failed.');}finally{setPending(false);}}}/></>}
+      {!g.cancelled&&g.people?.map(p=><Action key={p.id+'-'+p.number} title={'Review call to '+p.name} detail={p.number} onPress={()=>call(p)}/>)}
       {!g.cancelled&&<>{!g.reviewedPlan&&<Action primary title="Start this plan" disabled={pending} onPress={()=>void act('approve')}/>}
         {reminder&&<><Text style={s.label}>{reminder.text}</Text><TimeChoice label="Choose reminder time" value={g.at} disabled={pending} choose={at=>void act('time',at)}/>
         {!!g.at&&<Action primary title="Confirm work reminder" disabled={pending} onPress={()=>void act('approve')}/>}</>}

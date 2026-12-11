@@ -12,7 +12,7 @@ import {defaults,parsePresence,greeting,greetingModes,type Presence,type Greetin
 import {spokenIntent} from './spokenIntent';
 import {messageCursor,selectedEmailReply} from './messageCursor';
 import {collectEvent,noteRequest,savedNumber,stopPhrase,playbackRequest,type EventDetails} from './dialogue';
-import {completeFollowUp,joinFollowUp,meetingHypothesis,meetingPrefix,spokenClause} from './voiceTurns';
+import {completeFollowUp,joinFollowUp,meetingHypothesis,meetingPrefix,spokenClause,newSpeechSegments,segmentWords} from './voiceTurns';
 import {PhoneAccessNeeded,type AccessName,type BlockedAction} from './phoneAccess';
 import {addMailJob,cancelMailJob,mailJobs,restoreMailSchedule,retryReplyCheck,runDueMailJobs,setMailAlerts} from './mailJobs';
 import {extractFact,type Fact} from './personalFacts';
@@ -47,7 +47,8 @@ import {MessageCheck} from './MessageCheck';
 import {ChecklistScreen} from './ChecklistScreen';
 import {GoalCenter,GoalProgress} from './GoalCenter';
 import {goalCandidate,labels,slotCommand,stateOf,type Goal} from './goalPlan';
-import {goalHistory,subscribeGoals,createGoal,executeGoal,approveGoal,cancelGoal,retryGoal,timeGoal,goalReport,askAboutGoal} from './goalRunner';
+import {goalHistory,subscribeGoals,createGoal,executeGoal,approveGoal,cancelGoal,retryGoal,timeGoal,goalReport,askAboutGoal,searchGoalContact} from './goalRunner';
+import {verifyGoalPerson} from './goalTools';
 import {chooseGoalTools,interpretDeviceCall} from './onDevice';
 import {canInterpret,callText} from './deviceCall';
 import {checklistReply} from './listDialogue';
@@ -192,6 +193,7 @@ function Assistant() {
   const [step,setStep]=useState('');
   const [goals,setGoals]=useState<Goal[]>([]),[goalPage,showGoalPage]=useState<string|null>(null);
   const runningGoal=useRef('');
+  const segmentFrame=useRef(newSpeechSegments());
   useEffect(()=>{
     let active=true;
     const refresh=(rows:Goal[])=>{
@@ -490,6 +492,7 @@ function Assistant() {
   }
   function startRecognition() {
     const window=++speechWindow.current;
+    segmentFrame.current=newSpeechSegments();
     clearTimeout(interimTimer.current);clearTimeout(micGuard.current);
     accepted.current=false;
     currentTranscript.current='';
@@ -592,9 +595,13 @@ function Assistant() {
     endSession();setTab('Chat');setOfferSystem(localSpeech.current);
     setStatus('Voice input stopped. '+e.message+' Check microphone access and voice language in Settings.');
   });
+  useSpeechRecognitionEvent('speechend',()=>{
+    if(!interruptMonitor.current&&!playback.current&&segmentFrame.current.last)segmentFrame.current.ended=true;
+  });
   useSpeechRecognitionEvent('result',e=>{
     const raw=meetingHypothesis(e.results,meetingId.current!=null);
-    const phrase=raw && joinFollowUp(Date.now()-heardAt.current<4500?heardDuringPlayback.current:'',raw);
+    const input=raw&&!interruptMonitor.current&&!playback.current?segmentWords(segmentFrame.current,raw):raw;
+    const phrase=input && joinFollowUp(Date.now()-heardAt.current<4500?heardDuringPlayback.current:'',input);
     if(interruptMonitor.current || playback.current){
       // Some Android services return one empty transcript for a finished
       // segment. Expo emits a final result for it instead of a nomatch event.
@@ -1376,7 +1383,7 @@ function Assistant() {
     setStep('Choosing tools for your goal…');
     if(mode.current==='talk'&&!mutedRef.current)void speak('I’ll work out which tools I need.');
     const selected=await chooseGoalTools(question);
-    const goal=await createGoal(question,selected.tools,selected.origin);
+    const goal=await createGoal(question,selected.selection,selected.origin);
     runningGoal.current=goal.id;
     try{return reportGoal(await executeGoal(goal.id));}finally{runningGoal.current='';}
   }
@@ -1445,6 +1452,13 @@ function Assistant() {
       const previous=journal.current[journal.current.length-1]?.receipt?.goalId;
       const g=previous?goals.find(row=>row.id===previous):undefined;
       if(g&&!g.cancelled){
+        const call=/^(?:call|dial) (?:the )?(first|second|third|\d+)(?: contact| number| result)?[.!?]*$/i.exec(question);
+        if(call&&g.people?.length){
+          const index=['first','second','third'].indexOf(call[1].toLowerCase());
+          const person=g.people[index<0?Number(call[1])-1:index];
+          if(!person)return 'Choose one of the contact numbers in task detail.';
+          return contactHandoff({kind:'call',recipient:person.name,body:''},await verifyGoalPerson(person));
+        }
         if(g.slot&&g.nodes.some(n=>n.tool==='slot'&&n.state==='done')&&/^(?:book that time|book that slot|reserve that time)[.!?]*$/i.test(question))return resolveQuestion(slotCommand(g.slot),true);
         if(g.draft&&/^(?:review|open|read) (?:my |the )?draft[.!?]*$/i.test(question)&&g.nodes.some(n=>n.tool==='draft'&&n.state==='done'))return draftFromGoal(g,g.draft.kind,g.draft.recipient);
         const share=/^(?:please )?(email|text|sms|whatsapp) (?:this|it|that|the summary|(?:this |that |the )?(?:brief|briefing|plan)) to (.{1,150}?)[.!?]*$/i.exec(originalQuestion);
@@ -2206,7 +2220,12 @@ function Assistant() {
       {!!draftAnswer&&busy&&<Text style={s.message}>{draftAnswer}</Text>}
       <Button title="Return to voice" onPress={()=>setLiveTranscript(false)}/>
     </Sheet>}
-    {goalPage!==null&&<GoalCenter key={goalPage} goals={goals} id={goalPage} close={()=>showGoalPage(null)} select={id=>showGoalPage(id??'')} draft={(g,kind,recipient)=>{
+    {goalPage!==null&&<GoalCenter key={goalPage} goals={goals} id={goalPage} close={()=>showGoalPage(null)} select={id=>showGoalPage(id??'')} search={async(g,name)=>{
+      const granted=await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.READ_CONTACTS);
+      if(granted==='never_ask_again'){await Linking.openSettings();return;}
+      if(granted!=='granted')throw Error('Android contacts access is still off.');
+      await searchGoalContact(g.id,name);
+    }} call={person=>{showGoalPage(null);setTab('Chat');void run(async()=>contactHandoff({kind:'call',recipient:person.name,body:''},await verifyGoalPerson(person)));}} draft={(g,kind,recipient)=>{
       showGoalPage(null);setTab('Chat');void run(()=>draftFromGoal(g,kind,recipient));
     }} action={async(g,op,at)=>{
       if(op==='book'&&g.slot){showGoalPage(null);setTab('Chat');ask(slotCommand(g.slot));return;}

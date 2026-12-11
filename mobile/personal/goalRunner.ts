@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import {AppRegistry,NativeModules} from 'react-native';
 import {accountKey,selectedMailbox} from './mailbox';
-import {assemble,labels,makeGoal,stateOf,type Goal,type Node,type Source} from './goalPlan';
+import {assemble,labels,makeGoal,stateOf,type Goal,type Node,type Selection} from './goalPlan';
 import {observe,reminderBody} from './goalTools';
 import {selectEvidence} from './onDevice';
 
@@ -24,8 +24,8 @@ export function subscribeGoals(listener:(rows:Goal[])=>void){listeners.add(liste
 function change(id:string,fn:(goal:Goal)=>void){return storage(rows=>{
   const goal=rows.find(r=>r.id===id);if(!goal)throw Error('This goal is no longer saved.');fn(goal);return goal;
 },true);}
-export async function createGoal(request:string,tools:Source[],origin:string){
-  const goal=makeGoal(request,assemble(request,tools,origin));
+export async function createGoal(request:string,selection:Selection,origin:string){
+  const goal=makeGoal(request,assemble(request,selection,origin));
   const mailbox=await selectedMailbox();if(mailbox)goal.mailbox=accountKey(mailbox);
   await storage(rows=>{
     for(let index=rows.length-1;rows.length>=12&&index>=0;index--)if(['Completed','Cancelled'].includes(stateOf(rows[index])))rows.splice(index,1);
@@ -35,6 +35,15 @@ export async function createGoal(request:string,tools:Source[],origin:string){
   return goal;
 }
 export const cancelGoal=(id:string)=>change(id,g=>{g.cancelled=true;});
+export async function searchGoalContact(id:string,name:string){
+  const match=name.trim();
+  if(!match||match.length>100)throw Error('Enter a contact name of up to 100 characters.');
+  await change(id,g=>{
+    if(g.cancelled||g.nodes.find(n=>n.tool==='contacts')?.state!=='blocked')throw Error('There is no waiting contact lookup.');
+    g.queries=[...(g.queries??[]).filter(q=>q.source!=='contacts'),{source:'contacts',match}];
+  });
+  return retryGoal(id);
+}
 export async function askAboutGoal(g:Goal,question:string){
   const evidence=g.nodes.filter(n=>!n.needs.length&&n.state==='done').flatMap(n=>
     n.text.split('\n').filter(Boolean).slice(0,8).map(line=>labels[n.tool]+' · '+line));
@@ -105,7 +114,7 @@ async function execute(id:string){
         await new Promise(resolve=>setTimeout(resolve,450));
         value=await observe(g,node);
       }
-      g=await change(id,current=>{const n=nodeOf(current,node.tool);if(n.tool==='agenda')current.slot=g.slot;n.text=value.length>6000?value.slice(0,5980)+'… (preview shortened)':value;n.state='done';});
+      g=await change(id,current=>{const n=nodeOf(current,node.tool);if(n.tool==='agenda')current.slot=g.slot;if(n.tool==='contacts')current.people=g.people;n.text=value.length>6000?value.slice(0,5980)+'… (preview shortened)':value;n.state='done';});
     }catch(e){
       g=await change(id,current=>{const n=nodeOf(current,node.tool);n.text=e instanceof Error?e.message:'Tool was unavailable.';n.state='blocked';});
     }
