@@ -1,5 +1,15 @@
 # Android handoff
 
+## Android 1.23.0 · Reviewed recurring briefings
+
+Build **35**, application source [ae9328e](https://github.com/faizangit123/Arman-ai/commit/ae9328e0129b97575550ffa55941b168aec46860). The signed APKs are in `releases/android-1.23.0-published/`. TypeScript and 71 logic checks passed. Both packages passed the manifest, signer, model and bundled JavaScript checks. Their Metro source maps match the seven relevant files in this checkout. The full APK installed on Android 10 matched the release SHA-256. On its 360dp display the Type, Talk and Recent controls remained in view with a test appointment present.
+
+Try “Every weekday at eight thirty am, check my calendar and save the summary.” Arman shows the chosen sources and any note write before enabling the schedule. A mailbox read binds to the reviewed account. Personal overview → Scheduled briefings lets the user inspect the time, change it, open the latest goal, run today's briefing or pause it. Conversation accepts “Move routine 1 to daily at 18:00” and “Pause routine 1.” The executor reuses one durable goal per routine and local date. Android controls dispatch timing, and a force-stop suspends work until Arman reopens.
+
+The release APK ran routine 2 on Android 10 after the user closed the activity. The test explicitly dispatched the Android job at its reviewed time, removed the source event before relaunch and found “Orchid invoice 143100” in the saved briefing. Pausing the routine removed the system job. The screenshot set includes the compact Home, review, stored schedule, saved note and pause confirmation. Remaining checks include unattended timing under battery restrictions, a signed-in mailbox, a reply-capable WhatsApp notification and interruptions on physical audio hardware. [Release files and evidence](https://github.com/faizangit123/Arman-ai/releases/tag/personal-android-1.23.0)
+
+Installing the signed sharing edition over the full edition on the same Android 10 emulator preserved the saved briefing. “Read my notes” retrieved the original event title after the update. Both published APK digests match the [installation guide](docs/install-personal.md).
+
 ## Android 1.22.0 · Personal overview and adaptive recovery
 
 Android 15 found two overlapping test calendar events. After process restart, “Handle that” prepared the offered occurrence and a follow-up returned its unique room. After the activity closed, an Android JobScheduler run read an event added afterward and saved an updated overview. The disconnected-mailbox check held a note write until the user accepted a narrower plan. Android 10 with 1.5 GB configured RAM and a 360dp viewport installed the full APK, saved and recovered a note after restart, and displayed the overview. [Screenshots and APKs](https://github.com/faizangit123/Arman-ai/releases/tag/personal-android-1.22.0)

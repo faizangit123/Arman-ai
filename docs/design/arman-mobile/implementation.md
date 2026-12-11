@@ -1,6 +1,6 @@
 # Android screen implementation
 
-Android 1.22.0 (34) adds Personal overview to Home and the Your day menu. Upcoming events, source failures, active goals, pending decisions and completed results are read from the phone. The overview opens the selected task, meeting brief, reminder, memory or mail follow-up. The shared sheet layout now adapts its width on tablets and supports a reduced-motion transition. Screen numbers refer to the [design handoff](Arman_AI_Design_Handoff.md). Device checks are recorded against their APK in [HANDOFF.md](../../../HANDOFF.md).
+Personal overview is available from Home and the Your day menu. Upcoming events, source failures, active goals, pending decisions and completed results are read from the phone. The overview opens the selected task, meeting brief, reminder, memory or mail follow-up. In Android 1.23.0 it also opens Scheduled briefings. Each briefing shows its reviewed scope, next eligible run, current state and latest result. The shared sheet adapts its width on tablets and supports reduced motion. Screen numbers refer to the [design handoff](Arman_AI_Design_Handoff.md). Device checks are recorded against their APK in [HANDOFF.md](../../../HANDOFF.md).
 
 | Screen | Where to open it | Behavior in the signed source |
 |---|---|---|

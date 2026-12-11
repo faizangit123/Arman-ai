@@ -1,5 +1,9 @@
 # Arman capability audit
 
+## Android 1.23.0 · Recurring personal briefings
+
+On Android 10, a conversational request selected the calendar and a phone-note write. The user reviewed the scope, enabled the routine and changed the time in conversation. With the activity closed, the registered Android worker saved a uniquely named event. The test removed the original calendar entry before opening Arman, then read the saved name from phone notes. The test explicitly dispatched the job in its due window. Unattended dispatch latency, signed-in mail reads and physical microphone performance need separate evidence. [Handoff](../HANDOFF.md)
+
 ## Android 1.22.0 · Proactive overview
 
 Android 15 verified calendar conflict reporting, recovery of the offered event after restart, closed-activity execution of the registered overview worker, and narrowing a blocked goal before saving. Android 10 verified note persistence and the overview on a small low-memory emulator. The worker test explicitly dispatched the registered job through Android. It does not measure unattended scheduling latency. Live provider submission and handset audio routes require separate checks. [Evidence](../HANDOFF.md)

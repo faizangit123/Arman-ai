@@ -6,8 +6,8 @@ Sign in to the GitHub account that has access to this private repository. Choose
 
 | Download | SHA-256 |
 |---|---|
-| [Android 1.22.0 sharing edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.22.0/Arman-share.apk) | 3efbf80220d704f39ee047aa265387b19bff431fba411bd8761ba97ff74f038e |
-| [Android 1.22.0 full edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.22.0/Arman-personal.apk) | f2e3337c4b8a15aaac824580b2e2eb57a09f010fce83b083b15106926f69f494 |
+| [Android 1.23.0 sharing edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.23.0/Arman-share.apk) | 7463d0f4e1e6a0737a8bde88bbbf9b2f405e8e9a10df047a5b51464e45d127c1 |
+| [Android 1.23.0 full edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.23.0/Arman-personal.apk) | a57e26b6614d56bb1a50b2c024ad480b9abff2273bafb007d537829666d85b1b |
 | [Windows 1.4.0 installer](https://github.com/faizangit123/Arman-ai/releases/download/personal-windows-1.4.0/Arman.Setup.1.4.0.exe) | `8de5670de87238ff13ce0ee6d349a255a0d9aa718e0e2196936421a58fc5c82f` |
 
 ## Android phone
@@ -21,6 +21,8 @@ The full edition offers **Connections → Start floating assistant** when Androi
 Open **My day** and choose **Today** or **Tomorrow** to see visible calendar events and Arman reminders. **Prepare my briefing** lets you choose sources. Under **Tasks → View briefing results**, you can retry one source or save checked results. **My notes** opens the note editor, and **Voice and language** holds playback and speech-service settings.
 
 ### Mail, voice and task recovery
+
+To schedule a repeating briefing, say **Every weekday at eight thirty am, check my calendar and save the summary**. Review the sources and say **Enable this routine**. Open **Personal overview → Scheduled briefings** to see the last result, change the time or pause the routine. An enabled schedule can run with Arman's screen closed. Android may defer work, particularly when the device is idle. The personal and sharing editions use the same application ID and signing key, so installing either over the other preserves app data.
 
 Say **show my personal overview** for actual appointments, goals, due work, reminders and mail tasks. **Handle that** rechecks the item Arman just suggested. **Enable automatic follow-ups** registers recurring work with Android. **Turn off automatic follow-ups** cancels it. The last stored automatic check appears in **Home → Personal overview**. Android controls background timing. Force-stopping the app can interrupt scheduled work.
 
