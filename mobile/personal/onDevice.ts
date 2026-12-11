@@ -24,12 +24,22 @@ export async function chooseGoalTools(goal:string):Promise<{selection:Selection;
   const instruction='Select tool calls in dependency order. Return {"calls":[{"tool":"identifier","match":""}]}. For a named contact or topic copy the exact search words into match. Otherwise leave match empty. Use only relevant tools. Do not supply tool results.\n'+catalog;
   const empty:Selection={tools:[],queries:[],operations:[]};
   const mode=await SecureStore.getItemAsync('inference.mode')??'auto';
-  if(mode==='desktop'||mode==='online'||(mode==='auto'&&await SecureStore.getItemAsync('relay.connection'))){
+  const connection=mode==='online'||mode==='auto'?await SecureStore.getItemAsync('relay.connection'):null;
+  if(mode==='desktop'||mode==='online'||connection){
+    let timeout:ReturnType<typeof setTimeout>|undefined;
     try{
-      const raw=await localChat(instruction+'\nUser goal: '+goal,[]);
-      const selected=validSelection(raw,goal);
+      const pair=mode==='desktop'?await desktopPair():null;
+      const relay=connection?JSON.parse(connection):null;
+      const url=mode==='desktop'?'https://127.0.0.1:8766/inference':relay?.url??await SecureStore.getItemAsync('relay.url');
+      const token=mode==='desktop'?pair?.token:relay?.token??await SecureStore.getItemAsync('relay.token');
+      if(!url||!token||(mode==='desktop'&&!pair?.certificate))throw Error('Provider unavailable');
+      // Planning is stateless. An offline relay must not trigger a second,
+      // unbounded local chat completion before the real phone planner starts.
+      const request=NativeModules.ArmanOnDevice.secureRequest(url,pair?.certificate??'',token,JSON.stringify({text:instruction+'\nUser goal: '+goal,history:[]}));
+      const raw=await Promise.race([request,new Promise<string>((_,reject)=>{timeout=setTimeout(()=>reject(Error('Planner deadline')),3500);})]);
+      const selected=validSelection(JSON.parse(raw).text,goal);
       if(selected?.tools.length)return {selection:selected,origin:'Configured model'};
-    }catch{/* A disconnected service falls back to the phone. */}
+    }catch{/* Use the constrained phone planner. */}finally{clearTimeout(timeout);}
   }
   try{
     const result=await timedDecision(explicitSources(goal).length?6500:18000,model=>model.completion({
