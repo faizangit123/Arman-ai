@@ -6,6 +6,7 @@ import {PhoneAccessNeeded} from './phoneAccess';
 const bridge = NativeModules.MeetingPrep as {
   enqueue(material: string): Promise<string>;
   enqueueOccurrence(material:string,eventId:string,begin:number):Promise<string>;
+  inspectOccurrence(key:string|null):Promise<string|null>;
   verifiedMeeting(id:string):Promise<string>;
   readMeetingFacts(id: string): Promise<string | null>;
   readBrief(id: string | null): Promise<string | null>;
@@ -53,6 +54,13 @@ export async function prepareMeeting(db: SQLiteDatabase, onQueued?: (id: string)
   onQueued?.(id);
   return alerts ? 'I’ll check your calendar and notify you when the brief is ready.'
     : 'I’ll check your calendar. Notifications are off. You can open the latest meeting brief in Phone tools.';
+}
+
+export type MeetingField='summary'|'location'|'start'|'agenda'|'brief';
+export async function inspectMeeting(key:string|null) {
+  if(key!==null&&!/^live:\d+:\d+$/.test(key))throw Error('Choose your meeting again.');
+  const raw=await bridge.inspectOccurrence(key);
+  return raw?JSON.parse(raw) as {key:string;title:string;start:number;location:string;agenda:string}:null;
 }
 
 export async function verifiedMeeting(id:string):Promise<{id:number;title:string;start:number}>{

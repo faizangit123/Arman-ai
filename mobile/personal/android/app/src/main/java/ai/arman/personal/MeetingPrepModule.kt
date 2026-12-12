@@ -73,10 +73,44 @@ class MeetingPrepModule(private val context: ReactApplicationContext) : ReactCon
         promise.resolve(store.getString("facts-" + id, null))
     }
 
+    // A spoken question about a time or a room is a read, not a request to
+    // prepare a briefing. Never ingest notes, enqueue work or post an alert.
+    @ReactMethod
+    fun inspectOccurrence(eventKey: String?, promise: Promise) {
+        try {
+            val now = System.currentTimeMillis()
+            val anchor = eventKey?.split(':')
+            val first = anchor?.get(2)?.toLong() ?: now
+            val uri = android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon()
+            android.content.ContentUris.appendId(uri, first)
+            android.content.ContentUris.appendId(uri, if (anchor == null) now + 30L*86400000 else first+1)
+            val filter = "allDay=0 AND visible=1 AND deleted=0 AND " +
+                "(eventStatus IS NULL OR eventStatus!=2) AND (selfAttendeeStatus IS NULL OR selfAttendeeStatus!=2) AND " +
+                if (anchor == null) "begin>=?" else "event_id=? AND begin=? AND end>?"
+            val args = if (anchor == null) arrayOf(now.toString()) else arrayOf(anchor[1],first.toString(),now.toString())
+            val fields = arrayOf("event_id","begin","title","eventLocation","description")
+            val cursor = context.contentResolver.query(uri.build(), fields, filter, args, "begin ASC, event_id ASC")
+                ?: error("Calendar unavailable")
+            cursor.use {
+                if (!it.moveToFirst()) { promise.resolve(null); return }
+                val start = it.getLong(1)
+                promise.resolve(JSONObject().put("key","live:" + it.getLong(0) + ":" + start)
+                    .put("title",it.getString(2)?.trim()?.take(200).orEmpty().ifEmpty { "Untitled event" })
+                    .put("start",start).put("location",it.getString(3)?.trim()?.take(300).orEmpty())
+                    .put("agenda",it.getString(4)?.trim()?.take(1200).orEmpty()).toString())
+            }
+        } catch (e:Exception) {
+            promise.reject("CALENDAR_QUERY","I couldn’t read this event. Check calendar access and try again.",e)
+        }
+    }
+
     @ReactMethod
     fun verifiedMeeting(id:String,p:Promise){
         try{
-            val facts=JSONObject(meetingStore(context).getString("facts-"+id,null) ?: error("No meeting brief"))
+            val facts=if(id.startsWith("live:")) {
+                val parts=id.split(':')
+                JSONObject().put("eventId",parts[1].toLong()).put("beginMillis",parts[2].toLong())
+            } else JSONObject(meetingStore(context).getString("facts-"+id,null) ?: error("No meeting brief"))
             val begin=facts.getLong("beginMillis");val event=facts.getLong("eventId")
             val instances=android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon()
             android.content.ContentUris.appendId(instances,begin)

@@ -65,9 +65,9 @@ import * as Notifications from 'expo-notifications';
 import {DesktopLink} from './DesktopLink';
 import {MobileEngine} from './MobileEngine';
 import {reminderTime} from './reminderTime';
-import {verifiedMeeting,addPrepFile, answerMeetingFollowUp, isNextMeetingRequest, prepareMeeting, openMeetingBrief, readMeetingBrief, waitForMeetingBrief} from './meetingPrep';
+import {inspectMeeting,type MeetingField,verifiedMeeting,addPrepFile, answerMeetingFollowUp, isNextMeetingRequest, prepareMeeting, openMeetingBrief, readMeetingBrief, waitForMeetingBrief} from './meetingPrep';
 import {actionReply, relatedAction, actions, dayBriefReadout, isDayBrief, suggestAction, type NextAction} from './nextAction';
-import {meetingFollowUp, recognitionRetryDelay, voiceTurn, type VoiceMode} from './voiceTurns';
+import {meetingQuestion,meetingFollowUp, recognitionRetryDelay, voiceTurn, type VoiceMode} from './voiceTurns';
 import {checkScam, scamRequest} from './scam';
 import {ExpoSpeechRecognitionModule, useSpeechRecognitionEvent} from 'expo-speech-recognition';
 import {conversation, Message, messages, openDatabase, recall, remember, remind, remindBeforeMeeting,scheduleReminder} from './assistant';
@@ -570,7 +570,7 @@ function Assistant() {
     clearTimeout(interimTimer.current);clearTimeout(micGuard.current);clearTimeout(pauseRecovery.current);
     accepted.current=false;
     currentTranscript.current='';
-    const keepOpen=mode.current==='talk' && (interruptMonitor.current || heard.current)
+    const keepOpen=mode.current==='talk'
       && Number(Platform.Version)>=33 && segmentsSupported.current;
     inSegmentSession.current=keepOpen;
     // Keep the platform recognizer on the real microphone. Expo continuous
@@ -648,7 +648,7 @@ function Assistant() {
   useSpeechRecognitionEvent('speechend',()=>{
     if(interruptMonitor.current)finishPlaybackRead();
     else if(inSegmentSession.current && !lock.current && !accepted.current &&
-      completeFollowUp(currentTranscript.current))finishTranscript(currentTranscript.current,true);
+      (completeFollowUp(currentTranscript.current)||isNextMeetingRequest(spokenIntent(spokenClause(unfinished.current,currentTranscript.current).text))))finishTranscript(currentTranscript.current,true);
     else if(!inSegmentSession.current&&mode.current==='talk'&&!lock.current&&!playback.current&&!pendingReview.current&&!dictating.current){
       // A single-utterance recognizer stops taking audio here, but can spend
       // seconds finalizing "get me ready for my next". Reopen during the pause
@@ -708,6 +708,15 @@ function Assistant() {
       }
       return;
     }
+    if(!phrase && e.isFinal && currentTranscript.current && !dictating.current){
+      // Some segmented services give a populated partial and a blank final.
+      // Only settle incomplete clauses and narrow reads across this boundary.
+      const clause=spokenClause(unfinished.current,currentTranscript.current);
+      const text=spokenIntent(clause.text);
+      if(clause.waiting || isNextMeetingRequest(text) || meetingFollowUp(text) || meetingQuestion(text))
+        finishTranscript(currentTranscript.current,true);
+      return;
+    }
     if(!phrase || mode.current==='off' || accepted.current || lock.current)return;
     serviceRetries.current=0;retryAfter.current=0;
     heardDuringPlayback.current=phrase;heardAt.current=Date.now();
@@ -719,7 +728,8 @@ function Assistant() {
       // A read-only follow-up sometimes has no final Android result. Wait for a
       // stable hypothesis. Never infer approval or dictation from this timer.
       const window=speechWindow.current;
-      if(meetingId.current && meetingFollowUp(spokenIntent(phrase)) && !pendingReview.current && !eventReview.current && !approval && !dictating.current){
+      const stableRead=spokenIntent(spokenClause(unfinished.current,phrase).text);
+      if((isNextMeetingRequest(stableRead) || ((meetingId.current||offerRef.current==='meeting') && meetingFollowUp(stableRead))) && !pendingReview.current && !eventReview.current && !approval && !dictating.current){
         interimTimer.current=setTimeout(()=>{
           if(window===speechWindow.current && phrase===currentTranscript.current && !playback.current)finishTranscript(phrase,true);
         },1400);
@@ -733,12 +743,13 @@ function Assistant() {
     const clause=spokenClause(unfinished.current,phrase);
     unfinished.current=clause.waiting?clause.text:'';
     if(clause.waiting){
+      segmentFrame.current=newSpeechSegments();
       currentTranscript.current='';
       setPartial(clause.text);setMicHint('I’m listening for the rest.');return;
     }
     const turn=voiceTurn(mode.current,clause.text);
     const intent=turn?.kind==='command'?spokenIntent(turn.text):'';
-    if(partialOnly && (pendingReview.current || reminderDraft.current || eventReview.current || approval || /^(?:yes|do that|confirm|send it|save anyway|call now)\b/i.test(intent))){
+    if(partialOnly && (dictating.current || pendingReview.current || reminderDraft.current || eventReview.current || approval || /^(?:yes|do that|confirm|send it|save anyway|call now)\b/i.test(intent))){
       setPartial(clause.text);setMicHint('Please repeat your approval or tap “Use these words”.');return;
     }
     submitSpeech(clause.text);
@@ -916,6 +927,7 @@ function Assistant() {
     setTab('Chat');
     const action=pending.action;
     switch(action.kind){
+      case 'inspectMeeting':return inspectCalendar(action.key,action.field);
       case 'agenda':return readAgenda(action.offset);
       case 'occurrence':return prepareOccurrence(action);
       case 'meeting':case 'day':return executeSuggestion(action.kind);
@@ -2079,6 +2091,17 @@ function Assistant() {
     if(reply==='accept')return previous?executeSuggestion(previous):'What would you like me to do?';
     if(command?.kind==='approve')return 'There is no open call or message to approve. Say “resume my draft” to check for a saved draft.';
     if(/^cancel (?:my |the )?phone task[.!?]*$/i.test(question))return cancelReads();
+    const lookup=meetingQuestion(question);
+    if(lookup==='clarify'){
+      meetingId.current=null;offer('meeting');
+      event.current={task:'Meeting',outcome:'Waiting for clarification'};
+      return 'Do you want a brief for your next meeting? You can also ask when or where it is.';
+    }
+    if(lookup)return inspectCalendar(null,lookup);
+    const detail=meetingFollowUp(question);
+    if(detail && (previous==='meeting'||meetingId.current?.startsWith('live:'))){
+      return inspectCalendar(previous==='meeting'?null:meetingId.current,detail);
+    }
     const suggested=suggestAction(question);
     if(suggested){
       meetingId.current=null;
@@ -2185,6 +2208,24 @@ function Assistant() {
       await saveExchange(question,reason);
       throw error;
     } finally { setPending(''); setDraftAnswer(''); }
+  }
+  async function inspectCalendar(key:string|null,field:MeetingField):Promise<string>{
+    const access=PermissionsAndroid.PERMISSIONS.READ_CALENDAR;
+    permissionOpen.current=true;
+    try{
+      if(!await PermissionsAndroid.check(access)&&await PermissionsAndroid.request(access)!=='granted')
+        throw new PhoneAccessNeeded({access:'Calendar',action:{kind:'inspectMeeting',key,field}});
+    }finally{permissionOpen.current=false;}
+    event.current={task:'Meeting details',outcome:'Checking calendar'};
+    const item=await inspectMeeting(key);
+    meetingId.current=item?.key??null;
+    event.current.outcome=item?'Event verified':'No matching event';
+    if(!item)return key?'That event has ended, moved or is no longer visible. Ask for your next meeting to check again.':'There are no upcoming timed events on your visible calendars in the next 30 days.';
+    if(field==='brief')return prepareOccurrence({id:item.key.split(':')[1],start:item.start});
+    if(field==='location')return item.location?'It’s at '+item.location+'.':'The calendar entry doesn’t list a location.';
+    if(field==='agenda')return item.agenda||'The calendar entry doesn’t include an agenda.';
+    const start=new Date(item.start).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    return field==='start'?'It starts '+start+'.':item.title+' · '+start+(item.location?' · '+item.location:'');
   }
   async function prepareOccurrence(item:{id:string;start:number}){
     event.current={task:'Selected meeting brief',outcome:'Reading calendar'};

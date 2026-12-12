@@ -140,9 +140,23 @@ function localContext() {
   })().catch(error => { context = undefined; throw error; });
 }
 
+// Free text has no tool receipt. Keep execution claims out of both early
+// speech and the saved transcript, including after a provider fallback.
+const providerNotice='Answered on this phone because the selected provider was unavailable.';
+const cleanReply=(s:string)=>s.split(providerNotice).join('').trim();
+function executionClaim(s:string){
+  return /\b(?:i(?:['’](?:ll|ve|m)| (?:will|have|am|already|just|can now))?|we(?:['’](?:ll|ve)| will| have)?)\s+(?:(?:already|just|now|also|successfully|going to|currently)\s+)*(?:check(?:ed|ing)? (?:your|the|my) (?:calendar|inbox|email|messages|reminders)|notify you|remind you|send(?:ing)? (?:it|the|that|a|an|your)|sent|schedul(?:e|ed|ing)|called|booked|submitted|saved|opened|updated|deleted|created|set (?:up |a |the |your )|added (?:it|that|a|the|your))\b|\b(?:email|message|reminder|appointment|event|meeting) (?:has been |was |is now )?(?:sent|scheduled|delivered|saved|booked|created|cancelled)\b/i.test(s);
+}
+const noReceipt='I don’t have a verified result for that. No action was taken in this reply.';
+
 export async function localChat(text: string, history: Message[], onText?: (text: string) => void, phoneOnly=false) {
   const system = {role:'system', content:'You are Arman, a friendly personal assistant. Respond in the user’s language, including Hindi or Hinglish. Answer directly and briefly. You can draft and explain things. Never claim to have performed an external action.'};
-  const turns = history.slice(-6).map(row => ({role:row.role === 'model' ? 'assistant' : 'user', content:row.body.slice(0,700)}));
+  const turns = history.slice(-6).flatMap(row=>{
+    const content=cleanReply(row.body).slice(0,700);
+    if(row.role==='model' && (row.receipt || executionClaim(content) || content===noReceipt))return [];
+    return content?[{role:row.role==='model'?'assistant':'user',content}]:[];
+  });
+  for(let i=turns.length-1;i>=0;i--)if(turns[i].role==='user' && turns[i+1]?.role!=='assistant')turns.splice(i,1);
   while (turns.length && turns[0].role !== 'user') turns.shift();
   const preference=phoneOnly?'phone':await SecureStore.getItemAsync('inference.mode') ?? 'auto';
   const onlineConfig=preference==='auto' || preference==='online'?await SecureStore.getItemAsync('relay.connection'):null;
@@ -161,6 +175,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
     const online=desktop?null:startOnlineTurn(text,relay?.followups===true);
     const reply=JSON.parse(await NativeModules.ArmanOnDevice.secureRequest(url,pin || '',token,JSON.stringify({text,history:online?online.history:turns})));
     if(typeof reply.text!=='string' || !reply.text.trim()) throw Error('The connected model returned an empty response.');
+    if(executionClaim(reply.text))return noReceipt;
     online?.finish(reply.text);
     return reply.text.trim() as string;
     } catch {
@@ -187,12 +202,14 @@ export async function localChat(text: string, history: Message[], onText?: (text
     messages:prompt, n_predict:Math.min(160,available-used), temperature:0.45, stop:['<|im_end|>','<|im_start|>'],
   }, onText ? chunk => {
     partial += chunk.token;
-    if(Date.now()-lastUpdate>=75 || /[.!?]\s*$/.test(partial)) { lastUpdate=Date.now();onText(partial); }
+    if(Date.now()-lastUpdate>=75 || /[.!?]\s*$/.test(partial)) { lastUpdate=Date.now();if(!executionClaim(partial))onText(cleanReply(partial)); }
   } : undefined);
   });
-  const answer = result.text.trim();
+  const answer = cleanReply(result.text);
+  if(executionClaim(answer))return noReceipt;
   if (!answer) throw Error('I missed that. Could you phrase it another way?');
-  return fallback?'Answered on this phone because the selected provider was unavailable.\n\n'+answer:answer;
+  const alreadyExplained=history.slice(-4).some(row=>row.role==='model' && row.body.includes(providerNotice));
+  return fallback && !alreadyExplained?answer+'\n\n'+providerNotice:answer;
 }
 
 export async function describeLocalPhoto(uri: string) {

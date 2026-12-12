@@ -91,6 +91,16 @@ export function voiceTurn(mode: VoiceMode, phrase: string) {
   return text ? {kind:'command' as const, text} : {kind:'wake' as const};
 }
 
+// The bare noun may just be the tail of an interrupted request. Offer a
+// briefing without touching the calendar until the user says what they need.
+export function meetingQuestion(text:string){
+  const words=speechWords(text).replace(/[’']/g,'');
+  if(/^(?:meeting|appointment|मीटिंग)$/.test(words))return 'clarify';
+  const match=/^(?:(?:please )?(where(?: is|s)|when(?: is|s)|what time is|what(?: is|s)|show(?: me)?|check|tell me about) )?(?:(?:my|the) )?next (?:meeting|appointment)(?: (?:scheduled for|being held|taking place))?$/.exec(words);
+  if(!match)return null;
+  return match[1]?.startsWith('where')?'location':/^(when|what time)/.test(match[1]??'')?'start':'summary';
+}
+
 export function meetingFollowUp(text: string) {
   // English recognizers can render the Hinglish connector "aur" as "or",
   // "for" or "four". Drop it only before a question that still has to match
