@@ -1,6 +1,6 @@
 import type {MailItem} from './mailProtocol';
 
-export type Handoff = {kind:'dial'|'call'|'sms'|'whatsapp'|'email'; recipient:string; body:string; draftOnly?:true};
+export type Handoff = {kind:'dial'|'call'|'sms'|'whatsapp'|'email'; recipient:string; body:string; draftOnly?:true;goalId?:string};
 
 export function communicationRequest(text:string):Handoff | undefined {
   const goal=text.trim().replace(/^(?:(?:hey )?arman[, ]+|please |can you |could you )+/i,'');

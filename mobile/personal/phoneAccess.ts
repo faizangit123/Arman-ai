@@ -1,7 +1,7 @@
 import type {Handoff} from './communication';
 
 export type ReminderSpec =
-  | {body:string; at:number; key?:string}
+  | {body:string; at:number; key?:string;goalId?:string}
   | {body:string; hour:number; minute:number; weekday?:number; key:string};
 export type PhoneAction =
   | {kind:'occurrence';id:string;start:number}

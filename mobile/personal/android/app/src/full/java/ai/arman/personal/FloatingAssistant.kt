@@ -15,6 +15,14 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 internal object FloatingControl {
+    var currentPhase="Idle"
+        private set
+    private var companion=java.lang.ref.WeakReference<CompanionView>(null)
+    fun phase(value:String){
+        currentPhase=value
+        companion.get()?.let{it.phase=value;it.contentDescription="Open floating Arman · "+value}
+    }
+    fun attach(view:CompanionView?){companion=java.lang.ref.WeakReference(view);phase(currentPhase)}
     fun allowed(ctx:Context)=Build.VERSION.SDK_INT>=26 && Settings.canDrawOverlays(ctx)
     fun running()=FloatingAssistant.running
     fun start(ctx:Context){
@@ -117,12 +125,12 @@ class FloatingAssistant : Service() {
                 else->return@setOnTouchListener false
             };true
         }
-        windows.addView(button,layout);orb=button
+        windows.addView(button,layout);orb=button;FloatingControl.attach(button)
     }
     override fun onConfigurationChanged(config:android.content.res.Configuration){
         super.onConfigurationChanged(config)
         if(orb!=null && Settings.canDrawOverlays(this)){removeOrb();try{addOrb()}catch(_:RuntimeException){stopSelf()}}
     }
-    private fun removeOrb(){orb?.let { windows.removeView(it) };orb=null}
+    private fun removeOrb(){FloatingControl.attach(null);orb?.let { windows.removeView(it) };orb=null}
     override fun onDestroy(){removeOrb();running=false;stopForeground(STOP_FOREGROUND_REMOVE);super.onDestroy()}
 }

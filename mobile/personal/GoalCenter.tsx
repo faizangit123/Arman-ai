@@ -2,22 +2,28 @@ import React,{useState} from 'react';
 import {Pressable,StyleSheet,Text,TextInput,View} from 'react-native';
 import {Action,Sheet} from './AssistantUI';
 import {TimeChoice} from './TimeChoice';
+import {MeetingAlertReview} from './MeetingAlertReview';
+import type {MeetingEdit} from './meetingAlerts';
+import {describeInstruction} from './actionProgram';
 import {design} from './design';
 import {canNarrow,labels,stateOf,type Goal,type GoalPerson} from './goalPlan';
 const c=design.color;
 export type BriefChannel='email'|'sms'|'whatsapp';
 type Props={goals:Goal[];id?:string;close:()=>void;select:(id:string|undefined)=>void;draft:(g:Goal,channel:BriefChannel,to:string)=>void;search:(g:Goal,name:string)=>Promise<void>;call:(person:GoalPerson)=>void;
-  action:(g:Goal,op:'approve'|'cancel'|'retry'|'calendar'|'notifications'|'connections'|'time'|'book'|'narrow',at?:number)=>Promise<void>};
+  meetingEdit:(id:string,change:MeetingEdit)=>Promise<unknown>;meetingConfirm:(id:string)=>Promise<void>;meetingMap:(place:string)=>Promise<string>;
+  programReview:(g:Goal)=>void;
+  action:(g:Goal,op:'approve'|'cancel'|'retry'|'calendar'|'contacts'|'notifications'|'connections'|'time'|'book'|'narrow'|'refreshMeetings',at?:number)=>Promise<void>};
 const status={done:'Verified',blocked:'Needs attention',review:'Needs you',running:'Working',queued:'Waiting',skipped:'Skipped'};
 export function GoalProgress({goal,open}:{goal:Goal;open:()=>void}){
   const current=goal.nodes.find(n=>n.state==='running');
+  const stages=goal.program?.steps??goal.nodes;
   return <Pressable accessibilityRole="button" accessibilityLabel="Open current goal progress" onPress={open} style={[s.row,{flexDirection:'column',gap:9}]}>
-    <View style={{alignSelf:'stretch',flexDirection:'row',gap:4}}>{goal.nodes.map(n=><View key={n.tool} style={{height:4,flex:1,borderRadius:3,backgroundColor:n.state==='done'?c.mint:n.state==='running'?c.lavender:n.state==='blocked'?c.warning:c.raised}}/>)}</View>
+    <View style={{alignSelf:'stretch',flexDirection:'row',gap:4}}>{stages.map((n,i)=><View key={i} style={{height:4,flex:1,borderRadius:3,backgroundColor:n.state==='done'?c.mint:n.state==='running'?c.lavender:['failed','blocked'].includes(n.state)?c.warning:c.raised}}/>)}</View>
     <Text accessibilityLiveRegion="polite" style={s.label}>{current?labels[current.tool]:stateOf(goal)}</Text>
-    <Text style={s.copy}>{goal.nodes.filter(n=>n.state==='done').length} of {goal.nodes.length} steps verified · Task detail</Text>
+    <Text style={s.copy}>{stages.filter(n=>n.state==='done').length} of {stages.length} steps verified · Task detail</Text>
   </Pressable>;
 }
-export function GoalCenter({goals,id,select,close,action,draft,search,call}:Props){
+export function GoalCenter({goals,id,select,close,action,draft,search,call,meetingEdit,meetingConfirm,meetingMap,programReview}:Props){
   const g=goals.find(r=>r.id===id);
   const [expanded,expand]=useState(''),[error,issue]=useState(''),[pending,setPending]=useState(false);
   const [sharing,share]=useState(false),[recipient,address]=useState(''),[channel,setChannel]=useState<BriefChannel>('email');
@@ -31,7 +37,16 @@ export function GoalCenter({goals,id,select,close,action,draft,search,call}:Prop
     {!g?<>{!goals.length&&<Text style={s.copy}>Ask Arman to prepare your day or combine your calendar and unfinished work in a briefing.</Text>}
       {goals.map(row=><Action key={row.id} title={row.request} detail={stateOf(row)+' · '+new Date(row.created).toLocaleDateString()} onPress={()=>select(row.id)}/>)}</>:
     <><Text style={s.kicker}>{stateOf(g)}</Text><Text style={s.title}>{g.request}</Text><Text style={s.copy}>{g.origin} · {g.nodes.filter(n=>n.state==='done').length} of {g.nodes.length} verified</Text>
-      {g.nodes.map(n=><Pressable accessibilityRole="button" accessibilityLabel={labels[n.tool]+', '+status[n.state]} accessibilityState={{expanded:expanded===n.tool}}
+      {g.program?.steps.map((step,i)=><View key={i} style={s.row}><View style={[s.dot,{backgroundColor:step.state==='done'?c.mint:step.state==='failed'?c.warning:c.lavender}]}/>
+        <View style={s.info}><Text style={s.label}>{i+1}. {step.label}</Text><Text style={s.copy}>{describeInstruction(step.instruction)}</Text>
+        <Text selectable style={s.evidence}>{step.result??step.state}</Text>
+        {step.instruction.tool==='review'&&g.program?.delivery&&<Text selectable style={s.copy}>{g.program.delivery.detail}</Text>}
+        {step.state==='done'&&step.instruction.tool==='review'&&g.program?.delivery?.state==='review'&&!g.cancelled&&<Action title="Open recipient review" onPress={()=>programReview(g)}/>}</View></View>)}
+      {!!g.meetingAlerts?.rows.length&&<MeetingAlertReview batch={g.meetingAlerts} editable={!g.cancelled&&g.nodes.some(n=>n.tool==='meetingAlerts'&&n.state==='review')}
+        edit={edit=>meetingEdit(g.id,edit)} confirm={()=>meetingConfirm(g.id)} map={meetingMap}/>}
+      {!g.cancelled&&g.meetingAlerts?.rows.some(r=>r.status==='unavailable')&&
+        <Action title="Recheck changed meetings" detail="Find replacement times on this day for a fresh review" onPress={()=>void act('refreshMeetings')}/>}
+      {g.nodes.filter(n=>n.tool!=='program'||n.state==='blocked').map(n=><Pressable accessibilityRole="button" accessibilityLabel={labels[n.tool]+', '+status[n.state]} accessibilityState={{expanded:expanded===n.tool}}
         key={n.tool} onPress={()=>expand(expanded===n.tool?'':n.tool)} style={s.row}>
         <View style={[s.dot,{backgroundColor:n.state==='done'?c.mint:n.state==='blocked'||n.state==='review'?c.warning:c.lavender}]}/>
         <View style={s.info}><Text style={s.label}>{labels[n.tool]}</Text><Text style={s.copy}>{g.cancelled&&n.state==='queued'?'Cancelled':status[n.state]}</Text>
@@ -46,9 +61,10 @@ export function GoalCenter({goals,id,select,close,action,draft,search,call}:Prop
       {!g.cancelled&&<>{!g.reviewedPlan&&<Action primary title="Start this plan" disabled={pending} onPress={()=>void act('approve')}/>}
         {reminder&&<><Text style={s.label}>{reminder.text}</Text><TimeChoice label="Choose reminder time" value={g.at} disabled={pending} choose={at=>void act('time',at)}/>
         {!!g.at&&<Action primary title="Confirm work reminder" disabled={pending} onPress={()=>void act('approve')}/>}</>}
-        {g.nodes.some(n=>n.state==='blocked'&&n.tool==='agenda')&&<Action title="Check calendar access" disabled={pending} onPress={()=>void act('calendar')}/>}
-        {g.nodes.some(n=>n.state==='blocked'&&n.tool==='remind')&&<Action title="Check reminder permission" disabled={pending} onPress={()=>void act('notifications')}/>}
-        {g.nodes.some(n=>n.state==='blocked'&&['alerts','mail','whatsapp'].includes(n.tool))&&<Action title="Manage connections" onPress={()=>void act('connections')}/>}
+        {g.nodes.some(n=>n.state==='blocked'&&(n.tool==='agenda'||n.text.startsWith('Allow calendar')))&&<Action title="Check calendar access" disabled={pending} onPress={()=>void act('calendar')}/>}
+        {g.nodes.some(n=>n.state==='blocked'&&(n.tool==='remind'||n.tool==='meetingAlerts'&&n.text.startsWith('Allow notifications')))&&<Action title="Check reminder permission" disabled={pending} onPress={()=>void act('notifications')}/>}
+        {g.nodes.some(n=>n.state==='blocked'&&n.text.startsWith('Allow contacts'))&&<Action title="Allow contact lookup" onPress={()=>void act('contacts')}/>}
+        {g.nodes.some(n=>n.state==='blocked'&&(['alerts','mail','whatsapp'].includes(n.tool)||n.tool==='program'&&/mailbox|notification access|WhatsApp previews/i.test(n.text)))&&<Action title="Manage connections" onPress={()=>void act('connections')}/>}
         {g.nodes.some(n=>n.state==='blocked')&&<Action title="Retry unfinished steps" disabled={pending} onPress={()=>void act('retry')}/>}
         {stateOf(g)!=='Completed'&&<Action title="Cancel remaining work" onPress={()=>void act('cancel')}/>}</>}
       {!g.cancelled&&!!g.slot&&g.slot>Date.now()&&g.nodes.some(n=>n.tool==='slot'&&n.state==='done')&&<Action primary title="Review preparation time" detail={new Date(g.slot).toLocaleString()+' · 30 min'} onPress={()=>void act('book')}/>}

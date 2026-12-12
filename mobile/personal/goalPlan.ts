@@ -4,14 +4,14 @@ export const sources = {
   files:'Imported preparation files',apps:'Launchable apps',preferences:'Personal preferences',contacts:'Matching contacts',
 } as const;
 export type Source=keyof typeof sources;
-export type Operation=Source|'brief'|'save'|'remind'|'draft'|'slot';
-export const labels:Record<Operation,string>={...sources,brief:'Prepare your briefing',save:'Save briefing to notes',remind:'Schedule work reminder',draft:'Prepare a message for review',slot:'Find preparation time'};
+export type Operation=Source|'brief'|'save'|'remind'|'draft'|'slot'|'meetingAlerts'|'program';
+export const labels:Record<Operation,string>={...sources,brief:'Prepare your briefing',save:'Save briefing to notes',remind:'Schedule work reminder',draft:'Prepare a message for review',slot:'Find preparation time',meetingAlerts:'Set reminders for calendar meetings',program:'Carry out requested steps'};
 export type ToolQuery={source:Source;match:string};
 export type Selection={tools:Source[];queries:ToolQuery[];operations:Operation[]};
 export type Plan={sources:Source[];day:0|1;save:boolean;remind:boolean;origin:string;queries:ToolQuery[];slot:boolean};
 export type Node={tool:Operation;needs:Operation[];state:'queued'|'running'|'done'|'blocked'|'review'|'skipped';text:string;attempts:number;retryAfter?:number;finished?:number};
 export type GoalPerson={id:string;name:string;number:string};
-export type Goal={id:string;request:string;created:number;day:number;origin:string;nodes:Node[];cancelled:boolean;at?:number;approved?:boolean;mailbox?:string;reviewedPlan:boolean;conflict?:boolean;slot?:number;queries?:ToolQuery[];people?:GoalPerson[];draft?:{kind:'email'|'sms'|'whatsapp';recipient:string}};
+export type Goal={id:string;request:string;created:number;day:number;origin:string;nodes:Node[];cancelled:boolean;at?:number;approved?:boolean;mailbox?:string;reviewedPlan:boolean;conflict?:boolean;slot?:number;queries?:ToolQuery[];people?:GoalPerson[];meetingAlerts?:import('./meetingAlerts').MeetingBatch;program?:import('./actionProgram').Program;draft?:{kind:'email'|'sms'|'whatsapp';recipient:string}};
 export function availableSlot(day:number,events:{start:number;end:number}[],now=Date.now()){
   const start=new Date(day),end=new Date(day);start.setHours(9);end.setHours(17);
   let cursor=Math.max(+start,Math.ceil((now+60000)/900000)*900000);
@@ -115,7 +115,11 @@ export function stateOf(goal:Goal){
   if(!goal.reviewedPlan)return 'Review proposed sources';
   if(goal.nodes.some(n=>n.state==='running'||n.state==='queued'))return 'In progress';
   if(goal.nodes.some(n=>n.state==='review'))return 'Waiting for reminder review';
+  if(goal.meetingAlerts?.rows.some(r=>r.status==='unavailable')&&!goal.nodes.some(n=>n.state==='blocked'))return 'Completed with omissions';
   if(goal.nodes.some(n=>n.state==='blocked'))return 'Needs attention';
+  if(goal.program?.delivery?.state==='review')return 'Waiting for recipient review';
+  if(goal.program?.delivery?.state==='attempting'||goal.program?.delivery?.state==='uncertain')return 'Check communication outcome';
+  if(goal.program?.delivery?.state==='cancelled')return 'Cancelled';
   return goal.nodes.some(n=>n.state==='skipped'&&n.text.startsWith('Omitted'))?'Completed with omissions':'Completed';
 }
 export function canNarrow(g:Goal){

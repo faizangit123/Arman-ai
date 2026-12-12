@@ -3,7 +3,9 @@ import {RoutineList} from './RoutineList';
 import {recurringRequest} from './routineTime';
 import {changeRoutine,proposeRoutine,restoreRoutines,retimeRoutine,routines,routineTime,runRoutine,scope} from './routines';
 import {readDesk,readout,setWatch,inspectWatch,watchEnabled,type DeskItem} from './deskSources';
-import {recoverAvailableGoals,useAvailableSources} from './goalRunner';
+import {confirmMeetingAlerts,createProgram,recordProgramDelivery,recoverAvailableGoals,refreshChangedMeetings,reviseMeetingAlerts,useAvailableSources} from './goalRunner';
+import {clauses,compileProgram,usesActionProgram} from './actionProgram';
+import {parseMeetingEdit,wantsMeetingAlerts} from './meetingAlerts';
 import {canNarrow} from './goalPlan';
 import {SharedText} from './SharedText';
 import {ReminderList} from './ReminderList';
@@ -249,13 +251,15 @@ function Assistant() {
     const refresh=(rows:Goal[])=>{
       if(!active)return;
       setGoals(rows);
-      const node=rows.find(g=>g.id===runningGoal.current)?.nodes.find(n=>n.state==='running');
-      if(node)setStep(labels[node.tool]);
+      const activeGoal=rows.find(g=>g.id===runningGoal.current);
+      const node=activeGoal?.nodes.find(n=>n.state==='running');
+      const action=activeGoal?.program?.steps.find(s=>s.state==='running');
+      if(node)setStep(action? action.label : labels[node.tool]);
     };
     void goalHistory().then(rows=>{
       refresh(rows);
       for(const goal of rows)if(!goal.cancelled&&goal.reviewedPlan&&goal.nodes.some(n=>n.state==='queued'||n.state==='running')){
-        void executeGoal(goal.id).catch(()=>{});
+        void executeGoal(goal.id,false).catch(()=>{});
       }
     }).catch(()=>{});
     const unsub=subscribeGoals(refresh);return ()=>{active=false;unsub();};
@@ -1104,6 +1108,20 @@ function Assistant() {
     return preview(request,target);
   }
   async function submitReview(draft:Review,composer=false){
+    const id=draft.request.goalId;
+    if(!id)return submitReviewedAction(draft,composer);
+    await recordProgramDelivery(id,'attempting','Submission started. Check the destination before attempting a new request.');
+    let receipt:string;
+    try{receipt=await submitReviewedAction(draft,composer||draft.request.kind==='call'&&!!draft.request.draftOnly);}
+    catch(e){
+      if(e instanceof PhoneAccessNeeded)await recordProgramDelivery(id,'review','Waiting for Android permission and a fresh approval.');
+      else{showReview(null);await recordProgramDelivery(id,'uncertain',e instanceof Error?e.message:'Could not verify the submission.');}
+      throw e;
+    }
+    await recordProgramDelivery(id,'recorded',receipt);
+    event.current={...event.current,goalId:id};return receipt;
+  }
+  async function submitReviewedAction(draft:Review,composer=false){
     showReview(null); // Consume approval before crossing into Android, including on a timeout.
     await draftWrite.current;
     const {request,destination,subject}=draft;
@@ -1410,6 +1428,11 @@ function Assistant() {
   }
   function reportGoal(g:Goal){
     event.current={task:'Personal goal',outcome:stateOf(g),goalId:g.id};
+    if(g.program){
+      const report=goalReport(g);
+      spokenSummary.current=g.reviewedPlan?g.program.steps.filter(s=>s.result).map(s=>(s.result??'').slice(0,220)).join(' ')||report:report;
+      return report;
+    }
     const brief=g.nodes.find(n=>n.tool==='brief'&&n.state==='done');
     if(brief){
       const result=brief.text.split('\n\n')[0].replace('First to review\n','').slice(0,520);
@@ -1418,6 +1441,10 @@ function Assistant() {
       spokenSummary.current=[result,unavailable.length?'Still unavailable: '+unavailable.join(', ')+'.':'',canNarrow(g)?'Say finish with available sources to revise the plan.':'',g.nodes.find(n=>n.tool==='save'&&n.state==='done')?.text,
         reminder?.state==='review'?reminder.text+(g.at?' at '+new Date(g.at).toLocaleString()+'. Say confirm reminder to schedule it.':'. When should I remind you?'):reminder?.text].filter(Boolean).join(' ');
     }
+    const batch=g.nodes.find(n=>n.tool==='meetingAlerts');
+    if(batch?.text)spokenSummary.current=batch.state==='review'&&g.meetingAlerts
+      ?g.meetingAlerts.rows.filter(r=>r.selected).length+' meetings selected, '+g.meetingAlerts.minutes+' minutes before each. '+g.meetingAlerts.rows.slice(0,3).map(r=>r.event.title).join(', ')+'. Say confirm meeting reminders, or tell me which meeting to skip.'
+      :batch.text;
     return goalReport(g);
   }
   async function draftFromGoal(g:Goal,kind:'email'|'sms'|'whatsapp',recipient:string){
@@ -1436,6 +1463,26 @@ function Assistant() {
     const goal=await createGoal(question,selected.selection,selected.origin);
     runningGoal.current=goal.id;
     try{return reportGoal(await executeGoal(goal.id));}finally{runningGoal.current='';}
+  }
+  async function openProgramReview(goal:Goal){
+    const step=goal.program?.steps.find(s=>s.instruction.tool==='review'&&s.state==='done');
+    if(goal.cancelled||!step||step.instruction.tool!=='review'||goal.program?.delivery?.state!=='review')return goal.program?.delivery?.detail??'There is no prepared communication in this task.';
+    if(pendingReview.current||awaitingContact.current)return 'Finish the open recipient review first.';
+    const response=await contactHandoff({...step.instruction.request,body:step.output??'',goalId:goal.id});
+    event.current={...event.current,goalId:goal.id};return response;
+  }
+  async function startProgram(question:string,parts:string[]){
+    setStep('Choosing the phone actions…');
+    const plan=await compileProgram(parts,async part=>canInterpret(part)?interpretDeviceCall(part):undefined);
+    const g=await createProgram(question,plan);runningGoal.current=g.id;
+    try{
+      const finished=await executeGoal(g.id);
+      const summary=reportGoal(finished);
+      if(!finished.cancelled&&finished.program?.steps.some(s=>s.instruction.tool==='review'&&s.state==='done')){
+        const review=await openProgramReview(finished);spokenSummary.current=review;return summary+'\n\n'+review;
+      }
+      return summary;
+    }finally{runningGoal.current='';}
   }
   async function resolveQuestion(question:string,interpreted=false):Promise<string> {
     const originalQuestion=question;
@@ -1570,6 +1617,15 @@ function Assistant() {
       const previous=journal.current[journal.current.length-1]?.receipt?.goalId;
       const g=previous?goals.find(row=>row.id===previous):undefined;
       if(g&&!g.cancelled){
+        if(g.meetingAlerts&&/^(?:refresh|recheck|update) (?:the )?changed meetings[.!?]*$/i.test(question.trim()))return reportGoal(await refreshChangedMeetings(g.id));
+        if(g.program&&/^(?:open|review|read) (?:the |my )?(?:prepared message|prepared call|recipient review|draft)[.!?]*$/i.test(question))return openProgramReview(g);
+        if(g.meetingAlerts&&g.nodes.some(n=>n.tool==='meetingAlerts'&&n.state==='review')){
+          if(/^(?:confirm (?:the )?meeting reminders|schedule (?:these|the selected) reminders|haan reminders laga do)[.!?]*$/i.test(question.trim())){
+            if(!(await Notifications.requestPermissionsAsync()).granted){event.current={task:'Meeting reminders',outcome:'Notification permission required',goalId:g.id};return 'Android notification access is off. Your reviewed meetings are saved. Allow notifications and say “confirm meeting reminders”.';}
+            return reportGoal(await confirmMeetingAlerts(g.id));
+          }
+          const edit=parseMeetingEdit(question);if(edit)return reportGoal(await reviseMeetingAlerts(g.id,edit));
+        }
         if(canNarrow(g)&&/^(?:finish|continue|proceed) (?:with|using) (?:the )?(?:available|remaining) sources[.!?]*$/i.test(question))return reportGoal(await useAvailableSources(g.id));
         const call=/^(?:call|dial) (?:the )?(first|second|third|\d+)(?: contact| number| result)?[.!?]*$/i.exec(question);
         if(call&&g.people?.length){
@@ -1596,6 +1652,12 @@ function Assistant() {
           const timing=reminderTurn(cmd,{body:'Review unfinished work',key:g.id});
           if(timing?.kind==='collect'&&timing.draft.at)return reportGoal(await timeGoal(g.id,timing.draft.at));
         }
+      }
+      if(wantsMeetingAlerts(originalQuestion))return startPersonalGoal(originalQuestion);
+      const parts=clauses(originalQuestion);
+      if(parts&&!recurringRequest(originalQuestion)&&(usesActionProgram(parts)||!goalCandidate(originalQuestion))){
+        const builtIn=deviceIntent(originalQuestion);
+        if(!builtIn||!['scheduleWorkbook','youtube','maps','web','store'].includes(builtIn.kind))return startProgram(originalQuestion,parts);
       }
       if(goalCandidate(originalQuestion)&&!reads.length)return startPersonalGoal(originalQuestion);
     }
@@ -1867,7 +1929,10 @@ function Assistant() {
     const command=reviewCommand(question);
     if(draft && command){
       event.current={task:channel(draft.request),outcome:'Waiting for review'};
-      if(command.kind==='cancel'){showReview(null);event.current.outcome='Cancelled';return 'Cancelled.';}
+      if(command.kind==='cancel'){
+        if(draft.request.goalId)await recordProgramDelivery(draft.request.goalId,'cancelled','Recipient review cancelled. No communication was submitted.');
+        showReview(null);event.current.outcome='Cancelled';return 'Cancelled.';
+      }
       if(command.kind==='read' || (command.kind==='yes' && draft.request.kind==='email')){
         const text=[draft.fromAddress,draft.destination.name,draft.cc?.length?"CC "+draft.cc.join(", "):"",draft.forward?"Includes the original email.":"",draft.subject,draft.request.body].filter(Boolean).join('. ');
         return text;
@@ -2027,6 +2092,8 @@ function Assistant() {
       setStep('Selecting a phone tool…');
       const proposal=await interpretDeviceCall(originalQuestion);
       if(proposal){
+        if(/^(?:(?:please|arman)[, ]+|(?:can|could|would) you )*(?:open|launch|look up|navigate|take me|ring|call|text|draft|email|save|remember|note down|write down|kholo|likho)\b/i.test(originalQuestion)&&!/[;]|\b(?:but|except|only|first|before|after|then)\b/i.test(originalQuestion))
+          return resolveQuestion(callText(proposal),true);
         event.current={task:'Proposed phone action',outcome:'Waiting for interpretation review',proposal};
         return callText(proposal)+'. Is that what you meant?';
       }
@@ -2135,6 +2202,9 @@ function Assistant() {
     :awaitingContact.current?{title:'Choose a contact',detail:awaitingContact.current.recipient,open:()=>setTab('Chat')}
     :undefined;
   const phase:Phase=speaking?'Speaking':busy?'Working':listening?'Listening':'Idle';
+  useEffect(()=>{
+    if(phoneApps.mailPreviewsSupported)void phoneApps.floating('phase:'+phase).catch(()=>{});
+  },[phase]);
   const voiceLabel=voiceMode==='wake' && phase==='Listening'?'Listening for “Hey Arman”':phase;
   const transcript=(m:Message,i:number)=><View key={i} onLayout={e=>{messagePositions.current.set(i,e.nativeEvent.layout.y);if(i===selectedTurn.current)positionTranscript();}} style={m.role==='user'?s.mine:s.theirs}>
     {m.role==='model' && <Text style={s.byline}>Arman</Text>}
@@ -2345,7 +2415,10 @@ function Assistant() {
     </Sheet>}
     {deskOpen&&<PersonalDesk {...deskProps} expanded/>}
     {routineOpen&&<RoutineList initial={selectedRoutine} close={()=>showRoutines(false)} openGoal={id=>{showRoutines(false);showGoalPage(id);}}/>}
-    {goalPage!==null&&<GoalCenter key={goalPage} goals={goals} id={goalPage} close={()=>showGoalPage(null)} select={id=>showGoalPage(id??'')} search={async(g,name)=>{
+    {goalPage!==null&&<GoalCenter key={goalPage} goals={goals} id={goalPage} close={()=>showGoalPage(null)} select={id=>showGoalPage(id??'')} programReview={g=>{showGoalPage(null);setTab('Chat');void run(()=>openProgramReview(g));}} meetingEdit={reviseMeetingAlerts} meetingConfirm={async id=>{
+      if(!(await Notifications.requestPermissionsAsync()).granted)throw Error('Android notification permission is off. Your selection is saved.');
+      await confirmMeetingAlerts(id);
+    }} meetingMap={async place=>String(await phoneApps.execute('maps',place))} search={async(g,name)=>{
       const granted=await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.READ_CONTACTS);
       if(granted==='never_ask_again'){await Linking.openSettings();return;}
       if(granted!=='granted')throw Error('Android contacts access is still off.');
@@ -2361,7 +2434,13 @@ function Assistant() {
         if(granted!=='granted')throw Error('Calendar access is still off.');
       }
       if(op==='notifications'&&!(await Notifications.requestPermissionsAsync()).granted)throw Error('Android notification permission is still off.');
+      if(op==='contacts'){
+        const access=await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.READ_CONTACTS);
+        if(access==='never_ask_again'){await Linking.openSettings();return;}
+        if(access!=='granted')throw Error('Android contacts access is still off.');
+      }
       if(op==='narrow'){await useAvailableSources(g.id);return;}
+      if(op==='refreshMeetings'){await refreshChangedMeetings(g.id);return;}
       if(op==='cancel'){await cancelGoal(g.id);return;}
       if(op==='time'){await timeGoal(g.id,at!);return;}
       const updated=op==='approve'?await approveGoal(g.id):await retryGoal(g.id);
@@ -2372,7 +2451,7 @@ function Assistant() {
         event.current={task:'Checklist reminder',outcome:'Waiting for details'};return 'When should I remind you about '+body+'?';});
     }}/>}
     {eventEditor && <EventComposer close={()=>{showEventEditor(false);setDayOpen(true);}} review={command=>{showEventEditor(false);ask(command);}}/>}
-    {dayOpen && <DayAgenda openList={id=>{setDayOpen(false);showLists({id});}} create={()=>{setDayOpen(false);showEventEditor(true);}} close={()=>setDayOpen(false)} brief={()=>{setDayOpen(false);setBriefSources(['nextMeeting','reminders']);}} meeting={()=>{setDayOpen(false);ask('Get me ready for my next meeting');}} prepare={item=>{setDayOpen(false);setTab('Chat');void run(()=>prepareOccurrence(item));}} reminders={()=>{setDayOpen(false);openTool('Reminders');}}/>}
+    {dayOpen && <DayAgenda meetingAlerts={offset=>{setDayOpen(false);setTab('Chat');ask('Remind me 15 minutes before my meetings '+(offset?'tomorrow':'today'));}} openList={id=>{setDayOpen(false);showLists({id});}} create={()=>{setDayOpen(false);showEventEditor(true);}} close={()=>setDayOpen(false)} brief={()=>{setDayOpen(false);setBriefSources(['nextMeeting','reminders']);}} meeting={()=>{setDayOpen(false);ask('Get me ready for my next meeting');}} prepare={item=>{setDayOpen(false);setTab('Chat');void run(()=>prepareOccurrence(item));}} reminders={()=>{setDayOpen(false);openTool('Reminders');}}/>}
     {briefSources && <Sheet fullHeight title="Briefing sources" close={()=>{setBriefSources(null);setDayOpen(true);}}>
       <Text style={d.subtitle}>Choose two or more sources for this briefing.</Text>
       {(Object.keys(readTools) as Array<keyof typeof readTools>).filter(id=>id!=='whatsapp'||phoneApps.mailPreviewsSupported).map(id=><Button key={id} title={(briefSources.includes(id)?'Selected · ':'')+readTools[id]} onPress={()=>setBriefSources(ids=>ids?.includes(id)?ids.filter(key=>key!==id):[...(ids??[]),id])}/>)}

@@ -2,6 +2,7 @@ package ai.arman.personal
 import android.content.Context
 
 internal object FloatingControl {
+    fun phase(value:String)=Unit
     fun allowed(ctx:Context)=false
     fun running()=false
     fun start(ctx:Context){error("The floating assistant requires the full edition.")}

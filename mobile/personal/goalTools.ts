@@ -7,6 +7,7 @@ import {selectEvidence} from './onDevice';
 import type {Appointment} from './DayAgenda';
 import {availableSlot,labels,type Goal,type GoalPerson,type Node} from './goalPlan';
 import {phoneNumber} from './communication';
+import {meetingCandidates,occurrenceKey,type MeetingAlert,type MeetingOccurrence} from './meetingAlerts';
 const apps=NativeModules.ArmanApps;
 const time=(n:number)=>new Date(n).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
 export async function observe(goal:Goal,node:Node):Promise<string>{
@@ -17,6 +18,7 @@ export async function observe(goal:Goal,node:Node):Promise<string>{
       if(!await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CALENDAR))throw Error('Allow calendar access to read this day.');
       const end=new Date(goal.day);end.setDate(end.getDate()+1);
       const rows:Appointment[]=await apps.dayAgenda(goal.day,+end);
+      if(goal.meetingAlerts&&!goal.meetingAlerts.approved)goal.meetingAlerts=meetingCandidates(rows,goal.meetingAlerts.minutes);
       goal.slot=availableSlot(goal.day,rows);
       const ordered=rows.sort((a,b)=>a.start-b.start);
       let lastEnd=0;
@@ -107,6 +109,7 @@ export async function observe(goal:Goal,node:Node):Promise<string>{
       if(!brief||!goal.draft)throw Error('Waiting for a verified brief and recipient.');
       return brief.text.split('\n\n')[0].replace(/^First to review\n/,'').slice(0,4000);
     }
+    case 'program':case 'meetingAlerts':throw Error('This operation requires individual execution receipts.');
     case 'remind':{
       const items=goal.nodes.find(n=>n.tool==='work')?.text;
       if(!goal.approved||!goal.at||!items)throw Error('Review the reminder wording and time.');
@@ -120,6 +123,22 @@ export async function observe(goal:Goal,node:Node):Promise<string>{
       return 'Android scheduled '+reminderBody(items)+' for '+new Date(goal.at).toLocaleString()+'.';
     }
   }
+}
+export async function liveMeetingOccurrences(day:number):Promise<MeetingOccurrence[]>{
+  if(!await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CALENDAR))throw Error('Allow calendar access and retry to verify the selected meetings.');
+  const end=new Date(day);end.setDate(end.getDate()+1);
+  return apps.dayAgenda(day,+end);
+}
+export async function scheduleOccurrence(goal:Goal,row:MeetingAlert,live:MeetingOccurrence[]){
+  const minutes=goal.meetingAlerts!.minutes,event=row.event,at=event.start-minutes*60000;
+  const key='meeting-alert:'+occurrenceKey(event)+':'+minutes;
+  const scheduled=await Notifications.getAllScheduledNotificationsAsync();
+  if(scheduled.some(r=>r.content.data?.repeatKey===key&&r.content.data?.at===at))return {status:'scheduled' as const,detail:'Already registered with Android.'};
+  const match=live.find(e=>occurrenceKey(e)===occurrenceKey(event));
+  if(!match||match.title!==event.title||match.allDay||at<=Date.now())return {status:'unavailable' as const,detail:at<=Date.now()?'Reminder time has passed.':'Meeting changed or was removed. Review the current calendar.'};
+  if(!(await Notifications.getPermissionsAsync()).granted)throw Error('Allow notifications to schedule the remaining meeting reminders.');
+  await scheduleReminder({at,key,body:event.title+' starts in '+minutes+' minutes.',goalId:goal.id});
+  return {status:'scheduled' as const,detail:'Verified with Android for '+new Date(at).toLocaleTimeString()+'.'};
 }
 export function reminderBody(work:string){return 'Review unfinished work: '+work.split('\n').filter(Boolean).slice(0,4).join('; ').slice(0,420);}
 export async function verifyGoalPerson(person:GoalPerson){

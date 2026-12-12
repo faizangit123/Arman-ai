@@ -281,6 +281,7 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
             try {
                 if(BuildConfig.FLAVOR!="full")error("The floating assistant requires the full edition.")
                 when(action){
+                    "phase:Idle","phase:Listening","phase:Speaking","phase:Working"->{FloatingControl.phase(action.substringAfter(':'));p.resolve(true)}
                     "check"->p.resolve(ctx.currentActivity?.intent?.getBooleanExtra("floating-panel",false)==true && FloatingControl.running())
                     "permission"->p.resolve(launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:"+ctx.packageName))))
                     "start"->{FloatingControl.start(ctx);p.resolve(true)}

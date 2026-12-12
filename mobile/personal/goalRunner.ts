@@ -1,8 +1,11 @@
 import * as SecureStore from 'expo-secure-store';
-import {AppRegistry,NativeModules,PermissionsAndroid} from 'react-native';
+import {AppRegistry,AppState,NativeModules,PermissionsAndroid} from 'react-native';
+import {remember} from './assistant';
+import {describeInstruction,inputText,type Program} from './actionProgram';
 import {accountKey,selectedMailbox} from './mailbox';
 import {assemble,labels,makeGoal,narrowPlan,stateOf,type Goal,type Node,type Plan,type Selection} from './goalPlan';
-import {observe,reminderBody} from './goalTools';
+import {liveMeetingOccurrences,observe,reminderBody,scheduleOccurrence} from './goalTools';
+import {editMeetingBatch,leadMinutes,meetingCandidates,occurrenceKey,reviewMeetingAlerts,wantsMeetingAlerts,type MeetingEdit} from './meetingAlerts';
 import {chooseRecoveryRead,selectEvidence} from './onDevice';
 
 const key='agent.goals.v1',worker=NativeModules.ArmanMailWork;
@@ -34,9 +37,107 @@ async function insertGoal(goal:Goal){
   },true);
 }
 export async function createGoal(request:string,selection:Selection,origin:string){
-  const goal=makeGoal(request,assemble(request,selection,origin));
-  const mailbox=await selectedMailbox();if(mailbox)goal.mailbox=accountKey(mailbox);
+  const plan=assemble(request,selection,origin);
+  const appointments=wantsMeetingAlerts(request);
+  if(appointments&&!plan.sources.includes('agenda'))plan.sources.unshift('agenda');
+  const goal=makeGoal(request,plan);
+  if(appointments){
+    goal.meetingAlerts={minutes:leadMinutes(request)??15,rows:[],approved:false,overflow:0};
+    goal.nodes.push({tool:'meetingAlerts',needs:['agenda'],state:'queued',text:'',attempts:0});
+  }
+  if(plan.sources.includes('mail')){const mailbox=await selectedMailbox();if(mailbox)goal.mailbox=accountKey(mailbox);}
   return insertGoal(goal);
+}
+export async function createProgram(request:string,program:Program){
+  const g=makeGoal(request,{sources:[],queries:[],day:0,save:false,remind:false,slot:false,origin:program.model?'On-device tool interpretation':'Phone tools'});
+  g.nodes=[{tool:'program',state:'queued',needs:[],attempts:0,text:''}];g.reviewedPlan=!program.model;g.program=program;
+  if(program.steps.some(s=>s.instruction.tool==='read'&&s.instruction.source==='mail')){
+    const account=await selectedMailbox();if(account)g.mailbox=accountKey(account);
+  }
+  return insertGoal(g);
+}
+async function runProgram(initial:Goal,interactive:boolean){
+  const id=initial.id;
+  for(let i=0;i<initial.program!.steps.length;i++){
+    let g=await storage(rows=>rows.find(r=>r.id===id)!);
+    const step=g.program!.steps[i],op=step.instruction;
+    if(g.cancelled)break;
+    if(step.state==='done')continue;
+    if(op.tool==='open'&&(!interactive||AppState.currentState!=='active'||step.state==='running')){
+      throw Error(step.state==='running'?'Android may already have opened this app. Retry this step to open it again.':'Return to Arman and resume to open the requested app.');
+    }
+    g=await change(id,current=>{if(!current.cancelled)current.program!.steps[i].state='running';});
+    if(g.cancelled)break;
+    let output='',result='';
+    try{
+      if(op.tool==='read'){
+        const day=new Date(g.created);day.setHours(0,0,0,0);if(op.tomorrow)day.setDate(day.getDate()+1);
+        const observation={...g,request:step.label,day:+day,queries:op.match?[{source:op.source,match:op.match}]:[]};
+        output=await observe(observation,{tool:op.source,needs:[],attempts:1,state:'running',text:''});
+        if(observation.people)await change(id,c=>{c.people=observation.people;});
+        result=output||'The source returned no entries.';
+      }else if(op.tool==='note'){
+        output=inputText(op.input,g.program!.steps);
+        await remember(output);result='Saved and verified in phone notes.';
+      }else if(op.tool==='review'){
+        output=inputText(op.input,g.program!.steps);
+        if(output.length>4000)throw Error('The result exceeds the message limit. Choose a shorter source before sharing.');
+        result='Prepared '+op.request.kind+' for '+op.request.recipient+'. Open the recipient review to continue.';
+      }else{
+        if(AppState.currentState!=='active')throw Error('Resume this task in Arman to open the app.');
+        result=String(await NativeModules.ArmanApps.execute(op.kind,op.target));
+      }
+      await change(id,c=>{
+        Object.assign(c.program!.steps[i],{state:'done',result:result.slice(0,4000),output:output||undefined});
+        if(op.tool==='review')c.program!.delivery={state:'review',detail:'Waiting for recipient review.'};
+      });
+    }catch(e){
+      await change(id,c=>{Object.assign(c.program!.steps[i],{state:'failed',result:e instanceof Error?e.message:'This step failed.'});});
+      throw e;
+    }
+  }
+  return 'Finished the requested phone steps.';
+}
+export function recordProgramDelivery(id:string,state:NonNullable<Program['delivery']>['state'],detail:string){
+  return change(id,g=>{
+    const delivery=g.program?.delivery;
+    if(!delivery||g.cancelled||!((delivery.state==='review'&&['attempting','cancelled'].includes(state))||
+      (delivery.state==='attempting'&&['review','recorded','uncertain'].includes(state))))throw Error('This action is already closed or its submission needs checking. Open task detail for the last result.');
+    g.program!.delivery={state,detail:detail.slice(0,1500)};
+  });
+}
+export function reviseMeetingAlerts(id:string,edit:MeetingEdit){
+  return change(id,g=>{
+    if(g.cancelled||!g.meetingAlerts||nodeOf(g,'meetingAlerts').state!=='review')throw Error('Open a pending meeting reminder review first.');
+    editMeetingBatch(g.meetingAlerts,edit);
+    nodeOf(g,'meetingAlerts').text=reviewMeetingAlerts(g.meetingAlerts);
+  });
+}
+export async function confirmMeetingAlerts(id:string){
+  await change(id,g=>{
+    if(g.cancelled||!g.meetingAlerts||nodeOf(g,'meetingAlerts').state!=='review')throw Error('This review has already changed.');
+    if(!g.meetingAlerts.rows.some(r=>r.selected&&r.status==='pending'))throw Error('Select a meeting with a future reminder time.');
+    g.meetingAlerts.approved=true;nodeOf(g,'meetingAlerts').state='queued';
+  });
+  return executeGoal(id);
+}
+export async function refreshChangedMeetings(id:string){
+  const previous=await storage(rows=>rows.find(g=>g.id===id));
+  if(!previous||previous.cancelled||!previous.meetingAlerts)throw Error('This meeting review is no longer active.');
+  const events=await liveMeetingOccurrences(previous.day);
+  return change(id,g=>{
+    const batch=g.meetingAlerts,node=nodeOf(g,'meetingAlerts');
+    if(g.cancelled||!batch||node.state!=='done')throw Error('Finish the existing review before checking changes.');
+    const missed=batch.rows.filter(r=>r.status==='unavailable');
+    const kept=batch.rows.filter(r=>r.status!=='unavailable');
+    const used=new Set(kept.map(r=>occurrenceKey(r.event)));
+    const latest=meetingCandidates(events.filter(e=>missed.some(r=>r.event.id===e.id)&&!used.has(occurrenceKey(e))),batch.minutes);
+    if(!latest.rows.length)throw Error('No replacement time for the affected meetings was found on this day.');
+    // Replacements may have a new title or repeat more than once. Always ask
+    // again and keep the receipts for meetings Android already accepted.
+    batch.rows=[...kept,...latest.rows];batch.approved=false;batch.overflow=latest.overflow;
+    node.state='review';node.text=reviewMeetingAlerts(batch);delete node.finished;
+  });
 }
 export function createRoutineGoal(id:string,request:string,plan:Plan,mailbox:string|undefined,at:number){
   const goal=makeGoal(request,plan,at);
@@ -56,6 +157,7 @@ export async function recoverAvailableGoals(){
     const ready=new Set<Node['tool']>();
     for(const n of g.nodes.filter(n=>!n.needs.length&&n.state==='blocked')){
       if(n.retryAfter&&n.retryAfter<=Date.now())ready.add(n.tool);
+      else if(n.tool==='program'&&((n.text.startsWith('Allow calendar')&&await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CALENDAR))||(n.text.startsWith('Allow contacts')&&await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CONTACTS))))ready.add(n.tool);
       else if(n.tool==='agenda'&&n.text.startsWith('Allow calendar')&&await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CALENDAR))ready.add(n.tool);
       else if(n.tool==='contacts'&&n.text.startsWith('Allow contacts')&&await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CONTACTS))ready.add(n.tool);
       else if((n.tool==='alerts'||n.tool==='whatsapp')&&n.text.startsWith('Enable notification access')&&(await NativeModules.ArmanApps.connections()).mailAlerts)ready.add(n.tool);
@@ -113,6 +215,8 @@ export async function retryGoal(id:string){
   await change(id,g=>{
     if(g.cancelled)throw Error('This goal was cancelled.');
     if(!g.mailbox&&mailbox)g.mailbox=accountKey(mailbox);
+    const launch=g.program?.steps.find(s=>s.state==='running'&&s.instruction.tool==='open');
+    if(launch)launch.state='waiting';
     const blocked=g.nodes.filter(n=>n.state==='blocked').map(n=>n.tool);
     for(const n of g.nodes){
       if(n.state==='blocked'||(n.tool==='brief'&&n.needs.some(s=>blocked.includes(s))))n.state='queued';
@@ -121,13 +225,14 @@ export async function retryGoal(id:string){
   return executeGoal(id);
 }
 function nodeOf(g:Goal,tool:Node['tool']){return g.nodes.find(n=>n.tool===tool)!;}
-async function execute(id:string){
+async function execute(id:string,interactive:boolean){
   let g=await change(id,()=>{});
   if(!g.reviewedPlan||g.cancelled)return g;
   // New read-only steps can become relevant after observing the real calendar.
   // Reload each checkpoint so a new dependency runs before its consumer.
   while(!g.cancelled){
-    const planned=g.nodes.find(n=>n.state==='queued'||n.state==='running');
+    const waiting=g.nodes.filter(n=>n.state==='queued'||n.state==='running');
+    const planned=waiting.find(n=>n.needs.every(k=>!waiting.some(d=>d.tool===k)))??waiting[0];
     if(!planned)break;
     g=await change(id,goal=>{
       const n=nodeOf(goal,planned.tool);
@@ -138,6 +243,12 @@ async function execute(id:string){
       }
       if(n.tool==='save'&&goal.nodes.some(d=>d.state==='blocked'&&nodeOf(goal,'brief').needs.includes(d.tool))){
         n.text='Waiting for the missing sources before saving the briefing.';n.state='blocked';return;
+      }
+      if(n.tool==='meetingAlerts'&&goal.meetingAlerts&&!goal.meetingAlerts.approved){
+        const batch=goal.meetingAlerts;
+        n.state=batch.rows.length?'review':'skipped';
+        n.text=batch.rows.length?reviewMeetingAlerts(batch):'No upcoming timed meetings on this day.';
+        return;
       }
       if(n.tool==='remind'){
         const work=nodeOf(goal,'work').text;
@@ -150,7 +261,23 @@ async function execute(id:string){
     const node=nodeOf(g,planned.tool);if(node.state!=='running')continue;
     try{
       let value:string;
-      try{value=await observe(g,node);}catch(first){
+      if(node.tool==='program'){
+        value=await runProgram(g,interactive);
+      }else if(node.tool==='meetingAlerts'){
+        const live=await liveMeetingOccurrences(g.day);
+        for(let i=0;i<g.meetingAlerts!.rows.length;i++){
+          g=await storage(rows=>rows.find(r=>r.id===id)!);
+          const row=g.meetingAlerts!.rows[i];
+          if(g.cancelled)break;
+          if(!row.selected||row.status!=='pending')continue;
+          const receipt=await scheduleOccurrence(g,row,live);
+          g=await change(id,current=>Object.assign(current.meetingAlerts!.rows[i],receipt));
+        }
+        if(g.cancelled)break;
+        const rows=g.meetingAlerts!.rows;
+        value=rows.filter(r=>r.status==='scheduled').length+' meeting reminders verified with Android.'+
+          rows.filter(r=>r.status==='unavailable').map(r=>'\n'+r.event.title+' · '+r.detail).join('');
+      }else try{value=await observe(g,node);}catch(first){
         const transient=first instanceof Error&&/could not reach|provider is busy|HTTP 50[234]|SQLITE_BUSY/i.test(first.message);
         if(!transient||node.tool==='save'||node.tool==='remind')throw first;
         g=await change(id,current=>{nodeOf(current,node.tool).attempts++;});
@@ -162,6 +289,7 @@ async function execute(id:string){
         const n=nodeOf(current,node.tool);
         if(n.tool==='agenda'){
           current.slot=g.slot;
+          if(g.meetingAlerts&&!current.meetingAlerts?.approved)current.meetingAlerts=g.meetingAlerts;
           if(!current.cancelled&&g.conflict&&/prepare|plan|organize|organise|तैयार|taiyar/i.test(current.request)&&!current.nodes.some(s=>s.tool==='slot')){
             const index=current.nodes.findIndex(s=>s.tool==='brief');
             if(index>=0){current.nodes[index].needs.push('slot');current.nodes.splice(index,0,{tool:'slot',needs:['agenda'],state:'queued',attempts:0,text:''});current.conflict=true;}
@@ -191,7 +319,7 @@ export function executeGoal(id:string,foreground=true){
   const existing=flights.get(id);if(existing)return existing;
   const job=(async()=>{
     if(foreground)await worker.armGoals().catch(()=>{});
-    return execute(id);
+    return execute(id,foreground);
   })().finally(()=>flights.delete(id));
   flights.set(id,job);return job;
 }
@@ -205,9 +333,16 @@ AppRegistry.registerHeadlessTask('ArmanGoalWork',()=>async({token}:{token:string
 });
 export function goalReport(g:Goal){
   if(g.cancelled)return 'Cancelled. Previously verified actions remain in the task history.';
+  if(g.program){
+    if(!g.reviewedPlan)return g.program.steps.map((s,i)=>(i+1)+'. '+describeInstruction(s.instruction)).join('\n')+'\nSay “start this plan” to use these tools.';
+    const detail=g.program.steps.map((s,i)=>(i+1)+'. '+s.label+' · '+(s.result??s.state));
+    if(g.program.delivery)detail.push(g.program.delivery.detail);
+    if(g.nodes[0].state==='blocked'&&!detail.some(line=>line.includes(g.nodes[0].text)))detail.push(g.nodes[0].text);
+    return detail.join('\n');
+  }
   if(!g.reviewedPlan)return 'For this goal I would check '+g.nodes.filter(n=>!n.needs.length).map(n=>labels[n.tool]).join(', ')+'. Say “start this plan” to allow those reads.';
   const brief=g.nodes.find(n=>n.tool==='brief');
   const actions=g.nodes.filter(n=>n.tool==='save'||n.tool==='remind').map(n=>n.state==='review'?n.text+(g.at?' at '+new Date(g.at).toLocaleString()+'. Say “confirm reminder”.':'. When should I remind you?'):n.text);
   const draft=g.nodes.find(n=>n.tool==='draft'&&n.state==='done');
-  return [brief?.text,...actions,draft&&g.draft?'A '+g.draft.kind+' draft is ready for '+g.draft.recipient+'. Say “review the draft” or open task detail.':''].filter(Boolean).join('\n\n')||stateOf(g);
+  return [g.nodes.find(n=>n.tool==='meetingAlerts')?.text,brief?.text,...actions,draft&&g.draft?'A '+g.draft.kind+' draft is ready for '+g.draft.recipient+'. Say “review the draft” or open task detail.':''].filter(Boolean).join('\n\n')||stateOf(g);
 }

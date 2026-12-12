@@ -10,12 +10,12 @@ import {actions as deviceActions,groundedCall} from './deviceCall';
 
 export async function interpretDeviceCall(request:string){
   try{
-    const result=await useModel(model=>model.completion({
+    const result=await timedDecision(7000,model=>model.completion({
       messages:[{role:'system',content:'Select the requested Android action. Use none for discussion. Copy target and message body exactly from user words. For a note, target is its text. For calls/apps, body is empty. Never add a name or message.'},{role:'user',content:request}],
       response_format:{type:'json_schema',json_schema:{strict:true,schema:{type:'object',properties:{tool:{type:'string',enum:Object.keys(deviceActions)},target:{type:'string'},body:{type:'string'}},required:['tool','target','body'],additionalProperties:false}}},
       temperature:0,n_predict:110,
     }));
-    return groundedCall(result.text,request);
+    return result?groundedCall(result.text,request):undefined;
   }catch{return;}
 }
 

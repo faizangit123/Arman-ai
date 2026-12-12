@@ -66,7 +66,7 @@ export async function scheduleReminder(spec:ReminderSpec) {
     :spec.weekday?{type:types.WEEKLY,weekday:spec.weekday,hour:spec.hour,minute:spec.minute,channelId}
     :{type:types.DAILY,hour:spec.hour,minute:spec.minute,channelId};
   const timing='at' in spec?{at:spec.at}:{hour:spec.hour,minute:spec.minute,...(spec.weekday?{weekday:spec.weekday}:{})};
-  const id = await Notifications.scheduleNotificationAsync({content:{title:'Arman reminder',body:spec.body,data:{...timing,...(spec.key?{repeatKey:spec.key}:{})}},trigger});
+  const id = await Notifications.scheduleNotificationAsync({...(spec.key?{identifier:spec.key}:{}),content:{title:'Arman reminder',body:spec.body,data:{...timing,...(spec.key?{repeatKey:spec.key}:{}),...('goalId' in spec&&spec.goalId?{goalId:spec.goalId}:{})}},trigger});
   if (!(await Notifications.getAllScheduledNotificationsAsync()).some(item => item.identifier === id)) {
     throw Error('Android did not confirm the reminder schedule.');
   }

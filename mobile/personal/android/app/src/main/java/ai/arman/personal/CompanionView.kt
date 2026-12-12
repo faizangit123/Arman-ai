@@ -157,7 +157,7 @@ class CompanionView(context: Context) : View(context) {
             paint.style=Paint.Style.FILL
         }
         canvas.restore()
-        if(animating && isShown && windowVisibility==VISIBLE && (!small || isPressed || touchEnabled)){
+        if(animating && isShown && windowVisibility==VISIBLE && (!small || phase!="Idle" || isPressed || touchEnabled)){
             if(leanPhone || small || phase=="Idle")postInvalidateDelayed(if(leanPhone || small) 40L else 32L)
             else postInvalidateOnAnimation()
         }
