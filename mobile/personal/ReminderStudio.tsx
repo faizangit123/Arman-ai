@@ -29,7 +29,7 @@ export function ReminderStudio(p:{items:NotificationRequest[];busy:boolean;close
       <TimeChoice label="Choose date and time" value={at} choose={setAt}/>
       <Text style={d.section}>Repeat</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{(['Once','Daily','Weekly'] as const).map(value=>
         <Pressable key={value} accessibilityRole="radio" accessibilityState={{checked:frequency===value}} onPress={()=>repeat(value)}
-          style={{minHeight:46,paddingHorizontal:16,borderRadius:18,justifyContent:'center',backgroundColor:value===frequency?'#793467':design.color.raised}}><Text style={d.label}>{value}</Text></Pressable>)}</View>
+          style={{minHeight:46,paddingHorizontal:16,borderRadius:18,justifyContent:'center',backgroundColor:value===frequency?'#075865':design.color.raised}}><Text style={d.label}>{value}</Text></Pressable>)}</View>
       {!!summary&&<Text accessibilityLiveRegion="polite" style={d.subtitle}>{summary}</Text>}
       <Action primary icon={Bell} title="Schedule reminder" disabled={p.busy||!date||!body.trim()} onPress={submit}/>
     </>:<><Action primary icon={Bell} title="New reminder" onPress={()=>{if(!key)setKey('studio-'+Date.now());edit(true);}}/>

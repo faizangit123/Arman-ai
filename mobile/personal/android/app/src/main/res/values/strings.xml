@@ -1,3 +1,4 @@
 <resources>
   <string name="app_name">Arman</string>
+  <string name="widget_talk">Tap to talk to Arman</string>
 </resources>

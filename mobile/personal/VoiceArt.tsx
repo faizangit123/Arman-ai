@@ -1,14 +1,9 @@
 import React,{memo,useEffect,useState} from 'react';
-import {AccessibilityInfo,Animated,Image,Platform,requireNativeComponent,StyleSheet,View,type ViewProps} from 'react-native';
-const Ribbon=Platform.OS==='android'?requireNativeComponent<ViewProps & {phase:string;still:boolean;touchEnabled:boolean}>('ArmanCompanion'):null;
-
-export type Phase='Idle'|'Listening'|'Working'|'Speaking';
-const artwork={
-  Idle:require('./assets/companion-ready.webp'),Working:require('./assets/companion-ready.webp'),
-  Listening:require('./assets/companion-listening.webp'),Speaking:require('./assets/companion-speaking.webp'),
-  Welcome:require('./assets/companion-welcome.webp'),
-};
-
+import {AccessibilityInfo,Animated,Platform,requireNativeComponent,StyleSheet,View,type ViewProps} from 'react-native';
+import {LinearGradient} from 'expo-linear-gradient';
+import Svg,{Defs,RadialGradient,Stop,Rect,Path} from 'react-native-svg';
+export type Phase='Idle'|'Listening'|'Working'|'Speaking'|'Executing'|'Complete'|'Paused'|'Opening'|'Welcome';
+const Scene=Platform.OS==='android'?requireNativeComponent<ViewProps & {phase:string;still:boolean;touchEnabled:boolean;level?:number;progress:number}>('ArmanCompanion'):null;
 export function useReducedMotion(){
   const [reduced,setReduced]=useState<boolean|null>(null);
   useEffect(()=>{
@@ -20,18 +15,27 @@ export function useReducedMotion(){
   },[]);
   return reduced;
 }
-
-export const AuroraBackdrop=memo(function AuroraBackdrop(){
+export const Atmosphere=memo(function Atmosphere(){
   return <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
-    <Image source={require('./assets/aurora-field.png')} resizeMode="stretch" fadeDuration={0} style={{width:'100%',height:'100%'}}/>
+    <LinearGradient colors={['#021117','#00191E','#000F13','#001A20']} style={StyleSheet.absoluteFill}/>
+    <Svg width="100%" height="100%">
+      <Defs><RadialGradient id="pool" cx="50%" cy="42%" rx="63%" ry="48%">
+        <Stop offset="0" stopColor="#00637A" stopOpacity=".36"/><Stop offset=".63" stopColor="#00313C" stopOpacity=".28"/><Stop offset="1" stopColor="#001014" stopOpacity="0"/>
+      </RadialGradient></Defs>
+      <Rect width="100%" height="100%" fill="url(#pool)"/>
+    </Svg>
   </View>;
 });
-
-export const VoiceArt=memo(function VoiceArt({size,phase='Idle',meter,welcome=false}:{size:number;phase?:Phase;meter?:Animated.Value;welcome?:boolean}){
+export const VoiceArt=memo(function VoiceArt({size,phase='Idle',meter,progress=0}:{size:number;phase?:Phase;meter?:Animated.Value;progress?:number}){
   const reduced=useReducedMotion();
-  const amplitude=React.useMemo(()=>meter?.interpolate({inputRange:[0,1],outputRange:[1,1.13],extrapolate:'clamp'}),[meter]);
-  return <Animated.View accessible={false} importantForAccessibility="no-hide-descendants" style={{width:'100%',height:size,alignSelf:'center',transform:[{scale:reduced===false && phase==='Listening' && amplitude?amplitude:1}]}}>
-    {Ribbon?<Ribbon phase={welcome?'Welcome':phase} still={reduced!==false} touchEnabled={size>90} style={StyleSheet.absoluteFill}/>:
-      <Image source={artwork[welcome?'Welcome':phase]} resizeMode="contain" style={{width:'100%',height:size}}/>}
-  </Animated.View>;
+  const ref=React.useRef<React.ElementRef<NonNullable<typeof Scene>>>(null);
+  useEffect(()=>{
+    if(!meter||phase!=='Listening')return;
+    const id=meter.addListener(({value})=>ref.current?.setNativeProps({level:value}));
+    return ()=>meter.removeListener(id);
+  },[meter,phase]);
+  return <View accessible={false} importantForAccessibility="no-hide-descendants" style={{width:'100%',height:size,alignSelf:'center'}}>
+    {Scene?<Scene ref={ref} phase={phase} progress={progress} still={reduced===true} touchEnabled={size>100} style={StyleSheet.absoluteFill}/>:
+      <Svg width="100%" height={size} viewBox="0 0 100 100"><Path fill="#7EFFFB" d="M5 82L42 18H58L95 82H76L50 36L24 82Z"/></Svg>}
+  </View>;
 });

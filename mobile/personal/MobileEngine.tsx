@@ -33,7 +33,7 @@ export function MobileEngine(){
     }catch(error){setMessage(error instanceof Error?error.message:'Could not save preferences.');}
     finally{setBusy(false);}
   }
-  const input={backgroundColor:'#23222e',color:'white',padding:12,borderRadius:10};
+  const input={backgroundColor:'#0A303B',color:'white',padding:12,borderRadius:10};
   const choice=(value:string,label:string)=>label+(loaded&&mode===value?' · Selected':'');
   return <View style={{gap:12}}><Text style={{color:'white'}}>{!loaded?'Reading connection preferences…':mode==='desktop'?'Ollama needs the paired computer online over USB.':mode==='phone'||!connected?'Chat uses the model on this phone.':'Chat tries your private online service first. Offline actions remain available.'}</Text>
     <Action title={choice('auto','Automatic')} disabled={busy} onPress={()=>void select('auto')}/>

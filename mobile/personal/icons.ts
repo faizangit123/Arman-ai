@@ -26,3 +26,6 @@ export const ShieldCheck:LucideIcon = require('lucide-react-native/dist/esm/icon
 export const Square:LucideIcon = require('lucide-react-native/dist/esm/icons/square.js').default;
 export const Volume2:LucideIcon = require('lucide-react-native/dist/esm/icons/volume-2.js').default;
 export const X:LucideIcon = require('lucide-react-native/dist/esm/icons/x.js').default;
+
+export const Adjust:LucideIcon = require('lucide-react-native/dist/esm/icons/sliders-horizontal.js').default;
+export const Pause:LucideIcon = require('lucide-react-native/dist/esm/icons/pause.js').default;

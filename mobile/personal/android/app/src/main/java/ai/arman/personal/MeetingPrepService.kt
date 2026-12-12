@@ -142,7 +142,7 @@ class MeetingPrepService : JobService() {
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val open = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification = NotificationCompat.Builder(this, "meeting-prep")
-            .setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("Meeting preparation")
+            .setSmallIcon(R.drawable.arman_notification).setContentTitle("Meeting preparation")
             .setContentText("Tap to read your calendar update.").setAutoCancel(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(open).build()
         try { manager.notify(id, 1, notification) } catch (_: SecurityException) {

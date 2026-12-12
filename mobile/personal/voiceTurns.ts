@@ -56,12 +56,15 @@ export function segmentWords(state:SpeechSegments,raw:string){
 // an alternative, with the same question words and a single differing lead-in.
 export function meetingHypothesis(results:{transcript:string}[],hasMeeting:boolean){
   const primary=results[0]?.transcript?.trim() ?? '';
-  if(!hasMeeting || !primary || meetingFollowUp(spokenIntent(primary)))return primary;
+  if(!hasMeeting || !primary)return primary;
+  const ambiguous=/^(?:four|for|our)\s/.test(speechWords(primary));
+  if(!ambiguous&&meetingFollowUp(spokenIntent(primary)))return primary;
   const lead=/^(?:four|for|our|or|aur|और) (.+)$/;
   const tail=lead.exec(speechWords(primary))?.[1];
   if(!tail)return primary;
   for(const result of results.slice(1)){
     const words=speechWords(result.transcript);
+    if(ambiguous&&/^(?:four|for|our)\s/.test(words))continue;
     if((words===tail || lead.exec(words)?.[1]===tail) && meetingFollowUp(spokenIntent(result.transcript)))return result.transcript.trim();
   }
   return primary;
@@ -89,7 +92,11 @@ export function voiceTurn(mode: VoiceMode, phrase: string) {
 }
 
 export function meetingFollowUp(text: string) {
-  const question = text.toLowerCase().trim().replace(/[?!.]+$/, '').replace(/[’']/g, '');
+  // English recognizers can render the Hinglish connector "aur" as "or",
+  // "for" or "four". Drop it only before a question that still has to match
+  // an entire meeting follow-up below. Names and spoken numbers stay intact.
+  const question = text.toLowerCase().trim().replace(/[?!.।]+$/, '').replace(/[’']/g, '')
+    .replace(/^(?:(?:okay|ok|so|and|aur|और|or|for|four)[,\s]+){1,3}(?=where|when|what|which)/,'');
   if(/^(?:(?:and|so) )?(?:which room(?: is (?:it|that|the meeting) in)?|what room are we in|wheres (?:that|it) happening|where will (?:it|we) (?:be|meet)|where is (?:my |the )?next meeting)$/.test(question))return 'location';
   if(/^(?:(?:and|so) )?(?:what time again|when do we (?:meet|start)|what time are we meeting)$/.test(question))return 'start';
   if (/^(?:and )?(?:where(?: is|s) (?:it|that|the meeting|my meeting)(?: being held| taking place)?|where are we meeting|whats (?:the|its) location)$/.test(question)) return 'location';

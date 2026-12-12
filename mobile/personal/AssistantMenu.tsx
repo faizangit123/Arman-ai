@@ -19,6 +19,6 @@ export function AssistantMenu({rows,close,initial='Your day'}:{rows:DestinationR
     {!shown.length&&<Text style={s.label}>No matching tools or settings.</Text>}
   </Sheet>;
 }
-const s=StyleSheet.create({field:{backgroundColor:'#202754',borderWidth:1,borderColor:'#3D4477',borderRadius:17,minHeight:50,paddingHorizontal:16,fontSize:16,color:design.color.text},
-  tabs:{flexDirection:'row',backgroundColor:'#19204D',borderRadius:18,padding:3,marginVertical:6},tab:{flex:1,minHeight:46,borderRadius:15,justifyContent:'center',alignItems:'center'},
+const s=StyleSheet.create({field:{backgroundColor:'#0C313A',borderWidth:1,borderColor:'#3D4477',borderRadius:17,minHeight:50,paddingHorizontal:16,fontSize:16,color:design.color.text},
+  tabs:{flexDirection:'row',backgroundColor:'#051F26',borderRadius:18,padding:3,marginVertical:6},tab:{flex:1,minHeight:46,borderRadius:15,justifyContent:'center',alignItems:'center'},
   current:{backgroundColor:'#85336D'},label:{fontSize:15,color:design.color.text,fontWeight:'600'}});

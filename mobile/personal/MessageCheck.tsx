@@ -29,5 +29,5 @@ export function MessageCheck({initial,close,speak,spoken}:{initial:string;close:
 }
 const s=StyleSheet.create({editor:{minHeight:155,textAlignVertical:'top',padding:16,borderRadius:18,color:design.color.text,backgroundColor:design.color.raised,fontSize:17,lineHeight:24},
   preview:{padding:16,color:design.color.secondary,backgroundColor:design.color.raised,borderRadius:18,fontSize:16,lineHeight:23},
-  report:{padding:18,gap:12,backgroundColor:'#272344',borderRadius:18,borderLeftWidth:3,borderLeftColor:'#C999AA'},
+  report:{padding:18,gap:12,backgroundColor:'#022A33',borderRadius:18,borderLeftWidth:3,borderLeftColor:'#C999AA'},
   reason:{color:design.color.text,fontSize:16,lineHeight:24}});

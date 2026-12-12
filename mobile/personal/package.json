@@ -1,6 +1,6 @@
 {
   "name": "arman-personal",
-  "version": "1.24.0",
+  "version": "1.25.0",
   "private": true,
   "main": "expo/AppEntry",
   "scripts": {
@@ -32,6 +32,8 @@
   },
   "devDependencies": {
     "@types/react": "~19.1.10",
+    "gsap": "3.13.0",
+    "three": "0.180.0",
     "typescript": "~5.9.2"
   }
 }

@@ -83,7 +83,7 @@ def open_app(user):
                 for _ in range(4):
                     time.sleep(.8)
                     top = shell("dumpsys", "activity", "activities")
-                    if not any("topResumedActivity=" in line and package + "/.MainActivity" in line
+                    if not any(("topResumedActivity=" in line or "mResumedActivity:" in line) and package + "/.MainActivity" in line
                                for line in top.splitlines()):
                         break
                 else:
@@ -100,7 +100,7 @@ def remove_test_user(user):
             return
         try:
             shell("am", "stop-user", "-w", "-f", user)
-            shell("pm", "remove-user", "--wait", user)
+            shell("pm", "remove-user", user)
         except subprocess.CalledProcessError:
             time.sleep(1)
     assert "UserInfo{" + user + ":" not in shell("pm", "list", "users"), "Test profile still present"
@@ -121,11 +121,11 @@ def check():
         shell("am", "start-user", "-w", user)
         switch(user)
         open_app(user)
-        element("Meet Arman")
+        element("Get Started")
         time.sleep(2)
-        element("Meet Arman")
+        element("Get Started")
         capture("01-welcome")
-        tap("Meet Arman")
+        tap("Get Started")
         tap("Voice language · English (US)")
         tap("English (India)")
         element("Voice language · English (India)")
@@ -142,7 +142,7 @@ def check():
         if "mInputShown=true" in shell("dumpsys","input_method"):
             shell("input", "keyevent", "4")
         tap("Back to home")
-        element("Good "+("morning" if int(shell("date","+%H"))<12 else "afternoon" if int(shell("date","+%H"))<18 else "evening")+", Mira.")
+        element("Ready when you are.")
         permission_state = shell("dumpsys", "package", package)
         user_state = re.search(r"(?ms)^\s*User " + user + r":(.*?)(?=^\s*User \d+:|\Z)", permission_state)
         assert user_state and "android.permission.RECORD_AUDIO: granted=true" not in user_state[1]
@@ -153,7 +153,9 @@ def check():
         shell("am", "force-stop", "--user", user, package)
         open_app(user)
         element("Type a message")
-        tap("Recent conversation")
+        tap("Open menu")
+        tap("Your day")
+        tap("Conversation history", scroll=True)
         element("Remember review the garden notes")
         capture("04-recent")
         tap("Search recent conversation")
@@ -168,7 +170,7 @@ def check():
         enter("Read my notes", chunk_size=5)
         element("review the garden notes")
         capture("05-notes-recalled")
-        print("Fresh Welcome held, name persisted, keyboard setup completed without a mic request, and the signed app saved and recalled an actual note after process death.", flush=True)
+        print("Fresh Welcome held, name entered, keyboard setup completed without a mic request, and the signed app saved and recalled an actual note after process death.", flush=True)
     except Exception:
         capture("diagnostic")
         raise

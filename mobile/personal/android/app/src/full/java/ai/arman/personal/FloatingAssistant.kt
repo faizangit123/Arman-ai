@@ -48,7 +48,7 @@ class FloatingAssistant : Service() {
         fun command(name:String)=PendingIntent.getService(this,0,Intent(this,FloatingAssistant::class.java).setAction(name),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification=NotificationCompat.Builder(this,"floating-assistant")
-            .setSmallIcon(applicationInfo.icon).setContentTitle("Arman floating assistant")
+            .setSmallIcon(R.drawable.arman_notification).setContentTitle("Arman floating assistant")
             .setContentText(if(hide)"Orb hidden. Tap Show to bring it back." else "Tap the orb to talk or type.")
             .setContentIntent(PendingIntent.getActivity(this,1,Intent(this,MainActivity::class.java)
                 .putExtra("floating-panel",true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -72,8 +72,8 @@ class FloatingAssistant : Service() {
         val button=CompanionView(this).apply {
             background=GradientDrawable().apply {
                 shape=GradientDrawable.OVAL
-                setColor(0xf51a204b.toInt())
-                setStroke((resources.displayMetrics.density*1.5f).roundToInt(),0xff9585d8.toInt())
+                setColor(0xf500171D.toInt())
+                setStroke((resources.displayMetrics.density*1.5f).roundToInt(),0xff7EFFFB.toInt())
             }
             outlineProvider=ViewOutlineProvider.BACKGROUND
             contentDescription="Open floating Arman"; isClickable=true; isFocusable=true

@@ -1,3 +1,4 @@
+import {VoiceArt} from './VoiceArt';
 import React,{useEffect,useState} from 'react';
 import {StyleSheet,Text,TextInput,View} from 'react-native';
 import {Action,Sheet} from './AssistantUI';
@@ -18,6 +19,7 @@ export function RoutineList({close,openGoal,initial}:{close:()=>void;openGoal:(i
   }
   const chosen=rows.find(r=>r.id===selected);
   return <Sheet fullHeight title={chosen?'Briefing schedule':'Scheduled briefings'} close={chosen?()=>{select(undefined);edit(false);report('');}:close}>
+    {!chosen&&<VoiceArt size={126} phase="Working"/>}
     {chosen?<><Text accessibilityRole="header" style={s.title}>{chosen.request}</Text><Text style={s.accent}>{routineTime(chosen)} · {chosen.state}</Text>
       <Text selectable style={s.text}>{scope(chosen)}</Text>
       {editTime?<View style={{gap:8}}>

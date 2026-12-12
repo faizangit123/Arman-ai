@@ -45,7 +45,7 @@ class MailAlerts : NotificationListenerService() {
         if(Build.VERSION.SDK_INT>=26)manager.createNotificationChannel(NotificationChannel("priority-attention","Important communications",NotificationManager.IMPORTANCE_DEFAULT))
         val launch=packageManager.getLaunchIntentForPackage(packageName) ?: return
         val alert=NotificationCompat.Builder(this,"priority-attention")
-            .setSmallIcon(applicationInfo.icon).setContentTitle("A message may need your attention")
+            .setSmallIcon(R.drawable.arman_notification).setContentTitle("A message may need your attention")
             .setContentText("Open Arman and ask for your important messages.")
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setOnlyAlertOnce(true).setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(this,23,launch,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build()

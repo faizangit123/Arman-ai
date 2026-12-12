@@ -64,5 +64,5 @@ export function ChecklistScreen({close,seed,remind,read,initialId}:{close:()=>vo
 }
 const s=StyleSheet.create({field:{minHeight:50,color:design.color.text,fontSize:17,padding:14,borderRadius:16,backgroundColor:design.color.raised},editor:{minHeight:154,textAlignVertical:'top'},error:{color:design.color.warning,fontSize:16},
   progress:{padding:18,gap:12,borderRadius:20,backgroundColor:design.color.raised},track:{height:5,borderRadius:4,backgroundColor:design.color.line},fill:{height:5,borderRadius:4,backgroundColor:design.color.mint},
-  tabs:{flexDirection:'row',gap:6},tab:{minHeight:46,justifyContent:'center',borderRadius:16,paddingHorizontal:14},active:{backgroundColor:'#793467'},
+  tabs:{flexDirection:'row',gap:6},tab:{minHeight:46,justifyContent:'center',borderRadius:16,paddingHorizontal:14},active:{backgroundColor:'#075865'},
   row:{flexDirection:'row',alignItems:'center',borderBottomColor:design.color.line,borderBottomWidth:StyleSheet.hairlineWidth},check:{flex:1,minHeight:58,flexDirection:'row',alignItems:'center',gap:12,padding:6},box:{fontSize:25,color:design.color.secondary},body:{flex:1,color:design.color.text,fontSize:17,lineHeight:24},bell:{minWidth:48,minHeight:48,alignItems:'center',justifyContent:'center'}});

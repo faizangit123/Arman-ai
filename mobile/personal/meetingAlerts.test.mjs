@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {editMeetingBatch,leadMinutes,meetingCandidates,parseMeetingEdit,wantsMeetingAlerts} from './meetingAlerts.ts';
+import {meetingFollowUp} from './voiceTurns.ts';
+
+test('a mixed-language connector preserves a grounded meeting question after Android transcription',()=>{
+  for(const input of ['aur where is it?','Four where is it','Okay, aur what time again?']){
+    assert.equal(meetingFollowUp(input),input.includes('time')?'start':'location');
+  }
+  assert.equal(meetingFollowUp('four meetings tomorrow'),null);
+  assert.equal(meetingFollowUp('where is my phone'),null);
+});
 
 test('a calendar reminder batch requires a request to act',()=>{
   assert.equal(wantsMeetingAlerts('Show my reminders and meetings tomorrow'),false);

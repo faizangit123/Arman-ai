@@ -82,11 +82,19 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         override fun onStart(id:String){main.post {
             val turn=active?:return@post
             if(turn.id!=id)return@post
-            turn.started=true
+            turn.started=true;SpeechPulse.last=android.os.SystemClock.uptimeMillis()
             main.removeCallbacks(deadline)
             main.postDelayed(deadline,(turn.text.length*135L+9000L).coerceAtLeast(15000L))
             if(ctx.hasActiveReactInstance())ctx.emitDeviceEvent("ArmanSpeechStarted",id)
         }}
+        override fun onRangeStart(id:String,start:Int,end:Int,frame:Int){
+            main.post{
+                if(active?.id==id){
+                    SpeechPulse.last=android.os.SystemClock.uptimeMillis()
+                    if(ctx.hasActiveReactInstance())ctx.emitDeviceEvent("ArmanSpeechBoundary",id)
+                }
+            }
+        }
         override fun onDone(id:String){main.post{if(active?.id==id)finish("done",false)}}
         @Deprecated("Android callback") override fun onError(id:String){main.post{if(active?.id==id)finish(if(active?.started==true)"interrupted" else "engineError",false)}}
         override fun onStop(id:String,interrupted:Boolean){main.post{if(active?.id==id)finish("stopped",false)}}
@@ -111,3 +119,5 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
     override fun onHostDestroy(){main.post{finish("stopped",true);releaseEngine()}}
     override fun invalidate(){ctx.removeLifecycleEventListener(this);onHostDestroy();super.invalidate()}
 }
+
+internal object SpeechPulse { @Volatile var last=0L }

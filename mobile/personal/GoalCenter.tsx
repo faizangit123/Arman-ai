@@ -1,3 +1,4 @@
+import {VoiceArt} from './VoiceArt';
 import React,{useState} from 'react';
 import {Pressable,StyleSheet,Text,TextInput,View} from 'react-native';
 import {Action,Sheet} from './AssistantUI';
@@ -32,11 +33,14 @@ export function GoalCenter({goals,id,select,close,action,draft,search,call,meeti
     if(!g||(pending&&op!=='cancel'))return;setPending(true);issue('');
     try{await action(g,op,at);}catch(e){issue(e instanceof Error?e.message:'Could not update this goal.');}finally{setPending(false);}
   }
+  const stages=g?.program?.steps??g?.nodes??[];
+  const completed=stages.filter(n=>n.state==='done').length;
   const reminder=g?.nodes.find(n=>n.tool==='remind'&&n.state==='review');
   return <Sheet fullHeight title={g?'Task detail':'Your goals'} close={g?()=>{expand('');issue('');select(undefined);}:close}>
+    {g&&<VoiceArt size={154} phase={stateOf(g)==='Completed'&&!g.program?.delivery&&!g.draft?'Complete':g.cancelled||g.nodes.some(n=>n.state==='review'||n.state==='blocked')?'Paused':g.nodes.some(n=>n.state==='running')?'Executing':'Working'} progress={completed/Math.max(1,stages.length)}/>}
     {!g?<>{!goals.length&&<Text style={s.copy}>Ask Arman to prepare your day or combine your calendar and unfinished work in a briefing.</Text>}
       {goals.map(row=><Action key={row.id} title={row.request} detail={stateOf(row)+' · '+new Date(row.created).toLocaleDateString()} onPress={()=>select(row.id)}/>)}</>:
-    <><Text style={s.kicker}>{stateOf(g)}</Text><Text style={s.title}>{g.request}</Text><Text style={s.copy}>{g.origin} · {g.nodes.filter(n=>n.state==='done').length} of {g.nodes.length} verified</Text>
+    <><Text style={s.kicker}>{stateOf(g)}</Text><Text style={s.title}>{g.request}</Text><Text style={s.copy}>{g.origin} · {completed} of {stages.length} steps finished</Text>
       {g.program?.steps.map((step,i)=><View key={i} style={s.row}><View style={[s.dot,{backgroundColor:step.state==='done'?c.mint:step.state==='failed'?c.warning:c.lavender}]}/>
         <View style={s.info}><Text style={s.label}>{i+1}. {step.label}</Text><Text style={s.copy}>{describeInstruction(step.instruction)}</Text>
         <Text selectable style={s.evidence}>{step.result??step.state}</Text>

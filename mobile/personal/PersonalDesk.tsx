@@ -1,3 +1,4 @@
+import {VoiceArt} from './VoiceArt';
 import React,{useCallback,useEffect,useState} from 'react';
 import {AppState,Pressable,StyleSheet,Text,View} from 'react-native';
 import {Action,Sheet} from './AssistantUI';
@@ -37,6 +38,7 @@ export function PersonalDesk({expanded,open,close,select,routines}:Props){
     <Activity color={c.mint} size={21}/><View style={s.content}><Text style={s.tag}>Personal overview</Text><Text numberOfLines={2} style={s.title}>{featured?.title??(data?'Your day at a glance':'Checking your day…')}</Text>
     {!!featured&&<Text style={s.detail} numberOfLines={2}>{featured.group} · {featured.detail}</Text>}</View><ChevronRight size={18} color={c.lavender}/></Pressable>;
   return <Sheet fullHeight title="Personal overview" close={close}>
+    <VoiceArt size={144} phase="Welcome"/>
     <View style={s.heading}><Activity color={c.mint} size={24}/><Text style={s.hero}>Your day in focus</Text></View>
     {data&&<Text style={s.detail}>Checked {new Date(data.checked).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</Text>}
     {(['Needs attention','In progress','Coming up','Completed'] as const).map(group=>{

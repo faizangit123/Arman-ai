@@ -29,6 +29,6 @@ export function MessagePicker({email,account,rows,choose,close}:{email:boolean;a
 const s=StyleSheet.create({
   field:{minHeight:48,borderRadius:16,backgroundColor:design.color.raised,paddingHorizontal:16,color:design.color.text,fontSize:16},
   tabs:{flexDirection:'row',flexWrap:'wrap',gap:6},tab:{minHeight:46,borderRadius:16,paddingHorizontal:13,justifyContent:'center',backgroundColor:design.color.raised},
-  selected:{backgroundColor:'#793467'},label:{color:design.color.text,fontWeight:'600'},source:{color:design.color.secondary,fontSize:14,lineHeight:21},
+  selected:{backgroundColor:'#075865'},label:{color:design.color.text,fontWeight:'600'},source:{color:design.color.secondary,fontSize:14,lineHeight:21},
   subject:{color:design.color.text,fontSize:24,fontWeight:'600'},body:{color:design.color.text,fontSize:17,lineHeight:25,marginVertical:10},
 });

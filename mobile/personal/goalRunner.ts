@@ -58,11 +58,17 @@ export async function createProgram(request:string,program:Program){
 }
 async function runProgram(initial:Goal,interactive:boolean){
   const id=initial.id;
-  for(let i=0;i<initial.program!.steps.length;i++){
+  // Continue independent reads when one source fails. A barrier prevents any
+  // write, launch or outgoing review until all preceding steps have receipts.
+  let blocked:Error|undefined;
+  const upcoming=initial.program!.steps.map((_,index)=>index);
+  while(upcoming.length){
+    const i=upcoming.shift()!;
     let g=await storage(rows=>rows.find(r=>r.id===id)!);
     const step=g.program!.steps[i],op=step.instruction;
     if(g.cancelled)break;
     if(step.state==='done')continue;
+    if(blocked&&op.tool!=='read')throw blocked;
     if(op.tool==='open'&&(!interactive||AppState.currentState!=='active'||step.state==='running')){
       throw Error(step.state==='running'?'Android may already have opened this app. Retry this step to open it again.':'Return to Arman and resume to open the requested app.');
     }
@@ -73,11 +79,18 @@ async function runProgram(initial:Goal,interactive:boolean){
       if(op.tool==='read'){
         const day=new Date(g.created);day.setHours(0,0,0,0);if(op.tomorrow)day.setDate(day.getDate()+1);
         const observation={...g,request:step.label,day:+day,queries:op.match?[{source:op.source,match:op.match}]:[]};
-        output=await observe(observation,{tool:op.source,needs:[],attempts:1,state:'running',text:''});
+        const read=(attempts:number)=>observe(observation,{tool:op.source,needs:[],attempts,state:'running',text:''});
+        try{output=await read(1);}catch(e){
+          if(!(e instanceof Error)||!/(?:could not reach|provider is busy|HTTP 50[234]|SQLITE_BUSY)/i.test(e.message))throw e;
+          await new Promise(resolve=>setTimeout(resolve,500));
+          if(await storage(rows=>rows.find(row=>row.id===id)?.cancelled))break;
+          output=await read(2);
+        }
         if(observation.people)await change(id,c=>{c.people=observation.people;});
         result=output||'The source returned no entries.';
       }else if(op.tool==='note'){
         output=inputText(op.input,g.program!.steps);
+        if(output.length>4000)throw Error('The combined results exceed 4,000 characters. Narrow the sources before saving.');
         await remember(output);result='Saved and verified in phone notes.';
       }else if(op.tool==='review'){
         output=inputText(op.input,g.program!.steps);
@@ -93,9 +106,26 @@ async function runProgram(initial:Goal,interactive:boolean){
       });
     }catch(e){
       await change(id,c=>{Object.assign(c.program!.steps[i],{state:'failed',result:e instanceof Error?e.message:'This step failed.'});});
-      throw e;
+      if(op.tool!=='read')throw e;
+      blocked??=e instanceof Error?e:Error('A requested source was unavailable.');
+      // The model can change read priority only inside the approved group.
+      const reads:typeof upcoming=[];
+      for(const index of upcoming){
+        if(g.program!.steps[index].instruction.tool!=='read')break;
+        if(g.program!.steps[index].state!=='done')reads.push(index);
+      }
+      if(reads.length>1){
+        const tools=reads.flatMap(index=>{
+          const item=g.program!.steps[index].instruction;
+          return item.tool==='read'?[item.source]:[];
+        });
+        const next=await chooseRecoveryRead(g.request,op.source,tools).catch(()=>undefined);
+        const index=next?reads[tools.findIndex(tool=>tool===next)]:undefined;
+        if(index!==undefined)upcoming.unshift(...upcoming.splice(upcoming.indexOf(index),1));
+      }
     }
   }
+  if(blocked)throw blocked;
   return 'Finished the requested phone steps.';
 }
 export function recordProgramDelivery(id:string,state:NonNullable<Program['delivery']>['state'],detail:string){
@@ -160,8 +190,8 @@ export async function recoverAvailableGoals(){
       else if(n.tool==='program'&&((n.text.startsWith('Allow calendar')&&await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CALENDAR))||(n.text.startsWith('Allow contacts')&&await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CONTACTS))))ready.add(n.tool);
       else if(n.tool==='agenda'&&n.text.startsWith('Allow calendar')&&await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CALENDAR))ready.add(n.tool);
       else if(n.tool==='contacts'&&n.text.startsWith('Allow contacts')&&await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CONTACTS))ready.add(n.tool);
-      else if((n.tool==='alerts'||n.tool==='whatsapp')&&n.text.startsWith('Enable notification access')&&(await NativeModules.ArmanApps.connections()).mailAlerts)ready.add(n.tool);
-      else if(n.tool==='mail'&&g.mailbox&&n.text.includes('disconnected')){
+      else if((n.tool==='alerts'||n.tool==='whatsapp'||n.tool==='program')&&n.text.startsWith('Enable notification access')&&(await NativeModules.ArmanApps.connections()).mailAlerts)ready.add(n.tool);
+      else if((n.tool==='mail'||n.tool==='program')&&g.mailbox&&n.text.includes('disconnected')){
         const account=await selectedMailbox();if(account&&accountKey(account)===g.mailbox)ready.add(n.tool);
       }
     }

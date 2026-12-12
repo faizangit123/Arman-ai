@@ -38,16 +38,13 @@ for artifact,listener in [('Arman-share.apk',False),('Arman-personal.apk',True)]
     identities.append((identity,re.search(r'certificate SHA-256 digest: ([a-f0-9]{64})',signature)[1]))
     with zipfile.ZipFile(path) as z,z.open('assets/'+model) as stream:
         assert hashlib.file_digest(stream,'sha256').hexdigest()==expected
-        # aapt2 shortens drawable APK paths in release builds. Resolve the
-        # resource-table entry before comparing its actual payload.
+        assets=Path(__file__).parent/'android/app/src/main/assets/optics'
+        for shader in ('field.frag','mesh.vert','mesh.frag'):
+            assert z.read('assets/optics/'+shader)==(assets/shader).read_bytes(), f'{artifact} has stale shader {shader}'
         resources=inspect('aapt.exe','dump','--values','resources',path)
-        for state in ("welcome", "ready", "listening", "speaking"):
-            name = "assets_companion" + state
-            entries = re.findall(r":drawable/" + name + r': t=0x03[^\n]+\s+\(string8\) "([^"]+)"', resources)
-            assert len(entries) == 1, f"{artifact} lacks a unique {state} companion"
-            source = Path(__file__).parent / "assets" / ("companion-" + state + ".webp")
-            assert z.read(entries[0]) == source.read_bytes(), f"{artifact} has stale {state} artwork"
-        assert (":drawable/arman_floating:" in resources) == listener
+        assert ':drawable/arman_mark:' in resources and ':drawable/arman_notification:' in resources
+        assert 'assets_companion' not in resources
+        assert 'VoiceWidget' in manifest and 'VoiceEntry' in manifest
         if args.match_local_build:
             variant='Full' if listener else 'Shared'
             generated=Path(__file__).parent/'android/app/build/generated/assets'/('createBundle'+variant+'ReleaseJsAndAssets')/'index.android.bundle'
