@@ -6,21 +6,23 @@ Sign in to the GitHub account that has access to this private repository. Choose
 
 | Download | SHA-256 |
 |---|---|
-| [Android 1.23.0 sharing edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.23.0/Arman-share.apk) | 7463d0f4e1e6a0737a8bde88bbbf9b2f405e8e9a10df047a5b51464e45d127c1 |
-| [Android 1.23.0 full edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.23.0/Arman-personal.apk) | a57e26b6614d56bb1a50b2c024ad480b9abff2273bafb007d537829666d85b1b |
+| [Android 1.25.1 sharing edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.25.1/Arman-share.apk) | 5b9876ade065c0967e7fdda102fcbe85dd20e962f77df29919e9fc58a13758e3 |
+| [Android 1.25.1 full edition](https://github.com/faizangit123/Arman-ai/releases/download/personal-android-1.25.1/Arman-personal.apk) | 14cb1c81e74b7ef0e1b93cdd8ad08dc90c2c8b7b3c608ec6d59a3d60c71e1179 |
 | [Windows 1.4.0 installer](https://github.com/faizangit123/Arman-ai/releases/download/personal-windows-1.4.0/Arman.Setup.1.4.0.exe) | `8de5670de87238ff13ce0ee6d349a255a0d9aa718e0e2196936421a58fc5c82f` |
 
 ## Android phone
 
 ### Update or start fresh
 
-Install the APK over the previous signed Arman app to keep notes, conversations, approvals and unfinished work. A fresh installation opens Welcome. Tap **Meet Arman** to choose a name and voice language, or **Use keyboard** to start typing. Microphone setup begins after you choose to enable it. Home has **Type**, **Talk** and **Recent**. The menu opens **My day**, **Connections** and **Notes, reminders and tools**.
+Install the APK over the previous owner-signed Arman app to keep local data. On first launch choose **Get Started** to personalize voice or **Use keyboard** for local text. Android checks microphone access separately from consent for the speech service. Tap the keyboard, mic or voice settings on Home. The bell opens activity. The top-right menu includes **Conversation history**, **Connections**, **Memory and context**, **My day** and **Scheduled briefings**. The Android widget picker has a **Tap to talk to Arman** widget. Its shortcut still needs foreground access and consent.
 
 The full edition offers **Connections → Start floating assistant** when Android overlay access is enabled. The icon opens the compact conversation. Its foreground notification offers Hide, Show and Quit.
 
 Open **My day** and choose **Today** or **Tomorrow** to see visible calendar events and Arman reminders. **Prepare my briefing** lets you choose sources. Under **Tasks → View briefing results**, you can retry one source or save checked results. **My notes** opens the note editor, and **Voice and language** holds playback and speech-service settings.
 
 ### Mail, voice and task recovery
+
+Try **Check my calendar tomorrow then save it as a note then open Clock**. Task detail keeps the actual result of each step. For meeting alerts, ask **Remind me 15 minutes before my meetings tomorrow**. You can say **only meeting 2**, change the lead time, or choose from the review in **My day**. Confirm the selected reminders to register them with Android. If an appointment changes during review, **Recheck changed meetings** retrieves its updated time when available.
 
 To schedule a repeating briefing, say **Every weekday at eight thirty am, check my calendar and save the summary**. Review the sources and say **Enable this routine**. Open **Personal overview → Scheduled briefings** to see the last result, change the time or pause the routine. An enabled schedule can run with Arman's screen closed. Android may defer work, particularly when the device is idle. The personal and sharing editions use the same application ID and signing key, so installing either over the other preserves app data.
 

@@ -1,5 +1,19 @@
 # Arman capability audit
 
+## Android 1.25.1 · Calendar context and voice recovery
+
+Direct event questions read Android Calendar without importing notes or starting the briefing job. Follow-ups query the selected occurrence again. A missing, moved or expired event needs a new selection. The separate meeting preparation workflow uses saved materials and can notify when its brief is ready. The offline chat path filters common unsupported execution claims and repeated provider warnings. That filter cannot guarantee factual model output. [Runtime evidence and limits](../HANDOFF.md)
+
+## Android 1.25.0 · Voice and dependent results
+
+The six December 12 boards replace the earlier visual direction. The app now uses an Android GL surface, generated geometry, shader materials, native compact artwork and updated branding. Home, voice and task detail are driven by the conversation and executor. Task progress counts results persisted by the executor. The calendar and reminder queries produced a combined verified phone note on the Android 10 emulator. After force-stop and relaunch, “Read the second result” returned the saved reminder observation. A saved lookup can supply a reviewed outgoing draft. No live message delivery was demonstrated. [Source and device evidence](../HANDOFF.md)
+
+Earlier entries document their respective builds. They do not establish current design fidelity, 60 FPS, account authorization, voice recognition quality or background availability.
+
+## Android 1.24.0 · Connected execution
+
+The full APK on Android 10 read the calendar, wrote a persistent note and opened Clock from one request. A changed calendar event required a new reminder review and the revised reminder was verified in Android. A note-to-SMS task resolved a real local contact and opened a populated, cancellable recipient review. Live delivery and automatic tracking after reminder registration remain unverified. [Device evidence and source](../HANDOFF.md)
+
 ## Android 1.23.0 · Recurring personal briefings
 
 On Android 10, a conversational request selected the calendar and a phone-note write. The user reviewed the scope, enabled the routine and changed the time in conversation. With the activity closed, the registered Android worker saved a uniquely named event. The test removed the original calendar entry before opening Arman, then read the saved name from phone notes. The test explicitly dispatched the job in its due window. Unattended dispatch latency, signed-in mail reads and physical microphone performance need separate evidence. [Handoff](../HANDOFF.md)

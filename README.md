@@ -8,15 +8,15 @@ I maintain this repository for my own use. I do not grant permission to copy, re
 
 ## Owner’s reference
 
-The default branch is `main`. Android 1.17.0 uses version code 28. Both APK editions come from the same source commit and use the owner's release certificate. [Downloads, checksums and installation](docs/install-personal.md)
+The default branch is `main`. Android 1.25.1 uses version code 38. Both APK editions come from the same source commit and use the owner's release certificate. [Downloads, checksums and installation](docs/install-personal.md)
 
-Home opens one conversation through Type, Talk and Recent. The menu opens My day, connections and phone tools. First-time setup waits for an explicit choice before requesting microphone access. [Mobile design boards](docs/design/arman-mobile/START_HERE.md)
+Home has keyboard, microphone and voice controls. The bell opens activity. Use the top-right menu for conversation history, memory, calendars, recurring work, connected accounts and phone tools. Setup requests microphone access only if you choose voice. [Android implementation and evidence](HANDOFF.md)
 
 The Android app uses React Native and TypeScript. The Windows app uses Electron, React and a bundled Python backend.
 
 For people I invite to test the app, I can share the signed **Arman-share.apk** directly. It works with text I explicitly share, reviews communication drafts and exports my calendar to Excel. The full personal edition adds opt-in priority notifications, supported WhatsApp notification replies, single-segment SMS sending and a floating conversation panel. Tester distribution grants access to the app binary only. The source repository stays private.
 
-Try **Get me ready for my next meeting**, then **Aur woh kahan hai?** during the same conversation. You can also say **Schedule a meeting tomorrow** and supply the title and time in later turns. Settings includes voice language and system-speech consent.
+Try **What is my next meeting?**, then **Aur woh kahan hai?** during the same conversation. You can also say **Schedule a meeting tomorrow** and supply the title and time in later turns. Settings includes voice language and system-speech consent.
 
 Windows starts with local inference enabled and paid AI usage locked. Android supports a configured private online service, the bundled offline model on compatible phones and Ollama on the paired PC over USB.
 
