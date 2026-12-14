@@ -18,4 +18,4 @@ Treat Android system chrome, provider sign-in, third-party app backgrounds and t
 
 Keep the functional requirements of the historical desktop plan, including reviewed edits, cancellation, persistent task state and appropriate access checks. The desktop build sequence, palette and proposed web stack do not dictate Android presentation.
 
-[Route map](ROUTES.md) · [Acceptance checks](ACCEPTANCE.md) · [Implementation plan](../../PLAN.md)
+[Existing Android entry points](ANDROID_ENTRY_POINTS.md) · [Route map](ROUTES.md) · [Acceptance checks](ACCEPTANCE.md) · [Implementation plan](../../PLAN.md)

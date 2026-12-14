@@ -44,7 +44,7 @@ Build 30 adds native speech synthesis and audio-focus ownership, calendar draft 
 
 ## Android 1.17.0
 
-The [30-screen table](design/arman-mobile/implementation.md) maps each design surface to its entry point and implementation. The release adds explicit receipt, draft and permission state to the conversation and recovery screens. Local workflow checks and frame samples are recorded separately from provider and handset validation in [the handoff](../HANDOFF.md). The Outlook Sent-folder adapter test exercises positive matches, a different recipient and a change of account with read-only provider fixtures. A live account is needed to verify the provider result.
+The [30-screen table](mobile-v2/ANDROID_ENTRY_POINTS.md) maps each design surface to its entry point and implementation. The release adds explicit receipt, draft and permission state to the conversation and recovery screens. Local workflow checks and frame samples are recorded separately from provider and handset validation in [the handoff](../HANDOFF.md). The Outlook Sent-folder adapter test exercises positive matches, a different recipient and a change of account with read-only provider fixtures. A live account is needed to verify the provider result.
 
 ## Android 1.16.1
 
