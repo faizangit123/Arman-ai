@@ -1,3 +1,9 @@
+# Historical mobile design material
+
+This document is archived. For current Android work start with the [V2 design guide](../../mobile-v2/README.md) and [implementation plan](../../../PLAN.md). Earlier design, prompt and publishing instructions below are preserved for context only.
+
+---
+
 # Arman AI — mobile design package
 
 **[Start here](START_HERE.md)** · **[Complete design handoff](Arman_AI_Design_Handoff.md)** · **[Codex continuation prompt](CODEX_PROMPT.md)**

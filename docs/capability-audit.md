@@ -1,5 +1,7 @@
 # Arman capability audit
 
+For Android V2, consult [the route map](mobile-v2/ROUTES.md) and [acceptance checks](mobile-v2/ACCEPTANCE.md). All entries below are historical snapshots of their named versions. Earlier statements about visual approval apply only to those versions.
+
 ## Android 1.25.1 · Calendar context and voice recovery
 
 Direct event questions read Android Calendar without importing notes or starting the briefing job. Follow-ups query the selected occurrence again. A missing, moved or expired event needs a new selection. The separate meeting preparation workflow uses saved materials and can notify when its brief is ready. The offline chat path filters common unsupported execution claims and repeated provider warnings. That filter cannot guarantee factual model output. [Runtime evidence and limits](../HANDOFF.md)

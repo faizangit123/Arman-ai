@@ -1,3 +1,9 @@
+# Historical mobile design material
+
+This document is archived. For current Android work start with the [V2 design guide](../../mobile-v2/README.md) and [implementation plan](../../../PLAN.md). Earlier design, prompt and publishing instructions below are preserved for context only.
+
+---
+
 # Start here — Arman AI mobile redesign
 
 This is the complete design package requested by the owner on 6 December 2026: eight final screen boards, a transparent floating-assistant icon, four supplied references, generation prompts and specifications for 30 app surfaces.

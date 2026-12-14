@@ -1,3 +1,9 @@
+# Historical mobile design material
+
+This document is archived. For current Android work start with the [V2 design guide](../../mobile-v2/README.md) and [implementation plan](../../../PLAN.md). Earlier design, prompt and publishing instructions below are preserved for context only.
+
+---
+
 # Arman AI — Mobile UI/UX Design Handoff
 
 **Design proposal · 6 December 2026**

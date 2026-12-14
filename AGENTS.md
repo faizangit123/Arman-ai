@@ -1,6 +1,10 @@
-# Owner’s publishing preference
+# Arman AI development
 
-Keep this personal project in its private GitHub repository. For changes requested by the owner, commit each completed, tested change and push it promptly to `main`. Verify the destination and private visibility before pushing. Preserve remote history with a fast-forward push. Keep credentials, signing keys, local databases and build products out of source commits.
+Read [GOAL.md](GOAL.md), [PLAN.md](PLAN.md) and [the Android handoff](HANDOFF.md) before changing Android presentation. Use [the V2 guide](docs/mobile-v2/README.md) for current design decisions. Earlier boards, design prompts and release notes describe history. Never infer approval from an upload, filename, example screen or generated asset.
+
+## Publishing
+
+This is a public repository. Work on a separate branch for this migration. Review the staged file list and diff. Keep original art, backup ZIPs, personal data, credentials, signing keys, private manifests and build products outside Git. Load reference files from a separate local directory. Do not put private images into commits, issues, logs, CI artifacts or screenshots. Use only explicitly cleared assets for distribution. Preserve history and unrelated changes. Do not publish a release as part of documentation work.
 
 ## Development and delivery
 

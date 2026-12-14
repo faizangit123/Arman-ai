@@ -2,11 +2,17 @@
 
 Arman is my personal AI assistant for Android and Windows. I use it for conversation, meeting preparation, reminders, notes and work with documents. Sensitive actions can require my approval.
 
-## Private personal project
+## Android V2 design handoff
+
+[Product goal](GOAL.md) · [Implementation plan](PLAN.md) · [Design decisions](docs/mobile-v2/README.md) · [Route map](docs/mobile-v2/ROUTES.md) · [Acceptance checks](docs/mobile-v2/ACCEPTANCE.md)
+
+This branch prepares the Android redesign. The release described below still uses the earlier interface. The original desktop plan and earlier mobile boards remain available for historical context.
+
+## Ownership and distribution
 
 I maintain this repository for my own use. I do not grant permission to copy, redistribute, publish or build a separate assistant using my original code or assets. Third-party components remain subject to their respective licenses.
 
-## Owner’s reference
+## Android 1.25.1 reference
 
 The default branch is `main`. Android 1.25.1 uses version code 38. Both APK editions come from the same source commit and use the owner's release certificate. [Downloads, checksums and installation](docs/install-personal.md)
 
@@ -14,7 +20,7 @@ Home has keyboard, microphone and voice controls. The bell opens activity. Use t
 
 The Android app uses React Native and TypeScript. The Windows app uses Electron, React and a bundled Python backend.
 
-For people I invite to test the app, I can share the signed **Arman-share.apk** directly. It works with text I explicitly share, reviews communication drafts and exports my calendar to Excel. The full personal edition adds opt-in priority notifications, supported WhatsApp notification replies, single-segment SMS sending and a floating conversation panel. Tester distribution grants access to the app binary only. The source repository stays private.
+For people I invite to test the app, I can share the signed **Arman-share.apk** directly. It works with text I explicitly share, reviews communication drafts and exports my calendar to Excel. The full personal edition adds opt-in priority notifications, supported WhatsApp notification replies, single-segment SMS sending and a floating conversation panel. Tester distribution grants access to the app binary only. The repository is publicly visible. The owner keeps the working design package separately.
 
 Try **What is my next meeting?**, then **Aur woh kahan hai?** during the same conversation. You can also say **Schedule a meeting tomorrow** and supply the title and time in later turns. Settings includes voice language and system-speech consent.
 

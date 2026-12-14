@@ -1,5 +1,13 @@
 # Android handoff
 
+## V2 design intake · 14 December 2026
+
+Baseline [d671a73](https://github.com/faizangit123/Arman-ai/commit/d671a73b469499a0d271795f20232abb3d451243). This branch updates documentation only. No V2 app build or device result is claimed. Use the [current design guide](docs/mobile-v2/README.md) and [plan](PLAN.md). Original files are held separately by the owner.
+
+Next decision is the C01 character review. While it is pending, inspect existing setup, Home, speech and navigation controllers, preserve their handlers and prepare independent layout checks. The next missing character layer is the plain ivory background. The existing composite must never be used as that background.
+
+## Earlier Android release record
+
 ## Android 1.25.1 · Meeting questions and microphone recovery
 
 [Release 38](https://github.com/faizangit123/Arman-ai/releases/tag/personal-android-1.25.1) points to [c9f9b07](https://github.com/faizangit123/Arman-ai/commit/c9f9b07b773836f147dcf0a7bba6a8fcba04e38a). Both signed APKs in `releases/android-1.25.1/` passed edition, certificate, packaged code, shader and offline model checks. GitHub matched both SHA-256 hashes. TypeScript and 74 logic checks passed locally. The full build updated 1.25.0 in place on the Android 15 emulator.
