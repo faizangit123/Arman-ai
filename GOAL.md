@@ -1,15 +1,22 @@
-# Android V2 product goal
+# Arman AI | Voice-first Android assistant
 
-Make it possible to open Arman, speak or type a request, interrupt the response, review consequential actions and resume a task without losing context. Keep the existing React Native app, native services and both Android editions. Windows behavior stays intact.
+A person should be able to say what they want in ordinary language, change their mind, and leave the supported work to Arman. The assistant should remember the current request, carry out authorized steps and explain the actual outcome briefly. Voice is primary. Text, touch and accessible controls remain available for every decision.
 
-## What a user should experience
+## A complete journey
 
-- First use introduces the assistant, lets the user choose a name and offers optional voice setup. Skipping a step leaves a working text path. A returning user goes directly to their saved session.
-- Home keeps the floating coral character, three spheres, warm ivory background, centered identity and camera, voice and keyboard dock. Preserve the approved Home proportions as layouts adapt. Live listening keeps the character visible and supports interruption.
-- A user can inspect and change a proposed recipient or action before approving. Every result distinguishes a draft, a queued action, a provider response and confirmed completion. Retrying after a restart must avoid duplicate sends.
-- Preserve access to meeting preparation, reminders, notes, checklists, goals, memory, routines, mail, contacts, device tools and desktop link. Respect the edition, actual grant and availability of each provider. Keep the default free of paid inference.
-- The optional floating assistant shares session state, can be moved and hidden, and handles revoked access. Give users a practical alternative when a capability is unavailable.
+“Find me a ticket to Dubai next Friday.” Use a saved departure city if appropriate and ask only for information that changes the result. “After six.” “The second one.” “Any discounts?” Keep the same trip, distinguish morning from evening if unclear, check live offers, compare final prices and remember the selection across interruptions.
 
-## Release bar
+When the user says “Book it,” recheck availability, passenger, date and total. Speak a concise review and let the user explicitly authorize that exact purchase by voice or touch. Continue through the supported provider flow, including any required authentication. Return the actual booking reference, ticket or a precise pending status. Never assume the availability of a vendor, commercial API, discount or payment method.
 
-Verify the approved visual states, speech interruption on a physical handset, real integrations where authorized, persistence, accessibility and safe upgrades. Track missing evidence by feature and edition. A reference sheet alone cannot establish that an interaction works. See [acceptance checks](docs/mobile-v2/ACCEPTANCE.md).
+## Product commitments
+
+- Natural conversation with short follow-ups, corrections, interruption, pause, resume and cancellation. Avoid repetitive greetings and repeated permission prompts. A returning user resumes their session.
+- Live research for changing information with sources, time checked and an honest offline or stale state. Support multi-step work across real device tools and connected accounts. Explain limitations at the relevant step.
+- Search, filter, compare discounts, prepare checkout and complete supported bookings and purchases. Default to useful automation for authorized, reversible steps. Spending requires an explicit decision on the final terms. Preserve review of consequential actions.
+- Keep the user’s durable memory in their private on-device space, with review, correction, deletion, temporary conversations and user-controlled export. No hosted personal memory database. Preserve existing data.
+- Keep default operation free of paid services. No automatic paid fallback. A purchase requested by the user is a separate transaction. A private local history does not imply that an online provider receives no request data.
+- Keep existing meetings, reminders, notes, checklists, contacts, messages, app launching, routines and desktop links usable. Maintain both Android editions and existing Windows behavior.
+
+## Experience and delivery
+
+Use the approved ivory and coral Home, responsive native controls, state-driven character motion and opt-in floating assistant. See [design decisions](docs/mobile-v2/README.md) and [voice journeys](docs/mobile-v2/VOICE_JOURNEYS.md). Design and file preparation are separate from app implementation. Codex owns the implementation batches in [PLAN.md](PLAN.md). A build, mockup or passing check alone cannot establish completion.

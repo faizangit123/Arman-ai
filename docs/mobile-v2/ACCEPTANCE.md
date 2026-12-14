@@ -18,3 +18,10 @@ Record source revision, edition, device, OS, viewport, insets, text scale, refer
 5. Verify meetings, memory, reminders, notes and routines through create, edit and restart. Check offline behavior, expired accounts and partial task failure.
 6. Test full and share variants independently. Verify overlay consent, drag, hide, reopen, keyboard avoidance and revocation. Confirm unsupported capabilities stay unavailable.
 7. From mobile/personal run npm run typecheck and npm test after installing the locked dependencies in a compatible environment. Run existing Android packaging and upgrade checks for a release candidate. Preserve signing, data and edition boundaries. Record failures explicitly.
+
+## End-to-end voice acceptance
+
+- Say “Find me a ticket to Dubai next Friday,” then “after six in the evening,” “the second one,” “check for discounts” and “actually Saturday.” Keep the trip, update the date, invalidate the older offer and verify a fresh total. Restart mid-task and resume without charging.
+- Use a real current public question. Open supporting sources and verify timestamps. Repeat with lost network and a depleted free quota. Show the real limitation.
+- Exercise provider-approved test checkout or a sandbox with no real charge. Cover explicit voice approval, refusal, stale approval, changed fees, interrupted authentication, duplicate taps and timeout after submission. Reconcile with the provider before retry. Never call a sandbox outcome a live purchase.
+- Save a preference, correct it by voice, relaunch, forget it and verify derived lookups no longer return it. Verify temporary sessions leave no chat or fact history after restart. Review request payloads and logs using synthetic data. Distinguish on-device storage from information sent to enabled providers.

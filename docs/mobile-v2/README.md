@@ -12,6 +12,8 @@ Use the owner-approved Home as the starting point. Its ivory background, coral s
 
 ## Behavior and scope
 
+Include the [24 additional voice, booking and memory states](VOICE_JOURNEYS.md). Use existing components for shared states and prioritize one complete spoken task over disconnected mockups.
+
 Treat Android system chrome, provider sign-in, third-party app backgrounds and the keyboard as context only. Show permission state from the device. Keep optional connections skippable. A notification reply integration must identify its actual scope. Never display account connection, live audio or successful delivery based on a mockup.
 
 Keep the functional requirements of the historical desktop plan, including reviewed edits, cancellation, persistent task state and appropriate access checks. The desktop build sequence, palette and proposed web stack do not dictate Android presentation.

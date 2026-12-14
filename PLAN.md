@@ -1,15 +1,27 @@
-# Android V2 implementation plan
+# Android V2 delivery plan
 
-Start from the existing checkout. Preserve the desktop implementation, release evidence, package names, signing continuity and user data. The current work covers documentation and design intake. Implementation and release remain open.
+## Scope and working rhythm
 
-| Stage | Work | Exit evidence |
+The owner and designer manage visual decisions and private files. Codex implements the app in the existing React Native project when given the handoff. This documentation branch contains no new runtime behavior.
+
+Codex should work through the largest coherent set of user journeys possible. Begin with the current source, branch state and necessary design references. Then implement. Carry a request from the real entry point through the interface, service, persistence, cancellation, recovery and result. When one batch is complete, continue into the next available batch in the same session. Avoid stopping at a plan, an isolated component, a passing test or another handoff.
+
+Use focused checks for risky changes. Group routine type checks, tests and device builds at meaningful integration points. Fix actual failures, preserve existing safeguards and record remaining limitations. If an asset, provider, approval or credential is missing, isolate that dependency and keep working on independent flows. Never substitute simulated booking or search results in the shipped app.
+
+## Design and preparation
+
+Review C01 against the approved Home before additional character production. Check existing C02 sources, clean background, alpha, logo and dock. Lock the responsive rules and approved fonts. Extend the private screen catalog with the [voice journeys](docs/mobile-v2/VOICE_JOURNEYS.md). Keep runtime artwork out of this public repository unless explicitly cleared. Design review can proceed alongside independent engineering.
+
+## Codex implementation order
+
+| Batch | Complete experience | Evidence for review |
 | --- | --- | --- |
-| 1. Reference review | Resolve the character turnaround against Home. Review previously delivered layers in place. Check logo and dock consistency. | Owner decision on C01 and a versioned private asset inventory. Further character production waits for C01. |
-| 2. Foundation | Measure the approved layouts, decide fonts, define reusable colors, spacing, typography and control states. Split view code from existing controllers without changing behavior. | Reference comparison at one matching viewport, plus compact and landscape checks. |
-| 3. First usable flow | Native launch, optional onboarding, session restore, Home, camera, voice, keyboard and interruption. | Fresh install, denied permission, re-entry with an existing grant, interruption and text fallback work. |
-| 4. Conversation and actions | Transcript, attachment review, plan, approvals, execution, partial completion, retry and history. | Demonstrate one editable action through a truthful receipt and safe restart. |
-| 5. Remaining destinations | Wire the drawer and grouped destinations, preserve existing screens and permission recovery. | Every reachable legacy action has a working path or an explicit edition restriction. |
-| 6. Android integration | Character renderer, floating assistant, widgets, notifications and launch resources. Develop the character in parallel with UI after approval. | Verify real renderer, gestures, reduced motion, lifecycle, overlay revocation and performance. |
-| 7. Release | Check both editions against the previous installation, verify signatures, accessibility and real provider boundaries. | Record tested revision, comparisons, limitations and signed artifact evidence in HANDOFF. |
+| 1. Voice from first launch | Launch, optional onboarding, return to Home, microphone, camera, keyboard, live transcript, interruption and voice recovery. Preserve native sessions, accessibility and reduced motion. | A fresh user speaks, interrupts, corrects and continues. A returning user resumes without repeated setup. Denied microphone access still allows typing. |
+| 2. Natural context and private memory | Understand short phrases, references, changes, dates and local times. Keep active task context separate from durable preferences. Add memory controls, temporary mode and safe migration. | Change only the requested detail. Show what persisted through restart, what was forgotten and what stays out of temporary history. |
+| 3. Live web research | Wire a real permitted zero-cost search route when available. Open supporting public sources, compare facts, cite links and timestamp results. Handle no network, quota, ambiguous claims and stale results. | A spoken current question returns verifiable sources. A follow-up refines the same results. No fabricated answer if the source fails. |
+| 4. Tickets, discounts and checkout | Implement one full supported ticket journey first. Search, compare, select, check eligibility, validate totals, obtain specific approval, handle provider checkout, reconcile and retain a receipt. Extend supported providers and ticket types after the first works. | Show a controlled provider journey, changed fare, rejected coupon, declined purchase and recovery from an uncertain result. Distinguish checkout handoff from an issued ticket. |
+| 5. Everyday actions | Carry voice and text through contacts, calls, email, supported WhatsApp replies, apps, calendar, meeting preparation, notes, reminders, goals, checklists, routines and task history. | Give each an actual entry point, supported action and truthful result. Exercise ambiguous names, failed steps and restart without duplicate execution. |
+| 6. Remaining surfaces | Complete settings, drawer destinations, shared controls, voice overlays, widget, notifications, renderer and motion. Cover empty, loading, error, permission, restricted and offline states. | Map every reachable action to the new design and check both editions, system insets, compact, large and landscape layouts. |
+| 7. Integrated delivery | Check installation and upgrade compatibility, data migration, operator consent, performance, signing and packaging. | Report the tested revision, screen comparisons, real device evidence, provider limits and reviewable APK when ready. Do not release or spend real money during routine tests. |
 
-Use [the route map](docs/mobile-v2/ROUTES.md) to scope each change. Run relevant checks after coherent changes. Keep legacy runtime assets until their callers are migrated. Never mix a rejected design into a missing state. Preserve historical documents and tests.
+Use the [route map](docs/mobile-v2/ROUTES.md) and [acceptance checks](docs/mobile-v2/ACCEPTANCE.md). Preserve Windows, package identities, signing continuity and release history. Retire legacy visual code only after its callers have migrated. Keep one short current handoff and retain evidence.

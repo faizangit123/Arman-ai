@@ -13,3 +13,7 @@ Organize a change around a user goal that can be completed through the real appl
 Spend the bulk of a session on production code. Read relevant instructions and source once and return to them when a specific dependency changes. Batch related changes before type checks, compilation and targeted device checks. Build and sign a release when a meaningful workflow is ready. Keep the handoff concise and distinguish observed Android results from provider acceptance and recipient delivery.
 
 Keep sensitive actions tied to a reviewed destination and scope. Recheck real Android access, respect background limits, keep model credentials outside the APK and retain the zero-paid default. Persist verified results so a retry or restart cannot silently repeat an external action.
+
+## Codex delivery scope
+
+The owner handles design decisions separately. When assigned implementation, build complete voice-first workflows in the order in PLAN.md. Continue past the first component or test into connected work. Use targeted checks during development and integrated checks after substantial changes. Preserve user controls, local memory, the free default and real outcome reporting. Never conduct a live purchase as a test. Make a checkout handoff explicit where a provider requires it.

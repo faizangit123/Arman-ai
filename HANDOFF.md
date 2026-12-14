@@ -2,6 +2,8 @@
 
 ## V2 design intake · 14 December 2026
 
+The owner is preparing designs and source files. Codex will implement the expanded [voice journeys](docs/mobile-v2/VOICE_JOURNEYS.md). No Android live ticket supplier, payment provider, zero-cost search service or end-to-end checkout has been verified. Start with the real voice and memory flow, then continue through research and authorized actions.
+
 Baseline [d671a73](https://github.com/faizangit123/Arman-ai/commit/d671a73b469499a0d271795f20232abb3d451243). This branch updates documentation only. No V2 app build or device result is claimed. Use the [current design guide](docs/mobile-v2/README.md) and [plan](PLAN.md). Original files are held separately by the owner.
 
 Next decision is the C01 character review. While it is pending, inspect existing setup, Home, speech and navigation controllers, preserve their handlers and prepare independent layout checks. The next missing character layer is the plain ivory background. The existing composite must never be used as that background.

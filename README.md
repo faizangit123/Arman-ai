@@ -4,6 +4,8 @@ Arman is my personal AI assistant for Android and Windows. I use it for conversa
 
 ## Android V2 design handoff
 
+The [voice-first product brief](docs/mobile-v2/VOICE_JOURNEYS.md) covers natural follow-ups, live web research, tickets, discounts, approved purchases and on-device memory. These are planned Android capabilities.
+
 [Product goal](GOAL.md) · [Implementation plan](PLAN.md) · [Design decisions](docs/mobile-v2/README.md) · [Route map](docs/mobile-v2/ROUTES.md) · [Acceptance checks](docs/mobile-v2/ACCEPTANCE.md)
 
 This branch prepares the Android redesign. The release described below still uses the earlier interface. The original desktop plan and earlier mobile boards remain available for historical context.
