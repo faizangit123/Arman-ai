@@ -8,6 +8,14 @@ Keep the active goal, selected person or offer, unresolved fields, latest correc
 
 Stop speaking immediately when interrupted. Keep listening when appropriate and let the person change just one detail. A correction during review invalidates the old proposal. Cancellation before submission clears the pending action. After submission, determine the actual vendor status before describing cancellation, refund or retry. Support spoken answers, a visible transcript, editable details and a touch equivalent.
 
+## Returning to a task
+
+When the user switches from voice to typing, opens the floating assistant or resumes after a restart, recover the latest verified task step. Keep context attached to the correct user and conversation. A saved offer can be stale. Recheck its price, date and availability before proceeding. Never replay an external action to reconstruct its status. In temporary mode, avoid storing conversation history and explain any separate record needed to perform an external action.
+
+## Voice corrections during checkout
+
+If the user says “wait” while Arman is reading a proposal, stop playback and keep the proposal unsubmitted. If they say “make it Saturday,” update the date, discard the earlier quote and approval, and retain unrelated preferences. If the request has already been submitted, check its status first. Read out only the minimum detail needed for a decision and offer a private on-screen review for sensitive information. A merchant authentication step belongs to the merchant.
+
 ## H · Live research and conversation
 
 | ID | What the user sees or hears |

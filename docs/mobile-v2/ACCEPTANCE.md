@@ -4,10 +4,16 @@ Record source revision, edition, device, OS, viewport, insets, text scale, refer
 
 ## Visual comparison
 
-- Compare the app with the original 9:16 reference, then the approved size variants at 360 × 640, 412 × 892, 432 × 960, 600 × 960 and 892 × 412 dp. Use the actual available app window and system insets. Do not equate file pixels with dp.
+- Compare the app with the original 9:16 reference, then check adaptation targets at 360 × 640, 412 × 892, 432 × 960, 600 × 960 and 892 × 412 dp. Only score fidelity against owner-approved exports. Mark unapproved adaptations as layout checks. Use the actual available app window and system insets. Do not equate file pixels with dp.
 - Match the same state and animation time. Check silhouette, eye centers, sphere placement, logo, title baseline, dock, shadow and corner radii. Mask only dynamic content and OS-owned pixels. Document remaining differences.
 - Verify large text, TalkBack order, minimum 48 dp action targets, sufficient contrast and a reduced-motion path. No clipped buttons, fake status bars, full-screen screenshot controls or distorted character.
 - Exercise idle, listening, speaking, interruption and task states using actual signals. Confirm GPU startup, low-memory fallback, resource release and session recovery on a physical phone.
+
+## Check timing and earlier automation
+
+Run focused checks while changing a risky permission, persistence or transaction path. Batch general checks after a complete interaction works. The Android workflow runs Node 24, npm ci, type checking and host tests for applicable paths. A documentation-only change does not trigger its normal Android path filters.
+
+The existing verify_design.py and verify_motion.py target earlier labels, navigation and character placement. When migrating those screens, update affected selectors and sampling regions alongside the UI. Retain checks for keyboard fallback, permission behavior, visible motion and reduced motion. Run device scripts on disposable test profiles with synthetic data. Keep screenshots containing private art outside public CI.
 
 ## Functional checks
 
@@ -20,6 +26,8 @@ Record source revision, edition, device, OS, viewport, insets, text scale, refer
 7. From mobile/personal run npm run typecheck and npm test after installing the locked dependencies in a compatible environment. Run existing Android packaging and upgrade checks for a release candidate. Preserve signing, data and edition boundaries. Record failures explicitly.
 
 ## End-to-end voice acceptance
+
+- Run the meeting and reminder journey in PLAN.md. Verify one reminder survives reopening and no reminder is scheduled after refusal. Check the selected occurrence again after a calendar change.
 
 - Say “Find me a ticket to Dubai next Friday,” then “after six in the evening,” “the second one,” “check for discounts” and “actually Saturday.” Keep the trip, update the date, invalidate the older offer and verify a fresh total. Restart mid-task and resume without charging.
 - Use a real current public question. Open supporting sources and verify timestamps. Repeat with lost network and a depleted free quota. Show the real limitation.

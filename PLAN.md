@@ -10,7 +10,11 @@ Use focused checks for risky changes. Group routine type checks, tests and devic
 
 ## Design and preparation
 
-Review C01 against the approved Home before additional character production. Check existing C02 sources, clean background, alpha, logo and dock. Lock the responsive rules and approved fonts. Extend the private screen catalog with the [voice journeys](docs/mobile-v2/VOICE_JOURNEYS.md). Keep runtime artwork out of this public repository unless explicitly cleared. Design review can proceed alongside independent engineering.
+Review C01 against the approved Home before additional character production. After approval, obtain the missing C02_08 background, validate the existing alpha layers and confirm the logo, typography and dock. Use the existing catalog, including the [24 voice, booking and memory states](docs/mobile-v2/VOICE_JOURNEYS.md). Keep runtime artwork out of this public repository unless explicitly cleared. Design review can proceed alongside independent engineering.
+
+## First working demonstration
+
+A returning user opens Home, requests the next meeting, interrupts with “Where is it?”, then asks for a reminder before that meeting. Recheck the selected event, review the time, persist exactly one reminder and show the real result after reopening. Cover missing calendar access, an event that moved and a declined reminder. Reuse the existing calendar and reminder paths. This demonstration can proceed without a commerce provider or new character rig.
 
 ## Codex implementation order
 
@@ -23,5 +27,7 @@ Review C01 against the approved Home before additional character production. Che
 | 5. Everyday actions | Carry voice and text through contacts, calls, email, supported WhatsApp replies, apps, calendar, meeting preparation, notes, reminders, goals, checklists, routines and task history. | Give each an actual entry point, supported action and truthful result. Exercise ambiguous names, failed steps and restart without duplicate execution. |
 | 6. Remaining surfaces | Complete settings, drawer destinations, shared controls, voice overlays, widget, notifications, renderer and motion. Cover empty, loading, error, permission, restricted and offline states. | Map every reachable action to the new design and check both editions, system insets, compact, large and landscape layouts. |
 | 7. Integrated delivery | Check installation and upgrade compatibility, data migration, operator consent, performance, signing and packaging. | Report the tested revision, screen comparisons, real device evidence, provider limits and reviewable APK when ready. Do not release or spend real money during routine tests. |
+
+For any blocked step, record the missing dependency, keep completed work usable and continue the next independent batch. An opened merchant page is a checkout handoff. A successful charge alone cannot establish ticket issuance.
 
 Use the [route map](docs/mobile-v2/ROUTES.md) and [acceptance checks](docs/mobile-v2/ACCEPTANCE.md). Preserve Windows, package identities, signing continuity and release history. Retire legacy visual code only after its callers have migrated. Keep one short current handoff and retain evidence.

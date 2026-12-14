@@ -8,6 +8,8 @@ The [voice-first product brief](docs/mobile-v2/VOICE_JOURNEYS.md) covers natural
 
 [Product goal](GOAL.md) · [Implementation plan](PLAN.md) · [Design decisions](docs/mobile-v2/README.md) · [Route map](docs/mobile-v2/ROUTES.md) · [Acceptance checks](docs/mobile-v2/ACCEPTANCE.md)
 
+Start with [the current handoff](HANDOFF.md) on `docs/android-v2-handoff` or a branch that includes it. Use the owner’s private reference pack separately. The public repository contains no current V2 design pack.
+
 This branch prepares the Android redesign. The release described below still uses the earlier interface. The original desktop plan remains available. Earlier mobile design boards are preserved in Git history.
 
 ## Ownership and distribution
@@ -18,7 +20,7 @@ I maintain this repository for my own use. I do not grant permission to copy, re
 
 The default branch is `main`. Android 1.25.1 uses version code 38. Both APK editions come from the same source commit and use the owner's release certificate. [Downloads, checksums and installation](docs/install-personal.md)
 
-Home has keyboard, microphone and voice controls. The bell opens activity. Use the top-right menu for conversation history, memory, calendars, recurring work, connected accounts and phone tools. Setup requests microphone access only if you choose voice. [Android implementation and evidence](HANDOFF.md)
+Home has keyboard, microphone and voice controls. The bell opens activity. Use the top-right menu for conversation history, memory, calendars, recurring work, connected accounts and phone tools. Setup requests microphone access only if you choose voice. [Existing Android entry points](docs/mobile-v2/ANDROID_ENTRY_POINTS.md)
 
 The Android app uses React Native and TypeScript. The Windows app uses Electron, React and a bundled Python backend.
 
@@ -29,8 +31,8 @@ Try **What is my next meeting?**, then **Aur woh kahan hai?** during the same co
 Windows starts with local inference enabled and paid AI usage locked. Android supports a configured private online service, the bundled offline model on compatible phones and Ollama on the paired PC over USB.
 
 - [Installation and release checks](docs/install-personal.md)
-- [Verified capabilities and remaining limitations](docs/capability-audit.md)
+- [Capability summary and remaining work](docs/capability-audit.md)
 - [Android handoff and next steps](HANDOFF.md)
-- [Original project requirements](Plan.pdf)
+- [Historical desktop MVP plan](Plan.pdf) · For Android use [PLAN.md](PLAN.md).
 
 Personal API keys, signing credentials, local databases and generated release files stay outside Git.

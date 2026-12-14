@@ -8,6 +8,12 @@ A person should be able to say what they want in ordinary language, change their
 
 When the user says “Book it,” recheck availability, passenger, date and total. Speak a concise review and let the user explicitly authorize that exact purchase by voice or touch. Continue through the supported provider flow, including any required authentication. Return the actual booking reference, ticket or a precise pending status. Never assume the availability of a vendor, commercial API, discount or payment method.
 
+## How the assistant should act
+
+Use the name, current conversation and saved preferences when relevant. If the user says “Call Amira,” resolve a saved contact by name. Ask which person only when the destination is ambiguous. Preserve the appropriate call review. When access is needed, explain why once, check actual grants and resume the pending request after permission is granted. Offer typing when speech is unavailable.
+
+Carry a request across supported tools. For example, check the calendar, summarize a conflict, prepare a reply, let the user edit it by voice and report the actual send status. Continue reversible authorized steps without requiring the user to navigate each screen. Stop on cancellation, expired authorization or material changes to a reviewed action.
+
 ## Product commitments
 
 - Natural conversation with short follow-ups, corrections, interruption, pause, resume and cancellation. Avoid repetitive greetings and repeated permission prompts. A returning user resumes their session.
@@ -15,7 +21,7 @@ When the user says “Book it,” recheck availability, passenger, date and tota
 - Search, filter, compare discounts, prepare checkout and complete supported bookings and purchases. Default to useful automation for authorized, reversible steps. Spending requires an explicit decision on the final terms. Preserve review of consequential actions.
 - Keep the user’s durable memory in their private on-device space, with review, correction, deletion, temporary conversations and user-controlled export. No hosted personal memory database. Preserve existing data.
 - Keep default operation free of paid services. No automatic paid fallback. A purchase requested by the user is a separate transaction. A private local history does not imply that an online provider receives no request data.
-- Keep existing meetings, reminders, notes, checklists, contacts, messages, app launching, routines and desktop links usable. Maintain both Android editions and existing Windows behavior.
+- Keep meetings, reminders, notes, checklists, contacts, mail, supported WhatsApp replies, app launching, Play Store handoff, routines, widgets and desktop links usable. Keep device and provider permissions revocable. Maintain both Android editions and existing Windows behavior.
 
 ## Experience and delivery
 

@@ -1,8 +1,8 @@
 # Install Arman
 
-## Current downloads
+## Recorded downloads for Android 1.25.1 and Windows 1.4.0
 
-Sign in to the GitHub account that has access to this private repository. Choose the file for your device.
+These links and checksums belong to earlier releases. This guide describes their existing controls. The [Android V2 handoff](../HANDOFF.md) describes planned changes. The source repository is public. Keep personal credentials, original artwork and private test data out of public uploads.
 
 | Download | SHA-256 |
 |---|---|
@@ -36,7 +36,7 @@ To stop playback in a voice conversation, tap the square control or say **hold o
 
 Try **Walk me through my notes and my reminders**, then **Save that briefing as a note**. After an unfinished briefing, Home shows the remaining work. **Catch me up on my unread email and the current time** requires a connected mailbox for the email step. During a foreground voice reply, try **What time is it?** or **Arman,** followed by your new request. Android’s recognizer and audio route determine whether both voices can be heard.
 
-Try **Schedule a meeting tomorrow** and answer the follow-up questions. **Make a note that …** saves a note. **Install VLC** opens Google Play results for you to review. Recent tool outcomes and unfinished calendar questions are saved locally; returning to Chat restores them. [Observed release checks](../HANDOFF.md)
+Try **Schedule a meeting tomorrow** and answer the follow-up questions. **Make a note that …** saves a note. **Install VLC** opens Google Play results for you to review. Recent tool outcomes and unfinished calendar questions are saved locally; returning to Chat restores them. [Observed release checks](https://github.com/faizangit123/Arman-ai/blob/f7742e930a73617fb09b2f62a966a0d386797984/HANDOFF.md)
 
 On first launch, tap **Meet Arman** and enter your preferred name, or choose **Use keyboard**. Change the name later with **My name is …**. Open **Menu → Voice and language** to select the recognition and playback language. Android must have a voice and a recognition service for that language.
 
@@ -64,7 +64,7 @@ The personal app lives in `mobile/personal`. It uses native Android views throug
 
 The signed APK declares Android 7.0 (API 24) as its minimum. It contains 32-bit and 64-bit ARM and x86 native libraries. Release testing used an Android 15 emulator.
 
-1. Choose **Arman-share.apk** for direct installation. The owner can download it from the private release and send the file to testers. A recipient can install the shared file without access to the source repository. Both editions have the same app identity and owner signature. Installing one updates the existing app in place.
+1. Choose **Arman-share.apk** for direct installation. The owner can download it from the recorded release and send the file to testers. A recipient can install the shared file without access to the source repository. Both editions have the same app identity and owner signature. Installing one updates the existing app in place.
 2. Open the APK from Files, allow that file manager to install the app if Android prompts, and tap **Install**. Open **Arman**.
 3. To try it with the laptop switched off, type **Remember the bicycle is in the garage** and tap **Ask Arman**. Close and reopen the app. Type **Read my notes**.
 4. Type an open-ended question or tap **Speak to Arman**. Automatic mode prefers your connected private online service. Without a connection, chat uses the bundled SmolLM2-360M-Instruct model on 64-bit devices. For online chat, open **Menu → AI Engine → Connect private online service** and enter the HTTPS address and temporary access pass from your service. Provider keys stay on that server. Allow at least 300 MB of additional free space for first-time offline inference. Camera input uses bundled image labeling.
@@ -79,7 +79,7 @@ To preview a message in either edition, select text in your mail or messaging ap
 
 Google documents the exact “App blocked to protect your device” warning for internet-downloaded apps declaring sensitive capabilities, including notification access. That check happens before the user can grant an app permission. The sharing edition uses Android's text-sharing interface for mail input. Keep Play Protect enabled. Google and the phone manufacturer determine the installation decision on each phone. [Google Play Protect developer guidance](https://developers.google.com/android/play-protect/warning-dev-guidance)
 
-For invitation-based testing, register the Android package `ai.arman.personal` in the owner's Firebase project, open **App Distribution**, upload **Arman-share.apk**, and select the intended testers. A Play Console account is unnecessary for APK distribution through Firebase. Send the APK itself when using a private Drive transfer or a messaging app. Keep the GitHub repository private. **Arman-full.aab** is the signed bundle for a future Play Console release. [Firebase APK distribution](https://firebase.google.com/docs/app-distribution/android/distribute-console)
+For invitation-based testing, register the Android package `ai.arman.personal` in the owner's Firebase project, open **App Distribution**, upload **Arman-share.apk**, and select the intended testers. A Play Console account is unnecessary for APK distribution through Firebase. Send the APK itself when using a private Drive transfer or a messaging app. Share only builds authorized for distribution. **Arman-full.aab** is the signed bundle for a future Play Console release. [Firebase APK distribution](https://firebase.google.com/docs/app-distribution/android/distribute-console)
 
 Type or say **Call Robin**. Check the suggested contact and number, then say **Call now**. **Dial Robin** opens the dialer. If Android declines direct-call permission, say **Open dialer**. Similar names produce a numbered choice. To save a relationship, say **Remember my manager is Robin Jones** using the name of a unique phone contact. Then say **Dial my manager**. **Forget who my manager is** clears the association.
 
@@ -133,31 +133,42 @@ For local speech transcription, use an internet connection for the first recordi
 
 ## Build and verify from source on Windows
 
-For a native release, use Python 3.11+, uv, Node 24 and npm. Android requires JDK 17 and the Android SDK (API 36, build tools, NDK 27.1.12297006). Use the checked-in Android project, including its loopback-only network policy.
+For a native release, use Python 3.11+, uv, Node 24 and npm. Android requires JDK 17 and the Android SDK (API 36, build tools, NDK 27.1.12297006). Use the checked-in Android project and preserve its network configuration. Run the relevant commands from the project root. Build Windows separately when needed.
 
 ```powershell
 npm.cmd --prefix frontend ci
 .\desktop\build.ps1 -OutputDirectory releases/desktop-verified
 python desktop/verify.py releases/desktop-verified/win-unpacked/resources/runtime releases/desktop-verified/win-unpacked/resources/ui
+```
+
+### Android checks and owner-signed packaging
+
+The release script uses the owner’s signing setup. Confirm the correct key and expected certificate before packaging. Keep review outputs in an isolated local folder. The following examples use `releases/android-review`. For a new run, use a fresh folder consistently for both the build and device checks. Stop on a failed command and verify the output belongs to the tested revision.
+
+```powershell
 npm.cmd --prefix mobile/personal ci
 npm.cmd --prefix mobile/personal run typecheck
 npm.cmd --prefix mobile/personal test
-.\mobile\personal\build.ps1 -Edition Both -PlayBundle -OutputDirectory releases/android-1.17.0
+.\mobile\personal\build.ps1 -Edition Both -PlayBundle -OutputDirectory releases/android-review
 ```
 
 The build downloads the pinned quantized model into the ignored build cache and verifies SHA-256 before packaging. Model weights and private credentials stay outside source control. The APK includes the model's Apache 2.0 license. [Model weights and attribution](https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/blob/7be6f65f1db715fe5dc5a4634c0d459b4eed42ec/README.md)
 
-The Android build picks up JAVA_HOME and ANDROID_HOME or uses the project-local toolchain under `.arman-android`. It signs the output using the personal key in `.arman-signing` and verifies the APK signature. Keep that private directory secure for future upgrades. Its password is protected by Windows DPAPI for the current account. The developer smoke test installs on a selected disposable emulator and verifies memory after a process restart.
+The Android build picks up JAVA_HOME and ANDROID_HOME or uses the project-local toolchain under `.arman-android`. It signs the output using the personal key in `.arman-signing` and verifies the APK signature. Keep that private directory secure for future upgrades. Its password is protected by Windows DPAPI for the current account.
+
+### Android device checks
+
+The developer smoke test installs on a selected disposable emulator and verifies memory after a process restart. Replace the example serial `emulator-5584` with the actual disposable device serial from `adb devices`. These examples target existing controls. See [V2 acceptance checks](mobile-v2/ACCEPTANCE.md) before adapting selectors or motion capture regions.
 
 ```powershell
-python mobile/personal/verify_android.py adb emulator-5584 releases/android-1.17.0/Arman-personal.apk --delivery
+python mobile/personal/verify_android.py adb emulator-5584 releases/android-review/Arman-personal.apk --delivery
 ```
 
 For meeting preparation, use a disposable emulator with no upcoming calendar events. The check creates its own calendar and selects a sample file using Android's picker.
 
 ```powershell
-python mobile/personal/verify_meeting.py adb emulator-5584 releases/android-1.17.0/Arman-personal.apk
-python mobile/personal/verify_selected_meeting.py adb emulator-5584 releases/android-1.17.0/Arman-personal.apk
+python mobile/personal/verify_meeting.py adb emulator-5584 releases/android-review/Arman-personal.apk
+python mobile/personal/verify_selected_meeting.py adb emulator-5584 releases/android-review/Arman-personal.apk
 ```
 
 The voice test uses Android's installed English recognizer on a disposable Android 15 emulator with an empty calendar. Start the emulator with its token-protected localhost controller (`-grpc 8562 -grpc-use-token`) and audio enabled. The test injects synthesized recordings through the virtual microphone. Run from the project root on Windows.
@@ -166,19 +177,21 @@ The voice test uses Android's installed English recognizer on a disposable Andro
 python -m pip install --target .arman-android/voice-test-libs grpcio grpcio-tools Pillow
 .\mobile\personal\prepare_voice_test.ps1
 $env:PYTHONPATH = (Resolve-Path .arman-android/voice-test-libs).Path
-python mobile/personal/verify_voice.py adb emulator-5584 releases/android-1.17.0/Arman-personal.apk
-python mobile/personal/verify_voice.py adb emulator-5584 releases/android-1.17.0/Arman-personal.apk --wake
-python mobile/personal/verify_voice.py adb emulator-5584 releases/android-1.17.0/Arman-personal.apk --split
-python mobile/personal/verify_voice.py adb emulator-5584 releases/android-1.17.0/Arman-personal.apk --hinglish
-python mobile/personal/verify_interrupt.py adb emulator-5584 releases/android-1.17.0/Arman-personal.apk
-python mobile/personal/verify_meeting_access.py adb emulator-5584 releases/android-1.17.0/Arman-personal.apk
-python mobile/personal/verify_conversational_release.py adb emulator-5584 releases/android-1.17.0/Arman-personal.apk
-python mobile/personal/verify_saved_number_store.py adb emulator-5584 releases/android-1.17.0/Arman-personal.apk
-python mobile/personal/verify_voice_chat.py adb emulator-5584 releases/android-1.17.0/Arman-personal.apk
-python mobile/personal/verify_actions.py adb emulator-5584 releases/android-1.17.0/Arman-personal.apk
-python mobile/personal/verify_design.py adb emulator-5584 releases/android-1.17.0/Arman-personal.apk
-python mobile/personal/verify_motion.py adb emulator-5584 releases/android-1.17.0/Arman-personal.apk
+python mobile/personal/verify_voice.py adb emulator-5584 releases/android-review/Arman-personal.apk
+python mobile/personal/verify_voice.py adb emulator-5584 releases/android-review/Arman-personal.apk --wake
+python mobile/personal/verify_voice.py adb emulator-5584 releases/android-review/Arman-personal.apk --split
+python mobile/personal/verify_voice.py adb emulator-5584 releases/android-review/Arman-personal.apk --hinglish
+python mobile/personal/verify_interrupt.py adb emulator-5584 releases/android-review/Arman-personal.apk
+python mobile/personal/verify_meeting_access.py adb emulator-5584 releases/android-review/Arman-personal.apk
+python mobile/personal/verify_conversational_release.py adb emulator-5584 releases/android-review/Arman-personal.apk
+python mobile/personal/verify_saved_number_store.py adb emulator-5584 releases/android-review/Arman-personal.apk
+python mobile/personal/verify_voice_chat.py adb emulator-5584 releases/android-review/Arman-personal.apk
+python mobile/personal/verify_actions.py adb emulator-5584 releases/android-review/Arman-personal.apk
+python mobile/personal/verify_design.py adb emulator-5584 releases/android-review/Arman-personal.apk
+python mobile/personal/verify_motion.py adb emulator-5584 releases/android-review/Arman-personal.apk
 ```
+
+### Optional Windows provider checks
 
 To repeat the live provider checks from the source checkout, use the configured Gemini project with billing disabled. The first command tests failover. The other two use disposable local files and check the resulting document or spreadsheet value.
 
