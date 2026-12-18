@@ -133,6 +133,8 @@ For local speech transcription, use an internet connection for the first recordi
 
 ## Build and verify from source on Windows
 
+On the owner workstation, follow [Windows storage](windows-storage.md) at the start of each shell, before the first tool command. This keeps packages, temporary files, Android tools and local models on the D drive.
+
 For a native release, use Python 3.11+, uv, Node 24 and npm. Android requires JDK 17 and the Android SDK (API 36, build tools, NDK 27.1.12297006). Use the checked-in Android project and preserve its network configuration. Run the relevant commands from the project root. Build Windows separately when needed.
 
 ```powershell

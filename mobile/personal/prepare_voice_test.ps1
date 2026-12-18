@@ -1,8 +1,9 @@
 $ErrorActionPreference = 'Stop'
+& (Join-Path $PSScriptRoot '..\..\scripts\Use-ArmanD.ps1') -IfManaged
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $toolsDir = Join-Path $root '.arman-android'
 $output = New-Item "$toolsDir/voice-audio" -ItemType Directory -Force
-$protoDir = "$toolsDir/sdk/emulator/lib"
+$protoDir = if ($env:ANDROID_HOME) { "$env:ANDROID_HOME/emulator/lib" } else { "$toolsDir/sdk/emulator/lib" }
 $priorPythonPath = $env:PYTHONPATH
 try {
     $env:PYTHONPATH = "$toolsDir/voice-test-libs"

@@ -1,4 +1,5 @@
 $ErrorActionPreference = 'Stop'
+& (Join-Path $PSScriptRoot '..\..\scripts\Use-ArmanD.ps1') -IfManaged
 $modelDir = New-Item -ItemType Directory -Force "$PSScriptRoot/../../.arman-android/models"
 $filename = 'SmolLM2-360M-Instruct-Q4_K_M.gguf'
 $revision = '7be6f65f1db715fe5dc5a4634c0d459b4eed42ec'

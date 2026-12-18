@@ -1,5 +1,6 @@
 param([string]$OutputDirectory)
 $ErrorActionPreference = 'Stop'
+& (Join-Path $PSScriptRoot '..\scripts\Use-ArmanD.ps1') -IfManaged
 $root = Split-Path $PSScriptRoot -Parent
 if ($OutputDirectory) {
   $OutputDirectory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)

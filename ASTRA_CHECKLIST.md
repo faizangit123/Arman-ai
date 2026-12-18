@@ -4,12 +4,14 @@
 
 ## Resume record
 
+- **Owner workstation** Apply the [D drive setup](docs/windows-storage.md) in every new shell before running tools. This is required for section 0 and all subsequent tasks.
+
 - **Prompt baseline** [76e73cd](https://github.com/faizangit123/Arman-ai/blob/76e73cd86e78cf08afadbe1844732dd81e52e713/ASTRA_PROMPT.md) · Git blob `14d9620a93ab9f24ca880d69ea763f4bdee8192d`
-- **Scope** Initial inventory for the V6 implementation. No active coding task recorded at initialization.
-- **Active IDs** None yet. For the next full implementation pass, start with the opening brief and section 1, then prepare the environment in section 0.
+- **Scope** Windows storage setup for V6. Keep existing project and model data on D. Full product implementation remains separate.
+- **Active IDs** Windows storage work for S0-004 through S0-013 and S0-028 through S0-031 is complete. Resume the implementation brief with the opening and section 1. Preserve setup evidence and recheck only when a dependency or path changes.
 - **Last evidence** [Prior Android review](design/v6/PLAN.md) records a Full emulator launch and typed Clock handoff. Physical speech, live providers and complete design parity remain unverified. Reconcile existing work before repeating it.
 - **Next action** Check the current request, branch and working tree. Read the full prompt and compare existing coverage with the [Atlas inventory](design/v6/Arman%20V6%20Atlas/Index.csv) and [Companion guide](design/v6/COMPANION.md).
-- **Blockers** No new blockers assessed during checklist creation. Carry forward unresolved dependencies from the handoff.
+- **Setup evidence** The locked mobile, frontend and desktop installs passed. The mobile typecheck and offline Gradle runtime dependency resolution passed. A fresh PowerShell process verified nine D drive paths for npm, uv, temporary files, Java, Gradle, the AVD, the SDK, Hugging Face and Ollama. The desktop Electron executable reported 42.11.18. SmolLM2 matched its pinned SHA-256. Whisper base loaded offline. Ollama listed Qwen3 8B, Llama 3.1 8B and Nomic Embed from D. Model quality, live providers, release signing and complete app journeys remain separate verification tasks.
 
 ## Recording progress
 
@@ -44,15 +46,23 @@ For an item in progress, add an indented note with its state, evidence and next 
 
 Automatically inspect and configure as required:
 
-- [ ] [S0-004](ASTRA_PROMPT.md#L26) Node.js and npm using the compatible project versions.
-- [ ] [S0-005](ASTRA_PROMPT.md#L27) React Native and Expo dependencies.
+- [x] [S0-004](ASTRA_PROMPT.md#L26) Node.js and npm using the compatible project versions.
+  - Verified on the owner Windows workstation. Node 24.12.0 and npm 10.9.4 ran from the prepared shell. All three npm ci and npm ls checks passed.
+- [x] [S0-005](ASTRA_PROMPT.md#L27) React Native and Expo dependencies.
+  - Verified on the owner Windows workstation. Installed 768 mobile packages from the lockfile. The offline Android release runtime classpath resolved using the D drive Gradle cache.
 - [ ] [S0-006](ASTRA_PROMPT.md#L28) TypeScript and native modules.
-- [ ] [S0-007](ASTRA_PROMPT.md#L29) Python, uv and backend dependencies.
-- [ ] [S0-008](ASTRA_PROMPT.md#L30) Java JDK 17 or the compatible project-required version.
-- [ ] [S0-009](ASTRA_PROMPT.md#L31) Android SDK, SDK platform tools and build tools.
-- [ ] [S0-010](ASTRA_PROMPT.md#L32) Android NDK and CMake.
-- [ ] [S0-011](ASTRA_PROMPT.md#L33) Gradle and the checked-in Gradle wrapper.
-- [ ] [S0-012](ASTRA_PROMPT.md#L34) Android emulator and compatible system images.
+- [x] [S0-007](ASTRA_PROMPT.md#L29) Python, uv and backend dependencies.
+  - Verified on the owner Windows workstation. Python 3.11.9 and uv installed the locked backend with all extras into backend/.venv. The uv compatibility check passed for 84 packages. Whisper base loaded from the local model cache with network access disabled for the model loader.
+- [x] [S0-008](ASTRA_PROMPT.md#L30) Java JDK 17 or the compatible project-required version.
+  - Verified on the owner Windows workstation. The D drive toolchain reported Temurin 17.0.21.1. The Gradle launcher selected the same JDK.
+- [x] [S0-009](ASTRA_PROMPT.md#L31) Android SDK, SDK platform tools and build tools.
+  - Verified on the owner Windows workstation. Checked the Android 36 platform and build tools 36.0.0. ADB 37.0.3 ran from the build SDK. The migrated Studio SDK passed a SHA-256 file comparison.
+- [x] [S0-010](ASTRA_PROMPT.md#L32) Android NDK and CMake.
+  - Verified on the owner Windows workstation. Found the NDK 27.1.12297006 build script and CMake 3.22.1 binary in the D drive SDK.
+- [x] [S0-011](ASTRA_PROMPT.md#L33) Gradle and the checked-in Gradle wrapper.
+  - Verified on the owner Windows workstation. The checked-in gradlew.bat --offline --version reported Gradle 8.14.3.
+- [x] [S0-012](ASTRA_PROMPT.md#L34) Android emulator and compatible system images.
+  - Verified on the owner Windows workstation. The emulator listed ArmanV6 and Medium_Phone_API_37.0, reported usable WHPX and found the API 37.0 x86_64 Play Store system image on D. A read-only ArmanV6 cold boot returned Android API 37 and sys.boot_completed=1. The test instance closed cleanly.
 - [ ] [S0-013](ASTRA_PROMPT.md#L35) Required environment variables and local configuration.
 - [ ] [S0-014](ASTRA_PROMPT.md#L36) 3D rendering, graphics, animation and audio dependencies.
 - [ ] [S0-015](ASTRA_PROMPT.md#L37) Database, storage and synchronization dependencies.
@@ -60,7 +70,8 @@ Automatically inspect and configure as required:
 - [ ] [S0-017](ASTRA_PROMPT.md#L39) Speech recognition and text-to-speech engines.
 - [ ] [S0-018](ASTRA_PROMPT.md#L40) All other dependencies identified during implementation.
 - [ ] [S0-019](ASTRA_PROMPT.md#L42-L44) Inspect the existing package manifests, lockfiles, build scripts, native source, configuration and installation documentation before selecting versions.
-- [ ] [S0-020](ASTRA_PROMPT.md#L46-L48) Reuse compatible existing installations and caches.
+- [x] [S0-020](ASTRA_PROMPT.md#L46-L48) Reuse compatible existing installations and caches.
+  - Verified on the owner Windows workstation. Reused the existing D drive toolchain, Gradle artifacts and local Maven repository. Migrated the npm, pip, uv and model caches with SHA-256 comparisons.
 - [ ] [S0-021](ASTRA_PROMPT.md#L46-L48) Avoid unnecessary reinstalls, unrelated system modifications, dependency conflicts and destructive upgrades.
 - [ ] [S0-022](ASTRA_PROMPT.md#L50-L52) Prefer reproducible project-local installations wherever practical.
 - [ ] [S0-023](ASTRA_PROMPT.md#L50-L52) Resolve dependency conflicts and build failures yourself.

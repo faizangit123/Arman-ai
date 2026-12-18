@@ -3,11 +3,18 @@
 param(
     [ValidateSet('full','shared','both')][string]$Edition='both',
     [string]$Project=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path,
-    [string]$Cache=(Join-Path $env:USERPROFILE '.arman-review-cache'),
+    [string]$Cache,
     [string]$Output=(Join-Path $PSScriptRoot 'review-apks'),
     [switch]$SignOnly
 )
 $ErrorActionPreference='Stop'
+& (Join-Path $PSScriptRoot '..\..\scripts\Use-ArmanD.ps1') -IfManaged
+if ($env:ARMAN_BUILD_ROOT) {
+    if ($Cache -and $Cache -ne $env:ARMAN_BUILD_ROOT) { throw 'Use the managed D drive build cache.' }
+    $Cache = $env:ARMAN_BUILD_ROOT
+} elseif (!$Cache) {
+    $Cache = Join-Path $env:USERPROFILE '.arman-review-cache'
+}
 $Android=Join-Path $Project 'mobile\personal\android'
 $env:JAVA_HOME=(Get-ChildItem "$Cache\toolchain" -Directory -Filter 'jdk-17*'|Select-Object -First 1).FullName
 $env:ANDROID_HOME=Join-Path $Cache 'sdk'

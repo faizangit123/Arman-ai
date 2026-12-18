@@ -1,6 +1,6 @@
 # Private Android review build
 
-Run the commands below from the repository root using PowerShell. Supply -Cache with your prepared local Android toolchain cache path.
+Run the commands below from the repository root using PowerShell. On the owner workstation first apply [Windows storage](../../docs/windows-storage.md) in each shell. The script uses the prepared D drive cache automatically. Elsewhere supply -Cache with your local Android toolchain path and set ANDROID_HOME to its SDK.
 
 ## Rebuild
 
@@ -12,14 +12,14 @@ Pop-Location
 .\design\v6\review-build.ps1 -Edition both
 ```
 
-The local script uses Gradle 8.14.3, a portable JDK 17, SDK tools and the dependency cache in `%USERPROFILE%\.arman-review-cache`. Keep `review-cache.gradle` next to the script. It uses the locally cached React Native and Hermes 0.81.5 libraries when both are available. Their SHA-512 hashes were compared with the Gradle module metadata. No system Java installation is required. The project needs its installed Node dependencies and the verified SmolLM2 model under `.arman-android\models`.
+The local script uses Gradle 8.14.3, a portable JDK 17, SDK tools and the dependency cache under `D:\AV7-build` on the owner workstation. Keep `review-cache.gradle` next to the script. It uses the locally cached React Native and Hermes 0.81.5 libraries when both are available. Their SHA-512 hashes were compared with the Gradle module metadata. No system Java installation is required. The project needs its installed Node dependencies and the verified SmolLM2 model under `.arman-android\models`.
 
 The script checks for the model, character stage, native x86_64 library and JS bundle, then signs with the Android debug keystore and verifies the signatures. The Gradle release variant embeds the bundle. These APKs are for emulator review only. Keep them private. They carry no production signature.
 
 ## Launch on the test emulator
 
 ```powershell
-$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+$adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
 & $adb devices
 & $adb -s emulator-5554 install --no-incremental -r .\design\v6\review-apks\Arman-V7-full-emulator.apk
 & $adb -s emulator-5554 shell am start -W -n ai.arman.personal/.MainActivity

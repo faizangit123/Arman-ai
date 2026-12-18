@@ -1,5 +1,16 @@
 # Arman AI development
 
+## Windows storage for the owner's workstation
+
+When the owner types `continue` in the local Arman-AI-V6 project, apply the following setup automatically before resuming the checklist. Do not ask the owner to paste or run it. Each shell has its own environment, so repeat these lines in every new PowerShell process that runs project commands.
+
+~~~powershell
+Set-Location -LiteralPath 'D:\Projects\Arman-AI-V6' -ErrorAction Stop
+. .\scripts\Use-ArmanD.ps1
+~~~
+
+Read [Windows storage](docs/windows-storage.md) before setup. This also applies after compaction and when entering through the old project junction. Verify the effective paths and free space. Keep dependencies, weights, SDKs, emulators, snapshots, caches, generated outputs and temporary build files on D. Redirect new tools before their first run. If a tool would write these files to C, fix its configuration or stop that operation and report the blocker. Preserve credentials, existing data and junctions. This workstation rule applies throughout section 0 of the full prompt and on subsequent runs.
+
 ## Automatic session startup and recovery
 
 1. At the beginning of every new or resumed Codex session, and before working on each task, open the repository-root [RESUME_PROMPT.md](RESUME_PROMPT.md) and read it completely. Apply its recovery procedure automatically. Never wait for the owner to paste the prompt, repeat the checkpoint or identify the next unfinished step. Then read the repository-root [ASTRA_PROMPT.md](ASTRA_PROMPT.md) in full, from the opening brief through sections 0–8 and the final instruction. Open the file itself. If output is truncated, read the remaining ranges. Check for all nine numbered headings and the end of the file. Then read [ASTRA_CHECKLIST.md](ASTRA_CHECKLIST.md), including its resume record and all rows, in chunks if necessary, and any applicable instructions. Inspect the current branch, HEAD, status and local changes. The latest user request determines scope. Reading the implementation brief does not turn a question or a documentation edit into permission to change the product.

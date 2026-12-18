@@ -1,0 +1,38 @@
+# Windows storage for Arman V6
+
+On the owner's Windows workstation, start every terminal or Codex shell command that runs tools with the following lines. Use the physical checkout even when the sidebar opens through a directory junction.
+
+~~~powershell
+Set-Location -LiteralPath 'D:\Projects\Arman-AI-V6' -ErrorAction Stop
+. .\scripts\Use-ArmanD.ps1
+~~~
+
+The script sets process variables for child tools. Use it again in each new shell. The build and model scripts also invoke it in this checkout. The generic repository remains portable for contributors on other machines. If the drive is offline, full, redirected or unwritable, stop the affected operation and report it. Never create a replacement cache in the Windows profile or fall back to C. Restore access to D before continuing.
+
+| Files | Location |
+| --- | --- |
+| JavaScript dependencies | Each package's `node_modules` in the D checkout |
+| Backend dependencies | `backend\.venv` in the D checkout |
+| Verified mobile GGUF | `.arman-android\models` in the D checkout |
+| JDK, Gradle wrapper distributions and artifacts, local Maven artifacts | `D:\AV7-build\toolchain`, `gradle` and `m2` |
+| Android SDK including NDK and CMake | `D:\AV7-build\sdk` |
+| Android Studio SDK, emulator binaries and system images | `D:\AV7-build\studio\Sdk` |
+| Emulator definitions, disks and snapshots | `D:\AV7-build\avd` and `D:\AV7-build\emulators` |
+| Build temporary files and Metro cache | `D:\AV7-build\tmp` |
+| npm, Electron, Python, uv, browser downloads and model caches | `D:\AV7-build\cache` |
+| Ollama models and Whisper snapshots | `D:\AV7-build\cache\ollama` and `D:\AV7-build\cache\huggingface\hub` |
+
+Use the existing toolchain. Inspect the effective paths before installing anything. Check project and user configuration for overrides, including `local.properties`, `.npmrc`, Gradle init scripts, alternate virtual environments and custom model directories. Keep per-machine paths out of tracked application settings. Use D explicitly for new tools and redirect their download, extraction, package, compilation and model caches. Do not change Windows-wide temporary folders, relocate credentials or copy signed releases into source control.
+
+~~~powershell
+Get-PSDrive -Name D
+npm.cmd config get cache
+uv cache dir
+python -c "import tempfile; print(tempfile.gettempdir())"
+Get-Item Env:JAVA_HOME,Env:GRADLE_USER_HOME,Env:ANDROID_HOME,Env:ANDROID_AVD_HOME,Env:HF_HOME,Env:OLLAMA_MODELS
+emulator.exe -list-avds
+~~~
+
+Run only missing setup steps or repeat them after relevant lockfile changes. Use `npm.cmd ci --prefer-offline --no-fund --no-audit` in `mobile\personal`, `frontend` and `desktop`. At the root run `uv sync --project backend --locked --all-extras` and `& .\mobile\personal\prepare-model.ps1`. Check the exit code after each command. Use the checked-in Gradle wrapper in `mobile\personal\android`. Preserve the pinned model revision and hash. For an existing Ollama server, check its own model directory before pulling. Restart the server with the D environment if needed.
+
+Some old paths in the user profile are compatibility junctions. Check `Get-Item -Force` and its `Target` before changing anything. Deleting files through a junction deletes the live D data. Never run recursive cleanup through these paths. Keep ADB trust files, signing keys, logins and unrelated Windows data in their original private locations. The app's Android sandbox lives inside the emulator disk or on a physical device.
