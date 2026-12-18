@@ -1,0 +1,105 @@
+Resume the existing Arman AI implementation exactly where
+the previous session stopped.
+
+Repository: faizangit123/Arman-ai
+Original implementation branch: codex/arman-v6-voice-companion
+
+Use the latest working branch or implementation descendant
+containing the previous session's progress. Preserve all
+existing committed and uncommitted changes.
+
+This is a continuation of the existing implementation.
+Do not restart the project from scratch.
+
+FIRST, recover the previous session's progress.
+
+1. Read AGENTS.md completely.
+2. Read the complete ASTRA_PROMPT.md, including sections
+   0 through 8.
+3. Read ASTRA_CHECKLIST.md completely, including the latest
+   resume record, completed requirements, pending requirements,
+   verification evidence and blockers.
+4. Read the latest GOAL.md, PLAN.md and HANDOFF.md.
+5. Inspect the current Git branch, latest commits, working
+   tree, existing implementation and unfinished changes.
+6. Identify exactly what the previous session completed,
+   what remains unfinished and where execution stopped.
+7. Reconcile the checklist with the actual source code.
+   Recover any progress that was made but was not recorded
+   before the previous session ended.
+
+DO NOT repeat completed work.
+
+- Do not recreate existing components unnecessarily.
+- Do not redesign the approved V6 interface.
+- Do not reinstall existing compatible dependencies.
+- Do not download models that are already available and valid.
+- Do not rebuild working infrastructure unnecessarily.
+- Do not repeatedly scan unchanged documentation beyond
+  the mandatory recovery instructions.
+- Do not repeat previously verified tests unless affected
+  by new changes or necessary to establish current validity.
+- Do not overwrite or discard previous implementation work.
+- Do not repeat external actions whose outcomes are uncertain.
+- Do not reset the checklist or erase previous evidence.
+
+Continue from the first genuinely incomplete requirement
+or the last unfinished implementation task.
+
+Maintain the complete original scope of ASTRA_PROMPT.md.
+Every requirement remains applicable unless explicitly
+superseded by my instructions.
+
+The V6 design remains approved and final.
+
+Prioritize substantial production implementation, intelligent
+AI capabilities, natural voice conversations, automation,
+responsive native interfaces, mascot animation, floating
+assistant functionality and real integrations.
+
+Do not spend the session repeatedly checking, testing,
+planning or summarizing existing work.
+
+Implement large connected batches of functionality.
+Perform meaningful verification after substantial progress,
+fix problems and immediately continue implementing.
+
+Maintain ASTRA_CHECKLIST.md throughout the session.
+
+After every meaningful implementation milestone, save:
+
+- Completed requirement IDs.
+- Newly implemented functionality.
+- Modified and created files.
+- Verification results.
+- Remaining requirements.
+- Unfinished implementation details.
+- Current technical blockers.
+- Exact next implementation action.
+- Relevant branch and commit information.
+
+Maintain a clear resume checkpoint so another Codex session
+can continue without losing progress.
+
+If context becomes compacted, reopen the mandatory recovery
+documents and continue from the latest saved checkpoint.
+
+If you approach an execution limit, prioritize saving the
+current implementation and updating the persistent checklist
+and resume record before the session ends.
+
+Never mark incomplete or unverified functionality as complete.
+
+Do not stop after one feature, one milestone, one successful
+build or one testing phase.
+
+Continue working autonomously through every remaining
+requirement while meaningful authorized work is available.
+
+Before declaring the entire project complete, reconcile
+every requirement in ASTRA_PROMPT.md with the persistent
+checklist and actual working application.
+
+Do not simply acknowledge these instructions.
+Do not provide another implementation plan and stop.
+Recover the previous progress and resume coding immediately.
