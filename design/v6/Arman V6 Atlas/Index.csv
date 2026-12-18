@@ -1,0 +1,742 @@
+﻿ID,Section,Layout,Title,You say,Spoken direction,State,Availability,Source reference,Pose,File,Standard,Compact,Short,Tall,Tablet,Landscape,Large type
+A01,First launch,mark,Arman AI,,,,,,,Standard/A01.svg,892,568,640,960,960,412,800
+A02,First launch,opening,Cinematic opening,,,,,,,Standard/A02.svg,892,568,640,960,960,412,800
+A03,First launch,welcome,Meet Arman,,"Hi, I’m Arman.",,,,Ready,Standard/A03.svg,892,568,640,960,960,412,800
+A04,First launch,intro,What can I do?,,,,,,Curious,Standard/A04.svg,892,695,695,960,960,626,1059
+A05,First launch,name,"Hi, I’m Arman.",,What should I call you?,,,,,Standard/A05.svg,892,568,640,960,960,511,835
+A06,First launch,picker,Your language,,,,,,,Standard/A06.svg,892,676,676,960,960,626,1066
+A07,First launch,intro,How should I sound?,,,,,,Speaking,Standard/A07.svg,892,622,640,960,960,554,960
+A08,First launch,intro,Start on this phone,,,,,,Happy,Standard/A08.svg,892,622,640,960,960,554,993
+A09,First launch,intro,Connect Google,,,,,,,Standard/A09.svg,892,622,640,960,960,554,1043
+A10,First launch,connect,Let’s get connected.,,"You can connect your calendar and email now, or we can do it later.",,,,,Standard/A10.svg,892,693,709,960,960,616,1100
+A11,First launch,intro,Let me help you.,,,,,,,Standard/A11.svg,892,911,892,960,960,843,1374
+A12,First launch,mic,Let’s talk.,,Allow microphone access when you’re ready to talk.,,,,,Standard/A12.svg,892,602,640,960,960,534,887
+A13,First launch,intro,See what you see,,,,,,,Standard/A13.svg,892,622,640,960,960,577,1036
+A14,First launch,intro,Find a contact,,,,,,,Standard/A14.svg,892,568,640,960,960,482,859
+A15,First launch,intro,Stay informed,,,,,,,Standard/A15.svg,892,644,640,960,960,554,1039
+A16,First launch,intro,Keep Arman close,,,,,,Ready,Standard/A16.svg,892,573,640,960,960,504,961
+A17,First launch,intro,Call on Arman,,,,,,Listening,Standard/A17.svg,892,622,640,960,960,554,955
+A18,First launch,finish,We’re ready.,,I’m ready. What would you like me to do?,,,,Happy,Standard/A18.svg,892,568,640,960,960,412,800
+A19,First launch,intro,"Welcome back, Arman",,,,,,Waking,Standard/A19.svg,892,568,640,960,960,443,811
+B01,Voice & history,home,Ready,,Ready and quiet. Wait for activation before listening.,,,,Ready,Standard/B01.svg,892,568,640,960,960,412,800
+B02,Voice & history,drawer,Menu,,,,,,,Standard/B02.svg,892,861,861,960,960,861,1103
+B03,Voice & history,sheet,Quick settings,,,,,,,Standard/B03.svg,892,588,640,960,960,588,946
+B04,Voice & history,voice,Getting ready,,,,,,Alert,Standard/B04.svg,892,568,640,960,960,412,800
+B05,Voice & history,voice,Listening…,,You say “When is my next meeting?”,,,,Listening,Standard/B05.svg,892,568,640,960,960,412,800
+B06,Voice & history,voice,Still there?,,,,,,Curious,Standard/B06.svg,892,568,640,960,960,412,800
+B07,Voice & history,voice,Understanding,,,,,,Understanding,Standard/B07.svg,892,568,640,960,960,412,800
+B08,Voice & history,voice,Thinking,,,,,,Thinking,Standard/B08.svg,892,568,640,960,960,412,800
+B09,Voice & history,voice,Speaking,,Your studio review starts at 3 PM.,,,,Speaking,Standard/B09.svg,892,568,640,960,960,412,800
+B10,Voice & history,voice,Go ahead,,Stop speaking immediately and listen for a correction.,,,,Interrupted,Standard/B10.svg,892,568,640,960,960,412,800
+B11,Voice & history,voice,Paused,,Microphone paused. No capture or spoken prompt.,,,,Paused,Standard/B11.svg,892,568,640,960,960,412,800
+B12,Voice & history,voice,Microphone unavailable,,,,,,Concerned,Standard/B12.svg,892,568,640,960,960,412,800
+B13,Voice & history,chat,Conversation,,Listen for the request. Show the prompt silently while the microphone is live.,,,,Listening,Standard/B13.svg,892,568,640,960,960,499,800
+B14,Voice & history,chat,Studio review,,,,,,Speaking,Standard/B14.svg,892,743,720,960,960,699,1012
+B15,Voice & history,compose,Conversation,,,,,,,Standard/B15.svg,892,573,640,960,960,573,800
+B16,Voice & history,sheet,Add to conversation,,,,,,,Standard/B16.svg,892,568,640,960,960,549,915
+B17,Voice & history,camera,Camera,,,,,,,Standard/B17.svg,892,585,640,960,960,562,800
+B18,Voice & history,photo,Ask about this photo,,,,,,,Standard/B18.svg,892,663,681,960,960,731,1029
+B19,Voice & history,photo,Photo question,,,,,,,Standard/B19.svg,892,605,640,960,960,654,867
+B20,Voice & history,list,Conversation history,,,,,,,Standard/B20.svg,892,834,834,960,960,796,1396
+B21,Voice & history,chat,Studio review,,,,,,,Standard/B21.svg,913,935,913,960,960,913,1288
+C01,Tasks & routines,focus,Which meeting?,,I found two reviews. Do you mean today’s or tomorrow’s?,,,,Curious,Standard/C01.svg,892,587,640,960,960,587,876
+C02,Tasks & routines,task,Prepare my meeting,,,,,,Planning,Standard/C02.svg,892,659,659,960,960,659,979
+C03,Tasks & routines,task,Review reply,,,,,,Awaiting_approval,Standard/C03.svg,892,800,781,960,960,735,1244
+C04,Tasks & routines,progress,Preparing your review,,I found the meeting and notes. I’m checking the reply now.,,,,Executing,Standard/C04.svg,892,777,745,960,960,745,1177
+C05,Tasks & routines,progress,Two tasks running,,,,,,Executing,Standard/C05.svg,892,568,640,960,960,544,826
+C06,Tasks & routines,task,Review ready,,Your meeting details and notes are ready. The mail service accepted your reply.,,,,Completed,Standard/C06.svg,892,659,659,960,960,659,1012
+C07,Tasks & routines,task,One step left,,,,,,Concerned,Standard/C07.svg,892,682,659,960,960,659,1091
+C08,Tasks & routines,task,Check the reply,,I lost the connection. I’ll check the original message before trying again.,,,,Error_recovery,Standard/C08.svg,892,632,640,960,960,610,997
+C09,Tasks & routines,list,Tasks and activity,,,,,,,Standard/C09.svg,892,836,836,960,960,836,1294
+C10,Tasks & routines,list,"Good morning, Arman",,,,,,,Standard/C10.svg,892,681,681,960,960,643,1135
+C11,Tasks & routines,list,Automations and routines,,,,,,,Standard/C11.svg,892,774,774,960,960,736,1184
+C12,Tasks & routines,form,Create routine,,,,,,,Standard/C12.svg,892,736,715,960,960,715,1205
+C13,Tasks & routines,form,Morning briefing,,,,,,,Standard/C13.svg,892,635,640,960,960,635,1050
+C14,Tasks & routines,list,Routine history,,,,,,,Standard/C14.svg,892,571,640,960,960,571,850
+C15,Tasks & routines,task,Next scheduled run,,,,,,Paused,Standard/C15.svg,892,602,640,960,960,602,932
+C16,Tasks & routines,list,Goals,,,,,,,Standard/C16.svg,892,685,664,960,960,664,928
+D01,People & messages,list,Contacts,,,,,,,Standard/D01.svg,892,703,703,960,960,703,1006
+D02,People & messages,focus,Which Maya?,,Maya Kapoor or Maya Patel?,,,,Confused,Standard/D02.svg,892,568,640,960,960,530,846
+D03,People & messages,task,Call Maya Kapoor?,,,,,,Awaiting_approval,Standard/D03.svg,892,587,640,960,960,587,864
+D04,People & messages,list,Open an app,,,,,,,Standard/D04.svg,892,570,640,960,960,570,899
+D05,People & messages,chat,WhatsApp reply,,,,,,,Standard/D05.svg,892,802,779,960,960,779,1235
+D06,People & messages,chat,Text message,,,,,,,Standard/D06.svg,892,674,651,960,960,651,947
+D07,People & messages,list,Mail accounts,,,,,,,Standard/D07.svg,892,568,640,960,960,506,922
+D08,People & messages,list,Inbox,,,,,,,Standard/D08.svg,892,722,722,960,960,703,935
+D09,People & messages,form,Email draft,,,,,,,Standard/D09.svg,892,670,670,960,960,647,1120
+D10,People & messages,task,Delivery status,,,,,,Concerned,Standard/D10.svg,892,568,640,960,960,530,839
+D11,People & messages,form,Shared with Arman,,,,,,,Standard/D11.svg,892,568,640,960,960,494,933
+D12,People & messages,list,Priority inbox,,,,,,,Standard/D12.svg,892,586,640,960,960,586,955
+D13,People & messages,task,Continue in the app,,,,,,Paused,Standard/D13.svg,892,568,640,960,960,515,800
+E01,My desk,agenda,Today,,,,,,,Standard/E01.svg,892,740,719,960,960,719,1101
+E02,My desk,task,Studio review,,,,,,,Standard/E02.svg,892,731,731,960,960,731,1192
+E03,My desk,form,Edit event,,,,,,,Standard/E03.svg,892,647,647,960,960,647,922
+E04,My desk,task,Times overlap,,You already have a meeting at three. Does four work?,,,,Concerned,Standard/E04.svg,892,659,659,960,960,659,900
+E05,My desk,task,Meeting brief,,,,,,Planning,Standard/E05.svg,892,699,699,960,960,699,1035
+E06,My desk,task,Review reminder,,,,,,Awaiting_approval,Standard/E06.svg,892,659,659,960,960,659,967
+E07,My desk,list,Reminders,,,,,,,Standard/E07.svg,892,571,640,960,960,571,850
+E08,My desk,form,Reminder,,,,,,,Standard/E08.svg,892,571,640,960,960,571,838
+E09,My desk,form,Notes,,,,,,,Standard/E09.svg,892,672,672,960,960,631,912
+E10,My desk,list,Studio checklist,,,,,,,Standard/E10.svg,892,660,640,960,960,639,1026
+E11,My desk,list,My desk,,,,,,,Standard/E11.svg,892,804,887,960,960,887,1111
+E12,My desk,list,Memory and context,,,,,,,Standard/E12.svg,892,750,728,960,960,690,1365
+E13,My desk,list,Saved details,,,,,,,Standard/E13.svg,892,587,640,960,960,566,946
+E14,My desk,list,Past interactions,,,,,,,Standard/E14.svg,892,643,643,960,960,643,1142
+F01,Settings & privacy,list,Settings,,,,,,,Standard/F01.svg,1195,1217,1195,1195,1195,1195,1895
+F02,Settings & privacy,form,Your profile,,,,,,,Standard/F02.svg,892,568,640,960,960,510,852
+F03,Settings & privacy,list,Voice and conversation,,,,,,,Standard/F03.svg,892,660,640,960,960,582,1126
+F04,Settings & privacy,list,Language and accessibility,,,,,,,Standard/F04.svg,892,588,640,960,960,510,1170
+F05,Settings & privacy,picker,AI engine,,,,,,,Standard/F05.svg,892,597,640,960,960,578,909
+F06,Settings & privacy,list,Connected accounts,,,,,,,Standard/F06.svg,892,768,730,960,960,730,1416
+F07,Settings & privacy,list,Permissions,,,,,,,Standard/F07.svg,892,741,741,960,960,722,1192
+F08,Settings & privacy,list,Notifications,,,,,,,Standard/F08.svg,892,601,640,960,960,582,1088
+F09,Settings & privacy,list,Privacy and data,,,,,,,Standard/F09.svg,892,622,640,960,960,582,1126
+F10,Settings & privacy,list,Action approvals,,,,,,,Standard/F10.svg,892,609,640,960,960,510,1118
+F11,Settings & privacy,intro,Link a computer,,,,,,Paused,Standard/F11.svg,892,568,640,960,960,482,864
+F12,Settings & privacy,list,About Arman,,,,,,,Standard/F12.svg,892,568,640,960,960,510,832
+F13,Settings & privacy,task,You’re offline,,,,,,Sleeping,Standard/F13.svg,892,606,640,960,960,587,904
+F14,Settings & privacy,states,Connection check,,,,,,Error_recovery,Standard/F14.svg,892,568,640,960,960,530,800
+F15,Settings & privacy,task,Disconnect Studio?,,,,,,Concerned,Standard/F15.svg,892,624,640,960,960,587,978
+G01,Android surfaces,launcher,Arman AI,,,,,,,Standard/G01.svg,892,568,640,960,960,530,800
+G02,Android surfaces,float,Floating assistant,,,,,,,Standard/G02.svg,892,568,640,960,960,530,800
+G03,Android surfaces,overlay,Listening…,,,,,,Listening,Standard/G03.svg,892,626,640,960,960,626,800
+G04,Android surfaces,overlay,Quick actions,,,,,,Ready,Standard/G04.svg,892,713,713,960,960,713,980
+G05,Android surfaces,mail,Prepared reply,,,,,,,Standard/G05.svg,892,588,640,960,960,588,810
+G06,Android surfaces,widget,Today at 3 PM,,,,,,,Standard/G06.svg,892,568,640,960,960,524,800
+G07,Android surfaces,notice,Meeting in 15 minutes,,,,,,,Standard/G07.svg,892,568,640,960,960,412,800
+G08,Android surfaces,notice,Preparing your meeting,,,,,,,Standard/G08.svg,892,568,640,960,960,425,800
+G09,Android surfaces,notice,Arman AI,,,,,,,Standard/G09.svg,892,568,640,960,960,412,800
+G10,Android surfaces,sheet,Continue in Android,,,,,,,Standard/G10.svg,892,568,640,960,960,483,800
+H01,Search & sources,journey,Morning or evening?,,Six in the morning or evening?,,,,Curious,Standard/H01.svg,892,695,695,960,960,672,980
+H02,Search & sources,journey,Updated departure,,,,,,Understanding,Standard/H02.svg,892,659,659,960,960,659,974
+H03,Search & sources,journey,Checking sources,,,,,,Thinking,Standard/H03.svg,892,587,640,960,960,587,911
+H04,Search & sources,journey,Doors open at 10 AM,,Doors open to the public at ten. Nine is for exhibitors.,,,,Speaking,Standard/H04.svg,892,705,682,960,960,682,1129
+H05,Search & sources,journey,Two entry times,,,,,,Reasoning,Standard/H05.svg,892,678,659,960,960,659,1012
+H06,Search & sources,journey,Couldn’t verify the time,,,,,,Concerned,Standard/H06.svg,892,733,682,960,960,682,1196
+I01,Travel & checkout,journey,Plan a trip,,,,,,Listening,Standard/I01.svg,892,731,731,960,960,731,980
+I02,Travel & checkout,journey,Delhi to Dubai,,I found three flights. The second one is direct and includes a 15 kilo bag.,,,,Planning,Standard/I02.svg,892,890,890,960,960,867,1635
+I03,Travel & checkout,journey,Saffron Air,,,,,,Understanding,Standard/I03.svg,893,893,893,960,960,874,1175
+I04,Travel & checkout,journey,"You save ₹1,200",,,,,,Happy,Standard/I04.svg,892,783,783,960,960,783,1258
+I05,Travel & checkout,journey,Traveler details,,,,,,Ready,Standard/I05.svg,892,726,726,960,960,726,1061
+I06,Travel & checkout,journey,Review purchase,,"Saffron Air, Delhi to Dubai, Friday at 7.20 PM. The fare is non-refundable. The total is eighteen thousand rupees. Shall I open payment?",,,,Awaiting_approval,Standard/I06.svg,892,820,820,960,960,802,1208
+I07,Travel & checkout,journey,The price changed,,The total went up by five hundred rupees. Should I keep looking?,,,,Concerned,Standard/I07.svg,892,738,738,960,960,716,1156
+I08,Travel & checkout,journey,Continue with Saffron Air,,Your trip details are filled in. Only payment is left.,,,,Paused,Standard/I08.svg,892,636,640,960,960,582,1080
+I09,Travel & checkout,journey,Checking your order,,I’m checking the original order. Please don’t pay again.,,,,Executing,Standard/I09.svg,892,685,677,960,960,654,1150
+I10,Travel & checkout,journey,Ticket issued,,Your ticket is confirmed. I’ve got your receipt.,,,,Completed,Standard/I10.svg,892,817,817,960,960,817,1177
+I11,Travel & checkout,journey,Checkout interrupted,,,,,,Error_recovery,Standard/I11.svg,892,628,640,960,960,587,1016
+I12,Travel & checkout,journey,Manage booking,,,,,,Concerned,Standard/I12.svg,892,935,917,960,960,879,1153
+J01,Memory & continuity,journey,Remember your city?,,Should I use Delhi next time you ask about a trip?,,,,Curious,Standard/J01.svg,892,686,686,960,960,663,1019
+J02,Memory & continuity,journey,Departure city,,Which city should I use instead?,,,,Ready,Standard/J02.svg,892,705,705,960,960,663,1090
+J03,Memory & continuity,chat,Temporary conversation,,This chat won’t appear in history.,,,,Ready,Standard/J03.svg,892,627,640,960,960,566,916
+J04,Memory & continuity,list,Data on this phone,,,,,,,Standard/J04.svg,892,760,722,960,960,722,1373
+J05,Memory & continuity,journey,Resume your task,,,,,,Waking,Standard/J05.svg,892,606,640,960,960,587,952
+J06,Memory & continuity,journey,Use an online source?,,Can I search online using just your question?,,,,Awaiting_approval,Standard/J06.svg,892,638,640,960,960,587,935
+K01,Spoken journeys,voice,Listening…,,You say “Find me a flight to Dubai next Friday after six.”,,,,Listening,Standard/K01.svg,892,568,640,960,960,412,800
+K02,Spoken journeys,focus,Flying from Delhi?,,I can use your saved city for this trip.,,,,Curious,Standard/K02.svg,892,587,640,960,960,587,871
+K03,Spoken journeys,progress,Checking flights,,I’ll compare evening fares and check the baggage allowance.,,,,Executing,Standard/K03.svg,892,696,696,960,960,673,1074
+K04,Spoken journeys,focus,The second one?,,"Saffron Air leaves at 7.20 PM. I found a ₹1,200 discount.",,,,Awaiting_approval,Standard/K04.svg,892,604,640,960,960,582,975
+K05,Spoken journeys,pay,Secure checkout,,,,,,Paused,Standard/K05.svg,892,730,730,960,960,730,996
+K06,Spoken journeys,pay,Finish payment,,I’ve filled in your trip details. Only payment is left.,,,,Speaking,Standard/K06.svg,892,864,843,960,960,821,1286
+K07,Spoken journeys,journey,Checking your ticket,,Payment was received. I’m waiting for the airline to issue your ticket.,,,,Understanding,Standard/K07.svg,892,830,830,960,960,830,959
+K08,Spoken journeys,finish,Your flight is booked.,,Your flight is booked. Saffron Air confirmed your ticket. You leave Delhi at 7.20 PM on Friday.,,,,Completed,Standard/K08.svg,892,568,640,960,960,538,897
+K09,Spoken journeys,focus,A different Friday?,,"I heard the 25th. That changes the fare, so I’ll check again.",,,,Curious,Standard/K09.svg,892,610,640,960,960,587,1028
+K10,Spoken journeys,voice,Listening…,,You say “Remind me to bring the mockups fifteen minutes before the review.”,,,,Listening,Standard/K10.svg,892,568,640,960,960,412,800
+K11,Spoken journeys,finish,Reminder set.,,"Reminder set. I’ll remind you today at 2.45 PM, fifteen minutes before the studio review.",,,,Completed,Standard/K11.svg,892,587,640,960,960,538,895
+K12,Spoken journeys,focus,Send this to Maya?,,"Send this to Maya? “Hi Maya, 3 PM works for me. I’ll bring the mockups.”",,,,Awaiting_approval,Standard/K12.svg,892,610,640,960,960,587,878
+K13,Spoken journeys,finish,Email sent.,,Email sent. Your mail service accepted the message for Maya.,,,,Completed,Standard/K13.svg,892,568,640,960,960,515,857
+K14,Spoken journeys,focus,Stop this task?,,I’ve paused the search. Your earlier results are still here.,,,,Paused,Standard/K14.svg,892,568,640,960,960,515,800
+K15,Spoken journeys,voice,Go ahead,,"You say “Actually, make that tomorrow morning.”",,,,Interrupted,Standard/K15.svg,892,568,640,960,960,412,800
+K16,Spoken journeys,overlay,Reminder set,,Bring the mockups at 2.45 PM today.,,,,Completed,Standard/K16.svg,892,568,640,960,960,554,800
+K17,Spoken journeys,overlay,Which Maya?,,I found two people.,,,,Curious,Standard/K17.svg,892,569,640,960,960,569,800
+K18,Spoken journeys,overlay,Meeting prep,,I’m checking your notes.,,,,Executing,Standard/K18.svg,892,626,640,960,960,626,839
+K19,Spoken journeys,drag,Hide shortcut,,Release to hide Arman.,,,,Ready,Standard/K19.svg,892,568,640,960,960,530,800
+K20,Spoken journeys,overlay,Connection lost,,I saved your reply as a draft. It hasn’t been sent.,,,,Concerned,Standard/K20.svg,892,575,640,960,960,554,800
+K21,Spoken journeys,focus,Cancel your ticket?,,Saffron Air estimates ₹680 back in taxes. Your fare is non-refundable.,,,,Awaiting_approval,Standard/K21.svg,892,604,640,960,960,604,965
+K22,Spoken journeys,finish,Ticket cancelled,,Ticket cancelled The airline confirmed the cancellation. Your refund is pending.,,,,Completed,Standard/K22.svg,892,568,640,960,960,510,903
+K23,Spoken journeys,journey,No payment taken,,The airline declined the payment. There’s no ticket yet.,,,,Concerned,Standard/K23.svg,892,604,640,960,960,582,989
+K24,Spoken journeys,journey,Your fare expired,,That price ended at 9.50 AM. I’ll refresh the available fares.,,,,Alert,Standard/K24.svg,892,610,640,960,960,587,878
+L01,Edge cases,intro,Microphone off,,You can still type. I’ll listen once you allow microphone access.,,,,Paused,Standard/L01.svg,892,568,640,960,960,482,800
+L02,Edge cases,voice,I didn’t catch that.,,The room sounds noisy. Try once more when you’re ready.,,,,Confused,Standard/L02.svg,892,568,640,960,960,412,800
+L03,Edge cases,task,Voice unavailable,,The speech service didn’t respond. Your conversation is still here.,,,,Error_recovery,Standard/L03.svg,892,610,640,960,960,610,918
+L04,Edge cases,list,No conversations yet,,Your first conversation will appear here.,,,,Ready,Standard/L04.svg,892,568,640,960,960,445,800
+L05,Edge cases,list,No matching tasks,,I couldn’t find a task called “Portfolio”.,,,,Curious,Standard/L05.svg,892,597,640,960,960,575,860
+L06,Edge cases,task,Nothing scheduled,,Your afternoon is clear.,,,,Happy,Standard/L06.svg,892,568,640,960,960,458,800
+L07,Edge cases,task,Calendar disconnected,,I’ll need access to check your next meeting.,,,,Concerned,Standard/L07.svg,892,642,640,960,960,587,983
+L08,Edge cases,photo,Image unavailable,,The selected photo could not be opened.,,,,Error_recovery,Standard/L08.svg,892,609,640,960,960,654,881
+L09,Edge cases,task,Remove conversation?,,This removes the studio review from this phone.,,,,Awaiting_approval,Standard/L09.svg,892,642,640,960,960,587,1057
+L10,Edge cases,task,Forget Delhi?,,I’ll ask for a departure city next time.,,,,Awaiting_approval,Standard/L10.svg,892,587,640,960,960,587,911
+L11,Edge cases,task,Export your data,,Choose what to include in the protected copy.,,,,Ready,Standard/L11.svg,892,773,773,960,960,731,1192
+L12,Edge cases,task,Review import,,One preference differs. Your current data is unchanged.,,,,Curious,Standard/L12.svg,892,682,682,960,960,659,1127
+L13,Edge cases,task,Delete local data?,,This removes selected records from this phone.,,,,Awaiting_approval,Standard/L13.svg,892,682,682,960,960,659,1055
+L14,Edge cases,task,Pair this computer?,,Check that both screens show the same code.,,,,Awaiting_approval,Standard/L14.svg,892,610,640,960,960,587,911
+L15,Edge cases,task,Daily limit reached,,I can still use your local tools. Online requests resume tomorrow.,,,,Paused,Standard/L15.svg,892,610,640,960,960,610,918
+L16,Edge cases,sheet,Choose a time,,Studio review · Today,,,,,Standard/L16.svg,892,606,640,960,960,606,928
+L17,Edge cases,sheet,Travel date,,December 2026,,,,,Standard/L17.svg,892,659,659,960,960,659,800
+L18,Edge cases,sheet,Spoken language,,Used for listening and replies.,,,,,Standard/L18.svg,892,606,640,960,960,606,898
+L19,Edge cases,task,Draft saved,,I kept your message on this phone. Nothing was sent.,,,,Paused,Standard/L19.svg,892,610,640,960,960,587,814
+L20,Edge cases,task,No flights after six,,I found earlier departures on Friday.,,,,Curious,Standard/L20.svg,892,587,640,960,960,587,952
+L21,Edge cases,task,Camera off,,I can use a photo you choose instead.,,,,Paused,Standard/L21.svg,892,587,640,960,960,587,847
+L22,Edge cases,task,Shortcut hidden,,Display over other apps is off.,,,,Paused,Standard/L22.svg,892,587,640,960,960,587,909
+L23,Edge cases,task,Reminder paused,,"Notifications are disabled, so I can’t alert you.",,,,Alert,Standard/L23.svg,892,610,640,960,960,587,957
+L24,Edge cases,task,Routine paused,,I stopped the next scheduled run.,,,,Paused,Standard/L24.svg,892,587,640,960,960,587,837
+L25,Edge cases,task,Delete routine?,,Future runs will stop. Previous briefings stay in activity.,,,,Awaiting_approval,Standard/L25.svg,892,568,640,960,960,515,800
+L26,Edge cases,form,Edit traveler,,Use the name on your travel document.,,,,,Standard/L26.svg,892,571,640,960,960,571,962
+L27,Edge cases,task,Choose a source,,I’ll only share the words you want me to look up.,,,,Awaiting_approval,Standard/L27.svg,892,628,640,960,960,587,985
+L28,Edge cases,task,Session cleared,,I removed this temporary chat from your phone.,,,,Ready,Standard/L28.svg,892,610,640,960,960,587,911
+L29,Edge cases,sheet,Change voice,,English (India),,,,,Standard/L29.svg,892,606,640,960,960,606,819
+L30,Edge cases,intro,Account connected,,I can now check your Studio calendar.,,,,Happy,Standard/L30.svg,892,604,640,960,960,554,889
+L31,Edge cases,task,No results yet,,I’m still waiting for a response.,,,,Thinking,Standard/L31.svg,892,587,640,960,960,587,878
+L32,Edge cases,task,Couldn’t load results,,The venue didn’t respond. I kept your question.,,,,Error_recovery,Standard/L32.svg,892,568,640,960,960,515,808
+M01,Components,kit,Color roles,,,,,,,Standard/M01.svg,892,,,,,,
+M02,Components,kit,Type scale,,,,,,,Standard/M02.svg,892,,,,,,
+M03,Components,kit,Button states,,,,,,,Standard/M03.svg,892,,,,,,
+M04,Components,kit,Text entry,,,,,,,Standard/M04.svg,892,,,,,,
+M05,Components,kit,List anatomy,,,,,,,Standard/M05.svg,892,,,,,,
+M06,Components,kit,Selection controls,,,,,,,Standard/M06.svg,892,,,,,,
+M07,Components,kit,Voice dock,,,,,,,Standard/M07.svg,892,,,,,,
+M08,Components,kit,Live audio,,,,,,,Standard/M08.svg,892,,,,,,
+M09,Components,kit,Conversation,,,,,,,Standard/M09.svg,892,,,,,,
+M10,Components,kit,Navigation & return,,,,,,,Standard/M10.svg,892,,,,,,
+M11,Components,kit,Progress & status,,,,,,,Standard/M11.svg,892,,,,,,
+M12,Components,kit,Feedback,,,,,,,Standard/M12.svg,892,,,,,,
+M13,Components,kit,Receipts & prices,,,,,,,Standard/M13.svg,892,,,,,,
+M14,Components,kit,Calendar picker,,,,,,,Standard/M14.svg,892,,,,,,
+M15,Components,kit,Brand signatures,,,,,,,Standard/M15.svg,892,,,,,,
+M16,Components,kit,Iconography,,,,,,,Standard/M16.svg,1468,,,,,,
+M17,Components,kit,Consent sheet,,,,,,,Standard/M17.svg,892,,,,,,
+M18,Components,kit,Photo & files,,,,,,,Standard/M18.svg,892,,,,,,
+M19,Components,kit,Provider handoff,,,,,,,Standard/M19.svg,892,,,,,,
+M20,Components,kit,Android widgets,,,,,,,Standard/M20.svg,892,,,,,,
+M21,Components,kit,Focus & touch,,,,,,,Standard/M21.svg,892,,,,,,
+M22,Components,kit,Validation,,,,,,,Standard/M22.svg,892,,,,,,
+M23,Components,kit,Undo & removal,,,,,,,Standard/M23.svg,892,,,,,,
+M24,Components,kit,Voice transcript,,,,,,,Standard/M24.svg,892,,,,,,
+N01,Ribbon & expressions,shot,Ivory reveal,,,,,,M02_01_0250ms.png,Standard/N01.svg,892,,,,,,
+N02,Ribbon & expressions,shot,Unfurl,,,,,,M02_02_1440ms.png,Standard/N02.svg,892,,,,,,
+N03,Ribbon & expressions,shot,Form A,,,,,,M02_03_3880ms.png,Standard/N03.svg,892,,,,,,
+N04,Ribbon & expressions,shot,Wordmark,,,,,,M02_04_4710ms.png,Standard/N04.svg,892,,,,,,
+N05,Ribbon & expressions,shot,Organic morph,,,,,,M02_05_6310ms.png,Standard/N05.svg,892,,,,,,
+N06,Ribbon & expressions,shot,Emergence,,,,,,M02_06_6770ms.png,Standard/N06.svg,892,,,,,,
+N07,Ribbon & expressions,shot,Eyes open,,,,,,M02_07_7270ms.png,Standard/N07.svg,892,,,,,,
+N08,Ribbon & expressions,shot,Blink,,,,,,M02_08_7440ms.png,Standard/N08.svg,892,,,,,,
+N09,Ribbon & expressions,shot,Satellites,,,,,,M02_09_8380ms.png,Standard/N09.svg,892,,,,,,
+N10,Ribbon & expressions,shot,Hover,,,,,,M02_10_8990ms.png,Standard/N10.svg,892,,,,,,
+N11,Ribbon & expressions,shot,Acknowledgment,,,,,,M02_11_9320ms.png,Standard/N11.svg,892,,,,,,
+N12,Ribbon & expressions,shot,Welcome,,,,,,M02_12_9980ms.png,Standard/N12.svg,892,,,,,,
+N13,Ribbon & expressions,pose,Alert,,,,,,Alert,Standard/N13.svg,892,,,,,,
+N14,Ribbon & expressions,pose,Awaiting approval,,,,,,Awaiting_approval,Standard/N14.svg,892,,,,,,
+N15,Ribbon & expressions,pose,Blink,,,,,,Blink,Standard/N15.svg,892,,,,,,
+N16,Ribbon & expressions,pose,Completed,,,,,,Completed,Standard/N16.svg,892,,,,,,
+N17,Ribbon & expressions,pose,Concerned,,,,,,Concerned,Standard/N17.svg,892,,,,,,
+N18,Ribbon & expressions,pose,Confused,,,,,,Confused,Standard/N18.svg,892,,,,,,
+N19,Ribbon & expressions,pose,Curious,,,,,,Curious,Standard/N19.svg,892,,,,,,
+N20,Ribbon & expressions,pose,Drowsy,,,,,,Drowsy,Standard/N20.svg,892,,,,,,
+N21,Ribbon & expressions,pose,Error recovery,,,,,,Error_recovery,Standard/N21.svg,892,,,,,,
+N22,Ribbon & expressions,pose,Executing,,,,,,Executing,Standard/N22.svg,892,,,,,,
+N23,Ribbon & expressions,pose,Gaze,,,,,,Gaze,Standard/N23.svg,892,,,,,,
+N24,Ribbon & expressions,pose,Happy,,,,,,Happy,Standard/N24.svg,892,,,,,,
+N25,Ribbon & expressions,pose,Interrupted,,,,,,Interrupted,Standard/N25.svg,892,,,,,,
+N26,Ribbon & expressions,pose,Listening,,,,,,Listening,Standard/N26.svg,892,,,,,,
+N27,Ribbon & expressions,pose,Paused,,,,,,Paused,Standard/N27.svg,892,,,,,,
+N28,Ribbon & expressions,pose,Planning,,,,,,Planning,Standard/N28.svg,892,,,,,,
+N29,Ribbon & expressions,pose,Ready,,,,,,Ready,Standard/N29.svg,892,,,,,,
+N30,Ribbon & expressions,pose,Reasoning,,,,,,Reasoning,Standard/N30.svg,892,,,,,,
+N31,Ribbon & expressions,pose,Sleeping,,,,,,Sleeping,Standard/N31.svg,892,,,,,,
+N32,Ribbon & expressions,pose,Speaking,,,,,,Speaking,Standard/N32.svg,892,,,,,,
+N33,Ribbon & expressions,pose,Thinking,,,,,,Thinking,Standard/N33.svg,892,,,,,,
+N34,Ribbon & expressions,pose,Tired,,,,,,Tired,Standard/N34.svg,892,,,,,,
+N35,Ribbon & expressions,pose,Touch,,,,,,Touch,Standard/N35.svg,892,,,,,,
+N36,Ribbon & expressions,pose,Understanding,,,,,,Understanding,Standard/N36.svg,892,,,,,,
+N37,Ribbon & expressions,pose,Waking,,,,,,Waking,Standard/N37.svg,892,,,,,,
+O01,Day & meetings,agenda,Morning overview,What’s on my plate today?,"Two meetings, one reminder and an hour free before lunch.",Result,Android,mobile/personal/goalPlan.ts,Ready,Standard/O01.svg,892,692,692,960,960,664,1065
+O02,Day & meetings,agenda,Tomorrow,And tomorrow?,Tomorrow starts with a planning call at ten.,Result,Android,mobile/personal/goalPlan.ts,Speaking,Standard/O02.svg,892,616,640,960,960,588,903
+O03,Day & meetings,event,Next appointment,When’s my next meeting?,The studio review is at three in room two.,Result,Android,mobile/personal/goalPlan.ts,Speaking,Standard/O03.svg,892,592,640,960,960,564,949
+O04,Day & meetings,event,Room changed,Aur woh kahan hai?,Room four now. The location changed a minute ago.,Result,Android,mobile/personal/goalPlan.ts,Ready,Standard/O04.svg,892,620,640,960,960,592,999
+O05,Day & meetings,question,Choose an occurrence,Prepare the weekly review.,Today’s review or next Tuesday’s?,Clarify,Android,mobile/personal/goalPlan.ts,Curious,Standard/O05.svg,892,568,640,960,960,522,800
+O06,Day & meetings,notice,Event removed,Where is the design sync?,That invitation was cancelled. The next team sync is on Monday.,Attention,Android,mobile/personal/goalPlan.ts,Concerned,Standard/O06.svg,892,625,640,960,960,597,981
+O07,Day & meetings,agenda,Focus time,Find me an hour before the review.,You’re free between one and two.,Result,Android,mobile/personal/goalPlan.ts,Ready,Standard/O07.svg,892,616,640,960,960,588,853
+O08,Day & meetings,review,Reserve an hour,Block that time for preparation.,Shall I put prep time on your calendar from one to two?,Review,Android,mobile/personal/goalPlan.ts,Awaiting_approval,Standard/O08.svg,892,669,641,960,960,641,1018
+O09,Day & meetings,event,Time reserved,"Yes, do that.",Prep time is on your calendar.,Result,Android,mobile/personal/goalPlan.ts,Speaking,Standard/O09.svg,892,592,640,960,960,564,856
+O10,Day & meetings,question,Missing detail,Set up a meeting for tomorrow.,What should I call it?,Clarify,Android,mobile/personal/goalPlan.ts,Curious,Standard/O10.svg,892,568,640,960,960,522,800
+O11,Day & meetings,review,Create event,Team planning at ten for half an hour.,Ten tomorrow is free. Shall I add team planning?,Review,Android,mobile/personal/goalPlan.ts,Awaiting_approval,Standard/O11.svg,892,641,641,960,960,641,956
+O12,Day & meetings,review,Move a meeting,Move the review to Thursday morning at nine.,Thursday at nine is open. Should I move this occurrence?,Review,Android,mobile/personal/goalPlan.ts,Awaiting_approval,Standard/O12.svg,892,669,669,960,960,641,1054
+O13,Day & meetings,review,Cancel meeting,Cancel the design sync.,Do you want to remove Friday’s sync from your calendar?,Review,Android,mobile/personal/goalPlan.ts,Awaiting_approval,Standard/O13.svg,892,669,669,960,960,641,1018
+O14,Day & meetings,timeline,Daily briefing,"Read the calendar, check my mail and save a brief.",I saved today’s brief with three events and two messages.,Result,Android,mobile/personal/goalPlan.ts,Speaking,Standard/O14.svg,892,625,640,960,960,597,1019
+O15,Day & meetings,brief,Meeting preparation,Get me ready for the studio review.,Bring the two mockups. Maya wants to settle the finish today.,Result,Android,mobile/personal/goalPlan.ts,Speaking,Standard/O15.svg,892,649,649,960,960,621,1019
+O16,Day & meetings,sources,Choose sources,Only use my calendar and project files.,I’ll leave email and notifications out of this brief.,Result,Android,mobile/personal/goalPlan.ts,Ready,Standard/O16.svg,892,625,640,960,960,597,1019
+O17,Day & meetings,notice,Partial briefing,Finish my briefing.,The calendar is ready. I couldn’t reach your mailbox.,Attention,Android,mobile/personal/goalPlan.ts,Concerned,Standard/O17.svg,892,625,640,960,960,597,893
+O18,Day & meetings,timeline,Source recovered,Try my mailbox again.,I added two messages to the same brief.,Result,Android,mobile/personal/goalPlan.ts,Speaking,Standard/O18.svg,892,597,640,960,960,569,931
+O19,Day & meetings,agenda,Overlapping meetings,What clashes tomorrow?,The client call overlaps planning by fifteen minutes.,Result,Android,mobile/personal/goalPlan.ts,Ready,Standard/O19.svg,892,644,640,960,960,616,1000
+O20,Day & meetings,review,Meeting alerts,Alert me ten minutes before every meeting today.,Set alerts for both of today’s meetings?,Review,Android,mobile/personal/goalPlan.ts,Awaiting_approval,Standard/O20.svg,892,641,641,960,960,613,1006
+P01,Notes & reminders,note,Voice note,Make a note. The blue folder is ready.,Saved in your notes.,Result,Android,docs/design/arman-mobile/implementation.md,Ready,Standard/P01.svg,892,568,640,960,960,559,800
+P02,Notes & reminders,note,Read my note,Read the last project note.,"You wrote, “Bring the coral and ivory samples.”",Result,Android,docs/design/arman-mobile/implementation.md,Speaking,Standard/P02.svg,892,587,640,960,960,587,966
+P03,Notes & reminders,note,Spoken edit,Add the matte sample too.,Added the matte sample to your materials note.,Result,Android,docs/design/arman-mobile/implementation.md,Happy,Standard/P03.svg,892,608,640,960,960,587,907
+P04,Notes & reminders,list,Search notes,Find my notes about the studio.,I found three. The most recent is Studio decisions.,Result,Android,docs/design/arman-mobile/implementation.md,Ready,Standard/P04.svg,892,597,640,960,960,597,972
+P05,Notes & reminders,review,Delete note,Delete the old floor plan.,Should I remove the note from last Tuesday?,Review,Android,docs/design/arman-mobile/implementation.md,Awaiting_approval,Standard/P05.svg,892,641,641,960,960,613,959
+P06,Notes & reminders,question,Reminder from a note,Remind me about that materials note.,When would you like the reminder?,Clarify,Android,docs/design/arman-mobile/implementation.md,Curious,Standard/P06.svg,892,568,640,960,960,522,818
+P07,Notes & reminders,review,Recurring reminder,Every weekday at seven in the evening.,Shall I remind you at seven every weekday?,Review,Android,docs/design/arman-mobile/implementation.md,Awaiting_approval,Standard/P07.svg,892,641,641,960,960,613,1042
+P08,Notes & reminders,alarm,Weekly alert,Remind me about bins every Sunday at eight.,Your Sunday reminder is set for eight in the morning.,Result,Android,docs/design/arman-mobile/implementation.md,Speaking,Standard/P08.svg,892,620,640,960,960,592,827
+P09,Notes & reminders,alarm,One-time alert,Remind me to call Sam in twenty minutes.,I’ll remind you at ten thirty-four.,Result,Android,docs/design/arman-mobile/implementation.md,Happy,Standard/P09.svg,892,592,640,960,960,564,825
+P10,Notes & reminders,alarm,Daily alert,Remind me to water the plants every morning at seven.,I’ve set a daily reminder for seven.,Result,Android,docs/design/arman-mobile/implementation.md,Ready,Standard/P10.svg,892,592,640,960,960,564,820
+P11,Notes & reminders,notice,Time has passed,Set it for nine today.,Nine this morning has passed. Did you mean tonight?,Attention,Android,docs/design/arman-mobile/implementation.md,Concerned,Standard/P11.svg,892,579,640,960,960,550,842
+P12,Notes & reminders,list,Find reminders,Which reminders mention Maya?,I found a call today and a draft due tomorrow.,Result,Android,docs/design/arman-mobile/implementation.md,Happy,Standard/P12.svg,892,572,640,960,960,522,868
+P13,Notes & reminders,review,Stop a series,Cancel my weekly bin reminder.,Stop all future Sunday alerts for the bins?,Review,Android,docs/design/arman-mobile/implementation.md,Awaiting_approval,Standard/P13.svg,892,641,641,960,960,613,944
+P14,Notes & reminders,receipt,Removal verified,"Yes, stop them.",I checked the schedule. There are no more bin reminders.,Result,Android,docs/design/arman-mobile/implementation.md,Speaking,Standard/P14.svg,892,600,640,960,960,572,985
+P15,Notes & reminders,checklist,Meeting checklist,Make a checklist from the studio brief.,I made a three-item list for the review.,Result,Android,docs/design/arman-mobile/implementation.md,Happy,Standard/P15.svg,892,597,640,960,960,569,805
+P16,Notes & reminders,checklist,Tick an item,I printed the sketches.,Marked the sketches done. Two items left.,Result,Android,docs/design/arman-mobile/implementation.md,Ready,Standard/P16.svg,892,597,640,960,960,569,807
+P17,Notes & reminders,checklist,Correct a list,Take the samples off and add my laptop.,I’ve updated the checklist.,Result,Android,docs/design/arman-mobile/implementation.md,Speaking,Standard/P17.svg,892,569,640,960,960,569,800
+P18,Notes & reminders,checklist,Finish the list,I’ve packed everything.,All three items are done.,Result,Android,docs/design/arman-mobile/implementation.md,Happy,Standard/P18.svg,892,569,640,960,960,569,800
+P19,Notes & reminders,note,Save a result,Save the second answer as a note.,Saved the reminder result separately.,Result,Android,docs/design/arman-mobile/implementation.md,Ready,Standard/P19.svg,892,587,640,960,960,559,869
+Q01,Inbox & delivery,mail,Gmail inbox,Read my important Gmail messages.,Two need attention. Maya is asking about today’s review.,Result,Connected mailbox,mobile/personal/communication.ts,Speaking,Standard/Q01.svg,892,682,654,960,960,654,958
+Q02,Inbox & delivery,mail,Outlook inbox,Check my work email too.,You have two unread messages in Outlook.,Result,Connected mailbox,mobile/personal/communication.ts,Speaking,Standard/Q02.svg,892,589,640,960,960,561,859
+Q03,Inbox & delivery,message,Read a thread,Read the first one from Maya.,Maya asks if you can bring the new mockups at three.,Message,Connected mailbox,mobile/personal/communication.ts,Speaking,Standard/Q03.svg,892,623,640,960,960,599,1032
+Q04,Inbox & delivery,message,Reply draft,Tell her I’ll bring both.,Here’s the reply for Maya. Shall I send it?,Review,Connected mailbox,mobile/personal/communication.ts,Awaiting_approval,Standard/Q04.svg,892,692,692,960,960,639,1035
+Q05,Inbox & delivery,message,Revise by voice,Make that shorter.,"How about “Yes, I’ll bring both”?",Review,Connected mailbox,mobile/personal/communication.ts,Awaiting_approval,Standard/Q05.svg,892,668,668,960,960,639,990
+Q06,Inbox & delivery,review,Scheduled email,Send the update to Sam tomorrow at nine.,Should I schedule this email from Studio for nine tomorrow?,Review,Connected mailbox,mobile/personal/communication.ts,Awaiting_approval,Standard/Q06.svg,892,688,669,960,960,641,1128
+Q07,Inbox & delivery,agenda,Outgoing queue,Which emails are scheduled?,Two are waiting to go out tomorrow.,Result,Connected mailbox,mobile/personal/communication.ts,Speaking,Standard/Q07.svg,892,568,640,960,960,539,835
+Q08,Inbox & delivery,receipt,Cancel scheduled mail,Cancel the two o’clock email.,I removed workshop notes from the queue.,Result,Connected mailbox,mobile/personal/communication.ts,Speaking,Standard/Q08.svg,892,572,640,960,960,544,985
+Q09,Inbox & delivery,pending,Uncertain submission,Did my reply go out?,I haven’t found a receipt. I’ll check the original account.,Working,Connected mailbox,mobile/personal/communication.ts,Thinking,Standard/Q09.svg,892,625,640,960,960,597,1031
+Q10,Inbox & delivery,message,Sent folder match,Did you find it?,I found a matching message in Sent. Delivery is still unknown.,Message,Connected mailbox,mobile/personal/communication.ts,Speaking,Standard/Q10.svg,892,627,640,960,960,599,997
+Q11,Inbox & delivery,notice,Account switched,Send that from my other account.,The draft is linked to Studio. Which sender do you want?,Attention,Connected mailbox,mobile/personal/communication.ts,Concerned,Standard/Q11.svg,892,625,640,960,960,597,943
+Q12,Inbox & delivery,notice,Mailbox expired,Read my latest Outlook email.,Outlook needs you to sign back in. I kept your request.,Attention,Connected mailbox,mobile/personal/communication.ts,Concerned,Standard/Q12.svg,892,625,640,960,960,597,931
+Q13,Inbox & delivery,mail,Priority notifications,What did I miss on my phone?,Two important notifications came in.,Result,Full Android,docs/capability-audit.md,Speaking,Standard/Q13.svg,892,589,640,960,960,561,809
+Q14,Inbox & delivery,message,WhatsApp preview,What did Maya say on WhatsApp?,She’s waiting by the reception desk.,Message,Full Android,docs/capability-audit.md,Speaking,Standard/Q14.svg,892,599,640,960,960,570,897
+Q15,Inbox & delivery,message,Notification reply,Reply that I’m coming down.,Send “I’m coming down” to Maya on WhatsApp?,Review,Full Android,docs/capability-audit.md,Awaiting_approval,Standard/Q15.svg,892,668,668,960,960,668,1073
+Q16,Inbox & delivery,notice,Reply expired,Send it now.,That notification is gone. I kept the message as a draft.,Attention,Full Android,docs/capability-audit.md,Concerned,Standard/Q16.svg,892,625,640,960,960,597,943
+Q17,Inbox & delivery,notice,No reply action,Answer in the group.,This preview has no reply button. I can open the group.,Attention,Full Android,docs/capability-audit.md,Concerned,Standard/Q17.svg,892,625,640,960,960,597,943
+Q18,Inbox & delivery,contact,Call review,Call my designer.,Do you mean Maya at work?,Confirm,Full Android,docs/capability-audit.md,Awaiting_approval,Standard/Q18.svg,892,698,670,960,960,670,921
+Q19,Inbox & delivery,contact,Select number,Call Sam.,Sam has two numbers. Work or mobile?,Clarify,Full Android,docs/capability-audit.md,Curious,Standard/Q19.svg,892,629,640,960,960,601,890
+Q20,Inbox & delivery,message,Text review,Text Sam that I’ll be five minutes late.,Send this text to Sam’s mobile?,Review,Full Android,docs/capability-audit.md,Awaiting_approval,Standard/Q20.svg,892,668,668,960,960,639,942
+Q21,Inbox & delivery,notice,Message too long,Send these notes by SMS.,That’s longer than one text. I can shorten it or use email.,Attention,Full Android,docs/capability-audit.md,Concerned,Standard/Q21.svg,892,625,640,960,960,597,893
+Q22,Inbox & delivery,notice,Shared edition,Read my WhatsApp previews.,This edition can summarize text you share with Arman.,Attention,Android,docs/capability-audit.md,Concerned,Standard/Q22.svg,892,618,640,960,960,597,969
+Q23,Inbox & delivery,contact,Saved relationship,Who’s my studio coordinator?,Your saved studio coordinator is Maya Kapoor.,Result,Android,docs/capability-audit.md,Speaking,Standard/Q23.svg,892,657,640,960,960,629,890
+Q24,Inbox & delivery,contact,Update contact,Remember Sam as my project lead.,I saved Sam as your project lead.,Result,Android,docs/capability-audit.md,Speaking,Standard/Q24.svg,892,629,640,960,960,601,840
+R01,Search & phone tools,launch,Maps directions,Get directions to India Gate.,I opened the route to India Gate in Maps.,Handoff,Android handoff,mobile/personal/deviceIntent.ts,Ready,Standard/R01.svg,892,572,640,960,960,544,811
+R02,Search & phone tools,launch,Play Store,Find Microsoft Excel for me.,I opened the Excel listing. Installation is up to you.,Handoff,Android handoff,mobile/personal/deviceIntent.ts,Speaking,Standard/R02.svg,892,572,640,960,960,572,800
+R03,Search & phone tools,launch,YouTube,Show me videos on watercolour techniques.,I opened YouTube with your search.,Handoff,Android handoff,mobile/personal/deviceIntent.ts,Speaking,Standard/R03.svg,892,572,640,960,960,544,800
+R04,Search & phone tools,launch,Open an app,Open Clock.,Clock is open.,Handoff,Android handoff,mobile/personal/deviceIntent.ts,Ready,Standard/R04.svg,892,568,640,960,960,544,800
+R05,Search & phone tools,question,Two matching apps,Open my calendar app.,I found two calendars. Which should I open?,Clarify,Android handoff,mobile/personal/deviceIntent.ts,Curious,Standard/R05.svg,892,568,640,960,960,522,878
+R06,Search & phone tools,notice,Missing app,Open the scanner.,I couldn’t find a scanner app on this phone.,Attention,Android handoff,mobile/personal/deviceIntent.ts,Concerned,Standard/R06.svg,892,568,640,960,960,522,800
+R07,Search & phone tools,launch,Browser search,Search the web for museum hours.,I opened the search for museum opening hours.,Handoff,Android handoff,mobile/personal/deviceIntent.ts,Ready,Standard/R07.svg,892,572,640,960,960,572,911
+R08,Search & phone tools,sources,News roundup,Check the design news.,I found three headlines. I’ll read the first one.,Result,Web & browser,mobile/personal/deviceIntent.ts,Speaking,Standard/R08.svg,892,618,640,960,960,569,1045
+R09,Search & phone tools,sources,Compare options,Compare these two studio lamps.,The Arc costs less. The Beam includes a longer warranty.,Result,Web & browser,backend/skills/web_research_skill.py,Speaking,Standard/R09.svg,892,625,640,960,960,597,1019
+R10,Search & phone tools,launch,Nearby food,Find dosa near Connaught Place.,I opened a search for dosa near Connaught Place.,Handoff,Web & browser,backend/skills/food_search_skill.py,Ready,Standard/R10.svg,892,572,640,960,960,572,863
+R11,Search & phone tools,launch,Restaurant menu,Look up the café menu.,I opened the menu search for Garden Café.,Handoff,Web & browser,backend/skills/food_search_skill.py,Speaking,Standard/R11.svg,892,572,640,960,960,544,825
+R12,Search & phone tools,launch,Recipe,Find a quick dal recipe.,I opened recipes for dal in thirty minutes.,Handoff,Web & browser,backend/skills/food_search_skill.py,Speaking,Standard/R12.svg,892,572,640,960,960,544,813
+R13,Search & phone tools,note,Shared summary,Summarize what I just shared.,The new deadline is Thursday. Send the draft to Maya.,Result,Android,docs/design/arman-mobile/implementation.md,Ready,Standard/R13.svg,892,636,640,960,960,587,966
+R14,Search & phone tools,notice,Message check,Does this text look suspicious?,It asks for a code and pressures you to act quickly. I can’t verify the sender.,Attention,Android,docs/design/arman-mobile/implementation.md,Concerned,Standard/R14.svg,892,653,640,960,960,597,1069
+R15,Search & phone tools,note,Imported text,Read the file I selected.,The first section lists three materials for the review.,Result,Android,docs/design/arman-mobile/implementation.md,Speaking,Standard/R15.svg,892,608,640,960,960,587,916
+R16,Search & phone tools,receipt,Calendar to Excel,Export next week’s meetings to Excel.,I saved eight appointments in a workbook.,Result,Android,docs/design/arman-mobile/implementation.md,Ready,Standard/R16.svg,892,572,640,960,960,544,861
+R17,Search & phone tools,timeline,Compound instruction,"Check my calendar, save it in a note, then open Clock.",I saved your calendar summary and opened Clock.,Result,Android,mobile/personal/actionProgram.ts,Speaking,Standard/R17.svg,892,625,640,960,960,597,855
+R18,Search & phone tools,timeline,Multiple sources,Check my reminders and meetings and save both.,Both results are in one note.,Result,Android,mobile/personal/actionProgram.ts,Speaking,Standard/R18.svg,892,597,640,960,960,569,881
+R19,Search & phone tools,note,Follow-up after restart,Read me the second result again.,Your second result was a call reminder for four.,Result,Android,mobile/personal/actionProgram.ts,Ready,Standard/R19.svg,892,587,640,960,960,587,840
+R20,Search & phone tools,notice,Unavailable action,Turn off the lights upstairs.,I don’t have a connected light control for that room.,Attention,Android,mobile/personal/actionProgram.ts,Concerned,Standard/R20.svg,892,568,640,960,960,550,830
+S01,Documents & files,document,Read PDF,Read the second page of the brief.,"Page two covers paper, finishes and delivery.",Result,Desktop workspace,backend/skills/files_skill.py,Speaking,Standard/S01.svg,892,613,640,960,960,585,877
+S02,Documents & files,document,Merge PDFs,"Merge the cover and the brief, in that order.",I made one nine-page PDF and kept the originals.,After approval,Desktop workspace,backend/skills/files_skill.py,Completed,Standard/S02.svg,892,613,640,960,960,613,877
+S03,Documents & files,document,Extract pages,Pull out pages two through four.,I saved those three pages separately.,After approval,Desktop workspace,backend/skills/files_skill.py,Completed,Standard/S03.svg,892,613,640,960,960,585,875
+S04,Documents & files,document,Read Word,Read my field notes.,The blue folder is ready. Samples arrive on Friday.,Result,Desktop workspace,backend/skills/files_skill.py,Speaking,Standard/S04.svg,892,636,640,960,960,613,968
+S05,Documents & files,document,Create Word,Make a Word file called Field notes with that sentence.,I saved the document and checked the text.,After approval,Desktop workspace,backend/skills/files_skill.py,Completed,Standard/S05.svg,892,613,640,960,960,585,925
+S06,Documents & files,document,Append Word,Add that samples arrive Friday.,I added the new sentence at the end.,After approval,Desktop workspace,backend/skills/files_skill.py,Completed,Standard/S06.svg,892,613,640,960,960,585,875
+S07,Documents & files,slides,Create presentation,Turn my review notes into three slides.,"The deck is ready with a cover, samples and next steps.",After approval,Desktop workspace,backend/skills/files_skill.py,Completed,Standard/S07.svg,892,708,708,960,960,680,1072
+S08,Documents & files,folder,New folder,Make a folder for the December review.,I made the December review folder.,After approval,Desktop workspace,backend/skills/files_skill.py,Completed,Standard/S08.svg,892,572,640,960,960,544,800
+S09,Documents & files,folder,Move a file,Move the deck into that folder.,I moved the deck into December review.,After approval,Desktop workspace,backend/skills/files_skill.py,Completed,Standard/S09.svg,892,572,640,960,960,544,851
+S10,Documents & files,folder,Copy a file,Copy the agenda there too.,I copied the agenda and kept the original.,After approval,Desktop workspace,backend/skills/files_skill.py,Completed,Standard/S10.svg,892,572,640,960,960,544,816
+S11,Documents & files,review,Screen capture,Save a screenshot of my desktop.,Capture the visible desktop once and save it locally?,Review,Desktop workspace,backend/skills/files_skill.py,Awaiting_approval,Standard/S11.svg,892,669,641,960,960,641,1056
+S12,Documents & files,review,Ask about my screen,What’s on my computer screen?,May I share one screenshot with the selected vision service?,Review,Desktop workspace,backend/skills/screen_skill.py,Awaiting_approval,Standard/S12.svg,892,669,669,960,960,641,1178
+S13,Documents & files,list,File search,Find the latest invoice on my computer.,I found three. Invoice forty-two is the newest.,Result,Desktop workspace,backend/skills/screen_skill.py,Speaking,Standard/S13.svg,892,597,640,960,960,569,807
+S14,Documents & files,folder,Move research,Put the studio research in my notebook.,I moved the research to your Studio notebook.,Result,Desktop workspace,backend/skills/notebook_skill.py,Speaking,Standard/S14.svg,892,572,640,960,960,572,863
+S15,Documents & files,list,Browse notebook,What have I filed under Studio?,There are three documents in Studio.,Result,Desktop workspace,backend/skills/notebook_skill.py,Happy,Standard/S15.svg,892,597,640,960,960,569,931
+S16,Documents & files,note,Read a notebook item,Read the meeting minutes.,Three sample finishes were approved.,Result,Desktop workspace,backend/skills/notebook_skill.py,Speaking,Standard/S16.svg,892,608,640,960,960,559,952
+S17,Documents & files,note,Save a thread,Keep this conversation in my project notebook.,I saved the selected messages in the project notebook.,Result,Desktop workspace,backend/skills/notebook_skill.py,Speaking,Standard/S17.svg,892,636,640,960,960,587,966
+S18,Documents & files,notice,Protected document,Read the locked PDF.,I couldn’t extract text from that file.,Attention,Desktop workspace,docs/capability-audit.md,Concerned,Standard/S18.svg,892,597,640,960,960,569,843
+S19,Documents & files,notice,Duplicate filename,Save this as Studio brief.,A file already has that name. Should I keep both?,Attention,Desktop workspace,docs/capability-audit.md,Concerned,Standard/S19.svg,892,600,640,960,960,550,906
+T01,Excel & data,list,Workbook library,List my workbooks.,I found three saved workbooks.,Result,Desktop workbook,backend/skills/spreadsheet_skill.py,Ready,Standard/T01.svg,892,597,640,960,960,569,843
+T02,Excel & data,sheet,Inspect workbook,What’s in Attendance?,There are 48 entries across three columns.,Result,Desktop workbook,backend/skills/spreadsheet_skill.py,Speaking,Standard/T02.svg,892,671,671,960,960,643,869
+T03,Excel & data,sheet,Search a sheet,Find Maya in Attendance.,Maya is in row two with twenty-one days.,Result,Desktop workbook,backend/skills/spreadsheet_skill.py,Speaking,Standard/T03.svg,892,599,640,960,960,571,834
+T04,Excel & data,sheet,Formula diagnosis,Why does cell C4 show an error?,The divisor is zero in B4.,Result,Desktop workbook,backend/skills/spreadsheet_skill.py,Ready,Standard/T04.svg,892,571,640,960,960,571,800
+T05,Excel & data,chart,Analyze expenses,Which month cost the most?,March was highest at thirty-two thousand rupees.,Result,Desktop workbook,backend/skills/spreadsheet_skill.py,Speaking,Standard/T05.svg,892,723,695,960,960,695,967
+T06,Excel & data,stat,Distinct values,How many unique employees are listed?,There are forty-six distinct employee IDs.,Result,Desktop workbook,backend/skills/spreadsheet_skill.py,Speaking,Standard/T06.svg,892,574,640,960,960,546,897
+T07,Excel & data,sheet,Compare revisions,Compare this with last week’s list.,Two attendance counts changed.,Result,Desktop workbook,backend/skills/spreadsheet_skill.py,Ready,Standard/T07.svg,892,635,640,960,960,607,877
+T08,Excel & data,sheet,Create workbook,"Make an expenses workbook with date, item and cost.",I created Expenses with your three columns.,After approval,Desktop workbook,backend/skills/spreadsheet_skill.py,Completed,Standard/T08.svg,892,599,640,960,960,571,834
+T09,Excel & data,document,Create report,Make a report of this quarter’s sales.,The quarterly report is ready in Excel.,After approval,Desktop workbook,backend/skills/spreadsheet_skill.py,Completed,Standard/T09.svg,892,613,640,960,960,585,875
+T10,Excel & data,chart,Sales dashboard,Build a monthly sales dashboard.,I made a dashboard for the first quarter.,After approval,Desktop workbook,backend/skills/spreadsheet_skill.py,Completed,Standard/T10.svg,892,695,695,960,960,667,917
+T11,Excel & data,sheet,Pivot table,Group sales by region and sum the units.,North leads with seventy-eight units.,After approval,Desktop workbook,backend/skills/spreadsheet_skill.py,Completed,Standard/T11.svg,892,635,640,960,960,607,867
+T12,Excel & data,chart,Activity report,Show me the busiest day this week.,Wednesday had the most completed tasks.,After approval,Desktop workbook,backend/skills/spreadsheet_skill.py,Completed,Standard/T12.svg,892,695,695,960,960,667,917
+T13,Excel & data,sheet,Merge tables,Combine both attendance sheets.,I merged forty-eight rows into one sheet.,After approval,Desktop workbook,backend/skills/spreadsheet_skill.py,Completed,Standard/T13.svg,892,635,640,960,960,607,877
+T14,Excel & data,sheet,Add a sheet,Add a January tab.,The January sheet is ready.,After approval,Desktop workbook,backend/skills/spreadsheet_skill.py,Completed,Standard/T14.svg,892,571,640,960,960,571,800
+T15,Excel & data,sheet,Rename sheet,Rename Sheet1 to Travel.,Sheet one is now called Travel.,After approval,Desktop workbook,backend/skills/spreadsheet_skill.py,Completed,Standard/T15.svg,892,599,640,960,960,571,800
+T16,Excel & data,sheet,Copy sheet,Duplicate December for January.,I copied the layout and data into January.,After approval,Desktop workbook,backend/skills/spreadsheet_skill.py,Completed,Standard/T16.svg,892,599,640,960,960,571,800
+T17,Excel & data,sheet,Append row,Add a printing expense of six hundred forty.,Added printing to the next empty row.,After approval,Desktop workbook,backend/skills/spreadsheet_skill.py,Completed,Standard/T17.svg,892,599,640,960,960,571,824
+T18,Excel & data,sheet,Set a cell,Change the quantity in B2 to twelve.,B2 now shows twelve.,After approval,Desktop workbook,backend/skills/spreadsheet_skill.py,Completed,Standard/T18.svg,892,571,640,960,960,571,800
+T19,Excel & data,sheet,Apply formula,Total the cost column for me.,The total is one thousand one hundred and twenty.,After approval,Desktop workbook,backend/skills/spreadsheet_skill.py,Completed,Standard/T19.svg,892,671,671,960,960,671,919
+T20,Excel & data,sheet,Insert rows,Put a blank row above Sam.,I inserted a row and moved Sam down.,After approval,Desktop workbook,backend/skills/spreadsheet_skill.py,Completed,Standard/T20.svg,892,671,671,960,960,643,910
+T21,Excel & data,review,Delete rows,Remove rows eight to ten.,Delete three rows from Attendance? I’ll keep a revision.,Review,Desktop workbook,backend/skills/spreadsheet_skill.py,Awaiting_approval,Standard/T21.svg,892,669,669,960,960,641,1009
+T22,Excel & data,sheet,Insert column,Add a Team column after Days.,Team is now column C.,After approval,Desktop workbook,backend/skills/spreadsheet_skill.py,Completed,Standard/T22.svg,892,607,640,960,960,607,800
+T23,Excel & data,review,Delete column,Remove the phone numbers from this sheet.,Delete the Phone column and all forty-eight values?,Review,Desktop workbook,backend/skills/spreadsheet_skill.py,Awaiting_approval,Standard/T23.svg,892,641,641,960,960,641,1056
+T24,Excel & data,sheet,Deduplicate,Remove duplicate employee IDs.,I removed two repeated IDs and kept the first entry.,After approval,Desktop workbook,backend/skills/spreadsheet_skill.py,Completed,Standard/T24.svg,892,663,640,960,960,635,867
+T25,Excel & data,sheet,Duplicate report,Show me which IDs repeat first.,Two IDs are repeated. I left the sheet unchanged.,Result,Desktop workbook,backend/skills/spreadsheet_skill.py,Ready,Standard/T25.svg,892,635,640,960,960,635,877
+T26,Excel & data,sheet,Conditional format,Highlight attendance under twenty days.,Two counts are under twenty.,After approval,Desktop workbook,backend/skills/spreadsheet_skill.py,Completed,Standard/T26.svg,892,671,643,960,960,643,869
+T27,Excel & data,sheet,Data validation,Only allow A or B in Team.,I added a two-choice list to column C.,After approval,Desktop workbook,backend/skills/spreadsheet_skill.py,Completed,Standard/T27.svg,892,635,640,960,960,607,865
+T28,Excel & data,stat,Trim spaces,Clean the extra spaces in employee names.,I trimmed fourteen names without changing the IDs.,After approval,Desktop workbook,backend/skills/spreadsheet_skill.py,Completed,Standard/T28.svg,892,574,640,960,960,574,861
+T29,Excel & data,list,Revision history,Show me the last three changes.,The latest change cleaned extra spaces.,Result,Desktop workbook,backend/skills/spreadsheet_skill.py,Speaking,Standard/T29.svg,892,618,640,960,960,569,1007
+T30,Excel & data,review,Restore revision,Go back to revision six.,Restore the earlier formatting and data as a new revision?,Review,Desktop workbook,backend/skills/spreadsheet_skill.py,Awaiting_approval,Standard/T30.svg,892,669,641,960,960,641,1092
+T31,Excel & data,sheet,Import CSV,Open the attendance CSV as a workbook.,The file has three columns and forty-eight rows.,After approval,Desktop workbook,backend/skills/spreadsheet_skill.py,Completed,Standard/T31.svg,892,671,671,960,960,671,910
+T32,Excel & data,notice,Invalid range,Put the sum in the same cell as the last number.,That would overwrite a value. Should I use the next empty cell?,Attention,Desktop workbook,backend/skills/spreadsheet_skill.py,Concerned,Standard/T32.svg,892,625,640,960,960,597,981
+U01,Connected workspace,agenda,Google Calendar,What’s on my Google calendar?,You have a workshop and a catch-up today.,Result,Authorized cloud account,backend/skills/cloud_read_skill.py,Ready,Standard/U01.svg,892,568,640,960,960,539,885
+U02,Connected workspace,agenda,Outlook Calendar,Check my work calendar for conflicts.,Your client call overlaps the workshop.,Result,Authorized cloud account,backend/skills/cloud_read_skill.py,Speaking,Standard/U02.svg,892,568,640,960,960,539,800
+U03,Connected workspace,review,Cloud event,Schedule the review on my work calendar.,Add a review to Outlook for Thursday at two?,Review,Authorized cloud account,backend/skills/cloud_read_skill.py,Awaiting_approval,Standard/U03.svg,892,641,641,960,960,613,959
+U04,Connected workspace,list,Task lists,Which lists are in my account?,"There’s Studio, Personal and Travel.",Result,Authorized cloud account,backend/skills/cloud_read_skill.py,Ready,Standard/U04.svg,892,597,640,960,960,569,845
+U05,Connected workspace,checklist,Read cloud tasks,What’s left in Personal?,You have two errands left.,Result,Authorized cloud account,backend/skills/cloud_read_skill.py,Speaking,Standard/U05.svg,892,568,640,960,960,522,800
+U06,Connected workspace,review,Create cloud task,Add collect samples to Studio.,Add this to your shared Studio list?,Review,Authorized cloud account,backend/skills/cloud_read_skill.py,Awaiting_approval,Standard/U06.svg,892,641,641,960,960,613,1028
+U07,Connected workspace,receipt,Complete cloud task,Mark collect samples done.,Your account confirmed the task is complete.,After approval,Authorized cloud account,backend/skills/cloud_read_skill.py,Completed,Standard/U07.svg,892,572,640,960,960,544,899
+U08,Connected workspace,list,Google Docs,Find documents Arman created.,I found two documents in this account.,Result,Authorized cloud account,backend/skills/cloud_read_skill.py,Speaking,Standard/U08.svg,892,568,640,960,960,522,800
+U09,Connected workspace,document,Read cloud document,Read the research summary.,The tests favoured a matte surface.,Result,Authorized cloud account,backend/skills/cloud_read_skill.py,Happy,Standard/U09.svg,892,636,640,960,960,585,915
+U10,Connected workspace,document,Create cloud document,Save today’s notes as a Google Doc.,The document is saved in your account.,After approval,Authorized cloud account,backend/skills/cloud_read_skill.py,Completed,Standard/U10.svg,892,659,640,960,960,585,875
+U11,Connected workspace,document,Append cloud document,Add the new decision to our minutes.,I appended the decision to Studio minutes.,After approval,Authorized cloud account,backend/skills/cloud_read_skill.py,Completed,Standard/U11.svg,892,636,640,960,960,585,973
+U12,Connected workspace,review,Google Sheets update,Add this row to the shared sheet.,Append one row to the connected team sheet?,Review,Authorized cloud account,docs/capability-audit.md,Awaiting_approval,Standard/U12.svg,892,641,641,960,960,641,1051
+U13,Connected workspace,review,Attachment import,Put the attachment in my workbook.,Import Attendance.csv into a new worksheet?,Review,Authorized cloud account,docs/capability-audit.md,Awaiting_approval,Standard/U13.svg,892,641,641,960,960,613,1006
+U14,Connected workspace,pending,Mailbox feed,Check the daily orders feed.,I’m checking the linked mailbox for new rows.,Working,Authorized cloud account,docs/capability-audit.md,Thinking,Standard/U14.svg,892,597,640,960,960,569,969
+U15,Connected workspace,notice,Scope missing,Read my cloud tasks.,This account has mail access only. Task access is separate.,Attention,Authorized cloud account,docs/capability-audit.md,Concerned,Standard/U15.svg,892,625,640,960,960,597,1019
+V01,Computer & pairing,stat,Battery level,How much battery is left on my laptop?,Your laptop is at seventy-six percent and charging.,Result,Computer connection,backend/skills/desktop_skill.py,Ready,Standard/V01.svg,892,602,640,960,960,574,811
+V02,Computer & pairing,chart,Computer load,How busy is my computer?,Memory is at sixty-two percent. CPU usage is low.,Result,Computer connection,backend/skills/desktop_skill.py,Speaking,Standard/V02.svg,892,695,695,960,960,695,917
+V03,Computer & pairing,stat,Local time,What time is it on my computer?,It’s ten fourteen in the morning.,Result,Computer connection,backend/skills/desktop_skill.py,Speaking,Standard/V03.svg,892,574,640,960,960,546,800
+V04,Computer & pairing,launch,Desktop calculator,Open calculator on my PC.,The computer accepted the calculator launch.,Handoff,Computer connection,backend/skills/desktop_skill.py,Ready,Standard/V04.svg,892,572,640,960,960,544,825
+V05,Computer & pairing,launch,Text editor,Open a blank editor on the computer.,I opened the text editor on your computer.,Handoff,Computer connection,backend/skills/desktop_skill.py,Speaking,Standard/V05.svg,892,572,640,960,960,544,800
+V06,Computer & pairing,note,Desktop text,Read the text file in my workspace.,It says the samples are at reception.,Result,Computer connection,backend/skills/desktop_skill.py,Speaking,Standard/V06.svg,892,608,640,960,960,559,800
+V07,Computer & pairing,receipt,USB connection,Is my computer connected?,Your phone and Studio laptop are connected over USB.,Result,Computer connection,docs/capability-audit.md,Ready,Standard/V07.svg,892,600,640,960,960,572,911
+V08,Computer & pairing,pending,Connection check,Check my saved computer.,I found the saved link. I’m checking if it’s reachable.,Working,Computer connection,docs/capability-audit.md,Thinking,Standard/V08.svg,892,597,640,960,960,597,931
+V09,Computer & pairing,notice,Connection lost,Send this to my laptop.,The USB connection dropped. I kept your text here.,Attention,Computer connection,docs/capability-audit.md,Concerned,Standard/V09.svg,892,625,640,960,960,597,981
+V10,Computer & pairing,review,Forget pairing,Forget the studio computer.,Remove its pairing from this phone?,Review,Computer connection,docs/capability-audit.md,Awaiting_approval,Standard/V10.svg,892,641,641,960,960,613,918
+V11,Computer & pairing,contact,Hand off call,Ask my phone to dial Maya.,I prepared Maya’s number on the paired phone.,Handoff,Computer connection,backend/skills/companion_skill.py,Speaking,Standard/V11.svg,892,629,640,960,960,629,881
+V12,Computer & pairing,message,Hand off SMS,Put this message on my phone.,Your phone has the draft. It hasn’t been sent.,Message,Computer connection,backend/skills/companion_skill.py,Speaking,Standard/V12.svg,892,599,640,960,960,570,897
+V13,Computer & pairing,stat,Paired phone,Is my phone still connected?,Your Android phone is connected with sixty percent battery.,Result,Computer connection,backend/skills/companion_skill.py,Ready,Standard/V13.svg,892,602,640,960,960,574,958
+W01,Goals & routines,timeline,Goal saved,Check my tasks and find time for the unfinished ones.,I found an open hour for the two remaining tasks.,Result,Android,mobile/personal/goalRunner.ts,Speaking,Standard/W01.svg,892,597,640,960,960,597,972
+W02,Goals & routines,pending,Independent steps,"Check calendar and mail, then summarize both.",The calendar is ready. I’m waiting for mail.,Working,Android,mobile/personal/goalRunner.ts,Thinking,Standard/W02.svg,892,597,640,960,960,569,893
+W03,Goals & routines,notice,Dependency blocked,Save the combined result.,The mailbox didn’t respond. I can save just the calendar.,Attention,Android,mobile/personal/goalRunner.ts,Concerned,Standard/W03.svg,892,625,640,960,960,597,943
+W04,Goals & routines,sources,Narrow the goal,Leave the mailbox out.,I’ll use only the calendar for this run.,Result,Android,mobile/personal/goalRunner.ts,Speaking,Standard/W04.svg,892,597,640,960,960,569,919
+W05,Goals & routines,receipt,Saved partial result,Go ahead.,I saved the calendar without the email section.,Result,Android,mobile/personal/goalRunner.ts,Speaking,Standard/W05.svg,892,572,640,960,960,544,825
+W06,Goals & routines,pending,Paused for a decision,What’s waiting on me?,A reply for Maya is ready for your review.,Working,Android,mobile/personal/goalRunner.ts,Thinking,Standard/W06.svg,892,597,640,960,960,569,931
+W07,Goals & routines,timeline,Restore after restart,Continue where we left off.,I restored the first two results. I’ll recheck the event before setting an alert.,Result,Android,mobile/personal/goalRunner.ts,Speaking,Standard/W07.svg,892,653,640,960,960,597,1005
+W08,Goals & routines,review,Scheduled briefing,"Every weekday at eight, save a brief with my meetings and reminders.",Enable this weekday briefing on your phone?,Review,Android,mobile/personal/goalRunner.ts,Awaiting_approval,Standard/W08.svg,892,641,641,960,960,613,1042
+W09,Goals & routines,receipt,Next eligible run,When will that run?,The next run is due tomorrow at eight.,Result,Android,mobile/personal/goalRunner.ts,Speaking,Standard/W09.svg,892,572,640,960,960,544,849
+W10,Goals & routines,notice,Missed run,Why didn’t my briefing arrive?,Your phone delayed the background task. I can run it now.,Attention,Android,mobile/personal/goalRunner.ts,Concerned,Standard/W10.svg,892,625,640,960,960,597,934
+W11,Goals & routines,receipt,Background result,Did my morning briefing finish?,Yes. I saved it in Notes at eight oh four.,Result,Android,mobile/personal/goalRunner.ts,Speaking,Standard/W11.svg,892,572,640,960,960,544,849
+W12,Goals & routines,review,Retiming a routine,Make that half past eight instead.,Move the weekday briefing to eight thirty?,Review,Android,mobile/personal/goalRunner.ts,Awaiting_approval,Standard/W12.svg,892,641,641,960,960,613,1006
+W13,Goals & routines,timeline,Stop remaining steps,Stop after the note.,I kept the saved note and stopped the remaining work.,Result,Android,mobile/personal/goalRunner.ts,Speaking,Standard/W13.svg,892,625,640,960,960,597,1029
+W14,Goals & routines,sources,What did you use?,Where did you get that answer?,I used your work calendar and one saved note.,Result,Android,mobile/personal/goalRunner.ts,Speaking,Standard/W14.svg,892,597,640,960,960,597,893
+X01,Speech & privacy,voicecue,Listening through a pause,Get me ready for my next…,Listening…,Conversation,Android,docs/design/arman-mobile/implementation.md,Listening,Standard/X01.svg,892,568,640,960,960,534,800
+X02,Speech & privacy,voicecue,Joined request,…meeting.,I’ll prepare your next meeting.,Conversation,Android,docs/design/arman-mobile/implementation.md,Speaking,Standard/X02.svg,892,568,640,960,960,534,800
+X03,Speech & privacy,voicecue,Voice interruption,"Wait, just tell me where it is.","Room four, on the second floor.",Conversation,Android,docs/design/arman-mobile/implementation.md,Interrupted,Standard/X03.svg,892,568,640,960,960,534,800
+X04,Speech & privacy,voicecue,Hinglish follow-up,Kal subah kya hai?,You have a planning call tomorrow at ten.,Conversation,Android,docs/design/arman-mobile/implementation.md,Speaking,Standard/X04.svg,892,568,640,960,960,534,800
+X05,Speech & privacy,voicecue,Hands-free correction,"No, half past three.",Three thirty. I’ve updated the draft.,Conversation,Android,docs/design/arman-mobile/implementation.md,Speaking,Standard/X05.svg,892,568,640,960,960,534,800
+X06,Speech & privacy,voicecue,Capture paused,Pause listening.,Microphone off.,Conversation,Android,docs/design/arman-mobile/implementation.md,Paused,Standard/X06.svg,892,568,640,960,960,534,800
+X07,Speech & privacy,voicecue,Busy recognizer,Keep listening.,I’m reconnecting to the speech service.,Conversation,Android,docs/design/arman-mobile/implementation.md,Speaking,Standard/X07.svg,892,568,640,960,960,534,800
+X08,Speech & privacy,notice,Audio route lost,Read the rest aloud.,Your headset disconnected. I paused playback.,Attention,Android,docs/design/arman-mobile/implementation.md,Concerned,Standard/X08.svg,892,625,640,960,960,597,969
+X09,Speech & privacy,notice,Quiet mode,Don’t read messages aloud.,Spoken replies are off. Responses will appear here.,Attention,Android,docs/design/arman-mobile/implementation.md,Concerned,Standard/X09.svg,892,625,640,960,960,597,884
+X10,Speech & privacy,review,Speech consent,Use Android speech recognition.,Your speech service may process audio online. Allow it?,Review,Android,docs/design/arman-mobile/implementation.md,Awaiting_approval,Standard/X10.svg,892,669,669,960,960,641,1128
+X11,Speech & privacy,list,Voice languages,Which languages are installed?,English India is ready. The other voice needs a download.,Result,Android,docs/design/arman-mobile/implementation.md,Speaking,Standard/X11.svg,892,625,640,960,960,597,981
+X12,Speech & privacy,stat,Speaking speed,Slow down a bit.,I’ll speak a little slower.,Result,Android,docs/design/arman-mobile/implementation.md,Speaking,Standard/X12.svg,892,568,640,960,960,546,800
+X13,Speech & privacy,list,Automatic routing,Use the best available engine.,I’ll use an available route within your settings.,Result,Android,docs/design/arman-mobile/implementation.md,Speaking,Standard/X13.svg,892,618,640,960,960,569,969
+X14,Speech & privacy,pending,Private service,Can you reach my online model?,The address is saved. I’m checking the connection.,Working,Android,docs/design/arman-mobile/implementation.md,Thinking,Standard/X14.svg,892,597,640,960,960,597,893
+X15,Speech & privacy,receipt,Local model,Keep this request on the phone.,I’m using the installed model for this conversation.,Result,Android,docs/design/arman-mobile/implementation.md,Speaking,Standard/X15.svg,892,600,640,960,960,572,816
+X16,Speech & privacy,notice,Model unavailable,Work offline.,There’s no compatible model here. Notes and reminders are still available.,Attention,Android,docs/design/arman-mobile/implementation.md,Concerned,Standard/X16.svg,892,653,640,960,960,597,993
+X17,Speech & privacy,notice,Lock screen privacy,Read my email.,Unlock your phone to continue.,Attention,Android,docs/design/arman-mobile/implementation.md,Concerned,Standard/X17.svg,892,597,640,960,960,569,843
+X18,Speech & privacy,review,Memory consent,Remember that I prefer evening calls.,Save that preference for future conversations?,Review,Android,docs/design/arman-mobile/implementation.md,Awaiting_approval,Standard/X18.svg,892,641,641,960,960,641,1018
+X19,Speech & privacy,receipt,Forget a fact,Forget my preferred call time.,I removed that preference.,Result,Android,docs/design/arman-mobile/implementation.md,Speaking,Standard/X19.svg,892,568,640,960,960,544,800
+X20,Speech & privacy,notice,Temporary session,Keep this conversation private.,This session won’t be added to your history.,Attention,Android,docs/design/arman-mobile/implementation.md,Concerned,Standard/X20.svg,892,597,640,960,960,569,931
+Y01,Floating controls,floatcard,Compact listening,What’s next?,Your next event is the studio review at three.,Overlay,Full Android,docs/design/arman-mobile/implementation.md,Ready,Standard/Y01.svg,892,568,640,960,960,519,800
+Y02,Floating controls,floatcard,Move shortcut,Move to the left.,I moved the shortcut to the left edge.,Overlay,Full Android,docs/design/arman-mobile/implementation.md,Ready,Standard/Y02.svg,892,568,640,960,960,519,800
+Y03,Floating controls,floatcard,Quiet overlay,Hide until I come back.,The shortcut is hidden. You can show it from Home.,Overlay,Full Android,docs/design/arman-mobile/implementation.md,Ready,Standard/Y03.svg,892,568,640,960,960,543,800
+Y04,Floating controls,floatcard,Task in background,Keep working while I read this.,I’ll tell you when the brief is ready.,Overlay,Full Android,docs/design/arman-mobile/implementation.md,Ready,Standard/Y04.svg,892,568,640,960,960,519,800
+Y05,Floating controls,floatcard,Brief ready,Is it done?,I saved your brief in Notes.,Overlay,Full Android,docs/design/arman-mobile/implementation.md,Ready,Standard/Y05.svg,892,568,640,960,960,519,800
+Y06,Floating controls,floatcard,Provider handoff,Take me to the payment page.,Your details are ready. Only payment is left.,Overlay,Proposed handoff,docs/design/arman-mobile/implementation.md,Ready,Standard/Y06.svg,892,568,640,960,960,519,800
+Y07,Floating controls,floatcard,Hold an action,"Wait, don’t send that.",I kept the draft. Nothing was sent.,Overlay,Proposed handoff,docs/design/arman-mobile/implementation.md,Ready,Standard/Y07.svg,892,568,640,960,960,519,800
+Y08,Floating controls,floatcard,End overlay,Close the floating assistant.,The floating session has ended.,Overlay,Proposed handoff,docs/design/arman-mobile/implementation.md,Ready,Standard/Y08.svg,892,568,640,960,960,519,800
+Z01,Reusable pieces,kit,Dock ready,,,,,,,Standard/Z01.svg,892,,,,,,
+Z02,Reusable pieces,kit,Dock listening,,,,,,,Standard/Z02.svg,892,,,,,,
+Z03,Reusable pieces,kit,Dock processing,,,,,,,Standard/Z03.svg,892,,,,,,
+Z04,Reusable pieces,kit,Dock resume,,,,,,,Standard/Z04.svg,892,,,,,,
+Z05,Reusable pieces,kit,Control camera,,,,,,,Standard/Z05.svg,892,,,,,,
+Z06,Reusable pieces,kit,Control keyboard,,,,,,,Standard/Z06.svg,892,,,,,,
+Z07,Reusable pieces,kit,Control mic,,,,,,,Standard/Z07.svg,892,,,,,,
+Z08,Reusable pieces,kit,Control attachment,,,,,,,Standard/Z08.svg,892,,,,,,
+Z09,Reusable pieces,kit,Control back,,,,,,,Standard/Z09.svg,892,,,,,,
+Z10,Reusable pieces,kit,Control close,,,,,,,Standard/Z10.svg,892,,,,,,
+Z11,Reusable pieces,kit,Control undo,,,,,,,Standard/Z11.svg,892,,,,,,
+Z12,Reusable pieces,kit,Control expand,,,,,,,Standard/Z12.svg,892,,,,,,
+Z13,Reusable pieces,kit,Control menu,,,,,,,Standard/Z13.svg,892,,,,,,
+Z14,Reusable pieces,kit,Control sliders,,,,,,,Standard/Z14.svg,892,,,,,,
+Z15,Reusable pieces,kit,Control plus,,,,,,,Standard/Z15.svg,892,,,,,,
+Z16,Reusable pieces,kit,Control micoff,,,,,,,Standard/Z16.svg,892,,,,,,
+Z17,Reusable pieces,kit,Control pause,,,,,,,Standard/Z17.svg,892,,,,,,
+Z18,Reusable pieces,kit,Control stop,,,,,,,Standard/Z18.svg,892,,,,,,
+Z19,Reusable pieces,kit,Control volume,,,,,,,Standard/Z19.svg,892,,,,,,
+Z20,Reusable pieces,kit,Control check,,,,,,,Standard/Z20.svg,892,,,,,,
+Z21,Reusable pieces,kit,Control more,,,,,,,Standard/Z21.svg,892,,,,,,
+Z22,Reusable pieces,kit,Control search,,,,,,,Standard/Z22.svg,892,,,,,,
+Z23,Reusable pieces,kit,Control send,,,,,,,Standard/Z23.svg,892,,,,,,
+Z24,Reusable pieces,kit,Control history,,,,,,,Standard/Z24.svg,892,,,,,,
+Z25,Reusable pieces,kit,Control bell,,,,,,,Standard/Z25.svg,892,,,,,,
+Z26,Reusable pieces,kit,Voice wave,,,,,,,Standard/Z26.svg,892,,,,,,
+Z27,Reusable pieces,kit,Voice pause,,,,,,,Standard/Z27.svg,892,,,,,,
+Z28,Reusable pieces,kit,Voice play,,,,,,,Standard/Z28.svg,892,,,,,,
+Z29,Reusable pieces,kit,Voice stop,,,,,,,Standard/Z29.svg,892,,,,,,
+Z30,Reusable pieces,kit,Voice send,,,,,,,Standard/Z30.svg,892,,,,,,
+Z31,Reusable pieces,kit,Button primary,,,,,,,Standard/Z31.svg,892,,,,,,
+Z32,Reusable pieces,kit,Button disabled,,,,,,,Standard/Z32.svg,892,,,,,,
+Z33,Reusable pieces,kit,Button light,,,,,,,Standard/Z33.svg,892,,,,,,
+Z34,Reusable pieces,kit,Button danger,,,,,,,Standard/Z34.svg,892,,,,,,
+Z35,Reusable pieces,kit,Button pressed,,,,,,,Standard/Z35.svg,892,,,,,,
+Z36,Reusable pieces,kit,Button link,,,,,,,Standard/Z36.svg,892,,,,,,
+Z37,Reusable pieces,kit,Button focus,,,,,,,Standard/Z37.svg,892,,,,,,
+Z38,Reusable pieces,kit,Toggle on,,,,,,,Standard/Z38.svg,892,,,,,,
+Z39,Reusable pieces,kit,Toggle off,,,,,,,Standard/Z39.svg,892,,,,,,
+Z40,Reusable pieces,kit,Row field,,,,,,,Standard/Z40.svg,892,,,,,,
+Z41,Reusable pieces,kit,Row search,,,,,,,Standard/Z41.svg,892,,,,,,
+Z42,Reusable pieces,kit,Row nav,,,,,,,Standard/Z42.svg,892,,,,,,
+Z43,Reusable pieces,kit,Row toggle,,,,,,,Standard/Z43.svg,892,,,,,,
+Z44,Reusable pieces,kit,Row checked,,,,,,,Standard/Z44.svg,892,,,,,,
+Z45,Reusable pieces,kit,Row cost,,,,,,,Standard/Z45.svg,892,,,,,,
+Z46,Reusable pieces,kit,Row waiting,,,,,,,Standard/Z46.svg,892,,,,,,
+Z47,Reusable pieces,kit,Transcript you,,,,,,,Standard/Z47.svg,892,,,,,,
+Z48,Reusable pieces,kit,Transcript arman,,,,,,,Standard/Z48.svg,892,,,,,,
+Z49,Reusable pieces,kit,Header home,,,,,,,Standard/Z49.svg,892,,,,,,
+Z50,Reusable pieces,kit,Header session,,,,,,,Standard/Z50.svg,892,,,,,,
+Z51,Reusable pieces,kit,Header history,,,,,,,Standard/Z51.svg,892,,,,,,
+Z52,Reusable pieces,kit,Entry keyboard,,,,,,,Standard/Z52.svg,892,,,,,,
+Z53,Reusable pieces,kit,Shortcut,,,,,,,Standard/Z53.svg,892,,,,,,
+Z54,Reusable pieces,kit,Date,,,,,,,Standard/Z54.svg,892,,,,,,
+Z55,Reusable pieces,kit,Offer,,,,,,,Standard/Z55.svg,892,,,,,,
+Z56,Reusable pieces,kit,Ticket,,,,,,,Standard/Z56.svg,892,,,,,,
+Z57,Reusable pieces,kit,Card agenda,,,,,,,Standard/Z57.svg,892,,,,,,
+Z58,Reusable pieces,kit,Card event,,,,,,,Standard/Z58.svg,892,,,,,,
+Z59,Reusable pieces,kit,Card question,,,,,,,Standard/Z59.svg,892,,,,,,
+Z60,Reusable pieces,kit,Card notice,,,,,,,Standard/Z60.svg,892,,,,,,
+Z61,Reusable pieces,kit,Card review,,,,,,,Standard/Z61.svg,892,,,,,,
+Z62,Reusable pieces,kit,Card timeline,,,,,,,Standard/Z62.svg,892,,,,,,
+Z63,Reusable pieces,kit,Card brief,,,,,,,Standard/Z63.svg,892,,,,,,
+Z64,Reusable pieces,kit,Card sources,,,,,,,Standard/Z64.svg,892,,,,,,
+Z65,Reusable pieces,kit,Card note,,,,,,,Standard/Z65.svg,892,,,,,,
+Z66,Reusable pieces,kit,Card list,,,,,,,Standard/Z66.svg,892,,,,,,
+Z67,Reusable pieces,kit,Card alarm,,,,,,,Standard/Z67.svg,892,,,,,,
+Z68,Reusable pieces,kit,Card receipt,,,,,,,Standard/Z68.svg,892,,,,,,
+Z69,Reusable pieces,kit,Card checklist,,,,,,,Standard/Z69.svg,892,,,,,,
+Z70,Reusable pieces,kit,Card mail,,,,,,,Standard/Z70.svg,892,,,,,,
+Z71,Reusable pieces,kit,Card message,,,,,,,Standard/Z71.svg,892,,,,,,
+Z72,Reusable pieces,kit,Card pending,,,,,,,Standard/Z72.svg,892,,,,,,
+Z73,Reusable pieces,kit,Card contact,,,,,,,Standard/Z73.svg,892,,,,,,
+Z74,Reusable pieces,kit,Card launch,,,,,,,Standard/Z74.svg,892,,,,,,
+Z75,Reusable pieces,kit,Card document,,,,,,,Standard/Z75.svg,892,,,,,,
+Z76,Reusable pieces,kit,Card slides,,,,,,,Standard/Z76.svg,892,,,,,,
+Z77,Reusable pieces,kit,Card folder,,,,,,,Standard/Z77.svg,892,,,,,,
+Z78,Reusable pieces,kit,Card sheet,,,,,,,Standard/Z78.svg,892,,,,,,
+Z79,Reusable pieces,kit,Card chart,,,,,,,Standard/Z79.svg,892,,,,,,
+Z80,Reusable pieces,kit,Card stat,,,,,,,Standard/Z80.svg,892,,,,,,
+Z81,Reusable pieces,kit,Card voicecue,,,,,,,Standard/Z81.svg,892,,,,,,
+Z82,Reusable pieces,kit,Card floatcard,,,,,,,Standard/Z82.svg,892,,,,,,
+NAV01,Menu & return,menu,Your day,Show my day tools.,"Your calendar, tasks and saved work are here.",Menu,Android,mobile/personal/AssistantMenu.tsx,Ready,Standard/NAV01.svg,1333,1488,1429,1333,1314,1314,2701
+NAV02,Menu & return,menu,Actions,Show my actions.,"Here are your contacts, messages and phone tools.",Menu,Android,mobile/personal/AssistantMenu.tsx,Ready,Standard/NAV02.svg,985,1082,1044,960,960,948,1717
+NAV03,Menu & return,menu,Settings,Show my settings.,Choose what you want to change.,Menu,Android,mobile/personal/AssistantMenu.tsx,Ready,Standard/NAV03.svg,1094,1188,1188,1094,1094,1094,2107
+NAV04,Menu & return,list,Find a tool,Find reminders in the menu.,I found three ways to work with reminders.,Details,Android,mobile/personal/AssistantMenu.tsx,Ready,Standard/NAV04.svg,892,689,667,960,960,667,955
+NAV05,Menu & return,empty,No matching tools,Find fax settings.,There’s no fax tool here. I can look for another action.,Empty,Android,mobile/personal/AssistantMenu.tsx,Curious,Standard/NAV05.svg,892,588,640,960,960,588,860
+NAV06,Menu & return,list,Personal overview,What needs my attention?,Your review moved. One reply is waiting and your brief is ready.,Details,Android,mobile/personal/PersonalDesk.tsx,Ready,Standard/NAV06.svg,936,936,936,960,960,915,1574
+NAV07,Menu & return,busy,Refreshing your day,Check again.,"I’m checking your calendar, reminders and unfinished work.",Working,Android,mobile/personal/PersonalDesk.tsx,Executing,Standard/NAV07.svg,892,801,747,960,960,747,1151
+NAV08,Menu & return,list,Phone tools,What can you do on this phone?,"I can work with your files, photos, appointments and notes.",Details,Android,mobile/personal/Dashboard.tsx,Ready,Standard/NAV08.svg,1261,1283,1261,1261,1240,1240,2025
+NAV09,Menu & return,list,Activity,Show tasks that need me.,One reply needs your approval. The rest can continue.,Details,Android,mobile/personal/App.tsx,Ready,Standard/NAV09.svg,892,595,640,960,960,519,800
+NAV10,Menu & return,list,Activity,Show everything.,Here’s the latest work on this phone.,Details,Android,mobile/personal/App.tsx,Ready,Standard/NAV10.svg,892,894,821,960,960,821,1207
+NAV11,Menu & return,list,Activity,Which tasks failed?,The calendar is ready. I only need to retry your mail.,Details,Android,mobile/personal/App.tsx,Ready,Standard/NAV11.svg,892,595,640,960,960,519,800
+NAV12,Menu & return,done,Task receipt,Did you save my reminder?,Yes. I checked the phone schedule and found the reminder.,Verified example,Android,mobile/personal/App.tsx,Completed,Standard/NAV12.svg,892,772,772,960,960,745,1149
+NAV13,Menu & return,list,Search this conversation,Find where we discussed Maya.,I found two mentions. The reminder came after the reply.,Details,Android,mobile/personal/App.tsx,Ready,Standard/NAV13.svg,892,642,642,960,960,594,1039
+NAV14,Menu & return,error,Arman couldn’t start,Try opening Arman again.,I couldn’t load your profile. I’ll keep your saved data in place.,Recovery,Android,mobile/personal/App.tsx,Concerned,Standard/NAV14.svg,892,725,671,960,960,671,1130
+NAV15,Menu & return,choice,Continue your request,Where were we?,Your calendar draft is still here. Shall we finish it?,Clarify,Android,mobile/personal/App.tsx,Curious,Standard/NAV15.svg,892,698,698,960,960,671,1042
+VOC01,Speech controls,list,Voice and language,Change how we talk.,You’re using English India with spoken replies on.,Details,Android,mobile/personal/App.tsx,Ready,Standard/VOC01.svg,971,1041,1014,971,971,971,1659
+VOC02,Speech controls,choice,Voice language,Which voice can I use?,English India is installed. Other languages depend on your phone.,Clarify,Android,mobile/personal/App.tsx,Curious,Standard/VOC02.svg,892,774,774,960,960,747,1225
+VOC03,Speech controls,list,Spoken replies off,Don’t speak my replies.,I’ll show responses here. Your microphone setting hasn’t changed.,Details,Android,mobile/personal/App.tsx,Ready,Standard/VOC03.svg,892,627,640,960,960,605,1020
+VOC04,Speech controls,choice,Speaking speed,"A bit slower, please.",Here’s a slower voice. You can change it anytime.,Clarify,Android,mobile/personal/App.tsx,Curious,Standard/VOC04.svg,892,747,747,960,960,747,1063
+VOC05,Speech controls,voice,Voice preview,Let me hear that.,"Hi, I’m Arman. I can help you plan your day.",Voice,Android,mobile/personal/App.tsx,Listening,Standard/VOC05.svg,892,700,700,960,960,673,922
+VOC06,Speech controls,choice,Follow-up time,How long do you listen after a reply?,Your current preference is thirty seconds.,Clarify,Android,mobile/personal/App.tsx,Curious,Standard/VOC06.svg,892,805,805,960,960,778,1020
+VOC07,Speech controls,done,Listening ended,Are you still listening?,The microphone is off. Your task is still here.,Verified example,Android,mobile/personal/App.tsx,Completed,Standard/VOC07.svg,892,671,671,960,960,644,908
+VOC08,Speech controls,confirm,Listen for “Hey Arman”,Listen for Hey Arman.,May I keep the microphone active while Arman is open?,Review,Android,mobile/personal/App.tsx,Awaiting_approval,Standard/VOC08.svg,892,771,771,960,960,744,1222
+VOC09,Speech controls,voice,Waiting for “Hey Arman”,Hey Arman.,I’m listening for the wake phrase while this screen is open.,Voice,Android,mobile/personal/App.tsx,Listening,Standard/VOC09.svg,892,754,754,960,960,700,1102
+VOC10,Speech controls,confirm,Use system speech?,Try the system recognizer.,Android’s speech service may process audio online. Allow it for voice requests?,Review,Android,mobile/personal/App.tsx,Awaiting_approval,Standard/VOC10.svg,892,725,698,960,960,671,1172
+VOC11,Speech controls,confirm,Forget speech consent?,Stop using system speech.,I’ll ask again before using the system service.,Review,Android,mobile/personal/App.tsx,Awaiting_approval,Standard/VOC11.svg,892,698,698,960,960,644,1075
+VOC12,Speech controls,error,Speech model unavailable,Can we talk offline?,This language isn’t installed for offline speech.,Recovery,Android,mobile/personal/App.tsx,Concerned,Standard/VOC12.svg,892,793,771,960,960,718,1339
+VOC13,Speech controls,busy,Reconnecting speech,Keep listening.,The speech service is busy. I’m reconnecting.,Working,Android,mobile/personal/App.tsx,Executing,Standard/VOC13.svg,892,800,773,960,960,747,1121
+VOC14,Speech controls,error,Speech disconnected,Why did you stop?,The recognizer didn’t reconnect. I kept your last words.,Recovery,Android,mobile/personal/App.tsx,Concerned,Standard/VOC14.svg,892,725,698,960,960,671,1156
+VOC15,Speech controls,choice,Keep these words?,Get me ready for my next…,I heard part of your request. What comes next?,Clarify,Android,mobile/personal/App.tsx,Curious,Standard/VOC15.svg,892,800,773,960,960,747,1262
+VOC16,Speech controls,list,Live transcript,Show what we’ve said.,Your voice session stays open while you read.,Details,Android,mobile/personal/App.tsx,Ready,Standard/VOC16.svg,892,740,740,960,960,719,1111
+VOC17,Speech controls,list,Personal preferences,Change my greeting.,You can choose when I greet you and how long I listen.,Details,Android,mobile/personal/App.tsx,Ready,Standard/VOC17.svg,892,805,778,960,960,757,1255
+VOC18,Speech controls,choice,Greeting schedule,Greet me only when something’s coming up.,I can greet you when there’s an upcoming reminder.,Clarify,Android,mobile/personal/App.tsx,Curious,Standard/VOC18.svg,945,954,954,960,960,945,1475
+VOC19,Speech controls,done,Preferences saved,That’s right.,Your greeting preference is saved on this phone.,Verified example,Android,mobile/personal/App.tsx,Completed,Standard/VOC19.svg,892,744,744,960,960,718,1101
+VOC20,Speech controls,error,Voice playback stopped,Read it again.,The speech output service isn’t ready. Your answer is still visible.,Recovery,Android,mobile/personal/App.tsx,Concerned,Standard/VOC20.svg,892,744,725,960,960,671,1084
+CON01,Connections & Android,list,Connections,What’s connected?,"Here are your accounts, phone permissions and paired devices.",Details,Android,mobile/personal/App.tsx,Ready,Standard/CON01.svg,1042,1098,1079,1042,1020,1020,1749
+CON02,Connections & Android,list,Shared edition,Can I use all phone actions?,This edition uses shared text and system handoffs.,Details,Android,mobile/personal/App.tsx,Ready,Standard/CON02.svg,892,736,718,960,960,677,1226
+CON03,Connections & Android,list,Android permissions,Check my permissions.,Calendar is allowed. Contacts are off. I’m checking microphone access.,Details,Android,mobile/personal/PhonePermissions.tsx,Ready,Standard/CON03.svg,892,728,701,960,960,701,1102
+CON04,Connections & Android,confirm,Find saved contacts?,Find Maya in my contacts.,I need contacts access to find the right Maya.,Review,Android,mobile/personal/PhonePermissions.tsx,Awaiting_approval,Standard/CON04.svg,892,698,671,960,960,644,1030
+CON05,Connections & Android,choice,Back from Android,Did that work?,Android now reports contacts access. Continue looking for Maya?,Clarify,Android,mobile/personal/PhonePermissions.tsx,Curious,Standard/CON05.svg,892,799,772,960,960,745,1190
+CON06,Connections & Android,list,Installed apps,Open my calendar.,There are two calendar apps. Which one do you mean?,Details,Android,mobile/personal/AppLibrary.tsx,Ready,Standard/CON06.svg,892,689,689,960,960,667,979
+CON07,Connections & Android,list,Notification previews,Set up important alerts.,Showing alerts and reading previews are separate permissions.,Details,Full edition,mobile/personal/App.tsx,Ready,Standard/CON07.svg,892,820,774,960,960,753,1344
+CON08,Connections & Android,confirm,Allow notification access?,Read important previews for me.,Android can give Arman access to sensitive notification text. Continue?,Review,Full edition,mobile/personal/App.tsx,Awaiting_approval,Standard/CON08.svg,892,798,798,960,960,744,1348
+CON09,Connections & Android,form,Quiet hours,Set quiet hours from ten at night to seven.,I’ll keep priority alerts quiet overnight and respect Do Not Disturb.,Edit,Full edition,mobile/personal/App.tsx,Ready,Standard/CON09.svg,892,636,640,960,960,614,958
+CON10,Connections & Android,list,Priority sources,"Only show priority email, calendar and calls.",I’ll use these three sources and keep private details off the lock screen.,Details,Full edition,mobile/personal/App.tsx,Ready,Standard/CON10.svg,937,937,937,960,960,937,1184
+CON11,Connections & Android,done,Alerts ready,Show me what changed.,"Priority alerts are active for email, calendar and calls.",Verified example,Full edition,mobile/personal/App.tsx,Completed,Standard/CON11.svg,892,746,746,960,960,746,1141
+CON12,Connections & Android,list,About Arman,Which version do I have?,This reference shows the personal Android edition.,Details,Android,mobile/personal/App.tsx,Ready,Standard/CON12.svg,892,699,699,960,960,677,1080
+CON13,Connections & Android,done,Request cleared,Cancel that request.,I stopped the request. Nothing was sent.,Verified example,Android,mobile/personal/App.tsx,Completed,Standard/CON13.svg,892,671,671,960,960,644,996
+CON14,Connections & Android,error,Contacts still blocked,Try finding Maya again.,Contacts access is still off. I can use a number you provide instead.,Recovery,Android,mobile/personal/PhonePermissions.tsx,Concerned,Standard/CON14.svg,892,725,698,960,960,671,1084
+CON15,Connections & Android,empty,No installed match,Find a scanner.,I couldn’t find an installed scanner. I can open a store search.,Empty,Android,mobile/personal/AppLibrary.tsx,Curious,Standard/CON15.svg,892,688,688,960,960,661,1126
+CON16,Connections & Android,list,Display and text size,Make it easier to read.,I’ll use your phone’s text-size setting.,Details,Android,mobile/personal/App.tsx,Ready,Standard/CON16.svg,892,706,679,960,960,679,1209
+DAY01,Calendar & reminders,list,Meeting materials,Prepare my next appointment.,I found the studio review and two saved items.,Details,Android,mobile/personal/DayAgenda.tsx,Ready,Standard/DAY01.svg,892,772,772,960,960,751,1259
+DAY02,Calendar & reminders,form,New calendar event,Schedule a review tomorrow morning.,"Team review, tomorrow at ten. How long should I reserve?",Edit,Android,mobile/personal/EventComposer.tsx,Ready,Standard/DAY02.svg,892,760,733,960,960,711,1184
+DAY03,Calendar & reminders,confirm,Discard calendar draft?,Forget the meeting draft.,This only removes the unsaved draft.,Review,Android,mobile/personal/EventComposer.tsx,Awaiting_approval,Standard/DAY03.svg,892,698,698,960,960,644,956
+DAY04,Calendar & reminders,choice,Meeting time changed,Remind me before that review.,The review moved to 3.30 PM. Shall I update the reminder too?,Clarify,Android,mobile/personal/DayAgenda.tsx,Curious,Standard/DAY04.svg,892,794,794,960,960,740,1254
+DAY05,Calendar & reminders,confirm,Review event,Thirty minutes is fine.,Add team review to your work calendar tomorrow from ten to ten thirty?,Review,Android,mobile/personal/EventComposer.tsx,Awaiting_approval,Standard/DAY05.svg,892,845,845,960,960,819,1261
+DAY06,Calendar & reminders,confirm,Update the alert?,"Yes, fifteen minutes before.",Set one alert at 3.15 PM for today’s 3.30 review?,Review,Android,mobile/personal/DayAgenda.tsx,Awaiting_approval,Standard/DAY06.svg,892,745,745,960,960,745,1061
+DAY07,Calendar & reminders,done,One reminder set,Did it save?,Yes. There’s one alert for the studio review at 3.15 PM.,Verified example,Android,mobile/personal/DayAgenda.tsx,Completed,Standard/DAY07.svg,892,672,672,960,960,672,1052
+DAY08,Calendar & reminders,done,No reminder added,"No, leave it.",I left your reminders unchanged.,Verified example,Android,mobile/personal/DayAgenda.tsx,Completed,Standard/DAY08.svg,892,698,671,960,960,644,996
+DAY09,Calendar & reminders,list,Scheduled reminders,What reminders are coming up?,There’s a meeting alert and a weekly reminder.,Details,Android,mobile/personal/ReminderStudio.tsx,Ready,Standard/DAY09.svg,892,798,771,960,960,749,1088
+DAY10,Calendar & reminders,time,Choose a time,Make it quarter past three.,"Today at 3.15 PM, local time. Is that right?",Local time,Android,mobile/personal/ReminderStudio.tsx,Ready,Standard/DAY10.svg,892,666,666,960,960,639,903
+DAY11,Calendar & reminders,form,New reminder,Remind me to call Sam every Sunday.,I’ll use eight in the morning on Sundays.,Edit,Android,mobile/personal/ReminderStudio.tsx,Ready,Standard/DAY11.svg,892,806,785,960,960,785,1243
+DAY12,Calendar & reminders,empty,No matching reminders,Find a reminder about printing.,There’s no scheduled reminder for printing.,Empty,Android,mobile/personal/ReminderStudio.tsx,Curious,Standard/DAY12.svg,892,615,640,960,960,561,860
+DAY13,Calendar & reminders,error,Choose a later time,Set it for nine this morning.,That time has passed. Did you mean nine tonight?,Recovery,Android,mobile/personal/ReminderStudio.tsx,Concerned,Standard/DAY13.svg,892,625,640,960,960,598,851
+DAY14,Calendar & reminders,confirm,Cancel this reminder?,Remove the review alert.,Only the alert will be removed. The meeting stays in your calendar.,Review,Android,mobile/personal/ReminderStudio.tsx,Awaiting_approval,Standard/DAY14.svg,892,725,725,960,960,671,1051
+DAY15,Calendar & reminders,done,Calendar updated,"Yes, add it.",Team review is on your work calendar for ten tomorrow.,Verified example,Android,mobile/personal/EventComposer.tsx,Completed,Standard/DAY15.svg,892,745,745,960,960,745,1061
+DAY16,Calendar & reminders,done,Weekly reminder set,Schedule it.,I’ll remind you to call Sam at eight every Sunday.,Verified example,Android,mobile/personal/ReminderStudio.tsx,Completed,Standard/DAY16.svg,892,699,672,960,960,645,1004
+DAY17,Calendar & reminders,done,Reminder removed,"Yes, remove the alert.",I checked your schedule. The review reminder is gone.,Verified example,Android,mobile/personal/ReminderStudio.tsx,Completed,Standard/DAY17.svg,892,699,672,960,960,672,1004
+LST01,Checklists & notes,list,My checklists,Show my lists.,Your review checklist has two items left.,Details,Android,mobile/personal/ChecklistScreen.tsx,Ready,Standard/LST01.svg,892,667,667,960,960,667,941
+LST02,Checklists & notes,form,New checklist,Make a list for the studio review.,I found three items. You can change any of them before saving.,Edit,Android,mobile/personal/ChecklistScreen.tsx,Ready,Standard/LST02.svg,892,658,658,960,960,614,1005
+LST03,Checklists & notes,list,Studio review,What’s left on my checklist?,Pack the samples and bring both mockups.,Details,Android,mobile/personal/ChecklistScreen.tsx,Ready,Standard/LST03.svg,892,763,741,960,960,741,1151
+LST04,Checklists & notes,list,Remaining items,Only show what’s left.,Two items are still open.,Details,Android,mobile/personal/ChecklistScreen.tsx,Ready,Standard/LST04.svg,892,655,655,960,960,655,900
+LST05,Checklists & notes,form,Manage checklist,Change my review checklist.,Which item would you like to change?,Edit,Android,mobile/personal/ChecklistScreen.tsx,Ready,Standard/LST05.svg,892,788,788,960,960,788,1038
+LST06,Checklists & notes,confirm,Delete this checklist?,Remove the studio list.,This removes the list and its three items. The meeting stays.,Review,Android,mobile/personal/ChecklistScreen.tsx,Awaiting_approval,Standard/LST06.svg,892,725,671,960,960,671,989
+LST07,Checklists & notes,done,Nothing left,I finished everything.,All the items are complete.,Verified example,Android,mobile/personal/ChecklistScreen.tsx,Completed,Standard/LST07.svg,892,645,645,960,960,645,900
+LST08,Checklists & notes,list,Saved notes,Show my latest notes.,The latest is Project materials.,Details,Android,mobile/personal/NoteBook.tsx,Ready,Standard/LST08.svg,892,667,667,960,960,667,979
+LST09,Checklists & notes,list,Project materials,Read the project materials note.,"Bring the coral, ivory and matte samples.",Details,Android,mobile/personal/NoteBook.tsx,Ready,Standard/LST09.svg,892,772,751,960,960,751,1230
+LST10,Checklists & notes,form,Edit saved note,Add matte paper.,I added matte paper to the draft.,Edit,Android,mobile/personal/NoteBook.tsx,Ready,Standard/LST10.svg,892,568,640,960,960,541,800
+LST11,Checklists & notes,confirm,Discard note edits?,Don’t keep the change.,The previous note will stay available.,Review,Android,mobile/personal/NoteBook.tsx,Awaiting_approval,Standard/LST11.svg,892,625,640,960,960,571,885
+LST12,Checklists & notes,empty,No lists yet,Show my checklists.,You haven’t saved a checklist yet. Tell me what to add.,Empty,Android,mobile/personal/NoteBook.tsx,Curious,Standard/LST12.svg,892,625,640,960,960,598,899
+LST13,Checklists & notes,empty,No notes yet,Read my notes.,You haven’t saved a note on this phone yet.,Empty,Android,mobile/personal/NoteBook.tsx,Curious,Standard/LST13.svg,892,598,640,960,960,571,804
+LST14,Checklists & notes,confirm,Discard checklist draft?,Cancel that list.,I haven’t saved this checklist yet.,Review,Android,mobile/personal/ChecklistScreen.tsx,Awaiting_approval,Standard/LST14.svg,892,625,640,960,960,571,851
+LST15,Checklists & notes,form,Add an item,Add my laptop.,I’ll add it to Studio review.,Edit,Android,mobile/personal/ChecklistScreen.tsx,Ready,Standard/LST15.svg,892,568,640,960,960,536,800
+LST16,Checklists & notes,form,Edit item,Change samples to paper samples.,Here’s the new wording.,Edit,Android,mobile/personal/ChecklistScreen.tsx,Ready,Standard/LST16.svg,892,568,640,960,960,536,800
+LST17,Checklists & notes,done,Checklist deleted,"Yes, delete it.",I removed the checklist. Your meeting is still on the calendar.,Verified example,Android,mobile/personal/ChecklistScreen.tsx,Completed,Standard/LST17.svg,892,699,672,960,960,672,1004
+LST18,Checklists & notes,confirm,Remove this item?,Take samples off my list.,Remove just this row from Studio review?,Review,Android,mobile/personal/ChecklistScreen.tsx,Awaiting_approval,Standard/LST18.svg,892,598,640,960,960,571,804
+WRK01,Goals & evidence,list,Your goals,What work is still open?,One briefing is waiting for mail and one reply needs you.,Details,Android,mobile/personal/GoalCenter.tsx,Ready,Standard/WRK01.svg,892,822,822,960,960,801,1308
+WRK02,Goals & evidence,list,Task detail,Show the steps for the studio review.,I checked the event and notes. Mail is still waiting.,Details,Android,mobile/personal/GoalCenter.tsx,Ready,Standard/WRK02.svg,892,775,775,960,960,754,1274
+WRK03,Goals & evidence,form,Briefing sources,Just use my calendar and notes.,I’ll leave email and notifications out.,Edit,Android,mobile/personal/GoalCenter.tsx,Ready,Standard/WRK03.svg,892,756,756,960,960,756,1092
+WRK04,Goals & evidence,error,Mailbox needs attention,Retry the unfinished step.,The account needs to reconnect. Your other results are safe.,Recovery,Android,mobile/personal/GoalCenter.tsx,Concerned,Standard/WRK04.svg,892,800,800,960,960,746,1238
+WRK05,Goals & evidence,list,Calendar evidence,Where did the time come from?,I used the calendar occurrence I checked at 2.12 PM.,Details,Android,mobile/personal/GoalCenter.tsx,Ready,Standard/WRK05.svg,892,726,699,960,960,677,1128
+WRK06,Goals & evidence,done,Briefing results,Read what you found.,Your review starts at three thirty. Bring all three samples.,Verified example,Android,mobile/personal/GoalCenter.tsx,Completed,Standard/WRK06.svg,892,868,820,960,960,820,1279
+WRK07,Goals & evidence,confirm,Stop remaining work?,Stop after the notes.,I can stop the unfinished step and keep the results I’ve checked.,Review,Android,mobile/personal/GoalCenter.tsx,Awaiting_approval,Standard/WRK07.svg,892,725,725,960,960,671,1130
+WRK08,Goals & evidence,list,Scheduled briefings,What runs automatically?,The weekday briefing runs at eight. The weekly one is paused.,Details,Android,mobile/personal/RoutineList.tsx,Ready,Standard/WRK08.svg,892,652,640,960,960,604,993
+WRK09,Goals & evidence,list,Morning briefing,Manage my morning briefing.,Your next run is due tomorrow at eight. Android may delay it.,Details,Android,mobile/personal/RoutineList.tsx,Ready,Standard/WRK09.svg,892,837,837,960,960,815,1228
+WRK10,Goals & evidence,choice,Routine paused,Resume the weekday brief.,I’ll use your saved schedule and recheck access.,Clarify,Android,mobile/personal/RoutineList.tsx,Curious,Standard/WRK10.svg,892,744,744,960,960,718,1101
+WRK11,Goals & evidence,form,New briefing schedule,"Every weekday at eight, save my day in Notes.",I’ll review the schedule and sources before turning it on.,Edit,Android,mobile/personal/RoutineList.tsx,Ready,Standard/WRK11.svg,892,703,680,960,960,632,1122
+WRK12,Goals & evidence,form,Briefing recipient,Send the brief to Maya.,Which Maya should receive the briefing?,Edit,Android,mobile/personal/GoalCenter.tsx,Ready,Standard/WRK12.svg,892,631,640,960,960,609,914
+WRK13,Goals & evidence,form,Change briefing time,Move it to eight thirty.,The new time applies to future weekday runs.,Edit,Android,mobile/personal/RoutineList.tsx,Ready,Standard/WRK13.svg,892,657,640,960,960,609,969
+WRK14,Goals & evidence,empty,No saved goals,What are you working on?,There’s no open task. Tell me what you’d like me to do.,Empty,Android,mobile/personal/GoalCenter.tsx,Curious,Standard/WRK14.svg,892,598,640,960,960,598,923
+MSG01,Mail & phone actions,list,Find a contact,Find Maya.,I found two people. Which Maya do you mean?,Details,Android,mobile/personal/ContactBook.tsx,Ready,Standard/MSG01.svg,892,703,684,960,960,663,1051
+MSG02,Mail & phone actions,choice,Maya Kapoor,Message Maya at work.,Which channel should I use?,Clarify,Android,mobile/personal/ContactBook.tsx,Curious,Standard/MSG02.svg,892,791,791,960,960,791,1181
+MSG03,Mail & phone actions,form,Phone number,Use a different number.,Include the country code. I’ll check the draft before opening an app.,Edit,Android,mobile/personal/ContactBook.tsx,Ready,Standard/MSG03.svg,892,568,640,960,960,562,932
+MSG04,Mail & phone actions,confirm,Review SMS draft,Text her that I’ll bring both samples.,Send this text to Maya’s work number?,Review,Android,mobile/personal/ContactBook.tsx,Awaiting_approval,Standard/MSG04.svg,892,823,823,960,960,796,1229
+MSG05,Mail & phone actions,confirm,WhatsApp draft,Use WhatsApp instead.,I’ve prepared the text. You can send it from WhatsApp.,Review,Android,mobile/personal/ContactBook.tsx,Awaiting_approval,Standard/MSG05.svg,892,749,749,960,960,749,1106
+MSG06,Mail & phone actions,confirm,Review email,Tell Maya I’ll bring both.,Send this from Studio to Maya Kapoor?,Review,Android · Account required,mobile/personal/MailConnections.tsx,Awaiting_approval,Standard/MSG06.svg,974,974,974,960,960,947,1414
+MSG07,Mail & phone actions,form,Send later,Schedule it for tomorrow at nine.,I’ll keep this draft with the selected mailbox until the scheduled time.,Edit,Android · Account required,mobile/personal/MailConnections.tsx,Ready,Standard/MSG07.svg,892,699,699,960,960,677,1047
+MSG08,Mail & phone actions,pending,Checking submission,Did my email go out?,I lost the connection before I got a receipt. I won’t send it again.,Pending,Android · Account required,mobile/personal/MailConnections.tsx,Thinking,Standard/MSG08.svg,892,799,772,960,960,745,1228
+MSG09,Mail & phone actions,form,Check for a reply,Let me know if Maya replies.,I can check this Gmail thread tomorrow morning.,Edit,Android · Account required,mobile/personal/MailConnections.tsx,Ready,Standard/MSG09.svg,892,627,640,960,960,605,915
+MSG10,Mail & phone actions,list,Mail accounts,Which inbox will you use?,Studio is selected. I’ll use it for this request.,Details,Android · Account required,mobile/personal/MailConnections.tsx,Ready,Standard/MSG10.svg,899,920,899,960,960,899,1543
+MSG11,Mail & phone actions,list,Scheduled mail,What’s waiting to go out?,One message is queued. A different thread is waiting for a reply check.,Details,Android · Account required,mobile/personal/MailConnections.tsx,Ready,Standard/MSG11.svg,892,822,822,960,960,822,1301
+MSG12,Mail & phone actions,confirm,Cancel scheduled mail?,Don’t send that tomorrow.,I can remove the waiting message before it’s submitted.,Review,Android · Account required,mobile/personal/MailConnections.tsx,Awaiting_approval,Standard/MSG12.svg,892,725,698,960,960,671,1003
+MSG13,Mail & phone actions,done,Draft handed off,Open it in the other app.,The draft is ready there. I haven’t sent it.,Verified example,Android · Account required,mobile/personal/MailConnections.tsx,Completed,Standard/MSG13.svg,892,672,672,960,960,645,957
+MSG14,Mail & phone actions,list,Mail scheduling,Check background scheduling.,Android may delay scheduled work. I’ll use the selected mailbox.,Details,Android · Account required,mobile/personal/MailConnections.tsx,Ready,Standard/MSG14.svg,892,627,640,960,960,605,1106
+MSG15,Mail & phone actions,choice,No confirmed match,What does Sent show?,I didn’t find a matching message. That doesn’t prove it failed.,Clarify,Android · Account required,mobile/personal/MailConnections.tsx,Curious,Standard/MSG15.svg,892,798,771,960,960,744,1236
+MSG16,Mail & phone actions,error,Reply check paused,Try the reply check again.,I need access to the original mailbox to check this thread.,Recovery,Android · Account required,mobile/personal/MailConnections.tsx,Concerned,Standard/MSG16.svg,892,771,744,960,960,744,1236
+MSG17,Mail & phone actions,done,Reply received,Has Maya replied?,Yes. Maya replied at ten fifteen and confirmed the review.,Verified example,Android · Account required,mobile/personal/MailConnections.tsx,Completed,Standard/MSG17.svg,892,771,744,960,960,744,1141
+MSG18,Mail & phone actions,error,Outlook unavailable,Connect my work account.,This build can’t start Outlook sign-in. Your current mailbox is unchanged.,Recovery,Android · Account required,mobile/personal/MailConnections.tsx,Concerned,Standard/MSG18.svg,892,725,698,960,960,671,1125
+MSG19,Mail & phone actions,pending,SMS submitted,Was it delivered?,The phone accepted the message. I don’t have a delivery receipt.,Pending,Android · Account required,mobile/personal/MailConnections.tsx,Thinking,Standard/MSG19.svg,892,699,699,960,960,672,1052
+MSG20,Mail & phone actions,list,Mail status,Refresh my scheduled messages.,The first was submitted. The follow-up has no reply yet.,Details,Android · Account required,mobile/personal/MailConnections.tsx,Ready,Standard/MSG20.svg,892,628,640,960,960,606,909
+MSG21,Mail & phone actions,choice,Follow up?,Any answer yet?,No reply in this thread yet. Shall I prepare a follow-up?,Clarify,Android · Account required,mobile/personal/MailConnections.tsx,Curious,Standard/MSG21.svg,892,671,671,960,960,671,1068
+MSG22,Mail & phone actions,empty,No scheduled mail,What’s in my queue?,No scheduled messages or reply checks are waiting.,Empty,Android · Account required,mobile/personal/MailConnections.tsx,Curious,Standard/MSG22.svg,892,625,640,960,960,598,899
+MSG23,Mail & phone actions,list,Search these messages,Find the message about samples.,I found one matching preview. I’ll check it’s still current before replying.,Details,Full edition,mobile/personal/MessagePicker.tsx,Ready,Standard/MSG23.svg,892,642,642,960,960,615,956
+DOC01,Capture & sharing,choice,Selected files,Add a text file to my meeting.,I can use a plain-text file you choose on this phone.,Clarify,Android,mobile/personal/App.tsx,Curious,Standard/DOC01.svg,892,744,744,960,960,744,1136
+DOC02,Capture & sharing,list,Meeting files,What files will you use?,I have two text files for the studio review.,Details,Android,mobile/personal/App.tsx,Ready,Standard/DOC02.svg,892,626,640,960,960,604,879
+DOC03,Capture & sharing,choice,Review selected file,Use the agenda.,This text will be available for meeting preparation on this profile.,Clarify,Android,mobile/personal/App.tsx,Curious,Standard/DOC03.svg,892,817,790,960,960,744,1334
+DOC04,Capture & sharing,error,File unavailable,Read it again.,I can’t open that file anymore. You can choose another text file.,Recovery,Android,mobile/personal/App.tsx,Concerned,Standard/DOC04.svg,892,698,698,960,960,671,1139
+DOC05,Capture & sharing,choice,Photo input,Read this note for me.,I’ll show you the photo before using it.,Clarify,Android,mobile/personal/App.tsx,Curious,Standard/DOC05.svg,892,744,744,960,960,718,1084
+DOC06,Capture & sharing,confirm,Share this photo?,What does that sign say?,This model would need the selected image and your question. Continue?,Review,Android,mobile/personal/App.tsx,Awaiting_approval,Standard/DOC06.svg,892,771,771,960,960,744,1189
+DOC07,Capture & sharing,form,Shared text,Summarize the message I shared.,I can summarize it here or check for warning signs.,Edit,Android,mobile/personal/SharedText.tsx,Ready,Standard/DOC07.svg,892,631,640,960,960,609,1105
+DOC08,Capture & sharing,form,Check a message,Does this message look suspicious?,I’ll check the wording on this phone.,Edit,Android,mobile/personal/MessageCheck.tsx,Ready,Standard/DOC08.svg,892,568,640,960,960,536,934
+DOC09,Capture & sharing,choice,Two warning signs,Explain what you found.,It pressures you to act now and asks for a private code. I can’t verify the sender.,Clarify,Android,mobile/personal/MessageCheck.tsx,Curious,Standard/DOC09.svg,892,771,771,960,960,744,1313
+DOC10,Capture & sharing,done,No obvious warning signs,Check this one too.,I didn’t find a warning in the wording. That doesn’t identify the sender.,Verified example,Android,mobile/personal/MessageCheck.tsx,Completed,Standard/DOC10.svg,892,725,725,960,960,671,1099
+DOC11,Capture & sharing,empty,Shared text cleared,Clear this message.,I removed the copy from this screen. The original app hasn’t changed.,Empty,Android,mobile/personal/MessageCheck.tsx,Curious,Standard/DOC11.svg,892,578,640,960,960,525,842
+DOC12,Capture & sharing,confirm,Export appointments,Save next week’s meetings in Excel.,I found eight events. Save them to a workbook on your phone?,Review,Android,mobile/personal/App.tsx,Awaiting_approval,Standard/DOC12.svg,892,798,744,960,960,744,1263
+MEM01,Memory & records,list,Personal memory,What do you remember about me?,You can look through the details you chose to keep.,Details,Android,mobile/personal/MemoryLibrary.tsx,Ready,Standard/MEM01.svg,892,835,835,960,960,814,1257
+MEM02,Memory & records,form,Edit memory,Change my preferred call time to mornings.,I’ll change that preference for future suggestions.,Edit,Android,mobile/personal/MemoryLibrary.tsx,Ready,Standard/MEM02.svg,892,631,640,960,960,609,988
+MEM03,Memory & records,list,People,Who coordinates my studio work?,You saved Maya as your studio coordinator.,Details,Android,mobile/personal/MemoryLibrary.tsx,Ready,Standard/MEM03.svg,892,626,640,960,960,604,940
+MEM04,Memory & records,confirm,Forget this relationship?,Forget who my studio coordinator is.,I’ll remove the saved role and linked suggestions. The phone contact stays.,Review,Android,mobile/personal/MemoryLibrary.tsx,Awaiting_approval,Standard/MEM04.svg,892,725,725,960,960,671,1218
+MEM05,Memory & records,list,Commitments,What did I promise Maya?,You said you’d bring both mockups today.,Details,Android,mobile/personal/MemoryLibrary.tsx,Ready,Standard/MEM05.svg,892,626,640,960,960,604,909
+MEM06,Memory & records,confirm,Review memory change,Show the difference.,Use mornings for future calls? Existing appointments stay the same.,Review,Android,mobile/personal/MemoryLibrary.tsx,Awaiting_approval,Standard/MEM06.svg,892,798,798,960,960,744,1189
+MEM07,Memory & records,confirm,Keep an action record?,Set a reminder in this private chat.,The reminder needs a separate device record. Your chat won’t be added to history.,Review,Android,mobile/personal/MemoryLibrary.tsx,Awaiting_approval,Standard/MEM07.svg,892,752,725,960,960,671,1218
+MEM08,Memory & records,list,Storage on this phone,Where is my information kept?,These records belong to the current profile on this phone.,Details,Android,mobile/personal/MemoryLibrary.tsx,Ready,Standard/MEM08.svg,892,872,872,960,960,824,1496
+MEM09,Memory & records,confirm,Before going online,Look this up online.,"I can send just the public question. Your mail, contacts and saved details stay here.",Review,Android,mobile/personal/MemoryLibrary.tsx,Awaiting_approval,Standard/MEM09.svg,892,871,844,960,960,818,1422
+MEM10,Memory & records,error,Free use exhausted,Try another provider.,I won’t switch to a paid service. I can open a browser search or use local tools.,Recovery,Android,mobile/personal/MemoryLibrary.tsx,Concerned,Standard/MEM10.svg,892,825,771,960,960,744,1194
+MEM11,Memory & records,empty,No saved memories,What do you know about me?,I don’t have saved details for this profile yet.,Empty,Android,mobile/personal/MemoryLibrary.tsx,Curious,Standard/MEM11.svg,892,568,640,960,960,498,800
+MEM12,Memory & records,done,Relationship removed,Did you remove it?,That role is no longer in your saved suggestions. The contact is still on your phone.,Verified example,Android,mobile/personal/MemoryLibrary.tsx,Completed,Standard/MEM12.svg,892,800,800,960,960,746,1329
+PC01,Engine & USB,list,USB desktop link,Check my laptop.,Your Studio laptop is paired. I can check the connection and pending requests.,Details,Android,mobile/personal/DesktopLink.tsx,Ready,Standard/PC01.svg,892,815,772,960,960,772,1390
+PC02,Engine & USB,form,Pair with desktop,Link my computer.,Connect the USB cable and enter the code from your computer here.,Edit,Android,mobile/personal/DesktopLink.tsx,Ready,Standard/PC02.svg,892,636,640,960,960,636,1003
+PC03,Engine & USB,confirm,Send text to desktop?,Save this on my computer.,Send only this note to the paired Studio laptop?,Review,Android,mobile/personal/DesktopLink.tsx,Awaiting_approval,Standard/PC03.svg,892,776,776,960,960,723,1234
+PC04,Engine & USB,list,Phone requests,What’s waiting from my laptop?,There’s a dial request and a draft text. Neither has been sent.,Details,Android,mobile/personal/DesktopLink.tsx,Ready,Standard/PC04.svg,892,568,640,960,960,531,848
+PC05,Engine & USB,done,Desktop note saved,Did the computer get it?,The desktop service confirmed it saved the selected text.,Verified example,Android,mobile/personal/DesktopLink.tsx,Completed,Standard/PC05.svg,892,726,672,960,960,672,1052
+PC06,Engine & USB,choice,AI engine,Choose the best available model.,Automatic mode uses the available routes you’ve allowed.,Clarify,Android,mobile/personal/MobileEngine.tsx,Curious,Standard/PC06.svg,895,922,895,960,960,895,1375
+PC07,Engine & USB,form,Private online service,Connect my private service.,It receives this message and up to three recent exchanges from this online session.,Edit,Android,mobile/personal/MobileEngine.tsx,Ready,Standard/PC07.svg,892,757,736,960,960,709,1219
+PC08,Engine & USB,pending,Connection saved,Is the service working?,The address is saved. I haven’t confirmed a live connection yet.,Pending,Android,mobile/personal/MobileEngine.tsx,Thinking,Standard/PC08.svg,892,795,746,960,960,746,1174
+PC09,Engine & USB,error,Service unreachable,Why can’t we connect?,The service didn’t respond. I’ll keep your request here.,Recovery,Android,mobile/personal/MobileEngine.tsx,Concerned,Standard/PC09.svg,892,771,744,960,960,744,1141
+PC10,Engine & USB,confirm,Disconnect service?,Disconnect my online model.,Remove the connection details from this phone and end the online session?,Review,Android,mobile/personal/MobileEngine.tsx,Awaiting_approval,Standard/PC10.svg,892,798,771,960,960,744,1232
+PC11,Engine & USB,done,Service reachable,Try the connection again.,The private service responded. Your next online request will use the displayed scope.,Verified example,Android,mobile/personal/MobileEngine.tsx,Completed,Standard/PC11.svg,892,818,772,960,960,745,1394
+OVR01,Overlay & keyboard,list,Floating assistant,Keep Arman nearby.,I can stay at the edge of other apps with Android’s overlay permission.,Details,Full edition,mobile/personal/App.tsx,Ready,Standard/OVR01.svg,892,699,699,960,960,699,1209
+OVR02,Overlay & keyboard,float,Compact conversation,What’s next today?,Your studio review is at three thirty in room four.,Overlay,Full edition,mobile/personal/App.tsx,Ready,Standard/OVR02.svg,892,760,730,960,960,703,1210
+OVR03,Overlay & keyboard,keyboard,Type a correction,Use the keyboard for this.,Your meeting stays selected while you type.,Typing,Full edition,mobile/personal/App.tsx,Ready,Standard/OVR03.svg,901,695,674,969,969,674,934
+OVR04,Overlay & keyboard,float,Move shortcut,Put Arman on the left.,Choose the edge and height without dragging.,Overlay,Full edition,mobile/personal/App.tsx,Ready,Standard/OVR04.svg,892,700,645,960,960,618,1005
+OVR05,Overlay & keyboard,error,Overlay access removed,Where did the bubble go?,Android removed overlay access. I paused the floating session and kept your task.,Recovery,Full edition,mobile/personal/App.tsx,Concerned,Standard/OVR05.svg,892,799,799,960,960,745,1330
+OVR06,Overlay & keyboard,float,Shortcut minimized,Minimize Arman.,I’ll stay at the edge while the task continues.,Overlay,Full edition,mobile/personal/App.tsx,Ready,Standard/OVR06.svg,892,730,730,960,960,703,1117
+OVR07,Overlay & keyboard,done,Floating session ended,Quit the floating assistant.,The shortcut is closed and the microphone is off.,Verified example,Full edition,mobile/personal/App.tsx,Completed,Standard/OVR07.svg,892,698,698,960,960,644,1042
+BUY01,Corrections & recovery,list,Source details,Where did that opening time come from?,The public schedule says ten. Nine is the entry time for exhibitors.,Details,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Ready,Standard/BUY01.svg,892,699,699,960,960,677,1131
+BUY02,Corrections & recovery,choice,Open the public source?,Let me see the schedule.,I’ll open the public event schedule in your browser.,Clarify,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Curious,Standard/BUY02.svg,892,771,771,960,960,744,1108
+BUY03,Corrections & recovery,error,Result out of date,Is it still open?,The last check was at 9.40. I can’t verify the current hours offline.,Recovery,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Concerned,Standard/BUY03.svg,892,771,771,960,960,744,1179
+BUY04,Corrections & recovery,choice,Change to Saturday,"Actually, make it Saturday.","Saturday 19 December, after six. I kept Delhi to Dubai and cleared the old fare.",Clarify,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Curious,Standard/BUY04.svg,892,867,840,960,960,813,1396
+BUY05,Corrections & recovery,list,Saturday departures,Which one’s cheaper?,"The newer direct fare is 18,500 rupees. The one-stop flight costs 17,900.",Details,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Ready,Standard/BUY05.svg,892,796,732,960,960,732,1353
+BUY06,Corrections & recovery,confirm,Review Saturday flight,Keep the direct one.,"Saffron Air on Saturday 19 December. One non-refundable ticket for 18,500 rupees. Continue to payment?",Review,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Awaiting_approval,Standard/BUY06.svg,1013,1086,1040,987,987,987,1810
+BUY07,Corrections & recovery,choice,Selection preserved,I meant the second one from before.,I kept the Aster flight by its offer ID. Its position changed after refresh.,Clarify,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Curious,Standard/BUY07.svg,892,794,767,960,960,740,1213
+BUY08,Corrections & recovery,confirm,Private review,Don’t read my details aloud.,Your details are on screen. I’ll wait for your decision.,Review,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Awaiting_approval,Standard/BUY08.svg,892,887,887,960,960,887,1334
+BUY09,Corrections & recovery,choice,Review paused,Wait.,I’ve stopped reading. Nothing was submitted.,Clarify,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Curious,Standard/BUY09.svg,892,744,744,960,960,718,1060
+BUY10,Corrections & recovery,done,Checkout cancelled,Cancel it.,I stopped before submission. There’s no payment or booking.,Verified example,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Completed,Standard/BUY10.svg,892,726,672,960,960,672,1126
+BUY11,Corrections & recovery,handoff,Provider checkout,Open payment.,The details are ready. Complete payment with the airline.,Handoff,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Paused,Standard/BUY11.svg,892,840,813,960,960,813,1389
+BUY12,Corrections & recovery,pending,Order under review,Did it work?,I’m checking the original order. Don’t pay again.,Pending,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Thinking,Standard/BUY12.svg,892,841,814,960,960,788,1355
+BUY13,Corrections & recovery,pending,Checking cancellation,Cancel that now.,The request already went through. I’ll check the airline before saying it’s cancelled.,Pending,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Thinking,Standard/BUY13.svg,892,798,798,960,960,744,1329
+BUY14,Corrections & recovery,pending,Booking confirmed,Is my ticket ready?,The airline confirmed the booking. I’m still waiting for the ticket number.,Pending,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Thinking,Standard/BUY14.svg,892,796,769,960,960,742,1258
+BUY15,Corrections & recovery,done,Ticket issued,Read the confirmed flight.,You’re booked for Saturday at 7.20 PM. The ticket is in your receipt.,Verified example,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Completed,Standard/BUY15.svg,892,914,914,960,960,888,1419
+BUY16,Corrections & recovery,done,Refund confirmed,Did the refund arrive?,The airline confirms a refund of 680 rupees to the original payment method.,Verified example,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Completed,Standard/BUY16.svg,892,769,769,960,960,742,1174
+BUY17,Corrections & recovery,choice,Resume safely,Pick up where we left off.,I found the earlier order. I’ll check it before doing anything else.,Clarify,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Curious,Standard/BUY17.svg,892,771,771,960,960,744,1182
+BUY18,Corrections & recovery,confirm,Review Aster flight,Choose Aster.,"Aster Air on Saturday 19 December. One non-refundable ticket for 17,900 rupees. Continue?",Review,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Awaiting_approval,Standard/BUY18.svg,892,894,867,960,960,840,1454
+BUY19,Corrections & recovery,done,Payment receipt,Show my receipt.,Your receipt is ready. I’ll keep the payment details private.,Verified example,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Completed,Standard/BUY19.svg,892,840,813,960,960,813,1189
+BUY20,Corrections & recovery,confirm,Add this flight?,Add the flight to my calendar.,Save the departure in Delhi time and arrival in Dubai time?,Review,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Awaiting_approval,Standard/BUY20.svg,892,771,744,960,960,744,1108
+BUY21,Corrections & recovery,confirm,Cancel Saturday flight?,What will I get back?,Only 680 rupees in taxes may be returned. Cancel the ticket?,Review,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Awaiting_approval,Standard/BUY21.svg,892,794,767,960,960,740,1284
+BUY22,Corrections & recovery,pending,Refund pending,Has the airline cancelled it?,"Yes, the airline cancelled your Saturday ticket. The refund is still pending.",Pending,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Thinking,Standard/BUY22.svg,892,769,769,960,960,742,1150
+BUY23,Corrections & recovery,error,Flight unavailable,Go ahead with Aster.,That offer is no longer available. I haven’t submitted a payment.,Recovery,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Concerned,Standard/BUY23.svg,892,771,771,960,960,744,1236
+BUY24,Corrections & recovery,done,Flight added,"Yes, add the event.",I saved your flight to the calendar with both local times.,Verified example,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Completed,Standard/BUY24.svg,892,772,745,960,960,745,1109
+BUY25,Corrections & recovery,done,Refund issued,Check the refund now.,The airline issued 680 rupees to your original payment method.,Verified example,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Completed,Standard/BUY25.svg,892,769,769,960,960,742,1126
+DAY18,Calendar & reminders,time,Meeting start,Tomorrow at ten.,Tuesday 15 December at ten in the morning.,Local time,Android,mobile/personal/ReminderStudio.tsx,Ready,Standard/DAY18.svg,892,666,666,960,960,639,991
+DAY19,Calendar & reminders,time,Reminder time,Sunday at eight.,Sunday 20 December at eight in the morning.,Local time,Android,mobile/personal/ReminderStudio.tsx,Ready,Standard/DAY19.svg,892,666,666,960,960,639,991
+DAY20,Calendar & reminders,form,One-time reminder,Just this Sunday.,I’ll remind you to call Sam this Sunday only.,Edit,Android,mobile/personal/ReminderStudio.tsx,Ready,Standard/DAY20.svg,892,645,640,960,960,597,866
+DAY21,Calendar & reminders,form,Daily reminder,Every day instead.,I’ll remind you to call Sam at eight each morning.,Edit,Android,mobile/personal/ReminderStudio.tsx,Ready,Standard/DAY21.svg,892,618,640,960,960,597,904
+DAY22,Calendar & reminders,done,Single alert saved,Did you set one?,Yes. There’s one reminder to call Sam on Sunday.,Verified example,Android,mobile/personal/ReminderStudio.tsx,Completed,Standard/DAY22.svg,892,672,672,960,960,672,1004
+DAY23,Calendar & reminders,done,Daily reminder saved,Did you set the repeat?,Yes. I’ll remind you about Sam every morning at eight.,Verified example,Android,mobile/personal/ReminderStudio.tsx,Completed,Standard/DAY23.svg,892,626,640,960,960,599,900
+MSG24,Mail & phone actions,time,Send time,Tomorrow at nine.,"Tomorrow at nine in the morning, from Studio.",Local time,Android,mobile/personal/MailConnections.tsx,Ready,Standard/MSG24.svg,892,666,666,960,960,639,903
+MSG25,Mail & phone actions,done,Scheduled email cancelled,"Yes, cancel it.",I removed the Studio review email before it was sent.,Verified example,Android,mobile/personal/MailConnections.tsx,Completed,Standard/MSG25.svg,892,699,699,960,960,672,1043
+LST19,Checklists & notes,form,Checklist from note,Turn that into a list.,I found three materials. Your original note will stay intact.,Edit,Android,mobile/personal/ChecklistScreen.tsx,Ready,Standard/LST19.svg,892,794,767,960,960,746,1025
+LST20,Checklists & notes,done,Item removed,Remove just that item.,I removed Pack samples. Your remaining items are unchanged.,Verified example,Android,mobile/personal/ChecklistScreen.tsx,Completed,Standard/LST20.svg,892,700,673,960,960,673,996
+LST21,Checklists & notes,done,Item renamed,Save the new wording.,I changed the item to Pack paper samples.,Verified example,Android,mobile/personal/ChecklistScreen.tsx,Completed,Standard/LST21.svg,892,735,735,960,960,708,986
+LST22,Checklists & notes,done,Checklist saved,Save this list.,The materials checklist has three items. The original note is unchanged.,Verified example,Android,mobile/personal/ChecklistScreen.tsx,Completed,Standard/LST22.svg,892,835,835,960,960,808,1109
+MEM13,Memory & records,done,Memory updated,Save mornings instead.,I’ll suggest morning calls from now on.,Verified example,Android,mobile/personal/MemoryLibrary.tsx,Completed,Standard/MEM13.svg,892,745,745,960,960,719,1090
+DOC13,Capture & sharing,done,Photo answer,What does the sign say?,The note says Studio review at three in room two.,Verified example,Android,mobile/personal/App.tsx,Completed,Standard/DOC13.svg,892,671,671,960,960,644,994
+WRK15,Goals & evidence,done,Brief saved,Keep those results.,I saved the meeting time and materials together in your notes.,Verified example,Android,mobile/personal/GoalCenter.tsx,Completed,Standard/WRK15.svg,892,773,773,960,960,746,1150
+BUY26,Corrections & recovery,handoff,Schedule opened,Show me the source.,The public event schedule opened in your browser.,Handoff,Design target · Provider support required,docs/mobile-v2/VOICE_JOURNEYS.md,Paused,Standard/BUY26.svg,892,671,671,960,960,671,1034

@@ -1,0 +1,4396 @@
+{
+  "A01": [
+    "mark",
+    "Arman AI",
+    "",
+    [],
+    "Continue",
+    "",
+    ""
+  ],
+  "A02": [
+    "opening",
+    "Cinematic opening",
+    "",
+    [],
+    "Meet Arman",
+    "",
+    ""
+  ],
+  "A03": [
+    "welcome",
+    "Meet Arman",
+    "Your personal AI assistant",
+    [],
+    "Get Started",
+    "",
+    "Ready"
+  ],
+  "A04": [
+    "intro",
+    "What can I do?",
+    "Speak naturally. Change one detail at a time.",
+    [
+      [
+        "Plan my day",
+        "See meetings and reminders"
+      ],
+      [
+        "Prepare a reply",
+        "Review every word before sending"
+      ],
+      [
+        "Find a flight",
+        "Compare options and prices"
+      ]
+    ],
+    "Continue",
+    "Skip overview",
+    "Curious"
+  ],
+  "A05": [
+    "name",
+    "Hi, I’m Arman.",
+    "Your personal AI assistant.",
+    [
+      [
+        "!Your name",
+        ""
+      ]
+    ],
+    "Continue",
+    "Skip for now",
+    ""
+  ],
+  "A06": [
+    "picker",
+    "Your language",
+    "Choose the language for spoken requests.",
+    [
+      [
+        "English (India)",
+        "English · India"
+      ],
+      [
+        "English (US)",
+        "English · United States"
+      ],
+      [
+        "English (UK)",
+        "English · United Kingdom"
+      ]
+    ],
+    "Continue",
+    "Use device language",
+    ""
+  ],
+  "A07": [
+    "intro",
+    "How should I sound?",
+    "Choose a voice available on this phone.",
+    [
+      [
+        "Voice sample",
+        "Hello, I’m Arman. How can I help?"
+      ],
+      [
+        "+Spoken replies",
+        "Read answers aloud"
+      ]
+    ],
+    "Continue",
+    "Use text",
+    "Speaking"
+  ],
+  "A08": [
+    "intro",
+    "Start on this phone",
+    "You can use Arman without connecting an account.",
+    [
+      [
+        "Continue locally",
+        "Keep personal preferences on this phone"
+      ],
+      [
+        "Connect an account",
+        "Choose what to share"
+      ]
+    ],
+    "Continue",
+    "Explore features",
+    "Happy"
+  ],
+  "A09": [
+    "intro",
+    "Connect Google",
+    "The provider handles sign-in. Never enter a password in Arman.",
+    [
+      [
+        "Account access",
+        "Review requested permissions with Google."
+      ],
+      [
+        "Calendar",
+        "Upcoming events"
+      ]
+    ],
+    "Continue to Google",
+    "Continue without linking",
+    ""
+  ],
+  "A10": [
+    "connect",
+    "Let’s get connected.",
+    "Connect your accounts so I can help you with more.",
+    [
+      [
+        "Google / Gmail",
+        "Manage your emails."
+      ],
+      [
+        "Google Calendar",
+        "Organize your schedule."
+      ],
+      [
+        "Microsoft Outlook",
+        "Connect your work email."
+      ],
+      [
+        "WhatsApp",
+        "Assist with supported message interactions."
+      ]
+    ],
+    "Continue",
+    "Maybe later",
+    ""
+  ],
+  "A11": [
+    "intro",
+    "Let me help you.",
+    "Give me access to the things you want me to help you with.",
+    [
+      [
+        "Microphone",
+        "Talk naturally"
+      ],
+      [
+        "Contacts",
+        "Find people by name"
+      ],
+      [
+        "Notifications",
+        "Stay updated"
+      ],
+      [
+        "Calendar",
+        "Prepare for meetings"
+      ],
+      [
+        "Camera",
+        "Ask about a photo"
+      ],
+      [
+        "Floating assistant",
+        "Access Arman from other apps"
+      ]
+    ],
+    "Continue",
+    "Set up later",
+    ""
+  ],
+  "A12": [
+    "mic",
+    "Let’s talk.",
+    "You can talk to me naturally, just like you would with a person.",
+    [
+      [
+        "Speech service",
+        "Android may process audio online."
+      ]
+    ],
+    "Allow microphone",
+    "Maybe later",
+    ""
+  ],
+  "A13": [
+    "intro",
+    "See what you see",
+    "Use the camera for a visual question. Review the photo before sharing it.",
+    [
+      [
+        "Camera",
+        "Only while using the camera."
+      ],
+      [
+        "Existing photo",
+        "Choose one image with the system picker."
+      ]
+    ],
+    "Review camera access",
+    "Maybe later",
+    ""
+  ],
+  "A14": [
+    "intro",
+    "Find a contact",
+    "Use a saved name to prepare a call or message.",
+    [
+      [
+        "Contacts",
+        "Review the person and number before any action."
+      ]
+    ],
+    "Review contact access",
+    "Maybe later",
+    ""
+  ],
+  "A15": [
+    "intro",
+    "Stay informed",
+    "Alerts and notification access are separate choices.",
+    [
+      [
+        "Show notifications",
+        "Updates from Arman"
+      ],
+      [
+        "Read supported previews",
+        "Review sensitive access in Android settings"
+      ]
+    ],
+    "Done",
+    "Maybe later",
+    ""
+  ],
+  "A16": [
+    "intro",
+    "Keep Arman close",
+    "A floating shortcut can stay above other apps. Drag it to an edge or hide it.",
+    [
+      [
+        "Display over other apps",
+        "Check Android settings when you return."
+      ]
+    ],
+    "See the shortcut",
+    "Maybe later",
+    "Ready"
+  ],
+  "A17": [
+    "intro",
+    "Call on Arman",
+    "Use the assistant shortcut where Android supports it.",
+    [
+      [
+        "Default assistant",
+        "Current app stays selected until you change it."
+      ],
+      [
+        "Voice activation",
+        "Optional foreground listening"
+      ]
+    ],
+    "Done",
+    "Skip",
+    "Listening"
+  ],
+  "A18": [
+    "finish",
+    "We’re ready.",
+    "Just talk to me naturally.",
+    [],
+    "Let’s begin",
+    "",
+    "Happy"
+  ],
+  "A19": [
+    "intro",
+    "Welcome back, Arman",
+    "Pick up an unfinished task or start fresh.",
+    [
+      [
+        "Studio review",
+        "Reminder waiting for review"
+      ]
+    ],
+    "Go to Home",
+    "Continue typing",
+    "Waking"
+  ],
+  "B01": [
+    "home",
+    "Ready",
+    "",
+    [],
+    "Talk",
+    "",
+    "Ready"
+  ],
+  "B02": [
+    "drawer",
+    "Menu",
+    "",
+    [],
+    "Home",
+    "",
+    ""
+  ],
+  "B03": [
+    "sheet",
+    "Quick settings",
+    "Adjust this conversation.",
+    [
+      [
+        "+Spoken replies",
+        "Read answers aloud"
+      ],
+      [
+        "+Reduce motion",
+        "Use still poses"
+      ],
+      [
+        "+Larger text",
+        "Increase type size"
+      ],
+      [
+        "Connected accounts",
+        "Review access"
+      ]
+    ],
+    "All settings",
+    "Done",
+    ""
+  ],
+  "B04": [
+    "voice",
+    "Getting ready",
+    "Starting the microphone…",
+    [],
+    "Cancel",
+    "Type instead",
+    "Alert"
+  ],
+  "B05": [
+    "voice",
+    "Listening…",
+    "When is my next meeting?",
+    [],
+    "Use these words",
+    "Pause",
+    "Listening"
+  ],
+  "B06": [
+    "voice",
+    "Still there?",
+    "When is my next meeting?",
+    [],
+    "Continue",
+    "Keep listening",
+    "Curious"
+  ],
+  "B07": [
+    "voice",
+    "Understanding",
+    "Looking for your next meeting.",
+    [],
+    "Check calendar",
+    "Cancel",
+    "Understanding"
+  ],
+  "B08": [
+    "voice",
+    "Thinking",
+    "Checking today’s schedule…",
+    [],
+    "See answer",
+    "Stop",
+    "Thinking"
+  ],
+  "B09": [
+    "voice",
+    "Speaking",
+    "Your studio review starts at 3 PM.",
+    [],
+    "Interrupt",
+    "View transcript",
+    "Speaking"
+  ],
+  "B10": [
+    "voice",
+    "Go ahead",
+    "Where is it?",
+    [],
+    "Continue",
+    "Pause",
+    "Interrupted"
+  ],
+  "B11": [
+    "voice",
+    "Paused",
+    "The microphone is off.",
+    [
+      [
+        "Type instead",
+        "Keep the current topic"
+      ]
+    ],
+    "Resume",
+    "End conversation",
+    "Paused"
+  ],
+  "B12": [
+    "voice",
+    "Microphone unavailable",
+    "Check access or keep typing.",
+    [
+      [
+        "Microphone access",
+        "Off"
+      ],
+      [
+        "Speech service",
+        "Choose another service"
+      ]
+    ],
+    "Use keyboard",
+    "Try again",
+    "Concerned"
+  ],
+  "B13": [
+    "chat",
+    "Conversation",
+    "What would you like to talk about?",
+    [
+      [
+        "Open my day",
+        ""
+      ],
+      [
+        "Set a reminder",
+        ""
+      ],
+      [
+        "Ask about a photo",
+        ""
+      ]
+    ],
+    "Write a message",
+    "Talk",
+    "Ready"
+  ],
+  "B14": [
+    "chat",
+    "Studio review",
+    "Today",
+    [
+      [
+        "You",
+        "Where is my meeting?"
+      ],
+      [
+        "Arman",
+        "Your studio review starts at 3 PM in the second-floor meeting room."
+      ],
+      [
+        "Add a reminder",
+        "15 minutes before"
+      ]
+    ],
+    "Reply",
+    "Ask by voice",
+    "Speaking"
+  ],
+  "B15": [
+    "compose",
+    "Conversation",
+    "What can I help with?",
+    [
+      [
+        "!Message",
+        ""
+      ],
+      [
+        "Add a photo",
+        "Choose an attachment"
+      ]
+    ],
+    "Send",
+    "Use voice",
+    ""
+  ],
+  "B16": [
+    "sheet",
+    "Add to conversation",
+    "Choose one photo to review.",
+    [
+      [
+        "Camera",
+        "Take a photo"
+      ],
+      [
+        "Photo library",
+        "Choose from this device"
+      ],
+      [
+        "Shared text",
+        "Review pasted content"
+      ]
+    ],
+    "Cancel",
+    "",
+    ""
+  ],
+  "B17": [
+    "camera",
+    "Camera",
+    "Use your device’s camera to take a photo.",
+    [],
+    "Open camera",
+    "Choose an image",
+    ""
+  ],
+  "B18": [
+    "photo",
+    "Ask about this photo",
+    "Review this photo before sharing it.",
+    [
+      [
+        "!Your question",
+        "What can you see?"
+      ],
+      [
+        "Retake",
+        "Choose a different photo"
+      ]
+    ],
+    "Review question",
+    "Remove photo",
+    ""
+  ],
+  "B19": [
+    "photo",
+    "Photo question",
+    "What time is the review?",
+    [
+      [
+        "Arman",
+        "The note says the studio review starts at 3 PM."
+      ]
+    ],
+    "Change question",
+    "Clear photo",
+    ""
+  ],
+  "B20": [
+    "list",
+    "Conversation history",
+    "Find a conversation on this phone.",
+    [
+      [
+        "?Search conversations",
+        ""
+      ],
+      [
+        "#Today",
+        ""
+      ],
+      [
+        "Studio review",
+        "3 PM · Where is it?"
+      ],
+      [
+        "Trip to Dubai",
+        "Evening departures"
+      ],
+      [
+        "#Yesterday",
+        ""
+      ],
+      [
+        "Morning briefing",
+        "Agenda and reminders"
+      ],
+      [
+        "New project checklist",
+        "Three items"
+      ]
+    ],
+    "New conversation",
+    "Done",
+    ""
+  ],
+  "B21": [
+    "chat",
+    "Studio review",
+    "Today · Voice",
+    [
+      [
+        "You",
+        "When is my next meeting?"
+      ],
+      [
+        "Arman",
+        "Your studio review starts at 3 PM."
+      ],
+      [
+        "You",
+        "Where is it?"
+      ],
+      [
+        "Arman",
+        "In the second-floor meeting room."
+      ],
+      [
+        "Delete conversation",
+        "Review before removing"
+      ]
+    ],
+    "Resume conversation",
+    "Add reminder",
+    ""
+  ],
+  "C01": [
+    "focus",
+    "Which meeting?",
+    "I found two studio reviews.",
+    [
+      [
+        "Today · 3 PM",
+        "Second floor"
+      ],
+      [
+        "Tomorrow · 10 AM",
+        "Online"
+      ]
+    ],
+    "Choose today",
+    "Cancel",
+    "Curious"
+  ],
+  "C02": [
+    "task",
+    "Prepare my meeting",
+    "Studio review · Today at 3 PM",
+    [
+      [
+        "1 · Check the time",
+        "Calendar event"
+      ],
+      [
+        "2 · Gather notes",
+        "Studio checklist"
+      ],
+      [
+        "3 · Prepare a reply",
+        "Maya Kapoor · Email"
+      ]
+    ],
+    "Prepare reply",
+    "Edit plan",
+    "Planning"
+  ],
+  "C03": [
+    "task",
+    "Review reply",
+    "Only the message below would be shared.",
+    [
+      [
+        "To",
+        "Maya Kapoor · maya@example.com"
+      ],
+      [
+        "From",
+        "studio@example.com"
+      ],
+      [
+        "!Reply",
+        "Hi Maya, 3 PM works for me. I’ll bring the mockups."
+      ],
+      [
+        "Cancel this task",
+        "Keep notes private"
+      ]
+    ],
+    "Approve reply",
+    "Change recipient",
+    "Awaiting_approval"
+  ],
+  "C04": [
+    "progress",
+    "Preparing your review",
+    "Studio review · Step 3 of 3",
+    [
+      [
+        "✓ Meeting checked",
+        "3 PM"
+      ],
+      [
+        "✓ Notes gathered",
+        "2 items"
+      ],
+      [
+        "… Checking reply status",
+        "Maya Kapoor"
+      ],
+      [
+        "See partial result",
+        "Connection issue"
+      ]
+    ],
+    "Run in background",
+    "Stop and check status",
+    "Executing"
+  ],
+  "C05": [
+    "progress",
+    "Two tasks running",
+    "Each task can be stopped separately.",
+    [
+      [
+        "Meeting prep",
+        "2 of 3 steps"
+      ],
+      [
+        "Trip to Dubai",
+        "Checking departures"
+      ]
+    ],
+    "Tasks and activity",
+    "Home",
+    "Executing"
+  ],
+  "C06": [
+    "task",
+    "Review ready",
+    "Studio review",
+    [
+      [
+        "✓ Meeting confirmed",
+        "3 PM · Second floor"
+      ],
+      [
+        "✓ Notes collected",
+        "2 items"
+      ],
+      [
+        "✓ Reply accepted",
+        "Delivery not yet confirmed"
+      ]
+    ],
+    "Return to conversation",
+    "See activity",
+    "Completed"
+  ],
+  "C07": [
+    "task",
+    "One step left",
+    "Your notes and meeting details are ready.",
+    [
+      [
+        "✓ Calendar and notes",
+        "No need to repeat"
+      ],
+      [
+        "Reply unavailable",
+        "Not submitted · Offline"
+      ],
+      [
+        "Resume draft",
+        "Maya Kapoor"
+      ]
+    ],
+    "Retry reply only",
+    "Keep draft",
+    "Concerned"
+  ],
+  "C08": [
+    "task",
+    "Check the reply",
+    "The connection dropped during submission. Check the original account before retrying.",
+    [
+      [
+        "Submission unknown",
+        "No receipt received."
+      ],
+      [
+        "Draft and notes",
+        "Retained for review"
+      ]
+    ],
+    "Check status",
+    "Return to activity",
+    "Error_recovery"
+  ],
+  "C09": [
+    "list",
+    "Tasks and activity",
+    "Today",
+    [
+      [
+        "?Find a task",
+        ""
+      ],
+      [
+        "#In progress",
+        ""
+      ],
+      [
+        "Studio review",
+        "Checking reply status"
+      ],
+      [
+        "Travel search",
+        "Two tasks running"
+      ],
+      [
+        "#Needs attention",
+        ""
+      ],
+      [
+        "Morning brief",
+        "One source unavailable"
+      ],
+      [
+        "#Completed",
+        ""
+      ],
+      [
+        "Yesterday’s review",
+        "View result"
+      ]
+    ],
+    "Goals and routines",
+    "Home",
+    ""
+  ],
+  "C10": [
+    "list",
+    "Good morning, Arman",
+    "Today · Monday, 14 December",
+    [
+      [
+        "#Up next",
+        ""
+      ],
+      [
+        "Studio review",
+        "3 PM · Meeting room 2"
+      ],
+      [
+        "#Priorities",
+        ""
+      ],
+      [
+        "Review mockups",
+        "Due at 2 PM"
+      ],
+      [
+        "Check your inbox",
+        "Two priority messages"
+      ]
+    ],
+    "See today",
+    "Manage briefing",
+    ""
+  ],
+  "C11": [
+    "list",
+    "Automations and routines",
+    "Only enabled routines can run.",
+    [
+      [
+        "#My routines",
+        ""
+      ],
+      [
+        "Morning briefing",
+        "Weekdays · 8 AM"
+      ],
+      [
+        "Daily summary",
+        "Paused"
+      ],
+      [
+        "#Activity",
+        ""
+      ],
+      [
+        "Recent runs",
+        "Last checked today"
+      ],
+      [
+        "Upcoming runs",
+        "Tomorrow at 8 AM"
+      ]
+    ],
+    "Create routine",
+    "Done",
+    ""
+  ],
+  "C12": [
+    "form",
+    "Create routine",
+    "Choose a trigger and the work to prepare.",
+    [
+      [
+        "!Routine name",
+        "Morning briefing"
+      ],
+      [
+        "!Time",
+        "8 AM"
+      ],
+      [
+        "+Weekdays only",
+        "Monday to Friday"
+      ],
+      [
+        "+Include calendar",
+        "Read events"
+      ],
+      [
+        "+Include reminders",
+        "Use saved reminders"
+      ]
+    ],
+    "Review routine",
+    "Cancel",
+    ""
+  ],
+  "C13": [
+    "form",
+    "Morning briefing",
+    "8 AM · Local time",
+    [
+      [
+        "+Routine enabled",
+        "Pause without deleting"
+      ],
+      [
+        "Edit details",
+        "Time and sources"
+      ],
+      [
+        "Execution history",
+        "See results"
+      ],
+      [
+        "Delete routine",
+        "Review before deleting"
+      ]
+    ],
+    "Save routine",
+    "All routines",
+    ""
+  ],
+  "C14": [
+    "list",
+    "Routine history",
+    "Morning briefing",
+    [
+      [
+        "#Today",
+        ""
+      ],
+      [
+        "8 AM · Partial",
+        "Mailbox unavailable"
+      ],
+      [
+        "#Yesterday",
+        ""
+      ],
+      [
+        "8 AM · Completed",
+        "Calendar and notes"
+      ]
+    ],
+    "Manage routine",
+    "All routines",
+    ""
+  ],
+  "C15": [
+    "task",
+    "Next scheduled run",
+    "Morning briefing",
+    [
+      [
+        "Tomorrow · 8 AM",
+        "Device time"
+      ],
+      [
+        "Sources",
+        "Calendar and reminders"
+      ],
+      [
+        "Edit or pause",
+        "Edit schedule"
+      ]
+    ],
+    "All routines",
+    "Home",
+    "Paused"
+  ],
+  "C16": [
+    "list",
+    "Goals",
+    "Keep track of the next step.",
+    [
+      [
+        "#Active",
+        ""
+      ],
+      [
+        "Prepare the team review",
+        "2 of 3 steps"
+      ],
+      [
+        "Visit Dubai",
+        "Review departures"
+      ],
+      [
+        "#Recently finished",
+        ""
+      ],
+      [
+        "Project notes",
+        "See activity"
+      ]
+    ],
+    "View routines",
+    "Home",
+    ""
+  ],
+  "D01": [
+    "list",
+    "Contacts",
+    "Choose a saved contact.",
+    [
+      [
+        "?Search by name",
+        ""
+      ],
+      [
+        "#M",
+        ""
+      ],
+      [
+        "Maya Kapoor",
+        "Work · ending 0182"
+      ],
+      [
+        "Maya Patel",
+        "Mobile · ending 0417"
+      ],
+      [
+        "#S",
+        ""
+      ],
+      [
+        "Sam Rivera",
+        "Mobile · ending 0271"
+      ]
+    ],
+    "Resolve a name",
+    "Cancel",
+    ""
+  ],
+  "D02": [
+    "focus",
+    "Which Maya?",
+    "I found two contacts. Choose the person you mean.",
+    [
+      [
+        "Maya Kapoor",
+        "Work · ending 0182"
+      ],
+      [
+        "Maya Patel",
+        "Mobile · ending 0417"
+      ]
+    ],
+    "Cancel",
+    "",
+    "Confused"
+  ],
+  "D03": [
+    "task",
+    "Call Maya Kapoor?",
+    "Work · ending 0182",
+    [
+      [
+        "Phone",
+        "Review the number in your dialer."
+      ],
+      [
+        "Change contact",
+        "Choose another person"
+      ]
+    ],
+    "Open dialer",
+    "Cancel",
+    "Awaiting_approval"
+  ],
+  "D04": [
+    "list",
+    "Open an app",
+    "Choose an installed app.",
+    [
+      [
+        "?Search apps",
+        ""
+      ],
+      [
+        "Calendar",
+        "Open schedule"
+      ],
+      [
+        "Mail",
+        "Check your inbox"
+      ],
+      [
+        "Play Store",
+        "Continue in the app"
+      ],
+      [
+        "WhatsApp",
+        "View supported previews"
+      ]
+    ],
+    "Done",
+    "",
+    ""
+  ],
+  "D05": [
+    "chat",
+    "WhatsApp reply",
+    "Maya Kapoor · Supported notification",
+    [
+      [
+        "Maya",
+        "Can you bring the mockups at 3?"
+      ],
+      [
+        "!Your reply",
+        "Hi Maya, 3 PM works for me. I’ll bring the mockups."
+      ],
+      [
+        "Notification access",
+        "Check the current grant"
+      ]
+    ],
+    "Review reply",
+    "Discard",
+    ""
+  ],
+  "D06": [
+    "chat",
+    "Text message",
+    "Maya Kapoor · Work · ending 0182",
+    [
+      [
+        "!Message",
+        "See you at 3 PM."
+      ],
+      [
+        "Use a different contact",
+        "Choose a number"
+      ]
+    ],
+    "Review SMS",
+    "Cancel",
+    ""
+  ],
+  "D07": [
+    "list",
+    "Mail accounts",
+    "Choose a mailbox or link another.",
+    [
+      [
+        "Studio",
+        "studio@example.com"
+      ],
+      [
+        "Google / Gmail",
+        "Add a Google account"
+      ],
+      [
+        "Microsoft Outlook",
+        "Add a work account"
+      ]
+    ],
+    "Manage accounts",
+    "Back",
+    ""
+  ],
+  "D08": [
+    "list",
+    "Inbox",
+    "Studio · Inbox",
+    [
+      [
+        "?Search mail",
+        ""
+      ],
+      [
+        "#Today",
+        ""
+      ],
+      [
+        "Maya Kapoor",
+        "Studio review · Can you confirm 3 PM?"
+      ],
+      [
+        "Sam Rivera",
+        "Updated files · 9 AM"
+      ],
+      [
+        "#Yesterday",
+        ""
+      ],
+      [
+        "Design team",
+        "Review notes · 5 PM"
+      ]
+    ],
+    "Compose email",
+    "Switch account",
+    ""
+  ],
+  "D09": [
+    "form",
+    "Email draft",
+    "From studio@example.com",
+    [
+      [
+        "!To",
+        "maya@example.com"
+      ],
+      [
+        "!Subject",
+        "Studio review"
+      ],
+      [
+        "!Message",
+        "Hi Maya, 3 PM works for me. I’ll bring the mockups."
+      ],
+      [
+        "Attachment",
+        "Select a local photo"
+      ]
+    ],
+    "Review draft",
+    "Keep draft",
+    ""
+  ],
+  "D10": [
+    "task",
+    "Delivery status",
+    "Recipient delivery is unconfirmed.",
+    [
+      [
+        "Submission",
+        "Check the original account before trying again."
+      ],
+      [
+        "Recipient",
+        "maya@example.com"
+      ]
+    ],
+    "View inbox",
+    "Done",
+    "Concerned"
+  ],
+  "D11": [
+    "form",
+    "Shared with Arman",
+    "Check the text before using it.",
+    [
+      [
+        "!Shared text",
+        "Project notes from the team."
+      ],
+      [
+        "Source",
+        "Shared by another app"
+      ]
+    ],
+    "Use in conversation",
+    "Discard",
+    ""
+  ],
+  "D12": [
+    "list",
+    "Priority inbox",
+    "Supported previews only",
+    [
+      [
+        "#Needs a reply",
+        ""
+      ],
+      [
+        "Maya Kapoor",
+        "Review at 3 PM · Mail"
+      ],
+      [
+        "Studio team",
+        "Bring mockups · WhatsApp"
+      ],
+      [
+        "#Other",
+        ""
+      ],
+      [
+        "Calendar",
+        "Meeting changed"
+      ]
+    ],
+    "Review access",
+    "Home",
+    ""
+  ],
+  "D13": [
+    "task",
+    "Continue in the app",
+    "I’ve prepared the number. Your dialer will handle the call.",
+    [
+      [
+        "Maya Kapoor",
+        "Work · ending 0182"
+      ]
+    ],
+    "Back to Home",
+    "View activity",
+    "Paused"
+  ],
+  "E01": [
+    "agenda",
+    "Today",
+    "Monday, 14 December 2026",
+    [
+      [
+        "#Morning",
+        ""
+      ],
+      [
+        "10 AM · Team sync",
+        "Completed · Online"
+      ],
+      [
+        "#Afternoon",
+        ""
+      ],
+      [
+        "3 PM · Studio review",
+        "45 min · Second floor"
+      ],
+      [
+        "5 PM · Send project notes",
+        "Reminder"
+      ]
+    ],
+    "Add event",
+    "My desk",
+    ""
+  ],
+  "E02": [
+    "task",
+    "Studio review",
+    "Monday, 14 December · 3–3.45 PM",
+    [
+      [
+        "Room 2",
+        "Second floor"
+      ],
+      [
+        "Guests",
+        "Maya Kapoor and Sam Rivera"
+      ],
+      [
+        "Reminder",
+        "15 minutes before"
+      ],
+      [
+        "Edit event",
+        "Change time or location"
+      ]
+    ],
+    "Prepare for meeting",
+    "Back to agenda",
+    ""
+  ],
+  "E03": [
+    "form",
+    "Edit event",
+    "Monday, 14 December · IST",
+    [
+      [
+        "!Title",
+        "Studio review"
+      ],
+      [
+        "!Start time",
+        "3 PM"
+      ],
+      [
+        "!Location",
+        "Room 2"
+      ],
+      [
+        "Calendar",
+        "Personal"
+      ]
+    ],
+    "Check availability",
+    "Cancel",
+    ""
+  ],
+  "E04": [
+    "task",
+    "Times overlap",
+    "Studio review · 3 PM",
+    [
+      [
+        "Existing meeting",
+        "3–3.45 PM"
+      ],
+      [
+        "Available time",
+        "4–4.45 PM"
+      ],
+      [
+        "Edit details",
+        "Choose a new time"
+      ]
+    ],
+    "Review 4 PM",
+    "Cancel",
+    "Concerned"
+  ],
+  "E05": [
+    "task",
+    "Meeting brief",
+    "Studio review · Today at 3 PM",
+    [
+      [
+        "#Agenda",
+        ""
+      ],
+      [
+        "Compare mockups",
+        "Bring the latest version"
+      ],
+      [
+        "Review notes",
+        "Two decisions to make"
+      ],
+      [
+        "Participants",
+        "Maya and Sam"
+      ]
+    ],
+    "Prepare a reply",
+    "Set an alert",
+    "Planning"
+  ],
+  "E06": [
+    "task",
+    "Review reminder",
+    "Studio review · 3 PM",
+    [
+      [
+        "Alert at 2.45 PM",
+        "Today · Only this meeting"
+      ],
+      [
+        "Change lead time",
+        "15 or 30 minutes before"
+      ],
+      [
+        "Check event",
+        "Review latest time"
+      ]
+    ],
+    "Set reminder",
+    "Cancel",
+    "Awaiting_approval"
+  ],
+  "E07": [
+    "list",
+    "Reminders",
+    "This week",
+    [
+      [
+        "#Today",
+        ""
+      ],
+      [
+        "Send project notes",
+        "5 PM · Once"
+      ],
+      [
+        "#Tomorrow",
+        ""
+      ],
+      [
+        "Review agenda",
+        "8 AM · Weekdays"
+      ]
+    ],
+    "New reminder",
+    "See today",
+    ""
+  ],
+  "E08": [
+    "form",
+    "Reminder",
+    "Local time · IST",
+    [
+      [
+        "!What should I remind you about?",
+        "Send project notes"
+      ],
+      [
+        "!When",
+        "Today at 5 PM"
+      ],
+      [
+        "+Repeat weekdays",
+        "Monday through Friday"
+      ]
+    ],
+    "Review",
+    "Cancel",
+    ""
+  ],
+  "E09": [
+    "form",
+    "Notes",
+    "Today",
+    [
+      [
+        "?Search notes",
+        ""
+      ],
+      [
+        "Studio decisions",
+        "Compare the coral and ivory layouts."
+      ],
+      [
+        "!Note title",
+        "Studio decisions"
+      ],
+      [
+        "!Your notes",
+        "Compare the latest ivory and coral samples."
+      ]
+    ],
+    "Save note",
+    "My desk",
+    ""
+  ],
+  "E10": [
+    "list",
+    "Studio checklist",
+    "Today · Before 3 PM",
+    [
+      [
+        "+Collect the sketches",
+        "Design team"
+      ],
+      [
+        "+Check color samples",
+        "Ivory and coral"
+      ],
+      [
+        "+Bring the latest mockups",
+        "Room 2"
+      ],
+      [
+        "!New item",
+        ""
+      ]
+    ],
+    "Add item",
+    "Meeting brief",
+    ""
+  ],
+  "E11": [
+    "list",
+    "My desk",
+    "Today at a glance",
+    [
+      [
+        "Agenda",
+        "2 events"
+      ],
+      [
+        "Meeting briefs",
+        "Studio review"
+      ],
+      [
+        "Reminders",
+        "2 upcoming"
+      ],
+      [
+        "Notes",
+        "Studio decisions"
+      ],
+      [
+        "Checklists",
+        "3 items"
+      ],
+      [
+        "Memory",
+        "Preferences and context"
+      ],
+      [
+        "Goals",
+        "Continue work"
+      ]
+    ],
+    "Done",
+    "",
+    ""
+  ],
+  "E12": [
+    "list",
+    "Memory and context",
+    "Decide what Arman remembers.",
+    [
+      [
+        "+Personal memory",
+        "Use saved preferences"
+      ],
+      [
+        "Temporary conversation",
+        "Keep this session separate"
+      ],
+      [
+        "#Personal preferences",
+        ""
+      ],
+      [
+        "Departure city",
+        "Delhi"
+      ],
+      [
+        "Preferred name",
+        "Arman"
+      ],
+      [
+        "Manage saved details",
+        "Search, edit or forget"
+      ]
+    ],
+    "Privacy controls",
+    "Done",
+    ""
+  ],
+  "E13": [
+    "list",
+    "Saved details",
+    "Only information you chose to remember.",
+    [
+      [
+        "?Search memories",
+        ""
+      ],
+      [
+        "Departure city",
+        "Delhi · From a conversation"
+      ],
+      [
+        "Language",
+        "English (India) · From setup"
+      ],
+      [
+        "Personal name",
+        "Arman · From setup"
+      ]
+    ],
+    "Remember something",
+    "Done",
+    ""
+  ],
+  "E14": [
+    "list",
+    "Past interactions",
+    "Continue from a verified step.",
+    [
+      [
+        "#Ongoing",
+        ""
+      ],
+      [
+        "Trip to Dubai",
+        "Offer needs refreshing"
+      ],
+      [
+        "Studio review",
+        "Review a reply"
+      ],
+      [
+        "#Previous",
+        ""
+      ],
+      [
+        "Yesterday’s briefing",
+        "Results"
+      ]
+    ],
+    "Conversation history",
+    "My desk",
+    ""
+  ],
+  "F01": [
+    "list",
+    "Settings",
+    "Personalize Arman",
+    [
+      [
+        "?Find a setting",
+        ""
+      ],
+      [
+        "#Personal",
+        ""
+      ],
+      [
+        "Your profile",
+        "Arman"
+      ],
+      [
+        "Voice and conversation",
+        "Speech and activation"
+      ],
+      [
+        "Language and accessibility",
+        "English (India)"
+      ],
+      [
+        "#Access",
+        ""
+      ],
+      [
+        "Connected accounts",
+        "Manage providers"
+      ],
+      [
+        "Permissions",
+        "Review Android access"
+      ],
+      [
+        "Notifications",
+        "Alerts and previews"
+      ],
+      [
+        "Privacy and data",
+        "Export and deletion"
+      ],
+      [
+        "Security",
+        "Action approvals"
+      ],
+      [
+        "#System",
+        ""
+      ],
+      [
+        "AI engine",
+        "Choose a route"
+      ],
+      [
+        "Desktop link",
+        "Pair a computer"
+      ],
+      [
+        "About and diagnostics",
+        "Build and connection"
+      ]
+    ],
+    "Done",
+    "",
+    ""
+  ],
+  "F02": [
+    "form",
+    "Your profile",
+    "How should Arman address you?",
+    [
+      [
+        "!Your name",
+        ""
+      ],
+      [
+        "Language",
+        "English (India)"
+      ],
+      [
+        "Personal memory",
+        "Edit saved preferences"
+      ]
+    ],
+    "Save changes",
+    "Back",
+    ""
+  ],
+  "F03": [
+    "list",
+    "Voice and conversation",
+    "Choose how you talk with Arman.",
+    [
+      [
+        "+Spoken replies",
+        "Read answers aloud"
+      ],
+      [
+        "Voice",
+        "System voice"
+      ],
+      [
+        "Microphone",
+        "Review access"
+      ],
+      [
+        "Default assistant",
+        "Android shortcut"
+      ],
+      [
+        "+Interrupt with speech",
+        "When supported by the device"
+      ]
+    ],
+    "Done",
+    "Try a conversation",
+    ""
+  ],
+  "F04": [
+    "list",
+    "Language and accessibility",
+    "Follow device preferences by default.",
+    [
+      [
+        "Language",
+        "English (India)"
+      ],
+      [
+        "+Reduce motion",
+        "Replace movement with still poses"
+      ],
+      [
+        "+Larger text",
+        "Increase text size"
+      ],
+      [
+        "+Always show transcript",
+        "Follow spoken answers"
+      ]
+    ],
+    "Done",
+    "",
+    ""
+  ],
+  "F05": [
+    "picker",
+    "AI engine",
+    "Choose how requests are processed.",
+    [
+      [
+        "On this phone",
+        "Requires an installed model"
+      ],
+      [
+        "Arman AI V1",
+        "Online service · Check availability"
+      ],
+      [
+        "Paired computer",
+        "Use your own device"
+      ],
+      [
+        "Connection issues",
+        "Recovery options"
+      ]
+    ],
+    "Done",
+    "",
+    ""
+  ],
+  "F06": [
+    "list",
+    "Connected accounts",
+    "Review each service separately.",
+    [
+      [
+        "#Linked account",
+        ""
+      ],
+      [
+        "Studio email",
+        "studio@example.com"
+      ],
+      [
+        "#Available connections",
+        ""
+      ],
+      [
+        "Google / Gmail",
+        "Read and prepare mail"
+      ],
+      [
+        "Google Calendar",
+        "Access through Android"
+      ],
+      [
+        "Microsoft Outlook",
+        "Work mailbox"
+      ],
+      [
+        "WhatsApp",
+        "Supported notifications only"
+      ]
+    ],
+    "Add account",
+    "Done",
+    ""
+  ],
+  "F07": [
+    "list",
+    "Permissions",
+    "Check access before each action.",
+    [
+      [
+        "Microphone",
+        "Speech requests"
+      ],
+      [
+        "Contacts",
+        "Find people"
+      ],
+      [
+        "Calendar",
+        "Read your schedule"
+      ],
+      [
+        "Notifications",
+        "Show alerts and read supported previews"
+      ],
+      [
+        "Camera",
+        "Take a photo"
+      ],
+      [
+        "Floating assistant",
+        "Display over other apps"
+      ]
+    ],
+    "Android settings",
+    "Done",
+    ""
+  ],
+  "F08": [
+    "list",
+    "Notifications",
+    "Choose the updates you want.",
+    [
+      [
+        "+Reminder alerts",
+        "Scheduled reminders"
+      ],
+      [
+        "+Task progress",
+        "Running actions"
+      ],
+      [
+        "+Hide private details",
+        "Use generic lock-screen text"
+      ],
+      [
+        "Preview notification",
+        "Private view"
+      ],
+      [
+        "System access",
+        "Notification settings"
+      ]
+    ],
+    "Done",
+    "",
+    ""
+  ],
+  "F09": [
+    "list",
+    "Privacy and data",
+    "Manage information on this phone.",
+    [
+      [
+        "Personal memory",
+        "Review preferences"
+      ],
+      [
+        "Temporary conversation",
+        "Start without durable chat history"
+      ],
+      [
+        "Storage and export",
+        "Review retained data"
+      ],
+      [
+        "External services",
+        "What leaves this device"
+      ],
+      [
+        "Remove data",
+        "Review scope first"
+      ]
+    ],
+    "Done",
+    "",
+    ""
+  ],
+  "F10": [
+    "list",
+    "Action approvals",
+    "Sensitive actions need a fresh decision when details change.",
+    [
+      [
+        "Messages and calls",
+        "Confirm the recipient and content."
+      ],
+      [
+        "Purchases",
+        "Review the exact merchant and total."
+      ],
+      [
+        "Sharing",
+        "Check data and destination."
+      ],
+      [
+        "+Hide sensitive previews",
+        "Keep details private on the lock screen"
+      ]
+    ],
+    "Done",
+    "",
+    ""
+  ],
+  "F11": [
+    "intro",
+    "Link a computer",
+    "Pairing requires a trusted computer and a compatible build.",
+    [
+      [
+        "No device paired",
+        "Keep the phone and computer nearby."
+      ]
+    ],
+    "Find a computer",
+    "Back",
+    "Paused"
+  ],
+  "F12": [
+    "list",
+    "About Arman",
+    "Arman AI · V6",
+    [
+      [
+        "App details",
+        "Version and licenses"
+      ],
+      [
+        "Voice",
+        "Speech service and language"
+      ],
+      [
+        "Diagnostics",
+        "Check your connection"
+      ],
+      [
+        "Privacy",
+        "Review data use"
+      ]
+    ],
+    "Done",
+    "",
+    ""
+  ],
+  "F13": [
+    "task",
+    "You’re offline",
+    "You can still use available local tools.",
+    [
+      [
+        "Pending request",
+        "Kept for review. Nothing will be resent automatically."
+      ],
+      [
+        "Local tools",
+        "Notes and checklists"
+      ]
+    ],
+    "Try connection",
+    "Back to Home",
+    "Sleeping"
+  ],
+  "F14": [
+    "states",
+    "Connection check",
+    "Checking your connection…",
+    [
+      [
+        "… Network",
+        "Contacting service"
+      ],
+      [
+        "Local tools",
+        "Available"
+      ]
+    ],
+    "Cancel",
+    "",
+    "Error_recovery"
+  ],
+  "F15": [
+    "task",
+    "Disconnect Studio?",
+    "Stop future access to this mailbox.",
+    [
+      [
+        "Items affected",
+        "Email access for studio@example.com"
+      ],
+      [
+        "Kept separately",
+        "External provider records remain subject to their own settings."
+      ]
+    ],
+    "Disconnect account",
+    "Keep everything",
+    "Concerned"
+  ],
+  "G01": [
+    "launcher",
+    "Arman AI",
+    "Adaptive icon · App-owned artwork",
+    [
+      [
+        "Standard icon",
+        "Rounded and circular masks"
+      ],
+      [
+        "Monochrome",
+        "Uses the system color"
+      ]
+    ],
+    "Open Arman",
+    "Widget",
+    ""
+  ],
+  "G02": [
+    "float",
+    "Floating assistant",
+    "Drag Arman to either edge.",
+    [],
+    "Expand",
+    "Hide shortcut",
+    ""
+  ],
+  "G03": [
+    "overlay",
+    "Listening…",
+    "What’s next on my calendar?",
+    [
+      [
+        "Studio review",
+        "Today · 3 PM"
+      ],
+      [
+        "Quick actions",
+        "Shortcuts"
+      ]
+    ],
+    "Stop",
+    "Open Home",
+    "Listening"
+  ],
+  "G04": [
+    "overlay",
+    "Quick actions",
+    "Choose how to continue.",
+    [
+      [
+        "Speak",
+        "Start a request"
+      ],
+      [
+        "Type",
+        "Use the keyboard"
+      ],
+      [
+        "See my day",
+        "Agenda"
+      ],
+      [
+        "Reply",
+        "Inbox"
+      ]
+    ],
+    "Collapse",
+    "",
+    "Ready"
+  ],
+  "G05": [
+    "mail",
+    "Prepared reply",
+    "Inbox",
+    [],
+    "Review reply",
+    "Keep draft",
+    ""
+  ],
+  "G06": [
+    "widget",
+    "Today at 3 PM",
+    "Studio review · Second floor",
+    [
+      [
+        "Speak",
+        "Start a request"
+      ],
+      [
+        "Type",
+        "Write a message"
+      ],
+      [
+        "Camera",
+        "Ask about an image"
+      ]
+    ],
+    "Expand widget",
+    "Open Home",
+    ""
+  ],
+  "G07": [
+    "notice",
+    "Meeting in 15 minutes",
+    "Studio review · 3 PM",
+    [
+      [
+        "View briefing",
+        "Meeting notes"
+      ],
+      [
+        "Snooze",
+        "Review a new alert"
+      ]
+    ],
+    "Open agenda",
+    "Dismiss",
+    ""
+  ],
+  "G08": [
+    "notice",
+    "Preparing your meeting",
+    "2 of 3 steps complete",
+    [
+      [
+        "✓ Event checked",
+        "Today at 3 PM"
+      ],
+      [
+        "… Gathering notes",
+        "In progress"
+      ]
+    ],
+    "View progress",
+    "Stop",
+    ""
+  ],
+  "G09": [
+    "notice",
+    "Arman AI",
+    "An update is available.",
+    [
+      [
+        "Private notification",
+        "Content hidden while locked."
+      ]
+    ],
+    "View after unlock",
+    "Dismiss",
+    ""
+  ],
+  "G10": [
+    "sheet",
+    "Continue in Android",
+    "Your device controls this permission. Return to Arman to check access again.",
+    [
+      [
+        "Microphone",
+        "Waiting for Android"
+      ]
+    ],
+    "Return to Arman",
+    "Use keyboard",
+    ""
+  ],
+  "H01": [
+    "journey",
+    "Morning or evening?",
+    "Delhi to Dubai · Friday, 18 December 2026",
+    [
+      [
+        "You",
+        "After six."
+      ],
+      [
+        "After 6 AM",
+        "Morning departures"
+      ],
+      [
+        "After 6 PM",
+        "Evening departures"
+      ]
+    ],
+    "Evening flights",
+    "Cancel",
+    "Curious"
+  ],
+  "H02": [
+    "journey",
+    "Updated departure",
+    "Delhi to Dubai · One traveler",
+    [
+      [
+        "New date",
+        "Fri, 18 Dec 2026"
+      ],
+      [
+        "Time",
+        "After 6 PM"
+      ],
+      [
+        "Previous quote",
+        "Cleared. Check availability again."
+      ]
+    ],
+    "Search again",
+    "Edit trip",
+    "Understanding"
+  ],
+  "H03": [
+    "journey",
+    "Checking sources",
+    "What time does the design fair open?",
+    [
+      [
+        "… Event schedule",
+        "Checking published hours"
+      ],
+      [
+        "… Venue calendar",
+        "Checking local time"
+      ]
+    ],
+    "Run in background",
+    "Stop",
+    "Thinking"
+  ],
+  "H04": [
+    "journey",
+    "Doors open at 10 AM",
+    "The venue opens to the public at 10 AM on Saturday. Checked at 9.40 AM IST.",
+    [
+      [
+        "Event schedule",
+        "Public entry · 10 AM"
+      ],
+      [
+        "Venue calendar",
+        "Exhibitor access · 9 AM"
+      ],
+      [
+        "Compare hours",
+        "Why do these differ?"
+      ]
+    ],
+    "Refresh",
+    "View source",
+    "Speaking"
+  ],
+  "H05": [
+    "journey",
+    "Two entry times",
+    "Saturday, 19 December · IST",
+    [
+      [
+        "9 AM · Exhibitors",
+        "Venue calendar"
+      ],
+      [
+        "10 AM · Public",
+        "Event schedule"
+      ],
+      [
+        "Checked at 9.40 AM",
+        "The times apply to different visitors."
+      ]
+    ],
+    "Check again",
+    "Back to answer",
+    "Reasoning"
+  ],
+  "H06": [
+    "journey",
+    "Couldn’t verify the time",
+    "The last result is stale. Check the original source before relying on it.",
+    [
+      [
+        "Connection unavailable",
+        "Retry when online."
+      ],
+      [
+        "Quota exhausted",
+        "Wait for the free allowance to reset."
+      ],
+      [
+        "Open original source",
+        "Published schedule"
+      ]
+    ],
+    "Try again",
+    "Cancel",
+    "Concerned"
+  ],
+  "I01": [
+    "journey",
+    "Plan a trip",
+    "One traveler · Economy",
+    [
+      [
+        "From",
+        "Delhi · DEL"
+      ],
+      [
+        "To",
+        "Dubai · DXB"
+      ],
+      [
+        "Travel date",
+        "Fri, 18 Dec 2026"
+      ],
+      [
+        "Time",
+        "After 6 PM"
+      ]
+    ],
+    "Compare flights",
+    "Cancel trip",
+    "Listening"
+  ],
+  "I02": [
+    "journey",
+    "Delhi to Dubai",
+    "Fri, 18 Dec 2026 · After 6 PM · Checked 9.40 AM IST",
+    [
+      [
+        "#Total for one traveler",
+        ""
+      ],
+      [
+        "Aster Air · ₹18,900",
+        "6.10 PM → 10.40 PM · 1 stop · 7 kg"
+      ],
+      [
+        "Saffron Air · ₹19,200",
+        "7.20 PM → 9.35 PM · Direct · 15 kg"
+      ],
+      [
+        "Northline · ₹21,400",
+        "9.10 PM → 11.25 PM · Direct · 20 kg"
+      ],
+      [
+        "Change date",
+        "Search a different day"
+      ]
+    ],
+    "Choose Saffron Air",
+    "Edit trip",
+    "Planning"
+  ],
+  "I03": [
+    "journey",
+    "Saffron Air",
+    "Fri, 18 Dec 2026 · DEL → DXB",
+    [
+      [
+        "7.20 PM → 9.35 PM",
+        "Direct · 15 kg"
+      ],
+      [
+        "Fare rules",
+        "Non-refundable · Changes cost ₹2,000 plus any fare difference."
+      ],
+      [
+        "Quote #SA24",
+        "Valid until 9.50 AM IST"
+      ],
+      [
+        "=Total with fees",
+        "₹19,200"
+      ]
+    ],
+    "Check discounts",
+    "See alternatives",
+    "Understanding"
+  ],
+  "I04": [
+    "journey",
+    "You save ₹1,200",
+    "Saffron Air · Fri, 18 Dec 2026",
+    [
+      [
+        "Fare and taxes",
+        "₹18,800"
+      ],
+      [
+        "Booking fee",
+        "₹400"
+      ],
+      [
+        "FLY1200 · Eligible",
+        "−₹1,200"
+      ],
+      [
+        "WEEKEND",
+        "Ineligible · Return tickets only"
+      ],
+      [
+        "=Total",
+        "₹18,000"
+      ]
+    ],
+    "Review traveler",
+    "Back to offer",
+    "Happy"
+  ],
+  "I05": [
+    "journey",
+    "Traveler details",
+    "1 adult · Economy",
+    [
+      [
+        "Passenger",
+        "A••• K•••"
+      ],
+      [
+        "Contact",
+        "a•••@example.com"
+      ],
+      [
+        "Edit passenger",
+        "Change traveler details"
+      ],
+      [
+        "=Total",
+        "₹18,000"
+      ]
+    ],
+    "Final review",
+    "Cancel",
+    "Ready"
+  ],
+  "I06": [
+    "journey",
+    "Review purchase",
+    "Saffron Air · Fri, 18 Dec 2026",
+    [
+      [
+        "DEL → DXB",
+        "7.20 PM → 9.35 PM · Direct · 15 kg"
+      ],
+      [
+        "1 adult",
+        "A••• K••• · Visa ••42"
+      ],
+      [
+        "Terms",
+        "Non-refundable · Changes ₹2,000 plus difference."
+      ],
+      [
+        "=All fees included",
+        "₹18,000"
+      ]
+    ],
+    "Continue to payment",
+    "Cancel",
+    "Awaiting_approval"
+  ],
+  "I07": [
+    "journey",
+    "The price changed",
+    "Your previous approval no longer applies.",
+    [
+      [
+        "Previous total",
+        "₹18,000"
+      ],
+      [
+        "Updated fee",
+        "₹500 more"
+      ],
+      [
+        "=New total",
+        "₹18,500"
+      ],
+      [
+        "Fare terms",
+        "Unchanged"
+      ]
+    ],
+    "Review new total",
+    "Decline",
+    "Concerned"
+  ],
+  "I08": [
+    "journey",
+    "Continue with Saffron Air",
+    "I’ve prepared your booking. Only payment is left.",
+    [
+      [
+        "Selected trip",
+        "Fri, 18 Dec 2026 · A••• K•••"
+      ],
+      [
+        "=Reviewed total",
+        "₹18,000"
+      ]
+    ],
+    "Continue to secure payment",
+    "Cancel before submission",
+    "Paused"
+  ],
+  "I09": [
+    "journey",
+    "Checking your order",
+    "I’m checking with the airline. Please don’t pay again.",
+    [
+      [
+        "Order request",
+        "EXAMPLE-42 · Saffron Air"
+      ],
+      [
+        "=Amount under review",
+        "₹18,000"
+      ],
+      [
+        "No receipt yet",
+        "Check the original order first."
+      ]
+    ],
+    "Check order status",
+    "Return later",
+    "Executing"
+  ],
+  "I10": [
+    "journey",
+    "Ticket issued",
+    "Saffron Air · DEMO-284",
+    [
+      [
+        "Saffron Air",
+        "Fri, 18 Dec 2026 · DEL → DXB"
+      ],
+      [
+        "7.20 PM → 9.35 PM",
+        "A••• K••• · 1 adult"
+      ],
+      [
+        "=Total paid",
+        "₹18,000"
+      ],
+      [
+        "Add a reminder",
+        "Review time"
+      ],
+      [
+        "Manage booking",
+        "Review terms"
+      ]
+    ],
+    "View receipt",
+    "Done",
+    "Completed"
+  ],
+  "I11": [
+    "journey",
+    "Checkout interrupted",
+    "The provider did not receive your request.",
+    [
+      [
+        "Your draft",
+        "Travel details kept. Refresh the quote to proceed."
+      ],
+      [
+        "Unsure if submitted?",
+        "Check the original order"
+      ]
+    ],
+    "Refresh fares",
+    "Cancel",
+    "Error_recovery"
+  ],
+  "I12": [
+    "journey",
+    "Manage booking",
+    "DEMO-284 · Saffron Air",
+    [
+      [
+        "Non-refundable fare",
+        "Only eligible taxes may be returned."
+      ],
+      [
+        "Estimated refund",
+        "₹680 · Subject to provider verification"
+      ],
+      [
+        "Current status",
+        "Ticket issued · No cancellation requested."
+      ]
+    ],
+    "Review cancellation",
+    "Keep ticket",
+    "Concerned"
+  ],
+  "J01": [
+    "journey",
+    "Remember your city?",
+    "Use Delhi as the starting point for future trip searches.",
+    [
+      [
+        "!Departure city",
+        "Delhi"
+      ],
+      [
+        "Source",
+        "This conversation"
+      ],
+      [
+        "Storage",
+        "Preference for this phone"
+      ]
+    ],
+    "Remember",
+    "No thanks",
+    "Curious"
+  ],
+  "J02": [
+    "journey",
+    "Departure city",
+    "From your travel conversation · This phone",
+    [
+      [
+        "!Saved city",
+        "Delhi"
+      ],
+      [
+        "Used for",
+        "Trip suggestions and departure defaults."
+      ],
+      [
+        "Forget this preference",
+        "Remove linked suggestions"
+      ]
+    ],
+    "Apply correction",
+    "All memories",
+    "Ready"
+  ],
+  "J03": [
+    "chat",
+    "Temporary conversation",
+    "This conversation won’t be added to history.",
+    [
+      [
+        "Your choices",
+        "No saved preferences or past conversations are used."
+      ],
+      [
+        "!Temporary message",
+        ""
+      ]
+    ],
+    "Send privately",
+    "End and clear",
+    "Ready"
+  ],
+  "J04": [
+    "list",
+    "Data on this phone",
+    "Local storage overview",
+    [
+      [
+        "Conversation history",
+        "Review before exporting"
+      ],
+      [
+        "Preferences",
+        "Manage saved details"
+      ],
+      [
+        "Retention",
+        "Until removed"
+      ],
+      [
+        "Protected export",
+        "Review included records"
+      ],
+      [
+        "Import preview",
+        "Inspect before merging"
+      ],
+      [
+        "Delete data",
+        "Review local scope"
+      ]
+    ],
+    "Privacy settings",
+    "Done",
+    ""
+  ],
+  "J05": [
+    "journey",
+    "Resume your task",
+    "Studio review · Reminder draft saved.",
+    [
+      [
+        "Last checked",
+        "9.40 AM IST"
+      ],
+      [
+        "Next step",
+        "Recheck the meeting and reminder"
+      ]
+    ],
+    "Resume reminder",
+    "Leave for later",
+    "Waking"
+  ],
+  "J06": [
+    "journey",
+    "Use an online source?",
+    "Check what would leave this phone.",
+    [
+      [
+        "Shared",
+        "Only the search phrase"
+      ],
+      [
+        "Not included",
+        "Contacts, inbox and personal notes"
+      ]
+    ],
+    "Search online",
+    "Decline",
+    "Awaiting_approval"
+  ],
+  "K01": [
+    "voice",
+    "Listening…",
+    "Find me a flight to Dubai next Friday after six.",
+    [],
+    "Stop",
+    "Pause",
+    "Listening"
+  ],
+  "K02": [
+    "focus",
+    "Flying from Delhi?",
+    "I can use your saved city for this trip.",
+    [
+      [
+        "Delhi · DEL",
+        "Saved on this phone"
+      ],
+      [
+        "A different city",
+        "Say the airport or city"
+      ]
+    ],
+    "Use Delhi",
+    "Cancel",
+    "Curious"
+  ],
+  "K03": [
+    "progress",
+    "Checking flights",
+    "I’ll compare evening fares and check the baggage allowance.",
+    [
+      [
+        "✓ Delhi to Dubai",
+        "Fri, 18 Dec · 1 adult"
+      ],
+      [
+        "… Comparing fares",
+        "Including fees"
+      ],
+      [
+        "… Checking restrictions",
+        "Bags and changes"
+      ]
+    ],
+    "Stop search",
+    "Run in background",
+    "Executing"
+  ],
+  "K04": [
+    "focus",
+    "The second one?",
+    "Saffron Air leaves at 7.20 PM. I found a ₹1,200 discount.",
+    [
+      [
+        "Direct · 15 kg",
+        "Arrives at 9.35 PM in Dubai"
+      ],
+      [
+        "=After discount",
+        "₹18,000"
+      ]
+    ],
+    "Review trip",
+    "Hear other options",
+    "Awaiting_approval"
+  ],
+  "K05": [
+    "pay",
+    "Secure checkout",
+    "Friday, 18 December · 1 adult",
+    [
+      [
+        "Delhi to Dubai",
+        "7.20 PM · Economy"
+      ],
+      [
+        "Passenger",
+        "A••• K•••"
+      ],
+      [
+        "=Total",
+        "₹18,000"
+      ]
+    ],
+    "Pay ₹18,000",
+    "Return to Arman",
+    "Paused"
+  ],
+  "K06": [
+    "pay",
+    "Finish payment",
+    "I’ve filled in your trip details. Only payment is left.",
+    [],
+    "Continue with Saffron Air",
+    "Cancel",
+    "Speaking"
+  ],
+  "K07": [
+    "journey",
+    "Checking your ticket",
+    "Payment was received. I’m waiting for the airline to issue your ticket.",
+    [
+      [
+        "✓ Payment received",
+        "Saffron Air · ₹18,000"
+      ],
+      [
+        "… Ticket pending",
+        "Order EXAMPLE-42"
+      ]
+    ],
+    "View order",
+    "Notify me when ready",
+    "Understanding"
+  ],
+  "K08": [
+    "finish",
+    "Your flight is booked.",
+    "Saffron Air confirmed your ticket. You leave Delhi at 7.20 PM on Friday.",
+    [
+      [
+        "Delhi to Dubai",
+        "18 Dec · 1 passenger"
+      ],
+      [
+        "Ticket issued",
+        "DEMO-284 · ₹18,000"
+      ]
+    ],
+    "View ticket",
+    "Back to Home",
+    "Completed"
+  ],
+  "K09": [
+    "focus",
+    "A different Friday?",
+    "I heard the 25th. That changes the fare, so I’ll check again.",
+    [
+      [
+        "Fri, 25 December",
+        "Same route · After 6 PM"
+      ],
+      [
+        "Previous price cleared",
+        "No payment made"
+      ]
+    ],
+    "Check new fares",
+    "Keep the 18th",
+    "Curious"
+  ],
+  "K10": [
+    "voice",
+    "Listening…",
+    "Remind me to bring the mockups fifteen minutes before the review.",
+    [],
+    "Pause",
+    "Type instead",
+    "Listening"
+  ],
+  "K11": [
+    "finish",
+    "Reminder set.",
+    "I’ll remind you today at 2.45 PM, fifteen minutes before the studio review.",
+    [
+      [
+        "Bring the mockups",
+        "Today · 2.45 PM"
+      ],
+      [
+        "Calendar",
+        "Studio review · 3 PM"
+      ]
+    ],
+    "View reminder",
+    "Undo",
+    "Completed"
+  ],
+  "K12": [
+    "focus",
+    "Send this to Maya?",
+    "“Hi Maya, 3 PM works for me. I’ll bring the mockups.”",
+    [
+      [
+        "Maya Kapoor",
+        "Work · ending 0182"
+      ],
+      [
+        "From",
+        "Studio · Email"
+      ]
+    ],
+    "Send email",
+    "Change wording",
+    "Awaiting_approval"
+  ],
+  "K13": [
+    "finish",
+    "Email sent.",
+    "Your mail service accepted the message for Maya.",
+    [
+      [
+        "Studio review",
+        "To maya@example.com"
+      ],
+      [
+        "Accepted at 9.42 AM",
+        "Delivery not yet confirmed"
+      ]
+    ],
+    "View sent email",
+    "Home",
+    "Completed"
+  ],
+  "K14": [
+    "focus",
+    "Stop this task?",
+    "I’ve paused the search. Your earlier results are still here.",
+    [
+      [
+        "Trip to Dubai",
+        "No order submitted"
+      ]
+    ],
+    "Stop searching",
+    "Resume",
+    "Paused"
+  ],
+  "K15": [
+    "voice",
+    "Go ahead",
+    "Actually, make that tomorrow morning.",
+    [],
+    "Stop",
+    "Pause",
+    "Interrupted"
+  ],
+  "K16": [
+    "overlay",
+    "Reminder set",
+    "Bring the mockups at 2.45 PM today.",
+    [
+      [
+        "✓ Saved on this phone",
+        "Studio review"
+      ]
+    ],
+    "View reminder",
+    "Undo",
+    "Completed"
+  ],
+  "K17": [
+    "overlay",
+    "Which Maya?",
+    "I found two people.",
+    [
+      [
+        "Maya Kapoor",
+        "Work · ending 0182"
+      ],
+      [
+        "Maya Patel",
+        "Mobile · ending 0417"
+      ]
+    ],
+    "Cancel",
+    "",
+    "Curious"
+  ],
+  "K18": [
+    "overlay",
+    "Meeting prep",
+    "I’m checking your notes.",
+    [
+      [
+        "✓ Event checked",
+        "Today · 3 PM"
+      ],
+      [
+        "… Gathering notes",
+        "Studio checklist"
+      ]
+    ],
+    "View progress",
+    "Stop",
+    "Executing"
+  ],
+  "K19": [
+    "drag",
+    "Hide shortcut",
+    "Release to hide Arman.",
+    [],
+    "Hide",
+    "",
+    "Ready"
+  ],
+  "K20": [
+    "overlay",
+    "Connection lost",
+    "I saved your reply as a draft. It hasn’t been sent.",
+    [
+      [
+        "Studio review",
+        "Maya Kapoor"
+      ]
+    ],
+    "Retry",
+    "Keep draft",
+    "Concerned"
+  ],
+  "K21": [
+    "focus",
+    "Cancel your ticket?",
+    "Saffron Air estimates ₹680 back in taxes. Your fare is non-refundable.",
+    [
+      [
+        "Delhi to Dubai",
+        "DEMO-284 · 18 Dec"
+      ],
+      [
+        "=Estimated refund",
+        "₹680"
+      ]
+    ],
+    "Confirm cancellation",
+    "Keep ticket",
+    "Awaiting_approval"
+  ],
+  "K22": [
+    "finish",
+    "Ticket cancelled",
+    "The airline confirmed the cancellation. Your refund is pending.",
+    [
+      [
+        "Saffron Air",
+        "DEMO-284"
+      ],
+      [
+        "=Refund pending",
+        "₹680"
+      ]
+    ],
+    "View refund status",
+    "Home",
+    "Completed"
+  ],
+  "K23": [
+    "journey",
+    "No payment taken",
+    "The airline declined the payment. There’s no ticket yet.",
+    [
+      [
+        "Order EXAMPLE-42",
+        "Declined · 9.46 AM"
+      ],
+      [
+        "=Amount paid",
+        "₹0"
+      ]
+    ],
+    "Review payment options",
+    "Keep draft",
+    "Concerned"
+  ],
+  "K24": [
+    "journey",
+    "Your fare expired",
+    "That price ended at 9.50 AM. I’ll refresh the available fares.",
+    [
+      [
+        "Delhi to Dubai",
+        "18 Dec · After 6 PM"
+      ],
+      [
+        "Previous price",
+        "₹18,000 · Expired"
+      ]
+    ],
+    "Refresh fares",
+    "Stop",
+    "Alert"
+  ],
+  "L01": [
+    "intro",
+    "Microphone off",
+    "You can still type. I’ll listen once you allow microphone access.",
+    [
+      [
+        "Microphone",
+        "Blocked in Android settings"
+      ]
+    ],
+    "Review access",
+    "Use keyboard",
+    "Paused"
+  ],
+  "L02": [
+    "voice",
+    "I didn’t catch that.",
+    "The room sounds noisy. Try once more when you’re ready.",
+    [],
+    "Listen again",
+    "Use keyboard",
+    "Confused"
+  ],
+  "L03": [
+    "task",
+    "Voice unavailable",
+    "The speech service didn’t respond. Your conversation is still here.",
+    [
+      [
+        "Speech service",
+        "Unavailable"
+      ],
+      [
+        "Language",
+        "English (India)"
+      ]
+    ],
+    "Try again",
+    "Type instead",
+    "Error_recovery"
+  ],
+  "L04": [
+    "list",
+    "No conversations yet",
+    "Your first conversation will appear here.",
+    [
+      [
+        "?Search conversations",
+        ""
+      ]
+    ],
+    "Start talking",
+    "Home",
+    "Ready"
+  ],
+  "L05": [
+    "list",
+    "No matching tasks",
+    "I couldn’t find a task called “Portfolio”.",
+    [
+      [
+        "?Portfolio",
+        ""
+      ],
+      [
+        "Search all dates",
+        "Include finished tasks"
+      ]
+    ],
+    "Clear search",
+    "New task",
+    "Curious"
+  ],
+  "L06": [
+    "task",
+    "Nothing scheduled",
+    "Your afternoon is clear.",
+    [
+      [
+        "Today",
+        "No events after noon"
+      ]
+    ],
+    "Add event",
+    "Home",
+    "Happy"
+  ],
+  "L07": [
+    "task",
+    "Calendar disconnected",
+    "I’ll need access to check your next meeting.",
+    [
+      [
+        "Studio account",
+        "Sign-in expired"
+      ],
+      [
+        "Local notes",
+        "Still available"
+      ]
+    ],
+    "Reconnect calendar",
+    "Use local notes",
+    "Concerned"
+  ],
+  "L08": [
+    "photo",
+    "Image unavailable",
+    "The selected photo could not be opened.",
+    [
+      [
+        "Photo access",
+        "Link expired"
+      ]
+    ],
+    "Choose another photo",
+    "Remove",
+    "Error_recovery"
+  ],
+  "L09": [
+    "task",
+    "Remove conversation?",
+    "This removes the studio review from this phone.",
+    [
+      [
+        "Studio review",
+        "4 messages"
+      ],
+      [
+        "Kept separately",
+        "Calendar event and reminders"
+      ]
+    ],
+    "Delete conversation",
+    "Keep conversation",
+    "Awaiting_approval"
+  ],
+  "L10": [
+    "task",
+    "Forget Delhi?",
+    "I’ll ask for a departure city next time.",
+    [
+      [
+        "Saved preference",
+        "Delhi · This phone"
+      ],
+      [
+        "Retained",
+        "Existing tickets and bookings"
+      ]
+    ],
+    "Forget city",
+    "Keep preference",
+    "Awaiting_approval"
+  ],
+  "L11": [
+    "task",
+    "Export your data",
+    "Choose what to include in the protected copy.",
+    [
+      [
+        "+Conversations",
+        "12 items"
+      ],
+      [
+        "+Preferences",
+        "Language and saved city"
+      ],
+      [
+        "+Activity",
+        "Tasks and routines"
+      ],
+      [
+        "Excluded",
+        "Account passwords and payment details"
+      ]
+    ],
+    "Choose destination",
+    "Cancel",
+    "Ready"
+  ],
+  "L12": [
+    "task",
+    "Review import",
+    "One preference differs. Your current data is unchanged.",
+    [
+      [
+        "✓ 12 conversations",
+        "Ready to add"
+      ],
+      [
+        "Departure city",
+        "Delhi on phone · Mumbai in file"
+      ],
+      [
+        "Keep phone settings",
+        "Skip conflicting changes"
+      ]
+    ],
+    "Import selected items",
+    "Cancel",
+    "Curious"
+  ],
+  "L13": [
+    "task",
+    "Delete local data?",
+    "This removes selected records from this phone.",
+    [
+      [
+        "+Conversations",
+        "12 items"
+      ],
+      [
+        "+Preferences",
+        "2 items"
+      ],
+      [
+        "External accounts",
+        "Provider records are kept"
+      ]
+    ],
+    "Delete selected items",
+    "Keep everything",
+    "Awaiting_approval"
+  ],
+  "L14": [
+    "task",
+    "Pair this computer?",
+    "Check that both screens show the same code.",
+    [
+      [
+        "Studio laptop",
+        "Nearby device"
+      ],
+      [
+        "Pairing code",
+        "482 691 · Expires in 01:30"
+      ]
+    ],
+    "Codes match",
+    "Decline",
+    "Awaiting_approval"
+  ],
+  "L15": [
+    "task",
+    "Daily limit reached",
+    "I can still use your local tools. Online requests resume tomorrow.",
+    [
+      [
+        "Online searches",
+        "0 remaining"
+      ],
+      [
+        "Local tools",
+        "Notes and checklists"
+      ]
+    ],
+    "Open my desk",
+    "Close",
+    "Paused"
+  ],
+  "L16": [
+    "sheet",
+    "Choose a time",
+    "Studio review · Today",
+    [
+      [
+        "15 minutes before",
+        "2.45 PM"
+      ],
+      [
+        "30 minutes before",
+        "2.30 PM"
+      ],
+      [
+        "Custom time",
+        "Choose a different alert"
+      ]
+    ],
+    "Apply",
+    "Cancel",
+    ""
+  ],
+  "L17": [
+    "sheet",
+    "Travel date",
+    "December 2026",
+    [],
+    "Use 18 December",
+    "Cancel",
+    ""
+  ],
+  "L18": [
+    "sheet",
+    "Spoken language",
+    "Used for listening and replies.",
+    [
+      [
+        "English (India)",
+        "Current"
+      ],
+      [
+        "English (US)",
+        "United States"
+      ],
+      [
+        "English (UK)",
+        "United Kingdom"
+      ]
+    ],
+    "Done",
+    "Use device language",
+    ""
+  ],
+  "L19": [
+    "task",
+    "Draft saved",
+    "I kept your message on this phone. Nothing was sent.",
+    [
+      [
+        "Studio review",
+        "Maya Kapoor · Email"
+      ],
+      [
+        "Last edited",
+        "Today at 9.43 AM"
+      ]
+    ],
+    "Resume draft",
+    "Discard draft",
+    "Paused"
+  ],
+  "L20": [
+    "task",
+    "No flights after six",
+    "I found earlier departures on Friday.",
+    [
+      [
+        "5.40 PM · Direct",
+        "Last flight this Friday"
+      ],
+      [
+        "Saturday evening",
+        "Check the following day"
+      ]
+    ],
+    "Compare earlier flights",
+    "Change date",
+    "Curious"
+  ],
+  "L21": [
+    "task",
+    "Camera off",
+    "I can use a photo you choose instead.",
+    [
+      [
+        "Camera",
+        "Access denied"
+      ],
+      [
+        "Photo picker",
+        "Only the image you select"
+      ]
+    ],
+    "Choose a photo",
+    "Review camera access",
+    "Paused"
+  ],
+  "L22": [
+    "task",
+    "Shortcut hidden",
+    "Display over other apps is off.",
+    [
+      [
+        "Floating assistant",
+        "Unavailable"
+      ],
+      [
+        "Home screen widget",
+        "Voice, keyboard and camera"
+      ]
+    ],
+    "Review access",
+    "Use widget",
+    "Paused"
+  ],
+  "L23": [
+    "task",
+    "Reminder paused",
+    "Notifications are disabled, so I can’t alert you.",
+    [
+      [
+        "Bring mockups",
+        "Today · 2.45 PM"
+      ],
+      [
+        "Notification access",
+        "Off"
+      ]
+    ],
+    "Review access",
+    "Keep in reminders",
+    "Alert"
+  ],
+  "L24": [
+    "task",
+    "Routine paused",
+    "I stopped the next scheduled run.",
+    [
+      [
+        "Morning briefing",
+        "Weekdays · 8 AM"
+      ],
+      [
+        "Previous results",
+        "Still in activity"
+      ]
+    ],
+    "View routines",
+    "Undo",
+    "Paused"
+  ],
+  "L25": [
+    "task",
+    "Delete routine?",
+    "Future runs will stop. Previous briefings stay in activity.",
+    [
+      [
+        "Morning briefing",
+        "Weekdays · 8 AM"
+      ]
+    ],
+    "Delete routine",
+    "Keep routine",
+    "Awaiting_approval"
+  ],
+  "L26": [
+    "form",
+    "Edit traveler",
+    "Use the name on your travel document.",
+    [
+      [
+        "!Full name",
+        "A••• K•••"
+      ],
+      [
+        "!Email",
+        "maya@example.com"
+      ],
+      [
+        "Travel documents",
+        "Enter securely with the airline"
+      ]
+    ],
+    "Review details",
+    "Cancel",
+    ""
+  ],
+  "L27": [
+    "task",
+    "Choose a source",
+    "I’ll only share the words you want me to look up.",
+    [
+      [
+        "Search phrase",
+        "Design fair opening hours"
+      ],
+      [
+        "Excluded",
+        "Your account and saved preferences"
+      ]
+    ],
+    "Search online",
+    "Stay on this phone",
+    "Awaiting_approval"
+  ],
+  "L28": [
+    "task",
+    "Session cleared",
+    "I removed this temporary chat from your phone.",
+    [
+      [
+        "Local history",
+        "No new conversation saved"
+      ],
+      [
+        "Preferences",
+        "Unchanged"
+      ]
+    ],
+    "Home",
+    "Start another",
+    "Ready"
+  ],
+  "L29": [
+    "sheet",
+    "Change voice",
+    "English (India)",
+    [
+      [
+        "System voice",
+        "Selected"
+      ],
+      [
+        "Voice 2",
+        "Play sample"
+      ],
+      [
+        "Voice 3",
+        "Download required"
+      ]
+    ],
+    "Done",
+    "Cancel",
+    ""
+  ],
+  "L30": [
+    "intro",
+    "Account connected",
+    "I can now check your Studio calendar.",
+    [
+      [
+        "✓ Calendar",
+        "Read upcoming events"
+      ],
+      [
+        "Email",
+        "Access off"
+      ]
+    ],
+    "Continue",
+    "Manage access",
+    "Happy"
+  ],
+  "L31": [
+    "task",
+    "No results yet",
+    "I’m still waiting for a response.",
+    [
+      [
+        "… Venue calendar",
+        "Checking hours"
+      ],
+      [
+        "… Public schedule",
+        "Waiting for the venue"
+      ]
+    ],
+    "Run in background",
+    "Stop",
+    "Thinking"
+  ],
+  "L32": [
+    "task",
+    "Couldn’t load results",
+    "The venue didn’t respond. I kept your question.",
+    [
+      [
+        "Last checked",
+        "9.40 AM · No current answer"
+      ]
+    ],
+    "Try again",
+    "Close",
+    "Error_recovery"
+  ],
+  "M01": [
+    "kit",
+    "Color roles",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "M02": [
+    "kit",
+    "Type scale",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "M03": [
+    "kit",
+    "Button states",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "M04": [
+    "kit",
+    "Text entry",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "M05": [
+    "kit",
+    "List anatomy",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "M06": [
+    "kit",
+    "Selection controls",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "M07": [
+    "kit",
+    "Voice dock",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "M08": [
+    "kit",
+    "Live audio",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "M09": [
+    "kit",
+    "Conversation",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "M10": [
+    "kit",
+    "Navigation",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "M11": [
+    "kit",
+    "Progress & status",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "M12": [
+    "kit",
+    "Feedback",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "M13": [
+    "kit",
+    "Receipts & prices",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "M14": [
+    "kit",
+    "Calendar picker",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "M15": [
+    "kit",
+    "Brand signatures",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "M16": [
+    "kit",
+    "Iconography",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "M17": [
+    "kit",
+    "Consent sheet",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "M18": [
+    "kit",
+    "Photo & files",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "M19": [
+    "kit",
+    "Provider handoff",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "M20": [
+    "kit",
+    "Android widgets",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "M21": [
+    "kit",
+    "Focus & touch",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "M22": [
+    "kit",
+    "Validation",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "M23": [
+    "kit",
+    "Undo & removal",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "M24": [
+    "kit",
+    "Voice transcript",
+    "",
+    [],
+    "",
+    "",
+    ""
+  ],
+  "N01": [
+    "shot",
+    "Ivory reveal",
+    "Warm diagonal light on the studio",
+    [],
+    "",
+    "",
+    "M02_01_0250ms.png"
+  ],
+  "N02": [
+    "shot",
+    "Unfurl",
+    "Roll in from left across three banks to the first shoulder",
+    [],
+    "",
+    "",
+    "M02_02_1440ms.png"
+  ],
+  "N03": [
+    "shot",
+    "Form A",
+    "Follow the crown and sweep back to the welded foot",
+    [],
+    "",
+    "",
+    "M02_03_3880ms.png"
+  ],
+  "N04": [
+    "shot",
+    "Wordmark",
+    "Set the name as the symbol floats up",
+    [],
+    "",
+    "",
+    "M02_04_4710ms.png"
+  ],
+  "N05": [
+    "shot",
+    "Organic morph",
+    "Fold into a round seed then stretch into the teardrop",
+    [],
+    "",
+    "",
+    "M02_05_6310ms.png"
+  ],
+  "N06": [
+    "shot",
+    "Emergence",
+    "Rest closed and exhale",
+    [],
+    "",
+    "",
+    "M02_06_6770ms.png"
+  ],
+  "N07": [
+    "shot",
+    "Eyes open",
+    "Raise both lids",
+    [],
+    "",
+    "",
+    "M02_07_7270ms.png"
+  ],
+  "N08": [
+    "shot",
+    "Blink",
+    "Single happy arc",
+    [],
+    "",
+    "",
+    "M02_08_7440ms.png"
+  ],
+  "N09": [
+    "shot",
+    "Satellites",
+    "Stagger three arcs at distinct depths",
+    [],
+    "",
+    "",
+    "M02_09_8380ms.png"
+  ],
+  "N10": [
+    "shot",
+    "Hover",
+    "Follow the rising satellites",
+    [],
+    "",
+    "",
+    "M02_10_8990ms.png"
+  ],
+  "N11": [
+    "shot",
+    "Acknowledgment",
+    "Responsive nod and recoil",
+    [],
+    "",
+    "",
+    "M02_11_9320ms.png"
+  ],
+  "N12": [
+    "shot",
+    "Welcome",
+    "Land on frame zero of Ready",
+    [],
+    "",
+    "",
+    "M02_12_9980ms.png"
+  ],
+  "N13": [
+    "pose",
+    "Alert",
+    "",
+    [],
+    "",
+    "",
+    "Alert"
+  ],
+  "N14": [
+    "pose",
+    "Awaiting approval",
+    "",
+    [],
+    "",
+    "",
+    "Awaiting_approval"
+  ],
+  "N15": [
+    "pose",
+    "Blink",
+    "",
+    [],
+    "",
+    "",
+    "Blink"
+  ],
+  "N16": [
+    "pose",
+    "Completed",
+    "",
+    [],
+    "",
+    "",
+    "Completed"
+  ],
+  "N17": [
+    "pose",
+    "Concerned",
+    "",
+    [],
+    "",
+    "",
+    "Concerned"
+  ],
+  "N18": [
+    "pose",
+    "Confused",
+    "",
+    [],
+    "",
+    "",
+    "Confused"
+  ],
+  "N19": [
+    "pose",
+    "Curious",
+    "",
+    [],
+    "",
+    "",
+    "Curious"
+  ],
+  "N20": [
+    "pose",
+    "Drowsy",
+    "",
+    [],
+    "",
+    "",
+    "Drowsy"
+  ],
+  "N21": [
+    "pose",
+    "Error recovery",
+    "",
+    [],
+    "",
+    "",
+    "Error_recovery"
+  ],
+  "N22": [
+    "pose",
+    "Executing",
+    "",
+    [],
+    "",
+    "",
+    "Executing"
+  ],
+  "N23": [
+    "pose",
+    "Gaze",
+    "",
+    [],
+    "",
+    "",
+    "Gaze"
+  ],
+  "N24": [
+    "pose",
+    "Happy",
+    "",
+    [],
+    "",
+    "",
+    "Happy"
+  ],
+  "N25": [
+    "pose",
+    "Interrupted",
+    "",
+    [],
+    "",
+    "",
+    "Interrupted"
+  ],
+  "N26": [
+    "pose",
+    "Listening",
+    "",
+    [],
+    "",
+    "",
+    "Listening"
+  ],
+  "N27": [
+    "pose",
+    "Paused",
+    "",
+    [],
+    "",
+    "",
+    "Paused"
+  ],
+  "N28": [
+    "pose",
+    "Planning",
+    "",
+    [],
+    "",
+    "",
+    "Planning"
+  ],
+  "N29": [
+    "pose",
+    "Ready",
+    "",
+    [],
+    "",
+    "",
+    "Ready"
+  ],
+  "N30": [
+    "pose",
+    "Reasoning",
+    "",
+    [],
+    "",
+    "",
+    "Reasoning"
+  ],
+  "N31": [
+    "pose",
+    "Sleeping",
+    "",
+    [],
+    "",
+    "",
+    "Sleeping"
+  ],
+  "N32": [
+    "pose",
+    "Speaking",
+    "",
+    [],
+    "",
+    "",
+    "Speaking"
+  ],
+  "N33": [
+    "pose",
+    "Thinking",
+    "",
+    [],
+    "",
+    "",
+    "Thinking"
+  ],
+  "N34": [
+    "pose",
+    "Tired",
+    "",
+    [],
+    "",
+    "",
+    "Tired"
+  ],
+  "N35": [
+    "pose",
+    "Touch",
+    "",
+    [],
+    "",
+    "",
+    "Touch"
+  ],
+  "N36": [
+    "pose",
+    "Understanding",
+    "",
+    [],
+    "",
+    "",
+    "Understanding"
+  ],
+  "N37": [
+    "pose",
+    "Waking",
+    "",
+    [],
+    "",
+    "",
+    "Waking"
+  ]
+}

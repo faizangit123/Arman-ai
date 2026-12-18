@@ -1,5 +1,6 @@
 import type {SQLiteDatabase} from 'expo-sqlite';
-import {isNextMeetingRequest, prepareMeeting} from './meetingPrep';
+import {matchingAlert,reviewedTime,validateAlert} from './meetingReminder';
+import {isNextMeetingRequest, prepareMeeting,readOccurrence} from './meetingPrep';
 import * as Notifications from 'expo-notifications';
 import {repeatingReminder} from './repeatingReminder';
 import {clockReminder} from './reminderTime';
@@ -55,11 +56,28 @@ export async function remindBeforeMeeting(title:string,when:number,key:string){
   await scheduleReminder({body:title,at:when,key});
   return 'Reminder scheduled for '+new Date(when).toLocaleString()+'.';
 }
-export async function scheduleReminder(spec:ReminderSpec) {
+// Sequential check and write prevents two overlapping approvals creating two alerts.
+let scheduleQueue=Promise.resolve();
+export function scheduleReminder(spec:ReminderSpec):Promise<void>{
+  const result=scheduleQueue.then(()=>commitReminder(spec));
+  scheduleQueue=result.catch(()=>{});
+  return result;
+}
+async function commitReminder(spec:ReminderSpec) {
   if('at' in spec && spec.at<=Date.now())throw Error('The original reminder time has passed. Please choose a new time.');
   await Notifications.setNotificationChannelAsync('reminders', {name:'Reminders', importance:Notifications.AndroidImportance.HIGH});
-  if (!(await Notifications.requestPermissionsAsync()).granted) throw new PhoneAccessNeeded({access:'Notifications',action:{kind:'reminder',reminder:spec}});
-  if(spec.key && (await Notifications.getAllScheduledNotificationsAsync()).some(r=>r.content.data?.repeatKey===spec.key))return;
+  let access=await Notifications.getPermissionsAsync();
+  if(!access.granted&&access.canAskAgain)access=await Notifications.requestPermissionsAsync();
+  if(!access.granted)throw new PhoneAccessNeeded({access:'Notifications',action:{kind:'reminder',reminder:spec}});
+  const reviewed='at' in spec&&spec.meeting?reviewedTime(spec.meeting,spec.at):undefined;
+  const existing=spec.key?await Notifications.getAllScheduledNotificationsAsync():[];
+  if(reviewed){
+    if(spec.key!==reviewed.key||spec.body!==reviewed.body)
+      throw Error('A different reminder was reviewed. Check your meeting again.');
+    await validateAlert(reviewed.meeting,reviewed.at,readOccurrence);
+    if(matchingAlert(existing,reviewed))return;
+  }else if(spec.key&&existing.some(r=>r.content.data?.repeatKey===spec.key))return;
+  if('at' in spec&&spec.at<=Date.now())throw Error('That time has passed. Choose a future reminder time.');
   const channelId='reminders';
   const types=Notifications.SchedulableTriggerInputTypes;
   const trigger:Notifications.SchedulableNotificationTriggerInput='at' in spec?{type:types.DATE,date:new Date(spec.at),channelId}
@@ -67,7 +85,8 @@ export async function scheduleReminder(spec:ReminderSpec) {
     :{type:types.DAILY,hour:spec.hour,minute:spec.minute,channelId};
   const timing='at' in spec?{at:spec.at}:{hour:spec.hour,minute:spec.minute,...(spec.weekday?{weekday:spec.weekday}:{})};
   const id = await Notifications.scheduleNotificationAsync({...(spec.key?{identifier:spec.key}:{}),content:{title:'Arman reminder',body:spec.body,data:{...timing,...(spec.key?{repeatKey:spec.key}:{}),...('goalId' in spec&&spec.goalId?{goalId:spec.goalId}:{})}},trigger});
-  if (!(await Notifications.getAllScheduledNotificationsAsync()).some(item => item.identifier === id)) {
+  const result=await Notifications.getAllScheduledNotificationsAsync();
+  if (reviewed ? id!==reviewed.key||!matchingAlert(result,reviewed) : !result.some(item=>item.identifier===id)) {
     throw Error('Android did not confirm the reminder schedule.');
   }
 }

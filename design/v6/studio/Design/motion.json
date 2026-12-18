@@ -1,0 +1,210 @@
+[
+  {
+    "id": "M01",
+    "reference": "A01",
+    "label": "Cold entry",
+    "timeMsOrPhase": "OS timed",
+    "normal": "Hold the centered adaptive mark on ivory until first draw. Native splash exits to an ivory field. Never mount an extra splash on a warm resume.",
+    "reducedOrInterrupted": "No added delay. Bypass on an active request."
+  },
+  {
+    "id": "M02",
+    "reference": "A02",
+    "label": "Cinematic opening",
+    "timeMsOrPhase": "10000",
+    "normal": "Use the opening timeline and depth camera. Start at first decoded frame. Only one cold-start owner may run it.",
+    "reducedOrInterrupted": "Tap cancels timers and enters current setup or Home. Reduced motion goes directly there."
+  },
+  {
+    "id": "M03",
+    "reference": "A03",
+    "label": "Welcome handoff",
+    "timeMsOrPhase": "1020",
+    "normal": "At 8980 ms ease to the final anchor. First launch reveals title and controls on the settled stage.",
+    "reducedOrInterrupted": "Place final content instantly. Keep Get Started enabled."
+  },
+  {
+    "id": "M04",
+    "reference": "A05",
+    "label": "Onboarding",
+    "timeMsOrPhase": "260",
+    "normal": "Forward content moves up 10 dp from 24% opacity with ease-out. Back reverses the direction. First field receives focus only after a tap.",
+    "reducedOrInterrupted": "Instant swap. Restore focus to the prior control."
+  },
+  {
+    "id": "M05",
+    "reference": "B01",
+    "label": "Idle",
+    "timeMsOrPhase": "3200",
+    "normal": "One breathing cycle. Translate Y by 0.03 H times sine, scale Y by 1 plus 0.023 times sine. Phase-shift satellites. Blink at 2210 ms. Allow gaze and sleep after inactivity.",
+    "reducedOrInterrupted": "Neutral still. Never move the dock."
+  },
+  {
+    "id": "M06",
+    "reference": "X20",
+    "label": "Touch and gaze",
+    "timeMsOrPhase": "1400",
+    "normal": "Touch recoils with a damped spring. A 520 ms hold smiles. Two taps within 315 ms or a horizontal swipe over 42 dp triggers the 2200 ms turn. Gaze lasts 2800 ms.",
+    "reducedOrInterrupted": "Keep functional controls independent. No movement while speaking or busy."
+  },
+  {
+    "id": "M07",
+    "reference": "B04",
+    "label": "Voice activation",
+    "timeMsOrPhase": "240",
+    "normal": "Show Starting immediately. Animate the central control in 120 ms. Hold the alert gaze until the input session is confirmed. Never show a live meter during a permission request.",
+    "reducedOrInterrupted": "Text status and one enabled fallback."
+  },
+  {
+    "id": "M08",
+    "reference": "B05",
+    "label": "Listening",
+    "timeMsOrPhase": "2400",
+    "normal": "Lock Home geometry. Use 17 bars spaced 3 dp apart. Sample native meter every 120 ms with 65 ms attack and 180 ms release. Near-zero levels settle at 3 dp. Retain an attentive lean.",
+    "reducedOrInterrupted": "Steady glyph and partial text. Stop remains accessible."
+  },
+  {
+    "id": "M09",
+    "reference": "B06",
+    "label": "End of turn",
+    "timeMsOrPhase": "160",
+    "normal": "Replace interim words in place. Preserve full text in transcript. Fade bars on confirmed recognition end. Silence alone never approves a pending action.",
+    "reducedOrInterrupted": "Instant label change. Wait for the recognizer."
+  },
+  {
+    "id": "M10",
+    "reference": "B08",
+    "label": "Understanding and thinking",
+    "timeMsOrPhase": "1400 + 2400",
+    "normal": "One nod leads to a gaze shift. Reasoning narrows both eyes for 1800 ms. Exit on response even mid-cycle. Do not impose artificial wait time.",
+    "reducedOrInterrupted": "Static text and a cancel action."
+  },
+  {
+    "id": "M11",
+    "reference": "C02",
+    "label": "Plan",
+    "timeMsOrPhase": "3600",
+    "normal": "Form an offset satellite triangle. Reveal each known step with a 45 ms stagger capped at four steps. Keep the plan editable until approved.",
+    "reducedOrInterrupted": "Show all known steps immediately."
+  },
+  {
+    "id": "M12",
+    "reference": "B09",
+    "label": "Speaking",
+    "timeMsOrPhase": "2400",
+    "normal": "Use playback progress for the ring. Small axial pulses accompany the softened eyes. Apply native speech events to the caption. No mouth or lip animation.",
+    "reducedOrInterrupted": "Show a complete readable reply and Stop."
+  },
+  {
+    "id": "M13",
+    "reference": "B10",
+    "label": "Interruption",
+    "timeMsOrPhase": "1400",
+    "normal": "Stop audio first. Widen the eyes over a 380 ms bridge while maintaining the last subject. A new utterance can take over immediately.",
+    "reducedOrInterrupted": "Stop audio instantly. Announce paused or listening from actual state."
+  },
+  {
+    "id": "M14",
+    "reference": "C03",
+    "label": "Approval",
+    "timeMsOrPhase": "260",
+    "normal": "Bring decision card up 12 dp. Hold the waiting expression. Permit approval only for this exact target, data and price. A decline dismisses without a success gesture.",
+    "reducedOrInterrupted": "Focus the recipient or total. Do not auto-dismiss."
+  },
+  {
+    "id": "M15",
+    "reference": "C04",
+    "label": "Execution",
+    "timeMsOrPhase": "3600",
+    "normal": "Orbit with visible depth ordering. Advance each row over 180 ms on real status change. Use indeterminate progress for unknown duration. Never infer success from elapsed time.",
+    "reducedOrInterrupted": "Show a named active step and Stop."
+  },
+  {
+    "id": "M16",
+    "reference": "C06",
+    "label": "Completion",
+    "timeMsOrPhase": "1600",
+    "normal": "After a verified result, lift and nod once. Reveal the receipt after 90 ms. Keep the receipt available after the motion ends.",
+    "reducedOrInterrupted": "Show a static result and accessible receipt."
+  },
+  {
+    "id": "M17",
+    "reference": "C07",
+    "label": "Recovery",
+    "timeMsOrPhase": "1600",
+    "normal": "Show a restrained dip. Keep successful items visible. Focus only the failed step. Reconcile uncertain submissions before allowing retry.",
+    "reducedOrInterrupted": "Show the error and one safe action immediately."
+  },
+  {
+    "id": "M18",
+    "reference": "F13",
+    "label": "Sleep and wake",
+    "timeMsOrPhase": "1200 + 3200 + 1600",
+    "normal": "Drowsy closes the eyes, sleep breathes, then wake opens into a soft smile. Offline is a separate connection status and never means task completion.",
+    "reducedOrInterrupted": "Use a stable sleeping pose and plain status."
+  },
+  {
+    "id": "M19",
+    "reference": "B15",
+    "label": "Typing",
+    "timeMsOrPhase": "220",
+    "normal": "Interpolate the dock into a field anchored to the measured IME edge. Use system inset animation progress when provided. Keep draft and selection on Back.",
+    "reducedOrInterrupted": "Jump to final inset. Keep the field visible."
+  },
+  {
+    "id": "M20",
+    "reference": "B18",
+    "label": "Attachment",
+    "timeMsOrPhase": "240",
+    "normal": "Transfer the chosen photo into a rounded crop after decode. Preserve its aspect ratio. Clear selection and revoke the preview URL on removal. Avoid flash on return.",
+    "reducedOrInterrupted": "Display a static fit-center image and question."
+  },
+  {
+    "id": "M21",
+    "reference": "B02",
+    "label": "Navigation",
+    "timeMsOrPhase": "360",
+    "normal": "Drawer moves from the leading edge with cubic-bezier(.2,.76,.18,1). Dim scrim to 32%. Sheets enter from bottom in 260 ms. Android Back unwinds the top surface.",
+    "reducedOrInterrupted": "No travel. Return focus to the opener."
+  },
+  {
+    "id": "M22",
+    "reference": "B03",
+    "label": "Control feedback",
+    "timeMsOrPhase": "180",
+    "normal": "Press to 0.95 scale in 80 ms, recover over 100 ms. Switch thumb translates 16 dp. Use one system selection tick only on a committed change if enabled.",
+    "reducedOrInterrupted": "Color and focus changes only. Respect disabled haptics."
+  },
+  {
+    "id": "M23",
+    "reference": "F14",
+    "label": "Content updates",
+    "timeMsOrPhase": "260",
+    "normal": "Insert once at 10 dp and fade. Preserve scroll position. Replace skeleton in place. Announce complete clauses instead of every token. Never hide a failure in a toast.",
+    "reducedOrInterrupted": "Stable placeholder, full text and persistent error."
+  },
+  {
+    "id": "M24",
+    "reference": "G02",
+    "label": "Floating assistant",
+    "timeMsOrPhase": "320",
+    "normal": "Track drag directly after 6 dp slop. Snap to nearest safe edge. Expand from the mascot corner. Preserve draft when folded. A dismissal target must be explicit.",
+    "reducedOrInterrupted": "Instant dock and expand. Include a non-drag way to hide."
+  },
+  {
+    "id": "M25",
+    "reference": "G08",
+    "label": "Android surfaces",
+    "timeMsOrPhase": "OS timed",
+    "normal": "Request an update only on a meaningful state change. Reuse the notification ID. Show neutral lock-screen text. Let the system own widget and shade animation.",
+    "reducedOrInterrupted": "No custom loops or animated notification artwork."
+  },
+  {
+    "id": "M26",
+    "reference": "A19",
+    "label": "Foreground recovery",
+    "timeMsOrPhase": "0",
+    "normal": "Stop frame clocks, microphone indicators and unneeded decode on background. Resume the latest verified state. Refresh permissions and quotes before reuse. Do not reissue any command.",
+    "reducedOrInterrupted": "Restore directly with no repeated introduction."
+  }
+]

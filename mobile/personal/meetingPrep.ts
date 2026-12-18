@@ -94,3 +94,14 @@ export async function waitForMeetingBrief(id:string) {
   } while(Date.now()<deadline);
   return null;
 }
+
+/** Resolve both calendar reads and saved briefs against the original occurrence. */
+export async function readOccurrence(source:string){
+  if(source.startsWith('live:')){
+    const item=await inspectMeeting(source);
+    if(!item||item.key!==source||Number(source.split(':')[2])!==item.start)return null;
+    return {id:source.split(':')[1],title:item.title,start:item.start};
+  }
+  const item=await verifiedMeeting(source);
+  return item?{id:String(item.id),title:item.title,start:item.start}:null;
+}

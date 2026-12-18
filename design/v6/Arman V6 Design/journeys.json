@@ -1,0 +1,222 @@
+{
+  "First run · voice setup": [
+    "A01",
+    "A02",
+    "A03",
+    "A05",
+    "A10",
+    "A11",
+    "A12",
+    "A18",
+    "B01"
+  ],
+  "Connect a calendar": [
+    "A10",
+    "A09",
+    "L30",
+    "F06",
+    "F07"
+  ],
+  "Ask about today": [
+    "B01",
+    "B04",
+    "B05",
+    "B07",
+    "B08",
+    "B09",
+    "B10",
+    "B21"
+  ],
+  "Change or interrupt speech": [
+    "B05",
+    "B06",
+    "B09",
+    "K15",
+    "B10",
+    "B11",
+    "B05"
+  ],
+  "Microphone recovery": [
+    "A12",
+    "L01",
+    "B12",
+    "B15",
+    "L03",
+    "L02",
+    "B05"
+  ],
+  "Conversation and photo": [
+    "B13",
+    "B16",
+    "B17",
+    "B18",
+    "B19",
+    "B14",
+    "B20"
+  ],
+  "Prepare a meeting": [
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C06",
+    "B14"
+  ],
+  "Recover a submission": [
+    "C04",
+    "C07",
+    "C08",
+    "D10",
+    "L19"
+  ],
+  "Schedule a routine": [
+    "C16",
+    "C11",
+    "C12",
+    "C13",
+    "C15",
+    "C14",
+    "L24",
+    "L25"
+  ],
+  "Call a contact": [
+    "D01",
+    "D02",
+    "D03",
+    "D13"
+  ],
+  "Reply by voice": [
+    "D12",
+    "D08",
+    "D09",
+    "K12",
+    "K13",
+    "D10"
+  ],
+  "Create a reminder": [
+    "K10",
+    "E02",
+    "E06",
+    "K11",
+    "E07",
+    "L23"
+  ],
+  "Resolve a conflict": [
+    "E01",
+    "E03",
+    "E04",
+    "E02",
+    "E05",
+    "E10"
+  ],
+  "Ask a web question": [
+    "J06",
+    "H03",
+    "H04",
+    "H05",
+    "H06"
+  ],
+  "Book by voice": [
+    "K01",
+    "K02",
+    "H01",
+    "K03",
+    "I02",
+    "K04",
+    "I04",
+    "I05",
+    "I06",
+    "K06",
+    "K05",
+    "K07",
+    "K08",
+    "I10"
+  ],
+  "Change the date": [
+    "I01",
+    "I02",
+    "K09",
+    "H02",
+    "K03",
+    "L20"
+  ],
+  "Fare changed": [
+    "I06",
+    "I07",
+    "K24",
+    "I02",
+    "I03",
+    "I04",
+    "I06"
+  ],
+  "Recover checkout": [
+    "K05",
+    "I09",
+    "K07",
+    "K08"
+  ],
+  "Declined payment": [
+    "K05",
+    "K23",
+    "I11",
+    "I02"
+  ],
+  "Refund a ticket": [
+    "I10",
+    "I12",
+    "K21",
+    "K22"
+  ],
+  "Floating assistant": [
+    "A16",
+    "G02",
+    "G03",
+    "K17",
+    "G05",
+    "K18",
+    "K16",
+    "K19"
+  ],
+  "Private conversation": [
+    "E12",
+    "J03",
+    "L28",
+    "J04"
+  ],
+  "Remember and correct": [
+    "J01",
+    "E13",
+    "J02",
+    "L10",
+    "J04"
+  ],
+  "Protect device data": [
+    "F09",
+    "J04",
+    "L11",
+    "L12",
+    "L13"
+  ],
+  "Pair and reconnect": [
+    "F05",
+    "F11",
+    "L14",
+    "F13",
+    "F14"
+  ],
+  "Cold opening": [
+    "N01",
+    "N02",
+    "N03",
+    "N04",
+    "N05",
+    "N06",
+    "N07",
+    "N08",
+    "N09",
+    "N10",
+    "N11",
+    "N12",
+    "A03"
+  ]
+}

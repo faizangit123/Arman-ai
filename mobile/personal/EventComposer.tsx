@@ -51,7 +51,7 @@ export function EventComposer({close,review}:{close:()=>void;review:(command:str
     <TimeChoice label="Choose start time" value={draft.at} disabled={!ready} choose={at=>change({at})}/>
     <Text style={d.section}>Duration</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{[15,30,45,60,90].map(minutes=>
       <Pressable key={minutes} accessibilityRole="radio" accessibilityState={{checked:draft.minutes===minutes}} disabled={!ready}
-        onPress={()=>change({minutes})} style={{minHeight:46,paddingHorizontal:13,borderRadius:16,justifyContent:'center',backgroundColor:minutes===draft.minutes?'#075865':design.color.raised}}><Text style={d.label}>{minutes} min</Text></Pressable>)}</View>
+        onPress={()=>change({minutes})} style={{minHeight:48,paddingHorizontal:13,borderRadius:16,justifyContent:'center',backgroundColor:minutes===draft.minutes?design.color.tint:design.color.raised}}><Text style={d.label}>{minutes} min</Text></Pressable>)}</View>
     {!!issue&&<Text style={d.subtitle} accessibilityLiveRegion="polite">{issue}</Text>}
     <Action primary icon={CalendarDays} title="Review event" disabled={!ready||!draft.title.trim()||!draft.at} onPress={()=>void finish(true)}/>
     <Action title="Discard draft" disabled={!ready} onPress={()=>{saving.current=true;void persist(null).then(close).catch(()=>{saving.current=false;setIssue('Could not discard this draft.');});}}/>

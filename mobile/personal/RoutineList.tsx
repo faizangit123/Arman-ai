@@ -46,4 +46,4 @@ export function RoutineList({close,openGoal,initial}:{close:()=>void;openGoal:(i
     {!!message&&<Text accessibilityLiveRegion="polite" style={s.text}>{message}</Text>}
   </Sheet>;
 }
-const s=StyleSheet.create({title:{fontSize:24,fontWeight:'600',color:design.color.text},accent:{color:design.color.mint,fontSize:16},text:{color:design.color.secondary,fontSize:16,lineHeight:23},input:{color:design.color.text,backgroundColor:design.color.surface,borderRadius:16,minHeight:96,padding:16,fontSize:17,textAlignVertical:'top'}});
+const s=StyleSheet.create({title:{fontSize:24,fontWeight:'600',color:design.color.text},accent:{color:design.color.success,fontSize:16},text:{color:design.color.secondary,fontSize:16,lineHeight:23},input:{color:design.color.text,backgroundColor:design.color.surface,borderRadius:16,minHeight:96,padding:16,fontSize:17,textAlignVertical:'top'}});

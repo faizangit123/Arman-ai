@@ -36,5 +36,5 @@ export function MeetingAlertReview({batch,editable,edit,confirm,map}:Props){
 }
 const c=design.color;
 const s=StyleSheet.create({panel:{gap:12,paddingVertical:12},title:{fontSize:23,fontWeight:'600',color:c.text},text:{color:c.secondary,fontSize:15,lineHeight:21},
-  times:{flexDirection:'row',flexWrap:'wrap',gap:6},time:{backgroundColor:c.surface,minHeight:46,minWidth:48,paddingHorizontal:10,borderRadius:16,justifyContent:'center'},selected:{backgroundColor:c.raised,borderColor:c.lavender,borderWidth:1},
-  entry:{gap:5,borderLeftWidth:2,borderColor:c.lavender,paddingLeft:12},clock:{color:c.mint,fontWeight:'600'},row:{minHeight:50,flexDirection:'row',gap:10,alignItems:'center'},info:{flex:1},label:{color:c.text,fontSize:16,fontWeight:'600'},mark:{color:c.secondary,fontSize:24},on:{color:c.mint}});
+  times:{flexDirection:'row',flexWrap:'wrap',gap:6},time:{backgroundColor:c.surface,minHeight:48,minWidth:48,paddingHorizontal:10,borderRadius:16,justifyContent:'center'},selected:{backgroundColor:c.raised,borderColor:c.accent,borderWidth:1},
+  entry:{gap:5,borderLeftWidth:2,borderColor:c.accent,paddingLeft:12},clock:{color:c.success,fontWeight:'600'},row:{minHeight:50,flexDirection:'row',gap:10,alignItems:'center'},info:{flex:1},label:{color:c.text,fontSize:16,fontWeight:'600'},mark:{color:c.secondary,fontSize:24},on:{color:c.success}});

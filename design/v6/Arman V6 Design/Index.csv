@@ -1,0 +1,250 @@
+﻿ID,Family,Name,Layout,Reference,Expression,Spoken direction,Sequences,Standard · page height,Compact · page height,Short · page height,Tall · page height,Tablet · page height,Landscape · page height,Large type · page height
+A01,First launch,Arman AI,mark,V6 screen inventory,,,First run · voice setup,892,568,640,960,960,412,800
+A02,First launch,Cinematic opening,opening,V6 screen inventory,,,First run · voice setup,892,568,640,960,960,412,800
+A03,First launch,Meet Arman,welcome,V6 screen inventory,Ready,"Hi, I’m Arman.",First run · voice setup | Cold opening,892,568,640,960,960,412,800
+A04,First launch,What can I do?,intro,V6 screen inventory,Curious,,,892,695,695,960,960,626,1059
+A05,First launch,"Hi, I’m Arman.",name,V6 screen inventory,,What should I call you?,First run · voice setup,892,568,640,960,960,511,835
+A06,First launch,Your language,picker,V6 screen inventory,,,,892,676,676,960,960,626,1066
+A07,First launch,How should I sound?,intro,V6 screen inventory,Speaking,,,892,622,640,960,960,554,960
+A08,First launch,Start on this phone,intro,V6 screen inventory,Happy,,,892,622,640,960,960,554,993
+A09,First launch,Connect Google,intro,V6 screen inventory,,,Connect a calendar,892,622,640,960,960,554,1043
+A10,First launch,Let’s get connected.,connect,V6 screen inventory,,"You can connect your calendar and email now, or we can do it later.",First run · voice setup | Connect a calendar,892,693,709,960,960,616,1100
+A11,First launch,Let me help you.,intro,V6 screen inventory,,,First run · voice setup,892,911,892,960,960,843,1374
+A12,First launch,Let’s talk.,mic,V6 screen inventory,,Allow microphone access when you’re ready to talk.,First run · voice setup | Microphone recovery,892,602,640,960,960,534,887
+A13,First launch,See what you see,intro,V6 screen inventory,,,,892,622,640,960,960,577,1036
+A14,First launch,Find a contact,intro,V6 screen inventory,,,,892,568,640,960,960,482,859
+A15,First launch,Stay informed,intro,V6 screen inventory,,,,892,644,640,960,960,554,1039
+A16,First launch,Keep Arman close,intro,V6 screen inventory,Ready,,Floating assistant,892,573,640,960,960,504,961
+A17,First launch,Call on Arman,intro,V6 screen inventory,Listening,,,892,622,640,960,960,554,955
+A18,First launch,We’re ready.,finish,V6 screen inventory,Happy,I’m ready. What would you like me to do?,First run · voice setup,892,568,640,960,960,412,800
+A19,First launch,"Welcome back, Arman",intro,V6 screen inventory,Waking,,,892,568,640,960,960,443,811
+B01,Voice & conversation,Ready,home,V6 screen inventory,Ready,Ready and quiet. Wait for activation before listening.,First run · voice setup | Ask about today,892,568,640,960,960,412,800
+B02,Voice & conversation,Menu,drawer,V6 screen inventory,,,,892,861,861,960,960,861,1103
+B03,Voice & conversation,Quick settings,sheet,V6 screen inventory,,,,892,588,640,960,960,588,946
+B04,Voice & conversation,Getting ready,voice,V6 screen inventory,Alert,,Ask about today,892,568,640,960,960,412,800
+B05,Voice & conversation,Listening…,voice,V6 screen inventory,Listening,You say “When is my next meeting?”,Ask about today | Change or interrupt speech | Microphone recovery,892,568,640,960,960,412,800
+B06,Voice & conversation,Still there?,voice,V6 screen inventory,Curious,,Change or interrupt speech,892,568,640,960,960,412,800
+B07,Voice & conversation,Understanding,voice,V6 screen inventory,Understanding,,Ask about today,892,568,640,960,960,412,800
+B08,Voice & conversation,Thinking,voice,V6 screen inventory,Thinking,,Ask about today,892,568,640,960,960,412,800
+B09,Voice & conversation,Speaking,voice,V6 screen inventory,Speaking,Your studio review starts at 3 PM.,Ask about today | Change or interrupt speech,892,568,640,960,960,412,800
+B10,Voice & conversation,Go ahead,voice,V6 screen inventory,Interrupted,Stop speaking immediately and listen for a correction.,Ask about today | Change or interrupt speech,892,568,640,960,960,412,800
+B11,Voice & conversation,Paused,voice,V6 screen inventory,Paused,Microphone paused. No capture or spoken prompt.,Change or interrupt speech,892,568,640,960,960,412,800
+B12,Voice & conversation,Microphone unavailable,voice,V6 screen inventory,Concerned,,Microphone recovery,892,568,640,960,960,412,800
+B13,Voice & conversation,Conversation,chat,V6 screen inventory,Ready,,Conversation and photo,892,707,707,960,960,677,1024
+B14,Voice & conversation,Studio review,chat,V6 screen inventory,Speaking,,Conversation and photo | Prepare a meeting,892,642,640,960,960,598,948
+B15,Voice & conversation,Conversation,compose,V6 screen inventory,,,Microphone recovery,892,594,640,960,960,594,800
+B16,Voice & conversation,Add to conversation,sheet,V6 screen inventory,,,Conversation and photo,892,568,640,960,960,549,915
+B17,Voice & conversation,Camera,camera,V6 screen inventory,,,Conversation and photo,892,585,640,960,960,562,800
+B18,Voice & conversation,Ask about this photo,photo,V6 screen inventory,,,Conversation and photo,892,663,681,960,960,731,1029
+B19,Voice & conversation,Photo question,photo,V6 screen inventory,,,Conversation and photo,892,605,640,960,960,654,867
+B20,Voice & conversation,Conversation history,list,V6 screen inventory,,,Conversation and photo,892,834,834,960,960,796,1396
+B21,Voice & conversation,Studio review,chat,V6 screen inventory,,,Ask about today,892,834,812,960,960,812,1223
+C01,Tasks & routines,Which meeting?,focus,V6 screen inventory,Curious,I found two reviews. Do you mean today’s or tomorrow’s?,Prepare a meeting,892,587,640,960,960,587,876
+C02,Tasks & routines,Prepare my meeting,task,V6 screen inventory,Planning,,Prepare a meeting,892,659,659,960,960,659,979
+C03,Tasks & routines,Review reply,task,V6 screen inventory,Awaiting_approval,,Prepare a meeting,892,800,781,960,960,735,1244
+C04,Tasks & routines,Preparing your review,progress,V6 screen inventory,Executing,I found the meeting and notes. I’m checking the reply now.,Prepare a meeting | Recover a submission,892,777,745,960,960,745,1177
+C05,Tasks & routines,Two tasks running,progress,V6 screen inventory,Executing,,,892,568,640,960,960,544,826
+C06,Tasks & routines,Review ready,task,V6 screen inventory,Completed,Your meeting details and notes are ready. The mail service accepted your reply.,Prepare a meeting,892,659,659,960,960,659,1012
+C07,Tasks & routines,One step left,task,V6 screen inventory,Concerned,,Recover a submission,892,682,659,960,960,659,1091
+C08,Tasks & routines,Check the reply,task,V6 screen inventory,Error_recovery,I lost the connection. I’ll check the original message before trying again.,Recover a submission,892,632,640,960,960,610,997
+C09,Tasks & routines,Tasks and activity,list,V6 screen inventory,,,,892,836,836,960,960,836,1294
+C10,Tasks & routines,"Good morning, Arman",list,V6 screen inventory,,,,892,681,681,960,960,643,1135
+C11,Tasks & routines,Automations and routines,list,V6 screen inventory,,,Schedule a routine,892,774,774,960,960,736,1184
+C12,Tasks & routines,Create routine,form,V6 screen inventory,,,Schedule a routine,892,736,715,960,960,715,1205
+C13,Tasks & routines,Morning briefing,form,V6 screen inventory,,,Schedule a routine,892,635,640,960,960,635,1050
+C14,Tasks & routines,Routine history,list,V6 screen inventory,,,Schedule a routine,892,571,640,960,960,571,850
+C15,Tasks & routines,Next scheduled run,task,V6 screen inventory,Paused,,Schedule a routine,892,602,640,960,960,602,932
+C16,Tasks & routines,Goals,list,V6 screen inventory,,,Schedule a routine,892,685,664,960,960,664,928
+D01,People & messages,Contacts,list,V6 screen inventory,,,Call a contact,892,703,703,960,960,703,1006
+D02,People & messages,Which Maya?,focus,V6 screen inventory,Confused,Maya Kapoor or Maya Patel?,Call a contact,892,568,640,960,960,530,846
+D03,People & messages,Call Maya Kapoor?,task,V6 screen inventory,Awaiting_approval,,Call a contact,892,587,640,960,960,587,864
+D04,People & messages,Open an app,list,V6 screen inventory,,,,892,570,640,960,960,570,899
+D05,People & messages,WhatsApp reply,chat,V6 screen inventory,,,,892,759,737,960,960,714,1257
+D06,People & messages,Text message,chat,V6 screen inventory,,,,892,630,640,960,960,607,924
+D07,People & messages,Mail accounts,list,V6 screen inventory,,,,892,568,640,960,960,506,922
+D08,People & messages,Inbox,list,V6 screen inventory,,,Reply by voice,892,722,722,960,960,703,935
+D09,People & messages,Email draft,form,V6 screen inventory,,,Reply by voice,892,670,670,960,960,647,1120
+D10,People & messages,Delivery status,task,V6 screen inventory,Concerned,,Recover a submission | Reply by voice,892,568,640,960,960,530,839
+D11,People & messages,Shared with Arman,form,V6 screen inventory,,,,892,568,640,960,960,494,933
+D12,People & messages,Priority inbox,list,V6 screen inventory,,,Reply by voice,892,586,640,960,960,586,955
+D13,People & messages,Continue in the app,task,V6 screen inventory,Paused,,Call a contact,892,568,640,960,960,515,800
+E01,My desk,Today,agenda,V6 screen inventory,,,Resolve a conflict,892,740,719,960,960,719,1101
+E02,My desk,Studio review,task,V6 screen inventory,,,Create a reminder | Resolve a conflict,892,731,731,960,960,731,1192
+E03,My desk,Edit event,form,V6 screen inventory,,,Resolve a conflict,892,647,647,960,960,647,922
+E04,My desk,Times overlap,task,V6 screen inventory,Concerned,You already have a meeting at three. Does four work?,Resolve a conflict,892,659,659,960,960,659,900
+E05,My desk,Meeting brief,task,V6 screen inventory,Planning,,Resolve a conflict,892,699,699,960,960,699,1035
+E06,My desk,Review reminder,task,V6 screen inventory,Awaiting_approval,,Create a reminder,892,659,659,960,960,659,967
+E07,My desk,Reminders,list,V6 screen inventory,,,Create a reminder,892,571,640,960,960,571,850
+E08,My desk,Reminder,form,V6 screen inventory,,,,892,571,640,960,960,571,838
+E09,My desk,Notes,form,V6 screen inventory,,,,892,672,672,960,960,631,912
+E10,My desk,Studio checklist,list,V6 screen inventory,,,Resolve a conflict,892,660,640,960,960,639,1026
+E11,My desk,My desk,list,V6 screen inventory,,,,892,804,887,960,960,887,1111
+E12,My desk,Memory and context,list,V6 screen inventory,,,Private conversation,892,750,728,960,960,690,1365
+E13,My desk,Saved details,list,V6 screen inventory,,,Remember and correct,892,587,640,960,960,566,946
+E14,My desk,Past interactions,list,V6 screen inventory,,,,892,643,643,960,960,643,1142
+F01,Settings & privacy,Settings,list,V6 screen inventory,,,,1195,1217,1195,1195,1195,1195,1895
+F02,Settings & privacy,Your profile,form,V6 screen inventory,,,,892,568,640,960,960,510,852
+F03,Settings & privacy,Voice and conversation,list,V6 screen inventory,,,,892,660,640,960,960,582,1126
+F04,Settings & privacy,Language and accessibility,list,V6 screen inventory,,,,892,588,640,960,960,510,1170
+F05,Settings & privacy,AI engine,picker,V6 screen inventory,,,Pair and reconnect,892,597,640,960,960,578,909
+F06,Settings & privacy,Connected accounts,list,V6 screen inventory,,,Connect a calendar,892,768,730,960,960,730,1416
+F07,Settings & privacy,Permissions,list,V6 screen inventory,,,Connect a calendar,892,741,741,960,960,722,1192
+F08,Settings & privacy,Notifications,list,V6 screen inventory,,,,892,601,640,960,960,582,1088
+F09,Settings & privacy,Privacy and data,list,V6 screen inventory,,,Protect device data,892,622,640,960,960,582,1126
+F10,Settings & privacy,Action approvals,list,V6 screen inventory,,,,892,609,640,960,960,510,1118
+F11,Settings & privacy,Link a computer,intro,V6 screen inventory,Paused,,Pair and reconnect,892,568,640,960,960,482,864
+F12,Settings & privacy,About Arman,list,V6 screen inventory,,,,892,568,640,960,960,510,832
+F13,Settings & privacy,You’re offline,task,V6 screen inventory,Sleeping,,Pair and reconnect,892,606,640,960,960,587,904
+F14,Settings & privacy,Connection check,states,V6 screen inventory,Error_recovery,,Pair and reconnect,892,568,640,960,960,530,800
+F15,Settings & privacy,Disconnect Studio?,task,V6 screen inventory,Concerned,,,892,624,640,960,960,587,978
+G01,Android surfaces,Arman AI,launcher,V6 screen inventory,,,,892,568,640,960,960,530,800
+G02,Android surfaces,Floating assistant,float,V6 screen inventory,,,Floating assistant,892,568,640,960,960,530,800
+G03,Android surfaces,Listening…,overlay,V6 screen inventory,Listening,,Floating assistant,892,626,640,960,960,626,800
+G04,Android surfaces,Quick actions,overlay,V6 screen inventory,Ready,,,892,713,713,960,960,713,980
+G05,Android surfaces,Prepared reply,mail,V6 screen inventory,,,Floating assistant,892,588,640,960,960,588,810
+G06,Android surfaces,Today at 3 PM,widget,V6 screen inventory,,,,892,568,640,960,960,524,800
+G07,Android surfaces,Meeting in 15 minutes,notice,V6 screen inventory,,,,892,568,640,960,960,412,800
+G08,Android surfaces,Preparing your meeting,notice,V6 screen inventory,,,,892,568,640,960,960,425,800
+G09,Android surfaces,Arman AI,notice,V6 screen inventory,,,,892,568,640,960,960,412,800
+G10,Android surfaces,Continue in Android,sheet,V6 screen inventory,,,,892,568,640,960,960,483,800
+H01,Search & sources,Morning or evening?,journey,V6 screen inventory,Curious,Six in the morning or evening?,Book by voice,892,695,695,960,960,672,980
+H02,Search & sources,Updated departure,journey,V6 screen inventory,Understanding,,Change the date,892,659,659,960,960,659,974
+H03,Search & sources,Checking sources,journey,V6 screen inventory,Thinking,,Ask a web question,892,587,640,960,960,587,911
+H04,Search & sources,Doors open at 10 AM,journey,V6 screen inventory,Speaking,Doors open to the public at ten. Nine is for exhibitors.,Ask a web question,892,705,682,960,960,682,1129
+H05,Search & sources,Two entry times,journey,V6 screen inventory,Reasoning,,Ask a web question,892,678,659,960,960,659,1012
+H06,Search & sources,Couldn’t verify the time,journey,V6 screen inventory,Concerned,,Ask a web question,892,733,682,960,960,682,1196
+I01,Travel & checkout,Plan a trip,journey,V6 screen inventory,Listening,,Change the date,892,731,731,960,960,731,980
+I02,Travel & checkout,Delhi to Dubai,journey,V6 screen inventory,Planning,I found three flights. The second one is direct and includes a 15 kilo bag.,Book by voice | Change the date | Fare changed | Declined payment,892,890,890,960,960,867,1635
+I03,Travel & checkout,Saffron Air,journey,V6 screen inventory,Understanding,,Fare changed,893,893,893,960,960,874,1175
+I04,Travel & checkout,"You save ₹1,200",journey,V6 screen inventory,Happy,,Book by voice | Fare changed,892,783,783,960,960,783,1258
+I05,Travel & checkout,Traveler details,journey,V6 screen inventory,Ready,,Book by voice,892,726,726,960,960,726,1061
+I06,Travel & checkout,Review purchase,journey,V6 screen inventory,Awaiting_approval,"Saffron Air, Delhi to Dubai, Friday at 7.20 PM. The fare is non-refundable. The total is eighteen thousand rupees. Shall I open payment?",Book by voice | Fare changed,892,820,820,960,960,802,1208
+I07,Travel & checkout,The price changed,journey,V6 screen inventory,Concerned,The total went up by five hundred rupees. Should I keep looking?,Fare changed,892,738,738,960,960,716,1156
+I08,Travel & checkout,Continue with Saffron Air,journey,V6 screen inventory,Paused,Your trip details are filled in. Only payment is left.,,892,636,640,960,960,582,1080
+I09,Travel & checkout,Checking your order,journey,V6 screen inventory,Executing,I’m checking the original order. Please don’t pay again.,Recover checkout,892,685,677,960,960,654,1150
+I10,Travel & checkout,Ticket issued,journey,V6 screen inventory,Completed,Your ticket is confirmed. I’ve got your receipt.,Book by voice | Refund a ticket,892,817,817,960,960,817,1177
+I11,Travel & checkout,Checkout interrupted,journey,V6 screen inventory,Error_recovery,,Declined payment,892,628,640,960,960,587,1016
+I12,Travel & checkout,Manage booking,journey,V6 screen inventory,Concerned,,Refund a ticket,892,935,917,960,960,879,1153
+J01,Memory & continuity,Remember your city?,journey,V6 screen inventory,Curious,Should I use Delhi next time you ask about a trip?,Remember and correct,892,686,686,960,960,663,1019
+J02,Memory & continuity,Departure city,journey,V6 screen inventory,Ready,Which city should I use instead?,Remember and correct,892,705,705,960,960,663,1090
+J03,Memory & continuity,Temporary conversation,chat,V6 screen inventory,Ready,This chat won’t appear in history.,Private conversation,892,668,648,960,960,607,1033
+J04,Memory & continuity,Data on this phone,list,V6 screen inventory,,,Private conversation | Remember and correct | Protect device data,892,760,722,960,960,722,1373
+J05,Memory & continuity,Resume your task,journey,V6 screen inventory,Waking,,,892,606,640,960,960,587,952
+J06,Memory & continuity,Use an online source?,journey,V6 screen inventory,Awaiting_approval,Can I search online using just your question?,Ask a web question,892,638,640,960,960,587,935
+K01,Spoken journeys,Listening…,voice,V6 extension,Listening,You say “Find me a flight to Dubai next Friday after six.”,Book by voice,892,568,640,960,960,412,800
+K02,Spoken journeys,Flying from Delhi?,focus,V6 extension,Curious,I can use your saved city for this trip.,Book by voice,892,587,640,960,960,587,871
+K03,Spoken journeys,Checking flights,progress,V6 extension,Executing,I’ll compare evening fares and check the baggage allowance.,Book by voice | Change the date,892,696,696,960,960,673,1074
+K04,Spoken journeys,The second one?,focus,V6 extension,Awaiting_approval,"Saffron Air leaves at 7.20 PM. I found a ₹1,200 discount.",Book by voice,892,604,640,960,960,582,975
+K05,Spoken journeys,Secure checkout,pay,V6 extension,Paused,,Book by voice | Recover checkout | Declined payment,892,730,730,960,960,730,996
+K06,Spoken journeys,Finish payment,pay,V6 extension,Speaking,I’ve filled in your trip details. Only payment is left.,Book by voice,892,864,843,960,960,821,1286
+K07,Spoken journeys,Checking your ticket,journey,V6 extension,Understanding,Payment was received. I’m waiting for the airline to issue your ticket.,Book by voice | Recover checkout,892,830,830,960,960,830,959
+K08,Spoken journeys,Your flight is booked.,finish,V6 extension,Completed,Your flight is booked. Saffron Air confirmed your ticket. You leave Delhi at 7.20 PM on Friday.,Book by voice | Recover checkout,892,568,640,960,960,538,897
+K09,Spoken journeys,A different Friday?,focus,V6 extension,Curious,"I heard the 25th. That changes the fare, so I’ll check again.",Change the date,892,610,640,960,960,587,1028
+K10,Spoken journeys,Listening…,voice,V6 extension,Listening,You say “Remind me to bring the mockups fifteen minutes before the review.”,Create a reminder,892,568,640,960,960,412,800
+K11,Spoken journeys,Reminder set.,finish,V6 extension,Completed,"Reminder set. I’ll remind you today at 2.45 PM, fifteen minutes before the studio review.",Create a reminder,892,587,640,960,960,538,895
+K12,Spoken journeys,Send this to Maya?,focus,V6 extension,Awaiting_approval,"Send this to Maya? “Hi Maya, 3 PM works for me. I’ll bring the mockups.”",Reply by voice,892,610,640,960,960,587,878
+K13,Spoken journeys,Email sent.,finish,V6 extension,Completed,Email sent. Your mail service accepted the message for Maya.,Reply by voice,892,568,640,960,960,515,857
+K14,Spoken journeys,Stop this task?,focus,V6 extension,Paused,I’ve paused the search. Your earlier results are still here.,,892,568,640,960,960,515,800
+K15,Spoken journeys,Go ahead,voice,V6 extension,Interrupted,"You say “Actually, make that tomorrow morning.”",Change or interrupt speech,892,568,640,960,960,412,800
+K16,Spoken journeys,Reminder set,overlay,V6 extension,Completed,Bring the mockups at 2.45 PM today.,Floating assistant,892,568,640,960,960,554,800
+K17,Spoken journeys,Which Maya?,overlay,V6 extension,Curious,I found two people.,Floating assistant,892,569,640,960,960,569,800
+K18,Spoken journeys,Meeting prep,overlay,V6 extension,Executing,I’m checking your notes.,Floating assistant,892,626,640,960,960,626,839
+K19,Spoken journeys,Hide shortcut,drag,V6 extension,Ready,Release to hide Arman.,Floating assistant,892,568,640,960,960,530,800
+K20,Spoken journeys,Connection lost,overlay,V6 extension,Concerned,I saved your reply as a draft. It hasn’t been sent.,,892,575,640,960,960,554,800
+K21,Spoken journeys,Cancel your ticket?,focus,V6 extension,Awaiting_approval,Saffron Air estimates ₹680 back in taxes. Your fare is non-refundable.,Refund a ticket,892,604,640,960,960,604,965
+K22,Spoken journeys,Ticket cancelled,finish,V6 extension,Completed,Ticket cancelled The airline confirmed the cancellation. Your refund is pending.,Refund a ticket,892,568,640,960,960,510,903
+K23,Spoken journeys,No payment taken,journey,V6 extension,Concerned,The airline declined the payment. There’s no ticket yet.,Declined payment,892,604,640,960,960,582,989
+K24,Spoken journeys,Your fare expired,journey,V6 extension,Alert,That price ended at 9.50 AM. I’ll refresh the available fares.,Fare changed,892,610,640,960,960,587,878
+L01,Edge cases,Microphone off,intro,V6 extension,Paused,You can still type. I’ll listen once you allow microphone access.,Microphone recovery,892,568,640,960,960,482,800
+L02,Edge cases,I didn’t catch that.,voice,V6 extension,Confused,The room sounds noisy. Try once more when you’re ready.,Microphone recovery,892,568,640,960,960,412,800
+L03,Edge cases,Voice unavailable,task,V6 extension,Error_recovery,The speech service didn’t respond. Your conversation is still here.,Microphone recovery,892,610,640,960,960,610,918
+L04,Edge cases,No conversations yet,list,V6 extension,Ready,Your first conversation will appear here.,,892,568,640,960,960,445,800
+L05,Edge cases,No matching tasks,list,V6 extension,Curious,I couldn’t find a task called “Portfolio”.,,892,597,640,960,960,575,860
+L06,Edge cases,Nothing scheduled,task,V6 extension,Happy,Your afternoon is clear.,,892,568,640,960,960,458,800
+L07,Edge cases,Calendar disconnected,task,V6 extension,Concerned,I’ll need access to check your next meeting.,,892,642,640,960,960,587,983
+L08,Edge cases,Image unavailable,photo,V6 extension,Error_recovery,The selected photo could not be opened.,,892,609,640,960,960,654,881
+L09,Edge cases,Remove conversation?,task,V6 extension,Awaiting_approval,This removes the studio review from this phone.,,892,642,640,960,960,587,1057
+L10,Edge cases,Forget Delhi?,task,V6 extension,Awaiting_approval,I’ll ask for a departure city next time.,Remember and correct,892,587,640,960,960,587,911
+L11,Edge cases,Export your data,task,V6 extension,Ready,Choose what to include in the protected copy.,Protect device data,892,773,773,960,960,731,1192
+L12,Edge cases,Review import,task,V6 extension,Curious,One preference differs. Your current data is unchanged.,Protect device data,892,682,682,960,960,659,1127
+L13,Edge cases,Delete local data?,task,V6 extension,Awaiting_approval,This removes selected records from this phone.,Protect device data,892,682,682,960,960,659,1055
+L14,Edge cases,Pair this computer?,task,V6 extension,Awaiting_approval,Check that both screens show the same code.,Pair and reconnect,892,610,640,960,960,587,911
+L15,Edge cases,Daily limit reached,task,V6 extension,Paused,I can still use your local tools. Online requests resume tomorrow.,,892,610,640,960,960,610,918
+L16,Edge cases,Choose a time,sheet,V6 extension,,Studio review · Today,,892,606,640,960,960,606,928
+L17,Edge cases,Travel date,sheet,V6 extension,,December 2026,,892,659,659,960,960,659,800
+L18,Edge cases,Spoken language,sheet,V6 extension,,Used for listening and replies.,,892,606,640,960,960,606,898
+L19,Edge cases,Draft saved,task,V6 extension,Paused,I kept your message on this phone. Nothing was sent.,Recover a submission,892,610,640,960,960,587,814
+L20,Edge cases,No flights after six,task,V6 extension,Curious,I found earlier departures on Friday.,Change the date,892,587,640,960,960,587,952
+L21,Edge cases,Camera off,task,V6 extension,Paused,I can use a photo you choose instead.,,892,587,640,960,960,587,847
+L22,Edge cases,Shortcut hidden,task,V6 extension,Paused,Display over other apps is off.,,892,587,640,960,960,587,909
+L23,Edge cases,Reminder paused,task,V6 extension,Alert,"Notifications are disabled, so I can’t alert you.",Create a reminder,892,610,640,960,960,587,957
+L24,Edge cases,Routine paused,task,V6 extension,Paused,I stopped the next scheduled run.,Schedule a routine,892,587,640,960,960,587,837
+L25,Edge cases,Delete routine?,task,V6 extension,Awaiting_approval,Future runs will stop. Previous briefings stay in activity.,Schedule a routine,892,568,640,960,960,515,800
+L26,Edge cases,Edit traveler,form,V6 extension,,Use the name on your travel document.,,892,571,640,960,960,571,962
+L27,Edge cases,Choose a source,task,V6 extension,Awaiting_approval,I’ll only share the words you want me to look up.,,892,628,640,960,960,587,985
+L28,Edge cases,Session cleared,task,V6 extension,Ready,I removed this temporary chat from your phone.,Private conversation,892,610,640,960,960,587,911
+L29,Edge cases,Change voice,sheet,V6 extension,,English (India),,892,606,640,960,960,606,819
+L30,Edge cases,Account connected,intro,V6 extension,Happy,I can now check your Studio calendar.,Connect a calendar,892,604,640,960,960,554,889
+L31,Edge cases,No results yet,task,V6 extension,Thinking,I’m still waiting for a response.,,892,587,640,960,960,587,878
+L32,Edge cases,Couldn’t load results,task,V6 extension,Error_recovery,The venue didn’t respond. I kept your question.,,892,568,640,960,960,515,808
+M01,Components,Color roles,kit,V6 extension,,,,892,,,,,,
+M02,Components,Type scale,kit,V6 extension,,,,892,,,,,,
+M03,Components,Button states,kit,V6 extension,,,,892,,,,,,
+M04,Components,Text entry,kit,V6 extension,,,,892,,,,,,
+M05,Components,List anatomy,kit,V6 extension,,,,892,,,,,,
+M06,Components,Selection controls,kit,V6 extension,,,,892,,,,,,
+M07,Components,Voice dock,kit,V6 extension,,,,892,,,,,,
+M08,Components,Live audio,kit,V6 extension,,,,892,,,,,,
+M09,Components,Conversation,kit,V6 extension,,,,892,,,,,,
+M10,Components,Navigation,kit,V6 extension,,,,892,,,,,,
+M11,Components,Progress & status,kit,V6 extension,,,,892,,,,,,
+M12,Components,Feedback,kit,V6 extension,,,,892,,,,,,
+M13,Components,Receipts & prices,kit,V6 extension,,,,892,,,,,,
+M14,Components,Calendar picker,kit,V6 extension,,,,892,,,,,,
+M15,Components,Brand signatures,kit,V6 extension,,,,892,,,,,,
+M16,Components,Iconography,kit,V6 extension,,,,1012,,,,,,
+M17,Components,Consent sheet,kit,V6 extension,,,,892,,,,,,
+M18,Components,Photo & files,kit,V6 extension,,,,892,,,,,,
+M19,Components,Provider handoff,kit,V6 extension,,,,892,,,,,,
+M20,Components,Android widgets,kit,V6 extension,,,,892,,,,,,
+M21,Components,Focus & touch,kit,V6 extension,,,,892,,,,,,
+M22,Components,Validation,kit,V6 extension,,,,892,,,,,,
+M23,Components,Undo & removal,kit,V6 extension,,,,892,,,,,,
+M24,Components,Voice transcript,kit,V6 extension,,,,892,,,,,,
+N01,Ribbon & expressions,Ivory reveal,shot,V6 supplied master,M02_01_0250ms.png,,Cold opening,892,,,,,,
+N02,Ribbon & expressions,Unfurl,shot,V6 supplied master,M02_02_1440ms.png,,Cold opening,892,,,,,,
+N03,Ribbon & expressions,Form A,shot,V6 supplied master,M02_03_3880ms.png,,Cold opening,892,,,,,,
+N04,Ribbon & expressions,Wordmark,shot,V6 supplied master,M02_04_4710ms.png,,Cold opening,892,,,,,,
+N05,Ribbon & expressions,Organic morph,shot,V6 supplied master,M02_05_6310ms.png,,Cold opening,892,,,,,,
+N06,Ribbon & expressions,Emergence,shot,V6 supplied master,M02_06_6770ms.png,,Cold opening,892,,,,,,
+N07,Ribbon & expressions,Eyes open,shot,V6 supplied master,M02_07_7270ms.png,,Cold opening,892,,,,,,
+N08,Ribbon & expressions,Blink,shot,V6 supplied master,M02_08_7440ms.png,,Cold opening,892,,,,,,
+N09,Ribbon & expressions,Satellites,shot,V6 supplied master,M02_09_8380ms.png,,Cold opening,892,,,,,,
+N10,Ribbon & expressions,Hover,shot,V6 supplied master,M02_10_8990ms.png,,Cold opening,892,,,,,,
+N11,Ribbon & expressions,Acknowledgment,shot,V6 supplied master,M02_11_9320ms.png,,Cold opening,892,,,,,,
+N12,Ribbon & expressions,Welcome,shot,V6 supplied master,M02_12_9980ms.png,,Cold opening,892,,,,,,
+N13,Ribbon & expressions,Alert,pose,V6 supplied master,Alert,,,892,,,,,,
+N14,Ribbon & expressions,Awaiting approval,pose,V6 supplied master,Awaiting_approval,,,892,,,,,,
+N15,Ribbon & expressions,Blink,pose,V6 supplied master,Blink,,,892,,,,,,
+N16,Ribbon & expressions,Completed,pose,V6 supplied master,Completed,,,892,,,,,,
+N17,Ribbon & expressions,Concerned,pose,V6 supplied master,Concerned,,,892,,,,,,
+N18,Ribbon & expressions,Confused,pose,V6 supplied master,Confused,,,892,,,,,,
+N19,Ribbon & expressions,Curious,pose,V6 supplied master,Curious,,,892,,,,,,
+N20,Ribbon & expressions,Drowsy,pose,V6 supplied master,Drowsy,,,892,,,,,,
+N21,Ribbon & expressions,Error recovery,pose,V6 supplied master,Error_recovery,,,892,,,,,,
+N22,Ribbon & expressions,Executing,pose,V6 supplied master,Executing,,,892,,,,,,
+N23,Ribbon & expressions,Gaze,pose,V6 supplied master,Gaze,,,892,,,,,,
+N24,Ribbon & expressions,Happy,pose,V6 supplied master,Happy,,,892,,,,,,
+N25,Ribbon & expressions,Interrupted,pose,V6 supplied master,Interrupted,,,892,,,,,,
+N26,Ribbon & expressions,Listening,pose,V6 supplied master,Listening,,,892,,,,,,
+N27,Ribbon & expressions,Paused,pose,V6 supplied master,Paused,,,892,,,,,,
+N28,Ribbon & expressions,Planning,pose,V6 supplied master,Planning,,,892,,,,,,
+N29,Ribbon & expressions,Ready,pose,V6 supplied master,Ready,,,892,,,,,,
+N30,Ribbon & expressions,Reasoning,pose,V6 supplied master,Reasoning,,,892,,,,,,
+N31,Ribbon & expressions,Sleeping,pose,V6 supplied master,Sleeping,,,892,,,,,,
+N32,Ribbon & expressions,Speaking,pose,V6 supplied master,Speaking,,,892,,,,,,
+N33,Ribbon & expressions,Thinking,pose,V6 supplied master,Thinking,,,892,,,,,,
+N34,Ribbon & expressions,Tired,pose,V6 supplied master,Tired,,,892,,,,,,
+N35,Ribbon & expressions,Touch,pose,V6 supplied master,Touch,,,892,,,,,,
+N36,Ribbon & expressions,Understanding,pose,V6 supplied master,Understanding,,,892,,,,,,
+N37,Ribbon & expressions,Waking,pose,V6 supplied master,Waking,,,892,,,,,,

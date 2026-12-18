@@ -1,0 +1,167 @@
+﻿Catalog,ID,Surface or deliverable,Reference coverage,Related files,Notes or trigger
+Screen,A01,Android native splash / launch mark,direct reference,04_Opening_and_onboarding/00_A01_launch_mark.webp,Use the unversioned launch mark for review.
+Screen,A02,Cinematic opening final frame,partial or contextual,04_Opening_and_onboarding/01_M02_opening_storyboard.webp | 04_Opening_and_onboarding/07_M02_KF07_acknowledgment.webp,Resolve storyboard numbering before exporting.
+Screen,A03,Welcome / Meet Arman / Get Started,direct reference,04_Opening_and_onboarding/12_A03_meet_arman.webp,
+Screen,A04,Intro continuation and capabilities overview,no dedicated match,,
+Screen,A05,Personalization / preferred name,direct reference,04_Opening_and_onboarding/13_A05_preferred_name.webp,Confirm whether character is rendered separately.
+Screen,A06,Language picker,no dedicated match,,
+Screen,A07,Voice picker and preview,partial or contextual,04_Opening_and_onboarding/15_voice_test.webp,Mic test only. Voice picker and preview still open.
+Screen,A08,Sign in or optional local setup,no dedicated match,,
+Screen,A09,Email sign in / create account if supported,no dedicated match,,
+Screen,A10,Account connection / OAuth handoff (app-owned surface),direct reference,04_Opening_and_onboarding/17_A10_connect_accounts.webp,
+Screen,A11,Permissions overview,direct reference,04_Opening_and_onboarding/16_A11_permissions_overview.webp,
+Screen,A12,Microphone rationale / denied,direct reference,04_Opening_and_onboarding/14_A12_microphone_access.webp,
+Screen,A13,Camera and photo access rationale / denied,no dedicated match,,
+Screen,A14,Contacts rationale / denied,no dedicated match,,
+Screen,A15,Notifications and notification access rationale,no dedicated match,,
+Screen,A16,Overlay access and return-from-settings,no dedicated match,,
+Screen,A17,Optional default assistant / activation setup if supported,no dedicated match,,
+Screen,A18,Setup complete / Ready,direct reference,04_Opening_and_onboarding/18_A18_ready.webp,Confirm whether character is rendered separately.
+Screen,A19,Returning user launch and recovery,no dedicated match,,
+Screen,B01,"Home Ready (original golden, tall adaptation and compact)",direct reference,00_Master_reference/B01_home_9x16.webp | 03_Home_layouts/B01_A_standard_portrait.webp | 03_Home_layouts/B01_B_compact_portrait.webp | 03_Home_layouts/B01_C_tall_portrait.webp | 03_Home_layouts/B01_D_large_portrait.webp | 03_Home_layouts/B01_E_landscape.webp,Approved design. Compare exports individually.
+Screen,B02,Home menu / capability drawer,direct reference,07_Navigation_and_accounts/B02_navigation_drawer.webp,
+Screen,B03,Quick settings sheet,partial or contextual,02_Brand_and_components/UI01_component_library.webp,
+Screen,B04,Voice activating,no dedicated match,,
+Screen,B05,Listening / live interim transcript,revise,05_Voice_and_motion/M08_listening_waveform.webp,"Create a replacement based on Home and M08, retaining character, dock and sliders."
+Screen,B06,Listening silence / end-of-turn,no dedicated match,,
+Screen,B07,Understanding / processing,no dedicated match,,
+Screen,B08,Thinking / planning overview,no dedicated match,,
+Screen,B09,Speaking / streaming response,partial or contextual,05_Voice_and_motion/M12_M13_speaking_and_interruption.webp,
+Screen,B10,Barge-in / interruption,partial or contextual,05_Voice_and_motion/M12_M13_speaking_and_interruption.webp,
+Screen,B11,Voice paused / resume / type / cancel,partial or contextual,05_Voice_and_motion/M12_M13_speaking_and_interruption.webp,
+Screen,B12,Microphone unavailable / permission recovery,no dedicated match,,
+Screen,B13,Text conversation empty,no dedicated match,,
+Screen,B14,Text conversation populated / streamed reply,no dedicated match,,
+Screen,B15,Keyboard open / composing / send,no dedicated match,,
+Screen,B16,Conversation attachment picker,no dedicated match,,
+Screen,B17,Camera view and visual question (if supported),no dedicated match,,
+Screen,B18,Image preview / confirm / retake / clear,no dedicated match,,
+Screen,B19,Image understanding / answer,no dedicated match,,
+Screen,B20,Conversation history and search,direct reference,07_Navigation_and_accounts/B20_conversation_history.webp,
+Screen,B21,Conversation detail / resume / delete,no dedicated match,,
+Screen,C01,Task request clarification,no dedicated match,,
+Screen,C02,Plan review / ordered steps,partial or contextual,05_Voice_and_motion/M11_M15_planning_and_execution.webp,
+Screen,C03,Approval request / destination and scope,partial or contextual,05_Voice_and_motion/M14_M16_approval_and_completion.webp | 06_Floating_assistant/09_G05_meeting_confirmation.webp,
+Screen,C04,Execution live / step status,partial or contextual,05_Voice_and_motion/M11_M15_planning_and_execution.webp | 06_Floating_assistant/08_G05_task_progress.webp,
+Screen,C05,Parallel work / active tasks,partial or contextual,06_Floating_assistant/08_G05_task_progress.webp,
+Screen,C06,Task complete / results and verified receipts,partial or contextual,06_Floating_assistant/10_G05_completion_toast.webp | 05_Voice_and_motion/M14_M16_approval_and_completion.webp,
+Screen,C07,Partial success / failed steps,partial or contextual,05_Voice_and_motion/M11_M15_planning_and_execution.webp,
+Screen,C08,Task failed / retry / cancel,partial or contextual,06_Floating_assistant/11_G05_error_retry.webp,
+Screen,C09,Task history and detail,direct reference,07_Navigation_and_accounts/C09_tasks_and_activity.webp,
+Screen,C10,Daily briefing / priorities / suggested actions,no dedicated match,,
+Screen,C11,Automation rules list,direct reference,07_Navigation_and_accounts/C11_automations_and_routines.webp,
+Screen,C12,Create routine / triggers and actions,no dedicated match,,
+Screen,C13,Edit routine / pause / resume / delete,no dedicated match,,
+Screen,C14,Automation execution history,no dedicated match,,
+Screen,C15,Scheduled work detail and next run,no dedicated match,,
+Screen,C16,Goal list / goal detail,no dedicated match,,
+Screen,D01,Contacts search and picker,no dedicated match,,
+Screen,D02,Ambiguous name resolution,partial or contextual,06_Floating_assistant/06_G05_contact_choice.webp,
+Screen,D03,Call review / dial / call state where supported,no dedicated match,,
+Screen,D04,Phone app or installed app launcher,no dedicated match,,
+Screen,D05,WhatsApp preview / supported notification reply,partial or contextual,06_Floating_assistant/05_G05_whatsapp_reply.webp,
+Screen,D06,SMS conversation / compose and review,no dedicated match,,
+Screen,D07,Mail accounts / Gmail / Outlook connections,partial or contextual,07_Navigation_and_accounts/F06_connected_accounts.webp | 04_Opening_and_onboarding/17_A10_connect_accounts.webp,Account list only. Confirm provider flows.
+Screen,D08,Email inbox / message view / thread,no dedicated match,,
+Screen,D09,Email draft / compose / reply review,no dedicated match,,New Gmail reply mockup needed. Reuse the Home logo and overlay components.
+Screen,D10,Message delivery / failure / unavailable,no dedicated match,,
+Screen,D11,Shared text intake / review,no dedicated match,,
+Screen,D12,Notification and priority inbox,no dedicated match,,
+Screen,D13,App action result / handoff to system,no dedicated match,,
+Screen,E01,Agenda / calendar day and month,partial or contextual,06_Floating_assistant/07_G05_calendar_schedule.webp,
+Screen,E02,Event detail / location / participants,no dedicated match,,
+Screen,E03,Create or edit event / time choice,no dedicated match,,
+Screen,E04,Schedule conflict and alternate time,no dedicated match,,
+Screen,E05,Meeting preparation / briefing,no dedicated match,,
+Screen,E06,Meeting alert review,no dedicated match,,
+Screen,E07,Reminders list,no dedicated match,,
+Screen,E08,Create or edit reminder / recurrence,no dedicated match,,
+Screen,E09,Notes list / note editor,no dedicated match,,
+Screen,E10,Checklists list / checklist detail,no dedicated match,,
+Screen,E11,Personal desk / work sources,no dedicated match,,
+Screen,E12,Memory overview / preferences / facts,direct reference,07_Navigation_and_accounts/E12_memory_and_context.webp,
+Screen,E13,Memory detail / search / edit / forget,no dedicated match,,
+Screen,E14,Ongoing goals and past interactions,no dedicated match,,
+Screen,F01,Settings overview,no dedicated match,,
+Screen,F02,Profile and personalization,no dedicated match,,
+Screen,F03,Voice and conversation controls,no dedicated match,,
+Screen,F04,Language and accessibility / reduced motion,no dedicated match,,
+Screen,F05,"AI engine / online, offline or paired PC",no dedicated match,,
+Screen,F06,Connected apps and account management,direct reference,07_Navigation_and_accounts/F06_connected_accounts.webp,
+Screen,F07,Permission management and revocation,partial or contextual,04_Opening_and_onboarding/16_A11_permissions_overview.webp,
+Screen,F08,Notification preferences,no dedicated match,,
+Screen,F09,Privacy / export / delete data,no dedicated match,,
+Screen,F10,Security and sensitive action review preferences,no dedicated match,,
+Screen,F11,Desktop pairing if supported,no dedicated match,,
+Screen,F12,System diagnostics / version,no dedicated match,,
+Screen,F13,Offline and connection recovery,no dedicated match,,
+Screen,F14,Error / retry / empty / loading states,partial or contextual,06_Floating_assistant/11_G05_error_retry.webp,
+Screen,F15,Account disconnect / sign out / data deletion confirmation,no dedicated match,,
+Screen,G01,Launcher icon and adaptive icon states,partial or contextual,02_Brand_and_components/C08_brand_identity.webp,
+Screen,G02,Floating assistant collapsed / dragged,direct reference,06_Floating_assistant/01_G02_android_home.webp | 06_Floating_assistant/02_G02_gmail_collapsed.webp | 06_Floating_assistant/12_G02_drag_to_hide.webp,
+Screen,G03,Floating assistant expanded / close / stop,direct reference,06_Floating_assistant/04_G03_live_conversation.webp,
+Screen,G04,Mini shortcut control bar,no dedicated match,,
+Screen,G05,Contextual overlay while another app is open,direct reference,06_Floating_assistant/05_G05_whatsapp_reply.webp | 06_Floating_assistant/07_G05_calendar_schedule.webp | 06_Floating_assistant/06_G05_contact_choice.webp | 06_Floating_assistant/09_G05_meeting_confirmation.webp | 06_Floating_assistant/11_G05_error_retry.webp | 06_Floating_assistant/10_G05_completion_toast.webp | 06_Floating_assistant/08_G05_task_progress.webp,Create a new Gmail reply card using the shared brand mark. Check the other contextual cards.
+Screen,G06,Android home-screen widget compact / expanded,no dedicated match,,
+Screen,G07,Notification compact / expanded / action,no dedicated match,,
+Screen,G08,Live task progress notification,no dedicated match,,
+Screen,G09,Lock-screen private notification variant,no dedicated match,,
+Screen,G10,Android permission and system UI contextual references (OS-owned),no dedicated match,,Use real Android UI. No generated system dialog.
+Motion,M01,Native splash to cinematic opening,still guidance only,04_Opening_and_onboarding/00_A01_launch_mark.webp | 04_Opening_and_onboarding/01_M02_opening_storyboard.webp,Launch / cold-start readiness
+Motion,M02,"Opening: body emerges, eyes open, three bubbles arrive, logo resolves",still guidance only,04_Opening_and_onboarding/01_M02_opening_storyboard.webp | 04_Opening_and_onboarding/05_M02_KF05_awakening_sphere1.webp | 04_Opening_and_onboarding/06_M02_KF06_three_spheres_hover.webp | 04_Opening_and_onboarding/07_M02_KF07_acknowledgment.webp,"Intro sequence, first launch only or approved policy"
+Motion,M03,Intro to Welcome and Get Started,still guidance only,04_Opening_and_onboarding/12_A03_meet_arman.webp | 04_Opening_and_onboarding/01_M02_opening_storyboard.webp,Entry / explicit tap
+Motion,M04,Onboarding page transition and character greeting,still guidance only,04_Opening_and_onboarding/13_A05_preferred_name.webp | 04_Opening_and_onboarding/12_A03_meet_arman.webp,Navigation; user consent gates
+Motion,M05,"Home idle loop: hover, breathe, blink, independent bubbles and soft shadow",still guidance only,01_Character_and_layers/C06_deformation_and_motion.webp,Ready; low power and reduced motion
+Motion,M06,Character touch/gaze response and settle,still guidance only,01_Character_and_layers/C06_deformation_and_motion.webp | 05_Voice_and_motion/M22_touch_gestures_and_haptics.webp,"Pointer/tap gesture, bounded response"
+Motion,M07,Voice activation and anticipation,still guidance only,05_Voice_and_motion/M08_listening_waveform.webp,Actual microphone/session start
+Motion,M08,Listening amplitude and attentive eye behavior,still guidance only,05_Voice_and_motion/M08_listening_waveform.webp,Real microphone level; no fake audio
+Motion,M09,Interim transcript and silence/end-of-turn,still guidance only,05_Voice_and_motion/M08_listening_waveform.webp,Actual speech-recognition events
+Motion,M10,Understanding and thinking,still guidance only,05_Voice_and_motion/M10_thinking_and_reasoning.webp,Processing state; no artificial progress
+Motion,M11,Planning and plan presentation,still guidance only,05_Voice_and_motion/M11_M15_planning_and_execution.webp,Actual plan ready or clarification
+Motion,M12,Speaking and expressive movement,still guidance only,05_Voice_and_motion/M12_M13_speaking_and_interruption.webp,TTS/playback envelope or actual word timing
+Motion,M13,"Barge-in, stop, pause and resume",still guidance only,05_Voice_and_motion/M12_M13_speaking_and_interruption.webp,Immediately honor user interruption
+Motion,M14,Approval requested and accepted/declined,still guidance only,05_Voice_and_motion/M14_M16_approval_and_completion.webp,"Real user decision, no implied consent"
+Motion,M15,Execution and step transitions,still guidance only,05_Voice_and_motion/M11_M15_planning_and_execution.webp,"Verified step progress, indeterminate where unknown"
+Motion,M16,Completion and result reveal,still guidance only,05_Voice_and_motion/M14_M16_approval_and_completion.webp,Confirmed outcome only
+Motion,M17,"Partial success, failure and recovery",still guidance only,05_Voice_and_motion/M11_M15_planning_and_execution.webp | 06_Floating_assistant/11_G05_error_retry.webp,Actual error/partial outcome
+Motion,M18,Offline or sleeping and wake,still guidance only,01_Character_and_layers/C05_expressions.webp,Connectivity/lifecycle; explicit opt-in activation
+Motion,M19,Keyboard dock transforms into composer and back,still guidance only,05_Voice_and_motion/M22_touch_gestures_and_haptics.webp,Keyboard/IME and actual focus
+Motion,M20,Camera/attachment transition and preview,no dedicated match,,Native camera/photo flow and selection
+Motion,M21,"Navigation, drawers, modal, sheet and back gestures",still guidance only,05_Voice_and_motion/M22_touch_gestures_and_haptics.webp,Actual navigation state
+Motion,M22,"Button press, ripple, hover/focus, toggle, sliders, haptics",still guidance only,05_Voice_and_motion/M22_touch_gestures_and_haptics.webp,Direct interaction and accessibility settings
+Motion,M23,"Card insertion, progress, skeleton, streaming text, toast",still guidance only,05_Voice_and_motion/M11_M15_planning_and_execution.webp | 05_Voice_and_motion/M14_M16_approval_and_completion.webp,Data updates
+Motion,M24,Floating assistant expand/collapse/drag/dismiss,still guidance only,06_Floating_assistant/12_G02_drag_to_hide.webp | 06_Floating_assistant/04_G03_live_conversation.webp | 06_Floating_assistant/01_G02_android_home.webp,Opted-in native overlay and safe positioning
+Motion,M25,Widget and notification updates,still guidance only,02_Brand_and_components/C08_brand_identity.webp,Android capabilities; system controls rendering
+Motion,M26,"App background/foreground, return-to-session",no dedicated match,,Release GPU/mic resources; restore truthful state
+Character or brand,C01,"Multi-angle turnaround: front, rear, left, right, top, bottom, 3/4; matching silhouette and proportions",approved design,12_Character_Studio/Approved/C01_character_turnaround_v2.webp,C01 v2 chosen on 14 December 2026.
+Character or brand,C02,"Neutral body-only, left/right eye layers, each of three bubbles and separate shadow, all in shared coordinates",approved design,12_Character_Studio/Approved/C02_Complete.zip,"All eight PNG layers approved, including the reconstructed ivory."
+Character or brand,C03,"Studio lighting study: camera focal length/pose, key/fill/rim, floor, color management, soft shadow falloff",candidate for review,12_Character_Studio/Studio/Arman.blend | 01_Character_and_layers/C03_studio_lighting.webp,"Studio, ambient and 80 mm comparison renders."
+Character or brand,C04,"Material/color study: body base color, roughness, specular, subsurface if used, eye gloss, three sphere colors, background",candidate for review,12_Character_Studio/Review/Hero.png | 01_Character_and_layers/C04_material_and_color.webp,"Base colors, roughness and lighting response in README.md."
+Character or brand,C05,"Expression sheet: neutral, alert, blink, gaze, curious, focused, delighted, concerned, tired, paused; no mouth or limbs",candidate for review,12_Character_Studio/Review/Poses | 01_Character_and_layers/C05_expressions.webp,20 reference states plus 5 utility clips.
+Character or brand,C06,"Shape/deformation study: lean, squash, stretch, breathing, anticipation, settle; consistent volume and silhouette",candidate for review,12_Character_Studio/Motion/Clips.mp4 | 01_Character_and_layers/C06_deformation_and_motion.webp,Keyframes and controller tested locally. Phone signals pending.
+Character or brand,C07,"Actual rig/source and GLB: separate body, eyes, spheres, pivots, morph targets, animations; produced in 3D tooling, verified render",candidate for review,12_Character_Studio/Model/Arman_LOD1.glb | 01_Character_and_layers/C07_rig_blueprint.webp,Three models reimported in Blender. Handset checks pending.
+Character or brand,C08,"Original logo mark, wordmark, adaptive icon layers, monochrome icon, small assistant icon",candidate for review,12_Character_Studio/Brand/ribbon.svg | 02_Brand_and_components/C08_brand_identity.webp,Vector reconstruction and Android resources require brand and device review.
+Voice expansion,H01,"Short clarification, current request and editable missing detail.",proposed,,See VOICE_JOURNEYS.md
+Voice expansion,H02,Corrected request with the updated detail highlighted and context retained.,proposed,,See VOICE_JOURNEYS.md
+Voice expansion,H03,"Live search in progress, brief status and Stop.",proposed,,See VOICE_JOURNEYS.md
+Voice expansion,H04,"Spoken summary with source titles, links and check time.",proposed,,See VOICE_JOURNEYS.md
+Voice expansion,H05,"Follow-up comparison, source detail, disagreement and refresh.",proposed,,See VOICE_JOURNEYS.md
+Voice expansion,H06,"No network, stale data or exhausted quota, with retry and optional browser handoff.",proposed,,See VOICE_JOURNEYS.md
+Voice expansion,I01,"Trip details, origin, destination, dates, passenger count and constraints. Ask only for missing essentials.",proposed,,See VOICE_JOURNEYS.md
+Voice expansion,I02,"Live results with provider, local departure, arrival, stops, luggage, final price, currency and time checked.",proposed,,See VOICE_JOURNEYS.md
+Voice expansion,I03,"Selected offer with fare rules, refundability, expiry and alternatives. Keep stable offer IDs if the list reorders.",proposed,,See VOICE_JOURNEYS.md
+Voice expansion,I04,"Eligible discounts, conditions, fees, price before and after, rejected offers and reason.",proposed,,See VOICE_JOURNEYS.md
+Voice expansion,I05,Passenger and contact review with sensitive details masked and a clear edit path.,proposed,,See VOICE_JOURNEYS.md
+Voice expansion,I06,"Final purchase review with merchant, itinerary, traveler, quantity, all-in price, currency, payment method label, restrictions, explicit buy and cancel.",proposed,,See VOICE_JOURNEYS.md
+Voice expansion,I07,"Price, terms or availability change. Show the difference and request a fresh decision.",proposed,,See VOICE_JOURNEYS.md
+Voice expansion,I08,Provider authentication or supported checkout handoff. Give a clear path back to Arman.,proposed,,See VOICE_JOURNEYS.md
+Voice expansion,I09,"Submitted, pending or unknown. Disable duplicate purchase. Check provider order history before retrying.",proposed,,See VOICE_JOURNEYS.md
+Voice expansion,I10,"Confirmed booking with real provider reference, ticket status, receipt and optional calendar or reminder.",proposed,,See VOICE_JOURNEYS.md
+Voice expansion,I11,"Unavailable, declined, failed or interrupted. Preserve the draft and offer the next valid action.",proposed,,See VOICE_JOURNEYS.md
+Voice expansion,I12,"Manage booking, review cancellation terms, explicit confirmation and verified refund status.",proposed,,See VOICE_JOURNEYS.md
+Voice expansion,J01,"Remember a preference, explain what will persist and let the user correct or decline.",proposed,,See VOICE_JOURNEYS.md
+Voice expansion,J02,"Search, inspect source, edit or forget a memory and its derived references.",proposed,07_Navigation_and_accounts/E12_memory_and_context.webp,See VOICE_JOURNEYS.md
+Voice expansion,J03,Temporary conversation with a visible indicator and no durable chat or personal memory writes.,proposed,07_Navigation_and_accounts/E12_memory_and_context.webp,See VOICE_JOURNEYS.md
+Voice expansion,J04,"Per-device storage, retention, protected export, import preview and deletion confirmation.",proposed,,See VOICE_JOURNEYS.md
+Voice expansion,J05,Resume a local task after restart with its last verified state and a safe next step.,proposed,07_Navigation_and_accounts/C09_tasks_and_activity.webp,See VOICE_JOURNEYS.md
+Voice expansion,J06,"External provider consent, minimum data summary, connectivity and free quota status.",proposed,,See VOICE_JOURNEYS.md

@@ -1,0 +1,15 @@
+// Only these pinned artifacts are in the private, checksum-verified repository.
+allprojects { p ->
+    def folder = new File(gradle.gradleUserHomeDir.parentFile, 'm2')
+    if (['react-android','hermes-android'].every { new File(folder, "com/facebook/react/${it}/0.81.5/${it}-0.81.5-release.aar").isFile() }) {
+        p.repositories.exclusiveContent {
+            forRepository {
+                p.repositories.maven { url = folder.toURI() }
+            }
+            filter {
+                includeVersion 'com.facebook.react', 'react-android', '0.81.5'
+                includeVersion 'com.facebook.react', 'hermes-android', '0.81.5'
+            }
+        }
+    }
+}

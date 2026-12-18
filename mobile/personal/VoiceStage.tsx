@@ -22,13 +22,13 @@ export const VoiceStage=memo(function VoiceStage({meter,size,phase,title,progres
   return <View style={s.stage}><VoiceArt progress={progress} size={size} phase={phase} meter={meter}/>
     <Text accessibilityLiveRegion="polite" style={s.title}>{title}</Text>
     <View importantForAccessibility="no-hide-descendants" style={s.wave}>{bars.map(({height,scale},i)=><Animated.View key={i}
-      style={{height,width:3,borderRadius:2,backgroundColor:phase==='Working'?'#C7FF33':'#7EFFFB',transform:[{scaleY:reduced===false?scale:.65}]}}/>)}</View></View>;
+      style={{height,width:3,borderRadius:2,backgroundColor:phase==='Working'?design.color.warning:design.color.interaction,transform:[{scaleY:reduced===false?scale:.65}]}}/>)}</View></View>;
 });
 export function VoiceControls({speaking,paused,busy,type,toggle,end}:{speaking:boolean;paused:boolean;busy:boolean;type:()=>void;toggle:()=>void;end:()=>void}){
   return <View style={s.controls}><Dial Icon={Keyboard} label="Switch to typing" onPress={type}/>
-    <Dial main size={78} Icon={paused?Mic:speaking?Square:Pause} label={speaking?'Stop speaking':paused?'Resume microphone':'Pause microphone'} onPress={toggle} disabled={!speaking&&busy}/>
+    <Dial main size={64} Icon={paused?Mic:speaking?Square:Pause} label={speaking?'Stop speaking':paused?'Resume microphone':'Pause microphone'} onPress={toggle} disabled={!speaking&&busy}/>
     <Dial Icon={X} label="End voice conversation" onPress={end}/></View>;
 }
-const s=StyleSheet.create({stage:{alignItems:'center',width:'100%'},title:{color:design.color.text,fontSize:23,fontWeight:'400',textAlign:'center'},
+const s=StyleSheet.create({stage:{alignItems:'center',width:'100%'},title:{color:design.color.text,fontFamily:design.type.family,fontSize:20,fontWeight:'400',textAlign:'center'},
   wave:{height:36,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:4},
-  controls:{width:'100%',maxWidth:420,flexDirection:'row',alignItems:'center',justifyContent:'space-evenly',paddingVertical:22}});
+  controls:{width:'100%',maxWidth:420,flexDirection:'row',alignItems:'center',justifyContent:'space-evenly',paddingVertical:8}});

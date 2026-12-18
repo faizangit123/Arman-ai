@@ -1,0 +1,508 @@
+{
+  "commit": "d671a73b469499a0d271795f20232abb3d451243",
+  "handoff": "4c3652382259407b4125cd963545436eb9ed58bb",
+  "menu": [
+    [
+      "Your day",
+      "My day",
+      "Appointments and reminders",
+      2446
+    ],
+    [
+      "Your day",
+      "Tasks and activity",
+      "Progress, approvals and results",
+      2447
+    ],
+    [
+      "Your day",
+      "My checklists",
+      "Create lists, track items and set reminders",
+      2448
+    ],
+    [
+      "Your day",
+      "Personal overview",
+      "Upcoming obligations, decisions and automatic follow-ups",
+      2449
+    ],
+    [
+      "Your day",
+      "Scheduled briefings",
+      "Review recurring goals and their results",
+      2450
+    ],
+    [
+      "Your day",
+      "Your goals",
+      "Results, permissions and unfinished steps",
+      2451
+    ],
+    [
+      "Your day",
+      "Memory and context",
+      "Preferences, people and commitments",
+      2452
+    ],
+    [
+      "Your day",
+      "My notes",
+      "Search, edit or create a note",
+      2453
+    ],
+    [
+      "Your day",
+      "Meeting brief",
+      "Prepare for your next meeting",
+      2454
+    ],
+    [
+      "Your day",
+      "Conversation history",
+      "Find a previous exchange",
+      2455
+    ],
+    [
+      "Your day",
+      "Notes, reminders and tools",
+      "Browse your phone tools",
+      2456
+    ],
+    [
+      "Actions",
+      "Contacts",
+      "Call or write to a saved contact",
+      2457
+    ],
+    [
+      "Actions",
+      "Installed apps",
+      "Open an app or search Google Play",
+      2458
+    ],
+    [
+      "Actions",
+      "Check my email",
+      "Read from your connected mailbox",
+      2459
+    ],
+    [
+      "Actions",
+      "WhatsApp previews",
+      "Read accessible messages and review a reply",
+      2460
+    ],
+    [
+      "Actions",
+      "Connections",
+      "Mail, phone access and connected services",
+      2461
+    ],
+    [
+      "Actions",
+      "Phone tools",
+      "Files, photos and device actions",
+      2462
+    ],
+    [
+      "Settings",
+      "Voice and language",
+      "Spoken replies, language and pace",
+      2463
+    ],
+    [
+      "Settings",
+      "Personal preferences",
+      "Your name, greetings and quiet hours",
+      2464
+    ],
+    [
+      "Settings",
+      "Listen for “Hey Arman”",
+      "Start a foreground wake-word session",
+      2465
+    ],
+    [
+      "Settings",
+      "Android permissions",
+      "Review access on this device",
+      2466
+    ],
+    [
+      "Settings",
+      "AI Engine",
+      "Available models and connection status",
+      2467
+    ],
+    [
+      "Settings",
+      "Link a desktop",
+      "Pair with your computer",
+      2468
+    ],
+    [
+      "Settings",
+      "Display and text size",
+      "Open Android display preferences",
+      2469
+    ],
+    [
+      "Settings",
+      "About Arman",
+      "App version and edition",
+      2470
+    ]
+  ],
+  "components": {
+    "App": {
+      "Phone tools": 91,
+      "Message or note": 92,
+      "Speak to Arman": 98,
+      "Continue your goal": 2305,
+      "Continue your briefing": 2306,
+      "Finish permission setup": 2308,
+      "Choose a mailbox": 2309,
+      "Finish your reminder": 2310,
+      "Finish your calendar event": 2311,
+      "Review your ": 2312,
+      "Review calendar event": 2313,
+      "Choose a contact": 2314,
+      "Open checklist": 2331,
+      "Open task detail": 2332,
+      "Open briefing schedule": 2333,
+      "Handle that": 2334,
+      "Use that tool": 2335,
+      "Open Android settings": 2341,
+      "Resume request": 2342,
+      "Cancel waiting request": 2343,
+      "Choose Google account": 2344,
+      "Choose Outlook account": 2345,
+      "Open notification settings": 2346,
+      "Open calendar settings": 2347,
+      "Open contact settings": 2348,
+      "Resume phone task": 2372,
+      "Cancel phone task": 2373,
+      "Choose reminder time": 2393,
+      "Set reminder": 2401,
+      "Cancel reminder": 2402,
+      "Cancel event": 2408,
+      "Draft subject": 2419,
+      "Draft body": 2420,
+      "Remove scheduled time": 2426,
+      "Open dialer": 2434,
+      "Read aloud": 2435,
+      "Regenerate": 2436,
+      "Cancel": 2437,
+      "Retry opening Arman": 2441,
+      "Your activity": 2476,
+      "Open menu": 2476,
+      "Back to home": 2477,
+      "Expand assistant window": 2479,
+      "Minimize assistant": 2479,
+      "Open speech settings": 2483,
+      "Microphone unavailable": 2484,
+      "Try again": 2487,
+      "Voice and language": 2488,
+      "Use keyboard instead": 2489,
+      "Call or message a contact": 2494,
+      "Open an app": 2495,
+      "Open my day": 2496,
+      "Check running tasks": 2497,
+      "Read conversation transcript": 2505,
+      "Use these words": 2507,
+      "Try system speech": 2508,
+      "Connections": 2515,
+      "All phone tools": 2515,
+      "Windows link": 2515,
+      "Scheduled briefings": 2520,
+      "Your goals": 2521,
+      "View briefing results": 2524,
+      "My checklists": 2525,
+      "Inspect task outcome": 2531,
+      "Read source · ": 2538,
+      "Do that": 2543,
+      "Not now": 2543,
+      "Cancel message check": 2549,
+      "Live transcript": 2555,
+      "Return to voice": 2558,
+      "Briefing sources": 2599,
+      "Prepare selected sources": 2602,
+      "Briefing results": 2604,
+      "Retry ": 2608,
+      "Save checked results as note": 2610,
+      "Personal preferences": 2615,
+      "Preferred name": 2616,
+      "Save name": 2617,
+      "Spoken greetings · ": 2620,
+      "Listen for follow-ups · ": 2621,
+      "Task receipt": 2623,
+      "Search conversation history": 2626,
+      "Voice language · ": 2633,
+      "Preview voice": 2635,
+      "Speaking speed · ": 2636,
+      "About Arman": 2641,
+      "Android accessibility settings": 2644,
+      "Voice language": 2646,
+      "Gmail and Outlook": 2652,
+      "Calendar, contacts and microphone": 2653,
+      "Mail previews · ": 2654,
+      "Installed apps": 2655,
+      "Link a desktop": 2656,
+      "Priority alerts · ": 2672,
+      "Desktop link": 2704,
+      "Conversation history": 2706,
+      "Continue conversation": 2706,
+      "Search recent conversation": 2706,
+      "Search this conversation": 2706,
+      "Meeting brief": 2712,
+      "Read brief aloud": 2715,
+      "Remind me 15 minutes before": 2716,
+      "Ask a follow-up": 2717,
+      "Close brief": 2718,
+      "Review action": 2719,
+      "Continue": 2719,
+      "Prepare my next meeting": 2735,
+      "Tool text": 2736,
+      "Open latest meeting brief": 2738,
+      "Add a text file for meeting prep": 2739,
+      "Check a suspicious message": 2740,
+      "Remember this note": 2746,
+      "Read my notes": 2747,
+      "Look up contact": 2748,
+      "Read a text file": 2749,
+      "Ask about a photo": 2758,
+      "Local reminder time": 2759,
+      "YYYY-MM-DD HH:mm": 2759,
+      "Schedule reminder for this text": 2760,
+      "List upcoming reminders": 2764,
+      "Phone number with country code": 2770,
+      "+91…": 2770,
+      "Open SMS draft": 2771,
+      "Open WhatsApp draft": 2774
+    },
+    "PersonalDesk": {
+      "Open personal overview": 37,
+      "Personal overview": 40,
+      "Scheduled briefings": 55,
+      "Refresh overview": 59
+    },
+    "RoutineList": {
+      "New briefing schedule": 26,
+      "Weekdays at 8:30 am": 26,
+      "Save new time": 27,
+      "Cancel time change": 28,
+      "Change briefing time": 29,
+      "Open last result": 32,
+      "Run today": 33,
+      "Pause routine": 35,
+      "Enable this schedule": 36,
+      "Remove schedule": 37,
+      "Recurring briefing request": 39,
+      "Every weekday at 8 am check my schedule and save the summary": 39
+    },
+    "SharedText": {
+      "Shared text": 10,
+      "Edit shared text": 11,
+      "Summarize on this phone": 15,
+      "Check for a scam": 16,
+      "Clear shared text": 17
+    },
+    "ReminderList": {
+      "Cancel reminder · ": 29
+    },
+    "MessagePicker": {
+      "Prepare reply": 19,
+      "Search these messages": 21
+    },
+    "NoteBook": {
+      "Discard note edits?": 31,
+      "Edit saved note": 63,
+      "Write your note": 63,
+      "Cancel edit": 64,
+      "Make a reminder": 65,
+      "Read aloud": 65,
+      "Turn into a checklist": 66,
+      "Edit note": 67,
+      "Delete note": 68,
+      "Delete this note?": 68,
+      "Search saved notes": 69,
+      "New note": 70,
+      "Show more notes": 73
+    },
+    "MemoryLibrary": {
+      "Search memories": 41,
+      "Search your memories": 41,
+      "Forget ": 46,
+      "Forget this relationship?": 46,
+      "Revised memory": 53,
+      "Review change": 54,
+      "Keep original": 54,
+      "Edit memory": 55,
+      "Forget memory": 55
+    },
+    "PhonePermissions": {
+      "Calendar": 7,
+      "Contacts": 8,
+      "Microphone": 9
+    },
+    "DayAgenda": {
+      "Prepare this meeting": 80,
+      "Meeting checklist": 81,
+      "Open directions": 82,
+      "Back to my day": 83,
+      "Show more entries": 92,
+      "New calendar event": 94,
+      "Prepare my briefing": 94,
+      "Next meeting": 94,
+      "Manage reminders": 94,
+      "Set reminders for these meetings": 95
+    },
+    "Signature": {
+      "Arman": 27,
+      "Preferred name": 47,
+      "Your name (optional)": 47,
+      "Voice language · ": 48,
+      "Voice language": 49,
+      "Prepare ": 95,
+      "Type a message": 101,
+      "Speak to Arman": 102,
+      "Voice and language": 103
+    },
+    "MailConnections": {
+      "Disconnect ": 54,
+      "Connect Gmail": 56,
+      "Connect Outlook": 57,
+      "Use email app for new drafts": 59,
+      "Check background mail scheduling": 61,
+      "Mail task alerts · ": 66,
+      "Refresh mail tasks": 67,
+      "Check Sent for ": 73,
+      "Cancel mail task ": 76,
+      "Retry reply check ": 77
+    },
+    "AssistantMenu": {
+      "Menu": 12,
+      "Search Arman menu": 13,
+      "Find a tool or setting": 13
+    },
+    "ContactBook": {
+      "Allow contact access": 44,
+      "Message to contact": 53,
+      "Write your message": 53,
+      "Choose another contact": 56,
+      "Find a contact": 57,
+      "Search contacts": 57,
+      "Show more contacts": 61
+    },
+    "EventComposer": {
+      "New event": 48,
+      "Event name": 49,
+      "What’s on your calendar?": 50,
+      "Choose start time": 51,
+      "Review event": 56,
+      "Discard draft": 57
+    },
+    "AppLibrary": {
+      "Search apps": 12,
+      "Find an app": 12,
+      "Find ": 16,
+      "Open ": 17,
+      "Show more apps": 18
+    },
+    "TimeChoice": {},
+    "Dashboard": {
+      "Capture": 11,
+      "Organize": 12,
+      "Contacts and messaging": 26,
+      "Installed apps": 27
+    },
+    "AssistantUI": {
+      "Close ": 45
+    },
+    "VoiceArt": {},
+    "VoiceStage": {
+      "Switch to typing": 28,
+      "End voice conversation": 30
+    },
+    "ReminderStudio": {
+      "Reminder text": 27,
+      "Remind me to…": 27,
+      "Choose date and time": 29,
+      "Schedule reminder": 34,
+      "New reminder": 35,
+      "Add reminder in conversation": 36,
+      "Search reminders": 38
+    },
+    "MessageCheck": {
+      "Check a message": 15,
+      "Read explanation": 21,
+      "Edit message": 22,
+      "Clear message": 23,
+      "Message to check": 25,
+      "Paste a message": 25,
+      "Check for warning signs": 27
+    },
+    "ChecklistScreen": {
+      "Discard checklist draft?": 29,
+      "Checklist name": 37,
+      "Trip to Mumbai": 37,
+      "Checklist items": 38,
+      "One item per line": 38,
+      "Save checklist": 39,
+      "Save changes": 42,
+      "Remove item": 46,
+      "Remove this item?": 46,
+      "Delete checklist": 48,
+      "Delete ": 48,
+      "Remind me about ": 54,
+      "New checklist item": 56,
+      "Add an item": 56,
+      "Add item": 57,
+      "Read checklist aloud": 58,
+      "Manage checklist": 59,
+      "New checklist": 60
+    },
+    "GoalCenter": {
+      "Open current goal progress": 21,
+      "Open recipient review": 48,
+      "Recheck changed meetings": 52,
+      "Search name in address book": 60,
+      "Contact name": 60,
+      "Find this contact": 61,
+      "Review call to ": 62,
+      "Finish with available sources": 64,
+      "Start this plan": 65,
+      "Choose reminder time": 66,
+      "Confirm work reminder": 67,
+      "Check calendar access": 68,
+      "Check reminder permission": 69,
+      "Allow contact lookup": 70,
+      "Manage connections": 71,
+      "Retry unfinished steps": 72,
+      "Cancel remaining work": 73,
+      "Review preparation time": 74,
+      "Review ": 75,
+      "Briefing recipient": 80,
+      "Contact name or address": 80,
+      "Review message": 82,
+      "Close draft options": 82,
+      "Draft a message from this briefing": 83
+    },
+    "DesktopLink": {
+      "Desktop pairing code": 41,
+      "Pair with desktop": 42,
+      "Arman Android": 43,
+      "Check laptop battery": 49,
+      "Send text to desktop notes": 53,
+      "Check desktop phone requests": 58,
+      "Forget pairing": 67
+    },
+    "MobileEngine": {
+      "Connect private online service": 44,
+      "Disconnect private online service": 45,
+      "HTTPS chat address": 52,
+      "Temporary access pass": 53,
+      "Allow online chat": 54
+    }
+  }
+}

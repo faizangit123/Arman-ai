@@ -2,15 +2,13 @@
 
 Arman is my personal AI assistant for Android and Windows. I use it for conversation, meeting preparation, reminders, notes and work with documents. Sensitive actions can require my approval.
 
-## Android V2 design handoff
+## Android · approved V6 design
 
-The [voice-first product brief](docs/mobile-v2/VOICE_JOURNEYS.md) covers natural follow-ups, live web research, tickets, discounts, approved purchases and on-device memory. These are planned Android capabilities.
+Start with the [Codex implementation prompt](ASTRA_PROMPT.md), [current handoff](HANDOFF.md), [goal](GOAL.md) and [plan](PLAN.md). Work in [mobile/personal](mobile/personal). The app source incorporates the previously separate V6 implementation work. Matching every reference and verifying live providers are still in progress.
 
-[Product goal](GOAL.md) · [Implementation plan](PLAN.md) · [Design decisions](docs/mobile-v2/README.md) · [Route map](docs/mobile-v2/ROUTES.md) · [Acceptance checks](docs/mobile-v2/ACCEPTANCE.md)
+Open the [V6 guide](design/v6/README.md) for the offline viewers, editable artboards, character assets and voice behavior. Download this branch or clone it to view the interactive HTML locally. GitHub's file viewer displays source. The route map and acceptance requirements in [docs/mobile-v2](docs/mobile-v2/README.md) remain useful for features absent from individual artboards.
 
-Start with [the current handoff](HANDOFF.md) on `docs/android-v2-handoff` or a branch that includes it. Use the owner’s private reference pack separately. The public repository contains no current V2 design pack.
-
-This branch prepares the Android redesign. The release described below still uses the earlier interface. The original desktop plan remains available. Earlier mobile design boards are preserved in Git history.
+The release history below predates this work. This branch does not publish a new release.
 
 ## Ownership and distribution
 

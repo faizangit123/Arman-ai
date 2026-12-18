@@ -1,4 +1,4 @@
-"""Compare real orbit pixels with normal and reduced motion on the Android home screen."""
+"""Compare animated character pixels with normal and reduced motion on the Android home screen."""
 import io
 import subprocess
 import time
@@ -9,7 +9,9 @@ def frame():
     raw=subprocess.check_output([adb,'-s',device,'exec-out','screencap','-p'])
     image=Image.open(io.BytesIO(raw)).convert('RGB')
     w,h=image.size
-    return image.crop((w//5,h//4,4*w//5,h//2))
+    if w > h:
+        return image.crop((w//2-h//4, h//4, w//2+h//4, 3*h//4))
+    return image.crop((w//5, 7*h//20, 4*w//5, 3*h//5))
 
 def check():
     install_release()
@@ -19,12 +21,12 @@ def check():
         time.sleep(1)
         first=frame()
         time.sleep(1.2)
-        assert ImageChops.difference(first,frame()).getbbox() is None, 'Orb moved with reduced motion enabled'
+        assert ImageChops.difference(first,frame()).getbbox() is None, 'Character moved with reduced motion enabled'
         shell('settings','put','global','transition_animation_scale','1.0')
         time.sleep(.8)
         first=frame()
         time.sleep(1.3)
-        assert ImageChops.difference(first,frame()).getbbox(), 'Orb did not move with animations enabled'
-    print('Home orbit moved with animation enabled and remained still under Android reduced motion.')
+        assert ImageChops.difference(first,frame()).getbbox(), 'Character did not move with animations enabled'
+    print('Home character moved with animation enabled and remained still under Android reduced motion.')
 
 if __name__=='__main__': check()

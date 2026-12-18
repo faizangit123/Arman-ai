@@ -4,6 +4,7 @@ import android.app.*
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
+import android.widget.ImageView
 
 import android.os.Build
 import android.os.IBinder
@@ -17,19 +18,70 @@ import kotlin.math.roundToInt
 internal object FloatingControl {
     var currentPhase="Idle"
         private set
-    private var companion=java.lang.ref.WeakReference<CompanionView>(null)
+    private var companion=java.lang.ref.WeakReference<ImageView>(null)
     fun phase(value:String){
         currentPhase=value
-        companion.get()?.let{it.phase=value;it.contentDescription="Open floating Arman · "+value}
+        companion.get()?.let{
+            val outline=it.background as? GradientDrawable
+            val active=value in listOf("Listening","Speaking","Working","Executing")
+            outline?.setStroke((it.resources.displayMetrics.density*if(active) 3f else 1f).roundToInt(),
+                if(active) 0xffb9401e.toInt() else 0xffddcebd.toInt())
+            it.contentDescription="Open floating Arman · "+value
+            (it as? CompanionOrb)?.setMood(value)
+        }
     }
-    fun attach(view:CompanionView?){companion=java.lang.ref.WeakReference(view);phase(currentPhase)}
+    private var label:android.widget.TextView?=null
+    private val hideLabel=Runnable{caption(null)}
+    fun visible():Boolean {
+        val v=companion.get()?:return false
+        return running()&&v.isAttachedToWindow&&v.isShown&&allowed(v.context)&&
+            !v.context.getSystemService(KeyguardManager::class.java).isDeviceLocked
+    }
+    fun caption(words:String?){
+        val old=label
+        if(words==null||!visible()){
+            old?.removeCallbacks(hideLabel)
+            if(old!=null)runCatching{old.context.getSystemService(WindowManager::class.java).removeView(old)}
+            label=null
+            return
+        }
+        val view=companion.get()?:return
+        val ctx=view.context
+        val dm=ctx.resources.displayMetrics
+        fun dp(v:Int)=(dm.density*v).roundToInt()
+        val rect=IntArray(2);view.getLocationOnScreen(rect)
+        val right=rect[0]>dm.widthPixels/2
+        val params=WindowManager.LayoutParams(
+            minOf(dm.widthPixels-dp(92),dp(202)).coerceAtLeast(dp(92)),
+            WindowManager.LayoutParams.WRAP_CONTENT,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,PixelFormat.TRANSLUCENT
+        ).apply{
+            gravity=Gravity.TOP or (if(right)Gravity.RIGHT else Gravity.LEFT)
+            x=dp(63);y=(rect[1]-dp(27)).coerceIn(0,(dm.heightPixels-dp(125)).coerceAtLeast(0))
+        }
+        val bubble=old?:android.widget.TextView(ctx).apply{
+            textSize=15f;setTextColor(0xff24211f.toInt());setPadding(dp(14),dp(10),dp(14),dp(10))
+            background=GradientDrawable().apply{cornerRadius=dp(22).toFloat();setColor(0xfffffcf7.toInt());setStroke(dp(1),0xffe4d8c8.toInt())}
+        }
+        bubble.text=words
+        val wm=ctx.getSystemService(WindowManager::class.java)
+        runCatching{
+            if(old==null)wm.addView(bubble,params) else wm.updateViewLayout(bubble,params)
+            label=bubble
+            bubble.removeCallbacks(hideLabel)
+            bubble.postDelayed(hideLabel,2650)
+        }
+    }
+
+    fun attach(view:ImageView?){if(view==null)caption(null);companion=java.lang.ref.WeakReference(view);phase(currentPhase)}
     fun allowed(ctx:Context)=Build.VERSION.SDK_INT>=26 && Settings.canDrawOverlays(ctx)
     fun running()=FloatingAssistant.running
     fun start(ctx:Context){
         check(allowed(ctx)){"Allow display over other apps in Android settings first."}
+        ctx.getSharedPreferences("floating-assistant",Context.MODE_PRIVATE).edit().putBoolean("follow",true).apply()
         if(Build.VERSION.SDK_INT>=26)ctx.startForegroundService(Intent(ctx,FloatingAssistant::class.java))
     }
-    fun stop(ctx:Context){ctx.stopService(Intent(ctx,FloatingAssistant::class.java))}
+    fun stop(ctx:Context){ctx.getSharedPreferences("floating-assistant",Context.MODE_PRIVATE).edit().putBoolean("follow",false).apply();ctx.stopService(Intent(ctx,FloatingAssistant::class.java))}
 }
 
 class FloatingAssistant : Service() {
@@ -37,9 +89,11 @@ class FloatingAssistant : Service() {
     private val windows by lazy { getSystemService(WindowManager::class.java) }
     private val prefs by lazy { getSharedPreferences("floating-assistant", MODE_PRIVATE) }
     private val size by lazy { (56 * resources.displayMetrics.density).roundToInt() }
-    private var orb:CompanionView?=null
+    private var orb:ImageView?=null
     override fun onBind(intent:Intent?):IBinder?=null
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int{
+        if(intent?.action=="hide"||intent?.action=="quit"||intent?.action=="show")
+            prefs.edit().putBoolean("follow",intent.action=="show").apply()
         if(Build.VERSION.SDK_INT<26 || !Settings.canDrawOverlays(this) || intent?.action=="quit"){stopSelf();return START_NOT_STICKY}
         val manager=getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("floating-assistant","Floating assistant",NotificationManager.IMPORTANCE_LOW))
@@ -48,12 +102,13 @@ class FloatingAssistant : Service() {
         fun command(name:String)=PendingIntent.getService(this,0,Intent(this,FloatingAssistant::class.java).setAction(name),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification=NotificationCompat.Builder(this,"floating-assistant")
+            .setColor(getColor(R.color.arman_coral))
             .setSmallIcon(R.drawable.arman_notification).setContentTitle("Arman floating assistant")
             .setContentText(if(hide)"Orb hidden. Tap Show to bring it back." else "Tap the orb to talk or type.")
             .setContentIntent(PendingIntent.getActivity(this,1,Intent(this,MainActivity::class.java)
                 .putExtra("floating-panel",true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
-            .setOngoing(true).setOnlyAlertOnce(true).addAction(0,if(hide)"Show" else "Hide",command(toggle))
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setOngoing(true).setOnlyAlertOnce(true).addAction(0,if(hide)"Show" else "Hide",command(toggle))
             .addAction(0,"Quit",command("quit")).build()
         startForeground(749019,notification)
         running=true
@@ -69,13 +124,16 @@ class FloatingAssistant : Service() {
             x=if(prefs.getBoolean("right",true))maxX() else 0
             y=(maxY()*prefs.getFloat("height",.45f)).roundToInt().coerceIn(0,maxY())
         }
-        val button=CompanionView(this).apply {
+        val button=CompanionOrb(this).apply {
             background=GradientDrawable().apply {
                 shape=GradientDrawable.OVAL
-                setColor(0xf500171D.toInt())
-                setStroke((resources.displayMetrics.density*1.5f).roundToInt(),0xff7EFFFB.toInt())
+                setColor(0xfffffcf7.toInt())
+                setStroke((resources.displayMetrics.density*1.5f).roundToInt(),0xffddcebd.toInt())
             }
+            setMood(FloatingControl.currentPhase)
+            scaleType=ImageView.ScaleType.FIT_CENTER
             outlineProvider=ViewOutlineProvider.BACKGROUND
+            clipToOutline=true
             contentDescription="Open floating Arman"; isClickable=true; isFocusable=true
             setOnClickListener {
                 startActivity(Intent(this@FloatingAssistant,MainActivity::class.java)
@@ -104,12 +162,13 @@ class FloatingAssistant : Service() {
             }
         }
         var downX=0f;var downY=0f;var startX=0;var startY=0;var moved=false
-        val slop=ViewConfiguration.get(this).scaledTouchSlop
+        val slop=6f * resources.displayMetrics.density
         button.setOnTouchListener { v,event ->
             when(event.actionMasked){
-                MotionEvent.ACTION_DOWN->{v.isPressed=true;v.invalidate();downX=event.rawX;downY=event.rawY;startX=layout.x;startY=layout.y;moved=false}
+                MotionEvent.ACTION_DOWN->{button.aim(event.x/size*2-1,event.y/size*2-1);v.isPressed=true;v.invalidate();downX=event.rawX;downY=event.rawY;startX=layout.x;startY=layout.y;moved=false}
                 MotionEvent.ACTION_MOVE->{
                     val dx=event.rawX-downX;val dy=event.rawY-downY
+                    button.aim(dx/size,dy/size)
                     if(abs(dx)>slop || abs(dy)>slop)moved=true
                     if(moved){layout.x=(startX+dx).roundToInt().coerceIn(0,maxX());layout.y=(startY+dy).roundToInt().coerceIn(0,maxY());windows.updateViewLayout(v,layout)}
                 }
@@ -125,6 +184,7 @@ class FloatingAssistant : Service() {
                 else->return@setOnTouchListener false
             };true
         }
+        button.setOnHoverListener { _,e->button.aim(e.x/size*2-1,e.y/size*2-1);false }
         windows.addView(button,layout);orb=button;FloatingControl.attach(button)
     }
     override fun onConfigurationChanged(config:android.content.res.Configuration){

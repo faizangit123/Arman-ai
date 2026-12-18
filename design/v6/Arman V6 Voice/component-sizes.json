@@ -1,0 +1,330 @@
+{
+  "dock-ready": [
+    364,
+    100
+  ],
+  "dock-listening": [
+    364,
+    100
+  ],
+  "dock-processing": [
+    364,
+    100
+  ],
+  "dock-resume": [
+    364,
+    100
+  ],
+  "control-camera": [
+    56,
+    56
+  ],
+  "control-keyboard": [
+    56,
+    56
+  ],
+  "control-mic": [
+    56,
+    56
+  ],
+  "control-attachment": [
+    56,
+    56
+  ],
+  "control-back": [
+    56,
+    56
+  ],
+  "control-close": [
+    56,
+    56
+  ],
+  "control-undo": [
+    56,
+    56
+  ],
+  "control-expand": [
+    56,
+    56
+  ],
+  "control-menu": [
+    56,
+    56
+  ],
+  "control-sliders": [
+    56,
+    56
+  ],
+  "control-plus": [
+    56,
+    56
+  ],
+  "control-micOff": [
+    56,
+    56
+  ],
+  "control-pause": [
+    56,
+    56
+  ],
+  "control-stop": [
+    56,
+    56
+  ],
+  "control-volume": [
+    56,
+    56
+  ],
+  "control-check": [
+    56,
+    56
+  ],
+  "control-more": [
+    56,
+    56
+  ],
+  "control-search": [
+    56,
+    56
+  ],
+  "control-send": [
+    56,
+    56
+  ],
+  "control-history": [
+    56,
+    56
+  ],
+  "control-bell": [
+    56,
+    56
+  ],
+  "voice-wave": [
+    88,
+    88
+  ],
+  "voice-pause": [
+    88,
+    88
+  ],
+  "voice-play": [
+    88,
+    88
+  ],
+  "voice-stop": [
+    88,
+    88
+  ],
+  "voice-send": [
+    88,
+    88
+  ],
+  "button-primary": [
+    364,
+    66
+  ],
+  "button-disabled": [
+    364,
+    66
+  ],
+  "button-light": [
+    364,
+    66
+  ],
+  "button-danger": [
+    364,
+    66
+  ],
+  "button-pressed": [
+    364,
+    66
+  ],
+  "button-link": [
+    364,
+    66
+  ],
+  "button-focus": [
+    364,
+    66
+  ],
+  "toggle-on": [
+    48,
+    32
+  ],
+  "toggle-off": [
+    48,
+    32
+  ],
+  "row-field": [
+    364,
+    84
+  ],
+  "row-search": [
+    364,
+    67
+  ],
+  "row-nav": [
+    364,
+    80
+  ],
+  "row-toggle": [
+    364,
+    80
+  ],
+  "row-checked": [
+    364,
+    80
+  ],
+  "row-cost": [
+    364,
+    74
+  ],
+  "row-waiting": [
+    364,
+    80
+  ],
+  "transcript-You": [
+    364,
+    93
+  ],
+  "transcript-Arman": [
+    364,
+    93
+  ],
+  "header-home": [
+    364,
+    66
+  ],
+  "header-session": [
+    364,
+    66
+  ],
+  "header-history": [
+    364,
+    72
+  ],
+  "entry-keyboard": [
+    364,
+    66
+  ],
+  "shortcut": [
+    76,
+    76
+  ],
+  "date": [
+    364,
+    274
+  ],
+  "offer": [
+    364,
+    121
+  ],
+  "ticket": [
+    364,
+    439
+  ],
+  "card-agenda": [
+    364,
+    223
+  ],
+  "card-event": [
+    364,
+    151
+  ],
+  "card-question": [
+    364,
+    109
+  ],
+  "card-notice": [
+    364,
+    156
+  ],
+  "card-review": [
+    364,
+    131
+  ],
+  "card-timeline": [
+    364,
+    156
+  ],
+  "card-brief": [
+    364,
+    180
+  ],
+  "card-sources": [
+    364,
+    156
+  ],
+  "card-note": [
+    364,
+    146
+  ],
+  "card-list": [
+    364,
+    156
+  ],
+  "card-alarm": [
+    364,
+    151
+  ],
+  "card-receipt": [
+    364,
+    131
+  ],
+  "card-checklist": [
+    364,
+    156
+  ],
+  "card-mail": [
+    364,
+    213
+  ],
+  "card-message": [
+    364,
+    181
+  ],
+  "card-pending": [
+    364,
+    156
+  ],
+  "card-contact": [
+    364,
+    188
+  ],
+  "card-launch": [
+    364,
+    131
+  ],
+  "card-document": [
+    364,
+    172
+  ],
+  "card-slides": [
+    364,
+    238
+  ],
+  "card-folder": [
+    364,
+    131
+  ],
+  "card-sheet": [
+    364,
+    229
+  ],
+  "card-chart": [
+    364,
+    253
+  ],
+  "card-stat": [
+    364,
+    133
+  ],
+  "card-voicecue": [
+    364,
+    121
+  ],
+  "card-floatcard": [
+    364,
+    106
+  ]
+}

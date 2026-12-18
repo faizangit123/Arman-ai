@@ -1,0 +1,35 @@
+{
+  "units": "dp",
+  "role": "foreground conversation",
+  "footerTabs": false,
+  "persistentTextInput": false,
+  "voice": {
+    "home": 68,
+    "result": 64,
+    "halo": 7,
+    "fill": "#B9401E",
+    "icon": "#FFFEFA"
+  },
+  "sides": {
+    "left": "camera",
+    "right": "keyboard",
+    "diameter": 50,
+    "icon": 22,
+    "gap": "min(118, 0.324 * contentWidth)"
+  },
+  "anchor": {
+    "home": "full window height * 0.898 at 412x892",
+    "result": "bottom - 82",
+    "conversation": "bottom - 84"
+  },
+  "behavior": {
+    "idle": "Activate voice",
+    "listening": "Pause listening",
+    "working": "Stop eligible steps",
+    "speaking": "Interrupt audio",
+    "paused": "Resume conversation",
+    "review": "Wait for explicit response",
+    "authentication": "Suspend capture and collapse"
+  },
+  "minTarget": 48
+}

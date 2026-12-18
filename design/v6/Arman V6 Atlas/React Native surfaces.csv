@@ -1,0 +1,28 @@
+﻿React Native file,Reference boards,Static labels recorded,GitHub permalink
+mobile/personal/App.tsx,A01 B01 NAV01 NAV10 NAV12 NAV14 VOC01 VOC17 CON01 MSG06 NAV13 DOC01 E02,124,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/App.tsx
+mobile/personal/PersonalDesk.tsx,NAV06 NAV07 C10 W14,4,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/PersonalDesk.tsx
+mobile/personal/RoutineList.tsx,WRK08 WRK09 WRK10 WRK11 WRK13 W08 W09 W11 L25,12,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/RoutineList.tsx
+mobile/personal/SharedText.tsx,DOC07 DOC11 R13,5,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/SharedText.tsx
+mobile/personal/ReminderList.tsx,DAY09 DAY14 DAY17,1,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/ReminderList.tsx
+mobile/personal/MessagePicker.tsx,MSG23 Q03 Q14 Q15 Q16,2,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/MessagePicker.tsx
+mobile/personal/NoteBook.tsx,LST08 LST09 LST10 LST11 LST13 LST19 P05 P06,13,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/NoteBook.tsx
+mobile/personal/MemoryLibrary.tsx,MEM01 MEM02 MEM03 MEM04 MEM05 MEM06 MEM12 MEM13 J01 J02,9,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/MemoryLibrary.tsx
+mobile/personal/PhonePermissions.tsx,CON03 CON04 CON05 CON13 CON14 VOC10,3,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/PhonePermissions.tsx
+mobile/personal/DayAgenda.tsx,E01 O01 O02 DAY01 DAY04 DAY06 DAY09 WRK03,10,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/DayAgenda.tsx
+mobile/personal/Signature.tsx,A01 A02 A03 A05 A10 A11 A12 A18 B01 B03,9,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/Signature.tsx
+mobile/personal/MailConnections.tsx,MSG07 MSG08 MSG09 MSG10 MSG11 MSG12 MSG14 MSG15 MSG16 MSG17 MSG18 MSG20 MSG21 MSG22 F15,10,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/MailConnections.tsx
+mobile/personal/AssistantMenu.tsx,NAV01 NAV02 NAV03 NAV04 NAV05,3,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/AssistantMenu.tsx
+mobile/personal/ContactBook.tsx,MSG01 MSG02 MSG03 MSG04 MSG05 D03 CON04,7,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/ContactBook.tsx
+mobile/personal/EventComposer.tsx,DAY02 DAY03 DAY05 DAY15 DAY18 E04,6,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/EventComposer.tsx
+mobile/personal/AppLibrary.tsx,CON06 CON15 R02 R05,5,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/AppLibrary.tsx
+mobile/personal/TimeChoice.tsx,DAY10 DAY13 DAY18 DAY19 MSG24,0,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/TimeChoice.tsx
+mobile/personal/Dashboard.tsx,NAV01 NAV08 NAV10 B13,4,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/Dashboard.tsx
+mobile/personal/AssistantUI.tsx,M01 M02 M03 M04 M05 M06 M07 M10 M12 M17 M21,1,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/AssistantUI.tsx
+mobile/personal/VoiceArt.tsx,B01 B05 B09 B10 B11 N13 N20 N37,0,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/VoiceArt.tsx
+mobile/personal/VoiceStage.tsx,B04 B05 B06 B07 B08 B09 B10 B11 VOC15 VOC16,2,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/VoiceStage.tsx
+mobile/personal/ReminderStudio.tsx,DAY09 DAY10 DAY11 DAY12 DAY13 DAY14 DAY16 DAY17 DAY19 DAY20 DAY21 DAY22 DAY23,7,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/ReminderStudio.tsx
+mobile/personal/MessageCheck.tsx,DOC08 DOC09 DOC10 DOC11,7,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/MessageCheck.tsx
+mobile/personal/ChecklistScreen.tsx,LST01 LST02 LST03 LST04 LST05 LST06 LST07 LST12 LST14 LST15 LST16 LST17 LST18 LST19 LST20 LST21 LST22,18,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/ChecklistScreen.tsx
+mobile/personal/GoalCenter.tsx,WRK01 WRK02 WRK03 WRK04 WRK05 WRK06 WRK07 WRK12 WRK14 WRK15 C02 O07 DAY04 MSG01 MSG06,24,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/GoalCenter.tsx
+mobile/personal/DesktopLink.tsx,PC01 PC02 PC03 PC04 PC05 V01 V07 V08 V09 V10 V11 V12,7,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/DesktopLink.tsx
+mobile/personal/MobileEngine.tsx,PC06 PC07 PC08 PC09 PC10 PC11 X13 X15 X16,5,https://github.com/faizangit123/Arman-ai/blob/d671a73b469499a0d271795f20232abb3d451243/mobile/personal/MobileEngine.tsx

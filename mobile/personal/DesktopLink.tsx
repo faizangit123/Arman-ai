@@ -1,3 +1,4 @@
+import {design} from './design';
 import React, {useEffect, useState} from 'react';
 import {Linking, NativeModules, Text, TextInput, View} from 'react-native';
 import {Action as Button} from './AssistantUI';
@@ -36,9 +37,9 @@ export function DesktopLink({text}:{text:string}) {
     finally{setBusy(false);}
   }
   return <View style={{gap:10}}>
-    <Text style={{color:'white',fontSize:20}}>USB desktop link</Text>
+    <Text style={{color:design.color.text,fontFamily:design.type.family,fontSize:20}}>USB desktop link</Text>
     {!token ? <>
-      <TextInput accessibilityLabel="Desktop pairing code" style={{backgroundColor:'#242a2d',color:'white',padding:12}} placeholderTextColor="#999" placeholder="Desktop pairing code" value={code} onChangeText={setCode}/>
+      <TextInput accessibilityLabel="Desktop pairing code" style={{backgroundColor:design.color.raised,minHeight:52,borderWidth:1,borderColor:design.color.line,color:design.color.text,fontFamily:design.type.family,padding:12}} placeholderTextColor={design.color.secondary} placeholder="Desktop pairing code" value={code} onChangeText={setCode}/>
       <Button title="Pair with desktop" disabled={busy || code.trim().length<10} onPress={()=>void perform(async()=>{
         const reply=await request('pair',{code:code.trim(),label:'Arman Android'});
         if(typeof reply.token!=='string' || !reply.token) throw Error('Desktop returned an invalid token.');
@@ -70,6 +71,6 @@ export function DesktopLink({text}:{text:string}) {
         setToken('');setJob(undefined);return 'Pairing removed from this phone.';
       })}/>
     </>}
-    {!!status && <Text accessibilityLiveRegion="polite" style={{color:'#ddd'}}>{status}</Text>}
+    {!!status && <Text accessibilityLiveRegion="polite" style={{color:design.color.secondary,fontFamily:design.type.family}}>{status}</Text>}
   </View>;
 }

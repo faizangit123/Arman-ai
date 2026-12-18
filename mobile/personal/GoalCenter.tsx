@@ -19,7 +19,7 @@ export function GoalProgress({goal,open}:{goal:Goal;open:()=>void}){
   const current=goal.nodes.find(n=>n.state==='running');
   const stages=goal.program?.steps??goal.nodes;
   return <Pressable accessibilityRole="button" accessibilityLabel="Open current goal progress" onPress={open} style={[s.row,{flexDirection:'column',gap:9}]}>
-    <View style={{alignSelf:'stretch',flexDirection:'row',gap:4}}>{stages.map((n,i)=><View key={i} style={{height:4,flex:1,borderRadius:3,backgroundColor:n.state==='done'?c.mint:n.state==='running'?c.lavender:['failed','blocked'].includes(n.state)?c.warning:c.raised}}/>)}</View>
+    <View style={{alignSelf:'stretch',flexDirection:'row',gap:4}}>{stages.map((n,i)=><View key={i} style={{height:4,flex:1,borderRadius:3,backgroundColor:n.state==='done'?c.success:n.state==='running'?c.accent:['failed','blocked'].includes(n.state)?c.warning:c.raised}}/>)}</View>
     <Text accessibilityLiveRegion="polite" style={s.label}>{current?labels[current.tool]:stateOf(goal)}</Text>
     <Text style={s.copy}>{stages.filter(n=>n.state==='done').length} of {stages.length} steps verified · Task detail</Text>
   </Pressable>;
@@ -41,7 +41,7 @@ export function GoalCenter({goals,id,select,close,action,draft,search,call,meeti
     {!g?<>{!goals.length&&<Text style={s.copy}>Ask Arman to prepare your day or combine your calendar and unfinished work in a briefing.</Text>}
       {goals.map(row=><Action key={row.id} title={row.request} detail={stateOf(row)+' · '+new Date(row.created).toLocaleDateString()} onPress={()=>select(row.id)}/>)}</>:
     <><Text style={s.kicker}>{stateOf(g)}</Text><Text style={s.title}>{g.request}</Text><Text style={s.copy}>{g.origin} · {completed} of {stages.length} steps finished</Text>
-      {g.program?.steps.map((step,i)=><View key={i} style={s.row}><View style={[s.dot,{backgroundColor:step.state==='done'?c.mint:step.state==='failed'?c.warning:c.lavender}]}/>
+      {g.program?.steps.map((step,i)=><View key={i} style={s.row}><View style={[s.dot,{backgroundColor:step.state==='done'?c.success:step.state==='failed'?c.warning:c.accent}]}/>
         <View style={s.info}><Text style={s.label}>{i+1}. {step.label}</Text><Text style={s.copy}>{describeInstruction(step.instruction)}</Text>
         <Text selectable style={s.evidence}>{step.result??step.state}</Text>
         {step.instruction.tool==='review'&&g.program?.delivery&&<Text selectable style={s.copy}>{g.program.delivery.detail}</Text>}
@@ -52,7 +52,7 @@ export function GoalCenter({goals,id,select,close,action,draft,search,call,meeti
         <Action title="Recheck changed meetings" detail="Find replacement times on this day for a fresh review" onPress={()=>void act('refreshMeetings')}/>}
       {g.nodes.filter(n=>n.tool!=='program'||n.state==='blocked').map(n=><Pressable accessibilityRole="button" accessibilityLabel={labels[n.tool]+', '+status[n.state]} accessibilityState={{expanded:expanded===n.tool}}
         key={n.tool} onPress={()=>expand(expanded===n.tool?'':n.tool)} style={s.row}>
-        <View style={[s.dot,{backgroundColor:n.state==='done'?c.mint:n.state==='blocked'||n.state==='review'?c.warning:c.lavender}]}/>
+        <View style={[s.dot,{backgroundColor:n.state==='done'?c.success:n.state==='blocked'||n.state==='review'?c.warning:c.accent}]}/>
         <View style={s.info}><Text style={s.label}>{labels[n.tool]}</Text><Text style={s.copy}>{g.cancelled&&n.state==='queued'?'Cancelled':status[n.state]}</Text>
         {g.queries?.some(q=>q.source===n.tool)&&<Text style={s.copy}>Matching {g.queries.find(q=>q.source===n.tool)?.match}</Text>}
         {expanded===n.tool&&<Text selectable style={s.evidence}>{n.text||(n.needs.length?'Depends on '+n.needs.map(k=>labels[k]).join(', '):'Reads the authorized source on this phone.')}</Text>}</View></Pressable>)}
@@ -84,4 +84,4 @@ export function GoalCenter({goals,id,select,close,action,draft,search,call,meeti
       {!!error&&<Text accessibilityLiveRegion="polite" style={s.copy}>{error}</Text>}</>}
     </Sheet>;
 }
-const s=StyleSheet.create({kicker:{color:c.mint,fontSize:15,fontWeight:'600'},title:{color:c.text,fontSize:25,lineHeight:32,fontWeight:'600'},copy:{color:c.secondary,fontSize:15,lineHeight:22},label:{color:c.text,fontSize:17,fontWeight:'600'},evidence:{color:c.text,fontSize:16,lineHeight:23,paddingTop:9},row:{backgroundColor:c.surface,borderRadius:18,flexDirection:'row',alignItems:'flex-start',padding:16,gap:13},info:{flex:1,gap:4},dot:{width:9,height:9,borderRadius:6,marginTop:7}});
+const s=StyleSheet.create({kicker:{color:c.success,fontSize:15,fontWeight:'600'},title:{color:c.text,fontSize:25,lineHeight:32,fontWeight:'600'},copy:{color:c.secondary,fontSize:15,lineHeight:22},label:{color:c.text,fontSize:17,fontWeight:'600'},evidence:{color:c.text,fontSize:16,lineHeight:23,paddingTop:9},row:{backgroundColor:c.surface,borderRadius:18,flexDirection:'row',alignItems:'flex-start',padding:16,gap:13},info:{flex:1,gap:4},dot:{width:9,height:9,borderRadius:6,marginTop:7}});

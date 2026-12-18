@@ -1,0 +1,1355 @@
+﻿From,Label,Target,Target title,Scope
+A01,Continue,A02,Cinematic opening,V6 reference
+A02,Skip,A03,Meet Arman,V6 reference
+A02,Meet Arman,A03,Meet Arman,V6 reference
+A03,Get Started,A05,"Hi, I’m Arman.",V6 reference
+A05,Continue,A10,Let’s get connected.,V6 reference
+A05,Skip for now,A10,Let’s get connected.,V6 reference
+A10,Continue,A11,Let me help you.,V6 reference
+A10,Maybe later,A11,Let me help you.,V6 reference
+A10,View Connect Google,A09,Connect Google,V6 reference
+A11,Continue,A18,We’re ready.,V6 reference
+A11,Set up later,A18,We’re ready.,V6 reference
+A11,Microphone,A12,Let’s talk.,V6 reference
+A11,Contacts,A14,Find a contact,V6 reference
+A11,Notifications,A15,Stay informed,V6 reference
+A11,Camera,A13,See what you see,V6 reference
+A11,Floating assistant,A16,Keep Arman close,V6 reference
+A18,Let’s begin,B01,Ready,V6 reference
+B01,Menu,NAV01,Your day,Android
+B01,Quick settings,B03,Quick settings,V6 reference
+B01,Talk,B05,Listening…,V6 reference
+B01,Type,B15,Conversation,V6 reference
+B01,Camera,DOC05,Photo input,Android
+B02,Menu,NAV01,Your day,Android
+B02,Home,B01,Ready,V6 reference
+B02,Settings,NAV03,Settings,Android
+B02,Conversation history,B20,Conversation history,V6 reference
+B02,Tasks and activity,NAV10,Activity,Android
+B03,All settings,NAV03,Settings,Android
+B03,Spoken replies,VOC03,Spoken replies off,Android
+B03,Connected accounts,CON01,Connections,Android
+B03,Done,B01,Ready,V6 reference
+B05,Pause,B11,Paused,V6 reference
+B05,Keep these words,VOC15,Keep these words?,Android
+B05,Open transcript,VOC16,Live transcript,Android
+B05,End,B01,Ready,V6 reference
+B05,Use these words,B06,Still there?,V6 reference
+B11,Resume,B05,Listening…,V6 reference
+B11,End,B01,Ready,V6 reference
+B11,Type instead,B15,Conversation,V6 reference
+B11,End conversation,B01,Ready,V6 reference
+B12,Use keyboard,B15,Conversation,V6 reference
+B12,Try again,VOC13,Reconnecting speech,Android
+B12,Microphone access,A12,Let’s talk.,V6 reference
+B12,Speech service,F03,Voice and conversation,V6 reference
+B13,Pause,B11,Paused,V6 reference
+B13,Keyboard,B15,Conversation,V6 reference
+B13,History,B20,Conversation history,V6 reference
+B13,Camera,DOC05,Photo input,Android
+B13,Menu,NAV01,Your day,Android
+B14,Add a reminder,DAY06,Update the alert?,Android
+B14,History,B20,Conversation history,V6 reference
+B14,Keyboard,B15,Conversation,V6 reference
+B14,Reply,B15,Conversation,V6 reference
+B15,Return to voice,B13,Conversation,V6 reference
+B15,Add a photo,B16,Add to conversation,V6 reference
+B15,View Voice unavailable,L03,Voice unavailable,V6 reference
+B17,Open camera,B18,Ask about this photo,V6 reference
+B17,Choose an image,B18,Ask about this photo,V6 reference
+B18,Review question,DOC06,Share this photo?,Android
+B18,Remove photo,DOC05,Photo input,Android
+B18,Retake,B17,Camera,V6 reference
+B18,View Photo question,B19,Photo question,V6 reference
+B20,New conversation,B13,Conversation,V6 reference
+B20,Studio review,B21,Studio review,V6 reference
+B20,Search conversations,NAV13,Search this conversation,Android
+B20,Trip to Dubai,I02,Delhi to Dubai,V6 reference
+B20,Morning briefing,C10,"Good morning, Arman",V6 reference
+B20,New project checklist,E10,Studio checklist,V6 reference
+B20,Done,B01,Ready,V6 reference
+B21,Delete conversation,L09,Remove conversation?,V6 reference
+C09,Studio review,WRK02,Task detail,Android
+C09,Goals and routines,WRK01,Your goals,Android
+C09,Travel search,C05,Two tasks running,V6 reference
+C09,Morning brief,C07,One step left,V6 reference
+C09,Yesterday’s review,C06,Review ready,V6 reference
+C09,Home,B01,Ready,V6 reference
+D01,Maya Kapoor,MSG02,Maya Kapoor,Android
+D01,Maya Patel,D03,Call Maya Kapoor?,V6 reference
+D01,Sam Rivera,D03,Call Maya Kapoor?,V6 reference
+D01,Resolve a name,D02,Which Maya?,V6 reference
+D08,Compose email,MSG06,Review email,Android · Account required
+D08,Maya Kapoor,G05,Prepared reply,V6 reference
+D08,Sam Rivera,D09,Email draft,V6 reference
+D08,Design team,D09,Email draft,V6 reference
+D08,Switch account,D07,Mail accounts,V6 reference
+E01,Add event,DAY02,New calendar event,Android
+E01,Studio review,DAY01,Meeting materials,Android
+E01,My desk,NAV06,Personal overview,Android
+E01,10 AM · Team sync,E02,Studio review,V6 reference
+E01,3 PM · Studio review,E02,Studio review,V6 reference
+E01,5 PM · Send project notes,E07,Reminders,V6 reference
+E01,View Edit event,E03,Edit event,V6 reference
+E11,Notes,LST08,Saved notes,Android
+E11,Reminders,DAY09,Scheduled reminders,Android
+E11,Checklists,LST01,My checklists,Android
+E11,Goals,WRK01,Your goals,Android
+E11,Agenda,E01,Today,V6 reference
+E11,Meeting briefs,E05,Meeting brief,V6 reference
+E11,Memory,E12,Memory and context,V6 reference
+E11,Done,B01,Ready,V6 reference
+F01,Voice and conversation,VOC01,Voice and language,Android
+F01,AI engine,PC06,AI engine,Android
+F01,Desktop link,PC01,USB desktop link,Android
+F01,Notifications,CON07,Notification previews,Full edition
+F01,Permissions,CON03,Android permissions,Android
+F01,Connected accounts,CON01,Connections,Android
+F01,Your profile,VOC17,Personal preferences,Android
+F01,Language and accessibility,F04,Language and accessibility,V6 reference
+F01,Privacy and data,F09,Privacy and data,V6 reference
+F01,Security,F10,Action approvals,V6 reference
+F01,About and diagnostics,F12,About Arman,V6 reference
+F01,Done,B01,Ready,V6 reference
+G02,Expand,OVR02,Compact conversation,Full edition
+G02,Hide shortcut,B01,Ready,V6 reference
+G02,View Listening…,G03,Listening…,V6 reference
+G03,Stop,OVR06,Shortcut minimized,Full edition
+G03,Studio review,E02,Studio review,V6 reference
+G03,Quick actions,G04,Quick actions,V6 reference
+G03,Open Home,B01,Ready,V6 reference
+G03,View Which Maya?,K17,Which Maya?,V6 reference
+H04,Event schedule,BUY01,Source details,Design target · Provider support required
+H04,Compare hours,H05,Two entry times,V6 reference
+H04,Refresh,H03,Checking sources,V6 reference
+I02,Change date,BUY04,Change to Saturday,Design target · Provider support required
+I02,Choose Saffron Air,I03,Saffron Air,V6 reference
+I02,Edit trip,I01,Plan a trip,V6 reference
+I02,"View You save ₹1,200",I04,"You save ₹1,200",V6 reference
+I02,View The second one?,K04,The second one?,V6 reference
+I02,View A different Friday?,K09,A different Friday?,V6 reference
+I06,Continue to payment,K06,Finish payment,V6 reference
+I06,Change date,BUY04,Change to Saturday,Design target · Provider support required
+I06,View The price changed,I07,The price changed,V6 reference
+K22,View refund status,BUY16,Refund confirmed,Design target · Provider support required
+J03,Create reminder,MEM07,Keep an action record?,Android
+J03,End and clear,L28,Session cleared,V6 reference
+W08,Enable schedule,WRK09,Morning briefing,Android
+W08,View Next eligible run,W09,Next eligible run,Android
+K01,Find flights,K02,Flying from Delhi?,V6 reference
+K01,View Morning or evening?,H01,Morning or evening?,V6 reference
+R05,Personal calendar,E01,Today,V6 reference
+R05,Work calendar,U02,Outlook Calendar,Authorized cloud account
+E04,Review 4 PM,DAY02,New calendar event,Android
+E04,Edit details,E03,Edit event,V6 reference
+E04,Cancel,E01,Today,V6 reference
+E04,View Studio review,E02,Studio review,V6 reference
+A16,See the shortcut,OVR02,Compact conversation,Full edition
+A16,View Floating assistant,G02,Floating assistant,V6 reference
+L14,Codes match,V07,USB connection,Computer connection
+L14,View You’re offline,F13,You’re offline,V6 reference
+J02,Apply correction,MEM06,Review memory change,Android
+J02,All memories,E12,Memory and context,V6 reference
+J02,View Forget Delhi?,L10,Forget Delhi?,V6 reference
+O03,What changed?,O04,Room changed,Android
+O03,View Hinglish follow-up,X04,Hinglish follow-up,Android
+Q01,Read Maya’s message,Q03,Read a thread,Connected mailbox
+Q03,Prepare reply,Q04,Reply draft,Connected mailbox
+Q04,Send message,MSG08,Checking submission,Android · Account required
+Q04,Cancel,L19,Draft saved,V6 reference
+Q04,Make it shorter,Q05,Revise by voice,Connected mailbox
+Q05,Send message,MSG08,Checking submission,Android · Account required
+Q05,Cancel,L19,Draft saved,V6 reference
+Q05,View Uncertain submission,Q09,Uncertain submission,Connected mailbox
+Q09,Check Sent,MSG15,No confirmed match,Android · Account required
+Q09,View Sent folder match,Q10,Sent folder match,Connected mailbox
+X01,Continue,X02,Joined request,Android
+X02,Interrupt,X03,Voice interruption,Android
+Y01,Move shortcut,OVR04,Move shortcut,Full edition
+Y01,Expand,OVR02,Compact conversation,Full edition
+Y01,View Move shortcut,Y02,Move shortcut,Full Android
+T02,Set a cell,T18,Set a cell,Desktop workbook
+T02,View Distinct values,T06,Distinct values,Desktop workbook
+T18,Change my mind,T29,Revision history,Desktop workbook
+A04,Plan my day,E01,Today,V6 reference
+A04,Prepare a reply,G05,Prepared reply,V6 reference
+A04,Find a flight,H01,Morning or evening?,V6 reference
+A04,Continue,A06,Your language,V6 reference
+A04,Skip overview,A10,Let’s get connected.,V6 reference
+A06,Continue,A07,How should I sound?,V6 reference
+A06,Use device language,A07,How should I sound?,V6 reference
+A07,Continue,A08,Start on this phone,V6 reference
+A07,Use text,A08,Start on this phone,V6 reference
+A08,Continue locally,A11,Let me help you.,V6 reference
+A08,Connect an account,A10,Let’s get connected.,V6 reference
+A08,Continue,A11,Let me help you.,V6 reference
+A08,Explore features,A04,What can I do?,V6 reference
+A09,Continue without linking,A11,Let me help you.,V6 reference
+A09,View Account connected,L30,Account connected,V6 reference
+A17,Voice activation,F03,Voice and conversation,V6 reference
+A17,Skip,A18,We’re ready.,V6 reference
+A19,Studio review,J05,Resume your task,V6 reference
+A19,Go to Home,B01,Ready,V6 reference
+A19,Continue typing,B15,Conversation,V6 reference
+B04,Type instead,B15,Conversation,V6 reference
+B04,View Listening…,B05,Listening…,V6 reference
+B06,Continue,B07,Understanding,V6 reference
+B06,Keep listening,B05,Listening…,V6 reference
+B06,View Speaking,B09,Speaking,V6 reference
+B07,Check calendar,B08,Thinking,V6 reference
+B07,Cancel,B01,Ready,V6 reference
+B08,See answer,B09,Speaking,V6 reference
+B08,Stop,B01,Ready,V6 reference
+B09,Interrupt,B10,Go ahead,V6 reference
+B09,View transcript,B21,Studio review,V6 reference
+B09,View Go ahead,K15,Go ahead,V6 reference
+B10,Pause,B11,Paused,V6 reference
+B10,View Studio review,B21,Studio review,V6 reference
+B16,Camera,B17,Camera,V6 reference
+B16,Shared text,D11,Shared with Arman,V6 reference
+B19,Change question,B18,Ask about this photo,V6 reference
+B19,View Studio review,B14,Studio review,V6 reference
+C01,Today · 3 PM,C02,Prepare my meeting,V6 reference
+C01,Tomorrow · 10 AM,E02,Studio review,V6 reference
+C01,Choose today,C02,Prepare my meeting,V6 reference
+C01,Cancel,B01,Ready,V6 reference
+C02,1 · Check the time,E02,Studio review,V6 reference
+C02,2 · Gather notes,E10,Studio checklist,V6 reference
+C02,3 · Prepare a reply,C03,Review reply,V6 reference
+C02,Edit plan,C01,Which meeting?,V6 reference
+C03,Change recipient,D01,Contacts,V6 reference
+C03,View Preparing your review,C04,Preparing your review,V6 reference
+C04,See partial result,C07,One step left,V6 reference
+C04,Stop and check status,C08,Check the reply,V6 reference
+C04,View Review ready,C06,Review ready,V6 reference
+C05,Meeting prep,C04,Preparing your review,V6 reference
+C05,Trip to Dubai,H03,Checking sources,V6 reference
+C05,Tasks and activity,C09,Tasks and activity,V6 reference
+C05,Home,B01,Ready,V6 reference
+C06,✓ Notes collected,E10,Studio checklist,V6 reference
+C06,✓ Reply accepted,D10,Delivery status,V6 reference
+C06,Return to conversation,B14,Studio review,V6 reference
+C06,See activity,C09,Tasks and activity,V6 reference
+C07,Resume draft,D09,Email draft,V6 reference
+C07,Retry reply only,C03,Review reply,V6 reference
+C07,Keep draft,C09,Tasks and activity,V6 reference
+C07,View Check the reply,C08,Check the reply,V6 reference
+C08,Check status,D10,Delivery status,V6 reference
+C08,Return to activity,C09,Tasks and activity,V6 reference
+C10,Studio review,E05,Meeting brief,V6 reference
+C10,Review mockups,E10,Studio checklist,V6 reference
+C10,Check your inbox,D12,Priority inbox,V6 reference
+C10,See today,E01,Today,V6 reference
+C10,Manage briefing,C11,Automations and routines,V6 reference
+C11,Morning briefing,C13,Morning briefing,V6 reference
+C11,Daily summary,C13,Morning briefing,V6 reference
+C11,Recent runs,C14,Routine history,V6 reference
+C11,Upcoming runs,C15,Next scheduled run,V6 reference
+C11,Create routine,C12,Create routine,V6 reference
+C11,Done,B01,Ready,V6 reference
+C12,Review routine,C13,Morning briefing,V6 reference
+C13,Edit details,C12,Create routine,V6 reference
+C13,Execution history,C14,Routine history,V6 reference
+C13,All routines,C11,Automations and routines,V6 reference
+C13,View Next scheduled run,C15,Next scheduled run,V6 reference
+C14,8 AM · Partial,C07,One step left,V6 reference
+C14,8 AM · Completed,C06,Review ready,V6 reference
+C14,Manage routine,C13,Morning briefing,V6 reference
+C14,All routines,C11,Automations and routines,V6 reference
+C14,View Routine paused,L24,Routine paused,V6 reference
+C15,Edit or pause,C13,Morning briefing,V6 reference
+C15,All routines,C11,Automations and routines,V6 reference
+C15,Home,B01,Ready,V6 reference
+C15,View Routine history,C14,Routine history,V6 reference
+C16,Prepare the team review,C02,Prepare my meeting,V6 reference
+C16,Visit Dubai,I02,Delhi to Dubai,V6 reference
+C16,Project notes,C09,Tasks and activity,V6 reference
+C16,View routines,C11,Automations and routines,V6 reference
+C16,Home,B01,Ready,V6 reference
+D02,Maya Kapoor,D03,Call Maya Kapoor?,V6 reference
+D02,Maya Patel,D03,Call Maya Kapoor?,V6 reference
+D02,Cancel,B01,Ready,V6 reference
+D03,Change contact,D01,Contacts,V6 reference
+D03,Cancel,B01,Ready,V6 reference
+D03,View Continue in the app,D13,Continue in the app,V6 reference
+D04,Calendar,E01,Today,V6 reference
+D04,Mail,D08,Inbox,V6 reference
+D04,Play Store,D13,Continue in the app,V6 reference
+D04,WhatsApp,D05,WhatsApp reply,V6 reference
+D04,Done,B01,Ready,V6 reference
+D05,Notification access,A15,Stay informed,V6 reference
+D06,Use a different contact,D01,Contacts,V6 reference
+D07,Studio,D08,Inbox,V6 reference
+D07,Manage accounts,F06,Connected accounts,V6 reference
+D09,Keep draft,D08,Inbox,V6 reference
+D09,View Send this to Maya?,K12,Send this to Maya?,V6 reference
+D10,View inbox,D08,Inbox,V6 reference
+D10,Done,B01,Ready,V6 reference
+D10,View Draft saved,L19,Draft saved,V6 reference
+D12,Maya Kapoor,G05,Prepared reply,V6 reference
+D12,Studio team,D05,WhatsApp reply,V6 reference
+D12,Calendar,E04,Times overlap,V6 reference
+D12,Review access,A15,Stay informed,V6 reference
+D12,Home,B01,Ready,V6 reference
+D12,View Inbox,D08,Inbox,V6 reference
+D13,Back to Home,B01,Ready,V6 reference
+D13,View activity,C09,Tasks and activity,V6 reference
+E02,Reminder,E06,Review reminder,V6 reference
+E02,Edit event,E03,Edit event,V6 reference
+E02,Prepare for meeting,E05,Meeting brief,V6 reference
+E02,Back to agenda,E01,Today,V6 reference
+E03,Check availability,E04,Times overlap,V6 reference
+E03,Cancel,E01,Today,V6 reference
+E05,Compare mockups,E10,Studio checklist,V6 reference
+E05,Review notes,E09,Notes,V6 reference
+E05,Participants,E02,Studio review,V6 reference
+E05,Prepare a reply,C02,Prepare my meeting,V6 reference
+E05,Set an alert,E06,Review reminder,V6 reference
+E06,Check event,E02,Studio review,V6 reference
+E06,View Reminder set.,K11,Reminder set.,V6 reference
+E07,Send project notes,E08,Reminder,V6 reference
+E07,Review agenda,E08,Reminder,V6 reference
+E07,New reminder,E08,Reminder,V6 reference
+E07,See today,E01,Today,V6 reference
+E07,View Reminder paused,L23,Reminder paused,V6 reference
+E08,Cancel,E07,Reminders,V6 reference
+E09,My desk,E11,My desk,V6 reference
+E10,Meeting brief,E05,Meeting brief,V6 reference
+E12,Temporary conversation,J03,Temporary conversation,V6 reference
+E12,Departure city,J02,Departure city,V6 reference
+E12,Preferred name,F02,Your profile,V6 reference
+E12,Manage saved details,E13,Saved details,V6 reference
+E12,Privacy controls,J04,Data on this phone,V6 reference
+E12,Done,B01,Ready,V6 reference
+E13,Departure city,J02,Departure city,V6 reference
+E13,Language,F04,Language and accessibility,V6 reference
+E13,Personal name,F02,Your profile,V6 reference
+E13,Remember something,J01,Remember your city?,V6 reference
+E13,Done,E12,Memory and context,V6 reference
+E14,Trip to Dubai,J05,Resume your task,V6 reference
+E14,Studio review,C03,Review reply,V6 reference
+E14,Yesterday’s briefing,C14,Routine history,V6 reference
+E14,Conversation history,B20,Conversation history,V6 reference
+E14,My desk,E11,My desk,V6 reference
+F02,Language,A06,Your language,V6 reference
+F02,Personal memory,E12,Memory and context,V6 reference
+F03,Voice,A07,How should I sound?,V6 reference
+F03,Microphone,A12,Let’s talk.,V6 reference
+F03,Default assistant,A17,Call on Arman,V6 reference
+F04,Language,A06,Your language,V6 reference
+F05,Paired computer,F11,Link a computer,V6 reference
+F05,Connection issues,F13,You’re offline,V6 reference
+F06,Studio email,F15,Disconnect Studio?,V6 reference
+F06,WhatsApp,A15,Stay informed,V6 reference
+F06,Add account,A10,Let’s get connected.,V6 reference
+F06,View Permissions,F07,Permissions,V6 reference
+F07,Microphone,A12,Let’s talk.,V6 reference
+F07,Contacts,A14,Find a contact,V6 reference
+F07,Notifications,A15,Stay informed,V6 reference
+F07,Camera,A13,See what you see,V6 reference
+F07,Floating assistant,A16,Keep Arman close,V6 reference
+F08,Preview notification,G09,Arman AI,V6 reference
+F08,System access,A15,Stay informed,V6 reference
+F09,Personal memory,E12,Memory and context,V6 reference
+F09,Temporary conversation,J03,Temporary conversation,V6 reference
+F09,Storage and export,J04,Data on this phone,V6 reference
+F09,External services,J06,Use an online source?,V6 reference
+F09,Remove data,F15,Disconnect Studio?,V6 reference
+F13,Local tools,E11,My desk,V6 reference
+F13,Try connection,F14,Connection check,V6 reference
+F13,Back to Home,B01,Ready,V6 reference
+G01,Open Arman,A01,Arman AI,V6 reference
+G01,Widget,G06,Today at 3 PM,V6 reference
+G04,Speak,G03,Listening…,V6 reference
+G04,Type,B15,Conversation,V6 reference
+G04,See my day,E01,Today,V6 reference
+G04,Reply,G05,Prepared reply,V6 reference
+G04,Collapse,G02,Floating assistant,V6 reference
+G06,Type,B15,Conversation,V6 reference
+G06,Camera,B17,Camera,V6 reference
+G06,Open Home,B01,Ready,V6 reference
+G07,View briefing,E05,Meeting brief,V6 reference
+G07,Snooze,E06,Review reminder,V6 reference
+G07,Open agenda,E01,Today,V6 reference
+G07,Dismiss,B01,Ready,V6 reference
+G08,View progress,C04,Preparing your review,V6 reference
+G08,Stop,C08,Check the reply,V6 reference
+G09,View after unlock,G07,Meeting in 15 minutes,V6 reference
+G09,Dismiss,B01,Ready,V6 reference
+G10,Use keyboard,B15,Conversation,V6 reference
+H01,Cancel,B01,Ready,V6 reference
+H01,View Delhi to Dubai,I02,Delhi to Dubai,V6 reference
+H01,View Checking flights,K03,Checking flights,V6 reference
+H02,Search again,I02,Delhi to Dubai,V6 reference
+H02,Edit trip,I01,Plan a trip,V6 reference
+H02,View Checking flights,K03,Checking flights,V6 reference
+H03,Stop,H06,Couldn’t verify the time,V6 reference
+H03,View Doors open at 10 AM,H04,Doors open at 10 AM,V6 reference
+H05,Check again,H03,Checking sources,V6 reference
+H05,Back to answer,H04,Doors open at 10 AM,V6 reference
+H05,View Couldn’t verify the time,H06,Couldn’t verify the time,V6 reference
+H06,Quota exhausted,J06,Use an online source?,V6 reference
+H06,Try again,H03,Checking sources,V6 reference
+H06,Cancel,B01,Ready,V6 reference
+I01,Time,H01,Morning or evening?,V6 reference
+I01,Compare flights,I02,Delhi to Dubai,V6 reference
+I03,Check discounts,I04,"You save ₹1,200",V6 reference
+I03,See alternatives,I02,Delhi to Dubai,V6 reference
+I04,Review traveler,I05,Traveler details,V6 reference
+I04,Back to offer,I03,Saffron Air,V6 reference
+I04,View Change to Saturday,BUY04,Change to Saturday,Design target · Provider support required
+I04,View Review purchase,I06,Review purchase,V6 reference
+I05,Final review,I06,Review purchase,V6 reference
+I07,Review new total,I06,Review purchase,V6 reference
+I07,View Your fare expired,K24,Your fare expired,V6 reference
+I10,Manage booking,I12,Manage booking,V6 reference
+I10,Done,B01,Ready,V6 reference
+I11,Unsure if submitted?,I09,Checking your order,V6 reference
+I11,Refresh fares,I02,Delhi to Dubai,V6 reference
+I12,Keep ticket,I10,Ticket issued,V6 reference
+I12,View Cancel your ticket?,K21,Cancel your ticket?,V6 reference
+J01,No thanks,B01,Ready,V6 reference
+J01,View Saved details,E13,Saved details,V6 reference
+J04,Conversation history,B20,Conversation history,V6 reference
+J04,Preferences,E12,Memory and context,V6 reference
+J04,Delete data,F15,Disconnect Studio?,V6 reference
+J04,Privacy settings,F09,Privacy and data,V6 reference
+J04,Done,B01,Ready,V6 reference
+J04,View Export your data,L11,Export your data,V6 reference
+J05,Leave for later,B01,Ready,V6 reference
+J06,Decline,B01,Ready,V6 reference
+J06,View Checking sources,H03,Checking sources,V6 reference
+NAV01,Your day,NAV01,Your day,Android
+NAV01,Actions,NAV02,Actions,Android
+NAV01,Settings,NAV03,Settings,Android
+NAV01,Find a tool or setting,NAV04,Find a tool,Android
+NAV01,My day,E01,Today,V6 reference
+NAV01,Tasks and activity,NAV10,Activity,Android
+NAV01,My checklists,LST01,My checklists,Android
+NAV01,Personal overview,NAV06,Personal overview,Android
+NAV01,Scheduled briefings,WRK08,Scheduled briefings,Android
+NAV01,Your goals,WRK01,Your goals,Android
+NAV01,Memory and context,MEM01,Personal memory,Android
+NAV01,My notes,LST08,Saved notes,Android
+NAV01,Meeting brief,DAY01,Meeting materials,Android
+NAV01,Conversation history,B20,Conversation history,V6 reference
+NAV01,"Notes, reminders and tools",NAV08,Phone tools,Android
+NAV01,Open personal overview,NAV06,Personal overview,Android
+NAV01,Home,B01,Ready,V6 reference
+NAV02,Your day,NAV01,Your day,Android
+NAV02,Actions,NAV02,Actions,Android
+NAV02,Settings,NAV03,Settings,Android
+NAV02,Find a tool or setting,NAV04,Find a tool,Android
+NAV02,Contacts,MSG01,Find a contact,Android
+NAV02,Installed apps,CON06,Installed apps,Android
+NAV02,Check my email,Q01,Gmail inbox,Connected mailbox
+NAV02,WhatsApp previews,MSG23,Search these messages,Full edition
+NAV02,Connections,CON01,Connections,Android
+NAV02,Phone tools,NAV08,Phone tools,Android
+NAV02,Open connections,CON01,Connections,Android
+NAV02,Home,B01,Ready,V6 reference
+NAV03,Your day,NAV01,Your day,Android
+NAV03,Actions,NAV02,Actions,Android
+NAV03,Settings,NAV03,Settings,Android
+NAV03,Find a tool or setting,NAV04,Find a tool,Android
+NAV03,Voice and language,VOC01,Voice and language,Android
+NAV03,Personal preferences,VOC17,Personal preferences,Android
+NAV03,Listen for “Hey Arman”,VOC08,Listen for “Hey Arman”,Android
+NAV03,Android permissions,CON03,Android permissions,Android
+NAV03,AI Engine,PC06,AI engine,Android
+NAV03,Link a desktop,PC01,USB desktop link,Android
+NAV03,Display and text size,CON16,Display and text size,Android
+NAV03,About Arman,CON12,About Arman,Android
+NAV03,Voice preferences,VOC01,Voice and language,Android
+NAV03,Home,B01,Ready,V6 reference
+NAV04,remind,NAV05,No matching tools,Android
+NAV04,Reminders,DAY09,Scheduled reminders,Android
+NAV04,My day,E01,Today,V6 reference
+NAV04,My checklists,LST03,Studio review,Android
+NAV04,Clear search,NAV01,Your day,Android
+NAV04,Back,NAV01,Your day,Android
+NAV05,fax,NAV04,Find a tool,Android
+NAV05,Clear search,NAV01,Your day,Android
+NAV05,Speak instead,B13,Conversation,V6 reference
+NAV06,Studio review,DAY04,Meeting time changed,Android
+NAV06,Reply to Maya,MSG06,Review email,Android · Account required
+NAV06,Morning brief,WRK06,Briefing results,Android
+NAV06,Weekday briefing,WRK09,Morning briefing,Android
+NAV06,Continue calendar draft,NAV15,Continue your request,Android
+NAV06,Refresh overview,NAV07,Refreshing your day,Android
+NAV06,Scheduled briefings,WRK08,Scheduled briefings,Android
+NAV07,See refreshed overview,NAV06,Personal overview,Android
+NAV07,Stop,NAV06,Personal overview,Android
+NAV08,Selected files,DOC01,Selected files,Android
+NAV08,Photo input,DOC05,Photo input,Android
+NAV08,Scam checker,DOC08,Check a message,Android
+NAV08,Meeting briefs,DAY01,Meeting materials,Android
+NAV08,Reminders,DAY09,Scheduled reminders,Android
+NAV08,Saved notes,LST08,Saved notes,Android
+NAV08,Personal memory,MEM01,Personal memory,Android
+NAV08,Contacts and messaging,MSG01,Find a contact,Android
+NAV08,Installed apps,CON06,Installed apps,Android
+NAV08,Export calendar,DOC12,Export appointments,Android
+NAV08,Speak a request,B13,Conversation,V6 reference
+NAV08,Back,NAV02,Actions,Android
+NAV09,All,NAV10,Activity,Android
+NAV09,Needs review,NAV09,Activity,Android
+NAV09,Problems,NAV11,Activity,Android
+NAV09,Reply to Maya,MSG06,Review email,Android · Account required
+NAV09,Review reply,MSG06,Review email,Android · Account required
+NAV09,View goals,WRK01,Your goals,Android
+NAV10,All,NAV10,Activity,Android
+NAV10,Needs review,NAV09,Activity,Android
+NAV10,Problems,NAV11,Activity,Android
+NAV10,Studio review,MSG06,Review email,Android · Account required
+NAV10,Meeting brief,WRK04,Mailbox needs attention,Android
+NAV10,Call reminder,NAV12,Task receipt,Android
+NAV10,Morning briefing,WRK06,Briefing results,Android
+NAV10,View goals,WRK01,Your goals,Android
+NAV10,Home,B01,Ready,V6 reference
+NAV11,All,NAV10,Activity,Android
+NAV11,Needs review,NAV09,Activity,Android
+NAV11,Problems,NAV11,Activity,Android
+NAV11,Meeting brief,WRK04,Mailbox needs attention,Android
+NAV11,Review problem,WRK04,Mailbox needs attention,Android
+NAV11,Home,B01,Ready,V6 reference
+NAV12,Source,DAY09,Scheduled reminders,Android
+NAV12,Conversation,NAV13,Search this conversation,Android
+NAV12,Find in conversation,NAV13,Search this conversation,Android
+NAV12,Back to activity,NAV10,Activity,Android
+NAV13,Maya,B20,Conversation history,V6 reference
+NAV13,10.11 AM,MSG06,Review email,Android · Account required
+NAV13,10.14 AM,NAV12,Task receipt,Android
+NAV13,Continue conversation,B14,Studio review,V6 reference
+NAV13,All history,B20,Conversation history,V6 reference
+NAV14,Retry opening Arman,A19,"Welcome back, Arman",V6 reference
+NAV14,Device settings,CON03,Android permissions,Android
+NAV15,Team review,DAY02,New calendar event,Android
+NAV15,Other unfinished work,WRK01,Your goals,Android
+NAV15,Continue draft,DAY02,New calendar event,Android
+NAV15,Discard draft,DAY03,Discard calendar draft?,Android
+VOC01,Voice language,VOC02,Voice language,Android
+VOC01,Spoken replies,VOC03,Spoken replies off,Android
+VOC01,Speaking speed,VOC04,Speaking speed,Android
+VOC01,Try the voice,VOC05,Voice preview,Android
+VOC01,Follow-up window,VOC06,Follow-up time,Android
+VOC01,System speech,VOC11,Forget speech consent?,Android
+VOC01,Wake phrase,VOC08,Listen for “Hey Arman”,Android
+VOC01,Speech playback unavailable,VOC20,Voice playback stopped,Android
+VOC01,Try a conversation,B13,Conversation,V6 reference
+VOC01,Back,NAV03,Settings,Android
+VOC02,English India,VOC01,Voice and language,Android
+VOC02,English US,VOC10,Use system speech?,Android
+VOC02,English UK,VOC12,Speech model unavailable,Android
+VOC02,Use English India,VOC01,Voice and language,Android
+VOC02,Android speech settings,VOC12,Speech model unavailable,Android
+VOC03,oSpoken replies,VOC01,Voice and language,Android
+VOC03,Speech input,B13,Conversation,V6 reference
+VOC03,Transcript,VOC16,Live transcript,Android
+VOC03,Use voice input,B13,Conversation,V6 reference
+VOC03,Voice settings,VOC01,Voice and language,Android
+VOC04,Slower,X12,Speaking speed,Android
+VOC04,Normal,VOC01,Voice and language,Android
+VOC04,Faster,VOC05,Voice preview,Android
+VOC04,Play sample,VOC05,Voice preview,Android
+VOC04,Keep this speed,X12,Speaking speed,Android
+VOC05,English India,VOC02,Voice language,Android
+VOC05,Stop preview,VOC01,Voice and language,Android
+VOC05,Change speed,VOC04,Speaking speed,Android
+VOC06,15 seconds,VOC07,Listening ended,Android
+VOC06,30 seconds,VOC01,Voice and language,Android
+VOC06,60 seconds,VOC07,Listening ended,Android
+VOC06,90 seconds,VOC07,Listening ended,Android
+VOC06,Keep 30 seconds,VOC01,Voice and language,Android
+VOC06,Cancel,VOC01,Voice and language,Android
+VOC07,Meeting brief,WRK06,Briefing results,Android
+VOC07,Start listening,B05,Listening…,V6 reference
+VOC07,Use keyboard,B15,Conversation,V6 reference
+VOC08,Microphone,CON03,Android permissions,Android
+VOC08,Speech service,VOC10,Use system speech?,Android
+VOC08,Start wake session,VOC09,Waiting for “Hey Arman”,Android
+VOC08,Keep manual start,B01,Ready,V6 reference
+VOC09,Say “Hey Arman”,B05,Listening…,V6 reference
+VOC09,Stop listening,VOC07,Listening ended,Android
+VOC09,Use keyboard,B15,Conversation,V6 reference
+VOC10,Keyboard,B15,Conversation,V6 reference
+VOC10,Allow system speech,VOC13,Reconnecting speech,Android
+VOC10,No thanks,VOC12,Speech model unavailable,Android
+VOC11,Forget consent,VOC12,Speech model unavailable,Android
+VOC11,Keep consent,VOC01,Voice and language,Android
+VOC12,Language,VOC02,Voice language,Android
+VOC12,System recognition,VOC10,Use system speech?,Android
+VOC12,Android speech settings,CON05,Back from Android,Android
+VOC12,Try system speech,VOC10,Use system speech?,Android
+VOC12,Type instead,B15,Conversation,V6 reference
+VOC13,Resume session,B05,Listening…,V6 reference
+VOC13,If both fail,VOC14,Speech disconnected,Android
+VOC14,Last words,VOC15,Keep these words?,Android
+VOC14,Voice and language,VOC01,Voice and language,Android
+VOC14,Try again,B05,Listening…,V6 reference
+VOC14,Use keyboard,B15,Conversation,V6 reference
+VOC15,Continue speaking,X02,Joined request,Android
+VOC15,Use these words,C01,Which meeting?,V6 reference
+VOC15,Keep listening,X02,Joined request,Android
+VOC15,Start over,B05,Listening…,V6 reference
+VOC16,Return to voice,B10,Go ahead,V6 reference
+VOC16,Pause microphone,B11,Paused,V6 reference
+VOC17,Greeting schedule,VOC18,Greeting schedule,Android
+VOC17,oSpoken greetings,VOC19,Preferences saved,Android
+VOC17,Follow-up time,VOC06,Follow-up time,Android
+VOC17,Quiet hours,CON09,Quiet hours,Full edition
+VOC17,Save preferences,VOC19,Preferences saved,Android
+VOC17,Back,NAV03,Settings,Android
+VOC18,First visit each day,VOC17,Personal preferences,Android
+VOC18,"Morning, afternoon and evening",VOC17,Personal preferences,Android
+VOC18,After four hours away,VOC17,Personal preferences,Android
+VOC18,Each eligible unlock,VOC17,Personal preferences,Android
+VOC18,Only with upcoming reminders,VOC19,Preferences saved,Android
+VOC18,Off,VOC17,Personal preferences,Android
+VOC18,Use reminder greetings,VOC19,Preferences saved,Android
+VOC18,Cancel,VOC17,Personal preferences,Android
+VOC19,Home,B01,Ready,V6 reference
+VOC19,Change preferences,VOC17,Personal preferences,Android
+VOC20,Speech settings,VOC01,Voice and language,Android
+VOC20,Try playback,VOC05,Voice preview,Android
+VOC20,Read transcript,VOC16,Live transcript,Android
+CON01,Gmail and Outlook,MSG10,Mail accounts,Android · Account required
+CON01,Phone access,CON03,Android permissions,Android
+CON01,Notification previews,CON07,Notification previews,Full edition
+CON01,Installed apps,CON06,Installed apps,Android
+CON01,Floating assistant,OVR01,Floating assistant,Full edition
+CON01,Desktop link,PC01,USB desktop link,Android
+CON01,Shared edition,CON02,Shared edition,Android
+CON01,Review access,CON03,Android permissions,Android
+CON01,Back,NAV02,Actions,Android
+CON02,Shared text,DOC07,Shared text,Android
+CON02,Email drafts,MSG13,Draft handed off,Android · Account required
+CON02,Calendar export,DOC12,Export appointments,Android
+CON02,Open phone tools,NAV08,Phone tools,Android
+CON02,About,CON12,About Arman,Android
+CON03,✓ Calendar,CON05,Back from Android,Android
+CON03,Contacts,CON04,Find saved contacts?,Android
+CON03,… Microphone,CON05,Back from Android,Android
+CON03,Notifications,CON07,Notification previews,Full edition
+CON03,Check again,CON05,Back from Android,Android
+CON03,Connections,CON01,Connections,Android
+CON04,Review in Android,CON05,Back from Android,Android
+CON04,Cancel request,CON13,Request cleared,Android
+CON05,Still blocked?,CON14,Contacts still blocked,Android
+CON05,Resume request,MSG01,Find a contact,Android
+CON05,Cancel request,CON13,Request cleared,Android
+CON06,Calendar,R05,Two matching apps,Android handoff
+CON06,Search Google Play,R02,Play Store,Android handoff
+CON06,Show all apps,D04,Open an app,V6 reference
+CON06,Cancel,NAV02,Actions,Android
+CON07,Show task alerts,F08,Notifications,V6 reference
+CON07,Notification access,CON08,Allow notification access?,Full edition
+CON07,Mail previews,MSG10,Mail accounts,Android · Account required
+CON07,Priority sources,CON10,Priority sources,Full edition
+CON07,Quiet hours,CON09,Quiet hours,Full edition
+CON07,Choose sources,CON10,Priority sources,Full edition
+CON07,Back,CON01,Connections,Android
+CON08,Private alerts,G09,Arman AI,V6 reference
+CON08,Full edition,CON02,Shared edition,Android
+CON08,Open Android settings,CON11,Alerts ready,Full edition
+CON08,Keep access off,CON07,Notification previews,Full edition
+CON09,Lock screen,G09,Arman AI,V6 reference
+CON09,Save quiet hours,CON10,Priority sources,Full edition
+CON09,Cancel,CON07,Notification previews,Full edition
+CON10,Email,CON07,Notification previews,Full edition
+CON10,oSMS,CON07,Notification previews,Full edition
+CON10,oWhatsApp,CON07,Notification previews,Full edition
+CON10,Calendar,CON07,Notification previews,Full edition
+CON10,Calls,CON07,Notification previews,Full edition
+CON10,oYouTube,CON07,Notification previews,Full edition
+CON10,oStudio chat,CON07,Notification previews,Full edition
+CON10,Save sources,CON11,Alerts ready,Full edition
+CON10,Quiet hours,CON09,Quiet hours,Full edition
+CON11,Lock screen,G09,Arman AI,V6 reference
+CON11,Show priority inbox,D12,Priority inbox,V6 reference
+CON11,Change sources,CON10,Priority sources,Full edition
+CON12,Accessibility,CON16,Display and text size,Android
+CON12,AI engine,PC06,AI engine,Android
+CON12,Shared edition,CON02,Shared edition,Android
+CON12,Settings,NAV03,Settings,Android
+CON12,Home,B01,Ready,V6 reference
+CON13,Home,B01,Ready,V6 reference
+CON13,Review permissions,CON03,Android permissions,Android
+CON14,Android settings,CON04,Find saved contacts?,Android
+CON14,Enter a number,MSG03,Phone number,Android
+CON14,Cancel lookup,CON13,Request cleared,Android
+CON15,Scanner,CON06,Installed apps,Android
+CON15,Google Play,R02,Play Store,Android handoff
+CON15,Search Google Play,R02,Play Store,Android handoff
+CON15,See installed apps,D04,Open an app,V6 reference
+CON16,Android text size,F04,Language and accessibility,V6 reference
+CON16,oReduce motion,F04,Language and accessibility,V6 reference
+CON16,Show captions,VOC16,Live transcript,Android
+CON16,Screen reader,F04,Language and accessibility,V6 reference
+CON16,Open display settings,F04,Language and accessibility,V6 reference
+CON16,Back,NAV03,Settings,Android
+DAY01,Studio review,DAY04,Meeting time changed,Android
+DAY01,Latest brief,O15,Meeting preparation,Android
+DAY01,Materials,DOC02,Meeting files,Android
+DAY01,Checklist,LST03,Studio review,Android
+DAY01,Get directions,R01,Maps directions,Android handoff
+DAY01,Prepare this meeting,WRK03,Briefing sources,Android
+DAY01,Add a text file,DOC01,Selected files,Android
+DAY02,Start time,DAY18,Meeting start,Android
+DAY02,15,DAY05,Review event,Android
+DAY02,30,DAY05,Review event,Android
+DAY02,45,DAY05,Review event,Android
+DAY02,60,DAY05,Review event,Android
+DAY02,90,DAY05,Review event,Android
+DAY02,Calendar,CON01,Connections,Android
+DAY02,Review event,DAY05,Review event,Android
+DAY02,Discard draft,DAY03,Discard calendar draft?,Android
+DAY03,Discard draft,E01,Today,V6 reference
+DAY03,Keep editing,DAY02,New calendar event,Android
+DAY04,Review updated alert,DAY06,Update the alert?,Android
+DAY04,No reminder,DAY08,No reminder added,Android
+DAY05,Start,DAY18,Meeting start,Android
+DAY05,Duration,DAY02,New calendar event,Android
+DAY05,Add event,DAY15,Calendar updated,Android
+DAY05,Change details,DAY02,New calendar event,Android
+DAY06,Alert time,DAY10,Choose a time,Android
+DAY06,Set reminder,DAY07,One reminder set,Android
+DAY06,No thanks,DAY08,No reminder added,Android
+DAY07,Event,DAY01,Meeting materials,Android
+DAY07,View reminders,DAY09,Scheduled reminders,Android
+DAY07,Home,B01,Ready,V6 reference
+DAY08,Return to meeting,DAY01,Meeting materials,Android
+DAY08,Home,B01,Ready,V6 reference
+DAY09,Search reminders,DAY12,No matching reminders,Android
+DAY09,Studio review,DAY14,Cancel this reminder?,Android
+DAY09,Put out bins,P13,Stop a series,Android
+DAY09,New reminder,DAY11,New reminder,Android
+DAY09,Add by voice,P06,Reminder from a note,Android
+DAY10,Use this time,DAY06,Update the alert?,Android
+DAY10,Cancel,DAY09,Scheduled reminders,Android
+DAY11,Choose date and time,DAY19,Reminder time,Android
+DAY11,Once,DAY20,One-time reminder,Android
+DAY11,Daily,DAY21,Daily reminder,Android
+DAY11,Weekly,DAY11,New reminder,Android
+DAY11,Invalid time,DAY13,Choose a later time,Android
+DAY11,Schedule reminder,DAY16,Weekly reminder set,Android
+DAY11,Cancel,DAY09,Scheduled reminders,Android
+DAY12,Printing,DAY09,Scheduled reminders,Android
+DAY12,Clear search,DAY09,Scheduled reminders,Android
+DAY12,Add a reminder,DAY11,New reminder,Android
+DAY13,Next valid time,DAY19,Reminder time,Android
+DAY13,Choose a time,DAY19,Reminder time,Android
+DAY13,Cancel,DAY09,Scheduled reminders,Android
+DAY14,Cancel reminder,DAY17,Reminder removed,Android
+DAY14,Keep alert,DAY09,Scheduled reminders,Android
+DAY15,View my day,E01,Today,V6 reference
+DAY15,Home,B01,Ready,V6 reference
+DAY16,See schedule,DAY09,Scheduled reminders,Android
+DAY16,Home,B01,Ready,V6 reference
+DAY17,Calendar event,DAY01,Meeting materials,Android
+DAY17,View my day,E01,Today,V6 reference
+DAY17,Home,B01,Ready,V6 reference
+LST01,Find a list,LST02,New checklist,Android
+LST01,Studio review,LST03,Studio review,Android
+LST01,Travel,LST07,Nothing left,Android
+LST01,Start from a note,LST08,Saved notes,Android
+LST01,New checklist,LST02,New checklist,Android
+LST01,Back,NAV01,Your day,Android
+LST02,Linked meeting,DAY01,Meeting materials,Android
+LST02,Save checklist,LST03,Studio review,Android
+LST02,Cancel,LST14,Discard checklist draft?,Android
+LST03,All items,LST03,Studio review,Android
+LST03,Remaining,LST04,Remaining items,Android
+LST03,✓ Print sketches,LST05,Manage checklist,Android
+LST03,oPack samples,DAY11,New reminder,Android
+LST03,oBring mockups,DAY11,New reminder,Android
+LST03,Add an item,LST15,Add an item,Android
+LST03,Manage checklist,LST05,Manage checklist,Android
+LST03,Read aloud,P16,Tick an item,Android
+LST04,All items,LST03,Studio review,Android
+LST04,Remaining,LST04,Remaining items,Android
+LST04,oPack samples,LST16,Edit item,Android
+LST04,oBring mockups,LST16,Edit item,Android
+LST04,Add an item,LST15,Add an item,Android
+LST04,Mark both done,LST07,Nothing left,Android
+LST04,Manage list,LST05,Manage checklist,Android
+LST05,Print sketches,LST16,Edit item,Android
+LST05,Pack samples,LST16,Edit item,Android
+LST05,Bring mockups,LST16,Edit item,Android
+LST05,Delete checklist,LST06,Delete this checklist?,Android
+LST05,Save changes,LST03,Studio review,Android
+LST05,Cancel,LST03,Studio review,Android
+LST06,Delete checklist,LST17,Checklist deleted,Android
+LST06,Keep list,LST03,Studio review,Android
+LST07,Show completed items,P18,Finish the list,Android
+LST07,My checklists,LST01,My checklists,Android
+LST07,Add item,LST15,Add an item,Android
+LST08,Search saved notes,P04,Search notes,Android
+LST08,Project materials,LST09,Project materials,Android
+LST08,Studio decisions,E09,Notes,V6 reference
+LST08,Show more notes,P04,Search notes,Android
+LST08,New note,LST10,Edit saved note,Android
+LST08,Back,NAV01,Your day,Android
+LST09,Read aloud,P02,Read my note,Android
+LST09,Make a reminder,P06,Reminder from a note,Android
+LST09,Turn into a checklist,LST19,Checklist from note,Android
+LST09,Edit note,LST10,Edit saved note,Android
+LST09,Delete note,P05,Delete note,Android
+LST09,Add to meeting brief,DOC02,Meeting files,Android
+LST09,All notes,LST08,Saved notes,Android
+LST10,Save note,P03,Spoken edit,Android
+LST10,Cancel edit,LST11,Discard note edits?,Android
+LST11,Discard changes,LST09,Project materials,Android
+LST11,Continue editing,LST10,Edit saved note,Android
+LST12,Start with a note,LST08,Saved notes,Android
+LST12,Create checklist,LST02,New checklist,Android
+LST12,Home,B01,Ready,V6 reference
+LST13,Dictate a note,P01,Voice note,Android
+LST13,New note,LST10,Edit saved note,Android
+LST13,Home,B01,Ready,V6 reference
+LST14,Discard draft,LST01,My checklists,Android
+LST14,Keep editing,LST02,New checklist,Android
+LST15,Checklist,LST03,Studio review,Android
+LST15,Add item,P17,Correct a list,Android
+LST15,Cancel,LST03,Studio review,Android
+LST16,Remove item,LST18,Remove this item?,Android
+LST16,Save changes,LST21,Item renamed,Android
+LST16,Cancel,LST05,Manage checklist,Android
+LST17,Meeting,DAY01,Meeting materials,Android
+LST17,My checklists,LST01,My checklists,Android
+LST17,Home,B01,Ready,V6 reference
+LST18,Remove item,LST20,Item removed,Android
+LST18,Keep item,LST05,Manage checklist,Android
+WRK01,Studio review,WRK02,Task detail,Android
+WRK01,Message to Maya,MSG06,Review email,Android · Account required
+WRK01,Morning brief,WRK06,Briefing results,Android
+WRK01,Create a combined goal,WRK03,Briefing sources,Android
+WRK01,New spoken goal,B13,Conversation,V6 reference
+WRK01,Scheduled briefings,WRK08,Scheduled briefings,Android
+WRK02,✓ Calendar,WRK05,Calendar evidence,Android
+WRK02,✓ Saved notes,LST09,Project materials,Android
+WRK02,… Important mail,WRK04,Mailbox needs attention,Android
+WRK02,Reminder,DAY04,Meeting time changed,Android
+WRK02,Cancel remaining work,WRK07,Stop remaining work?,Android
+WRK02,Retry unfinished steps,WRK04,Mailbox needs attention,Android
+WRK02,Finish with available sources,WRK06,Briefing results,Android
+WRK03,Calendar,WRK03,Briefing sources,Android
+WRK03,Saved notes,WRK03,Briefing sources,Android
+WRK03,oImportant mail,WRK04,Mailbox needs attention,Android
+WRK03,oMeeting files,DOC02,Meeting files,Android
+WRK03,oReminders,DAY09,Scheduled reminders,Android
+WRK03,Prepare selected sources,WRK06,Briefing results,Android
+WRK03,Cancel,WRK01,Your goals,Android
+WRK04,✓ Calendar,WRK05,Calendar evidence,Android
+WRK04,✓ Notes,LST09,Project materials,Android
+WRK04,Work mail,MSG10,Mail accounts,Android · Account required
+WRK04,Reconnect mailbox,MSG10,Mail accounts,Android · Account required
+WRK04,Use available sources,WRK06,Briefing results,Android
+WRK05,Source,DAY01,Meeting materials,Android
+WRK05,Used by,WRK02,Task detail,Android
+WRK05,Recheck changed meeting,DAY04,Meeting time changed,Android
+WRK05,Task detail,WRK02,Task detail,Android
+WRK06,✓ Calendar,WRK05,Calendar evidence,Android
+WRK06,✓ Notes,LST09,Project materials,Android
+WRK06,Draft a message,WRK12,Briefing recipient,Android
+WRK06,Review preparation time,O07,Focus time,Android
+WRK06,Save checked results,WRK15,Brief saved,Android
+WRK06,Read aloud,O15,Meeting preparation,Android
+WRK07,Stop remaining work,W13,Stop remaining steps,Android
+WRK07,Continue task,WRK02,Task detail,Android
+WRK08,Morning briefing,WRK09,Morning briefing,Android
+WRK08,Weekly summary,WRK10,Routine paused,Android
+WRK08,New schedule,WRK11,New briefing schedule,Android
+WRK08,New briefing schedule,WRK11,New briefing schedule,Android
+WRK08,Back,NAV01,Your day,Android
+WRK09,Last result,WRK06,Briefing results,Android
+WRK09,Change briefing time,WRK13,Change briefing time,Android
+WRK09,Run today,WRK06,Briefing results,Android
+WRK09,Pause routine,WRK10,Routine paused,Android
+WRK09,Remove schedule,L25,Delete routine?,V6 reference
+WRK09,View last result,WRK06,Briefing results,Android
+WRK09,All schedules,WRK08,Scheduled briefings,Android
+WRK10,Sources,WRK03,Briefing sources,Android
+WRK10,Previous results,WRK06,Briefing results,Android
+WRK10,Enable this schedule,WRK09,Morning briefing,Android
+WRK10,Keep paused,WRK08,Scheduled briefings,Android
+WRK11,Sources,WRK03,Briefing sources,Android
+WRK11,Destination,LST08,Saved notes,Android
+WRK11,Review schedule,W08,Scheduled briefing,Android
+WRK11,Cancel,WRK08,Scheduled briefings,Android
+WRK12,Maya Kapoor,MSG06,Review email,Android · Account required
+WRK12,Maya Patel,D02,Which Maya?,V6 reference
+WRK12,Find this contact,MSG01,Find a contact,Android
+WRK12,Close draft options,WRK06,Briefing results,Android
+WRK13,Save new time,W12,Retiming a routine,Android
+WRK13,Cancel time change,WRK09,Morning briefing,Android
+WRK14,Morning briefing,WRK03,Briefing sources,Android
+WRK14,Start talking,B13,Conversation,V6 reference
+WRK14,Home,B01,Ready,V6 reference
+MSG01,Maya,D01,Contacts,V6 reference
+MSG01,Maya Kapoor,MSG02,Maya Kapoor,Android
+MSG01,Maya Patel,D02,Which Maya?,V6 reference
+MSG01,Show more contacts,D01,Contacts,V6 reference
+MSG01,Use a phone number,MSG03,Phone number,Android
+MSG01,Cancel,CON13,Request cleared,Android
+MSG02,Call work number,D03,Call Maya Kapoor?,V6 reference
+MSG02,Text message,MSG04,Review SMS draft,Android
+MSG02,WhatsApp draft,MSG05,WhatsApp draft,Android
+MSG02,Email,MSG06,Review email,Android · Account required
+MSG02,Choose another contact,MSG01,Find a contact,Android
+MSG02,Cancel,NAV02,Actions,Android
+MSG03,Open SMS draft,MSG04,Review SMS draft,Android
+MSG03,Open WhatsApp draft,MSG05,WhatsApp draft,Android
+MSG04,To,MSG02,Maya Kapoor,Android
+MSG04,Shared edition,MSG13,Draft handed off,Android · Account required
+MSG04,Send SMS,MSG19,SMS submitted,Android · Account required
+MSG04,Cancel,MSG02,Maya Kapoor,Android
+MSG05,Maya Kapoor,MSG02,Maya Kapoor,Android
+MSG05,Open WhatsApp,MSG13,Draft handed off,Android · Account required
+MSG05,Cancel,MSG02,Maya Kapoor,Android
+MSG06,To,MSG01,Find a contact,Android
+MSG06,Sender,MSG10,Mail accounts,Android · Account required
+MSG06,Send later,MSG07,Send later,Android · Account required
+MSG06,Check for a reply,MSG09,Check for a reply,Android · Account required
+MSG06,Send email,MSG08,Checking submission,Android · Account required
+MSG06,Save draft,L19,Draft saved,V6 reference
+MSG07,Send time,MSG24,Send time,Android
+MSG07,Remove scheduled time,MSG06,Review email,Android · Account required
+MSG07,Background delivery,MSG14,Mail scheduling,Android · Account required
+MSG07,Schedule email,MSG11,Scheduled mail,Android · Account required
+MSG07,Cancel,MSG06,Review email,Android · Account required
+MSG08,Check Sent,MSG15,No confirmed match,Android · Account required
+MSG08,Return later,MSG11,Scheduled mail,Android · Account required
+MSG09,Check after,DAY10,Choose a time,Android
+MSG09,Mail task alerts,MSG14,Mail scheduling,Android · Account required
+MSG09,Save reply check,MSG11,Scheduled mail,Android · Account required
+MSG09,Back to draft,MSG06,Review email,Android · Account required
+MSG10,Studio,MSG11,Scheduled mail,Android · Account required
+MSG10,Work,MSG18,Outlook unavailable,Android · Account required
+MSG10,Connect Gmail,A09,Connect Google,V6 reference
+MSG10,Connect Outlook,MSG18,Outlook unavailable,Android · Account required
+MSG10,Use email app for drafts,MSG13,Draft handed off,Android · Account required
+MSG10,Disconnect Studio,F15,Disconnect Studio?,V6 reference
+MSG10,Search messages,MSG23,Search these messages,Full edition
+MSG10,Mail schedule,MSG11,Scheduled mail,Android · Account required
+MSG10,Connections,CON01,Connections,Android
+MSG11,Studio review,MSG08,Checking submission,Android · Account required
+MSG11,Project update,MSG16,Reply check paused,Android · Account required
+MSG11,Background scheduling,MSG14,Mail scheduling,Android · Account required
+MSG11,Refresh mail tasks,MSG20,Mail status,Android · Account required
+MSG11,Mail accounts,MSG10,Mail accounts,Android · Account required
+MSG12,Cancel mail task,MSG25,Scheduled email cancelled,Android
+MSG12,Keep scheduled,MSG11,Scheduled mail,Android · Account required
+MSG13,Return to Arman,B01,Ready,V6 reference
+MSG13,View activity,NAV10,Activity,Android
+MSG14,Mail task alerts,F08,Notifications,V6 reference
+MSG14,Background access,CON16,Display and text size,Android
+MSG14,Sender,MSG10,Mail accounts,Android · Account required
+MSG14,Check schedule,MSG11,Scheduled mail,Android · Account required
+MSG14,Back,CON01,Connections,Android
+MSG15,Check Sent again,Q10,Sent folder match,Connected mailbox
+MSG15,Leave unresolved,MSG11,Scheduled mail,Android · Account required
+MSG16,Mailbox,MSG10,Mail accounts,Android · Account required
+MSG16,Retry reply check,MSG17,Reply received,Android · Account required
+MSG16,Reconnect account,MSG10,Mail accounts,Android · Account required
+MSG17,Read thread,Q03,Read a thread,Connected mailbox
+MSG17,Scheduled mail,MSG11,Scheduled mail,Android · Account required
+MSG18,Alternative,MSG13,Draft handed off,Android · Account required
+MSG18,Use email app,MSG13,Draft handed off,Android · Account required
+MSG18,Keep current account,MSG10,Mail accounts,Android · Account required
+MSG19,View activity,NAV10,Activity,Android
+MSG19,Home,B01,Ready,V6 reference
+MSG20,✓ Studio review,Q10,Sent folder match,Connected mailbox
+MSG20,… Project update,MSG21,Follow up?,Android · Account required
+MSG20,Invoice reply,MSG08,Checking submission,Android · Account required
+MSG20,Refresh mail tasks,MSG11,Scheduled mail,Android · Account required
+MSG20,Back,MSG10,Mail accounts,Android · Account required
+MSG21,Previous message,Q03,Read a thread,Connected mailbox
+MSG21,Prepare follow-up,MSG06,Review email,Android · Account required
+MSG21,Not now,MSG11,Scheduled mail,Android · Account required
+MSG22,Account,MSG10,Mail accounts,Android · Account required
+MSG22,Compose email,D09,Email draft,V6 reference
+MSG22,Back,MSG10,Mail accounts,Android · Account required
+MSG23,Samples,Q01,Gmail inbox,Connected mailbox
+MSG23,Maya Kapoor,Q14,WhatsApp preview,Full Android
+MSG23,Reply expired?,Q16,Reply expired,Full Android
+MSG23,Prepare reply,Q15,Notification reply,Full Android
+MSG23,Back,D12,Priority inbox,V6 reference
+DOC01,Choose a text file,DOC03,Review selected file,Android
+DOC01,Read the selected file,R15,Imported text,Android
+DOC01,Meeting files,DOC02,Meeting files,Android
+DOC01,Choose file,DOC03,Review selected file,Android
+DOC01,Cancel,NAV08,Phone tools,Android
+DOC02,materials.txt,R15,Imported text,Android
+DOC02,agenda.txt,DOC03,Review selected file,Android
+DOC02,Add a text file,DOC01,Selected files,Android
+DOC02,Prepare with these files,WRK03,Briefing sources,Android
+DOC02,Back,DAY01,Meeting materials,Android
+DOC03,File unavailable?,DOC04,File unavailable,Android
+DOC03,Add to meeting files,DOC02,Meeting files,Android
+DOC03,Read only,R15,Imported text,Android
+DOC04,Choose another file,DOC01,Selected files,Android
+DOC04,Cancel,NAV08,Phone tools,Android
+DOC05,Camera,B17,Camera,V6 reference
+DOC05,Photo library,B18,Ask about this photo,V6 reference
+DOC05,Camera unavailable,L21,Camera off,V6 reference
+DOC05,Open camera,B17,Camera,V6 reference
+DOC05,Cancel,NAV08,Phone tools,Android
+DOC06,Selected image,B18,Ask about this photo,V6 reference
+DOC06,Use this photo,DOC13,Photo answer,Android
+DOC06,Remove photo,DOC05,Photo input,Android
+DOC07,Check for a scam,DOC08,Check a message,Android
+DOC07,Clear shared text,DOC11,Shared text cleared,Android
+DOC07,Summarize on this phone,R13,Shared summary,Android
+DOC07,Cancel,NAV08,Phone tools,Android
+DOC08,Clear message,DOC11,Shared text cleared,Android
+DOC08,Check for warning signs,DOC09,Two warning signs,Android
+DOC08,Cancel message check,DOC11,Shared text cleared,Android
+DOC09,Read explanation,R14,Message check,Android
+DOC09,Edit message,DOC08,Check a message,Android
+DOC09,Clear message,DOC11,Shared text cleared,Android
+DOC10,Check another,DOC08,Check a message,Android
+DOC10,Clear message,DOC11,Shared text cleared,Android
+DOC11,Back to tools,NAV08,Phone tools,Android
+DOC11,Home,B01,Ready,V6 reference
+DOC12,Choose destination,R16,Calendar to Excel,Android
+DOC12,Cancel,E01,Today,V6 reference
+MEM01,Search memories,E13,Saved details,V6 reference
+MEM01,Preferences,MEM02,Edit memory,Android
+MEM01,People,MEM03,People,Android
+MEM01,Commitments,MEM05,Commitments,Android
+MEM01,Places,J02,Departure city,V6 reference
+MEM01,Storage,MEM08,Storage on this phone,Android
+MEM01,Temporary conversation,MEM07,Keep an action record?,Android
+MEM01,Privacy settings,F09,Privacy and data,V6 reference
+MEM02,Forget memory,X19,Forget a fact,Android
+MEM02,Review change,MEM06,Review memory change,Android
+MEM02,Keep original,MEM01,Personal memory,Android
+MEM03,Studio coordinator,MEM04,Forget this relationship?,Android
+MEM03,Project lead,Q24,Update contact,Android
+MEM03,Find a contact,MSG01,Find a contact,Android
+MEM03,Review relationship,MEM04,Forget this relationship?,Android
+MEM03,All memories,MEM01,Personal memory,Android
+MEM04,Forget relationship,MEM12,Relationship removed,Android
+MEM04,Keep relationship,MEM03,People,Android
+MEM05,Bring both mockups,E02,Studio review,V6 reference
+MEM05,Source,NAV13,Search this conversation,Android
+MEM05,Set a reminder,DAY11,New reminder,Android
+MEM05,Open meeting,DAY01,Meeting materials,Android
+MEM05,All memories,MEM01,Personal memory,Android
+MEM06,Save change,MEM13,Memory updated,Android
+MEM06,Keep original,MEM01,Personal memory,Android
+MEM07,Create reminder,DAY11,New reminder,Android
+MEM07,Stay temporary,J03,Temporary conversation,V6 reference
+MEM08,Conversation history,B20,Conversation history,V6 reference
+MEM08,Saved preferences,MEM01,Personal memory,Android
+MEM08,Action receipts,NAV10,Activity,Android
+MEM08,Protected export,L11,Export your data,V6 reference
+MEM08,Import,L12,Review import,V6 reference
+MEM08,Delete selected data,L13,Delete local data?,V6 reference
+MEM08,Review online sharing,MEM09,Before going online,Android
+MEM08,Privacy settings,F09,Privacy and data,V6 reference
+MEM09,Limit reached?,MEM10,Free use exhausted,Android
+MEM09,Search online,H03,Checking sources,V6 reference
+MEM09,Keep local,E11,My desk,V6 reference
+MEM10,Local notes,LST08,Saved notes,Android
+MEM10,Last checked result,BUY01,Source details,Design target · Provider support required
+MEM10,Open browser,R07,Browser search,Android handoff
+MEM10,Stay on device,E11,My desk,V6 reference
+MEM11,Add a preference,J01,Remember your city?,V6 reference
+MEM11,Stay temporary,J03,Temporary conversation,V6 reference
+MEM12,Phone contact,MSG02,Maya Kapoor,Android
+MEM12,Review memory,MEM01,Personal memory,Android
+MEM12,Home,B01,Ready,V6 reference
+PC01,Connection,V08,Connection check,Computer connection
+PC01,Battery,V01,Battery level,Computer connection
+PC01,Send text to desktop notes,PC03,Send text to desktop?,Android
+PC01,Phone requests,PC04,Phone requests,Android
+PC01,Forget pairing,V10,Forget pairing,Computer connection
+PC01,Check connection,V07,USB connection,Computer connection
+PC01,Pair another computer,PC02,Pair with desktop,Android
+PC02,Connection problem,V09,Connection lost,Computer connection
+PC02,Pair with desktop,L14,Pair this computer?,V6 reference
+PC02,Cancel,CON01,Connections,Android
+PC03,Send to desktop notes,PC05,Desktop note saved,Android
+PC03,Cancel,PC01,USB desktop link,Android
+PC04,Open dialer,D03,Call Maya Kapoor?,V6 reference
+PC04,Review SMS draft,V12,Hand off SMS,Computer connection
+PC04,Refresh requests,PC04,Phone requests,Android
+PC04,Back,PC01,USB desktop link,Android
+PC05,Desktop link,PC01,USB desktop link,Android
+PC05,Home,B01,Ready,V6 reference
+PC06,Automatic,X13,Automatic routing,Android
+PC06,On this phone,X15,Local model,Android
+PC06,Paired computer,PC01,USB desktop link,Android
+PC06,Private online service,PC07,Private online service,Android
+PC06,Connection diagnostics,PC09,Service unreachable,Android
+PC06,Use automatic mode,X13,Automatic routing,Android
+PC06,Back,NAV03,Settings,Android
+PC07,Allow online chat,PC08,Connection saved,Android
+PC07,Cancel,PC06,AI engine,Android
+PC08,Disconnect private service,PC10,Disconnect service?,Android
+PC08,Check connection,PC09,Service unreachable,Android
+PC08,Use local model,X15,Local model,Android
+PC09,Temporary pass,PC07,Private online service,Android
+PC09,Other routes,PC06,AI engine,Android
+PC09,Retry connection,PC11,Service reachable,Android
+PC09,Stay local,X15,Local model,Android
+PC10,Disconnect,X15,Local model,Android
+PC10,Keep connection,PC08,Connection saved,Android
+PC11,Disconnect service,PC10,Disconnect service?,Android
+PC11,Return to engine,PC06,AI engine,Android
+PC11,Home,B01,Ready,V6 reference
+OVR01,Display over other apps,A16,Keep Arman close,V6 reference
+OVR01,Position,OVR04,Move shortcut,Full edition
+OVR01,Accessibility actions,OVR04,Move shortcut,Full edition
+OVR01,Shared edition,CON02,Shared edition,Android
+OVR01,Start floating assistant,OVR02,Compact conversation,Full edition
+OVR01,Quit floating assistant,OVR07,Floating session ended,Full edition
+OVR02,Upcoming meeting,DAY04,Meeting time changed,Android
+OVR02,Type a reply,OVR03,Type a correction,Full edition
+OVR02,Move shortcut,OVR04,Move shortcut,Full edition
+OVR02,Expand assistant,B13,Conversation,V6 reference
+OVR02,Minimize,OVR06,Shortcut minimized,Full edition
+OVR03,Continue by voice,OVR02,Compact conversation,Full edition
+OVR03,Apply correction,DAY02,New calendar event,Android
+OVR03,Close keyboard,OVR02,Compact conversation,Full edition
+OVR04,Left,Y02,Move shortcut,Full Android
+OVR04,Right,OVR06,Shortcut minimized,Full edition
+OVR04,Higher,G02,Floating assistant,V6 reference
+OVR04,Lower,OVR06,Shortcut minimized,Full edition
+OVR04,Hide shortcut,K19,Hide shortcut,V6 reference
+OVR04,Use left edge,Y02,Move shortcut,Full Android
+OVR04,Cancel,OVR02,Compact conversation,Full edition
+OVR05,✓ Task retained,WRK02,Task detail,Android
+OVR05,Review display access,A16,Keep Arman close,V6 reference
+OVR05,Continue in Arman,B13,Conversation,V6 reference
+OVR05,Keep hidden,OVR07,Floating session ended,Full edition
+OVR06,Expand assistant,OVR02,Compact conversation,Full edition
+OVR06,Hide until later,Y03,Quiet overlay,Full Android
+OVR06,Access revoked?,OVR05,Overlay access removed,Full edition
+OVR06,Show task progress,Y04,Task in background,Full Android
+OVR06,Quit,OVR07,Floating session ended,Full edition
+OVR07,Current goal,NAV10,Activity,Android
+OVR07,Overlay permission,CON01,Connections,Android
+OVR07,Home,B01,Ready,V6 reference
+OVR07,Start again,OVR01,Floating assistant,Full edition
+BUY01,Event schedule,BUY02,Open the public source?,Design target · Provider support required
+BUY01,Venue calendar,H05,Two entry times,V6 reference
+BUY01,Stale result,BUY03,Result out of date,Design target · Provider support required
+BUY01,Refresh both sources,H03,Checking sources,V6 reference
+BUY01,Back to answer,H04,Doors open at 10 AM,V6 reference
+BUY02,Open in browser,BUY26,Schedule opened,Design target · Provider support required
+BUY02,Back,BUY01,Source details,Design target · Provider support required
+BUY03,Free use unavailable?,MEM10,Free use exhausted,Android
+BUY03,Check again,H03,Checking sources,V6 reference
+BUY03,Open source,BUY02,Open the public source?,Design target · Provider support required
+BUY04,Check Saturday fares,BUY05,Saturday departures,Design target · Provider support required
+BUY04,Edit trip,I01,Plan a trip,V6 reference
+BUY05,Saffron Air · SA31,BUY06,Review Saturday flight,Design target · Provider support required
+BUY05,Aster Air · AT19,BUY07,Selection preserved,Design target · Provider support required
+BUY05,Keep the direct flight,BUY06,Review Saturday flight,Design target · Provider support required
+BUY05,Change date,BUY04,Change to Saturday,Design target · Provider support required
+BUY06,Review privately,BUY08,Private review,Design target · Provider support required
+BUY06,Wait,BUY09,Review paused,Design target · Provider support required
+BUY06,Continue to payment,BUY11,Provider checkout,Design target · Provider support required
+BUY06,Cancel,BUY10,Checkout cancelled,Design target · Provider support required
+BUY07,Other flight,BUY06,Review Saturday flight,Design target · Provider support required
+BUY07,Review Aster Air,BUY18,Review Aster flight,Design target · Provider support required
+BUY07,Back to fares,BUY05,Saturday departures,Design target · Provider support required
+BUY08,Continue to payment,BUY11,Provider checkout,Design target · Provider support required
+BUY08,Cancel,BUY10,Checkout cancelled,Design target · Provider support required
+BUY09,Change date,BUY04,Change to Saturday,Design target · Provider support required
+BUY09,Check fare again,BUY05,Saturday departures,Design target · Provider support required
+BUY09,Cancel trip,BUY10,Checkout cancelled,Design target · Provider support required
+BUY10,Trip details,I01,Plan a trip,V6 reference
+BUY10,Start a new search,I01,Plan a trip,V6 reference
+BUY10,Home,B01,Ready,V6 reference
+BUY11,Return interrupted,BUY12,Order under review,Design target · Provider support required
+BUY11,Return from provider,BUY12,Order under review,Design target · Provider support required
+BUY11,Exit before submitting,BUY10,Checkout cancelled,Design target · Provider support required
+BUY12,Request cancellation,BUY13,Checking cancellation,Design target · Provider support required
+BUY12,Check provider order,BUY14,Booking confirmed,Design target · Provider support required
+BUY12,Return later,BUY17,Resume safely,Design target · Provider support required
+BUY13,Check original order,BUY14,Booking confirmed,Design target · Provider support required
+BUY13,Return later,BUY17,Resume safely,Design target · Provider support required
+BUY14,Check ticket,BUY15,Ticket issued,Design target · Provider support required
+BUY14,Return later,BUY17,Resume safely,Design target · Provider support required
+BUY15,Add calendar event,BUY20,Add this flight?,Design target · Provider support required
+BUY15,Manage booking,BUY21,Cancel Saturday flight?,Design target · Provider support required
+BUY15,View receipt,BUY19,Payment receipt,Design target · Provider support required
+BUY15,Home,B01,Ready,V6 reference
+BUY16,View activity,NAV10,Activity,Android
+BUY16,Home,B01,Ready,V6 reference
+BUY17,Check original order,BUY12,Order under review,Design target · Provider support required
+BUY17,Leave for later,B01,Ready,V6 reference
+BUY18,Check availability,BUY23,Flight unavailable,Design target · Provider support required
+BUY18,Cancel,BUY10,Checkout cancelled,Design target · Provider support required
+BUY19,Back to ticket,BUY15,Ticket issued,Design target · Provider support required
+BUY19,Home,B01,Ready,V6 reference
+BUY20,Add event,BUY24,Flight added,Design target · Provider support required
+BUY20,Skip,BUY15,Ticket issued,Design target · Provider support required
+BUY21,Confirm cancellation,BUY22,Refund pending,Design target · Provider support required
+BUY21,Keep ticket,BUY15,Ticket issued,Design target · Provider support required
+BUY22,Check refund,BUY25,Refund issued,Design target · Provider support required
+BUY22,Home,B01,Ready,V6 reference
+BUY23,Next option,BUY06,Review Saturday flight,Design target · Provider support required
+BUY23,Refresh fares,BUY05,Saturday departures,Design target · Provider support required
+BUY23,Cancel,BUY10,Checkout cancelled,Design target · Provider support required
+BUY24,Receipt,BUY19,Payment receipt,Design target · Provider support required
+BUY24,View ticket,BUY15,Ticket issued,Design target · Provider support required
+BUY24,Home,B01,Ready,V6 reference
+BUY25,Activity,NAV10,Activity,Android
+BUY25,Home,B01,Ready,V6 reference
+DAY18,Use meeting time,DAY02,New calendar event,Android
+DAY18,Cancel,DAY02,New calendar event,Android
+DAY19,Use Sunday morning,DAY11,New reminder,Android
+DAY19,Cancel,DAY11,New reminder,Android
+DAY20,Start,DAY19,Reminder time,Android
+DAY20,Once,DAY20,One-time reminder,Android
+DAY20,Daily,DAY21,Daily reminder,Android
+DAY20,Weekly,DAY11,New reminder,Android
+DAY20,Schedule once,DAY22,Single alert saved,Android
+DAY20,Cancel,DAY09,Scheduled reminders,Android
+DAY21,Start,DAY19,Reminder time,Android
+DAY21,Once,DAY20,One-time reminder,Android
+DAY21,Daily,DAY21,Daily reminder,Android
+DAY21,Weekly,DAY11,New reminder,Android
+DAY21,Schedule daily,DAY23,Daily reminder saved,Android
+DAY21,Cancel,DAY09,Scheduled reminders,Android
+DAY22,View schedule,DAY09,Scheduled reminders,Android
+DAY22,Home,B01,Ready,V6 reference
+DAY23,View schedule,DAY09,Scheduled reminders,Android
+DAY23,Home,B01,Ready,V6 reference
+MSG24,Use send time,MSG07,Send later,Android · Account required
+MSG24,Cancel,MSG06,Review email,Android · Account required
+MSG25,Mail schedule,MSG11,Scheduled mail,Android · Account required
+MSG25,Home,B01,Ready,V6 reference
+LST19,Original note,LST09,Project materials,Android
+LST19,Save checklist,LST22,Checklist saved,Android
+LST19,Cancel,LST09,Project materials,Android
+LST20,oBring mockups,LST16,Edit item,Android
+LST20,My lists,LST01,My checklists,Android
+LST20,Home,B01,Ready,V6 reference
+LST21,My lists,LST01,My checklists,Android
+LST21,Home,B01,Ready,V6 reference
+LST22,Original note,LST09,Project materials,Android
+LST22,My lists,LST01,My checklists,Android
+LST22,Home,B01,Ready,V6 reference
+MEM13,Review or remove,MEM02,Edit memory,Android
+MEM13,All memories,MEM01,Personal memory,Android
+MEM13,Home,B01,Ready,V6 reference
+DOC13,Change question,B18,Ask about this photo,V6 reference
+DOC13,Clear photo,DOC05,Photo input,Android
+DOC13,Home,B01,Ready,V6 reference
+WRK15,View saved notes,LST08,Saved notes,Android
+WRK15,Home,B01,Ready,V6 reference
+BUY26,Return to sources,BUY01,Source details,Design target · Provider support required
+BUY26,Home,B01,Ready,V6 reference
+X03,View Live transcript,VOC16,Live transcript,Android
+X03,View Hinglish follow-up,X04,Hinglish follow-up,Android
+V07,View USB desktop link,PC01,USB desktop link,Android
+V07,View Battery level,V01,Battery level,Computer connection
+A12,View We’re ready.,A18,We’re ready.,V6 reference
+A12,View Microphone off,L01,Microphone off,V6 reference
+L30,View Connected accounts,F06,Connected accounts,V6 reference
+K15,View Go ahead,B10,Go ahead,V6 reference
+L01,View Microphone unavailable,B12,Microphone unavailable,V6 reference
+L03,View I didn’t catch that.,L02,I didn’t catch that.,V6 reference
+L02,View Listening…,B05,Listening…,V6 reference
+L24,View Delete routine?,L25,Delete routine?,V6 reference
+K12,View Email sent.,K13,Email sent.,V6 reference
+K13,View Delivery status,D10,Delivery status,V6 reference
+K10,View Studio review,E02,Studio review,V6 reference
+K11,View Reminders,E07,Reminders,V6 reference
+K02,View Morning or evening?,H01,Morning or evening?,V6 reference
+K03,View Delhi to Dubai,I02,Delhi to Dubai,V6 reference
+K03,View No flights after six,L20,No flights after six,V6 reference
+K04,"View You save ₹1,200",I04,"You save ₹1,200",V6 reference
+K06,View Secure checkout,K05,Secure checkout,V6 reference
+K05,View Checking your ticket,K07,Checking your ticket,V6 reference
+K05,View Checking your order,I09,Checking your order,V6 reference
+K05,View No payment taken,K23,No payment taken,V6 reference
+K07,View Your flight is booked.,K08,Your flight is booked.,V6 reference
+K08,View Ticket issued,I10,Ticket issued,V6 reference
+K09,View Updated departure,H02,Updated departure,V6 reference
+K24,View Delhi to Dubai,I02,Delhi to Dubai,V6 reference
+I09,View Checking your ticket,K07,Checking your ticket,V6 reference
+K23,View Checkout interrupted,I11,Checkout interrupted,V6 reference
+K21,View Ticket cancelled,K22,Ticket cancelled,V6 reference
+K17,View Prepared reply,G05,Prepared reply,V6 reference
+G05,View Meeting prep,K18,Meeting prep,V6 reference
+K18,View Reminder set,K16,Reminder set,V6 reference
+K16,View Hide shortcut,K19,Hide shortcut,V6 reference
+L28,View Data on this phone,J04,Data on this phone,V6 reference
+L10,View Data on this phone,J04,Data on this phone,V6 reference
+L11,View Review import,L12,Review import,V6 reference
+L12,View Delete local data?,L13,Delete local data?,V6 reference
+F11,View Pair this computer?,L14,Pair this computer?,V6 reference
+O01,View Daily briefing,O14,Daily briefing,Android
+O14,View Choose sources,O16,Choose sources,Android
+O16,View Partial briefing,O17,Partial briefing,Android
+O17,View Source recovered,O18,Source recovered,Android
+O18,View Focus time,O07,Focus time,Android
+O07,View Reserve an hour,O08,Reserve an hour,Android
+O08,View Time reserved,O09,Time reserved,Android
+X04,View Room changed,O04,Room changed,Android
+X04,View Hands-free correction,X05,Hands-free correction,Android
+O04,View Meeting preparation,O15,Meeting preparation,Android
+O15,View Meeting checklist,P15,Meeting checklist,Android
+P15,View Tick an item,P16,Tick an item,Android
+P16,View Finish the list,P18,Finish the list,Android
+R17,View Multiple sources,R18,Multiple sources,Android
+R18,View Follow-up after restart,R19,Follow-up after restart,Android
+R19,View What did you use?,W14,What did you use?,Android
+W02,View Dependency blocked,W03,Dependency blocked,Android
+W03,View Narrow the goal,W04,Narrow the goal,Android
+W04,View Saved partial result,W05,Saved partial result,Android
+W05,View Restore after restart,W07,Restore after restart,Android
+W07,View Stop remaining steps,W13,Stop remaining steps,Android
+W09,View Missed run,W10,Missed run,Android
+W10,View Background result,W11,Background result,Android
+W11,View Retiming a routine,W12,Retiming a routine,Android
+P01,View Read my note,P02,Read my note,Android
+P02,View Spoken edit,P03,Spoken edit,Android
+P03,View Reminder from a note,P06,Reminder from a note,Android
+P06,View Recurring reminder,P07,Recurring reminder,Android
+P07,View Find reminders,P12,Find reminders,Android
+P12,View Stop a series,P13,Stop a series,Android
+P13,View Removal verified,P14,Removal verified,Android
+Q06,View Outgoing queue,Q07,Outgoing queue,Connected mailbox
+Q07,View Cancel scheduled mail,Q08,Cancel scheduled mail,Connected mailbox
+Q13,View WhatsApp preview,Q14,WhatsApp preview,Full Android
+Q14,View Notification reply,Q15,Notification reply,Full Android
+Q15,View Reply expired,Q16,Reply expired,Full Android
+Q16,View No reply action,Q17,No reply action,Full Android
+S01,View Extract pages,S03,Extract pages,Desktop workspace
+S03,View Merge PDFs,S02,Merge PDFs,Desktop workspace
+S02,View Create presentation,S07,Create presentation,Desktop workspace
+S07,View New folder,S08,New folder,Desktop workspace
+S08,View Move a file,S09,Move a file,Desktop workspace
+T31,View Inspect workbook,T02,Inspect workbook,Desktop workbook
+T06,View Duplicate report,T25,Duplicate report,Desktop workbook
+T25,View Deduplicate,T24,Deduplicate,Desktop workbook
+T24,View Conditional format,T26,Conditional format,Desktop workbook
+T26,View Revision history,T29,Revision history,Desktop workbook
+T29,View Restore revision,T30,Restore revision,Desktop workbook
+T05,View Create report,T09,Create report,Desktop workbook
+T09,View Sales dashboard,T10,Sales dashboard,Desktop workbook
+T10,View Pivot table,T11,Pivot table,Desktop workbook
+T11,View Activity report,T12,Activity report,Desktop workbook
+U01,View Outlook Calendar,U02,Outlook Calendar,Authorized cloud account
+U02,View Cloud event,U03,Cloud event,Authorized cloud account
+U03,View Task lists,U04,Task lists,Authorized cloud account
+U04,View Read cloud tasks,U05,Read cloud tasks,Authorized cloud account
+U05,View Create cloud task,U06,Create cloud task,Authorized cloud account
+U06,View Complete cloud task,U07,Complete cloud task,Authorized cloud account
+V01,View Computer load,V02,Computer load,Computer connection
+V02,View Desktop calculator,V04,Desktop calculator,Computer connection
+V04,View Connection check,V08,Connection check,Computer connection
+V08,View Connection lost,V09,Connection lost,Computer connection
+V09,View Forget pairing,V10,Forget pairing,Computer connection
+X05,View Capture paused,X06,Capture paused,Android
+Y02,View Task in background,Y04,Task in background,Full Android
+Y04,View Brief ready,Y05,Brief ready,Full Android
+Y05,View End overlay,Y08,End overlay,Proposed handoff

@@ -88,7 +88,7 @@ export function DayAgenda({close,brief,meeting,prepare,reminders,create,openList
         {!!alertIssue&&<Action title={alertIssue+' Retry'} onPress={refresh}/>}
         {!items.length&&<Text style={d.subtitle}>{calendarIssue||alertIssue?'No entries from the available sources.':'Nothing scheduled for this day.'}</Text>}
         {items.slice(0,limit).map(row=>{const Icon=row.key.startsWith('reminder-')?Bell:CalendarDays;return <Pressable key={row.key} accessibilityRole="button" onPress={()=>{setMapError('');inspect(row);}} style={s.entry}>
-          <Icon size={20} color={design.color.cyan}/><View style={{flex:1}}><Text style={d.muted}>{row.time}</Text><Text style={d.label}>{row.label}</Text></View>{!!row.place&&<MapPin size={16} color={design.color.secondary}/>}</Pressable>;})}
+          <Icon size={20} color={design.color.accent}/><View style={{flex:1}}><Text style={d.muted}>{row.time}</Text><Text style={d.label}>{row.label}</Text></View>{!!row.place&&<MapPin size={16} color={design.color.secondary}/>}</Pressable>;})}
         {items.length>limit&&<Action title="Show more entries" onPress={()=>setLimit(n=>n+24)}/>}
       </>}
       <Action primary icon={CalendarDays} title="New calendar event" onPress={create}/><Action icon={CalendarDays} title="Prepare my briefing" onPress={brief}/><Action title="Next meeting" onPress={meeting}/><Action title="Manage reminders" onPress={reminders}/>
@@ -96,4 +96,4 @@ export function DayAgenda({close,brief,meeting,prepare,reminders,create,openList
     </>}
   </Sheet>;
 }
-const s=StyleSheet.create({days:{flexDirection:'row',gap:8},day:{flex:1,minHeight:48,alignItems:'center',justifyContent:'center',borderRadius:18,backgroundColor:design.color.surface},selected:{backgroundColor:design.color.raised,borderColor:design.color.cyan,borderWidth:1},entry:{minHeight:64,padding:14,flexDirection:'row',alignItems:'center',gap:15,backgroundColor:design.color.raised,borderRadius:16}});
+const s=StyleSheet.create({days:{flexDirection:'row',gap:8},day:{flex:1,minHeight:48,alignItems:'center',justifyContent:'center',borderRadius:18,backgroundColor:design.color.surface},selected:{backgroundColor:design.color.raised,borderColor:design.color.accent,borderWidth:1},entry:{minHeight:64,padding:14,flexDirection:'row',alignItems:'center',gap:15,backgroundColor:design.color.raised,borderRadius:16}});

@@ -1,0 +1,2238 @@
+{
+  "A01": {
+    "Continue": "A02"
+  },
+  "A02": {
+    "Skip": "A03",
+    "Meet Arman": "A03"
+  },
+  "A03": {
+    "Get Started": "A05"
+  },
+  "A05": {
+    "Continue": "A10",
+    "Skip for now": "A10"
+  },
+  "A10": {
+    "Continue": "A11",
+    "Maybe later": "A11",
+    "View Connect Google": "A09"
+  },
+  "A11": {
+    "Continue": "A18",
+    "Set up later": "A18",
+    "Microphone": "A12",
+    "Contacts": "A14",
+    "Notifications": "A15",
+    "Camera": "A13",
+    "Floating assistant": "A16"
+  },
+  "A18": {
+    "Let’s begin": "B01"
+  },
+  "B01": {
+    "Menu": "NAV01",
+    "Quick settings": "B03",
+    "Talk": "B05",
+    "Type": "B15",
+    "Camera": "DOC05"
+  },
+  "B02": {
+    "Menu": "NAV01",
+    "Home": "B01",
+    "Settings": "NAV03",
+    "Conversation history": "B20",
+    "Tasks and activity": "NAV10"
+  },
+  "B03": {
+    "All settings": "NAV03",
+    "Spoken replies": "VOC03",
+    "Connected accounts": "CON01",
+    "Done": "B01"
+  },
+  "B05": {
+    "Pause": "B11",
+    "Keep these words": "VOC15",
+    "Open transcript": "VOC16",
+    "End": "B01",
+    "Use these words": "B06"
+  },
+  "B11": {
+    "Resume": "B05",
+    "End": "B01",
+    "Type instead": "B15",
+    "End conversation": "B01"
+  },
+  "B12": {
+    "Use keyboard": "B15",
+    "Try again": "VOC13",
+    "Microphone access": "A12",
+    "Speech service": "F03"
+  },
+  "B13": {
+    "Pause": "B11",
+    "Keyboard": "B15",
+    "History": "B20",
+    "Camera": "DOC05",
+    "Menu": "NAV01"
+  },
+  "B14": {
+    "Add a reminder": "DAY06",
+    "History": "B20",
+    "Keyboard": "B15",
+    "Reply": "B15"
+  },
+  "B15": {
+    "Return to voice": "B13",
+    "Add a photo": "B16",
+    "View Voice unavailable": "L03"
+  },
+  "B17": {
+    "Open camera": "B18",
+    "Choose an image": "B18"
+  },
+  "B18": {
+    "Review question": "DOC06",
+    "Remove photo": "DOC05",
+    "Retake": "B17",
+    "View Photo question": "B19"
+  },
+  "B20": {
+    "New conversation": "B13",
+    "Studio review": "B21",
+    "Search conversations": "NAV13",
+    "Trip to Dubai": "I02",
+    "Morning briefing": "C10",
+    "New project checklist": "E10",
+    "Done": "B01"
+  },
+  "B21": {
+    "Delete conversation": "L09"
+  },
+  "C09": {
+    "Studio review": "WRK02",
+    "Goals and routines": "WRK01",
+    "Travel search": "C05",
+    "Morning brief": "C07",
+    "Yesterday’s review": "C06",
+    "Home": "B01"
+  },
+  "D01": {
+    "Maya Kapoor": "MSG02",
+    "Maya Patel": "D03",
+    "Sam Rivera": "D03",
+    "Resolve a name": "D02"
+  },
+  "D08": {
+    "Compose email": "MSG06",
+    "Maya Kapoor": "G05",
+    "Sam Rivera": "D09",
+    "Design team": "D09",
+    "Switch account": "D07"
+  },
+  "E01": {
+    "Add event": "DAY02",
+    "Studio review": "DAY01",
+    "My desk": "NAV06",
+    "10 AM · Team sync": "E02",
+    "3 PM · Studio review": "E02",
+    "5 PM · Send project notes": "E07",
+    "View Edit event": "E03"
+  },
+  "E11": {
+    "Notes": "LST08",
+    "Reminders": "DAY09",
+    "Checklists": "LST01",
+    "Goals": "WRK01",
+    "Agenda": "E01",
+    "Meeting briefs": "E05",
+    "Memory": "E12",
+    "Done": "B01"
+  },
+  "F01": {
+    "Voice and conversation": "VOC01",
+    "AI engine": "PC06",
+    "Desktop link": "PC01",
+    "Notifications": "CON07",
+    "Permissions": "CON03",
+    "Connected accounts": "CON01",
+    "Your profile": "VOC17",
+    "Language and accessibility": "F04",
+    "Privacy and data": "F09",
+    "Security": "F10",
+    "About and diagnostics": "F12",
+    "Done": "B01"
+  },
+  "G02": {
+    "Expand": "OVR02",
+    "Hide shortcut": "B01",
+    "View Listening…": "G03"
+  },
+  "G03": {
+    "Stop": "OVR06",
+    "Studio review": "E02",
+    "Quick actions": "G04",
+    "Open Home": "B01",
+    "View Which Maya?": "K17"
+  },
+  "H04": {
+    "Event schedule": "BUY01",
+    "Compare hours": "H05",
+    "Refresh": "H03"
+  },
+  "I02": {
+    "Change date": "BUY04",
+    "Choose Saffron Air": "I03",
+    "Edit trip": "I01",
+    "View You save ₹1,200": "I04",
+    "View The second one?": "K04",
+    "View A different Friday?": "K09"
+  },
+  "I06": {
+    "Continue to payment": "K06",
+    "Change date": "BUY04",
+    "View The price changed": "I07"
+  },
+  "K22": {
+    "View refund status": "BUY16"
+  },
+  "J03": {
+    "Create reminder": "MEM07",
+    "End and clear": "L28"
+  },
+  "W08": {
+    "Enable schedule": "WRK09",
+    "View Next eligible run": "W09"
+  },
+  "K01": {
+    "Find flights": "K02",
+    "View Morning or evening?": "H01"
+  },
+  "R05": {
+    "Personal calendar": "E01",
+    "Work calendar": "U02"
+  },
+  "E04": {
+    "Review 4 PM": "DAY02",
+    "Edit details": "E03",
+    "Cancel": "E01",
+    "View Studio review": "E02"
+  },
+  "A16": {
+    "See the shortcut": "OVR02",
+    "View Floating assistant": "G02"
+  },
+  "L14": {
+    "Codes match": "V07",
+    "View You’re offline": "F13"
+  },
+  "J02": {
+    "Apply correction": "MEM06",
+    "All memories": "E12",
+    "View Forget Delhi?": "L10"
+  },
+  "O03": {
+    "What changed?": "O04",
+    "View Hinglish follow-up": "X04"
+  },
+  "Q01": {
+    "Read Maya’s message": "Q03"
+  },
+  "Q03": {
+    "Prepare reply": "Q04"
+  },
+  "Q04": {
+    "Send message": "MSG08",
+    "Cancel": "L19",
+    "Make it shorter": "Q05"
+  },
+  "Q05": {
+    "Send message": "MSG08",
+    "Cancel": "L19",
+    "View Uncertain submission": "Q09"
+  },
+  "Q09": {
+    "Check Sent": "MSG15",
+    "View Sent folder match": "Q10"
+  },
+  "X01": {
+    "Continue": "X02"
+  },
+  "X02": {
+    "Interrupt": "X03"
+  },
+  "Y01": {
+    "Move shortcut": "OVR04",
+    "Expand": "OVR02",
+    "View Move shortcut": "Y02"
+  },
+  "T02": {
+    "Set a cell": "T18",
+    "View Distinct values": "T06"
+  },
+  "T18": {
+    "Change my mind": "T29"
+  },
+  "A04": {
+    "Plan my day": "E01",
+    "Prepare a reply": "G05",
+    "Find a flight": "H01",
+    "Continue": "A06",
+    "Skip overview": "A10"
+  },
+  "A06": {
+    "Continue": "A07",
+    "Use device language": "A07"
+  },
+  "A07": {
+    "Continue": "A08",
+    "Use text": "A08"
+  },
+  "A08": {
+    "Continue locally": "A11",
+    "Connect an account": "A10",
+    "Continue": "A11",
+    "Explore features": "A04"
+  },
+  "A09": {
+    "Continue without linking": "A11",
+    "View Account connected": "L30"
+  },
+  "A17": {
+    "Voice activation": "F03",
+    "Skip": "A18"
+  },
+  "A19": {
+    "Studio review": "J05",
+    "Go to Home": "B01",
+    "Continue typing": "B15"
+  },
+  "B04": {
+    "Type instead": "B15",
+    "View Listening…": "B05"
+  },
+  "B06": {
+    "Continue": "B07",
+    "Keep listening": "B05",
+    "View Speaking": "B09"
+  },
+  "B07": {
+    "Check calendar": "B08",
+    "Cancel": "B01"
+  },
+  "B08": {
+    "See answer": "B09",
+    "Stop": "B01"
+  },
+  "B09": {
+    "Interrupt": "B10",
+    "View transcript": "B21",
+    "View Go ahead": "K15"
+  },
+  "B10": {
+    "Pause": "B11",
+    "View Studio review": "B21"
+  },
+  "B16": {
+    "Camera": "B17",
+    "Shared text": "D11"
+  },
+  "B19": {
+    "Change question": "B18",
+    "View Studio review": "B14"
+  },
+  "C01": {
+    "Today · 3 PM": "C02",
+    "Tomorrow · 10 AM": "E02",
+    "Choose today": "C02",
+    "Cancel": "B01"
+  },
+  "C02": {
+    "1 · Check the time": "E02",
+    "2 · Gather notes": "E10",
+    "3 · Prepare a reply": "C03",
+    "Edit plan": "C01"
+  },
+  "C03": {
+    "Change recipient": "D01",
+    "View Preparing your review": "C04"
+  },
+  "C04": {
+    "See partial result": "C07",
+    "Stop and check status": "C08",
+    "View Review ready": "C06"
+  },
+  "C05": {
+    "Meeting prep": "C04",
+    "Trip to Dubai": "H03",
+    "Tasks and activity": "C09",
+    "Home": "B01"
+  },
+  "C06": {
+    "✓ Notes collected": "E10",
+    "✓ Reply accepted": "D10",
+    "Return to conversation": "B14",
+    "See activity": "C09"
+  },
+  "C07": {
+    "Resume draft": "D09",
+    "Retry reply only": "C03",
+    "Keep draft": "C09",
+    "View Check the reply": "C08"
+  },
+  "C08": {
+    "Check status": "D10",
+    "Return to activity": "C09"
+  },
+  "C10": {
+    "Studio review": "E05",
+    "Review mockups": "E10",
+    "Check your inbox": "D12",
+    "See today": "E01",
+    "Manage briefing": "C11"
+  },
+  "C11": {
+    "Morning briefing": "C13",
+    "Daily summary": "C13",
+    "Recent runs": "C14",
+    "Upcoming runs": "C15",
+    "Create routine": "C12",
+    "Done": "B01"
+  },
+  "C12": {
+    "Review routine": "C13"
+  },
+  "C13": {
+    "Edit details": "C12",
+    "Execution history": "C14",
+    "All routines": "C11",
+    "View Next scheduled run": "C15"
+  },
+  "C14": {
+    "8 AM · Partial": "C07",
+    "8 AM · Completed": "C06",
+    "Manage routine": "C13",
+    "All routines": "C11",
+    "View Routine paused": "L24"
+  },
+  "C15": {
+    "Edit or pause": "C13",
+    "All routines": "C11",
+    "Home": "B01",
+    "View Routine history": "C14"
+  },
+  "C16": {
+    "Prepare the team review": "C02",
+    "Visit Dubai": "I02",
+    "Project notes": "C09",
+    "View routines": "C11",
+    "Home": "B01"
+  },
+  "D02": {
+    "Maya Kapoor": "D03",
+    "Maya Patel": "D03",
+    "Cancel": "B01"
+  },
+  "D03": {
+    "Change contact": "D01",
+    "Cancel": "B01",
+    "View Continue in the app": "D13"
+  },
+  "D04": {
+    "Calendar": "E01",
+    "Mail": "D08",
+    "Play Store": "D13",
+    "WhatsApp": "D05",
+    "Done": "B01"
+  },
+  "D05": {
+    "Notification access": "A15"
+  },
+  "D06": {
+    "Use a different contact": "D01"
+  },
+  "D07": {
+    "Studio": "D08",
+    "Manage accounts": "F06"
+  },
+  "D09": {
+    "Keep draft": "D08",
+    "View Send this to Maya?": "K12"
+  },
+  "D10": {
+    "View inbox": "D08",
+    "Done": "B01",
+    "View Draft saved": "L19"
+  },
+  "D12": {
+    "Maya Kapoor": "G05",
+    "Studio team": "D05",
+    "Calendar": "E04",
+    "Review access": "A15",
+    "Home": "B01",
+    "View Inbox": "D08"
+  },
+  "D13": {
+    "Back to Home": "B01",
+    "View activity": "C09"
+  },
+  "E02": {
+    "Reminder": "E06",
+    "Edit event": "E03",
+    "Prepare for meeting": "E05",
+    "Back to agenda": "E01"
+  },
+  "E03": {
+    "Check availability": "E04",
+    "Cancel": "E01"
+  },
+  "E05": {
+    "Compare mockups": "E10",
+    "Review notes": "E09",
+    "Participants": "E02",
+    "Prepare a reply": "C02",
+    "Set an alert": "E06"
+  },
+  "E06": {
+    "Check event": "E02",
+    "View Reminder set.": "K11"
+  },
+  "E07": {
+    "Send project notes": "E08",
+    "Review agenda": "E08",
+    "New reminder": "E08",
+    "See today": "E01",
+    "View Reminder paused": "L23"
+  },
+  "E08": {
+    "Cancel": "E07"
+  },
+  "E09": {
+    "My desk": "E11"
+  },
+  "E10": {
+    "Meeting brief": "E05"
+  },
+  "E12": {
+    "Temporary conversation": "J03",
+    "Departure city": "J02",
+    "Preferred name": "F02",
+    "Manage saved details": "E13",
+    "Privacy controls": "J04",
+    "Done": "B01"
+  },
+  "E13": {
+    "Departure city": "J02",
+    "Language": "F04",
+    "Personal name": "F02",
+    "Remember something": "J01",
+    "Done": "E12"
+  },
+  "E14": {
+    "Trip to Dubai": "J05",
+    "Studio review": "C03",
+    "Yesterday’s briefing": "C14",
+    "Conversation history": "B20",
+    "My desk": "E11"
+  },
+  "F02": {
+    "Language": "A06",
+    "Personal memory": "E12"
+  },
+  "F03": {
+    "Voice": "A07",
+    "Microphone": "A12",
+    "Default assistant": "A17"
+  },
+  "F04": {
+    "Language": "A06"
+  },
+  "F05": {
+    "Paired computer": "F11",
+    "Connection issues": "F13"
+  },
+  "F06": {
+    "Studio email": "F15",
+    "WhatsApp": "A15",
+    "Add account": "A10",
+    "View Permissions": "F07"
+  },
+  "F07": {
+    "Microphone": "A12",
+    "Contacts": "A14",
+    "Notifications": "A15",
+    "Camera": "A13",
+    "Floating assistant": "A16"
+  },
+  "F08": {
+    "Preview notification": "G09",
+    "System access": "A15"
+  },
+  "F09": {
+    "Personal memory": "E12",
+    "Temporary conversation": "J03",
+    "Storage and export": "J04",
+    "External services": "J06",
+    "Remove data": "F15"
+  },
+  "F13": {
+    "Local tools": "E11",
+    "Try connection": "F14",
+    "Back to Home": "B01"
+  },
+  "G01": {
+    "Open Arman": "A01",
+    "Widget": "G06"
+  },
+  "G04": {
+    "Speak": "G03",
+    "Type": "B15",
+    "See my day": "E01",
+    "Reply": "G05",
+    "Collapse": "G02"
+  },
+  "G06": {
+    "Type": "B15",
+    "Camera": "B17",
+    "Open Home": "B01"
+  },
+  "G07": {
+    "View briefing": "E05",
+    "Snooze": "E06",
+    "Open agenda": "E01",
+    "Dismiss": "B01"
+  },
+  "G08": {
+    "View progress": "C04",
+    "Stop": "C08"
+  },
+  "G09": {
+    "View after unlock": "G07",
+    "Dismiss": "B01"
+  },
+  "G10": {
+    "Use keyboard": "B15"
+  },
+  "H01": {
+    "Cancel": "B01",
+    "View Delhi to Dubai": "I02",
+    "View Checking flights": "K03"
+  },
+  "H02": {
+    "Search again": "I02",
+    "Edit trip": "I01",
+    "View Checking flights": "K03"
+  },
+  "H03": {
+    "Stop": "H06",
+    "View Doors open at 10 AM": "H04"
+  },
+  "H05": {
+    "Check again": "H03",
+    "Back to answer": "H04",
+    "View Couldn’t verify the time": "H06"
+  },
+  "H06": {
+    "Quota exhausted": "J06",
+    "Try again": "H03",
+    "Cancel": "B01"
+  },
+  "I01": {
+    "Time": "H01",
+    "Compare flights": "I02"
+  },
+  "I03": {
+    "Check discounts": "I04",
+    "See alternatives": "I02"
+  },
+  "I04": {
+    "Review traveler": "I05",
+    "Back to offer": "I03",
+    "View Change to Saturday": "BUY04",
+    "View Review purchase": "I06"
+  },
+  "I05": {
+    "Final review": "I06"
+  },
+  "I07": {
+    "Review new total": "I06",
+    "View Your fare expired": "K24"
+  },
+  "I10": {
+    "Manage booking": "I12",
+    "Done": "B01"
+  },
+  "I11": {
+    "Unsure if submitted?": "I09",
+    "Refresh fares": "I02"
+  },
+  "I12": {
+    "Keep ticket": "I10",
+    "View Cancel your ticket?": "K21"
+  },
+  "J01": {
+    "No thanks": "B01",
+    "View Saved details": "E13"
+  },
+  "J04": {
+    "Conversation history": "B20",
+    "Preferences": "E12",
+    "Delete data": "F15",
+    "Privacy settings": "F09",
+    "Done": "B01",
+    "View Export your data": "L11"
+  },
+  "J05": {
+    "Leave for later": "B01"
+  },
+  "J06": {
+    "Decline": "B01",
+    "View Checking sources": "H03"
+  },
+  "NAV01": {
+    "Your day": "NAV01",
+    "Actions": "NAV02",
+    "Settings": "NAV03",
+    "Find a tool or setting": "NAV04",
+    "My day": "E01",
+    "Tasks and activity": "NAV10",
+    "My checklists": "LST01",
+    "Personal overview": "NAV06",
+    "Scheduled briefings": "WRK08",
+    "Your goals": "WRK01",
+    "Memory and context": "MEM01",
+    "My notes": "LST08",
+    "Meeting brief": "DAY01",
+    "Conversation history": "B20",
+    "Notes, reminders and tools": "NAV08",
+    "Open personal overview": "NAV06",
+    "Home": "B01"
+  },
+  "NAV02": {
+    "Your day": "NAV01",
+    "Actions": "NAV02",
+    "Settings": "NAV03",
+    "Find a tool or setting": "NAV04",
+    "Contacts": "MSG01",
+    "Installed apps": "CON06",
+    "Check my email": "Q01",
+    "WhatsApp previews": "MSG23",
+    "Connections": "CON01",
+    "Phone tools": "NAV08",
+    "Open connections": "CON01",
+    "Home": "B01"
+  },
+  "NAV03": {
+    "Your day": "NAV01",
+    "Actions": "NAV02",
+    "Settings": "NAV03",
+    "Find a tool or setting": "NAV04",
+    "Voice and language": "VOC01",
+    "Personal preferences": "VOC17",
+    "Listen for “Hey Arman”": "VOC08",
+    "Android permissions": "CON03",
+    "AI Engine": "PC06",
+    "Link a desktop": "PC01",
+    "Display and text size": "CON16",
+    "About Arman": "CON12",
+    "Voice preferences": "VOC01",
+    "Home": "B01"
+  },
+  "NAV04": {
+    "remind": "NAV05",
+    "Reminders": "DAY09",
+    "My day": "E01",
+    "My checklists": "LST03",
+    "Clear search": "NAV01",
+    "Back": "NAV01"
+  },
+  "NAV05": {
+    "fax": "NAV04",
+    "Clear search": "NAV01",
+    "Speak instead": "B13"
+  },
+  "NAV06": {
+    "Studio review": "DAY04",
+    "Reply to Maya": "MSG06",
+    "Morning brief": "WRK06",
+    "Weekday briefing": "WRK09",
+    "Continue calendar draft": "NAV15",
+    "Refresh overview": "NAV07",
+    "Scheduled briefings": "WRK08"
+  },
+  "NAV07": {
+    "See refreshed overview": "NAV06",
+    "Stop": "NAV06"
+  },
+  "NAV08": {
+    "Selected files": "DOC01",
+    "Photo input": "DOC05",
+    "Scam checker": "DOC08",
+    "Meeting briefs": "DAY01",
+    "Reminders": "DAY09",
+    "Saved notes": "LST08",
+    "Personal memory": "MEM01",
+    "Contacts and messaging": "MSG01",
+    "Installed apps": "CON06",
+    "Export calendar": "DOC12",
+    "Speak a request": "B13",
+    "Back": "NAV02"
+  },
+  "NAV09": {
+    "All": "NAV10",
+    "Needs review": "NAV09",
+    "Problems": "NAV11",
+    "Reply to Maya": "MSG06",
+    "Review reply": "MSG06",
+    "View goals": "WRK01"
+  },
+  "NAV10": {
+    "All": "NAV10",
+    "Needs review": "NAV09",
+    "Problems": "NAV11",
+    "Studio review": "MSG06",
+    "Meeting brief": "WRK04",
+    "Call reminder": "NAV12",
+    "Morning briefing": "WRK06",
+    "View goals": "WRK01",
+    "Home": "B01"
+  },
+  "NAV11": {
+    "All": "NAV10",
+    "Needs review": "NAV09",
+    "Problems": "NAV11",
+    "Meeting brief": "WRK04",
+    "Review problem": "WRK04",
+    "Home": "B01"
+  },
+  "NAV12": {
+    "Source": "DAY09",
+    "Conversation": "NAV13",
+    "Find in conversation": "NAV13",
+    "Back to activity": "NAV10"
+  },
+  "NAV13": {
+    "Maya": "B20",
+    "10.11 AM": "MSG06",
+    "10.14 AM": "NAV12",
+    "Continue conversation": "B14",
+    "All history": "B20"
+  },
+  "NAV14": {
+    "Retry opening Arman": "A19",
+    "Device settings": "CON03"
+  },
+  "NAV15": {
+    "Team review": "DAY02",
+    "Other unfinished work": "WRK01",
+    "Continue draft": "DAY02",
+    "Discard draft": "DAY03"
+  },
+  "VOC01": {
+    "Voice language": "VOC02",
+    "Spoken replies": "VOC03",
+    "Speaking speed": "VOC04",
+    "Try the voice": "VOC05",
+    "Follow-up window": "VOC06",
+    "System speech": "VOC11",
+    "Wake phrase": "VOC08",
+    "Speech playback unavailable": "VOC20",
+    "Try a conversation": "B13",
+    "Back": "NAV03"
+  },
+  "VOC02": {
+    "English India": "VOC01",
+    "English US": "VOC10",
+    "English UK": "VOC12",
+    "Use English India": "VOC01",
+    "Android speech settings": "VOC12"
+  },
+  "VOC03": {
+    "oSpoken replies": "VOC01",
+    "Speech input": "B13",
+    "Transcript": "VOC16",
+    "Use voice input": "B13",
+    "Voice settings": "VOC01"
+  },
+  "VOC04": {
+    "Slower": "X12",
+    "Normal": "VOC01",
+    "Faster": "VOC05",
+    "Play sample": "VOC05",
+    "Keep this speed": "X12"
+  },
+  "VOC05": {
+    "English India": "VOC02",
+    "Stop preview": "VOC01",
+    "Change speed": "VOC04"
+  },
+  "VOC06": {
+    "15 seconds": "VOC07",
+    "30 seconds": "VOC01",
+    "60 seconds": "VOC07",
+    "90 seconds": "VOC07",
+    "Keep 30 seconds": "VOC01",
+    "Cancel": "VOC01"
+  },
+  "VOC07": {
+    "Meeting brief": "WRK06",
+    "Start listening": "B05",
+    "Use keyboard": "B15"
+  },
+  "VOC08": {
+    "Microphone": "CON03",
+    "Speech service": "VOC10",
+    "Start wake session": "VOC09",
+    "Keep manual start": "B01"
+  },
+  "VOC09": {
+    "Say “Hey Arman”": "B05",
+    "Stop listening": "VOC07",
+    "Use keyboard": "B15"
+  },
+  "VOC10": {
+    "Keyboard": "B15",
+    "Allow system speech": "VOC13",
+    "No thanks": "VOC12"
+  },
+  "VOC11": {
+    "Forget consent": "VOC12",
+    "Keep consent": "VOC01"
+  },
+  "VOC12": {
+    "Language": "VOC02",
+    "System recognition": "VOC10",
+    "Android speech settings": "CON05",
+    "Try system speech": "VOC10",
+    "Type instead": "B15"
+  },
+  "VOC13": {
+    "Resume session": "B05",
+    "If both fail": "VOC14"
+  },
+  "VOC14": {
+    "Last words": "VOC15",
+    "Voice and language": "VOC01",
+    "Try again": "B05",
+    "Use keyboard": "B15"
+  },
+  "VOC15": {
+    "Continue speaking": "X02",
+    "Use these words": "C01",
+    "Keep listening": "X02",
+    "Start over": "B05"
+  },
+  "VOC16": {
+    "Return to voice": "B10",
+    "Pause microphone": "B11"
+  },
+  "VOC17": {
+    "Greeting schedule": "VOC18",
+    "oSpoken greetings": "VOC19",
+    "Follow-up time": "VOC06",
+    "Quiet hours": "CON09",
+    "Save preferences": "VOC19",
+    "Back": "NAV03"
+  },
+  "VOC18": {
+    "First visit each day": "VOC17",
+    "Morning, afternoon and evening": "VOC17",
+    "After four hours away": "VOC17",
+    "Each eligible unlock": "VOC17",
+    "Only with upcoming reminders": "VOC19",
+    "Off": "VOC17",
+    "Use reminder greetings": "VOC19",
+    "Cancel": "VOC17"
+  },
+  "VOC19": {
+    "Home": "B01",
+    "Change preferences": "VOC17"
+  },
+  "VOC20": {
+    "Speech settings": "VOC01",
+    "Try playback": "VOC05",
+    "Read transcript": "VOC16"
+  },
+  "CON01": {
+    "Gmail and Outlook": "MSG10",
+    "Phone access": "CON03",
+    "Notification previews": "CON07",
+    "Installed apps": "CON06",
+    "Floating assistant": "OVR01",
+    "Desktop link": "PC01",
+    "Shared edition": "CON02",
+    "Review access": "CON03",
+    "Back": "NAV02"
+  },
+  "CON02": {
+    "Shared text": "DOC07",
+    "Email drafts": "MSG13",
+    "Calendar export": "DOC12",
+    "Open phone tools": "NAV08",
+    "About": "CON12"
+  },
+  "CON03": {
+    "✓ Calendar": "CON05",
+    "Contacts": "CON04",
+    "… Microphone": "CON05",
+    "Notifications": "CON07",
+    "Check again": "CON05",
+    "Connections": "CON01"
+  },
+  "CON04": {
+    "Review in Android": "CON05",
+    "Cancel request": "CON13"
+  },
+  "CON05": {
+    "Still blocked?": "CON14",
+    "Resume request": "MSG01",
+    "Cancel request": "CON13"
+  },
+  "CON06": {
+    "Calendar": "R05",
+    "Search Google Play": "R02",
+    "Show all apps": "D04",
+    "Cancel": "NAV02"
+  },
+  "CON07": {
+    "Show task alerts": "F08",
+    "Notification access": "CON08",
+    "Mail previews": "MSG10",
+    "Priority sources": "CON10",
+    "Quiet hours": "CON09",
+    "Choose sources": "CON10",
+    "Back": "CON01"
+  },
+  "CON08": {
+    "Private alerts": "G09",
+    "Full edition": "CON02",
+    "Open Android settings": "CON11",
+    "Keep access off": "CON07"
+  },
+  "CON09": {
+    "Lock screen": "G09",
+    "Save quiet hours": "CON10",
+    "Cancel": "CON07"
+  },
+  "CON10": {
+    "Email": "CON07",
+    "oSMS": "CON07",
+    "oWhatsApp": "CON07",
+    "Calendar": "CON07",
+    "Calls": "CON07",
+    "oYouTube": "CON07",
+    "oStudio chat": "CON07",
+    "Save sources": "CON11",
+    "Quiet hours": "CON09"
+  },
+  "CON11": {
+    "Lock screen": "G09",
+    "Show priority inbox": "D12",
+    "Change sources": "CON10"
+  },
+  "CON12": {
+    "Accessibility": "CON16",
+    "AI engine": "PC06",
+    "Shared edition": "CON02",
+    "Settings": "NAV03",
+    "Home": "B01"
+  },
+  "CON13": {
+    "Home": "B01",
+    "Review permissions": "CON03"
+  },
+  "CON14": {
+    "Android settings": "CON04",
+    "Enter a number": "MSG03",
+    "Cancel lookup": "CON13"
+  },
+  "CON15": {
+    "Scanner": "CON06",
+    "Google Play": "R02",
+    "Search Google Play": "R02",
+    "See installed apps": "D04"
+  },
+  "CON16": {
+    "Android text size": "F04",
+    "oReduce motion": "F04",
+    "Show captions": "VOC16",
+    "Screen reader": "F04",
+    "Open display settings": "F04",
+    "Back": "NAV03"
+  },
+  "DAY01": {
+    "Studio review": "DAY04",
+    "Latest brief": "O15",
+    "Materials": "DOC02",
+    "Checklist": "LST03",
+    "Get directions": "R01",
+    "Prepare this meeting": "WRK03",
+    "Add a text file": "DOC01"
+  },
+  "DAY02": {
+    "Start time": "DAY18",
+    "15": "DAY05",
+    "30": "DAY05",
+    "45": "DAY05",
+    "60": "DAY05",
+    "90": "DAY05",
+    "Calendar": "CON01",
+    "Review event": "DAY05",
+    "Discard draft": "DAY03"
+  },
+  "DAY03": {
+    "Discard draft": "E01",
+    "Keep editing": "DAY02"
+  },
+  "DAY04": {
+    "Review updated alert": "DAY06",
+    "No reminder": "DAY08"
+  },
+  "DAY05": {
+    "Start": "DAY18",
+    "Duration": "DAY02",
+    "Add event": "DAY15",
+    "Change details": "DAY02"
+  },
+  "DAY06": {
+    "Alert time": "DAY10",
+    "Set reminder": "DAY07",
+    "No thanks": "DAY08"
+  },
+  "DAY07": {
+    "Event": "DAY01",
+    "View reminders": "DAY09",
+    "Home": "B01"
+  },
+  "DAY08": {
+    "Return to meeting": "DAY01",
+    "Home": "B01"
+  },
+  "DAY09": {
+    "Search reminders": "DAY12",
+    "Studio review": "DAY14",
+    "Put out bins": "P13",
+    "New reminder": "DAY11",
+    "Add by voice": "P06"
+  },
+  "DAY10": {
+    "Use this time": "DAY06",
+    "Cancel": "DAY09"
+  },
+  "DAY11": {
+    "Choose date and time": "DAY19",
+    "Once": "DAY20",
+    "Daily": "DAY21",
+    "Weekly": "DAY11",
+    "Invalid time": "DAY13",
+    "Schedule reminder": "DAY16",
+    "Cancel": "DAY09"
+  },
+  "DAY12": {
+    "Printing": "DAY09",
+    "Clear search": "DAY09",
+    "Add a reminder": "DAY11"
+  },
+  "DAY13": {
+    "Next valid time": "DAY19",
+    "Choose a time": "DAY19",
+    "Cancel": "DAY09"
+  },
+  "DAY14": {
+    "Cancel reminder": "DAY17",
+    "Keep alert": "DAY09"
+  },
+  "DAY15": {
+    "View my day": "E01",
+    "Home": "B01"
+  },
+  "DAY16": {
+    "See schedule": "DAY09",
+    "Home": "B01"
+  },
+  "DAY17": {
+    "Calendar event": "DAY01",
+    "View my day": "E01",
+    "Home": "B01"
+  },
+  "LST01": {
+    "Find a list": "LST02",
+    "Studio review": "LST03",
+    "Travel": "LST07",
+    "Start from a note": "LST08",
+    "New checklist": "LST02",
+    "Back": "NAV01"
+  },
+  "LST02": {
+    "Linked meeting": "DAY01",
+    "Save checklist": "LST03",
+    "Cancel": "LST14"
+  },
+  "LST03": {
+    "All items": "LST03",
+    "Remaining": "LST04",
+    "✓ Print sketches": "LST05",
+    "oPack samples": "DAY11",
+    "oBring mockups": "DAY11",
+    "Add an item": "LST15",
+    "Manage checklist": "LST05",
+    "Read aloud": "P16"
+  },
+  "LST04": {
+    "All items": "LST03",
+    "Remaining": "LST04",
+    "oPack samples": "LST16",
+    "oBring mockups": "LST16",
+    "Add an item": "LST15",
+    "Mark both done": "LST07",
+    "Manage list": "LST05"
+  },
+  "LST05": {
+    "Print sketches": "LST16",
+    "Pack samples": "LST16",
+    "Bring mockups": "LST16",
+    "Delete checklist": "LST06",
+    "Save changes": "LST03",
+    "Cancel": "LST03"
+  },
+  "LST06": {
+    "Delete checklist": "LST17",
+    "Keep list": "LST03"
+  },
+  "LST07": {
+    "Show completed items": "P18",
+    "My checklists": "LST01",
+    "Add item": "LST15"
+  },
+  "LST08": {
+    "Search saved notes": "P04",
+    "Project materials": "LST09",
+    "Studio decisions": "E09",
+    "Show more notes": "P04",
+    "New note": "LST10",
+    "Back": "NAV01"
+  },
+  "LST09": {
+    "Read aloud": "P02",
+    "Make a reminder": "P06",
+    "Turn into a checklist": "LST19",
+    "Edit note": "LST10",
+    "Delete note": "P05",
+    "Add to meeting brief": "DOC02",
+    "All notes": "LST08"
+  },
+  "LST10": {
+    "Save note": "P03",
+    "Cancel edit": "LST11"
+  },
+  "LST11": {
+    "Discard changes": "LST09",
+    "Continue editing": "LST10"
+  },
+  "LST12": {
+    "Start with a note": "LST08",
+    "Create checklist": "LST02",
+    "Home": "B01"
+  },
+  "LST13": {
+    "Dictate a note": "P01",
+    "New note": "LST10",
+    "Home": "B01"
+  },
+  "LST14": {
+    "Discard draft": "LST01",
+    "Keep editing": "LST02"
+  },
+  "LST15": {
+    "Checklist": "LST03",
+    "Add item": "P17",
+    "Cancel": "LST03"
+  },
+  "LST16": {
+    "Remove item": "LST18",
+    "Save changes": "LST21",
+    "Cancel": "LST05"
+  },
+  "LST17": {
+    "Meeting": "DAY01",
+    "My checklists": "LST01",
+    "Home": "B01"
+  },
+  "LST18": {
+    "Remove item": "LST20",
+    "Keep item": "LST05"
+  },
+  "WRK01": {
+    "Studio review": "WRK02",
+    "Message to Maya": "MSG06",
+    "Morning brief": "WRK06",
+    "Create a combined goal": "WRK03",
+    "New spoken goal": "B13",
+    "Scheduled briefings": "WRK08"
+  },
+  "WRK02": {
+    "✓ Calendar": "WRK05",
+    "✓ Saved notes": "LST09",
+    "… Important mail": "WRK04",
+    "Reminder": "DAY04",
+    "Cancel remaining work": "WRK07",
+    "Retry unfinished steps": "WRK04",
+    "Finish with available sources": "WRK06"
+  },
+  "WRK03": {
+    "Calendar": "WRK03",
+    "Saved notes": "WRK03",
+    "oImportant mail": "WRK04",
+    "oMeeting files": "DOC02",
+    "oReminders": "DAY09",
+    "Prepare selected sources": "WRK06",
+    "Cancel": "WRK01"
+  },
+  "WRK04": {
+    "✓ Calendar": "WRK05",
+    "✓ Notes": "LST09",
+    "Work mail": "MSG10",
+    "Reconnect mailbox": "MSG10",
+    "Use available sources": "WRK06"
+  },
+  "WRK05": {
+    "Source": "DAY01",
+    "Used by": "WRK02",
+    "Recheck changed meeting": "DAY04",
+    "Task detail": "WRK02"
+  },
+  "WRK06": {
+    "✓ Calendar": "WRK05",
+    "✓ Notes": "LST09",
+    "Draft a message": "WRK12",
+    "Review preparation time": "O07",
+    "Save checked results": "WRK15",
+    "Read aloud": "O15"
+  },
+  "WRK07": {
+    "Stop remaining work": "W13",
+    "Continue task": "WRK02"
+  },
+  "WRK08": {
+    "Morning briefing": "WRK09",
+    "Weekly summary": "WRK10",
+    "New schedule": "WRK11",
+    "New briefing schedule": "WRK11",
+    "Back": "NAV01"
+  },
+  "WRK09": {
+    "Last result": "WRK06",
+    "Change briefing time": "WRK13",
+    "Run today": "WRK06",
+    "Pause routine": "WRK10",
+    "Remove schedule": "L25",
+    "View last result": "WRK06",
+    "All schedules": "WRK08"
+  },
+  "WRK10": {
+    "Sources": "WRK03",
+    "Previous results": "WRK06",
+    "Enable this schedule": "WRK09",
+    "Keep paused": "WRK08"
+  },
+  "WRK11": {
+    "Sources": "WRK03",
+    "Destination": "LST08",
+    "Review schedule": "W08",
+    "Cancel": "WRK08"
+  },
+  "WRK12": {
+    "Maya Kapoor": "MSG06",
+    "Maya Patel": "D02",
+    "Find this contact": "MSG01",
+    "Close draft options": "WRK06"
+  },
+  "WRK13": {
+    "Save new time": "W12",
+    "Cancel time change": "WRK09"
+  },
+  "WRK14": {
+    "Morning briefing": "WRK03",
+    "Start talking": "B13",
+    "Home": "B01"
+  },
+  "MSG01": {
+    "Maya": "D01",
+    "Maya Kapoor": "MSG02",
+    "Maya Patel": "D02",
+    "Show more contacts": "D01",
+    "Use a phone number": "MSG03",
+    "Cancel": "CON13"
+  },
+  "MSG02": {
+    "Call work number": "D03",
+    "Text message": "MSG04",
+    "WhatsApp draft": "MSG05",
+    "Email": "MSG06",
+    "Choose another contact": "MSG01",
+    "Cancel": "NAV02"
+  },
+  "MSG03": {
+    "Open SMS draft": "MSG04",
+    "Open WhatsApp draft": "MSG05"
+  },
+  "MSG04": {
+    "To": "MSG02",
+    "Shared edition": "MSG13",
+    "Send SMS": "MSG19",
+    "Cancel": "MSG02"
+  },
+  "MSG05": {
+    "Maya Kapoor": "MSG02",
+    "Open WhatsApp": "MSG13",
+    "Cancel": "MSG02"
+  },
+  "MSG06": {
+    "To": "MSG01",
+    "Sender": "MSG10",
+    "Send later": "MSG07",
+    "Check for a reply": "MSG09",
+    "Send email": "MSG08",
+    "Save draft": "L19"
+  },
+  "MSG07": {
+    "Send time": "MSG24",
+    "Remove scheduled time": "MSG06",
+    "Background delivery": "MSG14",
+    "Schedule email": "MSG11",
+    "Cancel": "MSG06"
+  },
+  "MSG08": {
+    "Check Sent": "MSG15",
+    "Return later": "MSG11"
+  },
+  "MSG09": {
+    "Check after": "DAY10",
+    "Mail task alerts": "MSG14",
+    "Save reply check": "MSG11",
+    "Back to draft": "MSG06"
+  },
+  "MSG10": {
+    "Studio": "MSG11",
+    "Work": "MSG18",
+    "Connect Gmail": "A09",
+    "Connect Outlook": "MSG18",
+    "Use email app for drafts": "MSG13",
+    "Disconnect Studio": "F15",
+    "Search messages": "MSG23",
+    "Mail schedule": "MSG11",
+    "Connections": "CON01"
+  },
+  "MSG11": {
+    "Studio review": "MSG08",
+    "Project update": "MSG16",
+    "Background scheduling": "MSG14",
+    "Refresh mail tasks": "MSG20",
+    "Mail accounts": "MSG10"
+  },
+  "MSG12": {
+    "Cancel mail task": "MSG25",
+    "Keep scheduled": "MSG11"
+  },
+  "MSG13": {
+    "Return to Arman": "B01",
+    "View activity": "NAV10"
+  },
+  "MSG14": {
+    "Mail task alerts": "F08",
+    "Background access": "CON16",
+    "Sender": "MSG10",
+    "Check schedule": "MSG11",
+    "Back": "CON01"
+  },
+  "MSG15": {
+    "Check Sent again": "Q10",
+    "Leave unresolved": "MSG11"
+  },
+  "MSG16": {
+    "Mailbox": "MSG10",
+    "Retry reply check": "MSG17",
+    "Reconnect account": "MSG10"
+  },
+  "MSG17": {
+    "Read thread": "Q03",
+    "Scheduled mail": "MSG11"
+  },
+  "MSG18": {
+    "Alternative": "MSG13",
+    "Use email app": "MSG13",
+    "Keep current account": "MSG10"
+  },
+  "MSG19": {
+    "View activity": "NAV10",
+    "Home": "B01"
+  },
+  "MSG20": {
+    "✓ Studio review": "Q10",
+    "… Project update": "MSG21",
+    "Invoice reply": "MSG08",
+    "Refresh mail tasks": "MSG11",
+    "Back": "MSG10"
+  },
+  "MSG21": {
+    "Previous message": "Q03",
+    "Prepare follow-up": "MSG06",
+    "Not now": "MSG11"
+  },
+  "MSG22": {
+    "Account": "MSG10",
+    "Compose email": "D09",
+    "Back": "MSG10"
+  },
+  "MSG23": {
+    "Samples": "Q01",
+    "Maya Kapoor": "Q14",
+    "Reply expired?": "Q16",
+    "Prepare reply": "Q15",
+    "Back": "D12"
+  },
+  "DOC01": {
+    "Choose a text file": "DOC03",
+    "Read the selected file": "R15",
+    "Meeting files": "DOC02",
+    "Choose file": "DOC03",
+    "Cancel": "NAV08"
+  },
+  "DOC02": {
+    "materials.txt": "R15",
+    "agenda.txt": "DOC03",
+    "Add a text file": "DOC01",
+    "Prepare with these files": "WRK03",
+    "Back": "DAY01"
+  },
+  "DOC03": {
+    "File unavailable?": "DOC04",
+    "Add to meeting files": "DOC02",
+    "Read only": "R15"
+  },
+  "DOC04": {
+    "Choose another file": "DOC01",
+    "Cancel": "NAV08"
+  },
+  "DOC05": {
+    "Camera": "B17",
+    "Photo library": "B18",
+    "Camera unavailable": "L21",
+    "Open camera": "B17",
+    "Cancel": "NAV08"
+  },
+  "DOC06": {
+    "Selected image": "B18",
+    "Use this photo": "DOC13",
+    "Remove photo": "DOC05"
+  },
+  "DOC07": {
+    "Check for a scam": "DOC08",
+    "Clear shared text": "DOC11",
+    "Summarize on this phone": "R13",
+    "Cancel": "NAV08"
+  },
+  "DOC08": {
+    "Clear message": "DOC11",
+    "Check for warning signs": "DOC09",
+    "Cancel message check": "DOC11"
+  },
+  "DOC09": {
+    "Read explanation": "R14",
+    "Edit message": "DOC08",
+    "Clear message": "DOC11"
+  },
+  "DOC10": {
+    "Check another": "DOC08",
+    "Clear message": "DOC11"
+  },
+  "DOC11": {
+    "Back to tools": "NAV08",
+    "Home": "B01"
+  },
+  "DOC12": {
+    "Choose destination": "R16",
+    "Cancel": "E01"
+  },
+  "MEM01": {
+    "Search memories": "E13",
+    "Preferences": "MEM02",
+    "People": "MEM03",
+    "Commitments": "MEM05",
+    "Places": "J02",
+    "Storage": "MEM08",
+    "Temporary conversation": "MEM07",
+    "Privacy settings": "F09"
+  },
+  "MEM02": {
+    "Forget memory": "X19",
+    "Review change": "MEM06",
+    "Keep original": "MEM01"
+  },
+  "MEM03": {
+    "Studio coordinator": "MEM04",
+    "Project lead": "Q24",
+    "Find a contact": "MSG01",
+    "Review relationship": "MEM04",
+    "All memories": "MEM01"
+  },
+  "MEM04": {
+    "Forget relationship": "MEM12",
+    "Keep relationship": "MEM03"
+  },
+  "MEM05": {
+    "Bring both mockups": "E02",
+    "Source": "NAV13",
+    "Set a reminder": "DAY11",
+    "Open meeting": "DAY01",
+    "All memories": "MEM01"
+  },
+  "MEM06": {
+    "Save change": "MEM13",
+    "Keep original": "MEM01"
+  },
+  "MEM07": {
+    "Create reminder": "DAY11",
+    "Stay temporary": "J03"
+  },
+  "MEM08": {
+    "Conversation history": "B20",
+    "Saved preferences": "MEM01",
+    "Action receipts": "NAV10",
+    "Protected export": "L11",
+    "Import": "L12",
+    "Delete selected data": "L13",
+    "Review online sharing": "MEM09",
+    "Privacy settings": "F09"
+  },
+  "MEM09": {
+    "Limit reached?": "MEM10",
+    "Search online": "H03",
+    "Keep local": "E11"
+  },
+  "MEM10": {
+    "Local notes": "LST08",
+    "Last checked result": "BUY01",
+    "Open browser": "R07",
+    "Stay on device": "E11"
+  },
+  "MEM11": {
+    "Add a preference": "J01",
+    "Stay temporary": "J03"
+  },
+  "MEM12": {
+    "Phone contact": "MSG02",
+    "Review memory": "MEM01",
+    "Home": "B01"
+  },
+  "PC01": {
+    "Connection": "V08",
+    "Battery": "V01",
+    "Send text to desktop notes": "PC03",
+    "Phone requests": "PC04",
+    "Forget pairing": "V10",
+    "Check connection": "V07",
+    "Pair another computer": "PC02"
+  },
+  "PC02": {
+    "Connection problem": "V09",
+    "Pair with desktop": "L14",
+    "Cancel": "CON01"
+  },
+  "PC03": {
+    "Send to desktop notes": "PC05",
+    "Cancel": "PC01"
+  },
+  "PC04": {
+    "Open dialer": "D03",
+    "Review SMS draft": "V12",
+    "Refresh requests": "PC04",
+    "Back": "PC01"
+  },
+  "PC05": {
+    "Desktop link": "PC01",
+    "Home": "B01"
+  },
+  "PC06": {
+    "Automatic": "X13",
+    "On this phone": "X15",
+    "Paired computer": "PC01",
+    "Private online service": "PC07",
+    "Connection diagnostics": "PC09",
+    "Use automatic mode": "X13",
+    "Back": "NAV03"
+  },
+  "PC07": {
+    "Allow online chat": "PC08",
+    "Cancel": "PC06"
+  },
+  "PC08": {
+    "Disconnect private service": "PC10",
+    "Check connection": "PC09",
+    "Use local model": "X15"
+  },
+  "PC09": {
+    "Temporary pass": "PC07",
+    "Other routes": "PC06",
+    "Retry connection": "PC11",
+    "Stay local": "X15"
+  },
+  "PC10": {
+    "Disconnect": "X15",
+    "Keep connection": "PC08"
+  },
+  "PC11": {
+    "Disconnect service": "PC10",
+    "Return to engine": "PC06",
+    "Home": "B01"
+  },
+  "OVR01": {
+    "Display over other apps": "A16",
+    "Position": "OVR04",
+    "Accessibility actions": "OVR04",
+    "Shared edition": "CON02",
+    "Start floating assistant": "OVR02",
+    "Quit floating assistant": "OVR07"
+  },
+  "OVR02": {
+    "Upcoming meeting": "DAY04",
+    "Type a reply": "OVR03",
+    "Move shortcut": "OVR04",
+    "Expand assistant": "B13",
+    "Minimize": "OVR06"
+  },
+  "OVR03": {
+    "Continue by voice": "OVR02",
+    "Apply correction": "DAY02",
+    "Close keyboard": "OVR02"
+  },
+  "OVR04": {
+    "Left": "Y02",
+    "Right": "OVR06",
+    "Higher": "G02",
+    "Lower": "OVR06",
+    "Hide shortcut": "K19",
+    "Use left edge": "Y02",
+    "Cancel": "OVR02"
+  },
+  "OVR05": {
+    "✓ Task retained": "WRK02",
+    "Review display access": "A16",
+    "Continue in Arman": "B13",
+    "Keep hidden": "OVR07"
+  },
+  "OVR06": {
+    "Expand assistant": "OVR02",
+    "Hide until later": "Y03",
+    "Access revoked?": "OVR05",
+    "Show task progress": "Y04",
+    "Quit": "OVR07"
+  },
+  "OVR07": {
+    "Current goal": "NAV10",
+    "Overlay permission": "CON01",
+    "Home": "B01",
+    "Start again": "OVR01"
+  },
+  "BUY01": {
+    "Event schedule": "BUY02",
+    "Venue calendar": "H05",
+    "Stale result": "BUY03",
+    "Refresh both sources": "H03",
+    "Back to answer": "H04"
+  },
+  "BUY02": {
+    "Open in browser": "BUY26",
+    "Back": "BUY01"
+  },
+  "BUY03": {
+    "Free use unavailable?": "MEM10",
+    "Check again": "H03",
+    "Open source": "BUY02"
+  },
+  "BUY04": {
+    "Check Saturday fares": "BUY05",
+    "Edit trip": "I01"
+  },
+  "BUY05": {
+    "Saffron Air · SA31": "BUY06",
+    "Aster Air · AT19": "BUY07",
+    "Keep the direct flight": "BUY06",
+    "Change date": "BUY04"
+  },
+  "BUY06": {
+    "Review privately": "BUY08",
+    "Wait": "BUY09",
+    "Continue to payment": "BUY11",
+    "Cancel": "BUY10"
+  },
+  "BUY07": {
+    "Other flight": "BUY06",
+    "Review Aster Air": "BUY18",
+    "Back to fares": "BUY05"
+  },
+  "BUY08": {
+    "Continue to payment": "BUY11",
+    "Cancel": "BUY10"
+  },
+  "BUY09": {
+    "Change date": "BUY04",
+    "Check fare again": "BUY05",
+    "Cancel trip": "BUY10"
+  },
+  "BUY10": {
+    "Trip details": "I01",
+    "Start a new search": "I01",
+    "Home": "B01"
+  },
+  "BUY11": {
+    "Return interrupted": "BUY12",
+    "Return from provider": "BUY12",
+    "Exit before submitting": "BUY10"
+  },
+  "BUY12": {
+    "Request cancellation": "BUY13",
+    "Check provider order": "BUY14",
+    "Return later": "BUY17"
+  },
+  "BUY13": {
+    "Check original order": "BUY14",
+    "Return later": "BUY17"
+  },
+  "BUY14": {
+    "Check ticket": "BUY15",
+    "Return later": "BUY17"
+  },
+  "BUY15": {
+    "Add calendar event": "BUY20",
+    "Manage booking": "BUY21",
+    "View receipt": "BUY19",
+    "Home": "B01"
+  },
+  "BUY16": {
+    "View activity": "NAV10",
+    "Home": "B01"
+  },
+  "BUY17": {
+    "Check original order": "BUY12",
+    "Leave for later": "B01"
+  },
+  "BUY18": {
+    "Check availability": "BUY23",
+    "Cancel": "BUY10"
+  },
+  "BUY19": {
+    "Back to ticket": "BUY15",
+    "Home": "B01"
+  },
+  "BUY20": {
+    "Add event": "BUY24",
+    "Skip": "BUY15"
+  },
+  "BUY21": {
+    "Confirm cancellation": "BUY22",
+    "Keep ticket": "BUY15"
+  },
+  "BUY22": {
+    "Check refund": "BUY25",
+    "Home": "B01"
+  },
+  "BUY23": {
+    "Next option": "BUY06",
+    "Refresh fares": "BUY05",
+    "Cancel": "BUY10"
+  },
+  "BUY24": {
+    "Receipt": "BUY19",
+    "View ticket": "BUY15",
+    "Home": "B01"
+  },
+  "BUY25": {
+    "Activity": "NAV10",
+    "Home": "B01"
+  },
+  "DAY18": {
+    "Use meeting time": "DAY02",
+    "Cancel": "DAY02"
+  },
+  "DAY19": {
+    "Use Sunday morning": "DAY11",
+    "Cancel": "DAY11"
+  },
+  "DAY20": {
+    "Start": "DAY19",
+    "Once": "DAY20",
+    "Daily": "DAY21",
+    "Weekly": "DAY11",
+    "Schedule once": "DAY22",
+    "Cancel": "DAY09"
+  },
+  "DAY21": {
+    "Start": "DAY19",
+    "Once": "DAY20",
+    "Daily": "DAY21",
+    "Weekly": "DAY11",
+    "Schedule daily": "DAY23",
+    "Cancel": "DAY09"
+  },
+  "DAY22": {
+    "View schedule": "DAY09",
+    "Home": "B01"
+  },
+  "DAY23": {
+    "View schedule": "DAY09",
+    "Home": "B01"
+  },
+  "MSG24": {
+    "Use send time": "MSG07",
+    "Cancel": "MSG06"
+  },
+  "MSG25": {
+    "Mail schedule": "MSG11",
+    "Home": "B01"
+  },
+  "LST19": {
+    "Original note": "LST09",
+    "Save checklist": "LST22",
+    "Cancel": "LST09"
+  },
+  "LST20": {
+    "oBring mockups": "LST16",
+    "My lists": "LST01",
+    "Home": "B01"
+  },
+  "LST21": {
+    "My lists": "LST01",
+    "Home": "B01"
+  },
+  "LST22": {
+    "Original note": "LST09",
+    "My lists": "LST01",
+    "Home": "B01"
+  },
+  "MEM13": {
+    "Review or remove": "MEM02",
+    "All memories": "MEM01",
+    "Home": "B01"
+  },
+  "DOC13": {
+    "Change question": "B18",
+    "Clear photo": "DOC05",
+    "Home": "B01"
+  },
+  "WRK15": {
+    "View saved notes": "LST08",
+    "Home": "B01"
+  },
+  "BUY26": {
+    "Return to sources": "BUY01",
+    "Home": "B01"
+  },
+  "X03": {
+    "View Live transcript": "VOC16",
+    "View Hinglish follow-up": "X04"
+  },
+  "V07": {
+    "View USB desktop link": "PC01",
+    "View Battery level": "V01"
+  },
+  "A12": {
+    "View We’re ready.": "A18",
+    "View Microphone off": "L01"
+  },
+  "L30": {
+    "View Connected accounts": "F06"
+  },
+  "K15": {
+    "View Go ahead": "B10"
+  },
+  "L01": {
+    "View Microphone unavailable": "B12"
+  },
+  "L03": {
+    "View I didn’t catch that.": "L02"
+  },
+  "L02": {
+    "View Listening…": "B05"
+  },
+  "L24": {
+    "View Delete routine?": "L25"
+  },
+  "K12": {
+    "View Email sent.": "K13"
+  },
+  "K13": {
+    "View Delivery status": "D10"
+  },
+  "K10": {
+    "View Studio review": "E02"
+  },
+  "K11": {
+    "View Reminders": "E07"
+  },
+  "K02": {
+    "View Morning or evening?": "H01"
+  },
+  "K03": {
+    "View Delhi to Dubai": "I02",
+    "View No flights after six": "L20"
+  },
+  "K04": {
+    "View You save ₹1,200": "I04"
+  },
+  "K06": {
+    "View Secure checkout": "K05"
+  },
+  "K05": {
+    "View Checking your ticket": "K07",
+    "View Checking your order": "I09",
+    "View No payment taken": "K23"
+  },
+  "K07": {
+    "View Your flight is booked.": "K08"
+  },
+  "K08": {
+    "View Ticket issued": "I10"
+  },
+  "K09": {
+    "View Updated departure": "H02"
+  },
+  "K24": {
+    "View Delhi to Dubai": "I02"
+  },
+  "I09": {
+    "View Checking your ticket": "K07"
+  },
+  "K23": {
+    "View Checkout interrupted": "I11"
+  },
+  "K21": {
+    "View Ticket cancelled": "K22"
+  },
+  "K17": {
+    "View Prepared reply": "G05"
+  },
+  "G05": {
+    "View Meeting prep": "K18"
+  },
+  "K18": {
+    "View Reminder set": "K16"
+  },
+  "K16": {
+    "View Hide shortcut": "K19"
+  },
+  "L28": {
+    "View Data on this phone": "J04"
+  },
+  "L10": {
+    "View Data on this phone": "J04"
+  },
+  "L11": {
+    "View Review import": "L12"
+  },
+  "L12": {
+    "View Delete local data?": "L13"
+  },
+  "F11": {
+    "View Pair this computer?": "L14"
+  },
+  "O01": {
+    "View Daily briefing": "O14"
+  },
+  "O14": {
+    "View Choose sources": "O16"
+  },
+  "O16": {
+    "View Partial briefing": "O17"
+  },
+  "O17": {
+    "View Source recovered": "O18"
+  },
+  "O18": {
+    "View Focus time": "O07"
+  },
+  "O07": {
+    "View Reserve an hour": "O08"
+  },
+  "O08": {
+    "View Time reserved": "O09"
+  },
+  "X04": {
+    "View Room changed": "O04",
+    "View Hands-free correction": "X05"
+  },
+  "O04": {
+    "View Meeting preparation": "O15"
+  },
+  "O15": {
+    "View Meeting checklist": "P15"
+  },
+  "P15": {
+    "View Tick an item": "P16"
+  },
+  "P16": {
+    "View Finish the list": "P18"
+  },
+  "R17": {
+    "View Multiple sources": "R18"
+  },
+  "R18": {
+    "View Follow-up after restart": "R19"
+  },
+  "R19": {
+    "View What did you use?": "W14"
+  },
+  "W02": {
+    "View Dependency blocked": "W03"
+  },
+  "W03": {
+    "View Narrow the goal": "W04"
+  },
+  "W04": {
+    "View Saved partial result": "W05"
+  },
+  "W05": {
+    "View Restore after restart": "W07"
+  },
+  "W07": {
+    "View Stop remaining steps": "W13"
+  },
+  "W09": {
+    "View Missed run": "W10"
+  },
+  "W10": {
+    "View Background result": "W11"
+  },
+  "W11": {
+    "View Retiming a routine": "W12"
+  },
+  "P01": {
+    "View Read my note": "P02"
+  },
+  "P02": {
+    "View Spoken edit": "P03"
+  },
+  "P03": {
+    "View Reminder from a note": "P06"
+  },
+  "P06": {
+    "View Recurring reminder": "P07"
+  },
+  "P07": {
+    "View Find reminders": "P12"
+  },
+  "P12": {
+    "View Stop a series": "P13"
+  },
+  "P13": {
+    "View Removal verified": "P14"
+  },
+  "Q06": {
+    "View Outgoing queue": "Q07"
+  },
+  "Q07": {
+    "View Cancel scheduled mail": "Q08"
+  },
+  "Q13": {
+    "View WhatsApp preview": "Q14"
+  },
+  "Q14": {
+    "View Notification reply": "Q15"
+  },
+  "Q15": {
+    "View Reply expired": "Q16"
+  },
+  "Q16": {
+    "View No reply action": "Q17"
+  },
+  "S01": {
+    "View Extract pages": "S03"
+  },
+  "S03": {
+    "View Merge PDFs": "S02"
+  },
+  "S02": {
+    "View Create presentation": "S07"
+  },
+  "S07": {
+    "View New folder": "S08"
+  },
+  "S08": {
+    "View Move a file": "S09"
+  },
+  "T31": {
+    "View Inspect workbook": "T02"
+  },
+  "T06": {
+    "View Duplicate report": "T25"
+  },
+  "T25": {
+    "View Deduplicate": "T24"
+  },
+  "T24": {
+    "View Conditional format": "T26"
+  },
+  "T26": {
+    "View Revision history": "T29"
+  },
+  "T29": {
+    "View Restore revision": "T30"
+  },
+  "T05": {
+    "View Create report": "T09"
+  },
+  "T09": {
+    "View Sales dashboard": "T10"
+  },
+  "T10": {
+    "View Pivot table": "T11"
+  },
+  "T11": {
+    "View Activity report": "T12"
+  },
+  "U01": {
+    "View Outlook Calendar": "U02"
+  },
+  "U02": {
+    "View Cloud event": "U03"
+  },
+  "U03": {
+    "View Task lists": "U04"
+  },
+  "U04": {
+    "View Read cloud tasks": "U05"
+  },
+  "U05": {
+    "View Create cloud task": "U06"
+  },
+  "U06": {
+    "View Complete cloud task": "U07"
+  },
+  "V01": {
+    "View Computer load": "V02"
+  },
+  "V02": {
+    "View Desktop calculator": "V04"
+  },
+  "V04": {
+    "View Connection check": "V08"
+  },
+  "V08": {
+    "View Connection lost": "V09"
+  },
+  "V09": {
+    "View Forget pairing": "V10"
+  },
+  "X05": {
+    "View Capture paused": "X06"
+  },
+  "Y02": {
+    "View Task in background": "Y04"
+  },
+  "Y04": {
+    "View Brief ready": "Y05"
+  },
+  "Y05": {
+    "View End overlay": "Y08"
+  }
+}

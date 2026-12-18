@@ -1,0 +1,2678 @@
+{
+  "O01": {
+    "ask": "What’s on my plate today?",
+    "say": "Two meetings, one reminder and an hour free before lunch.",
+    "details": [
+      "09:30 Team standup",
+      "11:00 Focus time",
+      "15:00 Studio review",
+      "17:00 Send notes"
+    ],
+    "layout": "agenda",
+    "scope": "Android",
+    "source": "mobile/personal/goalPlan.ts",
+    "state": "Result"
+  },
+  "O02": {
+    "ask": "And tomorrow?",
+    "say": "Tomorrow starts with a planning call at ten.",
+    "details": [
+      "10:00 Planning call",
+      "12:30 Lunch with Sam",
+      "16:30 Portfolio review"
+    ],
+    "layout": "agenda",
+    "scope": "Android",
+    "source": "mobile/personal/goalPlan.ts",
+    "state": "Result"
+  },
+  "O03": {
+    "ask": "When’s my next meeting?",
+    "say": "The studio review is at three in room two.",
+    "details": [
+      "Studio review",
+      "Today · 3–3.45 PM",
+      "Room 2 · Second floor"
+    ],
+    "layout": "event",
+    "scope": "Android",
+    "source": "mobile/personal/goalPlan.ts",
+    "state": "Result"
+  },
+  "O04": {
+    "ask": "Aur woh kahan hai?",
+    "say": "Room four now. The location changed a minute ago.",
+    "details": [
+      "Studio review",
+      "Room 2 → Room 4",
+      "Updated at 2.12 PM"
+    ],
+    "layout": "event",
+    "scope": "Android",
+    "source": "mobile/personal/goalPlan.ts",
+    "state": "Result"
+  },
+  "O05": {
+    "ask": "Prepare the weekly review.",
+    "say": "Today’s review or next Tuesday’s?",
+    "details": [
+      "Today · 3 PM",
+      "Tue, 22 Dec · 3 PM"
+    ],
+    "layout": "question",
+    "scope": "Android",
+    "source": "mobile/personal/goalPlan.ts",
+    "state": "Clarify"
+  },
+  "O06": {
+    "ask": "Where is the design sync?",
+    "say": "That invitation was cancelled. The next team sync is on Monday.",
+    "details": [
+      "Design sync",
+      "Removed from Calendar",
+      "No reminder created"
+    ],
+    "layout": "notice",
+    "scope": "Android",
+    "source": "mobile/personal/goalPlan.ts",
+    "state": "Attention"
+  },
+  "O07": {
+    "ask": "Find me an hour before the review.",
+    "say": "You’re free between one and two.",
+    "details": [
+      "12:30 Lunch ends",
+      "13:00 Free for 60 minutes",
+      "15:00 Studio review"
+    ],
+    "layout": "agenda",
+    "scope": "Android",
+    "source": "mobile/personal/goalPlan.ts",
+    "state": "Result"
+  },
+  "O08": {
+    "ask": "Block that time for preparation.",
+    "say": "Shall I put prep time on your calendar from one to two?",
+    "details": [
+      "Studio prep",
+      "Today · 1–2 PM",
+      "Personal calendar"
+    ],
+    "layout": "review",
+    "scope": "Android",
+    "source": "mobile/personal/goalPlan.ts",
+    "state": "Review"
+  },
+  "O09": {
+    "ask": "Yes, do that.",
+    "say": "Prep time is on your calendar.",
+    "details": [
+      "Studio prep",
+      "Today · 1–2 PM",
+      "Calendar entry verified"
+    ],
+    "layout": "event",
+    "scope": "Android",
+    "source": "mobile/personal/goalPlan.ts",
+    "state": "Result"
+  },
+  "O10": {
+    "ask": "Set up a meeting for tomorrow.",
+    "say": "What should I call it?",
+    "details": [
+      "Tomorrow",
+      "Title and start time needed"
+    ],
+    "layout": "question",
+    "scope": "Android",
+    "source": "mobile/personal/goalPlan.ts",
+    "state": "Clarify"
+  },
+  "O11": {
+    "ask": "Team planning at ten for half an hour.",
+    "say": "Ten tomorrow is free. Shall I add team planning?",
+    "details": [
+      "Team planning",
+      "Tomorrow · 10–10.30 AM",
+      "Work calendar"
+    ],
+    "layout": "review",
+    "scope": "Android",
+    "source": "mobile/personal/goalPlan.ts",
+    "state": "Review"
+  },
+  "O12": {
+    "ask": "Move the review to Thursday morning at nine.",
+    "say": "Thursday at nine is open. Should I move this occurrence?",
+    "details": [
+      "Studio review",
+      "Tue 3 PM → Thu 9 AM",
+      "Only this occurrence"
+    ],
+    "layout": "review",
+    "scope": "Android",
+    "source": "mobile/personal/goalPlan.ts",
+    "state": "Review"
+  },
+  "O13": {
+    "ask": "Cancel the design sync.",
+    "say": "Do you want to remove Friday’s sync from your calendar?",
+    "details": [
+      "Design sync",
+      "Friday · 10 AM",
+      "One event"
+    ],
+    "layout": "review",
+    "scope": "Android",
+    "source": "mobile/personal/goalPlan.ts",
+    "state": "Review"
+  },
+  "O14": {
+    "ask": "Read the calendar, check my mail and save a brief.",
+    "say": "I saved today’s brief with three events and two messages.",
+    "details": [
+      "3 calendar entries",
+      "2 priority messages",
+      "Brief saved in Notes"
+    ],
+    "layout": "timeline",
+    "scope": "Android",
+    "source": "mobile/personal/goalPlan.ts",
+    "state": "Result"
+  },
+  "O15": {
+    "ask": "Get me ready for the studio review.",
+    "say": "Bring the two mockups. Maya wants to settle the finish today.",
+    "details": [
+      "Studio review",
+      "Compare coral and ivory",
+      "Decide the finish",
+      "Bring both mockups"
+    ],
+    "layout": "brief",
+    "scope": "Android",
+    "source": "mobile/personal/goalPlan.ts",
+    "state": "Result"
+  },
+  "O16": {
+    "ask": "Only use my calendar and project files.",
+    "say": "I’ll leave email and notifications out of this brief.",
+    "details": [
+      "Calendar · Included",
+      "Project files · Included",
+      "Mailbox · Excluded"
+    ],
+    "layout": "sources",
+    "scope": "Android",
+    "source": "mobile/personal/goalPlan.ts",
+    "state": "Result"
+  },
+  "O17": {
+    "ask": "Finish my briefing.",
+    "say": "The calendar is ready. I couldn’t reach your mailbox.",
+    "details": [
+      "Calendar saved",
+      "Studio mail offline",
+      "Retry mail only"
+    ],
+    "layout": "notice",
+    "scope": "Android",
+    "source": "mobile/personal/goalPlan.ts",
+    "state": "Attention"
+  },
+  "O18": {
+    "ask": "Try my mailbox again.",
+    "say": "I added two messages to the same brief.",
+    "details": [
+      "Calendar reused",
+      "Mailbox refreshed",
+      "Brief updated"
+    ],
+    "layout": "timeline",
+    "scope": "Android",
+    "source": "mobile/personal/goalPlan.ts",
+    "state": "Result"
+  },
+  "O19": {
+    "ask": "What clashes tomorrow?",
+    "say": "The client call overlaps planning by fifteen minutes.",
+    "details": [
+      "10:00 Team planning",
+      "10:15 Client call",
+      "10:30 Planning ends"
+    ],
+    "layout": "agenda",
+    "scope": "Android",
+    "source": "mobile/personal/goalPlan.ts",
+    "state": "Result"
+  },
+  "O20": {
+    "ask": "Alert me ten minutes before every meeting today.",
+    "say": "Set alerts for both of today’s meetings?",
+    "details": [
+      "Standup · 9.20 AM",
+      "Review · 2.50 PM",
+      "Today only"
+    ],
+    "layout": "review",
+    "scope": "Android",
+    "source": "mobile/personal/goalPlan.ts",
+    "state": "Review"
+  },
+  "P01": {
+    "ask": "Make a note. The blue folder is ready.",
+    "say": "Saved in your notes.",
+    "details": [
+      "Field notes",
+      "The blue folder is ready.",
+      "Today · 10.14 AM"
+    ],
+    "layout": "note",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Result"
+  },
+  "P02": {
+    "ask": "Read the last project note.",
+    "say": "You wrote, “Bring the coral and ivory samples.”",
+    "details": [
+      "Project materials",
+      "Bring the coral and ivory samples.",
+      "Yesterday · 4.15 PM"
+    ],
+    "layout": "note",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Result"
+  },
+  "P03": {
+    "ask": "Add the matte sample too.",
+    "say": "Added the matte sample to your materials note.",
+    "details": [
+      "Project materials",
+      "Bring the coral, ivory and matte samples.",
+      "Updated just now"
+    ],
+    "layout": "note",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Result"
+  },
+  "P04": {
+    "ask": "Find my notes about the studio.",
+    "say": "I found three. The most recent is Studio decisions.",
+    "details": [
+      "Studio decisions",
+      "Studio materials",
+      "Studio floor plan"
+    ],
+    "layout": "list",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Result"
+  },
+  "P05": {
+    "ask": "Delete the old floor plan.",
+    "say": "Should I remove the note from last Tuesday?",
+    "details": [
+      "Studio floor plan",
+      "1 note · This phone",
+      "Other notes stay"
+    ],
+    "layout": "review",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Review"
+  },
+  "P06": {
+    "ask": "Remind me about that materials note.",
+    "say": "When would you like the reminder?",
+    "details": [
+      "Project materials",
+      "Choose a time by voice"
+    ],
+    "layout": "question",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Clarify"
+  },
+  "P07": {
+    "ask": "Every weekday at seven in the evening.",
+    "say": "Shall I remind you at seven every weekday?",
+    "details": [
+      "Check project materials",
+      "7 PM · Monday to Friday",
+      "This phone"
+    ],
+    "layout": "review",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Review"
+  },
+  "P08": {
+    "ask": "Remind me about bins every Sunday at eight.",
+    "say": "Your Sunday reminder is set for eight in the morning.",
+    "details": [
+      "08:00",
+      "Every Sunday",
+      "Put the bins out"
+    ],
+    "layout": "alarm",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Result"
+  },
+  "P09": {
+    "ask": "Remind me to call Sam in twenty minutes.",
+    "say": "I’ll remind you at ten thirty-four.",
+    "details": [
+      "10:34",
+      "Today only",
+      "Call Sam"
+    ],
+    "layout": "alarm",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Result"
+  },
+  "P10": {
+    "ask": "Remind me to water the plants every morning at seven.",
+    "say": "I’ve set a daily reminder for seven.",
+    "details": [
+      "07:00",
+      "Every day",
+      "Water the plants"
+    ],
+    "layout": "alarm",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Result"
+  },
+  "P11": {
+    "ask": "Set it for nine today.",
+    "say": "Nine this morning has passed. Did you mean tonight?",
+    "details": [
+      "9 PM today",
+      "9 AM tomorrow"
+    ],
+    "layout": "notice",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Attention"
+  },
+  "P12": {
+    "ask": "Which reminders mention Maya?",
+    "say": "I found a call today and a draft due tomorrow.",
+    "details": [
+      "Call Maya · 4 PM",
+      "Send Maya the draft · 9 AM"
+    ],
+    "layout": "list",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Result"
+  },
+  "P13": {
+    "ask": "Cancel my weekly bin reminder.",
+    "say": "Stop all future Sunday alerts for the bins?",
+    "details": [
+      "Put the bins out",
+      "Every Sunday · 8 AM",
+      "Entire series"
+    ],
+    "layout": "review",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Review"
+  },
+  "P14": {
+    "ask": "Yes, stop them.",
+    "say": "I checked the schedule. There are no more bin reminders.",
+    "details": [
+      "Reminder cancelled",
+      "Sunday schedule cleared",
+      "Other reminders kept"
+    ],
+    "layout": "receipt",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Result"
+  },
+  "P15": {
+    "ask": "Make a checklist from the studio brief.",
+    "say": "I made a three-item list for the review.",
+    "details": [
+      "Print sketches",
+      "Pack samples",
+      "Bring mockups"
+    ],
+    "layout": "checklist",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Result"
+  },
+  "P16": {
+    "ask": "I printed the sketches.",
+    "say": "Marked the sketches done. Two items left.",
+    "details": [
+      "✓ Print sketches",
+      "Pack samples",
+      "Bring mockups"
+    ],
+    "layout": "checklist",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Result"
+  },
+  "P17": {
+    "ask": "Take the samples off and add my laptop.",
+    "say": "I’ve updated the checklist.",
+    "details": [
+      "✓ Print sketches",
+      "Bring mockups",
+      "Pack laptop"
+    ],
+    "layout": "checklist",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Result"
+  },
+  "P18": {
+    "ask": "I’ve packed everything.",
+    "say": "All three items are done.",
+    "details": [
+      "✓ Print sketches",
+      "✓ Bring mockups",
+      "✓ Pack laptop"
+    ],
+    "layout": "checklist",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Result"
+  },
+  "P19": {
+    "ask": "Save the second answer as a note.",
+    "say": "Saved the reminder result separately.",
+    "details": [
+      "Reminder summary",
+      "Call Maya at 4 PM today.",
+      "From step 2"
+    ],
+    "layout": "note",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Result"
+  },
+  "Q01": {
+    "ask": "Read my important Gmail messages.",
+    "say": "Two need attention. Maya is asking about today’s review.",
+    "details": [
+      "Maya Kapoor · Studio review",
+      "Sam Rivera · New agreement",
+      "Design team · Weekly notes"
+    ],
+    "layout": "mail",
+    "scope": "Connected mailbox",
+    "source": "mobile/personal/communication.ts",
+    "state": "Result"
+  },
+  "Q02": {
+    "ask": "Check my work email too.",
+    "say": "You have two unread messages in Outlook.",
+    "details": [
+      "Accounts · Invoice 42",
+      "Studio team · Revision 3"
+    ],
+    "layout": "mail",
+    "scope": "Connected mailbox",
+    "source": "mobile/personal/communication.ts",
+    "state": "Result"
+  },
+  "Q03": {
+    "ask": "Read the first one from Maya.",
+    "say": "Maya asks if you can bring the new mockups at three.",
+    "details": [
+      "Maya Kapoor",
+      "Can you bring both versions to room two at 3 PM?",
+      "Gmail · 9.42 AM"
+    ],
+    "layout": "message",
+    "scope": "Connected mailbox",
+    "source": "mobile/personal/communication.ts",
+    "state": "Message"
+  },
+  "Q04": {
+    "ask": "Tell her I’ll bring both.",
+    "say": "Here’s the reply for Maya. Shall I send it?",
+    "details": [
+      "Maya Kapoor",
+      "Yes, I’ll bring both versions at 3 PM.",
+      "Gmail · Reply"
+    ],
+    "layout": "message",
+    "scope": "Connected mailbox",
+    "source": "mobile/personal/communication.ts",
+    "state": "Review"
+  },
+  "Q05": {
+    "ask": "Make that shorter.",
+    "say": "How about “Yes, I’ll bring both”?",
+    "details": [
+      "Maya Kapoor",
+      "Yes, I’ll bring both.",
+      "Gmail · Revised"
+    ],
+    "layout": "message",
+    "scope": "Connected mailbox",
+    "source": "mobile/personal/communication.ts",
+    "state": "Review"
+  },
+  "Q06": {
+    "ask": "Send the update to Sam tomorrow at nine.",
+    "say": "Should I schedule this email from Studio for nine tomorrow?",
+    "details": [
+      "Sam Rivera · Project update",
+      "Tomorrow · 9 AM IST",
+      "studio@example.com"
+    ],
+    "layout": "review",
+    "scope": "Connected mailbox",
+    "source": "mobile/personal/communication.ts",
+    "state": "Review"
+  },
+  "Q07": {
+    "ask": "Which emails are scheduled?",
+    "say": "Two are waiting to go out tomorrow.",
+    "details": [
+      "09:00 Project update",
+      "14:00 Workshop notes"
+    ],
+    "layout": "agenda",
+    "scope": "Connected mailbox",
+    "source": "mobile/personal/communication.ts",
+    "state": "Result"
+  },
+  "Q08": {
+    "ask": "Cancel the two o’clock email.",
+    "say": "I removed workshop notes from the queue.",
+    "details": [
+      "Scheduled email cancelled",
+      "Workshop notes",
+      "No submission made"
+    ],
+    "layout": "receipt",
+    "scope": "Connected mailbox",
+    "source": "mobile/personal/communication.ts",
+    "state": "Result"
+  },
+  "Q09": {
+    "ask": "Did my reply go out?",
+    "say": "I haven’t found a receipt. I’ll check the original account.",
+    "details": [
+      "Gmail · Studio review",
+      "Checking Sent",
+      "No duplicate send"
+    ],
+    "layout": "pending",
+    "scope": "Connected mailbox",
+    "source": "mobile/personal/communication.ts",
+    "state": "Working"
+  },
+  "Q10": {
+    "ask": "Did you find it?",
+    "say": "I found a matching message in Sent. Delivery is still unknown.",
+    "details": [
+      "Maya Kapoor",
+      "Yes, I’ll bring both.",
+      "Sent · 10.11 AM"
+    ],
+    "layout": "message",
+    "scope": "Connected mailbox",
+    "source": "mobile/personal/communication.ts",
+    "state": "Message"
+  },
+  "Q11": {
+    "ask": "Send that from my other account.",
+    "say": "The draft is linked to Studio. Which sender do you want?",
+    "details": [
+      "Studio · Gmail",
+      "Work · Outlook",
+      "Waiting for choice"
+    ],
+    "layout": "notice",
+    "scope": "Connected mailbox",
+    "source": "mobile/personal/communication.ts",
+    "state": "Attention"
+  },
+  "Q12": {
+    "ask": "Read my latest Outlook email.",
+    "say": "Outlook needs you to sign back in. I kept your request.",
+    "details": [
+      "Work account",
+      "Authorization expired",
+      "Resume after sign-in"
+    ],
+    "layout": "notice",
+    "scope": "Connected mailbox",
+    "source": "mobile/personal/communication.ts",
+    "state": "Attention"
+  },
+  "Q13": {
+    "ask": "What did I miss on my phone?",
+    "say": "Two important notifications came in.",
+    "details": [
+      "Maya · Mockup delivery",
+      "Calendar · New room"
+    ],
+    "layout": "mail",
+    "scope": "Full Android",
+    "source": "docs/capability-audit.md",
+    "state": "Result"
+  },
+  "Q14": {
+    "ask": "What did Maya say on WhatsApp?",
+    "say": "She’s waiting by the reception desk.",
+    "details": [
+      "Maya Kapoor",
+      "I’m downstairs by reception.",
+      "WhatsApp · 10.12 AM"
+    ],
+    "layout": "message",
+    "scope": "Full Android",
+    "source": "docs/capability-audit.md",
+    "state": "Message"
+  },
+  "Q15": {
+    "ask": "Reply that I’m coming down.",
+    "say": "Send “I’m coming down” to Maya on WhatsApp?",
+    "details": [
+      "Maya Kapoor",
+      "I’m coming down.",
+      "WhatsApp · Reply available"
+    ],
+    "layout": "message",
+    "scope": "Full Android",
+    "source": "docs/capability-audit.md",
+    "state": "Review"
+  },
+  "Q16": {
+    "ask": "Send it now.",
+    "say": "That notification is gone. I kept the message as a draft.",
+    "details": [
+      "Maya Kapoor",
+      "Original preview expired",
+      "Nothing sent"
+    ],
+    "layout": "notice",
+    "scope": "Full Android",
+    "source": "docs/capability-audit.md",
+    "state": "Attention"
+  },
+  "Q17": {
+    "ask": "Answer in the group.",
+    "say": "This preview has no reply button. I can open the group.",
+    "details": [
+      "Studio team",
+      "Read-only preview",
+      "Open WhatsApp"
+    ],
+    "layout": "notice",
+    "scope": "Full Android",
+    "source": "docs/capability-audit.md",
+    "state": "Attention"
+  },
+  "Q18": {
+    "ask": "Call my designer.",
+    "say": "Do you mean Maya at work?",
+    "details": [
+      "Maya Kapoor",
+      "Designer · Work",
+      "Number ending 0182"
+    ],
+    "layout": "contact",
+    "scope": "Full Android",
+    "source": "docs/capability-audit.md",
+    "state": "Confirm"
+  },
+  "Q19": {
+    "ask": "Call Sam.",
+    "say": "Sam has two numbers. Work or mobile?",
+    "details": [
+      "Sam Rivera",
+      "Mobile · 0271",
+      "Work · 8620"
+    ],
+    "layout": "contact",
+    "scope": "Full Android",
+    "source": "docs/capability-audit.md",
+    "state": "Clarify"
+  },
+  "Q20": {
+    "ask": "Text Sam that I’ll be five minutes late.",
+    "say": "Send this text to Sam’s mobile?",
+    "details": [
+      "Sam Rivera",
+      "I’ll be five minutes late.",
+      "SMS · One segment"
+    ],
+    "layout": "message",
+    "scope": "Full Android",
+    "source": "docs/capability-audit.md",
+    "state": "Review"
+  },
+  "Q21": {
+    "ask": "Send these notes by SMS.",
+    "say": "That’s longer than one text. I can shorten it or use email.",
+    "details": [
+      "2 estimated segments",
+      "Full draft saved",
+      "No text sent"
+    ],
+    "layout": "notice",
+    "scope": "Full Android",
+    "source": "docs/capability-audit.md",
+    "state": "Attention"
+  },
+  "Q22": {
+    "ask": "Read my WhatsApp previews.",
+    "say": "This edition can summarize text you share with Arman.",
+    "details": [
+      "Shared edition",
+      "Notification reader unavailable",
+      "Share selected text"
+    ],
+    "layout": "notice",
+    "scope": "Android",
+    "source": "docs/capability-audit.md",
+    "state": "Attention"
+  },
+  "Q23": {
+    "ask": "Who’s my studio coordinator?",
+    "say": "Your saved studio coordinator is Maya Kapoor.",
+    "details": [
+      "Maya Kapoor",
+      "Studio coordinator",
+      "Saved relationship"
+    ],
+    "layout": "contact",
+    "scope": "Android",
+    "source": "docs/capability-audit.md",
+    "state": "Result"
+  },
+  "Q24": {
+    "ask": "Remember Sam as my project lead.",
+    "say": "I saved Sam as your project lead.",
+    "details": [
+      "Sam Rivera",
+      "Project lead",
+      "Saved on this profile"
+    ],
+    "layout": "contact",
+    "scope": "Android",
+    "source": "docs/capability-audit.md",
+    "state": "Result"
+  },
+  "R01": {
+    "ask": "Get directions to India Gate.",
+    "say": "I opened the route to India Gate in Maps.",
+    "details": [
+      "Maps",
+      "India Gate · New Delhi",
+      "Route requested"
+    ],
+    "layout": "launch",
+    "scope": "Android handoff",
+    "source": "mobile/personal/deviceIntent.ts",
+    "state": "Handoff"
+  },
+  "R02": {
+    "ask": "Find Microsoft Excel for me.",
+    "say": "I opened the Excel listing. Installation is up to you.",
+    "details": [
+      "Play Store",
+      "Microsoft Excel",
+      "Listing opened"
+    ],
+    "layout": "launch",
+    "scope": "Android handoff",
+    "source": "mobile/personal/deviceIntent.ts",
+    "state": "Handoff"
+  },
+  "R03": {
+    "ask": "Show me videos on watercolour techniques.",
+    "say": "I opened YouTube with your search.",
+    "details": [
+      "YouTube",
+      "Watercolour techniques",
+      "Search results"
+    ],
+    "layout": "launch",
+    "scope": "Android handoff",
+    "source": "mobile/personal/deviceIntent.ts",
+    "state": "Handoff"
+  },
+  "R04": {
+    "ask": "Open Clock.",
+    "say": "Clock is open.",
+    "details": [
+      "Clock",
+      "System app",
+      "Launch accepted"
+    ],
+    "layout": "launch",
+    "scope": "Android handoff",
+    "source": "mobile/personal/deviceIntent.ts",
+    "state": "Handoff"
+  },
+  "R05": {
+    "ask": "Open my calendar app.",
+    "say": "I found two calendars. Which should I open?",
+    "details": [
+      "Work calendar",
+      "Personal calendar"
+    ],
+    "layout": "question",
+    "scope": "Android handoff",
+    "source": "mobile/personal/deviceIntent.ts",
+    "state": "Clarify"
+  },
+  "R06": {
+    "ask": "Open the scanner.",
+    "say": "I couldn’t find a scanner app on this phone.",
+    "details": [
+      "No matching app",
+      "Search Play Store"
+    ],
+    "layout": "notice",
+    "scope": "Android handoff",
+    "source": "mobile/personal/deviceIntent.ts",
+    "state": "Attention"
+  },
+  "R07": {
+    "ask": "Search the web for museum hours.",
+    "say": "I opened the search for museum opening hours.",
+    "details": [
+      "Browser",
+      "Museum opening hours",
+      "Results opened"
+    ],
+    "layout": "launch",
+    "scope": "Android handoff",
+    "source": "mobile/personal/deviceIntent.ts",
+    "state": "Handoff"
+  },
+  "R08": {
+    "ask": "Check the design news.",
+    "say": "I found three headlines. I’ll read the first one.",
+    "details": [
+      "Design weekly · New exhibition",
+      "City desk · Museum opening",
+      "Studio journal · Colour trends"
+    ],
+    "layout": "sources",
+    "scope": "Web & browser",
+    "source": "mobile/personal/deviceIntent.ts",
+    "state": "Result"
+  },
+  "R09": {
+    "ask": "Compare these two studio lamps.",
+    "say": "The Arc costs less. The Beam includes a longer warranty.",
+    "details": [
+      "Arc · ₹2,400 · One year",
+      "Beam · ₹2,850 · Two years",
+      "Prices checked at 10 AM"
+    ],
+    "layout": "sources",
+    "scope": "Web & browser",
+    "source": "backend/skills/web_research_skill.py",
+    "state": "Result"
+  },
+  "R10": {
+    "ask": "Find dosa near Connaught Place.",
+    "say": "I opened a search for dosa near Connaught Place.",
+    "details": [
+      "Local search",
+      "Dosa · Connaught Place",
+      "Results opened"
+    ],
+    "layout": "launch",
+    "scope": "Web & browser",
+    "source": "backend/skills/food_search_skill.py",
+    "state": "Handoff"
+  },
+  "R11": {
+    "ask": "Look up the café menu.",
+    "say": "I opened the menu search for Garden Café.",
+    "details": [
+      "Browser",
+      "Garden Café menu",
+      "Check current prices"
+    ],
+    "layout": "launch",
+    "scope": "Web & browser",
+    "source": "backend/skills/food_search_skill.py",
+    "state": "Handoff"
+  },
+  "R12": {
+    "ask": "Find a quick dal recipe.",
+    "say": "I opened recipes for dal in thirty minutes.",
+    "details": [
+      "Browser",
+      "30-minute dal recipes",
+      "Search results"
+    ],
+    "layout": "launch",
+    "scope": "Web & browser",
+    "source": "backend/skills/food_search_skill.py",
+    "state": "Handoff"
+  },
+  "R13": {
+    "ask": "Summarize what I just shared.",
+    "say": "The new deadline is Thursday. Send the draft to Maya.",
+    "details": [
+      "Project thread",
+      "Deadline moved to Thursday. Maya needs the draft.",
+      "Shared text · Local"
+    ],
+    "layout": "note",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Result"
+  },
+  "R14": {
+    "ask": "Does this text look suspicious?",
+    "say": "It asks for a code and pressures you to act quickly. I can’t verify the sender.",
+    "details": [
+      "Urgent deadline",
+      "Requests a private code",
+      "Sender unverified"
+    ],
+    "layout": "notice",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Attention"
+  },
+  "R15": {
+    "ask": "Read the file I selected.",
+    "say": "The first section lists three materials for the review.",
+    "details": [
+      "materials.txt",
+      "Coral enamel, ivory paper and a matte sample.",
+      "Local file"
+    ],
+    "layout": "note",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Result"
+  },
+  "R16": {
+    "ask": "Export next week’s meetings to Excel.",
+    "say": "I saved eight appointments in a workbook.",
+    "details": [
+      "Schedule.xlsx",
+      "8 events · 1 sheet",
+      "Saved to selected folder"
+    ],
+    "layout": "receipt",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Result"
+  },
+  "R17": {
+    "ask": "Check my calendar, save it in a note, then open Clock.",
+    "say": "I saved your calendar summary and opened Clock.",
+    "details": [
+      "Calendar read",
+      "Summary saved",
+      "Clock opened"
+    ],
+    "layout": "timeline",
+    "scope": "Android",
+    "source": "mobile/personal/actionProgram.ts",
+    "state": "Result"
+  },
+  "R18": {
+    "ask": "Check my reminders and meetings and save both.",
+    "say": "Both results are in one note.",
+    "details": [
+      "2 reminders found",
+      "3 events found",
+      "Daily summary saved"
+    ],
+    "layout": "timeline",
+    "scope": "Android",
+    "source": "mobile/personal/actionProgram.ts",
+    "state": "Result"
+  },
+  "R19": {
+    "ask": "Read me the second result again.",
+    "say": "Your second result was a call reminder for four.",
+    "details": [
+      "Saved result 2",
+      "Call Maya at 4 PM.",
+      "Restored from activity"
+    ],
+    "layout": "note",
+    "scope": "Android",
+    "source": "mobile/personal/actionProgram.ts",
+    "state": "Result"
+  },
+  "R20": {
+    "ask": "Turn off the lights upstairs.",
+    "say": "I don’t have a connected light control for that room.",
+    "details": [
+      "No matching connection",
+      "No action taken"
+    ],
+    "layout": "notice",
+    "scope": "Android",
+    "source": "mobile/personal/actionProgram.ts",
+    "state": "Attention"
+  },
+  "S01": {
+    "ask": "Read the second page of the brief.",
+    "say": "Page two covers paper, finishes and delivery.",
+    "details": [
+      "PDF",
+      "Studio brief.pdf",
+      "Materials and delivery",
+      "Page 2 of 8"
+    ],
+    "layout": "document",
+    "scope": "Desktop workspace",
+    "source": "backend/skills/files_skill.py",
+    "state": "Result"
+  },
+  "S02": {
+    "ask": "Merge the cover and the brief, in that order.",
+    "say": "I made one nine-page PDF and kept the originals.",
+    "details": [
+      "PDF",
+      "Review pack.pdf",
+      "Cover followed by brief",
+      "9 pages"
+    ],
+    "layout": "document",
+    "scope": "Desktop workspace",
+    "source": "backend/skills/files_skill.py",
+    "state": "After approval",
+    "approval": "Allow this file change in your workspace?"
+  },
+  "S03": {
+    "ask": "Pull out pages two through four.",
+    "say": "I saved those three pages separately.",
+    "details": [
+      "PDF",
+      "Materials.pdf",
+      "Studio brief · Pages 2–4",
+      "3 pages"
+    ],
+    "layout": "document",
+    "scope": "Desktop workspace",
+    "source": "backend/skills/files_skill.py",
+    "state": "After approval",
+    "approval": "Allow this file change in your workspace?"
+  },
+  "S04": {
+    "ask": "Read my field notes.",
+    "say": "The blue folder is ready. Samples arrive on Friday.",
+    "details": [
+      "DOCX",
+      "Field notes.docx",
+      "The blue folder is ready. Samples arrive on Friday.",
+      "Paragraph 1"
+    ],
+    "layout": "document",
+    "scope": "Desktop workspace",
+    "source": "backend/skills/files_skill.py",
+    "state": "Result"
+  },
+  "S05": {
+    "ask": "Make a Word file called Field notes with that sentence.",
+    "say": "I saved the document and checked the text.",
+    "details": [
+      "DOCX",
+      "Field notes.docx",
+      "The blue folder is ready.",
+      "1 paragraph"
+    ],
+    "layout": "document",
+    "scope": "Desktop workspace",
+    "source": "backend/skills/files_skill.py",
+    "state": "After approval",
+    "approval": "Allow this file change in your workspace?"
+  },
+  "S06": {
+    "ask": "Add that samples arrive Friday.",
+    "say": "I added the new sentence at the end.",
+    "details": [
+      "DOCX",
+      "Field notes.docx",
+      "Samples arrive on Friday.",
+      "Paragraph 2 added"
+    ],
+    "layout": "document",
+    "scope": "Desktop workspace",
+    "source": "backend/skills/files_skill.py",
+    "state": "After approval",
+    "approval": "Allow this file change in your workspace?"
+  },
+  "S07": {
+    "ask": "Turn my review notes into three slides.",
+    "say": "The deck is ready with a cover, samples and next steps.",
+    "details": [
+      "Studio review",
+      "Material samples",
+      "Next steps"
+    ],
+    "layout": "slides",
+    "scope": "Desktop workspace",
+    "source": "backend/skills/files_skill.py",
+    "state": "After approval",
+    "approval": "Allow this file change in your workspace?"
+  },
+  "S08": {
+    "ask": "Make a folder for the December review.",
+    "say": "I made the December review folder.",
+    "details": [
+      "Workspace",
+      "December review",
+      "Empty folder"
+    ],
+    "layout": "folder",
+    "scope": "Desktop workspace",
+    "source": "backend/skills/files_skill.py",
+    "state": "After approval",
+    "approval": "Allow this file change in your workspace?"
+  },
+  "S09": {
+    "ask": "Move the deck into that folder.",
+    "say": "I moved the deck into December review.",
+    "details": [
+      "December review",
+      "Studio review.pptx",
+      "Moved from Workspace"
+    ],
+    "layout": "folder",
+    "scope": "Desktop workspace",
+    "source": "backend/skills/files_skill.py",
+    "state": "After approval",
+    "approval": "Allow this file change in your workspace?"
+  },
+  "S10": {
+    "ask": "Copy the agenda there too.",
+    "say": "I copied the agenda and kept the original.",
+    "details": [
+      "December review",
+      "Agenda.pdf",
+      "Original retained"
+    ],
+    "layout": "folder",
+    "scope": "Desktop workspace",
+    "source": "backend/skills/files_skill.py",
+    "state": "After approval",
+    "approval": "Allow this file change in your workspace?"
+  },
+  "S11": {
+    "ask": "Save a screenshot of my desktop.",
+    "say": "Capture the visible desktop once and save it locally?",
+    "details": [
+      "One screenshot",
+      "Current desktop",
+      "Local workspace"
+    ],
+    "layout": "review",
+    "scope": "Desktop workspace",
+    "source": "backend/skills/files_skill.py",
+    "state": "Review"
+  },
+  "S12": {
+    "ask": "What’s on my computer screen?",
+    "say": "May I share one screenshot with the selected vision service?",
+    "details": [
+      "Current screen only",
+      "One image · Online analysis",
+      "No continuous access"
+    ],
+    "layout": "review",
+    "scope": "Desktop workspace",
+    "source": "backend/skills/screen_skill.py",
+    "state": "Review"
+  },
+  "S13": {
+    "ask": "Find the latest invoice on my computer.",
+    "say": "I found three. Invoice forty-two is the newest.",
+    "details": [
+      "Invoice 42.pdf",
+      "Invoice 41.pdf",
+      "Invoice 40.pdf"
+    ],
+    "layout": "list",
+    "scope": "Desktop workspace",
+    "source": "backend/skills/screen_skill.py",
+    "state": "Result"
+  },
+  "S14": {
+    "ask": "Put the studio research in my notebook.",
+    "say": "I moved the research to your Studio notebook.",
+    "details": [
+      "Notebook · Studio",
+      "Research notes",
+      "1 item moved"
+    ],
+    "layout": "folder",
+    "scope": "Desktop workspace",
+    "source": "backend/skills/notebook_skill.py",
+    "state": "Result"
+  },
+  "S15": {
+    "ask": "What have I filed under Studio?",
+    "say": "There are three documents in Studio.",
+    "details": [
+      "Research notes",
+      "Meeting minutes",
+      "Design references"
+    ],
+    "layout": "list",
+    "scope": "Desktop workspace",
+    "source": "backend/skills/notebook_skill.py",
+    "state": "Result"
+  },
+  "S16": {
+    "ask": "Read the meeting minutes.",
+    "say": "Three sample finishes were approved.",
+    "details": [
+      "Meeting minutes",
+      "Approved finishes include gloss, satin and matte.",
+      "Notebook · Studio"
+    ],
+    "layout": "note",
+    "scope": "Desktop workspace",
+    "source": "backend/skills/notebook_skill.py",
+    "state": "Result"
+  },
+  "S17": {
+    "ask": "Keep this conversation in my project notebook.",
+    "say": "I saved the selected messages in the project notebook.",
+    "details": [
+      "Project thread",
+      "Maya confirmed the studio review at 3 PM.",
+      "Notebook · Project"
+    ],
+    "layout": "note",
+    "scope": "Desktop workspace",
+    "source": "backend/skills/notebook_skill.py",
+    "state": "Result"
+  },
+  "S18": {
+    "ask": "Read the locked PDF.",
+    "say": "I couldn’t extract text from that file.",
+    "details": [
+      "Locked.pdf",
+      "Text unavailable",
+      "Choose an accessible copy"
+    ],
+    "layout": "notice",
+    "scope": "Desktop workspace",
+    "source": "docs/capability-audit.md",
+    "state": "Attention"
+  },
+  "S19": {
+    "ask": "Save this as Studio brief.",
+    "say": "A file already has that name. Should I keep both?",
+    "details": [
+      "Studio brief.pdf",
+      "Suggested name · Studio brief 2.pdf"
+    ],
+    "layout": "notice",
+    "scope": "Desktop workspace",
+    "source": "docs/capability-audit.md",
+    "state": "Attention"
+  },
+  "T01": {
+    "ask": "List my workbooks.",
+    "say": "I found three saved workbooks.",
+    "details": [
+      "Attendance.xlsx",
+      "Expenses.xlsx",
+      "Sales.xlsx"
+    ],
+    "layout": "list",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "Result"
+  },
+  "T02": {
+    "ask": "What’s in Attendance?",
+    "say": "There are 48 entries across three columns.",
+    "details": [
+      "Attendance",
+      "Name,Days,Team",
+      "Maya,21,A",
+      "Sam,19,B",
+      "Riya,18,A"
+    ],
+    "layout": "sheet",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "Result"
+  },
+  "T03": {
+    "ask": "Find Maya in Attendance.",
+    "say": "Maya is in row two with twenty-one days.",
+    "details": [
+      "Row 2",
+      "Name,Days,Team",
+      "Maya,21,A"
+    ],
+    "layout": "sheet",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "Result"
+  },
+  "T04": {
+    "ask": "Why does cell C4 show an error?",
+    "say": "The divisor is zero in B4.",
+    "details": [
+      "Check C4",
+      "A,B,C",
+      "42,0,#DIV/0!"
+    ],
+    "layout": "sheet",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "Result"
+  },
+  "T05": {
+    "ask": "Which month cost the most?",
+    "say": "March was highest at thirty-two thousand rupees.",
+    "details": [
+      "Jan,18000",
+      "Feb,24000",
+      "Mar,32000",
+      "Apr,21000"
+    ],
+    "layout": "chart",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "Result"
+  },
+  "T06": {
+    "ask": "How many unique employees are listed?",
+    "say": "There are forty-six distinct employee IDs.",
+    "details": [
+      "46",
+      "Unique employees",
+      "48 rows scanned"
+    ],
+    "layout": "stat",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "Result"
+  },
+  "T07": {
+    "ask": "Compare this with last week’s list.",
+    "say": "Two attendance counts changed.",
+    "details": [
+      "Differences",
+      "Name,Before,Now",
+      "Maya,20,21",
+      "Sam,18,19"
+    ],
+    "layout": "sheet",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "Result"
+  },
+  "T08": {
+    "ask": "Make an expenses workbook with date, item and cost.",
+    "say": "I created Expenses with your three columns.",
+    "details": [
+      "Expenses.xlsx",
+      "Date,Item,Cost",
+      "—,—,—"
+    ],
+    "layout": "sheet",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "After approval",
+    "approval": "Apply this change to your workbook?"
+  },
+  "T09": {
+    "ask": "Make a report of this quarter’s sales.",
+    "say": "The quarterly report is ready in Excel.",
+    "details": [
+      "XLSX",
+      "Quarterly sales.xlsx",
+      "Revenue by month and team",
+      "3 months"
+    ],
+    "layout": "document",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "After approval",
+    "approval": "Apply this change to your workbook?"
+  },
+  "T10": {
+    "ask": "Build a monthly sales dashboard.",
+    "say": "I made a dashboard for the first quarter.",
+    "details": [
+      "Jan,42",
+      "Feb,56",
+      "Mar,78"
+    ],
+    "layout": "chart",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "After approval",
+    "approval": "Apply this change to your workbook?"
+  },
+  "T11": {
+    "ask": "Group sales by region and sum the units.",
+    "say": "North leads with seventy-eight units.",
+    "details": [
+      "Units by region",
+      "Region,Units,Share",
+      "North,78,52%",
+      "South,72,48%"
+    ],
+    "layout": "sheet",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "After approval",
+    "approval": "Apply this change to your workbook?"
+  },
+  "T12": {
+    "ask": "Show me the busiest day this week.",
+    "say": "Wednesday had the most completed tasks.",
+    "details": [
+      "Mon,4",
+      "Tue,6",
+      "Wed,9",
+      "Thu,3",
+      "Fri,8"
+    ],
+    "layout": "chart",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "After approval",
+    "approval": "Apply this change to your workbook?"
+  },
+  "T13": {
+    "ask": "Combine both attendance sheets.",
+    "say": "I merged forty-eight rows into one sheet.",
+    "details": [
+      "Attendance",
+      "Name,Days,Team",
+      "Maya,21,A",
+      "Sam,19,B"
+    ],
+    "layout": "sheet",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "After approval",
+    "approval": "Apply this change to your workbook?"
+  },
+  "T14": {
+    "ask": "Add a January tab.",
+    "say": "The January sheet is ready.",
+    "details": [
+      "January",
+      "A,B,C",
+      "—,—,—"
+    ],
+    "layout": "sheet",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "After approval",
+    "approval": "Apply this change to your workbook?"
+  },
+  "T15": {
+    "ask": "Rename Sheet1 to Travel.",
+    "say": "Sheet one is now called Travel.",
+    "details": [
+      "Travel",
+      "Date,Route,Fare",
+      "18 Dec,DEL,18000"
+    ],
+    "layout": "sheet",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "After approval",
+    "approval": "Apply this change to your workbook?"
+  },
+  "T16": {
+    "ask": "Duplicate December for January.",
+    "say": "I copied the layout and data into January.",
+    "details": [
+      "January copy",
+      "Item,Units,Cost",
+      "Print,8,640"
+    ],
+    "layout": "sheet",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "After approval",
+    "approval": "Apply this change to your workbook?"
+  },
+  "T17": {
+    "ask": "Add a printing expense of six hundred forty.",
+    "say": "Added printing to the next empty row.",
+    "details": [
+      "Expenses · Row 9",
+      "Date,Item,Cost",
+      "14 Dec,Print,640"
+    ],
+    "layout": "sheet",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "After approval",
+    "approval": "Apply this change to your workbook?"
+  },
+  "T18": {
+    "ask": "Change the quantity in B2 to twelve.",
+    "say": "B2 now shows twelve.",
+    "details": [
+      "Supplies · B2",
+      "Item,Qty,Cost",
+      "Paper,12,480"
+    ],
+    "layout": "sheet",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "After approval",
+    "approval": "Apply this change to your workbook?"
+  },
+  "T19": {
+    "ask": "Total the cost column for me.",
+    "say": "The total is one thousand one hundred and twenty.",
+    "details": [
+      "SUM of C2:C3",
+      "Item,Qty,Cost",
+      "Paper,12,480",
+      "Print,8,640",
+      "Total,,1120"
+    ],
+    "layout": "sheet",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "After approval",
+    "approval": "Apply this change to your workbook?"
+  },
+  "T20": {
+    "ask": "Put a blank row above Sam.",
+    "say": "I inserted a row and moved Sam down.",
+    "details": [
+      "Attendance · Row 3",
+      "Name,Days,Team",
+      "Maya,21,A",
+      "—,—,—",
+      "Sam,19,B"
+    ],
+    "layout": "sheet",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "After approval",
+    "approval": "Apply this change to your workbook?"
+  },
+  "T21": {
+    "ask": "Remove rows eight to ten.",
+    "say": "Delete three rows from Attendance? I’ll keep a revision.",
+    "details": [
+      "Attendance.xlsx",
+      "Rows 8–10",
+      "3 rows affected"
+    ],
+    "layout": "review",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "Review"
+  },
+  "T22": {
+    "ask": "Add a Team column after Days.",
+    "say": "Team is now column C.",
+    "details": [
+      "Attendance",
+      "Name,Days,Team",
+      "Maya,21,—",
+      "Sam,19,—"
+    ],
+    "layout": "sheet",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "After approval",
+    "approval": "Apply this change to your workbook?"
+  },
+  "T23": {
+    "ask": "Remove the phone numbers from this sheet.",
+    "say": "Delete the Phone column and all forty-eight values?",
+    "details": [
+      "Attendance.xlsx",
+      "Column D · Phone",
+      "48 entries"
+    ],
+    "layout": "review",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "Review"
+  },
+  "T24": {
+    "ask": "Remove duplicate employee IDs.",
+    "say": "I removed two repeated IDs and kept the first entry.",
+    "details": [
+      "46 unique rows",
+      "Name,ID,Team",
+      "Maya,102,A",
+      "Sam,118,B"
+    ],
+    "layout": "sheet",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "After approval",
+    "approval": "Apply this change to your workbook?"
+  },
+  "T25": {
+    "ask": "Show me which IDs repeat first.",
+    "say": "Two IDs are repeated. I left the sheet unchanged.",
+    "details": [
+      "Duplicate IDs",
+      "ID,First,Repeat",
+      "102,2,42",
+      "118,3,46"
+    ],
+    "layout": "sheet",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "Result"
+  },
+  "T26": {
+    "ask": "Highlight attendance under twenty days.",
+    "say": "Two counts are under twenty.",
+    "details": [
+      "Below 20 days",
+      "Name,Days,Team",
+      "Maya,21,A",
+      "Sam,19,B",
+      "Riya,18,A"
+    ],
+    "layout": "sheet",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "After approval",
+    "approval": "Apply this change to your workbook?"
+  },
+  "T27": {
+    "ask": "Only allow A or B in Team.",
+    "say": "I added a two-choice list to column C.",
+    "details": [
+      "Team dropdown",
+      "Name,Days,Team",
+      "Maya,21,A",
+      "Sam,19,B"
+    ],
+    "layout": "sheet",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "After approval",
+    "approval": "Apply this change to your workbook?"
+  },
+  "T28": {
+    "ask": "Clean the extra spaces in employee names.",
+    "say": "I trimmed fourteen names without changing the IDs.",
+    "details": [
+      "14",
+      "Names cleaned",
+      "48 rows checked"
+    ],
+    "layout": "stat",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "After approval",
+    "approval": "Apply this change to your workbook?"
+  },
+  "T29": {
+    "ask": "Show me the last three changes.",
+    "say": "The latest change cleaned extra spaces.",
+    "details": [
+      "Revision 8 · Trim spaces",
+      "Revision 7 · Team dropdown",
+      "Revision 6 · Formatting"
+    ],
+    "layout": "list",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "Result"
+  },
+  "T30": {
+    "ask": "Go back to revision six.",
+    "say": "Restore the earlier formatting and data as a new revision?",
+    "details": [
+      "Attendance.xlsx",
+      "Revision 6 · 10.02 AM",
+      "Current revision kept"
+    ],
+    "layout": "review",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "Review"
+  },
+  "T31": {
+    "ask": "Open the attendance CSV as a workbook.",
+    "say": "The file has three columns and forty-eight rows.",
+    "details": [
+      "Attendance.csv",
+      "Name,Days,Team",
+      "Maya,21,A",
+      "Sam,19,B",
+      "Riya,18,A"
+    ],
+    "layout": "sheet",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "After approval",
+    "approval": "Apply this change to your workbook?"
+  },
+  "T32": {
+    "ask": "Put the sum in the same cell as the last number.",
+    "say": "That would overwrite a value. Should I use the next empty cell?",
+    "details": [
+      "C9 contains 640",
+      "C10 is empty",
+      "No changes made"
+    ],
+    "layout": "notice",
+    "scope": "Desktop workbook",
+    "source": "backend/skills/spreadsheet_skill.py",
+    "state": "Attention"
+  },
+  "U01": {
+    "ask": "What’s on my Google calendar?",
+    "say": "You have a workshop and a catch-up today.",
+    "details": [
+      "11:00 Material workshop",
+      "16:00 Team catch-up"
+    ],
+    "layout": "agenda",
+    "scope": "Authorized cloud account",
+    "source": "backend/skills/cloud_read_skill.py",
+    "state": "Result"
+  },
+  "U02": {
+    "ask": "Check my work calendar for conflicts.",
+    "say": "Your client call overlaps the workshop.",
+    "details": [
+      "11:00 Client call",
+      "11:30 Operations sync"
+    ],
+    "layout": "agenda",
+    "scope": "Authorized cloud account",
+    "source": "backend/skills/cloud_read_skill.py",
+    "state": "Result"
+  },
+  "U03": {
+    "ask": "Schedule the review on my work calendar.",
+    "say": "Add a review to Outlook for Thursday at two?",
+    "details": [
+      "Outlook · Work",
+      "Thu · 2–2.30 PM",
+      "No guests"
+    ],
+    "layout": "review",
+    "scope": "Authorized cloud account",
+    "source": "backend/skills/cloud_read_skill.py",
+    "state": "Review"
+  },
+  "U04": {
+    "ask": "Which lists are in my account?",
+    "say": "There’s Studio, Personal and Travel.",
+    "details": [
+      "Studio · 5 open",
+      "Personal · 2 open",
+      "Travel · 1 open"
+    ],
+    "layout": "list",
+    "scope": "Authorized cloud account",
+    "source": "backend/skills/cloud_read_skill.py",
+    "state": "Result"
+  },
+  "U05": {
+    "ask": "What’s left in Personal?",
+    "say": "You have two errands left.",
+    "details": [
+      "Collect parcel",
+      "Pick up prints"
+    ],
+    "layout": "checklist",
+    "scope": "Authorized cloud account",
+    "source": "backend/skills/cloud_read_skill.py",
+    "state": "Result"
+  },
+  "U06": {
+    "ask": "Add collect samples to Studio.",
+    "say": "Add this to your shared Studio list?",
+    "details": [
+      "Collect samples",
+      "Studio · Google Tasks",
+      "Visible to list members"
+    ],
+    "layout": "review",
+    "scope": "Authorized cloud account",
+    "source": "backend/skills/cloud_read_skill.py",
+    "state": "Review"
+  },
+  "U07": {
+    "ask": "Mark collect samples done.",
+    "say": "Your account confirmed the task is complete.",
+    "details": [
+      "Collect samples",
+      "Studio · Google Tasks",
+      "Completed just now"
+    ],
+    "layout": "receipt",
+    "scope": "Authorized cloud account",
+    "source": "backend/skills/cloud_read_skill.py",
+    "state": "After approval",
+    "approval": "Allow this change in your connected account?"
+  },
+  "U08": {
+    "ask": "Find documents Arman created.",
+    "say": "I found two documents in this account.",
+    "details": [
+      "Studio minutes",
+      "Research summary"
+    ],
+    "layout": "list",
+    "scope": "Authorized cloud account",
+    "source": "backend/skills/cloud_read_skill.py",
+    "state": "Result"
+  },
+  "U09": {
+    "ask": "Read the research summary.",
+    "say": "The tests favoured a matte surface.",
+    "details": [
+      "DOC",
+      "Research summary",
+      "The matte surface reduced reflections.",
+      "Google Docs"
+    ],
+    "layout": "document",
+    "scope": "Authorized cloud account",
+    "source": "backend/skills/cloud_read_skill.py",
+    "state": "Result"
+  },
+  "U10": {
+    "ask": "Save today’s notes as a Google Doc.",
+    "say": "The document is saved in your account.",
+    "details": [
+      "DOC",
+      "Today’s notes",
+      "Studio review and design decisions.",
+      "Google Docs"
+    ],
+    "layout": "document",
+    "scope": "Authorized cloud account",
+    "source": "backend/skills/cloud_read_skill.py",
+    "state": "After approval",
+    "approval": "Allow this change in your connected account?"
+  },
+  "U11": {
+    "ask": "Add the new decision to our minutes.",
+    "say": "I appended the decision to Studio minutes.",
+    "details": [
+      "DOC",
+      "Studio minutes",
+      "Use the matte surface for print.",
+      "New paragraph"
+    ],
+    "layout": "document",
+    "scope": "Authorized cloud account",
+    "source": "backend/skills/cloud_read_skill.py",
+    "state": "After approval",
+    "approval": "Allow this change in your connected account?"
+  },
+  "U12": {
+    "ask": "Add this row to the shared sheet.",
+    "say": "Append one row to the connected team sheet?",
+    "details": [
+      "Team tracker",
+      "Maya · Review · Done",
+      "Shared spreadsheet"
+    ],
+    "layout": "review",
+    "scope": "Authorized cloud account",
+    "source": "docs/capability-audit.md",
+    "state": "Review"
+  },
+  "U13": {
+    "ask": "Put the attachment in my workbook.",
+    "say": "Import Attendance.csv into a new worksheet?",
+    "details": [
+      "Mail attachment",
+      "Attendance.csv",
+      "One new tab"
+    ],
+    "layout": "review",
+    "scope": "Authorized cloud account",
+    "source": "docs/capability-audit.md",
+    "state": "Review"
+  },
+  "U14": {
+    "ask": "Check the daily orders feed.",
+    "say": "I’m checking the linked mailbox for new rows.",
+    "details": [
+      "Orders · Sheet feed",
+      "Last sync 9.30 AM",
+      "Checking for duplicates"
+    ],
+    "layout": "pending",
+    "scope": "Authorized cloud account",
+    "source": "docs/capability-audit.md",
+    "state": "Working"
+  },
+  "U15": {
+    "ask": "Read my cloud tasks.",
+    "say": "This account has mail access only. Task access is separate.",
+    "details": [
+      "Tasks unavailable",
+      "Mail connection unchanged",
+      "Review account scope"
+    ],
+    "layout": "notice",
+    "scope": "Authorized cloud account",
+    "source": "docs/capability-audit.md",
+    "state": "Attention"
+  },
+  "V01": {
+    "ask": "How much battery is left on my laptop?",
+    "say": "Your laptop is at seventy-six percent and charging.",
+    "details": [
+      "76%",
+      "Laptop battery",
+      "Charging"
+    ],
+    "layout": "stat",
+    "scope": "Computer connection",
+    "source": "backend/skills/desktop_skill.py",
+    "state": "Result"
+  },
+  "V02": {
+    "ask": "How busy is my computer?",
+    "say": "Memory is at sixty-two percent. CPU usage is low.",
+    "details": [
+      "CPU,14",
+      "RAM,62",
+      "Disk,43"
+    ],
+    "layout": "chart",
+    "scope": "Computer connection",
+    "source": "backend/skills/desktop_skill.py",
+    "state": "Result"
+  },
+  "V03": {
+    "ask": "What time is it on my computer?",
+    "say": "It’s ten fourteen in the morning.",
+    "details": [
+      "10:14",
+      "Studio laptop",
+      "Local time"
+    ],
+    "layout": "stat",
+    "scope": "Computer connection",
+    "source": "backend/skills/desktop_skill.py",
+    "state": "Result"
+  },
+  "V04": {
+    "ask": "Open calculator on my PC.",
+    "say": "The computer accepted the calculator launch.",
+    "details": [
+      "Calculator",
+      "Studio laptop",
+      "Launch requested"
+    ],
+    "layout": "launch",
+    "scope": "Computer connection",
+    "source": "backend/skills/desktop_skill.py",
+    "state": "Handoff"
+  },
+  "V05": {
+    "ask": "Open a blank editor on the computer.",
+    "say": "I opened the text editor on your computer.",
+    "details": [
+      "Text editor",
+      "Studio laptop",
+      "Ready for typing"
+    ],
+    "layout": "launch",
+    "scope": "Computer connection",
+    "source": "backend/skills/desktop_skill.py",
+    "state": "Handoff"
+  },
+  "V06": {
+    "ask": "Read the text file in my workspace.",
+    "say": "It says the samples are at reception.",
+    "details": [
+      "pickup.txt",
+      "Collect the samples from reception.",
+      "Computer workspace"
+    ],
+    "layout": "note",
+    "scope": "Computer connection",
+    "source": "backend/skills/desktop_skill.py",
+    "state": "Result"
+  },
+  "V07": {
+    "ask": "Is my computer connected?",
+    "say": "Your phone and Studio laptop are connected over USB.",
+    "details": [
+      "Studio laptop",
+      "Desktop service available",
+      "USB connection"
+    ],
+    "layout": "receipt",
+    "scope": "Computer connection",
+    "source": "docs/capability-audit.md",
+    "state": "Result"
+  },
+  "V08": {
+    "ask": "Check my saved computer.",
+    "say": "I found the saved link. I’m checking if it’s reachable.",
+    "details": [
+      "Studio laptop",
+      "Configuration saved",
+      "Waiting for response"
+    ],
+    "layout": "pending",
+    "scope": "Computer connection",
+    "source": "docs/capability-audit.md",
+    "state": "Working"
+  },
+  "V09": {
+    "ask": "Send this to my laptop.",
+    "say": "The USB connection dropped. I kept your text here.",
+    "details": [
+      "Studio laptop offline",
+      "Text kept locally",
+      "No transfer confirmed"
+    ],
+    "layout": "notice",
+    "scope": "Computer connection",
+    "source": "docs/capability-audit.md",
+    "state": "Attention"
+  },
+  "V10": {
+    "ask": "Forget the studio computer.",
+    "say": "Remove its pairing from this phone?",
+    "details": [
+      "Studio laptop",
+      "Future access stops",
+      "Local notes stay"
+    ],
+    "layout": "review",
+    "scope": "Computer connection",
+    "source": "docs/capability-audit.md",
+    "state": "Review"
+  },
+  "V11": {
+    "ask": "Ask my phone to dial Maya.",
+    "say": "I prepared Maya’s number on the paired phone.",
+    "details": [
+      "Maya Kapoor",
+      "Paired Android phone",
+      "Dialer review"
+    ],
+    "layout": "contact",
+    "scope": "Computer connection",
+    "source": "backend/skills/companion_skill.py",
+    "state": "Handoff"
+  },
+  "V12": {
+    "ask": "Put this message on my phone.",
+    "say": "Your phone has the draft. It hasn’t been sent.",
+    "details": [
+      "Sam Rivera",
+      "The print is ready.",
+      "Phone draft"
+    ],
+    "layout": "message",
+    "scope": "Computer connection",
+    "source": "backend/skills/companion_skill.py",
+    "state": "Message"
+  },
+  "V13": {
+    "ask": "Is my phone still connected?",
+    "say": "Your Android phone is connected with sixty percent battery.",
+    "details": [
+      "60%",
+      "Paired phone",
+      "Connection verified"
+    ],
+    "layout": "stat",
+    "scope": "Computer connection",
+    "source": "backend/skills/companion_skill.py",
+    "state": "Result"
+  },
+  "W01": {
+    "ask": "Check my tasks and find time for the unfinished ones.",
+    "say": "I found an open hour for the two remaining tasks.",
+    "details": [
+      "2 tasks remaining",
+      "Calendar checked",
+      "1–2 PM available"
+    ],
+    "layout": "timeline",
+    "scope": "Android",
+    "source": "mobile/personal/goalRunner.ts",
+    "state": "Result"
+  },
+  "W02": {
+    "ask": "Check calendar and mail, then summarize both.",
+    "say": "The calendar is ready. I’m waiting for mail.",
+    "details": [
+      "Calendar complete",
+      "Mail in progress",
+      "Summary waiting"
+    ],
+    "layout": "pending",
+    "scope": "Android",
+    "source": "mobile/personal/goalRunner.ts",
+    "state": "Working"
+  },
+  "W03": {
+    "ask": "Save the combined result.",
+    "say": "The mailbox didn’t respond. I can save just the calendar.",
+    "details": [
+      "Calendar ready",
+      "Mail unavailable",
+      "Combined write paused"
+    ],
+    "layout": "notice",
+    "scope": "Android",
+    "source": "mobile/personal/goalRunner.ts",
+    "state": "Attention"
+  },
+  "W04": {
+    "ask": "Leave the mailbox out.",
+    "say": "I’ll use only the calendar for this run.",
+    "details": [
+      "Calendar · Included",
+      "Mailbox · Skipped",
+      "Previous results kept"
+    ],
+    "layout": "sources",
+    "scope": "Android",
+    "source": "mobile/personal/goalRunner.ts",
+    "state": "Result"
+  },
+  "W05": {
+    "ask": "Go ahead.",
+    "say": "I saved the calendar without the email section.",
+    "details": [
+      "Brief saved",
+      "Calendar only",
+      "1 note"
+    ],
+    "layout": "receipt",
+    "scope": "Android",
+    "source": "mobile/personal/goalRunner.ts",
+    "state": "Result"
+  },
+  "W06": {
+    "ask": "What’s waiting on me?",
+    "say": "A reply for Maya is ready for your review.",
+    "details": [
+      "1 decision needed",
+      "Studio review",
+      "No email submitted"
+    ],
+    "layout": "pending",
+    "scope": "Android",
+    "source": "mobile/personal/goalRunner.ts",
+    "state": "Working"
+  },
+  "W07": {
+    "ask": "Continue where we left off.",
+    "say": "I restored the first two results. I’ll recheck the event before setting an alert.",
+    "details": [
+      "Calendar saved",
+      "Notes gathered",
+      "Rechecking time"
+    ],
+    "layout": "timeline",
+    "scope": "Android",
+    "source": "mobile/personal/goalRunner.ts",
+    "state": "Result"
+  },
+  "W08": {
+    "ask": "Every weekday at eight, save a brief with my meetings and reminders.",
+    "say": "Enable this weekday briefing on your phone?",
+    "details": [
+      "8 AM · Weekdays",
+      "Calendar and reminders",
+      "Save to Notes"
+    ],
+    "layout": "review",
+    "scope": "Android",
+    "source": "mobile/personal/goalRunner.ts",
+    "state": "Review"
+  },
+  "W09": {
+    "ask": "When will that run?",
+    "say": "The next run is due tomorrow at eight.",
+    "details": [
+      "Morning briefing",
+      "Tomorrow · 8 AM",
+      "Device scheduling applies"
+    ],
+    "layout": "receipt",
+    "scope": "Android",
+    "source": "mobile/personal/goalRunner.ts",
+    "state": "Result"
+  },
+  "W10": {
+    "ask": "Why didn’t my briefing arrive?",
+    "say": "Your phone delayed the background task. I can run it now.",
+    "details": [
+      "Scheduled for 8 AM",
+      "No completed result",
+      "Run once now"
+    ],
+    "layout": "notice",
+    "scope": "Android",
+    "source": "mobile/personal/goalRunner.ts",
+    "state": "Attention"
+  },
+  "W11": {
+    "ask": "Did my morning briefing finish?",
+    "say": "Yes. I saved it in Notes at eight oh four.",
+    "details": [
+      "Morning briefing",
+      "3 events · 2 reminders",
+      "Saved at 8.04 AM"
+    ],
+    "layout": "receipt",
+    "scope": "Android",
+    "source": "mobile/personal/goalRunner.ts",
+    "state": "Result"
+  },
+  "W12": {
+    "ask": "Make that half past eight instead.",
+    "say": "Move the weekday briefing to eight thirty?",
+    "details": [
+      "8 AM → 8.30 AM",
+      "Same sources",
+      "Weekdays only"
+    ],
+    "layout": "review",
+    "scope": "Android",
+    "source": "mobile/personal/goalRunner.ts",
+    "state": "Review"
+  },
+  "W13": {
+    "ask": "Stop after the note.",
+    "say": "I kept the saved note and stopped the remaining work.",
+    "details": [
+      "Calendar checked",
+      "Note saved",
+      "Message cancelled"
+    ],
+    "layout": "timeline",
+    "scope": "Android",
+    "source": "mobile/personal/goalRunner.ts",
+    "state": "Result"
+  },
+  "W14": {
+    "ask": "Where did you get that answer?",
+    "say": "I used your work calendar and one saved note.",
+    "details": [
+      "Studio review · Calendar",
+      "Materials · Notes",
+      "No mailbox used"
+    ],
+    "layout": "sources",
+    "scope": "Android",
+    "source": "mobile/personal/goalRunner.ts",
+    "state": "Result"
+  },
+  "X01": {
+    "ask": "Get me ready for my next…",
+    "say": "Listening…",
+    "details": [
+      "Waiting for the next words"
+    ],
+    "layout": "voicecue",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Conversation"
+  },
+  "X02": {
+    "ask": "…meeting.",
+    "say": "I’ll prepare your next meeting.",
+    "details": [
+      "Studio review · 3 PM"
+    ],
+    "layout": "voicecue",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Conversation"
+  },
+  "X03": {
+    "ask": "Wait, just tell me where it is.",
+    "say": "Room four, on the second floor.",
+    "details": [
+      "Playback interrupted"
+    ],
+    "layout": "voicecue",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Conversation"
+  },
+  "X04": {
+    "ask": "Kal subah kya hai?",
+    "say": "You have a planning call tomorrow at ten.",
+    "details": [
+      "Tomorrow · 10 AM"
+    ],
+    "layout": "voicecue",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Conversation"
+  },
+  "X05": {
+    "ask": "No, half past three.",
+    "say": "Three thirty. I’ve updated the draft.",
+    "details": [
+      "Time corrected · Draft only"
+    ],
+    "layout": "voicecue",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Conversation"
+  },
+  "X06": {
+    "ask": "Pause listening.",
+    "say": "Microphone off.",
+    "details": [
+      "Resume when ready"
+    ],
+    "layout": "voicecue",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Conversation"
+  },
+  "X07": {
+    "ask": "Keep listening.",
+    "say": "I’m reconnecting to the speech service.",
+    "details": [
+      "Attempt 1 of 2"
+    ],
+    "layout": "voicecue",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Conversation"
+  },
+  "X08": {
+    "ask": "Read the rest aloud.",
+    "say": "Your headset disconnected. I paused playback.",
+    "details": [
+      "Headset unavailable",
+      "No speaker playback",
+      "Resume on phone"
+    ],
+    "layout": "notice",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Attention"
+  },
+  "X09": {
+    "ask": "Don’t read messages aloud.",
+    "say": "Spoken replies are off. Responses will appear here.",
+    "details": [
+      "Text replies",
+      "Microphone unchanged",
+      "Private content hidden"
+    ],
+    "layout": "notice",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Attention"
+  },
+  "X10": {
+    "ask": "Use Android speech recognition.",
+    "say": "Your speech service may process audio online. Allow it?",
+    "details": [
+      "Android recognition",
+      "Speech audio",
+      "Separate microphone permission"
+    ],
+    "layout": "review",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Review"
+  },
+  "X11": {
+    "ask": "Which languages are installed?",
+    "say": "English India is ready. The other voice needs a download.",
+    "details": [
+      "English India · Installed",
+      "English UK · Available",
+      "System default"
+    ],
+    "layout": "list",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Result"
+  },
+  "X12": {
+    "ask": "Slow down a bit.",
+    "say": "I’ll speak a little slower.",
+    "details": [
+      "0.85×",
+      "Speech speed",
+      "System voice"
+    ],
+    "layout": "stat",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Result"
+  },
+  "X13": {
+    "ask": "Use the best available engine.",
+    "say": "I’ll use an available route within your settings.",
+    "details": [
+      "On device · Ready",
+      "Paired desktop · Offline",
+      "Private service · Configured"
+    ],
+    "layout": "list",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Result"
+  },
+  "X14": {
+    "ask": "Can you reach my online model?",
+    "say": "The address is saved. I’m checking the connection.",
+    "details": [
+      "Arman AI V1",
+      "Private endpoint",
+      "Waiting for response"
+    ],
+    "layout": "pending",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Working"
+  },
+  "X15": {
+    "ask": "Keep this request on the phone.",
+    "say": "I’m using the installed model for this conversation.",
+    "details": [
+      "On-device model",
+      "Local text only",
+      "No cloud fallback"
+    ],
+    "layout": "receipt",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Result"
+  },
+  "X16": {
+    "ask": "Work offline.",
+    "say": "There’s no compatible model here. Notes and reminders are still available.",
+    "details": [
+      "Model unavailable",
+      "Local tools ready",
+      "No paid fallback"
+    ],
+    "layout": "notice",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Attention"
+  },
+  "X17": {
+    "ask": "Read my email.",
+    "say": "Unlock your phone to continue.",
+    "details": [
+      "Private request",
+      "Details hidden",
+      "Waiting for unlock"
+    ],
+    "layout": "notice",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Attention"
+  },
+  "X18": {
+    "ask": "Remember that I prefer evening calls.",
+    "say": "Save that preference for future conversations?",
+    "details": [
+      "Evening calls",
+      "Personal profile",
+      "Editable later"
+    ],
+    "layout": "review",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Review"
+  },
+  "X19": {
+    "ask": "Forget my preferred call time.",
+    "say": "I removed that preference.",
+    "details": [
+      "Call time removed",
+      "Existing events kept",
+      "No other changes"
+    ],
+    "layout": "receipt",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Result"
+  },
+  "X20": {
+    "ask": "Keep this conversation private.",
+    "say": "This session won’t be added to your history.",
+    "details": [
+      "Temporary conversation",
+      "No saved preferences",
+      "Clear on exit"
+    ],
+    "layout": "notice",
+    "scope": "Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Attention"
+  },
+  "Y01": {
+    "ask": "What’s next?",
+    "say": "Your next event is the studio review at three.",
+    "details": [
+      "Studio review",
+      "3 PM · Room 2"
+    ],
+    "layout": "floatcard",
+    "scope": "Full Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Overlay"
+  },
+  "Y02": {
+    "ask": "Move to the left.",
+    "say": "I moved the shortcut to the left edge.",
+    "details": [
+      "Left edge",
+      "Middle position"
+    ],
+    "layout": "floatcard",
+    "scope": "Full Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Overlay"
+  },
+  "Y03": {
+    "ask": "Hide until I come back.",
+    "say": "The shortcut is hidden. You can show it from Home.",
+    "details": [
+      "Shortcut hidden",
+      "Current task continues"
+    ],
+    "layout": "floatcard",
+    "scope": "Full Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Overlay"
+  },
+  "Y04": {
+    "ask": "Keep working while I read this.",
+    "say": "I’ll tell you when the brief is ready.",
+    "details": [
+      "Briefing in progress",
+      "2 of 3 sources"
+    ],
+    "layout": "floatcard",
+    "scope": "Full Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Overlay"
+  },
+  "Y05": {
+    "ask": "Is it done?",
+    "say": "I saved your brief in Notes.",
+    "details": [
+      "Brief saved",
+      "Studio review"
+    ],
+    "layout": "floatcard",
+    "scope": "Full Android",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Overlay"
+  },
+  "Y06": {
+    "ask": "Take me to the payment page.",
+    "say": "Your details are ready. Only payment is left.",
+    "details": [
+      "Payment pending",
+      "Complete in provider"
+    ],
+    "layout": "floatcard",
+    "scope": "Proposed handoff",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Overlay"
+  },
+  "Y07": {
+    "ask": "Wait, don’t send that.",
+    "say": "I kept the draft. Nothing was sent.",
+    "details": [
+      "Email paused",
+      "Draft saved"
+    ],
+    "layout": "floatcard",
+    "scope": "Proposed handoff",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Overlay"
+  },
+  "Y08": {
+    "ask": "Close the floating assistant.",
+    "say": "The floating session has ended.",
+    "details": [
+      "Session closed",
+      "Microphone off"
+    ],
+    "layout": "floatcard",
+    "scope": "Proposed handoff",
+    "source": "docs/design/arman-mobile/implementation.md",
+    "state": "Overlay"
+  }
+}

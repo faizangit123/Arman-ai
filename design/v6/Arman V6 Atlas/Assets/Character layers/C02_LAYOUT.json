@@ -1,0 +1,105 @@
+{
+  "project": "Arman AI Mobile V2",
+  "catalog": "Character C02",
+  "version": "Step 3 with reconstructed ivory",
+  "canvas_px": [
+    1530,
+    2720
+  ],
+  "color_space": "sRGB",
+  "origin_px": [
+    0,
+    0
+  ],
+  "blend": "normal",
+  "opacity": 1,
+  "order_back_to_front": [
+    8,
+    7,
+    5,
+    1,
+    2,
+    3,
+    4,
+    6
+  ],
+  "layers": [
+    {
+      "id": 8,
+      "path": "layers/C02_08_bg_ivory.png",
+      "mode": "RGB",
+      "proposed_pivot_normalized": null,
+      "sha256": "b3efc2e9eadce5657d24f815ab295fe1554d2d780e70ea81309beefca73119a7"
+    },
+    {
+      "id": 7,
+      "path": "layers/C02_07_ground_shadow.png",
+      "mode": "RGBA",
+      "proposed_pivot_normalized": [
+        0.515,
+        0.674
+      ],
+      "sha256": "1d036034ed181eb20d27bff5b6217bab0590faf6a5f54837f8d0fb857d19f150"
+    },
+    {
+      "id": 5,
+      "path": "layers/C02_05_sphere_coral.png",
+      "mode": "RGBA",
+      "proposed_pivot_normalized": [
+        0.672,
+        0.313
+      ],
+      "sha256": "f3a4b1e08dc832e5b120b167a27a1573ad182153081edc52e5d46aa73b8d212f"
+    },
+    {
+      "id": 1,
+      "path": "layers/C02_01_body_clean.png",
+      "mode": "RGBA",
+      "proposed_pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "sha256": "a1448fdc080e3cadbc2327435bb5dda2a51bbf469a45254c994d2c22a1bf3763"
+    },
+    {
+      "id": 2,
+      "path": "layers/C02_02_eye_left.png",
+      "mode": "RGBA",
+      "proposed_pivot_normalized": [
+        0.444,
+        0.46
+      ],
+      "sha256": "10e6ac01c84cc499823272c41b9d2cabe6729cbc9329e637cb7c4fec018fea06"
+    },
+    {
+      "id": 3,
+      "path": "layers/C02_03_eye_right.png",
+      "mode": "RGBA",
+      "proposed_pivot_normalized": [
+        0.558,
+        0.47
+      ],
+      "sha256": "d3579f967452c7f64848e55607ee0c2aba39aaef539e9a0b92a598d49a2b8b44"
+    },
+    {
+      "id": 4,
+      "path": "layers/C02_04_sphere_terracotta.png",
+      "mode": "RGBA",
+      "proposed_pivot_normalized": [
+        0.236,
+        0.412
+      ],
+      "sha256": "5607ebebbb49aeeea62f23b7bb3014893838e2a15417600f40f0b3aa4f01c0ac"
+    },
+    {
+      "id": 6,
+      "path": "layers/C02_06_sphere_cream_peach.png",
+      "mode": "RGBA",
+      "proposed_pivot_normalized": [
+        0.766,
+        0.399
+      ],
+      "sha256": "e03febcecea3598558ed64f6356ceb0cbc8eeb8f14c1dc258606a51cffb50444"
+    }
+  ]
+}

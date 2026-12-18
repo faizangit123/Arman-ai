@@ -1,4 +1,12 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/talk" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:orientation="horizontal" android:background="@drawable/arman_widget" android:padding="6dp">
-  <ImageView android:id="@+id/pocket" android:layout_width="50dp" android:layout_height="50dp" android:importantForAccessibility="no" android:src="@drawable/arman_mark"/>
-  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#EDFFFF" android:textSize="15sp" android:padding="6dp" android:text="@string/widget_talk"/>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/talk" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:gravity="center" android:orientation="horizontal" android:background="@drawable/arman_widget"
+    android:paddingHorizontal="10dp" android:paddingVertical="4dp"
+    android:contentDescription="@string/widget_talk">
+  <ImageView android:id="@+id/pocket" android:layout_width="48dp" android:layout_height="48dp"
+      android:importantForAccessibility="no" android:src="@drawable/arman_bubble"/>
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+      android:importantForAccessibility="no" android:textColor="@color/arman_ink"
+      android:textSize="15sp" android:paddingHorizontal="6dp" android:maxLines="2"
+      android:ellipsize="end" android:text="@string/widget_talk"/>
 </LinearLayout>

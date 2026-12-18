@@ -1,0 +1,511 @@
+{
+  "Navigate all three groups": [
+    "NAV01",
+    "NAV02",
+    "NAV03",
+    "NAV04",
+    "NAV05"
+  ],
+  "Wake, interrupt and recover": [
+    "VOC08",
+    "VOC09",
+    "B05",
+    "VOC15",
+    "X02",
+    "X03",
+    "VOC16",
+    "VOC13",
+    "VOC14",
+    "VOC12",
+    "VOC10"
+  ],
+  "Two-source briefing": [
+    "NAV06",
+    "DAY01",
+    "WRK03",
+    "WRK02",
+    "WRK05",
+    "WRK04",
+    "WRK06",
+    "WRK15"
+  ],
+  "Revalidate a meeting": [
+    "DAY01",
+    "DAY04",
+    "DAY06",
+    "DAY07",
+    "DAY09",
+    "DAY14",
+    "DAY17"
+  ],
+  "Decline a changed reminder": [
+    "DAY04",
+    "DAY06",
+    "DAY08"
+  ],
+  "Note to checklist": [
+    "LST08",
+    "LST09",
+    "LST19",
+    "LST22",
+    "LST01",
+    "LST03",
+    "LST05",
+    "LST16",
+    "LST21"
+  ],
+  "Recover a missing permission": [
+    "CON03",
+    "CON04",
+    "CON05",
+    "MSG01",
+    "MSG02",
+    "MSG06"
+  ],
+  "Email and check Sent": [
+    "MSG06",
+    "MSG08",
+    "MSG15",
+    "Q10"
+  ],
+  "Check replies across reconnect": [
+    "MSG09",
+    "MSG11",
+    "MSG16",
+    "MSG10",
+    "MSG17",
+    "Q03"
+  ],
+  "Schedule an email": [
+    "MSG06",
+    "MSG07",
+    "MSG24",
+    "MSG11",
+    "MSG12",
+    "MSG25"
+  ],
+  "Source privacy and quiet hours": [
+    "CON07",
+    "CON08",
+    "CON10",
+    "CON09",
+    "CON11",
+    "G09"
+  ],
+  "Overlay with keyboard": [
+    "OVR01",
+    "OVR02",
+    "OVR03",
+    "OVR04",
+    "OVR06",
+    "OVR05",
+    "OVR07"
+  ],
+  "Meetings and text files": [
+    "DOC01",
+    "DOC03",
+    "DOC02",
+    "WRK03",
+    "WRK06"
+  ],
+  "Shared-text review": [
+    "DOC07",
+    "DOC08",
+    "DOC09",
+    "DOC11"
+  ],
+  "Temporary chat and local records": [
+    "J03",
+    "MEM07",
+    "DAY11",
+    "DAY16",
+    "MEM08"
+  ],
+  "Check a service before use": [
+    "PC06",
+    "PC07",
+    "PC08",
+    "PC09",
+    "PC11",
+    "PC10"
+  ],
+  "USB pairing and note transfer": [
+    "PC02",
+    "L14",
+    "V07",
+    "PC01",
+    "PC03",
+    "PC05"
+  ],
+  "Checkout date correction": [
+    "K01",
+    "H01",
+    "I02",
+    "I04",
+    "BUY04",
+    "BUY05",
+    "BUY06",
+    "BUY09",
+    "BUY05",
+    "BUY06",
+    "BUY11",
+    "BUY12",
+    "BUY14",
+    "BUY15",
+    "BUY19"
+  ],
+  "Verify a refund": [
+    "BUY15",
+    "BUY21",
+    "BUY22",
+    "BUY25"
+  ],
+  "First run · voice setup": [
+    "A01",
+    "A02",
+    "A03",
+    "A05",
+    "A10",
+    "A11",
+    "A12",
+    "A18",
+    "B01"
+  ],
+  "Connect a calendar": [
+    "A10",
+    "A09",
+    "L30",
+    "F06",
+    "F07"
+  ],
+  "Ask about today": [
+    "B01",
+    "B04",
+    "B05",
+    "B07",
+    "B08",
+    "B09",
+    "B10",
+    "B21"
+  ],
+  "Change or interrupt speech": [
+    "B05",
+    "B06",
+    "B09",
+    "K15",
+    "B10",
+    "B11",
+    "B05"
+  ],
+  "Microphone recovery": [
+    "A12",
+    "L01",
+    "B12",
+    "B15",
+    "L03",
+    "L02",
+    "B05"
+  ],
+  "Conversation and photo": [
+    "B13",
+    "B16",
+    "B17",
+    "B18",
+    "B19",
+    "B14",
+    "B20"
+  ],
+  "Prepare a meeting": [
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C06",
+    "B14"
+  ],
+  "Recover a submission": [
+    "C04",
+    "C07",
+    "C08",
+    "D10",
+    "L19"
+  ],
+  "Schedule a routine": [
+    "C16",
+    "C11",
+    "C12",
+    "C13",
+    "C15",
+    "C14",
+    "L24",
+    "L25"
+  ],
+  "Call a contact": [
+    "D01",
+    "D02",
+    "D03",
+    "D13"
+  ],
+  "Reply by voice": [
+    "D12",
+    "D08",
+    "D09",
+    "K12",
+    "K13",
+    "D10"
+  ],
+  "Create a reminder": [
+    "K10",
+    "E02",
+    "E06",
+    "K11",
+    "E07",
+    "L23"
+  ],
+  "Resolve a conflict": [
+    "E01",
+    "E03",
+    "E04",
+    "E02",
+    "E05",
+    "E10"
+  ],
+  "Ask a web question": [
+    "J06",
+    "H03",
+    "H04",
+    "H05",
+    "H06"
+  ],
+  "Book by voice": [
+    "K01",
+    "K02",
+    "H01",
+    "K03",
+    "I02",
+    "K04",
+    "I04",
+    "I05",
+    "I06",
+    "K06",
+    "K05",
+    "K07",
+    "K08",
+    "I10"
+  ],
+  "Change the date": [
+    "I01",
+    "I02",
+    "K09",
+    "H02",
+    "K03",
+    "L20"
+  ],
+  "Fare changed": [
+    "I06",
+    "I07",
+    "K24",
+    "I02",
+    "I03",
+    "I04",
+    "I06"
+  ],
+  "Recover checkout": [
+    "K05",
+    "I09",
+    "K07",
+    "K08"
+  ],
+  "Declined payment": [
+    "K05",
+    "K23",
+    "I11",
+    "I02"
+  ],
+  "Refund a ticket": [
+    "I10",
+    "I12",
+    "K21",
+    "K22"
+  ],
+  "Floating assistant": [
+    "A16",
+    "G02",
+    "G03",
+    "K17",
+    "G05",
+    "K18",
+    "K16",
+    "K19"
+  ],
+  "Private conversation": [
+    "E12",
+    "J03",
+    "L28",
+    "J04"
+  ],
+  "Remember and correct": [
+    "J01",
+    "E13",
+    "J02",
+    "L10",
+    "J04"
+  ],
+  "Protect device data": [
+    "F09",
+    "J04",
+    "L11",
+    "L12",
+    "L13"
+  ],
+  "Pair and reconnect": [
+    "F05",
+    "F11",
+    "L14",
+    "F13",
+    "F14"
+  ],
+  "Cold opening": [
+    "N01",
+    "N02",
+    "N03",
+    "N04",
+    "N05",
+    "N06",
+    "N07",
+    "N08",
+    "N09",
+    "N10",
+    "N11",
+    "N12",
+    "A03"
+  ],
+  "Prepare my day": [
+    "O01",
+    "O14",
+    "O16",
+    "O17",
+    "O18",
+    "O07",
+    "O08",
+    "O09"
+  ],
+  "Follow up without repeating": [
+    "O03",
+    "X04",
+    "O04",
+    "O15",
+    "P15",
+    "P16",
+    "P18"
+  ],
+  "Do three things at once": [
+    "R17",
+    "R18",
+    "R19",
+    "W14"
+  ],
+  "Resilient goal": [
+    "W02",
+    "W03",
+    "W04",
+    "W05",
+    "W07",
+    "W13"
+  ],
+  "Morning routine": [
+    "W08",
+    "W09",
+    "W10",
+    "W11",
+    "W12"
+  ],
+  "Note to reminder": [
+    "P01",
+    "P02",
+    "P03",
+    "P06",
+    "P07",
+    "P12",
+    "P13",
+    "P14"
+  ],
+  "Check mail and reply": [
+    "Q01",
+    "Q03",
+    "Q04",
+    "Q05",
+    "Q09",
+    "Q10"
+  ],
+  "Scheduled email": [
+    "Q06",
+    "Q07",
+    "Q08"
+  ],
+  "WhatsApp handoff": [
+    "Q13",
+    "Q14",
+    "Q15",
+    "Q16",
+    "Q17"
+  ],
+  "Desktop review pack": [
+    "S01",
+    "S03",
+    "S02",
+    "S07",
+    "S08",
+    "S09"
+  ],
+  "Clean and recover a workbook": [
+    "T31",
+    "T02",
+    "T06",
+    "T25",
+    "T24",
+    "T26",
+    "T29",
+    "T30"
+  ],
+  "Create a dashboard": [
+    "T05",
+    "T09",
+    "T10",
+    "T11",
+    "T12"
+  ],
+  "Cloud workspace": [
+    "U01",
+    "U02",
+    "U03",
+    "U04",
+    "U05",
+    "U06",
+    "U07"
+  ],
+  "Paired computer": [
+    "V07",
+    "V01",
+    "V02",
+    "V04",
+    "V08",
+    "V09",
+    "V10"
+  ],
+  "Speech interruption": [
+    "X01",
+    "X02",
+    "X03",
+    "X04",
+    "X05",
+    "X06"
+  ],
+  "Floating voice": [
+    "Y01",
+    "Y02",
+    "Y04",
+    "Y05",
+    "Y08"
+  ]
+}

@@ -35,7 +35,9 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
     @ReactMethod fun play(id:String,text:String,language:String,rate:Double,result:Promise) {
         main.post {
             finish("stopped",true)
-            if(ctx.lifecycleState!=com.facebook.react.common.LifecycleState.RESUMED || ctx.currentActivity==null){
+            val handoff=id.startsWith("overlay-") && FloatingControl.visible() &&
+                text in setOf("I opened it. Tap me to continue.","Khol diya. Main yahin hoon.")
+            if(!handoff && (ctx.lifecycleState!=com.facebook.react.common.LifecycleState.RESUMED || ctx.currentActivity==null)){
                 result.resolve("background");return@post
             }
             active=Turn(id,text,language,rate.toFloat(),result)
@@ -82,6 +84,11 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         override fun onStart(id:String){main.post {
             val turn=active?:return@post
             if(turn.id!=id)return@post
+            if(id.startsWith("overlay-")){
+                if(!FloatingControl.visible()){finish("stopped",true);return@post}
+                FloatingControl.phase("Speaking")
+                FloatingControl.caption(turn.text.substringBefore(" "))
+            }
             turn.started=true;SpeechPulse.last=android.os.SystemClock.uptimeMillis()
             main.removeCallbacks(deadline)
             main.postDelayed(deadline,(turn.text.length*135L+9000L).coerceAtLeast(15000L))
@@ -90,8 +97,14 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         override fun onRangeStart(id:String,start:Int,end:Int,frame:Int){
             main.post{
                 if(active?.id==id){
+                    if(id.startsWith("overlay-"))FloatingControl.caption(active?.text?.take(end.coerceAtLeast(0)))
                     SpeechPulse.last=android.os.SystemClock.uptimeMillis()
-                    if(ctx.hasActiveReactInstance())ctx.emitDeviceEvent("ArmanSpeechBoundary",id)
+                    if(ctx.hasActiveReactInstance()){
+                        ctx.emitDeviceEvent("ArmanSpeechBoundary",id)
+                        ctx.emitDeviceEvent("ArmanSpeechRange", Arguments.createMap().apply{
+                            putString("id",id);putInt("start",start);putInt("end",end)
+                        })
+                    }
                 }
             }
         }
@@ -102,6 +115,10 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
     private fun finish(reason:String,stop:Boolean){
         val turn=active?:return
         active=null;main.removeCallbacks(deadline)
+        if(turn.id.startsWith("overlay-")){
+            FloatingControl.phase("Idle")
+            FloatingControl.caption(if(reason=="done")turn.text else null)
+        }
         if(stop)runCatching{engine?.stop()}
         if(Build.VERSION.SDK_INT>=26)focusRequest?.let{audio.abandonAudioFocusRequest(it)}
         else {
@@ -114,7 +131,10 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
     private fun releaseEngine(){generation++;ready=false;runCatching{engine?.shutdown()};engine=null}
     @ReactMethod fun stop(result:Promise){main.post{finish("stopped",true);result.resolve(null)}}
     @ReactMethod fun isSpeaking(result:Promise){main.post{result.resolve(active!=null)}}
-    override fun onHostResume(){}
+    override fun onHostResume(){main.post{
+        if(active?.id?.startsWith("overlay-")==true)finish("stopped",true)
+        FloatingControl.caption(null)
+    }}
     override fun onHostPause(){main.post{finish("background",true)}}
     override fun onHostDestroy(){main.post{finish("stopped",true);releaseEngine()}}
     override fun invalidate(){ctx.removeLifecycleEventListener(this);onHostDestroy();super.invalidate()}

@@ -1,0 +1,314 @@
+[
+  {
+    "state": "idle",
+    "event": "activate",
+    "when": "permission and service ready",
+    "board": "B05",
+    "response": "Begin one foreground session",
+    "boundary": "No audio without consent"
+  },
+  {
+    "state": "idle",
+    "event": "activate",
+    "when": "permission unavailable",
+    "board": "A12",
+    "response": "Explain the missing permission",
+    "boundary": "Keep keyboard route"
+  },
+  {
+    "state": "listening",
+    "event": "first fragment",
+    "when": "unfinished read",
+    "board": "VOC15",
+    "response": "Retain eligible words",
+    "boundary": "Do not join fragments for approval"
+  },
+  {
+    "state": "listening",
+    "event": "engine busy",
+    "when": "Android code 8 or 11",
+    "board": "VOC13",
+    "response": "Retry same service after 650 then 1500 ms",
+    "boundary": "Stop after two retries"
+  },
+  {
+    "state": "listening",
+    "event": "recognizer unavailable",
+    "when": "two retries exhausted",
+    "board": "VOC14",
+    "response": "Keep pending request",
+    "boundary": "Offer typing and separate system speech consent"
+  },
+  {
+    "state": "listening",
+    "event": "follow-up timeout",
+    "when": "no new utterance",
+    "board": "VOC07",
+    "response": "End microphone capture",
+    "boundary": "Retain scoped task"
+  },
+  {
+    "state": "speaking",
+    "event": "interrupt",
+    "when": "new speech detected",
+    "board": "B10",
+    "response": "Stop playback then preserve first new words",
+    "boundary": "No stale reply"
+  },
+  {
+    "state": "speaking",
+    "event": "headset lost",
+    "when": "private audio route disappears",
+    "board": "X08",
+    "response": "Pause playback",
+    "boundary": "Do not switch to loudspeaker"
+  },
+  {
+    "state": "speaking",
+    "event": "open transcript",
+    "when": "active session",
+    "board": "VOC16",
+    "response": "Show text without ending voice",
+    "boundary": "Announce new turns once"
+  },
+  {
+    "state": "any",
+    "event": "background",
+    "when": "capture active",
+    "board": "VOC07",
+    "response": "Stop foreground capture and wake listening",
+    "boundary": "Keep safe checkpoint"
+  },
+  {
+    "state": "any",
+    "event": "reduced motion",
+    "when": "accessibility preference",
+    "board": "B01",
+    "response": "Use one static pose",
+    "boundary": "Skip opening and movement"
+  },
+  {
+    "state": "goal",
+    "event": "independent work",
+    "when": "all grants valid",
+    "board": "W02",
+    "response": "Advance eligible reads automatically",
+    "boundary": "Each result stays with its source"
+  },
+  {
+    "state": "goal",
+    "event": "partial",
+    "when": "one dependency missing",
+    "board": "WRK04",
+    "response": "Continue independent tasks",
+    "boundary": "Never run a dependent write early"
+  },
+  {
+    "state": "goal",
+    "event": "retry",
+    "when": "user requests missing step",
+    "board": "WRK02",
+    "response": "Keep verified steps",
+    "boundary": "Do not repeat writes"
+  },
+  {
+    "state": "goal",
+    "event": "different occurrence",
+    "when": "event changed",
+    "board": "DAY04",
+    "response": "Invalidate earlier reminder proposal",
+    "boundary": "Recheck occurrence before saving"
+  },
+  {
+    "state": "goal",
+    "event": "decline",
+    "when": "no valid approval",
+    "board": "DAY08",
+    "response": "Leave system state unchanged",
+    "boundary": "No alert or success message"
+  },
+  {
+    "state": "goal",
+    "event": "save reminder",
+    "when": "approved current occurrence",
+    "board": "DAY07",
+    "response": "Verify exactly one scheduled item",
+    "boundary": "Report failure if no readback"
+  },
+  {
+    "state": "goal",
+    "event": "restore",
+    "when": "same user and task",
+    "board": "NAV15",
+    "response": "Resume latest verified step",
+    "boundary": "No unapproved execution"
+  },
+  {
+    "state": "overlay",
+    "event": "collapse",
+    "when": "access retained",
+    "board": "OVR06",
+    "response": "Keep current action and draft",
+    "boundary": "No second microphone owner"
+  },
+  {
+    "state": "overlay",
+    "event": "grant revoked",
+    "when": "overlay visible",
+    "board": "OVR05",
+    "response": "Close overlay and stop capture",
+    "boundary": "Resume from foreground"
+  },
+  {
+    "state": "overlay",
+    "event": "open keyboard",
+    "when": "input requested",
+    "board": "OVR03",
+    "response": "Keep field above keyboard",
+    "boundary": "First Back closes keyboard"
+  },
+  {
+    "state": "mail",
+    "event": "account changed",
+    "when": "different sender",
+    "board": "Q11",
+    "response": "Hold original draft",
+    "boundary": "Reconfirm sender and content"
+  },
+  {
+    "state": "mail",
+    "event": "uncertain",
+    "when": "provider receipt missing",
+    "board": "MSG08",
+    "response": "Check original Sent folder",
+    "boundary": "Do not resubmit automatically"
+  },
+  {
+    "state": "mail",
+    "event": "no match",
+    "when": "search inconclusive",
+    "board": "MSG15",
+    "response": "Keep state unknown",
+    "boundary": "Missing is not proof of failure"
+  },
+  {
+    "state": "mail",
+    "event": "reply expired",
+    "when": "notification identity changed",
+    "board": "Q16",
+    "response": "Keep draft",
+    "boundary": "No cross-thread send"
+  },
+  {
+    "state": "privacy",
+    "event": "temporary task",
+    "when": "separate action record needed",
+    "board": "MEM07",
+    "response": "Explain required retention",
+    "boundary": "No durable chat or preference write"
+  },
+  {
+    "state": "privacy",
+    "event": "forget",
+    "when": "saved role removed",
+    "board": "MEM12",
+    "response": "Drop role and derived suggestions",
+    "boundary": "Keep original contact"
+  },
+  {
+    "state": "provider",
+    "event": "connect",
+    "when": "address saved",
+    "board": "PC08",
+    "response": "Check live route separately",
+    "boundary": "Keep access pass masked"
+  },
+  {
+    "state": "provider",
+    "event": "quota exhausted",
+    "when": "paid services off",
+    "board": "MEM10",
+    "response": "Offer local fallback or browser",
+    "boundary": "No automatic paid request"
+  },
+  {
+    "state": "checkout",
+    "event": "wait",
+    "when": "review unsubmitted",
+    "board": "BUY09",
+    "response": "Stop speech immediately",
+    "boundary": "No payment"
+  },
+  {
+    "state": "checkout",
+    "event": "correction",
+    "when": "date changed before submission",
+    "board": "BUY04",
+    "response": "Keep constraints and refresh fare",
+    "boundary": "Invalidate quote and approval"
+  },
+  {
+    "state": "checkout",
+    "event": "approval unclear",
+    "when": "silence or low confidence",
+    "board": "BUY06",
+    "response": "Ask again for current terms",
+    "boundary": "Never infer consent"
+  },
+  {
+    "state": "checkout",
+    "event": "accepted",
+    "when": "one valid approval",
+    "board": "BUY11",
+    "response": "Handoff to provider",
+    "boundary": "No card secret or OTP spoken"
+  },
+  {
+    "state": "checkout",
+    "event": "repeated input",
+    "when": "attempt already recorded",
+    "board": "BUY12",
+    "response": "Query existing attempt",
+    "boundary": "Block repeat payment"
+  },
+  {
+    "state": "checkout",
+    "event": "cancellation after submit",
+    "when": "order uncertain",
+    "board": "BUY13",
+    "response": "Check provider state",
+    "boundary": "No claim of cancellation"
+  },
+  {
+    "state": "checkout",
+    "event": "confirmation",
+    "when": "booking confirmed only",
+    "board": "BUY14",
+    "response": "Wait for ticket",
+    "boundary": "No ticket claim yet"
+  },
+  {
+    "state": "checkout",
+    "event": "issue",
+    "when": "verified ticket and itinerary",
+    "board": "BUY15",
+    "response": "Announce once and show receipt",
+    "boundary": "No duplicate transaction"
+  },
+  {
+    "state": "checkout",
+    "event": "refund pending",
+    "when": "provider accepted cancellation",
+    "board": "BUY22",
+    "response": "Keep refund pending",
+    "boundary": "No completed refund claim"
+  },
+  {
+    "state": "checkout",
+    "event": "refund verified",
+    "when": "provider issued refund",
+    "board": "BUY25",
+    "response": "Show amount and original method",
+    "boundary": "Distinguish from bank settlement"
+  }
+]

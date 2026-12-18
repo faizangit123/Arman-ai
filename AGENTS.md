@@ -1,16 +1,14 @@
 # Arman AI development
 
-Read [GOAL.md](GOAL.md), [PLAN.md](PLAN.md) and [the Android handoff](HANDOFF.md) before changing Android presentation. Use [the V2 guide](docs/mobile-v2/README.md) for current design decisions. Earlier boards, design prompts and release notes describe history. Never infer approval from an upload, filename, example screen or generated asset.
+Read the owner’s [implementation brief](ASTRA_PROMPT.md), [GOAL.md](GOAL.md), [PLAN.md](PLAN.md), [HANDOFF.md](HANDOFF.md), [V6 guide](design/v6/README.md) and [mobile requirements](docs/mobile-v2/README.md) before changing the Android experience. The owner has approved V6, including the C01 v2 character and C02 assembly. The earlier C01 hold has ended. Screen IDs and character IDs are separate.
 
 ## Working context
 
-Start from the V2 branch or its implementation descendant. Use HANDOFF.md for status, GOAL.md for the intended experience and PLAN.md for sequencing. The private design package supplies visual references. The existing Android source defines the behavior to preserve. The original desktop Plan.pdf, previous release notes and image-generation prompts are context only.
-
-Keep the character review separate from the screen catalog. Character C01 approval affects subsequent character production. It does not block work on conversation, storage, controls, accessibility or provider integration. If an approved asset is missing, report the affected surface and continue independent work.
+Use this branch or its implementation descendant. Production code lives in mobile/personal. The Atlas defines layouts, components and responsive variants. Voice dock metadata replaces the legacy footer. The Companion defines overlay, gaze, voice and handoff behavior. Use the actual app and service contracts for runtime capability. Treat sample data, archived prompts, the original desktop Plan.pdf and release notes as context. Keep integrating missing journeys and preserve real features and existing user data.
 
 ## Publishing
 
-This is a public repository. Work on a separate branch for this migration. Review the staged file list and diff. Keep original art, backup ZIPs, personal data, credentials, signing keys, private manifests and build products outside Git. Load reference files from a separate local directory. Do not put private images into commits, issues, logs, CI artifacts or screenshots. Use only explicitly cleared assets for distribution. Preserve history and unrelated changes. Do not publish a release as part of documentation work.
+The owner authorized the V6 source and design assets on this public branch. Prior private-package labels refer to their origin. The owner's distribution terms in README.md and third-party licenses remain in effect. Keep credentials, signing material, private manifests, device captures, personal data, caches, model weights, archives and build products out of Git. Review staged files and diffs. Keep merging, signing and distribution separate from implementation.
 
 ## Development and delivery
 

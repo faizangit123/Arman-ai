@@ -1,0 +1,28 @@
+# V6 Android implementation notes
+
+Production code lives in [mobile/personal](../../mobile/personal). This branch integrates the changes based on 4c36523. See the [current handoff](../../HANDOFF.md) and [V6 approval](DESIGN_REVIEW.md).
+
+## Implementation
+
+| Area | Changes and ownership |
+| --- | --- |
+| Layout and motion | `Ivory.tsx` measures the Home and plain Listening anchors. `VoiceArt.tsx` uses the V6 character. `useReducedMotion.ts` combines Android motion settings with a saved still-pose option. Jost and higher contrast actions continue through setup. |
+| Chat and tools | `design.ts`, `AssistantUI.tsx`, `AssistantMenu.tsx` and `Dashboard.tsx` share colors, drawer rows, sheets, larger targets and navigation. `App.tsx` supports photo and history shortcuts, starter actions, selectable bubbles and resuming automatic scrolling. |
+| Settings and Android | `ControlCenter.tsx` and `PhonePermissions.tsx` expose settings, Android access, alert categories and privacy. The native widget, floating assistant and notification resources use the updated styling. Edition guards remain in place. |
+| Search and trip planning | `searchReview.ts` handles clarification, corrections, passenger count, date checks and the encoded query. `SearchReviewCard.tsx` separates editing from opening Google. Only a reviewed query can be opened. `MemoryLibrary.tsx` lets the user edit or forget their departure city. A reviewed draft can survive restart. |
+| Headlines | `NewsModule.kt` keeps the existing BBC News and Guardian feeds for world, technology and business, with cancellation. Chat displays the actual publisher, source link, publication date if present, retrieval time, refresh and retry. General search still opens a browser. |
+| Protected notes | `NoteTransfer.tsx`, `noteArchive.ts`, `NotesFile.kt` and `NotesEnvelope.java` support up to 500 saved notes through the local Android file picker on Android 8+. A passphrase protects the file with PBKDF2 and AES-GCM. Preview comes before the SQLite merge. Identical notes are skipped. |
+
+## Evidence
+
+- All 297 package manifest hashes and 57 reference files matched in the original review. The viewer checks covered 132 routes, 64 geometry cases, 20 expressions and 26 motion links. These are scripted examples.
+- TypeScript passed. Node ran 125 tests with no failures. The corrected reminder fixture includes the permission reader used by the app. Separate Java checks exercised a Unicode round trip, different ciphertext on repeat export, wrong passphrase, byte changes and truncation.
+- The local model matches the project SHA-256. The [build instructions](BUILD.md) cover the two emulator variants and private cache.
+
+## Limits
+
+The emulator cannot establish physical microphone performance, handset frame pacing, launcher compatibility or delivery through real provider accounts. Sourced headline feeds cover three topics. There is no general research synthesis, verified fare inventory, payment or ticket issuance in this pass. Note transfer excludes chats, accounts and preferences. Keep all unverified journeys open in the [Android review sheet](ANDROID_REVIEW.csv). See [PLAN.md](PLAN.md) for the next acceptance work.
+
+## Voice and floating companion · 18 December 2026
+
+The newest interactive design is Arman V6 Companion.html. The companion code is integrated in the app. The standalone design uses examples. The Android implementation and outstanding integrations are described in COMPANION.md.

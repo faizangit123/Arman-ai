@@ -1,3 +1,4 @@
+import {design} from './design';
 import React,{useEffect,useState} from 'react';
 import {Text,TextInput,View} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
@@ -33,13 +34,13 @@ export function MobileEngine(){
     }catch(error){setMessage(error instanceof Error?error.message:'Could not save preferences.');}
     finally{setBusy(false);}
   }
-  const input={backgroundColor:'#0A303B',color:'white',padding:12,borderRadius:10};
+  const input={backgroundColor:design.color.raised,minHeight:52,borderWidth:1,borderColor:design.color.line,color:design.color.text,fontFamily:design.type.family,padding:12,borderRadius:10};
   const choice=(value:string,label:string)=>label+(loaded&&mode===value?' · Selected':'');
-  return <View style={{gap:12}}><Text style={{color:'white'}}>{!loaded?'Reading connection preferences…':mode==='desktop'?'Ollama needs the paired computer online over USB.':mode==='phone'||!connected?'Chat uses the model on this phone.':'Chat tries your private online service first. Offline actions remain available.'}</Text>
+  return <View style={{gap:12}}><Text style={{color:design.color.text,fontFamily:design.type.family}}>{!loaded?'Reading connection preferences…':mode==='desktop'?'Ollama needs the paired computer online over USB.':mode==='phone'||!connected?'Chat uses the model on this phone.':'Chat tries your private online service first. Offline actions remain available.'}</Text>
     <Action title={choice('auto','Automatic')} disabled={busy} onPress={()=>void select('auto')}/>
     <Action title={choice('phone','On this phone')} disabled={busy} onPress={()=>void select('phone')}/>
     <Action title={choice('desktop','Paired computer')} disabled={busy} onPress={()=>void select('desktop')}/>
-    <Text style={{color:'#ddd'}}>{paired?'A pairing certificate is saved. Desktop requests check the connection when used.':'Pair your computer in Desktop link to use Ollama.'}</Text>
+    <Text style={{color:design.color.secondary,fontFamily:design.type.family}}>{paired?'A pairing certificate is saved. Desktop requests check the connection when used.':'Pair your computer in Desktop link to use Ollama.'}</Text>
     {connected&&<Action title={choice('online','Private online service')} disabled={busy} onPress={()=>{setBusy(true);void SecureStore.setItemAsync('inference.mode','online').then(()=>{endOnlineSession();setMode('online');setMessage('');}).catch(()=>setMessage('Could not select the saved service.')).finally(()=>setBusy(false));}}/>}
     <Action title="Connect private online service" disabled={busy} onPress={()=>setSetup(!setup)}/>
     {connected && <Action title="Disconnect private online service" disabled={busy} onPress={()=>void (async()=>{
@@ -48,9 +49,9 @@ export function MobileEngine(){
         setConnected(false);setToken('');setMessage('Online access removed from this phone.');
       }catch{setMessage('Could not finish disconnecting. Please retry.');}finally{setBusy(false);}
     })()}/>}
-    {setup&&<><Text style={{color:'#ddd'}}>Sends your current message and up to three recent exchanges from this online session to your private service and its provider. Switching modes clears that context. Requires an HTTPS service and an expiring access pass.</Text>
-    <TextInput style={input} accessibilityLabel="HTTPS chat address" placeholderTextColor="#bbb" placeholder="HTTPS chat address" autoCapitalize="none" value={url} onChangeText={setUrl}/>
-    <TextInput style={input} accessibilityLabel="Temporary access pass" placeholderTextColor="#bbb" placeholder="Temporary access pass" secureTextEntry autoCapitalize="none" value={token} onChangeText={setToken}/>
+    {setup&&<><Text style={{color:design.color.secondary,fontFamily:design.type.family}}>Sends your current message and up to three recent exchanges from this online session to your private service and its provider. Switching modes clears that context. Requires an HTTPS service and an expiring access pass.</Text>
+    <TextInput style={input} accessibilityLabel="HTTPS chat address" placeholderTextColor={design.color.secondary} placeholder="HTTPS chat address" autoCapitalize="none" value={url} onChangeText={setUrl}/>
+    <TextInput style={input} accessibilityLabel="Temporary access pass" placeholderTextColor={design.color.secondary} placeholder="Temporary access pass" secureTextEntry autoCapitalize="none" value={token} onChangeText={setToken}/>
     <Action title="Allow online chat" disabled={busy} onPress={()=>void select('online')}/></>}
-    {!!message&&<Text accessibilityLiveRegion="polite" style={{color:'#ddd'}}>{message}</Text>}</View>;
+    {!!message&&<Text accessibilityLiveRegion="polite" style={{color:design.color.secondary,fontFamily:design.type.family}}>{message}</Text>}</View>;
 }

@@ -76,3 +76,12 @@ mobile/android/**/build/
 releases/
 mobile/personal/.expo/
 mobile/personal/android/.kotlin/
+
+# Local design review and signing output
+design/v6/review-apks/
+*.apk
+*.aab
+*.idsig
+*.keystore
+*.jks
+*.gguf

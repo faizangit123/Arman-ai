@@ -142,6 +142,7 @@ class MeetingPrepService : JobService() {
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val open = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification = NotificationCompat.Builder(this, "meeting-prep")
+            .setColor(getColor(R.color.arman_coral))
             .setSmallIcon(R.drawable.arman_notification).setContentTitle("Meeting preparation")
             .setContentText("Tap to read your calendar update.").setAutoCancel(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(open).build()

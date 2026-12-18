@@ -1,0 +1,28 @@
+# Private Android review build
+
+Run the commands below from the repository root using PowerShell. Supply -Cache with your prepared local Android toolchain cache path.
+
+## Rebuild
+
+```powershell
+Push-Location mobile\personal
+npm.cmd run typecheck
+npm.cmd test
+Pop-Location
+.\design\v6\review-build.ps1 -Edition both
+```
+
+The local script uses Gradle 8.14.3, a portable JDK 17, SDK tools and the dependency cache in `%USERPROFILE%\.arman-review-cache`. Keep `review-cache.gradle` next to the script. It uses the locally cached React Native and Hermes 0.81.5 libraries when both are available. Their SHA-512 hashes were compared with the Gradle module metadata. No system Java installation is required. The project needs its installed Node dependencies and the verified SmolLM2 model under `.arman-android\models`.
+
+The script checks for the model, character stage, native x86_64 library and JS bundle, then signs with the Android debug keystore and verifies the signatures. The Gradle release variant embeds the bundle. These APKs are for emulator review only. Keep them private. They carry no production signature.
+
+## Launch on the test emulator
+
+```powershell
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+& $adb devices
+& $adb -s emulator-5554 install --no-incremental -r .\design\v6\review-apks\Arman-V7-full-emulator.apk
+& $adb -s emulator-5554 shell am start -W -n ai.arman.personal/.MainActivity
+```
+
+Confirm the serial belongs to the test profile first. Both editions use `ai.arman.personal` and replace each other. Installing with `-r` retains app data when signatures match. On a signature mismatch use a separate test profile. Preserve the existing installation and its data.

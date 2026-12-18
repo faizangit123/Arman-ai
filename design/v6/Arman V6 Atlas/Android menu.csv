@@ -1,0 +1,26 @@
+﻿Section,Label,Purpose,App.tsx line,Board,Mode
+Your day,My day,Appointments and reminders,2446,E01,Check scope
+Your day,Tasks and activity,"Progress, approvals and results",2447,NAV10,Check scope
+Your day,My checklists,"Create lists, track items and set reminders",2448,LST01,Check scope
+Your day,Personal overview,"Upcoming obligations, decisions and automatic follow-ups",2449,NAV06,Check scope
+Your day,Scheduled briefings,Review recurring goals and their results,2450,WRK08,Check scope
+Your day,Your goals,"Results, permissions and unfinished steps",2451,WRK01,Check scope
+Your day,Memory and context,"Preferences, people and commitments",2452,MEM01,Check scope
+Your day,My notes,"Search, edit or create a note",2453,LST08,Check scope
+Your day,Meeting brief,Prepare for your next meeting,2454,DAY01,Check scope
+Your day,Conversation history,Find a previous exchange,2455,B20,Check scope
+Your day,"Notes, reminders and tools",Browse your phone tools,2456,NAV08,Check scope
+Actions,Contacts,Call or write to a saved contact,2457,MSG01,Check scope
+Actions,Installed apps,Open an app or search Google Play,2458,CON06,Check scope
+Actions,Check my email,Read from your connected mailbox,2459,Q01,Check scope
+Actions,WhatsApp previews,Read accessible messages and review a reply,2460,MSG23,Personal only
+Actions,Connections,"Mail, phone access and connected services",2461,CON01,Check scope
+Actions,Phone tools,"Files, photos and device actions",2462,NAV08,Check scope
+Settings,Voice and language,"Spoken replies, language and pace",2463,VOC01,Check scope
+Settings,Personal preferences,"Your name, greetings and quiet hours",2464,VOC17,Check scope
+Settings,Listen for “Hey Arman”,Start a foreground wake-word session,2465,VOC08,Check scope
+Settings,Android permissions,Review access on this device,2466,CON03,Check scope
+Settings,AI Engine,Available models and connection status,2467,PC06,Check scope
+Settings,Link a desktop,Pair with your computer,2468,PC01,Check scope
+Settings,Display and text size,Open Android display preferences,2469,CON16,Check scope
+Settings,About Arman,App version and edition,2470,CON12,Check scope

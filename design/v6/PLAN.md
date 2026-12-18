@@ -1,0 +1,39 @@
+# Android implementation plan
+
+The working app is in [mobile/personal](../../mobile/personal). The [review sheet](ANDROID_REVIEW.csv) tracks evidence for each journey.
+
+## Implemented in the private build
+
+- Applied the V6 palette to chat, reviews, daily tools, settings, compact controls and Android resources. Reused the animated character and added an option for still poses.
+- Added Quick settings, permission status refresh, editable search and trip drafts, and a departure city the user can save, change or forget.
+- Added encrypted transfer of saved notes with a preview and duplicate protection. Kept other personal data outside these files.
+- Prepared repeatable Full and Shared emulator builds with the verified local model. See [the build notes](BUILD.md).
+
+## Next acceptance work
+
+1. Compare Home and Listening at the reference size. Check small screens, rotation, keyboard, 2× text, TalkBack, animation timing and interruptions on physical hardware. Inspect widget and overlay controls in both editions.
+2. Run the [meeting journey](GOAL.md) with a synthetic calendar. Verify permission recovery, correction, a moved occurrence, refusal, duplicate taps and recovery after restart. Check scheduled alerts separately from delivery.
+3. Exercise saved notes through Android file selection, cancel, invalid files, preview, merge and restore on a fresh profile. Check temporary sessions for durable writes. Keep broader backup and restore open until each data category has a migration and deletion test.
+4. Add source-backed research when a permitted provider is available. For travel, use a supported supplier sandbox to exercise price changes, invalidated approval, interrupted payment, receipts and cancellations. Keep unsupported actions unavailable.
+5. Check edition boundaries, app upgrades, low-memory fallback and existing integrations. Resolve defects and record any limitations before release review. Keep all captures and signing material private.
+
+## Voice and floating companion · 18 December 2026
+
+Implemented in the private Android source
+
+- Render touch-directed gaze on the GL stage and a layered floating icon. Share the V6 pose palette with the design handoff. Use Android utterance ranges for captions, estimated progress when ranges are missing, and a short fixed spoken handoff when the overlay is visible.
+- Route common Hinglish phrases, app and website launches, marketplace queries and public product link checks. Offer a next turn to open the checked page.
+- Connect a user-selected Android folder. Search, open, create and verify new files. Revise simple XLSX cells and append DOCX paragraphs into separate copies. Generate PDFs from text.
+- Limit a pre-authorized WhatsApp notification reply to a single direct conversation, one eligible incoming message and 15 minutes. Allow cancellation and report submission separately.
+
+Remaining work
+
+1. Check mixed-language speech recognition, interruption, word timing and overlay behaviour on physical devices with different speech engines. Cover screen lock, device rotation, process restart and accessibility.
+2. Round-trip representative DOCX, PDF and XLSX files through independent readers. Confirm source preservation on failed writes. Add more complex editing only with equivalent preservation tests.
+3. Test the reply rule on a dedicated test account with consent. Exercise expiry, group and same-name rejection, updates, cancellation, duplicate delivery and status notification privacy. Keep general autonomous conversations out of the current release.
+4. Connect permitted travel inventory and marketplace providers. Demonstrate timestamps, route and fare constraints, changed prices, payment handoff and independently verified receipts before describing those examples as live.
+5. Keep an explicit distinction between the V6 preview and the Android build. The interactive design uses fictional transactions, example amounts and simulated host applications.
+
+### Android review on 18 December 2026
+
+The Full x86_64 build installed and launched on an API 37 emulator in read-only mode. Using typed input with the overlay permission enabled for the test profile, “Open Clock” opened Android Clock. The 147-pixel Arman overlay appeared on the right. Dragging moved it to the left edge and tapping reopened compact Arman. No microphone, linked account, real checkout or outgoing message was used. TypeScript, build, signature and simulated bridge checks passed. Physical-device audio, Office round trips and the live integration cases above remain open.

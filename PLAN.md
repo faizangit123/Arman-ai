@@ -1,8 +1,8 @@
-# Android V2 delivery plan
+# Android V6 delivery plan
 
 ## Scope and working rhythm
 
-The owner and designer manage visual decisions and private files. Codex implements the app in the existing React Native project when given the handoff. This documentation branch contains no new runtime behavior.
+Build the approved V6 experience in mobile/personal. Use the [implementation brief](ASTRA_PROMPT.md) to sequence the work and the [V6 implementation evidence](design/v6/PLAN.md) to identify remaining gaps. The older milestone details below retain relevant feature requirements. The V6 references supersede earlier design gates and private-path instructions.
 
 Codex should work through the largest coherent set of user journeys possible. Begin with the current source, branch state and necessary design references. Then implement. Carry a request from the real entry point through the interface, service, persistence, cancellation, recovery and result. When one batch is complete, continue into the next available batch in the same session. Avoid stopping at a plan, an isolated component, a passing test or another handoff.
 
@@ -10,7 +10,7 @@ Use focused checks for risky changes. Group routine type checks, tests and devic
 
 ## Design and preparation
 
-Review C01 against the approved Home before additional character production. After approval, obtain the missing C02_08 background, validate the existing alpha layers and confirm the logo, typography and dock. Use the existing catalog, including the [24 voice, booking and memory states](docs/mobile-v2/VOICE_JOURNEYS.md). Keep runtime artwork out of this public repository unless explicitly cleared. Design review can proceed alongside independent engineering.
+V6, the C01 v2 character and C02 assembly are approved. Use the [Atlas](design/v6/Arman%20V6%20Atlas/README.md), [floating companion](design/v6/COMPANION.md) and [24 voice, booking and memory requirements](docs/mobile-v2/VOICE_JOURNEYS.md). Check real layouts against the exports and use a single rendering path for the character. The approved source assets are available on this branch. Preserve the ownership terms and keep any new private captures local.
 
 ## First working demonstration
 

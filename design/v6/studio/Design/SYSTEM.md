@@ -1,0 +1,57 @@
+# Screen and component specification
+
+## Reading the reference
+
+Open the local HTML with JavaScript enabled. Tap the opening to skip. First launch runs A02 → A03 → A05 → A10 → A11 → A18 → Home in the viewer. Tap the menu for Design index, Expressions, Plan a trip, Tasks and activity, My desk or Settings. The index allows direct inspection of every screen, including alternatives that do not belong in the default path. Use URL fragments such as #A03, #B01, #B20, #I06, #X13, #M14 or #index when reviewing locally. The prototype resets on reload. A device permission grant, a provider receipt and a purchase cannot originate here.
+
+## Geometry and visual hierarchy
+
+- Measure the real app window in dp. Deduct system bars, cutouts and IME once. Anchor the Home layout against full-window measurements in Viewer/homeMeasures.ts and Reference/B01_LAYOUT.json. Keep one vertical rail in both orientations. Never switch to a mascot column plus a separate text column.
+- The B01-A board measures approximately 209.89 × 234.45 dp for the body, centered at 205.85 × 436.72 dp on 412 × 892. Voice disc center is 206 × 801.12 dp, diameter approximately 68.4 dp. The shadow is separate. The transparent or ivory art canvas is larger than the visible body. Scale uniformly and preserve the slight lower right eye. The y origin in the square projection is 0.516 of its side.
+- Match body, eyes, satellites and shadow as a unit. The B01 active stage uses the same geometry while plain Listening is visible. The stage can compact when there is a decision card or the font size requires scrolling. Keep controls reachable while text scrolls. The header uses one ribbon wordmark. In conversation an accessible End action replaces the leading menu. The middle button pauses, resumes or interrupts according to actual audio state.
+- A03, A05 and A10 come from the latest separate 1152 × 2048 boards. At 360 × 640 dp the side margin is 24 dp. A03 has an approximately 163 × 181 dp visible body centered near (180,311). Button bounds are approximately (24,555) to (336,604). The title and subtitle centers sit at y=486 and y=520. A05 has its title around y=384, question near y=458, pill from y=479 to 524, Continue from y=536 to 581 and helper at y=600. A10 uses a centered title near y=209, account card from y=286 to 474, action from y=490 to 536 and secondary action near y=562. Expand touch hit boxes to 48 dp. On taller phones keep the button group low and distribute surplus space above the content. Keyboard and accessibility take precedence over empty space.
+- See tokens.json for palette, type ramps, radii, shadows and component sizing. The warm #FAF5EC ground matches the baked edges. The older #FAF7F0 proposal remains in the historical layout measurements. Match views over the actual baked background. Gaps, typography and controls use native dp and sp. Use the bundled Jost Regular and Bold files under OFL. Use the bold file for headings and strong actions. Check Android font metrics before sign-off. Use a font with the required currency and script coverage.
+- Brand orange on ivory or white may have insufficient text contrast. Reserve it for shape, imagery and selected states. Use measured high-contrast text and a deeper coral filled button where required. Evaluate the bright onboarding actions against the reference and record any accessibility adjustment. Use approved provider marks at release. Small marks in the viewer are schematic.
+
+## V6 layout rules
+
+Read Viewer/viewport.js and then Viewer/finish.css for final geometry. The desktop viewer uses a single centered portrait window. The phone layout fills the viewport. Deduct cutout, navigation and keyboard insets only once. Welcome reserves measured text height, the action and its bottom margin before sizing the mascot. Name and account screens keep the spare space above the content. On compact or larger-text displays switch Welcome to a scrollable stack. All controls remain in reading order.
+
+Expressions share one square canvas across all twenty cues. Keep the stage centered even when the label wraps. Preserve the running character when the caption slides in. The review controls, numbering and sample scenarios are for design inspection only. On fare lists keep the price on its own trailing edge. On the permissions, desk and settings lists match the 34 dp tinted icon wells, 19 dp strokes and the 60 dp minimum row in finish.css. The account card uses a more compact 48 dp minimum.
+
+## Component families
+
+| Family | Construction and behavior |
+| --- | --- |
+| Welcome, name, connect, intro, mic, finish | Bottom-biased stack with generous clear upper region. Leading Back after Welcome. 24 dp outer space, 52–56 dp primary and 48 dp secondary. Keep fields above the keyboard. Display observed grant status separately from actions. |
+| Home, voice, focus | White three-control dock, status beneath the projected shadow, one line for a recent phrase and full transcript behind a named button. Full-height direct state links isolate individual cues. The normal Home voice button runs a connected scripted exchange. |
+| Drawer, sheet | Leading panel about 84% width, 344 dp cap in review, 26 dp outside rounding. Keep all destinations through native search and grouping. Sheet uses 14 dp gutter, 20 dp inner padding and 25 dp radius. Trap modal focus and return it to the opener. |
+| Lists, pickers, agenda | Title at leading edge, optional search and date strip. Rows have a full-width hit area, leading identity, title, one supporting line and clear trailing action. Expand long text vertically. Preserve list position on detail return. |
+| Chat, compose, camera, photo | Trailing user text uses peach, leading assistant text uses paper. Set a 91% maximum bubble width. Allow selection. Place the composer above the IME and preserve focus. Fit images without cropping faces. Retake or clear before submission. |
+| Tasks, progress, forms | One semantic group per card. Place destination, current step, editable values, limitations and primary decision in reading order. Preserve a failed step inline. Use progress determinate only where verified. |
+| Journey | Compact 3D stage above one scrollable decision. Local time and currency visible. White voice, type and stop controls stay above the bottom inset. The sample command sheet represents recognition events. |
+| Launcher, floating, overlay, widget, notice | App-owned content only. Keep a 48 dp minimum target around a small mascot. Drag after 6 dp slop and respect left/right cutouts. Snap to a safe edge. Keep the reply card clear of the keyboard. The sample layout does not open Gmail or request overlay access. |
+
+## Data contract
+
+Each record in screens.json carries its own fragment, component family, strings, ordered child components, action targets, animation, real Android entry, related references and acceptance check. Paths in references are relative to Design. Text in braces is runtime data. The viewer defines example values in Viewer/system.js. For production use typed state and localized strings. The editable source screens.txt uses ID, family, title, description, rows, primary, secondary and take separated by vertical bars. Rows split on semicolons. A tilde introduces a secondary line or binding, a greater-than sign selects the destination. The first character can select field (!), toggle (+), group (#), query (?) or money (=). The compiler turns those into explicit JSON types. Uppercase IDs are screens. Other destination names refer to navAction in the viewer. Use the equivalent Android handler after checking capabilities.
+
+## Required variants for every relevant screen
+
+| Situation | Visual treatment | Safe next action |
+| --- | --- | --- |
+| Loading | Keep the title and a stable content footprint. Mark busy once. | Allow Back or Stop until committed. |
+| No data | Plain explanation with a relevant action. Hide empty groups. | Start a new item or clear the filter. |
+| Restricted, unsupported or denied | State the blocked capability in context. Show permission rationale once. | Offer Settings when necessary and a working alternative. |
+| Bad input | Associate an error with its field. Keep all entered data. | Focus the invalid field. Revalidate before continuing. |
+| Stale | Show last verified time and what changed. | Refresh. Require another decision. |
+| Partial or uncertain | Retain successful steps and distinguish unsubmitted from unknown. | Retry only verified failed steps. Check status before retrying uncertain work. |
+| Offline or quota exhausted | Mark saved information as older and identify available local tools. | Offer explicit retry with no automatic paid fallback. |
+| Canceled or revoked | Remove any pending authorization. Preserve the appropriate reversible draft. | Confirm the resulting state. Avoid implying undo after submission. |
+| Success | Show a verified source, precise status and durable receipt when available. | Inspect, continue or return. |
+
+## Voice continuity
+
+For the meeting journey interrupt a spoken answer with “Where is it?” and request an alert 15 minutes before the same occurrence. Recheck the event after permission. For the travel example preserve a single adult, Delhi to Dubai, evening preference and the selected offer ID. Friday 18 December 2026 can change to Saturday 19 December. A new search clears the prior quote. The sample second offer includes ₹18,800 fare and taxes plus ₹400 booking fee. FLY1200 removes ₹1,200, leaving ₹18,000. A subsequent ₹500 change makes ₹18,500 and needs a new decision. I08 is a handoff. I09 is unknown, I10 shows a fictional issued receipt and I12 keeps refund eligibility distinct from refund confirmation. Real supplier identity and results remain dependencies.
+
+Clarify ambiguous people and times. Keep temporary conversation text out of durable history, logs and fact stores. A provider request must show the minimum data and obtain required consent. An OS or provider panel must be invoked through its actual interface. Do not draw credential, biometric or payment forms.

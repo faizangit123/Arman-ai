@@ -1,0 +1,5891 @@
+[
+  {
+    "id": "A01",
+    "fragment": "#A01",
+    "surface": "Android native splash / launch mark",
+    "family": "mark",
+    "title": "Arman AI",
+    "lead": "",
+    "content": [],
+    "primary": {
+      "text": "Continue",
+      "target": "A02"
+    },
+    "secondary": null,
+    "take": null,
+    "motion": "M01",
+    "androidEntry": "App.tsx + Signature.tsx + setupPath.ts",
+    "acceptance": "Restore the persisted setup step. Allow decline, revoke and keyboard access. Never label a permission granted on tap.",
+    "references": [
+      "Boards/04_Opening_and_onboarding/00_A01_launch_mark.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "A02",
+    "fragment": "#A02",
+    "surface": "Cinematic opening final frame",
+    "family": "opening",
+    "title": "Cinematic opening",
+    "lead": "",
+    "content": [],
+    "primary": {
+      "text": "Meet Arman",
+      "target": "A03"
+    },
+    "secondary": null,
+    "take": null,
+    "motion": "M02",
+    "androidEntry": "App.tsx + Signature.tsx + setupPath.ts",
+    "acceptance": "Restore the persisted setup step. Allow decline, revoke and keyboard access. Never label a permission granted on tap.",
+    "references": [
+      "Boards/M02.webp",
+      "Boards/04_Opening_and_onboarding/01_M02_opening_storyboard.webp",
+      "Boards/04_Opening_and_onboarding/07_M02_KF07_acknowledgment.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Related code in patch, unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "A03",
+    "fragment": "#A03",
+    "surface": "Welcome / Meet Arman / Get Started",
+    "family": "welcome",
+    "title": "Meet Arman",
+    "lead": "Your personal AI assistant",
+    "content": [],
+    "primary": {
+      "text": "Get Started",
+      "target": "A05"
+    },
+    "secondary": null,
+    "take": "Ready",
+    "motion": "M03",
+    "androidEntry": "App.tsx + Signature.tsx + setupPath.ts",
+    "acceptance": "Restore the persisted setup step. Allow decline, revoke and keyboard access. Never label a permission granted on tap.",
+    "references": [
+      "Boards/A03.webp",
+      "Boards/04_Opening_and_onboarding/12_A03_meet_arman.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Related code in patch, unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "A04",
+    "fragment": "#A04",
+    "surface": "Intro continuation and capabilities overview",
+    "family": "intro",
+    "title": "What can I do?",
+    "lead": "Speak naturally. Change one detail at a time.",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Plan my day",
+        "detailOrField": "See meetings and reminders",
+        "target": "E01"
+      },
+      {
+        "kind": "choice",
+        "label": "Prepare a reply",
+        "detailOrField": "Review every word before sending",
+        "target": "G05"
+      },
+      {
+        "kind": "choice",
+        "label": "Find a flight",
+        "detailOrField": "Compare options and prices",
+        "target": "H01"
+      }
+    ],
+    "primary": {
+      "text": "Continue",
+      "target": "A06"
+    },
+    "secondary": {
+      "text": "Skip overview",
+      "target": "A10"
+    },
+    "take": "Curious",
+    "motion": "M04",
+    "androidEntry": "App.tsx + Signature.tsx + setupPath.ts",
+    "acceptance": "Restore the persisted setup step. Allow decline, revoke and keyboard access. Never label a permission granted on tap.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "A05",
+    "fragment": "#A05",
+    "surface": "Personalization / preferred name",
+    "family": "name",
+    "title": "Hi, I’m Arman.",
+    "lead": "Your personal AI assistant.",
+    "content": [
+      {
+        "kind": "field",
+        "label": "Your name",
+        "detailOrField": "name",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Continue",
+      "target": "A10"
+    },
+    "secondary": {
+      "text": "Or tap the microphone to speak",
+      "target": "voiceName"
+    },
+    "take": null,
+    "motion": "M04",
+    "androidEntry": "App.tsx + Signature.tsx + setupPath.ts",
+    "acceptance": "Restore the persisted setup step. Allow decline, revoke and keyboard access. Never label a permission granted on tap.",
+    "references": [
+      "Boards/A05.webp",
+      "Boards/04_Opening_and_onboarding/13_A05_preferred_name.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Related code in patch, unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "A06",
+    "fragment": "#A06",
+    "surface": "Language picker",
+    "family": "picker",
+    "title": "Your language",
+    "lead": "Choose the language for spoken requests.",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "English (India)",
+        "detailOrField": "English · India",
+        "target": "locale"
+      },
+      {
+        "kind": "choice",
+        "label": "English (US)",
+        "detailOrField": "English · United States",
+        "target": "locale"
+      },
+      {
+        "kind": "choice",
+        "label": "English (UK)",
+        "detailOrField": "English · United Kingdom",
+        "target": "locale"
+      }
+    ],
+    "primary": {
+      "text": "Continue",
+      "target": "A07"
+    },
+    "secondary": {
+      "text": "Use device language",
+      "target": "A07"
+    },
+    "take": null,
+    "motion": "M04",
+    "androidEntry": "App.tsx + Signature.tsx + setupPath.ts",
+    "acceptance": "Restore the persisted setup step. Allow decline, revoke and keyboard access. Never label a permission granted on tap.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "A07",
+    "fragment": "#A07",
+    "surface": "Voice picker and preview",
+    "family": "intro",
+    "title": "How should I sound?",
+    "lead": "Choose a voice available on this phone.",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Voice sample",
+        "detailOrField": "Hello, I’m Arman. How can I help?",
+        "target": "sampleVoice"
+      },
+      {
+        "kind": "toggle",
+        "label": "Spoken replies",
+        "detailOrField": "Read answers aloud",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Continue",
+      "target": "A08"
+    },
+    "secondary": {
+      "text": "Use text",
+      "target": "A08"
+    },
+    "take": "Speaking",
+    "motion": "M04",
+    "androidEntry": "App.tsx + Signature.tsx + setupPath.ts",
+    "acceptance": "Restore the persisted setup step. Allow decline, revoke and keyboard access. Never label a permission granted on tap.",
+    "references": [
+      "Boards/04_Opening_and_onboarding/15_voice_test.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "A08",
+    "fragment": "#A08",
+    "surface": "Sign in or optional local setup",
+    "family": "intro",
+    "title": "Start on this phone",
+    "lead": "You can use Arman without connecting an account.",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Continue locally",
+        "detailOrField": "Keep personal preferences on this phone",
+        "target": "A11"
+      },
+      {
+        "kind": "choice",
+        "label": "Connect an account",
+        "detailOrField": "Choose what to share",
+        "target": "A10"
+      }
+    ],
+    "primary": {
+      "text": "Continue",
+      "target": "A11"
+    },
+    "secondary": {
+      "text": "Explore features",
+      "target": "A04"
+    },
+    "take": "Happy",
+    "motion": "M04",
+    "androidEntry": "App.tsx + Signature.tsx + setupPath.ts",
+    "acceptance": "Restore the persisted setup step. Allow decline, revoke and keyboard access. Never label a permission granted on tap.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "A09",
+    "fragment": "#A09",
+    "surface": "Email sign in / create account if supported",
+    "family": "intro",
+    "title": "Continue with {provider}",
+    "lead": "The provider handles sign-in. Never enter a password in Arman.",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Account access",
+        "detailOrField": "Check the account and requested scopes before continuing.",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Example only",
+        "detailOrField": "Sign-in is unavailable in this preview.",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Back to accounts",
+      "target": "back"
+    },
+    "secondary": {
+      "text": "Continue without linking",
+      "target": "A11"
+    },
+    "take": null,
+    "motion": "M21",
+    "androidEntry": "App.tsx + Signature.tsx + setupPath.ts",
+    "acceptance": "Restore the persisted setup step. Allow decline, revoke and keyboard access. Never label a permission granted on tap.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "A10",
+    "fragment": "#A10",
+    "surface": "Account connection / OAuth handoff (app-owned surface)",
+    "family": "connect",
+    "title": "Let’s get connected.",
+    "lead": "Connect your accounts so I can help you with more.",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Google / Gmail",
+        "detailOrField": "Manage your emails.",
+        "target": "provider"
+      },
+      {
+        "kind": "choice",
+        "label": "Google Calendar",
+        "detailOrField": "Organize your schedule.",
+        "target": "provider"
+      },
+      {
+        "kind": "choice",
+        "label": "Microsoft Outlook",
+        "detailOrField": "Connect your work email.",
+        "target": "provider"
+      },
+      {
+        "kind": "choice",
+        "label": "WhatsApp",
+        "detailOrField": "Assist with supported message interactions.",
+        "target": "provider"
+      }
+    ],
+    "primary": {
+      "text": "Continue",
+      "target": "A11"
+    },
+    "secondary": {
+      "text": "Maybe later",
+      "target": "A11"
+    },
+    "take": null,
+    "motion": "M04",
+    "androidEntry": "App.tsx + Signature.tsx + setupPath.ts",
+    "acceptance": "Restore the persisted setup step. Allow decline, revoke and keyboard access. Never label a permission granted on tap.",
+    "references": [
+      "Boards/A10.webp",
+      "Boards/04_Opening_and_onboarding/17_A10_connect_accounts.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Related code in patch, unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "A11",
+    "fragment": "#A11",
+    "surface": "Permissions overview",
+    "family": "intro",
+    "title": "Let me help you.",
+    "lead": "Give me access to the things you want me to help you with.",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Microphone",
+        "detailOrField": "Talk naturally",
+        "target": "A12"
+      },
+      {
+        "kind": "choice",
+        "label": "Contacts",
+        "detailOrField": "Find people by name",
+        "target": "A14"
+      },
+      {
+        "kind": "choice",
+        "label": "Notifications",
+        "detailOrField": "Stay updated",
+        "target": "A15"
+      },
+      {
+        "kind": "choice",
+        "label": "Calendar",
+        "detailOrField": "Prepare for meetings",
+        "target": "calendarGrant"
+      },
+      {
+        "kind": "choice",
+        "label": "Camera",
+        "detailOrField": "Ask about a photo",
+        "target": "A13"
+      },
+      {
+        "kind": "choice",
+        "label": "Floating assistant",
+        "detailOrField": "Access Arman from other apps",
+        "target": "A16"
+      }
+    ],
+    "primary": {
+      "text": "Continue",
+      "target": "A18"
+    },
+    "secondary": {
+      "text": "Set up later",
+      "target": "A18"
+    },
+    "take": null,
+    "motion": "M04",
+    "androidEntry": "App.tsx + Signature.tsx + setupPath.ts",
+    "acceptance": "Restore the persisted setup step. Allow decline, revoke and keyboard access. Never label a permission granted on tap.",
+    "references": [
+      "Boards/04_Opening_and_onboarding/16_A11_permissions_overview.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Related code in patch, unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "A12",
+    "fragment": "#A12",
+    "surface": "Microphone rationale / denied",
+    "family": "mic",
+    "title": "Let’s talk.",
+    "lead": "You can talk to me naturally, just like you would with a person.",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Speech service",
+        "detailOrField": "Android may process audio online.",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Try sample speech",
+      "target": "testVoice"
+    },
+    "secondary": {
+      "text": "Maybe later",
+      "target": "back"
+    },
+    "take": null,
+    "motion": "M07",
+    "androidEntry": "App.tsx + Signature.tsx + setupPath.ts",
+    "acceptance": "Restore the persisted setup step. Allow decline, revoke and keyboard access. Never label a permission granted on tap.",
+    "references": [
+      "Boards/04_Opening_and_onboarding/14_A12_microphone_access.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Related code in patch, unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "A13",
+    "fragment": "#A13",
+    "surface": "Camera and photo access rationale / denied",
+    "family": "intro",
+    "title": "See what you see",
+    "lead": "Use the camera for a visual question. Review the photo before sharing it.",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Camera",
+        "detailOrField": "Only while using the camera.",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Existing photo",
+        "detailOrField": "Choose one image with the system picker.",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Review camera access",
+      "target": "grant"
+    },
+    "secondary": {
+      "text": "Maybe later",
+      "target": "back"
+    },
+    "take": null,
+    "motion": "M20",
+    "androidEntry": "App.tsx + Signature.tsx + setupPath.ts",
+    "acceptance": "Restore the persisted setup step. Allow decline, revoke and keyboard access. Never label a permission granted on tap.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "A14",
+    "fragment": "#A14",
+    "surface": "Contacts rationale / denied",
+    "family": "intro",
+    "title": "Find a contact",
+    "lead": "Use a saved name to prepare a call or message.",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Contacts",
+        "detailOrField": "Review the person and number before any action.",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Review contact access",
+      "target": "grant"
+    },
+    "secondary": {
+      "text": "Maybe later",
+      "target": "back"
+    },
+    "take": null,
+    "motion": "M21",
+    "androidEntry": "App.tsx + Signature.tsx + setupPath.ts",
+    "acceptance": "Restore the persisted setup step. Allow decline, revoke and keyboard access. Never label a permission granted on tap.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "A15",
+    "fragment": "#A15",
+    "surface": "Notifications and notification access rationale",
+    "family": "intro",
+    "title": "Stay informed",
+    "lead": "Alerts and notification access are separate choices.",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Show notifications",
+        "detailOrField": "Updates from Arman",
+        "target": "grant"
+      },
+      {
+        "kind": "choice",
+        "label": "Read supported previews",
+        "detailOrField": "Review sensitive access in Android settings",
+        "target": "grant"
+      }
+    ],
+    "primary": {
+      "text": "Done",
+      "target": "back"
+    },
+    "secondary": {
+      "text": "Maybe later",
+      "target": "back"
+    },
+    "take": null,
+    "motion": "M21",
+    "androidEntry": "App.tsx + Signature.tsx + setupPath.ts",
+    "acceptance": "Restore the persisted setup step. Allow decline, revoke and keyboard access. Never label a permission granted on tap.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "A16",
+    "fragment": "#A16",
+    "surface": "Overlay access and return-from-settings",
+    "family": "intro",
+    "title": "Keep Arman close",
+    "lead": "A floating shortcut can stay above other apps. Drag it to an edge or hide it.",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Display over other apps",
+        "detailOrField": "Check Android settings when you return.",
+        "target": "grant"
+      }
+    ],
+    "primary": {
+      "text": "See the shortcut",
+      "target": "G02"
+    },
+    "secondary": {
+      "text": "Maybe later",
+      "target": "back"
+    },
+    "take": "Ready",
+    "motion": "M24",
+    "androidEntry": "App.tsx + Signature.tsx + setupPath.ts",
+    "acceptance": "Restore the persisted setup step. Allow decline, revoke and keyboard access. Never label a permission granted on tap.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "A17",
+    "fragment": "#A17",
+    "surface": "Optional default assistant / activation setup if supported",
+    "family": "intro",
+    "title": "Call on Arman",
+    "lead": "Use the assistant shortcut where Android supports it.",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Default assistant",
+        "detailOrField": "Current app stays selected until you change it.",
+        "target": "grant"
+      },
+      {
+        "kind": "choice",
+        "label": "Voice activation",
+        "detailOrField": "Optional foreground listening",
+        "target": "F03"
+      }
+    ],
+    "primary": {
+      "text": "Done",
+      "target": "back"
+    },
+    "secondary": {
+      "text": "Skip",
+      "target": "A18"
+    },
+    "take": "Listening",
+    "motion": "M07",
+    "androidEntry": "App.tsx + Signature.tsx + setupPath.ts",
+    "acceptance": "Restore the persisted setup step. Allow decline, revoke and keyboard access. Never label a permission granted on tap.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "A18",
+    "fragment": "#A18",
+    "surface": "Setup complete / Ready",
+    "family": "finish",
+    "title": "We’re ready.",
+    "lead": "I’m here to make your everyday life a little easier.",
+    "content": [],
+    "primary": {
+      "text": "Let’s begin",
+      "target": "B01"
+    },
+    "secondary": {
+      "text": "Just talk to me naturally.",
+      "target": "live"
+    },
+    "take": "Happy",
+    "motion": "M03",
+    "androidEntry": "App.tsx + Signature.tsx + setupPath.ts",
+    "acceptance": "Restore the persisted setup step. Allow decline, revoke and keyboard access. Never label a permission granted on tap.",
+    "references": [
+      "Boards/04_Opening_and_onboarding/18_A18_ready.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Related code in patch, unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "A19",
+    "fragment": "#A19",
+    "surface": "Returning user launch and recovery",
+    "family": "intro",
+    "title": "Welcome back{nameSuffix}",
+    "lead": "Pick up an unfinished task or start fresh.",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Studio review",
+        "detailOrField": "Reminder waiting for review",
+        "target": "J05"
+      }
+    ],
+    "primary": {
+      "text": "Go to Home",
+      "target": "B01"
+    },
+    "secondary": {
+      "text": "Continue typing",
+      "target": "B15"
+    },
+    "take": "Waking",
+    "motion": "M26",
+    "androidEntry": "App.tsx + Signature.tsx + setupPath.ts",
+    "acceptance": "Restore the persisted setup step. Allow decline, revoke and keyboard access. Never label a permission granted on tap.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "B01",
+    "fragment": "#B01",
+    "surface": "Home Ready (original golden, tall adaptation and compact)",
+    "family": "home",
+    "title": "Ready",
+    "lead": "",
+    "content": [],
+    "primary": {
+      "text": "Talk",
+      "target": "live"
+    },
+    "secondary": null,
+    "take": "Ready",
+    "motion": "M05",
+    "androidEntry": "Ivory.tsx + AssistantMenu.tsx + Signature.tsx",
+    "acceptance": "Match B01-A. Keep the dock reachable, Escape and Back equivalent, restore focus on close.",
+    "references": [
+      "Boards/00_Master_reference/B01_home_9x16.webp",
+      "Boards/03_Home_layouts/B01_A_standard_portrait.webp",
+      "Boards/03_Home_layouts/B01_B_compact_portrait.webp",
+      "Boards/03_Home_layouts/B01_C_tall_portrait.webp",
+      "Boards/03_Home_layouts/B01_D_large_portrait.webp",
+      "Boards/03_Home_layouts/B01_E_landscape.webp"
+    ],
+    "visualAuthority": "Approved Home and B01-A",
+    "nativeScope": "Related code in patch, unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "B02",
+    "fragment": "#B02",
+    "surface": "Home menu / capability drawer",
+    "family": "drawer",
+    "title": "Menu",
+    "lead": "",
+    "content": [],
+    "primary": {
+      "text": "Home",
+      "target": "B01"
+    },
+    "secondary": null,
+    "take": null,
+    "motion": "M21",
+    "androidEntry": "Ivory.tsx + AssistantMenu.tsx + Signature.tsx",
+    "acceptance": "Match B01-A. Keep the dock reachable, Escape and Back equivalent, restore focus on close.",
+    "references": [
+      "Boards/07_Navigation_and_accounts/B02_navigation_drawer.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Related code in patch, unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "B03",
+    "fragment": "#B03",
+    "surface": "Quick settings sheet",
+    "family": "sheet",
+    "title": "Quick settings",
+    "lead": "Adjust this conversation.",
+    "content": [
+      {
+        "kind": "toggle",
+        "label": "Spoken replies",
+        "detailOrField": "Read answers aloud",
+        "target": ""
+      },
+      {
+        "kind": "toggle",
+        "label": "Reduce motion",
+        "detailOrField": "Use still poses",
+        "target": ""
+      },
+      {
+        "kind": "toggle",
+        "label": "Larger text",
+        "detailOrField": "Increase type size",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Connected accounts",
+        "detailOrField": "Review access",
+        "target": "F06"
+      }
+    ],
+    "primary": {
+      "text": "All settings",
+      "target": "F01"
+    },
+    "secondary": {
+      "text": "Done",
+      "target": "B01"
+    },
+    "take": null,
+    "motion": "M22",
+    "androidEntry": "Ivory.tsx + AssistantMenu.tsx + Signature.tsx",
+    "acceptance": "Match B01-A. Keep the dock reachable, Escape and Back equivalent, restore focus on close.",
+    "references": [
+      "Boards/02_Brand_and_components/UI01_component_library.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "B04",
+    "fragment": "#B04",
+    "surface": "Voice activating",
+    "family": "voice",
+    "title": "Getting ready",
+    "lead": "Starting the microphone…",
+    "content": [],
+    "primary": {
+      "text": "Start sample",
+      "target": "B05"
+    },
+    "secondary": {
+      "text": "Type instead",
+      "target": "B15"
+    },
+    "take": "Alert",
+    "motion": "M07",
+    "androidEntry": "App.tsx + voiceTurns.ts + Ivory.tsx",
+    "acceptance": "Use microphone, recognition and playback events. Interrupt while speech is in progress. Recheck real permissions, release mic on stop.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Related code in patch, unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "B05",
+    "fragment": "#B05",
+    "surface": "Listening / live interim transcript",
+    "family": "voice",
+    "title": "Listening…",
+    "lead": "When is my next meeting?",
+    "content": [],
+    "primary": {
+      "text": "Use these words",
+      "target": "B06"
+    },
+    "secondary": {
+      "text": "Pause",
+      "target": "B11"
+    },
+    "take": "Listening",
+    "motion": "M08",
+    "androidEntry": "App.tsx + voiceTurns.ts + Ivory.tsx",
+    "acceptance": "Use microphone, recognition and playback events. Interrupt while speech is in progress. Recheck real permissions, release mic on stop.",
+    "references": [
+      "Boards/03_Home_layouts/B01_A_standard_portrait.webp",
+      "Boards/05_Voice_and_motion/M08_listening_waveform.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Related code in patch, unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "B06",
+    "fragment": "#B06",
+    "surface": "Listening silence / end-of-turn",
+    "family": "voice",
+    "title": "Still there?",
+    "lead": "When is my next meeting?",
+    "content": [],
+    "primary": {
+      "text": "Continue",
+      "target": "B07"
+    },
+    "secondary": {
+      "text": "Keep listening",
+      "target": "B05"
+    },
+    "take": "Curious",
+    "motion": "M09",
+    "androidEntry": "App.tsx + voiceTurns.ts + Ivory.tsx",
+    "acceptance": "Use microphone, recognition and playback events. Interrupt while speech is in progress. Recheck real permissions, release mic on stop.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Related code in patch, unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "B07",
+    "fragment": "#B07",
+    "surface": "Understanding / processing",
+    "family": "voice",
+    "title": "Understanding",
+    "lead": "Looking for your next meeting.",
+    "content": [],
+    "primary": {
+      "text": "Check calendar",
+      "target": "B08"
+    },
+    "secondary": {
+      "text": "Cancel",
+      "target": "B01"
+    },
+    "take": "Understanding",
+    "motion": "M10",
+    "androidEntry": "App.tsx + voiceTurns.ts + Ivory.tsx",
+    "acceptance": "Use microphone, recognition and playback events. Interrupt while speech is in progress. Recheck real permissions, release mic on stop.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Related code in patch, unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "B08",
+    "fragment": "#B08",
+    "surface": "Thinking / planning overview",
+    "family": "voice",
+    "title": "Thinking",
+    "lead": "Checking today’s schedule…",
+    "content": [],
+    "primary": {
+      "text": "See answer",
+      "target": "B09"
+    },
+    "secondary": {
+      "text": "Stop",
+      "target": "B01"
+    },
+    "take": "Thinking",
+    "motion": "M10",
+    "androidEntry": "App.tsx + voiceTurns.ts + Ivory.tsx",
+    "acceptance": "Use microphone, recognition and playback events. Interrupt while speech is in progress. Recheck real permissions, release mic on stop.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Related code in patch, unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "B09",
+    "fragment": "#B09",
+    "surface": "Speaking / streaming response",
+    "family": "voice",
+    "title": "Speaking",
+    "lead": "Your studio review starts at 3 PM.",
+    "content": [],
+    "primary": {
+      "text": "Interrupt",
+      "target": "B10"
+    },
+    "secondary": {
+      "text": "View transcript",
+      "target": "B21"
+    },
+    "take": "Speaking",
+    "motion": "M12",
+    "androidEntry": "App.tsx + voiceTurns.ts + Ivory.tsx",
+    "acceptance": "Use microphone, recognition and playback events. Interrupt while speech is in progress. Recheck real permissions, release mic on stop.",
+    "references": [
+      "Boards/05_Voice_and_motion/M12_M13_speaking_and_interruption.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Related code in patch, unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "B10",
+    "fragment": "#B10",
+    "surface": "Barge-in / interruption",
+    "family": "voice",
+    "title": "Go ahead",
+    "lead": "Where is it?",
+    "content": [],
+    "primary": {
+      "text": "Continue",
+      "target": "followup"
+    },
+    "secondary": {
+      "text": "Pause",
+      "target": "B11"
+    },
+    "take": "Interrupted",
+    "motion": "M13",
+    "androidEntry": "App.tsx + voiceTurns.ts + Ivory.tsx",
+    "acceptance": "Use microphone, recognition and playback events. Interrupt while speech is in progress. Recheck real permissions, release mic on stop.",
+    "references": [
+      "Boards/05_Voice_and_motion/M12_M13_speaking_and_interruption.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Related code in patch, unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "B11",
+    "fragment": "#B11",
+    "surface": "Voice paused / resume / type / cancel",
+    "family": "voice",
+    "title": "Paused",
+    "lead": "The microphone is off.",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Type instead",
+        "detailOrField": "Keep the current topic",
+        "target": "B15"
+      }
+    ],
+    "primary": {
+      "text": "Resume",
+      "target": "B05"
+    },
+    "secondary": {
+      "text": "End conversation",
+      "target": "B01"
+    },
+    "take": "Paused",
+    "motion": "M13",
+    "androidEntry": "App.tsx + voiceTurns.ts + Ivory.tsx",
+    "acceptance": "Use microphone, recognition and playback events. Interrupt while speech is in progress. Recheck real permissions, release mic on stop.",
+    "references": [
+      "Boards/05_Voice_and_motion/M12_M13_speaking_and_interruption.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Related code in patch, unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "B12",
+    "fragment": "#B12",
+    "surface": "Microphone unavailable / permission recovery",
+    "family": "voice",
+    "title": "Microphone unavailable",
+    "lead": "Check access or keep typing.",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Microphone access",
+        "detailOrField": "Off",
+        "target": "A12"
+      },
+      {
+        "kind": "choice",
+        "label": "Speech service",
+        "detailOrField": "Choose another service",
+        "target": "F03"
+      }
+    ],
+    "primary": {
+      "text": "Use keyboard",
+      "target": "B15"
+    },
+    "secondary": {
+      "text": "Try again",
+      "target": "B04"
+    },
+    "take": "Concerned",
+    "motion": "M17",
+    "androidEntry": "App.tsx + voiceTurns.ts + Ivory.tsx",
+    "acceptance": "Use microphone, recognition and playback events. Interrupt while speech is in progress. Recheck real permissions, release mic on stop.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Related code in patch, unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "B13",
+    "fragment": "#B13",
+    "surface": "Text conversation empty",
+    "family": "chat",
+    "title": "New conversation",
+    "lead": "What would you like to talk about?",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Prepare for my meeting",
+        "detailOrField": "Calendar and notes",
+        "target": "E05"
+      },
+      {
+        "kind": "choice",
+        "label": "Find a flight",
+        "detailOrField": "Compare fares",
+        "target": "H01"
+      },
+      {
+        "kind": "choice",
+        "label": "Ask about a photo",
+        "detailOrField": "Use a local photo",
+        "target": "B16"
+      }
+    ],
+    "primary": {
+      "text": "Write a message",
+      "target": "B15"
+    },
+    "secondary": {
+      "text": "Talk",
+      "target": "live"
+    },
+    "take": "Ready",
+    "motion": "M19",
+    "androidEntry": "App.tsx + SharedText.tsx + onDevice.ts",
+    "acceptance": "Save text selection and scroll anchor on rotation. Cancel attachment and release local preview. Ask before permanent deletion.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "B14",
+    "fragment": "#B14",
+    "surface": "Text conversation populated / streamed reply",
+    "family": "chat",
+    "title": "Studio review",
+    "lead": "Today",
+    "content": [
+      {
+        "kind": "text",
+        "label": "You",
+        "detailOrField": "{question}",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Arman",
+        "detailOrField": "{answer}",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Add a reminder",
+        "detailOrField": "15 minutes before",
+        "target": "E06"
+      }
+    ],
+    "primary": {
+      "text": "Reply",
+      "target": "B15"
+    },
+    "secondary": {
+      "text": "Ask by voice",
+      "target": "live"
+    },
+    "take": "Speaking",
+    "motion": "M23",
+    "androidEntry": "App.tsx + SharedText.tsx + onDevice.ts",
+    "acceptance": "Save text selection and scroll anchor on rotation. Cancel attachment and release local preview. Ask before permanent deletion.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "B15",
+    "fragment": "#B15",
+    "surface": "Keyboard open / composing / send",
+    "family": "compose",
+    "title": "Conversation",
+    "lead": "What can I help with?",
+    "content": [
+      {
+        "kind": "field",
+        "label": "Message",
+        "detailOrField": "message",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Add a photo",
+        "detailOrField": "Choose an attachment",
+        "target": "B16"
+      }
+    ],
+    "primary": {
+      "text": "Send",
+      "target": "message"
+    },
+    "secondary": {
+      "text": "Use voice",
+      "target": "live"
+    },
+    "take": null,
+    "motion": "M19",
+    "androidEntry": "App.tsx + SharedText.tsx + onDevice.ts",
+    "acceptance": "Save text selection and scroll anchor on rotation. Cancel attachment and release local preview. Ask before permanent deletion.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "B16",
+    "fragment": "#B16",
+    "surface": "Conversation attachment picker",
+    "family": "sheet",
+    "title": "Add to conversation",
+    "lead": "Choose one photo to review.",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Camera",
+        "detailOrField": "Take a photo",
+        "target": "B17"
+      },
+      {
+        "kind": "choice",
+        "label": "Photo library",
+        "detailOrField": "Choose from this device",
+        "target": "pick"
+      },
+      {
+        "kind": "choice",
+        "label": "Shared text",
+        "detailOrField": "Review pasted content",
+        "target": "D11"
+      }
+    ],
+    "primary": {
+      "text": "Cancel",
+      "target": "back"
+    },
+    "secondary": null,
+    "take": null,
+    "motion": "M20",
+    "androidEntry": "App.tsx + SharedText.tsx + onDevice.ts",
+    "acceptance": "Save text selection and scroll anchor on rotation. Cancel attachment and release local preview. Ask before permanent deletion.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "B17",
+    "fragment": "#B17",
+    "surface": "Camera view and visual question (if supported)",
+    "family": "camera",
+    "title": "Camera",
+    "lead": "Use your device’s camera to take a photo.",
+    "content": [],
+    "primary": {
+      "text": "Open camera",
+      "target": "capture"
+    },
+    "secondary": {
+      "text": "Choose an image",
+      "target": "pick"
+    },
+    "take": null,
+    "motion": "M20",
+    "androidEntry": "App.tsx + SharedText.tsx + onDevice.ts",
+    "acceptance": "Save text selection and scroll anchor on rotation. Cancel attachment and release local preview. Ask before permanent deletion.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "B18",
+    "fragment": "#B18",
+    "surface": "Image preview / confirm / retake / clear",
+    "family": "photo",
+    "title": "Ask about this photo",
+    "lead": "The selected image stays in this preview.",
+    "content": [
+      {
+        "kind": "field",
+        "label": "Your question",
+        "detailOrField": "photoQuestion",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Retake",
+        "detailOrField": "Choose a different photo",
+        "target": "capture"
+      }
+    ],
+    "primary": {
+      "text": "Review question",
+      "target": "B19"
+    },
+    "secondary": {
+      "text": "Remove photo",
+      "target": "clearPhoto"
+    },
+    "take": null,
+    "motion": "M20",
+    "androidEntry": "App.tsx + SharedText.tsx + onDevice.ts",
+    "acceptance": "Save text selection and scroll anchor on rotation. Cancel attachment and release local preview. Ask before permanent deletion.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "B19",
+    "fragment": "#B19",
+    "surface": "Image understanding / answer",
+    "family": "photo",
+    "title": "Photo question",
+    "lead": "{photoQuestion}",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Local preview",
+        "detailOrField": "No image was sent. Image analysis needs a supported model.",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Change question",
+      "target": "B18"
+    },
+    "secondary": {
+      "text": "Clear photo",
+      "target": "clearPhoto"
+    },
+    "take": null,
+    "motion": "M20",
+    "androidEntry": "App.tsx + SharedText.tsx + onDevice.ts",
+    "acceptance": "Save text selection and scroll anchor on rotation. Cancel attachment and release local preview. Ask before permanent deletion.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "B20",
+    "fragment": "#B20",
+    "surface": "Conversation history and search",
+    "family": "list",
+    "title": "Conversation history",
+    "lead": "Find a conversation on this phone.",
+    "content": [
+      {
+        "kind": "filter",
+        "label": "Search conversations",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "section",
+        "label": "Today",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Studio review",
+        "detailOrField": "3 PM · Where is it?",
+        "target": "B21"
+      },
+      {
+        "kind": "choice",
+        "label": "Trip to Dubai",
+        "detailOrField": "Evening departures",
+        "target": "I02"
+      },
+      {
+        "kind": "section",
+        "label": "Yesterday",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Morning briefing",
+        "detailOrField": "Agenda and reminders",
+        "target": "C10"
+      },
+      {
+        "kind": "choice",
+        "label": "New project checklist",
+        "detailOrField": "Three items",
+        "target": "E10"
+      }
+    ],
+    "primary": {
+      "text": "New conversation",
+      "target": "B13"
+    },
+    "secondary": {
+      "text": "Done",
+      "target": "B01"
+    },
+    "take": null,
+    "motion": "M21",
+    "androidEntry": "App.tsx + SharedText.tsx + onDevice.ts",
+    "acceptance": "Save text selection and scroll anchor on rotation. Cancel attachment and release local preview. Ask before permanent deletion.",
+    "references": [
+      "Boards/07_Navigation_and_accounts/B20_conversation_history.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "B21",
+    "fragment": "#B21",
+    "surface": "Conversation detail / resume / delete",
+    "family": "chat",
+    "title": "Studio review",
+    "lead": "Today · Voice",
+    "content": [
+      {
+        "kind": "text",
+        "label": "You",
+        "detailOrField": "When is my next meeting?",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Arman",
+        "detailOrField": "Your studio review starts at 3 PM.",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "You",
+        "detailOrField": "Where is it?",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Arman",
+        "detailOrField": "In the second-floor meeting room.",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Delete conversation",
+        "detailOrField": "Review before removing",
+        "target": "remove"
+      }
+    ],
+    "primary": {
+      "text": "Resume conversation",
+      "target": "B15"
+    },
+    "secondary": {
+      "text": "Add reminder",
+      "target": "E06"
+    },
+    "take": null,
+    "motion": "M21",
+    "androidEntry": "App.tsx + SharedText.tsx + onDevice.ts",
+    "acceptance": "Save text selection and scroll anchor on rotation. Cancel attachment and release local preview. Ask before permanent deletion.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "C01",
+    "fragment": "#C01",
+    "surface": "Task request clarification",
+    "family": "focus",
+    "title": "Which meeting?",
+    "lead": "I found two studio reviews.",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Today · 3 PM",
+        "detailOrField": "Second floor",
+        "target": "C02"
+      },
+      {
+        "kind": "choice",
+        "label": "Tomorrow · 10 AM",
+        "detailOrField": "Online",
+        "target": "E02"
+      }
+    ],
+    "primary": {
+      "text": "Choose today",
+      "target": "C02"
+    },
+    "secondary": {
+      "text": "Cancel",
+      "target": "B01"
+    },
+    "take": "Curious",
+    "motion": "M10",
+    "androidEntry": "GoalCenter.tsx + goalRunner.ts + actionProgram.ts",
+    "acceptance": "Bind approval to version and scope. Reconcile uncertain results. Retry only failed steps. Show the original receipt.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "C02",
+    "fragment": "#C02",
+    "surface": "Plan review / ordered steps",
+    "family": "task",
+    "title": "Prepare my meeting",
+    "lead": "Studio review · Today at 3 PM",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "1 · Check the time",
+        "detailOrField": "Calendar event",
+        "target": "E02"
+      },
+      {
+        "kind": "choice",
+        "label": "2 · Gather notes",
+        "detailOrField": "Studio checklist",
+        "target": "E10"
+      },
+      {
+        "kind": "choice",
+        "label": "3 · Prepare a reply",
+        "detailOrField": "Maya Kapoor · Email",
+        "target": "C03"
+      }
+    ],
+    "primary": {
+      "text": "Review reply",
+      "target": "C03"
+    },
+    "secondary": {
+      "text": "Edit plan",
+      "target": "C01"
+    },
+    "take": "Planning",
+    "motion": "M11",
+    "androidEntry": "GoalCenter.tsx + goalRunner.ts + actionProgram.ts",
+    "acceptance": "Bind approval to version and scope. Reconcile uncertain results. Retry only failed steps. Show the original receipt.",
+    "references": [
+      "Boards/05_Voice_and_motion/M11_M15_planning_and_execution.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "C03",
+    "fragment": "#C03",
+    "surface": "Approval request / destination and scope",
+    "family": "task",
+    "title": "Review reply",
+    "lead": "Only the message below would be shared.",
+    "content": [
+      {
+        "kind": "text",
+        "label": "To",
+        "detailOrField": "Maya Kapoor · maya@example.com",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "From",
+        "detailOrField": "studio@example.com",
+        "target": ""
+      },
+      {
+        "kind": "field",
+        "label": "Reply",
+        "detailOrField": "reply",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Cancel this task",
+        "detailOrField": "Keep notes private",
+        "target": "cancel"
+      }
+    ],
+    "primary": {
+      "text": "Approve example",
+      "target": "C04"
+    },
+    "secondary": {
+      "text": "Change recipient",
+      "target": "D01"
+    },
+    "take": "Awaiting_approval",
+    "motion": "M14",
+    "androidEntry": "GoalCenter.tsx + goalRunner.ts + actionProgram.ts",
+    "acceptance": "Bind approval to version and scope. Reconcile uncertain results. Retry only failed steps. Show the original receipt.",
+    "references": [
+      "Boards/05_Voice_and_motion/M14_M16_approval_and_completion.webp",
+      "Boards/06_Floating_assistant/09_G05_meeting_confirmation.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "C04",
+    "fragment": "#C04",
+    "surface": "Execution live / step status",
+    "family": "progress",
+    "title": "Preparing your review",
+    "lead": "Studio review · Step 3 of 3",
+    "content": [
+      {
+        "kind": "text",
+        "label": "✓ Meeting checked",
+        "detailOrField": "3 PM",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "✓ Notes gathered",
+        "detailOrField": "2 items",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "… Checking reply status",
+        "detailOrField": "Maya Kapoor",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "See partial result",
+        "detailOrField": "Connection issue",
+        "target": "C07"
+      }
+    ],
+    "primary": {
+      "text": "View sample result",
+      "target": "C06"
+    },
+    "secondary": {
+      "text": "Stop and check status",
+      "target": "C08"
+    },
+    "take": "Executing",
+    "motion": "M15",
+    "androidEntry": "GoalCenter.tsx + goalRunner.ts + actionProgram.ts",
+    "acceptance": "Bind approval to version and scope. Reconcile uncertain results. Retry only failed steps. Show the original receipt.",
+    "references": [
+      "Boards/05_Voice_and_motion/M11_M15_planning_and_execution.webp",
+      "Boards/06_Floating_assistant/08_G05_task_progress.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "C05",
+    "fragment": "#C05",
+    "surface": "Parallel work / active tasks",
+    "family": "progress",
+    "title": "Two tasks running",
+    "lead": "Each task can be stopped separately.",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Meeting prep",
+        "detailOrField": "2 of 3 steps",
+        "target": "C04"
+      },
+      {
+        "kind": "choice",
+        "label": "Trip to Dubai",
+        "detailOrField": "Checking departures",
+        "target": "H03"
+      }
+    ],
+    "primary": {
+      "text": "Tasks and activity",
+      "target": "C09"
+    },
+    "secondary": {
+      "text": "Home",
+      "target": "B01"
+    },
+    "take": "Executing",
+    "motion": "M15",
+    "androidEntry": "GoalCenter.tsx + goalRunner.ts + actionProgram.ts",
+    "acceptance": "Bind approval to version and scope. Reconcile uncertain results. Retry only failed steps. Show the original receipt.",
+    "references": [
+      "Boards/06_Floating_assistant/08_G05_task_progress.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "C06",
+    "fragment": "#C06",
+    "surface": "Task complete / results and verified receipts",
+    "family": "task",
+    "title": "Review ready",
+    "lead": "Sample result · Studio review",
+    "content": [
+      {
+        "kind": "text",
+        "label": "✓ Meeting confirmed",
+        "detailOrField": "3 PM · Second floor",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "✓ Notes collected",
+        "detailOrField": "2 items",
+        "target": "E10"
+      },
+      {
+        "kind": "choice",
+        "label": "✓ Reply accepted",
+        "detailOrField": "Fictional provider · DEMO-17 · Delivery unknown",
+        "target": "D10"
+      }
+    ],
+    "primary": {
+      "text": "Return to conversation",
+      "target": "B14"
+    },
+    "secondary": {
+      "text": "See activity",
+      "target": "C09"
+    },
+    "take": "Completed",
+    "motion": "M16",
+    "androidEntry": "GoalCenter.tsx + goalRunner.ts + actionProgram.ts",
+    "acceptance": "Bind approval to version and scope. Reconcile uncertain results. Retry only failed steps. Show the original receipt.",
+    "references": [
+      "Boards/06_Floating_assistant/10_G05_completion_toast.webp",
+      "Boards/05_Voice_and_motion/M14_M16_approval_and_completion.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "C07",
+    "fragment": "#C07",
+    "surface": "Partial success / failed steps",
+    "family": "task",
+    "title": "One step left",
+    "lead": "Your notes and meeting details are ready.",
+    "content": [
+      {
+        "kind": "text",
+        "label": "✓ Calendar and notes",
+        "detailOrField": "No need to repeat",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Reply unavailable",
+        "detailOrField": "Not submitted · Offline",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Resume draft",
+        "detailOrField": "Maya Kapoor",
+        "target": "D09"
+      }
+    ],
+    "primary": {
+      "text": "Retry reply only",
+      "target": "C03"
+    },
+    "secondary": {
+      "text": "Keep draft",
+      "target": "C09"
+    },
+    "take": "Concerned",
+    "motion": "M17",
+    "androidEntry": "GoalCenter.tsx + goalRunner.ts + actionProgram.ts",
+    "acceptance": "Bind approval to version and scope. Reconcile uncertain results. Retry only failed steps. Show the original receipt.",
+    "references": [
+      "Boards/05_Voice_and_motion/M11_M15_planning_and_execution.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "C08",
+    "fragment": "#C08",
+    "surface": "Task failed / retry / cancel",
+    "family": "task",
+    "title": "Check the reply",
+    "lead": "The connection dropped during submission. Check the original account before retrying.",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Submission unknown",
+        "detailOrField": "No receipt received.",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Draft and notes",
+        "detailOrField": "Retained for review",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Check status",
+      "target": "D10"
+    },
+    "secondary": {
+      "text": "Return to activity",
+      "target": "C09"
+    },
+    "take": "Error_recovery",
+    "motion": "M17",
+    "androidEntry": "GoalCenter.tsx + goalRunner.ts + actionProgram.ts",
+    "acceptance": "Bind approval to version and scope. Reconcile uncertain results. Retry only failed steps. Show the original receipt.",
+    "references": [
+      "Boards/06_Floating_assistant/11_G05_error_retry.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "C09",
+    "fragment": "#C09",
+    "surface": "Task history and detail",
+    "family": "list",
+    "title": "Tasks and activity",
+    "lead": "Today",
+    "content": [
+      {
+        "kind": "filter",
+        "label": "Find a task",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "section",
+        "label": "In progress",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Studio review",
+        "detailOrField": "Checking reply status",
+        "target": "C04"
+      },
+      {
+        "kind": "choice",
+        "label": "Travel search",
+        "detailOrField": "Two tasks running",
+        "target": "C05"
+      },
+      {
+        "kind": "section",
+        "label": "Needs attention",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Morning brief",
+        "detailOrField": "One source unavailable",
+        "target": "C07"
+      },
+      {
+        "kind": "section",
+        "label": "Completed",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Yesterday’s review",
+        "detailOrField": "View result",
+        "target": "C06"
+      }
+    ],
+    "primary": {
+      "text": "Goals and routines",
+      "target": "C16"
+    },
+    "secondary": {
+      "text": "Home",
+      "target": "B01"
+    },
+    "take": null,
+    "motion": "M23",
+    "androidEntry": "GoalCenter.tsx + goalRunner.ts + actionProgram.ts",
+    "acceptance": "Bind approval to version and scope. Reconcile uncertain results. Retry only failed steps. Show the original receipt.",
+    "references": [
+      "Boards/07_Navigation_and_accounts/C09_tasks_and_activity.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "C10",
+    "fragment": "#C10",
+    "surface": "Daily briefing / priorities / suggested actions",
+    "family": "list",
+    "title": "Good morning{nameSuffix}",
+    "lead": "Today · Monday, 14 December",
+    "content": [
+      {
+        "kind": "section",
+        "label": "Up next",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Studio review",
+        "detailOrField": "3 PM · Meeting room 2",
+        "target": "E05"
+      },
+      {
+        "kind": "section",
+        "label": "Priorities",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Review mockups",
+        "detailOrField": "Due at 2 PM",
+        "target": "E10"
+      },
+      {
+        "kind": "choice",
+        "label": "Check your inbox",
+        "detailOrField": "Two priority messages",
+        "target": "D12"
+      }
+    ],
+    "primary": {
+      "text": "See today",
+      "target": "E01"
+    },
+    "secondary": {
+      "text": "Manage briefing",
+      "target": "C11"
+    },
+    "take": null,
+    "motion": "M23",
+    "androidEntry": "GoalCenter.tsx + goalRunner.ts + actionProgram.ts",
+    "acceptance": "Bind approval to version and scope. Reconcile uncertain results. Retry only failed steps. Show the original receipt.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "C11",
+    "fragment": "#C11",
+    "surface": "Automation rules list",
+    "family": "list",
+    "title": "Automations and routines",
+    "lead": "Only enabled routines can run.",
+    "content": [
+      {
+        "kind": "section",
+        "label": "My routines",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Morning briefing",
+        "detailOrField": "Weekdays · 8 AM",
+        "target": "C13"
+      },
+      {
+        "kind": "choice",
+        "label": "Daily summary",
+        "detailOrField": "Paused",
+        "target": "C13"
+      },
+      {
+        "kind": "section",
+        "label": "Activity",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Recent runs",
+        "detailOrField": "Last checked today",
+        "target": "C14"
+      },
+      {
+        "kind": "choice",
+        "label": "Upcoming runs",
+        "detailOrField": "Tomorrow at 8 AM",
+        "target": "C15"
+      }
+    ],
+    "primary": {
+      "text": "Create routine",
+      "target": "C12"
+    },
+    "secondary": {
+      "text": "Done",
+      "target": "B01"
+    },
+    "take": null,
+    "motion": "M21",
+    "androidEntry": "RoutineList.tsx + goalRunner.ts",
+    "acceptance": "Persist timezone, trigger and enabled status. Display the last run separately from the next eligible run.",
+    "references": [
+      "Boards/07_Navigation_and_accounts/C11_automations_and_routines.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "C12",
+    "fragment": "#C12",
+    "surface": "Create routine / triggers and actions",
+    "family": "form",
+    "title": "Create routine",
+    "lead": "Choose a trigger and the work to prepare.",
+    "content": [
+      {
+        "kind": "field",
+        "label": "Routine name",
+        "detailOrField": "routine",
+        "target": ""
+      },
+      {
+        "kind": "field",
+        "label": "Time",
+        "detailOrField": "routineTime",
+        "target": ""
+      },
+      {
+        "kind": "toggle",
+        "label": "Weekdays only",
+        "detailOrField": "Monday to Friday",
+        "target": ""
+      },
+      {
+        "kind": "toggle",
+        "label": "Include calendar",
+        "detailOrField": "Read events",
+        "target": ""
+      },
+      {
+        "kind": "toggle",
+        "label": "Include reminders",
+        "detailOrField": "Use saved reminders",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Review routine",
+      "target": "C13"
+    },
+    "secondary": {
+      "text": "Cancel",
+      "target": "back"
+    },
+    "take": null,
+    "motion": "M21",
+    "androidEntry": "RoutineList.tsx + goalRunner.ts",
+    "acceptance": "Persist timezone, trigger and enabled status. Display the last run separately from the next eligible run.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "C13",
+    "fragment": "#C13",
+    "surface": "Edit routine / pause / resume / delete",
+    "family": "form",
+    "title": "{routine}",
+    "lead": "{routineTime} · Local time",
+    "content": [
+      {
+        "kind": "toggle",
+        "label": "Routine enabled",
+        "detailOrField": "Pause without deleting",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Edit details",
+        "detailOrField": "Time and sources",
+        "target": "C12"
+      },
+      {
+        "kind": "choice",
+        "label": "Execution history",
+        "detailOrField": "See results",
+        "target": "C14"
+      },
+      {
+        "kind": "choice",
+        "label": "Delete routine",
+        "detailOrField": "Review before deleting",
+        "target": "remove"
+      }
+    ],
+    "primary": {
+      "text": "Save example",
+      "target": "C15"
+    },
+    "secondary": {
+      "text": "All routines",
+      "target": "C11"
+    },
+    "take": null,
+    "motion": "M22",
+    "androidEntry": "RoutineList.tsx + goalRunner.ts",
+    "acceptance": "Persist timezone, trigger and enabled status. Display the last run separately from the next eligible run.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "C14",
+    "fragment": "#C14",
+    "surface": "Automation execution history",
+    "family": "list",
+    "title": "Routine history",
+    "lead": "Morning briefing",
+    "content": [
+      {
+        "kind": "section",
+        "label": "Today",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "8 AM · Partial",
+        "detailOrField": "Mailbox unavailable",
+        "target": "C07"
+      },
+      {
+        "kind": "section",
+        "label": "Yesterday",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "8 AM · Completed",
+        "detailOrField": "Calendar and notes",
+        "target": "C06"
+      }
+    ],
+    "primary": {
+      "text": "Manage routine",
+      "target": "C13"
+    },
+    "secondary": {
+      "text": "All routines",
+      "target": "C11"
+    },
+    "take": null,
+    "motion": "M23",
+    "androidEntry": "RoutineList.tsx + goalRunner.ts",
+    "acceptance": "Persist timezone, trigger and enabled status. Display the last run separately from the next eligible run.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "C15",
+    "fragment": "#C15",
+    "surface": "Scheduled work detail and next run",
+    "family": "task",
+    "title": "Next scheduled run",
+    "lead": "{routine}",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Tomorrow · {routineTime}",
+        "detailOrField": "Device time",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Sources",
+        "detailOrField": "Calendar and reminders",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Edit or pause",
+        "detailOrField": "Change this example",
+        "target": "C13"
+      }
+    ],
+    "primary": {
+      "text": "All routines",
+      "target": "C11"
+    },
+    "secondary": {
+      "text": "Home",
+      "target": "B01"
+    },
+    "take": "Paused",
+    "motion": "M23",
+    "androidEntry": "RoutineList.tsx + goalRunner.ts",
+    "acceptance": "Persist timezone, trigger and enabled status. Display the last run separately from the next eligible run.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "C16",
+    "fragment": "#C16",
+    "surface": "Goal list / goal detail",
+    "family": "list",
+    "title": "Goals",
+    "lead": "Keep track of the next step.",
+    "content": [
+      {
+        "kind": "section",
+        "label": "Active",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Prepare the team review",
+        "detailOrField": "2 of 3 steps",
+        "target": "C02"
+      },
+      {
+        "kind": "choice",
+        "label": "Visit Dubai",
+        "detailOrField": "Review departures",
+        "target": "I02"
+      },
+      {
+        "kind": "section",
+        "label": "Recently finished",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Project notes",
+        "detailOrField": "See activity",
+        "target": "C09"
+      }
+    ],
+    "primary": {
+      "text": "View routines",
+      "target": "C11"
+    },
+    "secondary": {
+      "text": "Home",
+      "target": "B01"
+    },
+    "take": null,
+    "motion": "M23",
+    "androidEntry": "GoalCenter.tsx + goalRunner.ts + actionProgram.ts",
+    "acceptance": "Bind approval to version and scope. Reconcile uncertain results. Retry only failed steps. Show the original receipt.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "D01",
+    "fragment": "#D01",
+    "surface": "Contacts search and picker",
+    "family": "list",
+    "title": "Contacts",
+    "lead": "Choose a saved contact.",
+    "content": [
+      {
+        "kind": "filter",
+        "label": "Search by name",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "section",
+        "label": "M",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Maya Kapoor",
+        "detailOrField": "Work · ending 0182",
+        "target": "D03"
+      },
+      {
+        "kind": "choice",
+        "label": "Maya Patel",
+        "detailOrField": "Mobile · ending 0417",
+        "target": "D03"
+      },
+      {
+        "kind": "section",
+        "label": "S",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Sam Rivera",
+        "detailOrField": "Mobile · ending 0271",
+        "target": "D03"
+      }
+    ],
+    "primary": {
+      "text": "Resolve a name",
+      "target": "D02"
+    },
+    "secondary": {
+      "text": "Cancel",
+      "target": "back"
+    },
+    "take": null,
+    "motion": "M21",
+    "androidEntry": "ContactBook.tsx + communication.ts + App.tsx",
+    "acceptance": "Resolve the exact address. Distinguish call, dialer, SMS intent and actual delivery. Recheck edition and grants.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "D02",
+    "fragment": "#D02",
+    "surface": "Ambiguous name resolution",
+    "family": "focus",
+    "title": "Which Maya?",
+    "lead": "I found two contacts. Choose the person you mean.",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Maya Kapoor",
+        "detailOrField": "Work · ending 0182",
+        "target": "D03"
+      },
+      {
+        "kind": "choice",
+        "label": "Maya Patel",
+        "detailOrField": "Mobile · ending 0417",
+        "target": "D03"
+      }
+    ],
+    "primary": {
+      "text": "Cancel",
+      "target": "B01"
+    },
+    "secondary": null,
+    "take": "Confused",
+    "motion": "M10",
+    "androidEntry": "ContactBook.tsx + communication.ts + App.tsx",
+    "acceptance": "Resolve the exact address. Distinguish call, dialer, SMS intent and actual delivery. Recheck edition and grants.",
+    "references": [
+      "Boards/06_Floating_assistant/06_G05_contact_choice.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "D03",
+    "fragment": "#D03",
+    "surface": "Call review / dial / call state where supported",
+    "family": "task",
+    "title": "Call {contact}?",
+    "lead": "{number}",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Phone",
+        "detailOrField": "Review the number in your dialer.",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Change contact",
+        "detailOrField": "Choose another person",
+        "target": "D01"
+      }
+    ],
+    "primary": {
+      "text": "Preview dialer handoff",
+      "target": "D13"
+    },
+    "secondary": {
+      "text": "Cancel",
+      "target": "B01"
+    },
+    "take": "Awaiting_approval",
+    "motion": "M14",
+    "androidEntry": "ContactBook.tsx + communication.ts + App.tsx",
+    "acceptance": "Resolve the exact address. Distinguish call, dialer, SMS intent and actual delivery. Recheck edition and grants.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "D04",
+    "fragment": "#D04",
+    "surface": "Phone app or installed app launcher",
+    "family": "list",
+    "title": "Open an app",
+    "lead": "Choose an installed app.",
+    "content": [
+      {
+        "kind": "filter",
+        "label": "Search apps",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Calendar",
+        "detailOrField": "Open schedule",
+        "target": "E01"
+      },
+      {
+        "kind": "choice",
+        "label": "Mail",
+        "detailOrField": "Check your inbox",
+        "target": "D08"
+      },
+      {
+        "kind": "choice",
+        "label": "Play Store",
+        "detailOrField": "Continue in the app",
+        "target": "D13"
+      },
+      {
+        "kind": "choice",
+        "label": "WhatsApp",
+        "detailOrField": "View supported previews",
+        "target": "D05"
+      }
+    ],
+    "primary": {
+      "text": "Done",
+      "target": "B01"
+    },
+    "secondary": null,
+    "take": null,
+    "motion": "M21",
+    "androidEntry": "AppLibrary.tsx + App.tsx",
+    "acceptance": "Check for an installed handler. Keep cancellation reversible until handoff. Never report success based on an intent.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "D05",
+    "fragment": "#D05",
+    "surface": "WhatsApp preview / supported notification reply",
+    "family": "chat",
+    "title": "WhatsApp reply",
+    "lead": "Maya Kapoor · Supported notification",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Maya",
+        "detailOrField": "Can you bring the mockups at 3?",
+        "target": ""
+      },
+      {
+        "kind": "field",
+        "label": "Your reply",
+        "detailOrField": "reply",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Notification access",
+        "detailOrField": "Check the current grant",
+        "target": "A15"
+      }
+    ],
+    "primary": {
+      "text": "Review reply",
+      "target": "reviewText"
+    },
+    "secondary": {
+      "text": "Discard",
+      "target": "cancel"
+    },
+    "take": null,
+    "motion": "M14",
+    "androidEntry": "MessagePicker.tsx + MessageCheck.tsx + MailConnections.tsx + mailbox.ts + App.tsx",
+    "acceptance": "Review address, account, body and reply scope. Recheck current thread and access. Label unavailable, accepted and delivered separately.",
+    "references": [
+      "Boards/06_Floating_assistant/05_G05_whatsapp_reply.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "D06",
+    "fragment": "#D06",
+    "surface": "SMS conversation / compose and review",
+    "family": "chat",
+    "title": "Text message",
+    "lead": "{contact} · {number}",
+    "content": [
+      {
+        "kind": "field",
+        "label": "Message",
+        "detailOrField": "sms",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Use a different contact",
+        "detailOrField": "Choose a number",
+        "target": "D01"
+      }
+    ],
+    "primary": {
+      "text": "Review SMS",
+      "target": "reviewText"
+    },
+    "secondary": {
+      "text": "Cancel",
+      "target": "back"
+    },
+    "take": null,
+    "motion": "M14",
+    "androidEntry": "ContactBook.tsx + communication.ts + App.tsx",
+    "acceptance": "Resolve the exact address. Distinguish call, dialer, SMS intent and actual delivery. Recheck edition and grants.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "D07",
+    "fragment": "#D07",
+    "surface": "Mail accounts / Gmail / Outlook connections",
+    "family": "list",
+    "title": "Mail accounts",
+    "lead": "Choose a mailbox or link another.",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Studio",
+        "detailOrField": "studio@example.com · Example",
+        "target": "D08"
+      },
+      {
+        "kind": "choice",
+        "label": "Google / Gmail",
+        "detailOrField": "Add a Google account",
+        "target": "provider"
+      },
+      {
+        "kind": "choice",
+        "label": "Microsoft Outlook",
+        "detailOrField": "Add a work account",
+        "target": "provider"
+      }
+    ],
+    "primary": {
+      "text": "Manage accounts",
+      "target": "F06"
+    },
+    "secondary": {
+      "text": "Back",
+      "target": "back"
+    },
+    "take": null,
+    "motion": "M21",
+    "androidEntry": "MessagePicker.tsx + MessageCheck.tsx + MailConnections.tsx + mailbox.ts + App.tsx",
+    "acceptance": "Review address, account, body and reply scope. Recheck current thread and access. Label unavailable, accepted and delivered separately.",
+    "references": [
+      "Boards/07_Navigation_and_accounts/F06_connected_accounts.webp",
+      "Boards/04_Opening_and_onboarding/17_A10_connect_accounts.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "D08",
+    "fragment": "#D08",
+    "surface": "Email inbox / message view / thread",
+    "family": "list",
+    "title": "Inbox",
+    "lead": "Studio · Sample messages",
+    "content": [
+      {
+        "kind": "filter",
+        "label": "Search mail",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "section",
+        "label": "Today",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Maya Kapoor",
+        "detailOrField": "Studio review · Can you confirm 3 PM?",
+        "target": "G05"
+      },
+      {
+        "kind": "choice",
+        "label": "Sam Rivera",
+        "detailOrField": "Updated files · 9 AM",
+        "target": "D09"
+      },
+      {
+        "kind": "section",
+        "label": "Yesterday",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Design team",
+        "detailOrField": "Review notes · 5 PM",
+        "target": "D09"
+      }
+    ],
+    "primary": {
+      "text": "Compose email",
+      "target": "D09"
+    },
+    "secondary": {
+      "text": "Switch account",
+      "target": "D07"
+    },
+    "take": null,
+    "motion": "M21",
+    "androidEntry": "MessagePicker.tsx + MessageCheck.tsx + MailConnections.tsx + mailbox.ts + App.tsx",
+    "acceptance": "Review address, account, body and reply scope. Recheck current thread and access. Label unavailable, accepted and delivered separately.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "D09",
+    "fragment": "#D09",
+    "surface": "Email draft / compose / reply review",
+    "family": "form",
+    "title": "Email draft",
+    "lead": "From studio@example.com",
+    "content": [
+      {
+        "kind": "field",
+        "label": "To",
+        "detailOrField": "address",
+        "target": ""
+      },
+      {
+        "kind": "field",
+        "label": "Subject",
+        "detailOrField": "subject",
+        "target": ""
+      },
+      {
+        "kind": "field",
+        "label": "Message",
+        "detailOrField": "reply",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Attachment",
+        "detailOrField": "Select a local photo",
+        "target": "pick"
+      }
+    ],
+    "primary": {
+      "text": "Review draft",
+      "target": "reviewText"
+    },
+    "secondary": {
+      "text": "Keep draft",
+      "target": "D08"
+    },
+    "take": null,
+    "motion": "M14",
+    "androidEntry": "MessagePicker.tsx + MessageCheck.tsx + MailConnections.tsx + mailbox.ts + App.tsx",
+    "acceptance": "Review address, account, body and reply scope. Recheck current thread and access. Label unavailable, accepted and delivered separately.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Related code in patch, unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "D10",
+    "fragment": "#D10",
+    "surface": "Message delivery / failure / unavailable",
+    "family": "task",
+    "title": "Delivery status",
+    "lead": "Recipient delivery is unconfirmed.",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Submission",
+        "detailOrField": "Check the original account before trying again.",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Recipient",
+        "detailOrField": "{address}",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "View inbox",
+      "target": "D08"
+    },
+    "secondary": {
+      "text": "Done",
+      "target": "B01"
+    },
+    "take": "Concerned",
+    "motion": "M17",
+    "androidEntry": "MessagePicker.tsx + MessageCheck.tsx + MailConnections.tsx + mailbox.ts + App.tsx",
+    "acceptance": "Review address, account, body and reply scope. Recheck current thread and access. Label unavailable, accepted and delivered separately.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "D11",
+    "fragment": "#D11",
+    "surface": "Shared text intake / review",
+    "family": "form",
+    "title": "Shared with Arman",
+    "lead": "Check the text before using it.",
+    "content": [
+      {
+        "kind": "field",
+        "label": "Shared text",
+        "detailOrField": "shared",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Source",
+        "detailOrField": "Shared by another app",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Use in conversation",
+      "target": "useShared"
+    },
+    "secondary": {
+      "text": "Discard",
+      "target": "cancel"
+    },
+    "take": null,
+    "motion": "M19",
+    "androidEntry": "MessagePicker.tsx + MessageCheck.tsx + MailConnections.tsx + mailbox.ts + App.tsx",
+    "acceptance": "Review address, account, body and reply scope. Recheck current thread and access. Label unavailable, accepted and delivered separately.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "D12",
+    "fragment": "#D12",
+    "surface": "Notification and priority inbox",
+    "family": "list",
+    "title": "Priority inbox",
+    "lead": "Supported previews only",
+    "content": [
+      {
+        "kind": "section",
+        "label": "Needs a reply",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Maya Kapoor",
+        "detailOrField": "Review at 3 PM · Mail",
+        "target": "G05"
+      },
+      {
+        "kind": "choice",
+        "label": "Studio team",
+        "detailOrField": "Bring mockups · WhatsApp",
+        "target": "D05"
+      },
+      {
+        "kind": "section",
+        "label": "Other",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Calendar",
+        "detailOrField": "Meeting changed",
+        "target": "E04"
+      }
+    ],
+    "primary": {
+      "text": "Review access",
+      "target": "A15"
+    },
+    "secondary": {
+      "text": "Home",
+      "target": "B01"
+    },
+    "take": null,
+    "motion": "M23",
+    "androidEntry": "MessagePicker.tsx + MessageCheck.tsx + MailConnections.tsx + mailbox.ts + App.tsx",
+    "acceptance": "Review address, account, body and reply scope. Recheck current thread and access. Label unavailable, accepted and delivered separately.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "D13",
+    "fragment": "#D13",
+    "surface": "App action result / handoff to system",
+    "family": "task",
+    "title": "Continue in the app",
+    "lead": "Review and finish the action there.",
+    "content": [
+      {
+        "kind": "text",
+        "label": "External handoff",
+        "detailOrField": "This preview did not open another app or complete an action.",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Back to Home",
+      "target": "B01"
+    },
+    "secondary": {
+      "text": "View activity",
+      "target": "C09"
+    },
+    "take": "Paused",
+    "motion": "M26",
+    "androidEntry": "AppLibrary.tsx + App.tsx",
+    "acceptance": "Check for an installed handler. Keep cancellation reversible until handoff. Never report success based on an intent.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "E01",
+    "fragment": "#E01",
+    "surface": "Agenda / calendar day and month",
+    "family": "agenda",
+    "title": "Today",
+    "lead": "Monday, 14 December 2026",
+    "content": [
+      {
+        "kind": "section",
+        "label": "Morning",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "10 AM · Team sync",
+        "detailOrField": "Completed · Online",
+        "target": "E02"
+      },
+      {
+        "kind": "section",
+        "label": "Afternoon",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "3 PM · Studio review",
+        "detailOrField": "45 min · Second floor",
+        "target": "E02"
+      },
+      {
+        "kind": "choice",
+        "label": "5 PM · Send project notes",
+        "detailOrField": "Reminder",
+        "target": "E07"
+      }
+    ],
+    "primary": {
+      "text": "Add event",
+      "target": "E03"
+    },
+    "secondary": {
+      "text": "My desk",
+      "target": "E11"
+    },
+    "take": null,
+    "motion": "M23",
+    "androidEntry": "DayAgenda.tsx + EventComposer.tsx + TimeChoice.tsx + ReminderStudio.tsx",
+    "acceptance": "Show device local time. Refresh event after permission. Test conflict, changed occurrence and retry with one saved record.",
+    "references": [
+      "Boards/06_Floating_assistant/07_G05_calendar_schedule.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "E02",
+    "fragment": "#E02",
+    "surface": "Event detail / location / participants",
+    "family": "task",
+    "title": "Studio review",
+    "lead": "Monday, 14 December · 3–3.45 PM",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Room 2",
+        "detailOrField": "Second floor",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Guests",
+        "detailOrField": "Maya Kapoor and Sam Rivera",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Reminder",
+        "detailOrField": "15 minutes before",
+        "target": "E06"
+      },
+      {
+        "kind": "choice",
+        "label": "Edit event",
+        "detailOrField": "Change time or location",
+        "target": "E03"
+      }
+    ],
+    "primary": {
+      "text": "Prepare for meeting",
+      "target": "E05"
+    },
+    "secondary": {
+      "text": "Back to agenda",
+      "target": "E01"
+    },
+    "take": null,
+    "motion": "M21",
+    "androidEntry": "DayAgenda.tsx + EventComposer.tsx + TimeChoice.tsx + ReminderStudio.tsx",
+    "acceptance": "Show device local time. Refresh event after permission. Test conflict, changed occurrence and retry with one saved record.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "E03",
+    "fragment": "#E03",
+    "surface": "Create or edit event / time choice",
+    "family": "form",
+    "title": "Edit event",
+    "lead": "Monday, 14 December · IST",
+    "content": [
+      {
+        "kind": "field",
+        "label": "Title",
+        "detailOrField": "event",
+        "target": ""
+      },
+      {
+        "kind": "field",
+        "label": "Start time",
+        "detailOrField": "startTime",
+        "target": ""
+      },
+      {
+        "kind": "field",
+        "label": "Location",
+        "detailOrField": "room",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Calendar",
+        "detailOrField": "Personal · Example",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Check availability",
+      "target": "E04"
+    },
+    "secondary": {
+      "text": "Cancel",
+      "target": "E01"
+    },
+    "take": null,
+    "motion": "M21",
+    "androidEntry": "DayAgenda.tsx + EventComposer.tsx + TimeChoice.tsx + ReminderStudio.tsx",
+    "acceptance": "Show device local time. Refresh event after permission. Test conflict, changed occurrence and retry with one saved record.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "E04",
+    "fragment": "#E04",
+    "surface": "Schedule conflict and alternate time",
+    "family": "task",
+    "title": "Times overlap",
+    "lead": "{event} · {startTime}",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Existing meeting",
+        "detailOrField": "3–3.45 PM",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Available time",
+        "detailOrField": "4–4.45 PM",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Edit details",
+        "detailOrField": "Choose a new time",
+        "target": "E03"
+      }
+    ],
+    "primary": {
+      "text": "Review 4 PM",
+      "target": "alternate"
+    },
+    "secondary": {
+      "text": "Cancel",
+      "target": "E01"
+    },
+    "take": "Concerned",
+    "motion": "M17",
+    "androidEntry": "DayAgenda.tsx + EventComposer.tsx + TimeChoice.tsx + ReminderStudio.tsx",
+    "acceptance": "Show device local time. Refresh event after permission. Test conflict, changed occurrence and retry with one saved record.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "E05",
+    "fragment": "#E05",
+    "surface": "Meeting preparation / briefing",
+    "family": "task",
+    "title": "Meeting brief",
+    "lead": "Studio review · Today at 3 PM",
+    "content": [
+      {
+        "kind": "section",
+        "label": "Agenda",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Compare mockups",
+        "detailOrField": "Bring the latest version",
+        "target": "E10"
+      },
+      {
+        "kind": "choice",
+        "label": "Review notes",
+        "detailOrField": "Two decisions to make",
+        "target": "E09"
+      },
+      {
+        "kind": "choice",
+        "label": "Participants",
+        "detailOrField": "Maya and Sam",
+        "target": "E02"
+      }
+    ],
+    "primary": {
+      "text": "Prepare a reply",
+      "target": "C02"
+    },
+    "secondary": {
+      "text": "Set an alert",
+      "target": "E06"
+    },
+    "take": "Planning",
+    "motion": "M11",
+    "androidEntry": "DayAgenda.tsx + EventComposer.tsx + TimeChoice.tsx + ReminderStudio.tsx",
+    "acceptance": "Show device local time. Refresh event after permission. Test conflict, changed occurrence and retry with one saved record.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "E06",
+    "fragment": "#E06",
+    "surface": "Meeting alert review",
+    "family": "task",
+    "title": "Review reminder",
+    "lead": "Studio review · 3 PM",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Alert at {remind}",
+        "detailOrField": "Today · Only this meeting",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Change lead time",
+        "detailOrField": "15 or 30 minutes before",
+        "target": "changeLead"
+      },
+      {
+        "kind": "choice",
+        "label": "Check event",
+        "detailOrField": "Review latest time",
+        "target": "E02"
+      }
+    ],
+    "primary": {
+      "text": "Confirm example",
+      "target": "reminderOK"
+    },
+    "secondary": {
+      "text": "Cancel",
+      "target": "cancel"
+    },
+    "take": "Awaiting_approval",
+    "motion": "M14",
+    "androidEntry": "DayAgenda.tsx + EventComposer.tsx + TimeChoice.tsx + ReminderStudio.tsx",
+    "acceptance": "Show device local time. Refresh event after permission. Test conflict, changed occurrence and retry with one saved record.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Related code in patch, unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "E07",
+    "fragment": "#E07",
+    "surface": "Reminders list",
+    "family": "list",
+    "title": "Reminders",
+    "lead": "This week",
+    "content": [
+      {
+        "kind": "section",
+        "label": "Today",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Send project notes",
+        "detailOrField": "5 PM · Once",
+        "target": "E08"
+      },
+      {
+        "kind": "section",
+        "label": "Tomorrow",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Review agenda",
+        "detailOrField": "8 AM · Weekdays",
+        "target": "E08"
+      }
+    ],
+    "primary": {
+      "text": "New reminder",
+      "target": "E08"
+    },
+    "secondary": {
+      "text": "See today",
+      "target": "E01"
+    },
+    "take": null,
+    "motion": "M23",
+    "androidEntry": "DayAgenda.tsx + EventComposer.tsx + TimeChoice.tsx + ReminderStudio.tsx",
+    "acceptance": "Show device local time. Refresh event after permission. Test conflict, changed occurrence and retry with one saved record.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "E08",
+    "fragment": "#E08",
+    "surface": "Create or edit reminder / recurrence",
+    "family": "form",
+    "title": "Reminder",
+    "lead": "Local time · IST",
+    "content": [
+      {
+        "kind": "field",
+        "label": "What should I remind you about?",
+        "detailOrField": "reminder",
+        "target": ""
+      },
+      {
+        "kind": "field",
+        "label": "When",
+        "detailOrField": "reminderTime",
+        "target": ""
+      },
+      {
+        "kind": "toggle",
+        "label": "Repeat weekdays",
+        "detailOrField": "Monday through Friday",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Review",
+      "target": "reviewReminder"
+    },
+    "secondary": {
+      "text": "Cancel",
+      "target": "E07"
+    },
+    "take": null,
+    "motion": "M21",
+    "androidEntry": "DayAgenda.tsx + EventComposer.tsx + TimeChoice.tsx + ReminderStudio.tsx",
+    "acceptance": "Show device local time. Refresh event after permission. Test conflict, changed occurrence and retry with one saved record.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "E09",
+    "fragment": "#E09",
+    "surface": "Notes list / note editor",
+    "family": "form",
+    "title": "Notes",
+    "lead": "Today",
+    "content": [
+      {
+        "kind": "filter",
+        "label": "Search notes",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Studio decisions",
+        "detailOrField": "Compare the coral and ivory layouts.",
+        "target": ""
+      },
+      {
+        "kind": "field",
+        "label": "Note title",
+        "detailOrField": "note",
+        "target": ""
+      },
+      {
+        "kind": "field",
+        "label": "Your notes",
+        "detailOrField": "noteText",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Keep in example",
+      "target": "saveNote"
+    },
+    "secondary": {
+      "text": "My desk",
+      "target": "E11"
+    },
+    "take": null,
+    "motion": "M19",
+    "androidEntry": "NoteBook.tsx + ChecklistScreen.tsx + PersonalDesk.tsx + MemoryLibrary.tsx",
+    "acceptance": "Handle empty stores, preserve edits, confirm removal and verify restart with existing data.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "E10",
+    "fragment": "#E10",
+    "surface": "Checklists list / checklist detail",
+    "family": "list",
+    "title": "Studio checklist",
+    "lead": "Today · Before 3 PM",
+    "content": [
+      {
+        "kind": "toggle",
+        "label": "Collect the sketches",
+        "detailOrField": "Design team",
+        "target": ""
+      },
+      {
+        "kind": "toggle",
+        "label": "Check color samples",
+        "detailOrField": "Ivory and coral",
+        "target": ""
+      },
+      {
+        "kind": "toggle",
+        "label": "Bring the latest mockups",
+        "detailOrField": "Room 2",
+        "target": ""
+      },
+      {
+        "kind": "field",
+        "label": "New item",
+        "detailOrField": "todo",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Add item",
+      "target": "addTask"
+    },
+    "secondary": {
+      "text": "Meeting brief",
+      "target": "E05"
+    },
+    "take": null,
+    "motion": "M22",
+    "androidEntry": "NoteBook.tsx + ChecklistScreen.tsx + PersonalDesk.tsx + MemoryLibrary.tsx",
+    "acceptance": "Handle empty stores, preserve edits, confirm removal and verify restart with existing data.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "E11",
+    "fragment": "#E11",
+    "surface": "Personal desk / work sources",
+    "family": "list",
+    "title": "My desk",
+    "lead": "Today at a glance",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Agenda",
+        "detailOrField": "2 events",
+        "target": "E01"
+      },
+      {
+        "kind": "choice",
+        "label": "Meeting briefs",
+        "detailOrField": "Studio review",
+        "target": "E05"
+      },
+      {
+        "kind": "choice",
+        "label": "Reminders",
+        "detailOrField": "2 upcoming",
+        "target": "E07"
+      },
+      {
+        "kind": "choice",
+        "label": "Notes",
+        "detailOrField": "Studio decisions",
+        "target": "E09"
+      },
+      {
+        "kind": "choice",
+        "label": "Checklists",
+        "detailOrField": "3 items",
+        "target": "E10"
+      },
+      {
+        "kind": "choice",
+        "label": "Memory",
+        "detailOrField": "Preferences and context",
+        "target": "E12"
+      },
+      {
+        "kind": "choice",
+        "label": "Goals",
+        "detailOrField": "Continue work",
+        "target": "E14"
+      }
+    ],
+    "primary": {
+      "text": "Done",
+      "target": "B01"
+    },
+    "secondary": null,
+    "take": null,
+    "motion": "M23",
+    "androidEntry": "NoteBook.tsx + ChecklistScreen.tsx + PersonalDesk.tsx + MemoryLibrary.tsx",
+    "acceptance": "Handle empty stores, preserve edits, confirm removal and verify restart with existing data.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "E12",
+    "fragment": "#E12",
+    "surface": "Memory overview / preferences / facts",
+    "family": "list",
+    "title": "Memory and context",
+    "lead": "Decide what Arman remembers.",
+    "content": [
+      {
+        "kind": "toggle",
+        "label": "Personal memory",
+        "detailOrField": "Use saved preferences",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Temporary conversation",
+        "detailOrField": "Keep this session separate",
+        "target": "J03"
+      },
+      {
+        "kind": "section",
+        "label": "Personal preferences",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Departure city",
+        "detailOrField": "{city}",
+        "target": "J02"
+      },
+      {
+        "kind": "choice",
+        "label": "Preferred name",
+        "detailOrField": "{displayName}",
+        "target": "F02"
+      },
+      {
+        "kind": "choice",
+        "label": "Manage saved details",
+        "detailOrField": "Search, edit or forget",
+        "target": "E13"
+      }
+    ],
+    "primary": {
+      "text": "Privacy controls",
+      "target": "J04"
+    },
+    "secondary": {
+      "text": "Done",
+      "target": "B01"
+    },
+    "take": null,
+    "motion": "M21",
+    "androidEntry": "NoteBook.tsx + ChecklistScreen.tsx + PersonalDesk.tsx + MemoryLibrary.tsx",
+    "acceptance": "Handle empty stores, preserve edits, confirm removal and verify restart with existing data.",
+    "references": [
+      "Boards/07_Navigation_and_accounts/E12_memory_and_context.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "E13",
+    "fragment": "#E13",
+    "surface": "Memory detail / search / edit / forget",
+    "family": "list",
+    "title": "Saved details",
+    "lead": "Only information you chose to remember.",
+    "content": [
+      {
+        "kind": "filter",
+        "label": "Search memories",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Departure city",
+        "detailOrField": "{city} · From a conversation",
+        "target": "J02"
+      },
+      {
+        "kind": "choice",
+        "label": "Language",
+        "detailOrField": "{language} · From setup",
+        "target": "F04"
+      },
+      {
+        "kind": "choice",
+        "label": "Personal name",
+        "detailOrField": "{displayName} · From setup",
+        "target": "F02"
+      }
+    ],
+    "primary": {
+      "text": "Remember something",
+      "target": "J01"
+    },
+    "secondary": {
+      "text": "Done",
+      "target": "E12"
+    },
+    "take": null,
+    "motion": "M14",
+    "androidEntry": "NoteBook.tsx + ChecklistScreen.tsx + PersonalDesk.tsx + MemoryLibrary.tsx",
+    "acceptance": "Handle empty stores, preserve edits, confirm removal and verify restart with existing data.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "E14",
+    "fragment": "#E14",
+    "surface": "Ongoing goals and past interactions",
+    "family": "list",
+    "title": "Past interactions",
+    "lead": "Continue from a verified step.",
+    "content": [
+      {
+        "kind": "section",
+        "label": "Ongoing",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Trip to Dubai",
+        "detailOrField": "Offer needs refreshing",
+        "target": "J05"
+      },
+      {
+        "kind": "choice",
+        "label": "Studio review",
+        "detailOrField": "Review a reply",
+        "target": "C03"
+      },
+      {
+        "kind": "section",
+        "label": "Previous",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Yesterday’s briefing",
+        "detailOrField": "Results",
+        "target": "C14"
+      }
+    ],
+    "primary": {
+      "text": "Conversation history",
+      "target": "B20"
+    },
+    "secondary": {
+      "text": "My desk",
+      "target": "E11"
+    },
+    "take": null,
+    "motion": "M23",
+    "androidEntry": "NoteBook.tsx + ChecklistScreen.tsx + PersonalDesk.tsx + MemoryLibrary.tsx",
+    "acceptance": "Handle empty stores, preserve edits, confirm removal and verify restart with existing data.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "F01",
+    "fragment": "#F01",
+    "surface": "Settings overview",
+    "family": "list",
+    "title": "Settings",
+    "lead": "Personalize Arman",
+    "content": [
+      {
+        "kind": "filter",
+        "label": "Find a setting",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "section",
+        "label": "Personal",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Your profile",
+        "detailOrField": "{displayName}",
+        "target": "F02"
+      },
+      {
+        "kind": "choice",
+        "label": "Voice and conversation",
+        "detailOrField": "Speech and activation",
+        "target": "F03"
+      },
+      {
+        "kind": "choice",
+        "label": "Language and accessibility",
+        "detailOrField": "{language}",
+        "target": "F04"
+      },
+      {
+        "kind": "section",
+        "label": "Access",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Connected accounts",
+        "detailOrField": "Manage providers",
+        "target": "F06"
+      },
+      {
+        "kind": "choice",
+        "label": "Permissions",
+        "detailOrField": "Review Android access",
+        "target": "F07"
+      },
+      {
+        "kind": "choice",
+        "label": "Notifications",
+        "detailOrField": "Alerts and previews",
+        "target": "F08"
+      },
+      {
+        "kind": "choice",
+        "label": "Privacy and data",
+        "detailOrField": "Export and deletion",
+        "target": "F09"
+      },
+      {
+        "kind": "choice",
+        "label": "Security",
+        "detailOrField": "Action approvals",
+        "target": "F10"
+      },
+      {
+        "kind": "section",
+        "label": "System",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "AI engine",
+        "detailOrField": "Choose a route",
+        "target": "F05"
+      },
+      {
+        "kind": "choice",
+        "label": "Desktop link",
+        "detailOrField": "Pair a computer",
+        "target": "F11"
+      },
+      {
+        "kind": "choice",
+        "label": "About and diagnostics",
+        "detailOrField": "Build and connection",
+        "target": "F12"
+      }
+    ],
+    "primary": {
+      "text": "Done",
+      "target": "B01"
+    },
+    "secondary": null,
+    "take": null,
+    "motion": "M21",
+    "androidEntry": "App.tsx + PhonePermissions.tsx + MailConnections.tsx + MobileEngine.tsx + DesktopLink.tsx",
+    "acceptance": "Use observed device state. Recheck on foreground. Distinguish account disconnect, deleting local data and provider deletion.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "F02",
+    "fragment": "#F02",
+    "surface": "Profile and personalization",
+    "family": "form",
+    "title": "Your profile",
+    "lead": "How should Arman address you?",
+    "content": [
+      {
+        "kind": "field",
+        "label": "Your name",
+        "detailOrField": "name",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Language",
+        "detailOrField": "{language}",
+        "target": "A06"
+      },
+      {
+        "kind": "choice",
+        "label": "Personal memory",
+        "detailOrField": "Edit saved preferences",
+        "target": "E12"
+      }
+    ],
+    "primary": {
+      "text": "Apply to example",
+      "target": "F01"
+    },
+    "secondary": {
+      "text": "Back",
+      "target": "back"
+    },
+    "take": null,
+    "motion": "M19",
+    "androidEntry": "App.tsx + PhonePermissions.tsx + MailConnections.tsx + MobileEngine.tsx + DesktopLink.tsx",
+    "acceptance": "Use observed device state. Recheck on foreground. Distinguish account disconnect, deleting local data and provider deletion.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "F03",
+    "fragment": "#F03",
+    "surface": "Voice and conversation controls",
+    "family": "list",
+    "title": "Voice and conversation",
+    "lead": "Choose how you talk with Arman.",
+    "content": [
+      {
+        "kind": "toggle",
+        "label": "Spoken replies",
+        "detailOrField": "Read answers aloud",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Voice",
+        "detailOrField": "System voice",
+        "target": "A07"
+      },
+      {
+        "kind": "choice",
+        "label": "Microphone",
+        "detailOrField": "Review access",
+        "target": "A12"
+      },
+      {
+        "kind": "choice",
+        "label": "Default assistant",
+        "detailOrField": "Android shortcut",
+        "target": "A17"
+      },
+      {
+        "kind": "toggle",
+        "label": "Interrupt with speech",
+        "detailOrField": "When supported by the device",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Done",
+      "target": "back"
+    },
+    "secondary": {
+      "text": "Try a conversation",
+      "target": "live"
+    },
+    "take": null,
+    "motion": "M22",
+    "androidEntry": "App.tsx + PhonePermissions.tsx + MailConnections.tsx + MobileEngine.tsx + DesktopLink.tsx",
+    "acceptance": "Use observed device state. Recheck on foreground. Distinguish account disconnect, deleting local data and provider deletion.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "F04",
+    "fragment": "#F04",
+    "surface": "Language and accessibility / reduced motion",
+    "family": "list",
+    "title": "Language and accessibility",
+    "lead": "Follow device preferences by default.",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Language",
+        "detailOrField": "{language}",
+        "target": "A06"
+      },
+      {
+        "kind": "toggle",
+        "label": "Reduce motion",
+        "detailOrField": "Replace movement with still poses",
+        "target": ""
+      },
+      {
+        "kind": "toggle",
+        "label": "Larger text",
+        "detailOrField": "Increase text size",
+        "target": ""
+      },
+      {
+        "kind": "toggle",
+        "label": "Always show transcript",
+        "detailOrField": "Follow spoken answers",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Done",
+      "target": "back"
+    },
+    "secondary": null,
+    "take": null,
+    "motion": "M22",
+    "androidEntry": "App.tsx + PhonePermissions.tsx + MailConnections.tsx + MobileEngine.tsx + DesktopLink.tsx",
+    "acceptance": "Use observed device state. Recheck on foreground. Distinguish account disconnect, deleting local data and provider deletion.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "F05",
+    "fragment": "#F05",
+    "surface": "AI engine / online, offline or paired PC",
+    "family": "picker",
+    "title": "AI engine",
+    "lead": "Choose how requests are processed.",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "On this phone",
+        "detailOrField": "Requires an installed model",
+        "target": "engine"
+      },
+      {
+        "kind": "choice",
+        "label": "Online service",
+        "detailOrField": "Check data and free quota",
+        "target": "J06"
+      },
+      {
+        "kind": "choice",
+        "label": "Paired computer",
+        "detailOrField": "Use your own device",
+        "target": "F11"
+      },
+      {
+        "kind": "choice",
+        "label": "Connection issues",
+        "detailOrField": "Recovery options",
+        "target": "F13"
+      }
+    ],
+    "primary": {
+      "text": "Done",
+      "target": "back"
+    },
+    "secondary": null,
+    "take": null,
+    "motion": "M21",
+    "androidEntry": "App.tsx + PhonePermissions.tsx + MailConnections.tsx + MobileEngine.tsx + DesktopLink.tsx",
+    "acceptance": "Use observed device state. Recheck on foreground. Distinguish account disconnect, deleting local data and provider deletion.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "F06",
+    "fragment": "#F06",
+    "surface": "Connected apps and account management",
+    "family": "list",
+    "title": "Connected accounts",
+    "lead": "Review each service separately.",
+    "content": [
+      {
+        "kind": "section",
+        "label": "Example account",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Studio email",
+        "detailOrField": "studio@example.com · Sample only",
+        "target": "F15"
+      },
+      {
+        "kind": "section",
+        "label": "Available connections",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Google / Gmail",
+        "detailOrField": "Read and prepare mail",
+        "target": "provider"
+      },
+      {
+        "kind": "choice",
+        "label": "Google Calendar",
+        "detailOrField": "Access through Android",
+        "target": "provider"
+      },
+      {
+        "kind": "choice",
+        "label": "Microsoft Outlook",
+        "detailOrField": "Work mailbox",
+        "target": "provider"
+      },
+      {
+        "kind": "choice",
+        "label": "WhatsApp",
+        "detailOrField": "Supported notifications only",
+        "target": "A15"
+      }
+    ],
+    "primary": {
+      "text": "Add account",
+      "target": "A10"
+    },
+    "secondary": {
+      "text": "Done",
+      "target": "back"
+    },
+    "take": null,
+    "motion": "M21",
+    "androidEntry": "App.tsx + PhonePermissions.tsx + MailConnections.tsx + MobileEngine.tsx + DesktopLink.tsx",
+    "acceptance": "Use observed device state. Recheck on foreground. Distinguish account disconnect, deleting local data and provider deletion.",
+    "references": [
+      "Boards/07_Navigation_and_accounts/F06_connected_accounts.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "F07",
+    "fragment": "#F07",
+    "surface": "Permission management and revocation",
+    "family": "list",
+    "title": "Permissions",
+    "lead": "Check access before each action.",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Microphone",
+        "detailOrField": "Speech requests",
+        "target": "A12"
+      },
+      {
+        "kind": "choice",
+        "label": "Contacts",
+        "detailOrField": "Find people",
+        "target": "A14"
+      },
+      {
+        "kind": "choice",
+        "label": "Calendar",
+        "detailOrField": "Read your schedule",
+        "target": "calendarGrant"
+      },
+      {
+        "kind": "choice",
+        "label": "Notifications",
+        "detailOrField": "Show alerts and read supported previews",
+        "target": "A15"
+      },
+      {
+        "kind": "choice",
+        "label": "Camera",
+        "detailOrField": "Take a photo",
+        "target": "A13"
+      },
+      {
+        "kind": "choice",
+        "label": "Floating assistant",
+        "detailOrField": "Display over other apps",
+        "target": "A16"
+      }
+    ],
+    "primary": {
+      "text": "Android settings",
+      "target": "grant"
+    },
+    "secondary": {
+      "text": "Done",
+      "target": "back"
+    },
+    "take": null,
+    "motion": "M21",
+    "androidEntry": "App.tsx + PhonePermissions.tsx + MailConnections.tsx + MobileEngine.tsx + DesktopLink.tsx",
+    "acceptance": "Use observed device state. Recheck on foreground. Distinguish account disconnect, deleting local data and provider deletion.",
+    "references": [
+      "Boards/04_Opening_and_onboarding/16_A11_permissions_overview.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "F08",
+    "fragment": "#F08",
+    "surface": "Notification preferences",
+    "family": "list",
+    "title": "Notifications",
+    "lead": "Choose the updates you want.",
+    "content": [
+      {
+        "kind": "toggle",
+        "label": "Reminder alerts",
+        "detailOrField": "Scheduled reminders",
+        "target": ""
+      },
+      {
+        "kind": "toggle",
+        "label": "Task progress",
+        "detailOrField": "Running actions",
+        "target": ""
+      },
+      {
+        "kind": "toggle",
+        "label": "Hide private details",
+        "detailOrField": "Use generic lock-screen text",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Preview notification",
+        "detailOrField": "Private view",
+        "target": "G09"
+      },
+      {
+        "kind": "choice",
+        "label": "System access",
+        "detailOrField": "Notification settings",
+        "target": "A15"
+      }
+    ],
+    "primary": {
+      "text": "Done",
+      "target": "back"
+    },
+    "secondary": null,
+    "take": null,
+    "motion": "M22",
+    "androidEntry": "App.tsx + PhonePermissions.tsx + MailConnections.tsx + MobileEngine.tsx + DesktopLink.tsx",
+    "acceptance": "Use observed device state. Recheck on foreground. Distinguish account disconnect, deleting local data and provider deletion.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "F09",
+    "fragment": "#F09",
+    "surface": "Privacy / export / delete data",
+    "family": "list",
+    "title": "Privacy and data",
+    "lead": "Manage information on this phone.",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Personal memory",
+        "detailOrField": "Review preferences",
+        "target": "E12"
+      },
+      {
+        "kind": "choice",
+        "label": "Temporary conversation",
+        "detailOrField": "Start without durable chat history",
+        "target": "J03"
+      },
+      {
+        "kind": "choice",
+        "label": "Storage and export",
+        "detailOrField": "Review retained data",
+        "target": "J04"
+      },
+      {
+        "kind": "choice",
+        "label": "External services",
+        "detailOrField": "What leaves this device",
+        "target": "J06"
+      },
+      {
+        "kind": "choice",
+        "label": "Remove data",
+        "detailOrField": "Review scope first",
+        "target": "F15"
+      }
+    ],
+    "primary": {
+      "text": "Done",
+      "target": "back"
+    },
+    "secondary": null,
+    "take": null,
+    "motion": "M14",
+    "androidEntry": "App.tsx + PhonePermissions.tsx + MailConnections.tsx + MobileEngine.tsx + DesktopLink.tsx",
+    "acceptance": "Use observed device state. Recheck on foreground. Distinguish account disconnect, deleting local data and provider deletion.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "F10",
+    "fragment": "#F10",
+    "surface": "Security and sensitive action review preferences",
+    "family": "list",
+    "title": "Action approvals",
+    "lead": "Sensitive actions need a fresh decision when details change.",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Messages and calls",
+        "detailOrField": "Confirm the recipient and content.",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Purchases",
+        "detailOrField": "Review the exact merchant and total.",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Sharing",
+        "detailOrField": "Check data and destination.",
+        "target": ""
+      },
+      {
+        "kind": "toggle",
+        "label": "Hide sensitive previews",
+        "detailOrField": "Keep details private on the lock screen",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Done",
+      "target": "back"
+    },
+    "secondary": null,
+    "take": null,
+    "motion": "M22",
+    "androidEntry": "App.tsx + PhonePermissions.tsx + MailConnections.tsx + MobileEngine.tsx + DesktopLink.tsx",
+    "acceptance": "Use observed device state. Recheck on foreground. Distinguish account disconnect, deleting local data and provider deletion.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "F11",
+    "fragment": "#F11",
+    "surface": "Desktop pairing if supported",
+    "family": "intro",
+    "title": "Link a computer",
+    "lead": "Pairing requires a trusted computer and a compatible build.",
+    "content": [
+      {
+        "kind": "text",
+        "label": "No device paired",
+        "detailOrField": "Keep the phone and computer nearby.",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Unavailable in this example",
+        "detailOrField": "No pairing code is generated.",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Check connection",
+      "target": "F13"
+    },
+    "secondary": {
+      "text": "Back",
+      "target": "back"
+    },
+    "take": "Paused",
+    "motion": "M21",
+    "androidEntry": "App.tsx + PhonePermissions.tsx + MailConnections.tsx + MobileEngine.tsx + DesktopLink.tsx",
+    "acceptance": "Use observed device state. Recheck on foreground. Distinguish account disconnect, deleting local data and provider deletion.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "F12",
+    "fragment": "#F12",
+    "surface": "System diagnostics / version",
+    "family": "list",
+    "title": "About Arman",
+    "lead": "Android design review · V5",
+    "content": [
+      {
+        "kind": "text",
+        "label": "App baseline",
+        "detailOrField": "1.25.1 · 38",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Motion",
+        "detailOrField": "20 expression states",
+        "target": "faces"
+      },
+      {
+        "kind": "text",
+        "label": "Build details",
+        "detailOrField": "Full and shared editions",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Connection diagnostics",
+        "detailOrField": "View sample issue",
+        "target": "F13"
+      },
+      {
+        "kind": "choice",
+        "label": "State examples",
+        "detailOrField": "Loading, empty and retry",
+        "target": "F14"
+      }
+    ],
+    "primary": {
+      "text": "Done",
+      "target": "back"
+    },
+    "secondary": null,
+    "take": null,
+    "motion": "M23",
+    "androidEntry": "App.tsx + PhonePermissions.tsx + MailConnections.tsx + MobileEngine.tsx + DesktopLink.tsx",
+    "acceptance": "Use observed device state. Recheck on foreground. Distinguish account disconnect, deleting local data and provider deletion.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "F13",
+    "fragment": "#F13",
+    "surface": "Offline and connection recovery",
+    "family": "task",
+    "title": "You’re offline",
+    "lead": "You can still use available local tools.",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Pending request",
+        "detailOrField": "Kept for review. Nothing will be resent automatically.",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Local tools",
+        "detailOrField": "Notes and checklists",
+        "target": "E11"
+      }
+    ],
+    "primary": {
+      "text": "Try connection",
+      "target": "F14"
+    },
+    "secondary": {
+      "text": "Back to Home",
+      "target": "B01"
+    },
+    "take": "Sleeping",
+    "motion": "M18",
+    "androidEntry": "App.tsx + PhonePermissions.tsx + MailConnections.tsx + MobileEngine.tsx + DesktopLink.tsx",
+    "acceptance": "Use observed device state. Recheck on foreground. Distinguish account disconnect, deleting local data and provider deletion.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "F14",
+    "fragment": "#F14",
+    "surface": "Error / retry / empty / loading states",
+    "family": "states",
+    "title": "Connection check",
+    "lead": "{stateMessage}",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Change example",
+        "detailOrField": "Cycle through loading, empty and error",
+        "target": "stateCycle"
+      },
+      {
+        "kind": "choice",
+        "label": "Offline options",
+        "detailOrField": "Use available tools",
+        "target": "F13"
+      }
+    ],
+    "primary": {
+      "text": "Try again",
+      "target": "stateCycle"
+    },
+    "secondary": {
+      "text": "Done",
+      "target": "B01"
+    },
+    "take": "Error_recovery",
+    "motion": "M23",
+    "androidEntry": "App.tsx + PhonePermissions.tsx + MailConnections.tsx + MobileEngine.tsx + DesktopLink.tsx",
+    "acceptance": "Use observed device state. Recheck on foreground. Distinguish account disconnect, deleting local data and provider deletion.",
+    "references": [
+      "Boards/06_Floating_assistant/11_G05_error_retry.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "F15",
+    "fragment": "#F15",
+    "surface": "Account disconnect / sign out / data deletion confirmation",
+    "family": "task",
+    "title": "{disconnectTitle}",
+    "lead": "{disconnectNote}",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Items affected",
+        "detailOrField": "{scope}",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Kept separately",
+        "detailOrField": "External provider records remain subject to their own settings.",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Review removal",
+      "target": "remove"
+    },
+    "secondary": {
+      "text": "Keep everything",
+      "target": "back"
+    },
+    "take": "Concerned",
+    "motion": "M14",
+    "androidEntry": "App.tsx + PhonePermissions.tsx + MailConnections.tsx + MobileEngine.tsx + DesktopLink.tsx",
+    "acceptance": "Use observed device state. Recheck on foreground. Distinguish account disconnect, deleting local data and provider deletion.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "G01",
+    "fragment": "#G01",
+    "surface": "Launcher icon and adaptive icon states",
+    "family": "launcher",
+    "title": "Arman AI",
+    "lead": "Adaptive icon · App-owned artwork",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Standard icon",
+        "detailOrField": "Rounded and circular masks",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Monochrome",
+        "detailOrField": "Uses the system color",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Open Arman",
+      "target": "A01"
+    },
+    "secondary": {
+      "text": "Widget",
+      "target": "G06"
+    },
+    "take": null,
+    "motion": "M01",
+    "androidEntry": "Android resources and overlay service + App.tsx compact branch",
+    "acceptance": "Respect edition, insets, keyguard and revoked overlay access. System chrome and provider context stay outside app content.",
+    "references": [
+      "Boards/02_Brand_and_components/C08_brand_identity.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "G02",
+    "fragment": "#G02",
+    "surface": "Floating assistant collapsed / dragged",
+    "family": "float",
+    "title": "Floating assistant",
+    "lead": "Drag Arman to either edge.",
+    "content": [],
+    "primary": {
+      "text": "Expand",
+      "target": "G03"
+    },
+    "secondary": {
+      "text": "Hide shortcut",
+      "target": "B01"
+    },
+    "take": null,
+    "motion": "M24",
+    "androidEntry": "Android resources and overlay service + App.tsx compact branch",
+    "acceptance": "Respect edition, insets, keyguard and revoked overlay access. System chrome and provider context stay outside app content.",
+    "references": [
+      "Boards/06_Floating_assistant/01_G02_android_home.webp",
+      "Boards/06_Floating_assistant/02_G02_gmail_collapsed.webp",
+      "Boards/06_Floating_assistant/12_G02_drag_to_hide.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "G03",
+    "fragment": "#G03",
+    "surface": "Floating assistant expanded / close / stop",
+    "family": "overlay",
+    "title": "Listening…",
+    "lead": "What’s next on my calendar?",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Studio review",
+        "detailOrField": "Today · 3 PM",
+        "target": "E02"
+      },
+      {
+        "kind": "choice",
+        "label": "Quick actions",
+        "detailOrField": "Shortcuts",
+        "target": "G04"
+      }
+    ],
+    "primary": {
+      "text": "Stop",
+      "target": "G02"
+    },
+    "secondary": {
+      "text": "Open Home",
+      "target": "B01"
+    },
+    "take": "Listening",
+    "motion": "M24",
+    "androidEntry": "Android resources and overlay service + App.tsx compact branch",
+    "acceptance": "Respect edition, insets, keyguard and revoked overlay access. System chrome and provider context stay outside app content.",
+    "references": [
+      "Boards/06_Floating_assistant/04_G03_live_conversation.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "G04",
+    "fragment": "#G04",
+    "surface": "Mini shortcut control bar",
+    "family": "overlay",
+    "title": "Quick actions",
+    "lead": "Choose how to continue.",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Speak",
+        "detailOrField": "Start a sample",
+        "target": "G03"
+      },
+      {
+        "kind": "choice",
+        "label": "Type",
+        "detailOrField": "Use the keyboard",
+        "target": "B15"
+      },
+      {
+        "kind": "choice",
+        "label": "See my day",
+        "detailOrField": "Agenda",
+        "target": "E01"
+      },
+      {
+        "kind": "choice",
+        "label": "Reply",
+        "detailOrField": "Sample inbox",
+        "target": "G05"
+      }
+    ],
+    "primary": {
+      "text": "Collapse",
+      "target": "G02"
+    },
+    "secondary": null,
+    "take": "Ready",
+    "motion": "M24",
+    "androidEntry": "Android resources and overlay service + App.tsx compact branch",
+    "acceptance": "Respect edition, insets, keyguard and revoked overlay access. System chrome and provider context stay outside app content.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "G05",
+    "fragment": "#G05",
+    "surface": "Contextual overlay while another app is open",
+    "family": "mail",
+    "title": "Prepared reply",
+    "lead": "Sample inbox",
+    "content": [],
+    "primary": {
+      "text": "Review",
+      "target": "G05"
+    },
+    "secondary": {
+      "text": "Home",
+      "target": "B01"
+    },
+    "take": null,
+    "motion": "M24",
+    "androidEntry": "Android resources and overlay service + App.tsx compact branch",
+    "acceptance": "Respect edition, insets, keyguard and revoked overlay access. System chrome and provider context stay outside app content.",
+    "references": [
+      "Boards/06_Floating_assistant/02_G02_gmail_collapsed.webp",
+      "Boards/06_Floating_assistant/05_G05_whatsapp_reply.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Related code in patch, unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "G06",
+    "fragment": "#G06",
+    "surface": "Android home-screen widget compact / expanded",
+    "family": "widget",
+    "title": "Today at 3 PM",
+    "lead": "Studio review · Second floor",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Speak",
+        "detailOrField": "Start a request",
+        "target": "live"
+      },
+      {
+        "kind": "choice",
+        "label": "Type",
+        "detailOrField": "Write a message",
+        "target": "B15"
+      },
+      {
+        "kind": "choice",
+        "label": "Camera",
+        "detailOrField": "Ask about an image",
+        "target": "B17"
+      }
+    ],
+    "primary": {
+      "text": "{widgetAction}",
+      "target": "widgetSize"
+    },
+    "secondary": {
+      "text": "Open Home",
+      "target": "B01"
+    },
+    "take": null,
+    "motion": "M25",
+    "androidEntry": "Android resources and overlay service + App.tsx compact branch",
+    "acceptance": "Respect edition, insets, keyguard and revoked overlay access. System chrome and provider context stay outside app content.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "G07",
+    "fragment": "#G07",
+    "surface": "Notification compact / expanded / action",
+    "family": "notice",
+    "title": "Meeting in 15 minutes",
+    "lead": "Studio review · 3 PM",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "View briefing",
+        "detailOrField": "Meeting notes",
+        "target": "E05"
+      },
+      {
+        "kind": "choice",
+        "label": "Snooze",
+        "detailOrField": "Review a new alert",
+        "target": "E06"
+      }
+    ],
+    "primary": {
+      "text": "Open agenda",
+      "target": "E01"
+    },
+    "secondary": {
+      "text": "Dismiss",
+      "target": "B01"
+    },
+    "take": null,
+    "motion": "M25",
+    "androidEntry": "Android resources and overlay service + App.tsx compact branch",
+    "acceptance": "Respect edition, insets, keyguard and revoked overlay access. System chrome and provider context stay outside app content.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "G08",
+    "fragment": "#G08",
+    "surface": "Live task progress notification",
+    "family": "notice",
+    "title": "Preparing your meeting",
+    "lead": "2 of 3 steps complete",
+    "content": [
+      {
+        "kind": "text",
+        "label": "✓ Event checked",
+        "detailOrField": "Today at 3 PM",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "… Gathering notes",
+        "detailOrField": "In progress",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "View progress",
+      "target": "C04"
+    },
+    "secondary": {
+      "text": "Stop",
+      "target": "C08"
+    },
+    "take": null,
+    "motion": "M25",
+    "androidEntry": "Android resources and overlay service + App.tsx compact branch",
+    "acceptance": "Respect edition, insets, keyguard and revoked overlay access. System chrome and provider context stay outside app content.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "G09",
+    "fragment": "#G09",
+    "surface": "Lock-screen private notification variant",
+    "family": "notice",
+    "title": "Arman AI",
+    "lead": "An update is available.",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Private notification",
+        "detailOrField": "Content hidden while locked.",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "View after unlock",
+      "target": "G07"
+    },
+    "secondary": {
+      "text": "Dismiss",
+      "target": "B01"
+    },
+    "take": null,
+    "motion": "M25",
+    "androidEntry": "Android resources and overlay service + App.tsx compact branch",
+    "acceptance": "Respect edition, insets, keyguard and revoked overlay access. System chrome and provider context stay outside app content.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "G10",
+    "fragment": "#G10",
+    "surface": "Android permission and system UI contextual references (OS-owned)",
+    "family": "sheet",
+    "title": "Continue in Android",
+    "lead": "Your device controls this permission. Return to Arman to check access again.",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Access unknown",
+        "detailOrField": "No permission request is made in this example.",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Return to Arman",
+      "target": "back"
+    },
+    "secondary": {
+      "text": "Use keyboard",
+      "target": "B15"
+    },
+    "take": null,
+    "motion": "M21",
+    "androidEntry": "Android resources and overlay service + App.tsx compact branch",
+    "acceptance": "Respect edition, insets, keyguard and revoked overlay access. System chrome and provider context stay outside app content.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "H01",
+    "fragment": "#H01",
+    "surface": "Short clarification, current request and editable missing detail.",
+    "family": "journey",
+    "title": "Morning or evening?",
+    "lead": "Delhi to Dubai · Friday, 18 December 2026",
+    "content": [
+      {
+        "kind": "text",
+        "label": "You",
+        "detailOrField": "After six.",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "After 6 AM",
+        "detailOrField": "Morning departures",
+        "target": "morning"
+      },
+      {
+        "kind": "choice",
+        "label": "After 6 PM",
+        "detailOrField": "Evening departures",
+        "target": "evening"
+      }
+    ],
+    "primary": {
+      "text": "After 6 PM",
+      "target": "evening"
+    },
+    "secondary": {
+      "text": "Cancel",
+      "target": "B01"
+    },
+    "take": "Curious",
+    "motion": "M10",
+    "androidEntry": "voiceTurns.ts + spokenIntent.ts + App.tsx",
+    "acceptance": "Keep slots that did not change. Invalidate dependent prices and prior approval on correction.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "H02",
+    "fragment": "#H02",
+    "surface": "Corrected request with the updated detail highlighted and context retained.",
+    "family": "journey",
+    "title": "{changeTitle}",
+    "lead": "Delhi to Dubai · One traveler",
+    "content": [
+      {
+        "kind": "text",
+        "label": "New date",
+        "detailOrField": "{travelDate}",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Time",
+        "detailOrField": "{window}",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Previous quote",
+        "detailOrField": "Cleared. Check availability again.",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Search again",
+      "target": "I02"
+    },
+    "secondary": {
+      "text": "Edit trip",
+      "target": "I01"
+    },
+    "take": "Understanding",
+    "motion": "M09",
+    "androidEntry": "voiceTurns.ts + spokenIntent.ts + App.tsx",
+    "acceptance": "Keep slots that did not change. Invalidate dependent prices and prior approval on correction.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "H03",
+    "fragment": "#H03",
+    "surface": "Live search in progress, brief status and Stop.",
+    "family": "journey",
+    "title": "Checking sources",
+    "lead": "What time does the design fair open?",
+    "content": [
+      {
+        "kind": "text",
+        "label": "… Event schedule",
+        "detailOrField": "Checking published hours",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "… Venue calendar",
+        "detailOrField": "Checking local time",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "See sample answer",
+      "target": "H04"
+    },
+    "secondary": {
+      "text": "Stop",
+      "target": "H06"
+    },
+    "take": "Thinking",
+    "motion": "M10",
+    "androidEntry": "App.tsx + goalPlan.ts + new permitted search provider",
+    "acceptance": "Display only actual source URLs, timestamps and conflicting facts. Never synthesize a live result on provider failure.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "H04",
+    "fragment": "#H04",
+    "surface": "Spoken summary with source titles, links and check time.",
+    "family": "journey",
+    "title": "Doors open at 10 AM",
+    "lead": "The sample venue opens at 10 AM on Saturday. Checked at 9.40 AM IST.",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Event schedule",
+        "detailOrField": "Public entry · 10 AM",
+        "target": "source"
+      },
+      {
+        "kind": "choice",
+        "label": "Venue calendar",
+        "detailOrField": "Exhibitor access · 9 AM",
+        "target": "source"
+      },
+      {
+        "kind": "choice",
+        "label": "Compare hours",
+        "detailOrField": "Why do these differ?",
+        "target": "H05"
+      }
+    ],
+    "primary": {
+      "text": "Refresh",
+      "target": "H03"
+    },
+    "secondary": {
+      "text": "Offline example",
+      "target": "H06"
+    },
+    "take": "Speaking",
+    "motion": "M12",
+    "androidEntry": "App.tsx + goalPlan.ts + new permitted search provider",
+    "acceptance": "Display only actual source URLs, timestamps and conflicting facts. Never synthesize a live result on provider failure.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "H05",
+    "fragment": "#H05",
+    "surface": "Follow-up comparison, source detail, disagreement and refresh.",
+    "family": "journey",
+    "title": "Two entry times",
+    "lead": "Saturday, 19 December · IST",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "9 AM · Exhibitors",
+        "detailOrField": "Venue calendar",
+        "target": "source"
+      },
+      {
+        "kind": "choice",
+        "label": "10 AM · Public",
+        "detailOrField": "Event schedule",
+        "target": "source"
+      },
+      {
+        "kind": "text",
+        "label": "Checked at 9.40 AM",
+        "detailOrField": "The times apply to different visitors.",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Check again",
+      "target": "H03"
+    },
+    "secondary": {
+      "text": "Back to answer",
+      "target": "H04"
+    },
+    "take": "Reasoning",
+    "motion": "M23",
+    "androidEntry": "App.tsx + goalPlan.ts + new permitted search provider",
+    "acceptance": "Display only actual source URLs, timestamps and conflicting facts. Never synthesize a live result on provider failure.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "H06",
+    "fragment": "#H06",
+    "surface": "No network, stale data or exhausted quota, with retry and optional browser handoff.",
+    "family": "journey",
+    "title": "Couldn’t verify the time",
+    "lead": "The last result is stale. Check the original source before relying on it.",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Connection unavailable",
+        "detailOrField": "Retry when online.",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Quota exhausted",
+        "detailOrField": "Wait for the free allowance to reset.",
+        "target": "J06"
+      },
+      {
+        "kind": "choice",
+        "label": "Open original source",
+        "detailOrField": "Sample link details",
+        "target": "source"
+      }
+    ],
+    "primary": {
+      "text": "Try again",
+      "target": "H03"
+    },
+    "secondary": {
+      "text": "Cancel",
+      "target": "B01"
+    },
+    "take": "Concerned",
+    "motion": "M17",
+    "androidEntry": "App.tsx + goalPlan.ts + new permitted search provider",
+    "acceptance": "Display only actual source URLs, timestamps and conflicting facts. Never synthesize a live result on provider failure.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "I01",
+    "fragment": "#I01",
+    "surface": "Trip details, origin, destination, dates, passenger count and constraints. Ask only for missing essentials.",
+    "family": "journey",
+    "title": "Plan a trip",
+    "lead": "One traveler · Economy",
+    "content": [
+      {
+        "kind": "text",
+        "label": "From",
+        "detailOrField": "Delhi · DEL",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "To",
+        "detailOrField": "Dubai · DXB",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Travel date",
+        "detailOrField": "{travelDate}",
+        "target": "date"
+      },
+      {
+        "kind": "choice",
+        "label": "Time",
+        "detailOrField": "{window}",
+        "target": "H01"
+      }
+    ],
+    "primary": {
+      "text": "Compare flights",
+      "target": "I02"
+    },
+    "secondary": {
+      "text": "Cancel trip",
+      "target": "cancel"
+    },
+    "take": "Listening",
+    "motion": "M11",
+    "androidEntry": "goalPlan.ts + goalRunner.ts + actionProgram.ts + new supplier adapter",
+    "acceptance": "Bind offer, terms, traveler, final price and merchant. Check status after uncertain submit. Never reuse a stale approval or infer issuance from payment.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "I02",
+    "fragment": "#I02",
+    "surface": "Live results with provider, local departure, arrival, stops, luggage, final price, currency and time checked.",
+    "family": "journey",
+    "title": "Delhi to Dubai",
+    "lead": "{travelDate} · {window} · Checked 9.40 AM IST",
+    "content": [
+      {
+        "kind": "section",
+        "label": "Total for one traveler",
+        "detailOrField": "",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Aster Air · ₹18,900",
+        "detailOrField": "{flight1} · 1 stop · 7 kg",
+        "target": "offer"
+      },
+      {
+        "kind": "choice",
+        "label": "Saffron Air · ₹19,200",
+        "detailOrField": "{flight2} · Direct · 15 kg",
+        "target": "offer"
+      },
+      {
+        "kind": "choice",
+        "label": "Northline · ₹21,400",
+        "detailOrField": "{flight3} · Direct · 20 kg",
+        "target": "offer"
+      },
+      {
+        "kind": "choice",
+        "label": "Change date",
+        "detailOrField": "Search a different day",
+        "target": "date"
+      }
+    ],
+    "primary": {
+      "text": "Select the second flight",
+      "target": "second"
+    },
+    "secondary": {
+      "text": "Edit trip",
+      "target": "I01"
+    },
+    "take": "Planning",
+    "motion": "M23",
+    "androidEntry": "goalPlan.ts + goalRunner.ts + actionProgram.ts + new supplier adapter",
+    "acceptance": "Bind offer, terms, traveler, final price and merchant. Check status after uncertain submit. Never reuse a stale approval or infer issuance from payment.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "I03",
+    "fragment": "#I03",
+    "surface": "Selected offer with fare rules, refundability, expiry and alternatives. Keep stable offer IDs if the list reorders.",
+    "family": "journey",
+    "title": "{carrier}",
+    "lead": "{travelDate} · DEL → DXB",
+    "content": [
+      {
+        "kind": "text",
+        "label": "{flight}",
+        "detailOrField": "{baggage}",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Fare rules",
+        "detailOrField": "Non-refundable · Changes cost ₹2,000 plus any fare difference.",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Quote #{offerId}",
+        "detailOrField": "Valid until 9.50 AM IST",
+        "target": ""
+      },
+      {
+        "kind": "total",
+        "label": "Total with fees",
+        "detailOrField": "{baseFare}",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Check discounts",
+      "target": "I04"
+    },
+    "secondary": {
+      "text": "See alternatives",
+      "target": "I02"
+    },
+    "take": "Understanding",
+    "motion": "M21",
+    "androidEntry": "goalPlan.ts + goalRunner.ts + actionProgram.ts + new supplier adapter",
+    "acceptance": "Bind offer, terms, traveler, final price and merchant. Check status after uncertain submit. Never reuse a stale approval or infer issuance from payment.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "I04",
+    "fragment": "#I04",
+    "surface": "Eligible discounts, conditions, fees, price before and after, rejected offers and reason.",
+    "family": "journey",
+    "title": "{discountTitle}",
+    "lead": "{carrier} · {travelDate}",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Fare and taxes",
+        "detailOrField": "{fare}",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Booking fee",
+        "detailOrField": "₹400",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "{promo}",
+        "detailOrField": "{discount}",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "WEEKEND",
+        "detailOrField": "Ineligible · Return tickets only",
+        "target": ""
+      },
+      {
+        "kind": "total",
+        "label": "Total",
+        "detailOrField": "{total}",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Review traveler",
+      "target": "I05"
+    },
+    "secondary": {
+      "text": "Back to offer",
+      "target": "I03"
+    },
+    "take": "Happy",
+    "motion": "M23",
+    "androidEntry": "goalPlan.ts + goalRunner.ts + actionProgram.ts + new supplier adapter",
+    "acceptance": "Bind offer, terms, traveler, final price and merchant. Check status after uncertain submit. Never reuse a stale approval or infer issuance from payment.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "I05",
+    "fragment": "#I05",
+    "surface": "Passenger and contact review with sensitive details masked and a clear edit path.",
+    "family": "journey",
+    "title": "Traveler details",
+    "lead": "1 adult · Economy",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Passenger",
+        "detailOrField": "{traveler}",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Contact",
+        "detailOrField": "a•••@example.com",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Edit passenger",
+        "detailOrField": "Replace the sample traveler",
+        "target": "traveler"
+      },
+      {
+        "kind": "total",
+        "label": "Total",
+        "detailOrField": "{total}",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Final review",
+      "target": "I06"
+    },
+    "secondary": {
+      "text": "Cancel",
+      "target": "cancel"
+    },
+    "take": "Ready",
+    "motion": "M19",
+    "androidEntry": "goalPlan.ts + goalRunner.ts + actionProgram.ts + new supplier adapter",
+    "acceptance": "Bind offer, terms, traveler, final price and merchant. Check status after uncertain submit. Never reuse a stale approval or infer issuance from payment.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "I06",
+    "fragment": "#I06",
+    "surface": "Final purchase review with merchant, itinerary, traveler, quantity, all-in price, currency, payment method label, restrictions, explicit buy and cancel.",
+    "family": "journey",
+    "title": "Review purchase",
+    "lead": "{carrier} · {travelDate}",
+    "content": [
+      {
+        "kind": "text",
+        "label": "DEL → DXB",
+        "detailOrField": "{flight} · {baggage}",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "1 adult",
+        "detailOrField": "{traveler} · Visa ••42",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Terms",
+        "detailOrField": "Non-refundable · Changes ₹2,000 plus difference.",
+        "target": ""
+      },
+      {
+        "kind": "total",
+        "label": "All fees included",
+        "detailOrField": "{total}",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Change in price",
+        "detailOrField": "Preview a new quote",
+        "target": "I07"
+      },
+      {
+        "kind": "choice",
+        "label": "Change date",
+        "detailOrField": "Clear this quote",
+        "target": "date"
+      }
+    ],
+    "primary": {
+      "text": "Buy for {total}",
+      "target": "buy"
+    },
+    "secondary": {
+      "text": "Cancel",
+      "target": "cancel"
+    },
+    "take": "Awaiting_approval",
+    "motion": "M14",
+    "androidEntry": "goalPlan.ts + goalRunner.ts + actionProgram.ts + new supplier adapter",
+    "acceptance": "Bind offer, terms, traveler, final price and merchant. Check status after uncertain submit. Never reuse a stale approval or infer issuance from payment.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "I07",
+    "fragment": "#I07",
+    "surface": "Price, terms or availability change. Show the difference and request a fresh decision.",
+    "family": "journey",
+    "title": "The price changed",
+    "lead": "Your previous approval no longer applies.",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Previous total",
+        "detailOrField": "{oldTotal}",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Updated fee",
+        "detailOrField": "₹500 more",
+        "target": ""
+      },
+      {
+        "kind": "total",
+        "label": "New total",
+        "detailOrField": "{total}",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Fare terms",
+        "detailOrField": "Unchanged",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Review new total",
+      "target": "I06"
+    },
+    "secondary": {
+      "text": "Decline",
+      "target": "cancel"
+    },
+    "take": "Concerned",
+    "motion": "M17",
+    "androidEntry": "goalPlan.ts + goalRunner.ts + actionProgram.ts + new supplier adapter",
+    "acceptance": "Bind offer, terms, traveler, final price and merchant. Check status after uncertain submit. Never reuse a stale approval or infer issuance from payment.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "I08",
+    "fragment": "#I08",
+    "surface": "Provider authentication or supported checkout handoff. Give a clear path back to Arman.",
+    "family": "journey",
+    "title": "Continue with {carrier}",
+    "lead": "The provider completes authentication. No payment details belong in Arman.",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Selected trip",
+        "detailOrField": "{travelDate} · {traveler}",
+        "target": ""
+      },
+      {
+        "kind": "total",
+        "label": "Reviewed total",
+        "detailOrField": "{total}",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Interrupted before submission",
+        "detailOrField": "View recovery",
+        "target": "I11"
+      }
+    ],
+    "primary": {
+      "text": "Simulate provider return",
+      "target": "submit"
+    },
+    "secondary": {
+      "text": "Cancel before submission",
+      "target": "cancel"
+    },
+    "take": "Paused",
+    "motion": "M21",
+    "androidEntry": "goalPlan.ts + goalRunner.ts + actionProgram.ts + new supplier adapter",
+    "acceptance": "Bind offer, terms, traveler, final price and merchant. Check status after uncertain submit. Never reuse a stale approval or infer issuance from payment.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "I09",
+    "fragment": "#I09",
+    "surface": "Submitted, pending or unknown. Disable duplicate purchase. Check provider order history before retrying.",
+    "family": "journey",
+    "title": "Checking your order",
+    "lead": "We don’t know whether the provider issued a ticket. Avoid another purchase.",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Order request",
+        "detailOrField": "EXAMPLE-42 · {carrier}",
+        "target": ""
+      },
+      {
+        "kind": "total",
+        "label": "Amount under review",
+        "detailOrField": "{total}",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "No receipt yet",
+        "detailOrField": "Check the original order first.",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Check sample status",
+      "target": "status"
+    },
+    "secondary": {
+      "text": "Return later",
+      "target": "defer"
+    },
+    "take": "Executing",
+    "motion": "M15",
+    "androidEntry": "goalPlan.ts + goalRunner.ts + actionProgram.ts + new supplier adapter",
+    "acceptance": "Bind offer, terms, traveler, final price and merchant. Check status after uncertain submit. Never reuse a stale approval or infer issuance from payment.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "I10",
+    "fragment": "#I10",
+    "surface": "Confirmed booking with real provider reference, ticket status, receipt and optional calendar or reminder.",
+    "family": "journey",
+    "title": "Ticket issued",
+    "lead": "Fictional provider receipt · DEMO-284",
+    "content": [
+      {
+        "kind": "text",
+        "label": "{carrier}",
+        "detailOrField": "{travelDate} · DEL → DXB",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "{flight}",
+        "detailOrField": "{traveler} · 1 adult",
+        "target": ""
+      },
+      {
+        "kind": "total",
+        "label": "Sample total",
+        "detailOrField": "{total}",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Add a reminder",
+        "detailOrField": "Review time",
+        "target": "tripReminder"
+      },
+      {
+        "kind": "choice",
+        "label": "Manage booking",
+        "detailOrField": "Review terms",
+        "target": "I12"
+      }
+    ],
+    "primary": {
+      "text": "View sample receipt",
+      "target": "receipt"
+    },
+    "secondary": {
+      "text": "Done",
+      "target": "B01"
+    },
+    "take": "Completed",
+    "motion": "M16",
+    "androidEntry": "goalPlan.ts + goalRunner.ts + actionProgram.ts + new supplier adapter",
+    "acceptance": "Bind offer, terms, traveler, final price and merchant. Check status after uncertain submit. Never reuse a stale approval or infer issuance from payment.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "I11",
+    "fragment": "#I11",
+    "surface": "Unavailable, declined, failed or interrupted. Preserve the draft and offer the next valid action.",
+    "family": "journey",
+    "title": "Checkout interrupted",
+    "lead": "The provider did not receive this example request.",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Your draft",
+        "detailOrField": "Travel details kept. Refresh the quote to proceed.",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Unsure if submitted?",
+        "detailOrField": "Check the original order",
+        "target": "I09"
+      }
+    ],
+    "primary": {
+      "text": "Refresh fares",
+      "target": "I02"
+    },
+    "secondary": {
+      "text": "Cancel",
+      "target": "cancel"
+    },
+    "take": "Error_recovery",
+    "motion": "M17",
+    "androidEntry": "goalPlan.ts + goalRunner.ts + actionProgram.ts + new supplier adapter",
+    "acceptance": "Bind offer, terms, traveler, final price and merchant. Check status after uncertain submit. Never reuse a stale approval or infer issuance from payment.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "I12",
+    "fragment": "#I12",
+    "surface": "Manage booking, review cancellation terms, explicit confirmation and verified refund status.",
+    "family": "journey",
+    "title": "Manage booking",
+    "lead": "DEMO-284 · {carrier}",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Non-refundable fare",
+        "detailOrField": "Only eligible taxes may be returned.",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Estimated refund",
+        "detailOrField": "₹680 · Subject to provider verification",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Current status",
+        "detailOrField": "Ticket issued · No cancellation requested.",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Review cancellation",
+      "target": "cancelTicket"
+    },
+    "secondary": {
+      "text": "Keep ticket",
+      "target": "I10"
+    },
+    "take": "Concerned",
+    "motion": "M14",
+    "androidEntry": "goalPlan.ts + goalRunner.ts + actionProgram.ts + new supplier adapter",
+    "acceptance": "Bind offer, terms, traveler, final price and merchant. Check status after uncertain submit. Never reuse a stale approval or infer issuance from payment.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "J01",
+    "fragment": "#J01",
+    "surface": "Remember a preference, explain what will persist and let the user correct or decline.",
+    "family": "journey",
+    "title": "Remember your city?",
+    "lead": "Use {city} as the starting point for future trip searches.",
+    "content": [
+      {
+        "kind": "field",
+        "label": "Departure city",
+        "detailOrField": "editCity",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Source",
+        "detailOrField": "This conversation",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Storage",
+        "detailOrField": "Preference for this phone",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Remember in example",
+      "target": "remember"
+    },
+    "secondary": {
+      "text": "No thanks",
+      "target": "B01"
+    },
+    "take": "Curious",
+    "motion": "M14",
+    "androidEntry": "assistant.ts + factStore.ts + personalFacts.ts + MemoryLibrary.tsx + onlineSession.ts",
+    "acceptance": "Verify retention, restart, consent, deletion of derived facts, no temporary chat writes and protected export with synthetic records.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "J02",
+    "fragment": "#J02",
+    "surface": "Search, inspect source, edit or forget a memory and its derived references.",
+    "family": "journey",
+    "title": "Departure city",
+    "lead": "From your travel conversation · This phone",
+    "content": [
+      {
+        "kind": "field",
+        "label": "Saved city",
+        "detailOrField": "editCity",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Used for",
+        "detailOrField": "Trip suggestions and departure defaults.",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Forget this preference",
+        "detailOrField": "Remove linked suggestions",
+        "target": "forget"
+      }
+    ],
+    "primary": {
+      "text": "Apply correction",
+      "target": "remember"
+    },
+    "secondary": {
+      "text": "All memories",
+      "target": "E12"
+    },
+    "take": "Ready",
+    "motion": "M19",
+    "androidEntry": "assistant.ts + factStore.ts + personalFacts.ts + MemoryLibrary.tsx + onlineSession.ts",
+    "acceptance": "Verify retention, restart, consent, deletion of derived facts, no temporary chat writes and protected export with synthetic records.",
+    "references": [
+      "Boards/07_Navigation_and_accounts/E12_memory_and_context.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "J03",
+    "fragment": "#J03",
+    "surface": "Temporary conversation with a visible indicator and no durable chat or personal memory writes.",
+    "family": "chat",
+    "title": "Temporary conversation",
+    "lead": "This conversation won’t be added to sample history.",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Your choices",
+        "detailOrField": "No saved preferences or past conversations are used.",
+        "target": ""
+      },
+      {
+        "kind": "field",
+        "label": "Temporary message",
+        "detailOrField": "temporary",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Try locally",
+      "target": "tempTalk"
+    },
+    "secondary": {
+      "text": "End and clear",
+      "target": "clearTemporary"
+    },
+    "take": "Ready",
+    "motion": "M19",
+    "androidEntry": "assistant.ts + factStore.ts + personalFacts.ts + MemoryLibrary.tsx + onlineSession.ts",
+    "acceptance": "Verify retention, restart, consent, deletion of derived facts, no temporary chat writes and protected export with synthetic records.",
+    "references": [
+      "Boards/07_Navigation_and_accounts/E12_memory_and_context.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "J04",
+    "fragment": "#J04",
+    "surface": "Per-device storage, retention, protected export, import preview and deletion confirmation.",
+    "family": "list",
+    "title": "Data on this phone",
+    "lead": "Example storage overview",
+    "content": [
+      {
+        "kind": "choice",
+        "label": "Conversation history",
+        "detailOrField": "Review before exporting",
+        "target": "B20"
+      },
+      {
+        "kind": "choice",
+        "label": "Preferences",
+        "detailOrField": "Manage saved details",
+        "target": "E12"
+      },
+      {
+        "kind": "text",
+        "label": "Retention",
+        "detailOrField": "Until removed in this example",
+        "target": ""
+      },
+      {
+        "kind": "choice",
+        "label": "Protected export",
+        "detailOrField": "Review included records",
+        "target": "export"
+      },
+      {
+        "kind": "choice",
+        "label": "Import preview",
+        "detailOrField": "Inspect before merging",
+        "target": "import"
+      },
+      {
+        "kind": "choice",
+        "label": "Delete data",
+        "detailOrField": "Review local scope",
+        "target": "F15"
+      }
+    ],
+    "primary": {
+      "text": "Privacy settings",
+      "target": "F09"
+    },
+    "secondary": {
+      "text": "Done",
+      "target": "B01"
+    },
+    "take": null,
+    "motion": "M21",
+    "androidEntry": "assistant.ts + factStore.ts + personalFacts.ts + MemoryLibrary.tsx + onlineSession.ts",
+    "acceptance": "Verify retention, restart, consent, deletion of derived facts, no temporary chat writes and protected export with synthetic records.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "J05",
+    "fragment": "#J05",
+    "surface": "Resume a local task after restart with its last verified state and a safe next step.",
+    "family": "journey",
+    "title": "Resume your task",
+    "lead": "{resumeNote}",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Last checked",
+        "detailOrField": "9.40 AM IST",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Next step",
+        "detailOrField": "{resumeAction}",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Continue safely",
+      "target": "resumeTask"
+    },
+    "secondary": {
+      "text": "Leave for later",
+      "target": "B01"
+    },
+    "take": "Waking",
+    "motion": "M26",
+    "androidEntry": "assistant.ts + factStore.ts + personalFacts.ts + MemoryLibrary.tsx + onlineSession.ts",
+    "acceptance": "Verify retention, restart, consent, deletion of derived facts, no temporary chat writes and protected export with synthetic records.",
+    "references": [
+      "Boards/07_Navigation_and_accounts/C09_tasks_and_activity.webp"
+    ],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  },
+  {
+    "id": "J06",
+    "fragment": "#J06",
+    "surface": "External provider consent, minimum data summary, connectivity and free quota status.",
+    "family": "journey",
+    "title": "Use an online source?",
+    "lead": "Check what would leave this phone.",
+    "content": [
+      {
+        "kind": "text",
+        "label": "Shared",
+        "detailOrField": "Only the search phrase",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Not included",
+        "detailOrField": "Contacts, inbox and personal notes",
+        "target": ""
+      },
+      {
+        "kind": "text",
+        "label": "Free allowance",
+        "detailOrField": "Unavailable in this example · No paid fallback",
+        "target": ""
+      }
+    ],
+    "primary": {
+      "text": "Use local tools",
+      "target": "E11"
+    },
+    "secondary": {
+      "text": "Decline",
+      "target": "B01"
+    },
+    "take": "Awaiting_approval",
+    "motion": "M14",
+    "androidEntry": "assistant.ts + factStore.ts + personalFacts.ts + MemoryLibrary.tsx + onlineSession.ts",
+    "acceptance": "Verify retention, restart, consent, deletion of derived facts, no temporary chat writes and protected export with synthetic records.",
+    "references": [],
+    "visualAuthority": "Proposed",
+    "nativeScope": "Design target, native parity unverified",
+    "data": "Fictional or local preview only"
+  }
+]

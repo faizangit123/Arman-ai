@@ -1,0 +1,820 @@
+{
+  "method": "Largest contiguous coral regions with R-G > 50 and G-B > 5. Boxes are x y width height. dp estimates assume the full canvas maps to target dp. Actual insets, fonts, touch targets and shadows require verification.",
+  "priority": "Use approved visuals over conflicting prior proposals. Retain native system controls and 48 dp minimum touch targets.",
+  "proposed_tokens": {
+    "grid_unit": "dp",
+    "base_font_family": "Jost, sans-serif",
+    "body_font_family": "Roboto, sans-serif",
+    "colors": {
+      "background_ivory": "#FAF7F0",
+      "primary_coral": "#EC7249",
+      "brand_coral_dark": "#E65134",
+      "charcoal_text": "#232120",
+      "white_dock": "#FFFFFF",
+      "shadow_taupe": "#C8BEB2",
+      "dock_scrim": "#14000000"
+    }
+  },
+  "layouts": [
+    {
+      "id": "B01-A",
+      "path": "03_Home_layouts/B01_A_standard_portrait.webp",
+      "pixels": [
+        1376,
+        2979
+      ],
+      "target_dp": [
+        412,
+        892
+      ],
+      "visible_body_pixel_box": [
+        337,
+        1067,
+        701,
+        783
+      ],
+      "visible_body_normalized_center": [
+        0.499637,
+        0.489594
+      ],
+      "body_approx_dp": [
+        209.9,
+        234.5
+      ],
+      "voice_disc_pixel_box": [
+        574,
+        2561,
+        228,
+        229
+      ],
+      "voice_disc_approx_dp": [
+        68.3,
+        68.6
+      ],
+      "prior_proposal": {
+        "dimensions": {
+          "width_dp": 412,
+          "height_dp": 892
+        },
+        "aspect_ratio": "9:19.5",
+        "safe_area": {
+          "top_system_bar_dp": 36,
+          "bottom_navigation_bar_dp": 24,
+          "padding_horizontal_dp": 20
+        },
+        "components": {
+          "status_bar": {
+            "height_dp": 36,
+            "clock": {
+              "text": "10:00",
+              "font_size_sp": 14,
+              "weight": "Medium",
+              "margin_start_dp": 20
+            },
+            "icons": {
+              "battery_size_dp": 16,
+              "signal_size_dp": 16,
+              "margin_end_dp": 20
+            }
+          },
+          "app_header": {
+            "height_dp": 56,
+            "margin_top_dp": 36,
+            "hamburger": {
+              "size_dp": 24,
+              "touch_target_dp": 48
+            },
+            "brand_lockup": {
+              "logo_width_dp": 26,
+              "logo_height_dp": 22,
+              "wordmark_text": "ARMAN AI",
+              "font_size_sp": 17,
+              "letter_spacing_em": 0.15
+            },
+            "settings": {
+              "size_dp": 24,
+              "touch_target_dp": 48
+            }
+          },
+          "character_stage": {
+            "center_y_normalized": 0.465,
+            "center_y_dp": 415,
+            "body": {
+              "width_dp": 182,
+              "height_dp": 202,
+              "anchor": {
+                "x": 0.5,
+                "y": 0.465
+              }
+            },
+            "floating_spheres": {
+              "sphere_a_terracotta": {
+                "diameter_dp": 30,
+                "offset_x_dp": -96,
+                "offset_y_dp": -52
+              },
+              "sphere_b_coral": {
+                "diameter_dp": 27,
+                "offset_x_dp": 64,
+                "offset_y_dp": -124
+              },
+              "sphere_c_cream_peach": {
+                "diameter_dp": 28,
+                "offset_x_dp": 98,
+                "offset_y_dp": -54
+              }
+            },
+            "ground_shadow": {
+              "width_dp": 174,
+              "height_dp": 34,
+              "offset_y_dp": 142,
+              "blur_radius_dp": 20,
+              "opacity": 0.48
+            }
+          },
+          "status_indicator": {
+            "text": "Ready",
+            "font_size_sp": 17,
+            "weight": "Medium",
+            "dot_diameter_dp": 10,
+            "dot_color": "#EC7249",
+            "bottom_margin_dp": 18
+          },
+          "control_dock": {
+            "width_dp": 372,
+            "height_dp": 80,
+            "corner_radius_dp": 40,
+            "elevation_dp": 8,
+            "shadow_color": "#14C8BEB2",
+            "bottom_margin_dp": 24,
+            "elements": {
+              "camera_button": {
+                "size_dp": 48,
+                "icon_size_dp": 24,
+                "touch_target_dp": 56
+              },
+              "mic_button": {
+                "diameter_dp": 60,
+                "icon_size_dp": 28,
+                "touch_target_dp": 68
+              },
+              "keyboard_button": {
+                "size_dp": 48,
+                "icon_size_dp": 24,
+                "touch_target_dp": 56
+              }
+            }
+          },
+          "navigation_bar": {
+            "height_dp": 24,
+            "pill": {
+              "width_dp": 140,
+              "height_dp": 2,
+              "color": "#232120"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "B01-B",
+      "path": "03_Home_layouts/B01_B_compact_portrait.webp",
+      "pixels": [
+        1530,
+        2720
+      ],
+      "target_dp": [
+        360,
+        640
+      ],
+      "visible_body_pixel_box": [
+        419,
+        937,
+        691,
+        769
+      ],
+      "visible_body_normalized_center": [
+        0.499673,
+        0.485846
+      ],
+      "body_approx_dp": [
+        162.6,
+        180.9
+      ],
+      "voice_disc_pixel_box": [
+        652,
+        2309,
+        226,
+        226
+      ],
+      "voice_disc_approx_dp": [
+        53.2,
+        53.2
+      ],
+      "prior_proposal": {
+        "dimensions": {
+          "width_dp": 360,
+          "height_dp": 640
+        },
+        "aspect_ratio": "9:16",
+        "safe_area": {
+          "top_system_bar_dp": 24,
+          "bottom_navigation_bar_dp": 16,
+          "padding_horizontal_dp": 16
+        },
+        "components": {
+          "status_bar": {
+            "height_dp": 24,
+            "clock": {
+              "text": "10:00",
+              "font_size_sp": 13,
+              "weight": "Medium",
+              "margin_start_dp": 16
+            },
+            "icons": {
+              "battery_size_dp": 14,
+              "signal_size_dp": 14,
+              "margin_end_dp": 16
+            }
+          },
+          "app_header": {
+            "height_dp": 48,
+            "margin_top_dp": 24,
+            "hamburger": {
+              "size_dp": 24,
+              "touch_target_dp": 48
+            },
+            "brand_lockup": {
+              "logo_width_dp": 24,
+              "logo_height_dp": 20,
+              "wordmark_text": "ARMAN AI",
+              "font_size_sp": 15,
+              "letter_spacing_em": 0.12
+            },
+            "settings": {
+              "size_dp": 24,
+              "touch_target_dp": 48
+            }
+          },
+          "character_stage": {
+            "center_y_normalized": 0.445,
+            "center_y_dp": 285,
+            "body": {
+              "width_dp": 156,
+              "height_dp": 172,
+              "anchor": {
+                "x": 0.5,
+                "y": 0.445
+              }
+            },
+            "floating_spheres": {
+              "sphere_a_terracotta": {
+                "diameter_dp": 26,
+                "offset_x_dp": -82,
+                "offset_y_dp": -42
+              },
+              "sphere_b_coral": {
+                "diameter_dp": 23,
+                "offset_x_dp": 54,
+                "offset_y_dp": -102
+              },
+              "sphere_c_cream_peach": {
+                "diameter_dp": 24,
+                "offset_x_dp": 84,
+                "offset_y_dp": -44
+              }
+            },
+            "ground_shadow": {
+              "width_dp": 150,
+              "height_dp": 30,
+              "offset_y_dp": 124,
+              "blur_radius_dp": 16,
+              "opacity": 0.52
+            }
+          },
+          "status_indicator": {
+            "text": "Ready",
+            "font_size_sp": 15,
+            "weight": "Medium",
+            "dot_diameter_dp": 8,
+            "dot_color": "#EC7249",
+            "bottom_margin_dp": 14
+          },
+          "control_dock": {
+            "width_dp": 328,
+            "height_dp": 64,
+            "corner_radius_dp": 32,
+            "elevation_dp": 6,
+            "shadow_color": "#12C8BEB2",
+            "bottom_margin_dp": 16,
+            "elements": {
+              "camera_button": {
+                "size_dp": 40,
+                "icon_size_dp": 20,
+                "touch_target_dp": 48
+              },
+              "mic_button": {
+                "diameter_dp": 48,
+                "icon_size_dp": 22,
+                "touch_target_dp": 56
+              },
+              "keyboard_button": {
+                "size_dp": 40,
+                "icon_size_dp": 20,
+                "touch_target_dp": 48
+              }
+            }
+          },
+          "navigation_bar": {
+            "height_dp": 16,
+            "pill": {
+              "width_dp": 112,
+              "height_dp": 2,
+              "color": "#232120"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "B01-C",
+      "path": "03_Home_layouts/B01_C_tall_portrait.webp",
+      "pixels": [
+        1344,
+        2986
+      ],
+      "target_dp": [
+        432,
+        960
+      ],
+      "visible_body_pixel_box": [
+        329,
+        1080,
+        685,
+        768
+      ],
+      "visible_body_normalized_center": [
+        0.499628,
+        0.490288
+      ],
+      "body_approx_dp": [
+        220.2,
+        246.9
+      ],
+      "voice_disc_pixel_box": [
+        560,
+        2573,
+        224,
+        227
+      ],
+      "voice_disc_approx_dp": [
+        72.0,
+        73.0
+      ],
+      "prior_proposal": {
+        "dimensions": {
+          "width_dp": 432,
+          "height_dp": 960
+        },
+        "aspect_ratio": "9:20",
+        "safe_area": {
+          "top_system_bar_dp": 36,
+          "bottom_navigation_bar_dp": 24,
+          "padding_horizontal_dp": 24
+        },
+        "components": {
+          "status_bar": {
+            "height_dp": 36,
+            "clock": {
+              "text": "10:00",
+              "font_size_sp": 14,
+              "weight": "Medium",
+              "margin_start_dp": 24
+            },
+            "icons": {
+              "battery_size_dp": 16,
+              "signal_size_dp": 16,
+              "margin_end_dp": 24
+            }
+          },
+          "app_header": {
+            "height_dp": 56,
+            "margin_top_dp": 36,
+            "hamburger": {
+              "size_dp": 24,
+              "touch_target_dp": 48
+            },
+            "brand_lockup": {
+              "logo_width_dp": 26,
+              "logo_height_dp": 22,
+              "wordmark_text": "ARMAN AI",
+              "font_size_sp": 17,
+              "letter_spacing_em": 0.15
+            },
+            "settings": {
+              "size_dp": 24,
+              "touch_target_dp": 48
+            }
+          },
+          "character_stage": {
+            "center_y_normalized": 0.468,
+            "center_y_dp": 450,
+            "body": {
+              "width_dp": 192,
+              "height_dp": 212,
+              "anchor": {
+                "x": 0.5,
+                "y": 0.468
+              }
+            },
+            "floating_spheres": {
+              "sphere_a_terracotta": {
+                "diameter_dp": 32,
+                "offset_x_dp": -104,
+                "offset_y_dp": -56
+              },
+              "sphere_b_coral": {
+                "diameter_dp": 29,
+                "offset_x_dp": 70,
+                "offset_y_dp": -132
+              },
+              "sphere_c_cream_peach": {
+                "diameter_dp": 30,
+                "offset_x_dp": 106,
+                "offset_y_dp": -58
+              }
+            },
+            "ground_shadow": {
+              "width_dp": 184,
+              "height_dp": 36,
+              "offset_y_dp": 150,
+              "blur_radius_dp": 22,
+              "opacity": 0.46
+            }
+          },
+          "status_indicator": {
+            "text": "Ready",
+            "font_size_sp": 17,
+            "weight": "Medium",
+            "dot_diameter_dp": 10,
+            "dot_color": "#EC7249",
+            "bottom_margin_dp": 22
+          },
+          "control_dock": {
+            "width_dp": 384,
+            "height_dp": 84,
+            "corner_radius_dp": 42,
+            "elevation_dp": 8,
+            "shadow_color": "#14C8BEB2",
+            "bottom_margin_dp": 28,
+            "elements": {
+              "camera_button": {
+                "size_dp": 50,
+                "icon_size_dp": 24,
+                "touch_target_dp": 56
+              },
+              "mic_button": {
+                "diameter_dp": 62,
+                "icon_size_dp": 28,
+                "touch_target_dp": 72
+              },
+              "keyboard_button": {
+                "size_dp": 50,
+                "icon_size_dp": 24,
+                "touch_target_dp": 56
+              }
+            }
+          },
+          "navigation_bar": {
+            "height_dp": 24,
+            "pill": {
+              "width_dp": 140,
+              "height_dp": 2,
+              "color": "#232120"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "B01-D",
+      "path": "03_Home_layouts/B01_D_large_portrait.webp",
+      "pixels": [
+        1600,
+        2560
+      ],
+      "target_dp": [
+        600,
+        960
+      ],
+      "visible_body_pixel_box": [
+        485,
+        900,
+        629,
+        702
+      ],
+      "visible_body_normalized_center": [
+        0.499688,
+        0.488672
+      ],
+      "body_approx_dp": [
+        235.9,
+        263.2
+      ],
+      "voice_disc_pixel_box": [
+        698,
+        2187,
+        204,
+        205
+      ],
+      "voice_disc_approx_dp": [
+        76.5,
+        76.9
+      ],
+      "prior_proposal": {
+        "dimensions": {
+          "width_dp": 600,
+          "height_dp": 960
+        },
+        "aspect_ratio": "5:8",
+        "safe_area": {
+          "top_system_bar_dp": 36,
+          "bottom_navigation_bar_dp": 24,
+          "padding_horizontal_dp": 32
+        },
+        "components": {
+          "status_bar": {
+            "height_dp": 36,
+            "clock": {
+              "text": "10:00",
+              "font_size_sp": 14,
+              "weight": "Medium",
+              "margin_start_dp": 32
+            },
+            "icons": {
+              "battery_size_dp": 16,
+              "signal_size_dp": 16,
+              "margin_end_dp": 32
+            }
+          },
+          "app_header": {
+            "height_dp": 64,
+            "margin_top_dp": 36,
+            "hamburger": {
+              "size_dp": 26,
+              "touch_target_dp": 52
+            },
+            "brand_lockup": {
+              "logo_width_dp": 28,
+              "logo_height_dp": 24,
+              "wordmark_text": "ARMAN AI",
+              "font_size_sp": 18,
+              "letter_spacing_em": 0.16
+            },
+            "settings": {
+              "size_dp": 26,
+              "touch_target_dp": 52
+            }
+          },
+          "character_stage": {
+            "center_y_normalized": 0.46,
+            "center_y_dp": 442,
+            "body": {
+              "width_dp": 204,
+              "height_dp": 226,
+              "anchor": {
+                "x": 0.5,
+                "y": 0.46
+              }
+            },
+            "floating_spheres": {
+              "sphere_a_terracotta": {
+                "diameter_dp": 34,
+                "offset_x_dp": -112,
+                "offset_y_dp": -58
+              },
+              "sphere_b_coral": {
+                "diameter_dp": 31,
+                "offset_x_dp": 76,
+                "offset_y_dp": -138
+              },
+              "sphere_c_cream_peach": {
+                "diameter_dp": 32,
+                "offset_x_dp": 114,
+                "offset_y_dp": -60
+              }
+            },
+            "ground_shadow": {
+              "width_dp": 196,
+              "height_dp": 38,
+              "offset_y_dp": 158,
+              "blur_radius_dp": 24,
+              "opacity": 0.45
+            }
+          },
+          "status_indicator": {
+            "text": "Ready",
+            "font_size_sp": 18,
+            "weight": "Medium",
+            "dot_diameter_dp": 10,
+            "dot_color": "#EC7249",
+            "bottom_margin_dp": 24
+          },
+          "control_dock": {
+            "width_dp": 420,
+            "height_dp": 84,
+            "corner_radius_dp": 42,
+            "elevation_dp": 8,
+            "shadow_color": "#14C8BEB2",
+            "bottom_margin_dp": 24,
+            "elements": {
+              "camera_button": {
+                "size_dp": 52,
+                "icon_size_dp": 24,
+                "touch_target_dp": 56
+              },
+              "mic_button": {
+                "diameter_dp": 64,
+                "icon_size_dp": 28,
+                "touch_target_dp": 72
+              },
+              "keyboard_button": {
+                "size_dp": 52,
+                "icon_size_dp": 24,
+                "touch_target_dp": 56
+              }
+            }
+          },
+          "navigation_bar": {
+            "height_dp": 24,
+            "pill": {
+              "width_dp": 160,
+              "height_dp": 2,
+              "color": "#232120"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "B01-E",
+      "path": "03_Home_layouts/B01_E_landscape.webp",
+      "pixels": [
+        2979,
+        1376
+      ],
+      "target_dp": [
+        892,
+        412
+      ],
+      "visible_body_pixel_box": [
+        1283,
+        390,
+        413,
+        460
+      ],
+      "visible_body_normalized_center": [
+        0.5,
+        0.450581
+      ],
+      "body_approx_dp": [
+        123.7,
+        137.7
+      ],
+      "voice_disc_pixel_box": [
+        1415,
+        1112,
+        148,
+        147
+      ],
+      "voice_disc_approx_dp": [
+        44.3,
+        44.0
+      ],
+      "prior_proposal": {
+        "dimensions": {
+          "width_dp": 892,
+          "height_dp": 412
+        },
+        "aspect_ratio": "2.165:1",
+        "safe_area": {
+          "top_system_bar_dp": 24,
+          "bottom_navigation_bar_dp": 16,
+          "padding_horizontal_dp": 32
+        },
+        "components": {
+          "status_bar": {
+            "height_dp": 24,
+            "clock": {
+              "text": "10:00",
+              "font_size_sp": 13,
+              "weight": "Medium",
+              "margin_start_dp": 32
+            },
+            "icons": {
+              "battery_size_dp": 14,
+              "signal_size_dp": 14,
+              "margin_end_dp": 32
+            }
+          },
+          "app_header": {
+            "height_dp": 48,
+            "margin_top_dp": 24,
+            "hamburger": {
+              "size_dp": 24,
+              "touch_target_dp": 48
+            },
+            "brand_lockup": {
+              "logo_width_dp": 24,
+              "logo_height_dp": 20,
+              "wordmark_text": "ARMAN AI",
+              "font_size_sp": 15,
+              "letter_spacing_em": 0.12
+            },
+            "settings": {
+              "size_dp": 24,
+              "touch_target_dp": 48
+            }
+          },
+          "character_stage": {
+            "center_y_normalized": 0.44,
+            "center_y_dp": 181,
+            "body": {
+              "width_dp": 128,
+              "height_dp": 142,
+              "anchor": {
+                "x": 0.5,
+                "y": 0.44
+              }
+            },
+            "floating_spheres": {
+              "sphere_a_terracotta": {
+                "diameter_dp": 22,
+                "offset_x_dp": -68,
+                "offset_y_dp": -34
+              },
+              "sphere_b_coral": {
+                "diameter_dp": 20,
+                "offset_x_dp": 46,
+                "offset_y_dp": -84
+              },
+              "sphere_c_cream_peach": {
+                "diameter_dp": 20,
+                "offset_x_dp": 68,
+                "offset_y_dp": -36
+              }
+            },
+            "ground_shadow": {
+              "width_dp": 122,
+              "height_dp": 24,
+              "offset_y_dp": 98,
+              "blur_radius_dp": 14,
+              "opacity": 0.54
+            }
+          },
+          "status_indicator": {
+            "text": "Ready",
+            "font_size_sp": 14,
+            "weight": "Medium",
+            "dot_diameter_dp": 8,
+            "dot_color": "#EC7249",
+            "bottom_margin_dp": 10
+          },
+          "control_dock": {
+            "width_dp": 360,
+            "height_dp": 56,
+            "corner_radius_dp": 28,
+            "elevation_dp": 6,
+            "shadow_color": "#12C8BEB2",
+            "bottom_margin_dp": 10,
+            "elements": {
+              "camera_button": {
+                "size_dp": 36,
+                "icon_size_dp": 18,
+                "touch_target_dp": 44
+              },
+              "mic_button": {
+                "diameter_dp": 44,
+                "icon_size_dp": 20,
+                "touch_target_dp": 52
+              },
+              "keyboard_button": {
+                "size_dp": 36,
+                "icon_size_dp": 18,
+                "touch_target_dp": 44
+              }
+            }
+          },
+          "navigation_bar": {
+            "height_dp": 16,
+            "pill": {
+              "width_dp": 140,
+              "height_dp": 2,
+              "color": "#232120"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

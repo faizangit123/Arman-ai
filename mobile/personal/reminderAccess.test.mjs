@@ -10,11 +10,12 @@ test('a meeting reminder retains its authorized time after denial and only sched
     compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
   }).outputText;
   const scheduled=[];
-  let granted=false;
+  let granted=false,canAskAgain=true,prompts=0;
   const notifications={
     AndroidImportance:{HIGH:4},SchedulableTriggerInputTypes:{DATE:'date'},
     setNotificationChannelAsync:async()=>{},
-    requestPermissionsAsync:async()=>({granted}),
+    getPermissionsAsync:async()=>({granted,canAskAgain}),
+    requestPermissionsAsync:async()=>{prompts++;return {granted,canAskAgain};},
     getAllScheduledNotificationsAsync:async()=>scheduled,
     scheduleNotificationAsync:async request=>{scheduled.push({...request,identifier:'meeting-1'});return 'meeting-1';},
   };
@@ -28,9 +29,14 @@ test('a meeting reminder retains its authorized time after denial and only sched
     return pending.access==='Notifications' && pending.action.kind==='reminder';
   });
   assert.equal(scheduled.length,0);
+  assert.equal(prompts,1);
+  canAskAgain=false;
+  await assert.rejects(api.scheduleReminder(pending.action.reminder),PhoneAccessNeeded);
+  assert.equal(prompts,1);
+  assert.equal(scheduled.length,0);
   granted=true;
-  await api.scheduleReminder(pending.action.reminder);
-  await api.scheduleReminder(pending.action.reminder);
+  await Promise.all([api.scheduleReminder(pending.action.reminder),api.scheduleReminder(pending.action.reminder)]);
+  assert.equal(prompts,1);
   assert.equal(scheduled.length,1);
   assert.equal(+scheduled[0].trigger.date,at);
   assert.equal(scheduled[0].content.body,'Design review');

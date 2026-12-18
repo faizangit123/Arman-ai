@@ -1,0 +1,152 @@
+[
+  {
+    "name": "Ready",
+    "seconds": 3.2,
+    "loop": true,
+    "source": "keyframes"
+  },
+  {
+    "name": "Listening",
+    "seconds": 2.4,
+    "loop": true,
+    "source": "keyframes"
+  },
+  {
+    "name": "Understanding",
+    "seconds": 1.6,
+    "loop": true,
+    "source": "keyframes"
+  },
+  {
+    "name": "Curious",
+    "seconds": 1.6,
+    "loop": true,
+    "source": "keyframes"
+  },
+  {
+    "name": "Thinking",
+    "seconds": 2.4,
+    "loop": true,
+    "source": "keyframes"
+  },
+  {
+    "name": "Reasoning",
+    "seconds": 1.6,
+    "loop": true,
+    "source": "keyframes"
+  },
+  {
+    "name": "Planning",
+    "seconds": 2.4,
+    "loop": true,
+    "source": "keyframes"
+  },
+  {
+    "name": "Speaking",
+    "seconds": 2.4,
+    "loop": true,
+    "source": "keyframes"
+  },
+  {
+    "name": "Executing",
+    "seconds": 1.6,
+    "loop": true,
+    "source": "keyframes"
+  },
+  {
+    "name": "Awaiting_approval",
+    "seconds": 1.6,
+    "loop": true,
+    "source": "keyframes"
+  },
+  {
+    "name": "Completed",
+    "seconds": 1.6,
+    "loop": true,
+    "source": "keyframes"
+  },
+  {
+    "name": "Happy",
+    "seconds": 1.6,
+    "loop": true,
+    "source": "keyframes"
+  },
+  {
+    "name": "Interrupted",
+    "seconds": 0.4,
+    "loop": false,
+    "source": "keyframes"
+  },
+  {
+    "name": "Paused",
+    "seconds": 1.6,
+    "loop": true,
+    "source": "keyframes"
+  },
+  {
+    "name": "Confused",
+    "seconds": 1.6,
+    "loop": true,
+    "source": "keyframes"
+  },
+  {
+    "name": "Concerned",
+    "seconds": 1.6,
+    "loop": true,
+    "source": "keyframes"
+  },
+  {
+    "name": "Error_recovery",
+    "seconds": 1.6,
+    "loop": true,
+    "source": "keyframes"
+  },
+  {
+    "name": "Sleeping",
+    "seconds": 4.0,
+    "loop": true,
+    "source": "keyframes"
+  },
+  {
+    "name": "Waking",
+    "seconds": 1.6,
+    "loop": true,
+    "source": "keyframes"
+  },
+  {
+    "name": "Touch",
+    "seconds": 0.8,
+    "loop": false,
+    "source": "keyframes"
+  },
+  {
+    "name": "Blink",
+    "seconds": 0.24,
+    "loop": false,
+    "source": "keyframes"
+  },
+  {
+    "name": "Gaze",
+    "seconds": 1.6,
+    "loop": true,
+    "source": "keyframes"
+  },
+  {
+    "name": "Tired",
+    "seconds": 1.6,
+    "loop": true,
+    "source": "keyframes"
+  },
+  {
+    "name": "Alert",
+    "seconds": 1.6,
+    "loop": true,
+    "source": "keyframes"
+  },
+  {
+    "name": "Turntable",
+    "seconds": 6.0,
+    "loop": true,
+    "source": "keyframes"
+  }
+]

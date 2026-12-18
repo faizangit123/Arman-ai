@@ -1,5 +1,7 @@
 # Arman AI | Voice-first Android assistant
 
+Use the [approved V6 design](design/v6/README.md) and [floating companion goals](design/v6/GOAL.md). Preserve the complete product scope below. The examples describe targets. Check [current evidence](HANDOFF.md) before reporting any capability.
+
 A person should be able to say what they want in ordinary language, change their mind, and leave the supported work to Arman. The assistant should remember the current request, carry out authorized steps and explain the actual outcome briefly. Voice is primary. Text, touch and accessible controls remain available for every decision.
 
 ## A complete journey

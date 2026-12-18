@@ -110,10 +110,21 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
     private fun category(name:String) = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN,name)
     private fun knownApp(id:String) = pm.getLaunchIntentForPackage(id)
     private fun link(url:String) = Intent(Intent.ACTION_VIEW,Uri.parse(url))
+    private fun followHandoff(){
+        if(BuildConfig.FLAVOR!="full" || !FloatingControl.allowed(ctx) || FloatingControl.running()) return
+        if(!ctx.getSharedPreferences("floating-assistant",android.content.Context.MODE_PRIVATE).getBoolean("follow",true))return
+        if(ctx.currentActivity?.hasWindowFocus()==true)runCatching{FloatingControl.start(ctx)}
+    }
+    @ReactMethod fun prepareHandoff(p:Promise){
+        UiThreadUtil.runOnUiThread { followHandoff();p.resolve(FloatingControl.allowed(ctx)) }
+    }
     private fun launch(intent:Intent?):Boolean {
         if(intent==null) return false
         val activity = ctx.currentActivity ?: return false
-        return try { activity.startActivity(intent); true }
+        return try {
+            if(intent.action in listOf(Intent.ACTION_MAIN,Intent.ACTION_VIEW) && intent.data?.scheme !in listOf("tel","sms","package"))followHandoff()
+            activity.startActivity(intent); true
+        }
         catch (_:android.content.ActivityNotFoundException){false}
         catch (_:SecurityException){false}
     }
@@ -286,7 +297,7 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
             try {
                 if(BuildConfig.FLAVOR!="full")error("The floating assistant requires the full edition.")
                 when(action){
-                    "phase:Idle","phase:Listening","phase:Speaking","phase:Working","phase:Paused","phase:Complete","phase:Executing"->{FloatingControl.phase(action.substringAfter(':'));p.resolve(true)}
+                    "phase:Ready","phase:Thinking","phase:Searching","phase:Comparing","phase:Writing","phase:Saving","phase:Saved","phase:Review","phase:Message","phase:Offline","phase:Retry","phase:Locked","phase:Done","phase:Idle","phase:Listening","phase:Speaking","phase:Working","phase:Paused","phase:Complete","phase:Executing"->{FloatingControl.phase(action.substringAfter(':'));p.resolve(true)}
                     "check"->p.resolve(ctx.currentActivity?.intent?.getBooleanExtra("floating-panel",false)==true && FloatingControl.running())
                     "permission"->p.resolve(launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:"+ctx.packageName))))
                     "start"->{FloatingControl.start(ctx);p.resolve(true)}
@@ -297,6 +308,10 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
                 }
             } catch(e:Exception){p.reject("FLOATING",e.message,e)}
         }
+    }
+    @ReactMethod fun automaticReply(action:String,name:String,body:String,p:Promise){
+        try{p.resolve(MailPreview.automatic(action,name,body))}
+        catch(e:Exception){p.reject("REPLY",e.message?:"No automatic reply was enabled.")}
     }
     @ReactMethod fun notificationAction(kind:String,id:String,body:String,p:Promise){
         try {
@@ -406,6 +421,25 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
         }
         if(launch(Intent(Intent.ACTION_SENDTO,uri)))p.resolve("Opened the draft in your email app. Review the sending account and tap Send there.")
         else p.reject("EMAIL","No email app could open this draft.")
+    }
+    @ReactMethod fun voiceFile(tree:String,action:String,name:String,folder:String,text:String,result:Promise){
+        val uri=Uri.parse(tree)
+        Thread({
+            try {
+                check(uri.scheme=="content" && ctx.contentResolver.persistedUriPermissions.any{it.uri==uri && it.isReadPermission}){"Choose your workspace again to restore access."}
+                result.resolve(VoiceFiles(ctx,uri).run(action,name,folder,text))
+            }catch(e:android.content.ActivityNotFoundException){result.reject("OPEN","No app can open this item on this device.")}
+            catch(e:SecurityException){result.reject("ACCESS","Choose your workspace again to restore access.")}
+            catch(e:Exception){result.reject("FILE",e.message?:"The file action could not be verified.")}
+        },"Arman files").start()
+    }
+    @ReactMethod fun releaseWorkspace(tree:String,result:Promise){
+        val uri=Uri.parse(tree)
+        val grant=ctx.contentResolver.persistedUriPermissions.firstOrNull{it.uri==uri}
+        if(grant!=null)runCatching{ctx.contentResolver.releasePersistableUriPermission(uri,
+            (if(grant.isReadPermission)Intent.FLAG_GRANT_READ_URI_PERMISSION else 0) or
+            (if(grant.isWritePermission)Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0))}
+        result.resolve(true)
     }
     @ReactMethod fun execute(kind:String,value:String,p:Promise) {
         try {

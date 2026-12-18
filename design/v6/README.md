@@ -1,0 +1,24 @@
+# Arman AI · V6 design and implementation
+
+The owner approved the V6 direction. This branch includes the design source and the Android working implementation. The V7 name in older notes identifies the implementation workspace. The [root handoff](../../HANDOFF.md) and [Codex prompt](../../ASTRA_PROMPT.md) take precedence over historical workspace paths and approval holds.
+
+## Open locally
+
+| Reference | Use |
+| --- | --- |
+| [Floating companion](Arman%20V6%20Companion.html) · [commands](COMPANION.md) | Eleven interactive examples, English and Hinglish, gaze and floating handoff. Start with the spreadsheet or choose Talk to Arman. |
+| [Atlas](Arman%20V6%20Atlas.html) · [inventory guide](Arman%20V6%20Atlas/README.md) | Latest layout and interaction inventory, 741 boards including 598 product states, seven size presets, accessible controls, component and asset references. |
+| [Implementation review](DESIGN_REVIEW.md) · [Android evidence](ANDROID_REVIEW.csv) | Compare the actual app to approved motion and layout anchors. Track new cases as they are verified. |
+| [Earlier V6 viewer](Arman_Phone_V6.html) · [gallery](Arman%20V6%20Gallery.html) · [voice study](Arman%20V6%20Voice.html) | Historical V6 references for details, expressions and motion. Follow the Atlas voice dock and Companion for newer interactions. |
+
+The viewers run on sample data. Open the local HTML files directly after checkout. Never ship the galleries as app screens. Use the Atlas source folders for size-specific SVG references and the original character assets. Use [the 20 floating SVGs](Arman%20V6%20Companion/Floating%20states) for states and eye directions. The [character source](studio/Design/Source) includes the original rig and model files. Keep all captures and local build output outside Git.
+
+Production files are integrated in [mobile/personal](../../mobile/personal). No manual overlay from an older archive is required. The companion command tests use that source from the repository root with Node 24.
+
+~~~sh
+node "design/v6/Arman V6 Companion/Checks/companion-tests.cjs"
+~~~
+
+[Goals](GOAL.md) · [Implementation and open checks](PLAN.md) · [Code ownership](HANDOFF.md) · [Emulator helper](BUILD.md)
+
+The repository's [ownership terms](../../README.md#ownership-and-distribution) apply. Retain third-party notices, including the Jost OFL in the asset folders.

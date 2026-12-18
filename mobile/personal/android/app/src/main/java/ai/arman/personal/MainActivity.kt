@@ -13,6 +13,24 @@ import expo.modules.ReactActivityDelegateWrapper
 
 class MainActivity : ReactActivity() {
   private var compact = false
+  private fun aim(e:android.view.MotionEvent) {
+    val root=window.decorView
+    if(root.width==0 || root.height==0)return
+    when(e.actionMasked){
+      android.view.MotionEvent.ACTION_DOWN,android.view.MotionEvent.ACTION_MOVE,android.view.MotionEvent.ACTION_HOVER_MOVE ->
+        TouchGaze.aim(e.x/root.width*2-1,e.y/root.height*2-1)
+      android.view.MotionEvent.ACTION_CANCEL,android.view.MotionEvent.ACTION_UP,android.view.MotionEvent.ACTION_HOVER_EXIT -> TouchGaze.release()
+    }
+  }
+  override fun dispatchTouchEvent(event:android.view.MotionEvent):Boolean{
+    aim(event)
+    return super.dispatchTouchEvent(event)
+  }
+  override fun dispatchGenericMotionEvent(event:android.view.MotionEvent):Boolean{
+    if(event.isFromSource(android.view.InputDevice.SOURCE_CLASS_POINTER))aim(event)
+    return super.dispatchGenericMotionEvent(event)
+  }
+
   override fun onNewIntent(intent: Intent) {
     setIntent(intent)
     super.onNewIntent(intent)

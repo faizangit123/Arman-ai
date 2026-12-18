@@ -1,5 +1,5 @@
 export const welcomePrompt='Hi, I’m Arman, your personal assistant. I’m here to help with your day. What should I call you?';
-export const voiceLanguages:Record<string,string>={'en-US':'English (US)','en-IN':'English (India)','hi-IN':'हिन्दी','bn-IN':'বাংলা','ta-IN':'தமிழ்','te-IN':'తెలుగు','ur-PK':'اردو','es-ES':'Español','fr-FR':'Français','de-DE':'Deutsch','ar-SA':'العربية'};
+export const voiceLanguages:Record<string,string>={'en-IN-x-hinglish':'Hinglish · Hindi + English','en-US':'English (US)','en-IN':'English (India)','hi-IN':'हिन्दी','bn-IN':'বাংলা','ta-IN':'தமிழ்','te-IN':'తెలుగు','ur-PK':'اردو','es-ES':'Español','fr-FR':'Français','de-DE':'Deutsch','ar-SA':'العربية'};
 export function speechChunks(text:string,limit=1800){
   const chunks:string[]=[];
   let rest=text.trim();

@@ -23,9 +23,10 @@ class MailAlerts : NotificationListenerService() {
             private set
     }
     override fun onListenerConnected() { connected = this }
-    override fun onListenerDisconnected() { connected = null }
-    override fun onDestroy() { if (connected === this) connected = null; super.onDestroy() }
+    override fun onListenerDisconnected() { MailPreview.clearRule(); connected = null }
+    override fun onDestroy() { if (connected === this) { MailPreview.clearRule(); connected = null }; super.onDestroy() }
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        if(sbn!=null)runCatching{MailPreview.incoming(this,sbn)}
         if(sbn==null || !MailPreview.monitoring(this) || !MailPreview.supports(sbn)) return
         val manager=getSystemService(NotificationManager::class.java)
         val prefs=getSharedPreferences("priority-alerts",Context.MODE_PRIVATE)
@@ -45,6 +46,7 @@ class MailAlerts : NotificationListenerService() {
         if(Build.VERSION.SDK_INT>=26)manager.createNotificationChannel(NotificationChannel("priority-attention","Important communications",NotificationManager.IMPORTANCE_DEFAULT))
         val launch=packageManager.getLaunchIntentForPackage(packageName) ?: return
         val alert=NotificationCompat.Builder(this,"priority-attention")
+            .setColor(getColor(R.color.arman_coral))
             .setSmallIcon(R.drawable.arman_notification).setContentTitle("A message may need your attention")
             .setContentText("Open Arman and ask for your important messages.")
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setOnlyAlertOnce(true).setAutoCancel(true)
@@ -153,6 +155,86 @@ internal object MailPreview {
         }
         return list.toString()
     }
+    // One rule in memory, bound to a single visible WhatsApp direct conversation.
+    private data class Once(val who:String,val app:String,val thread:String,val body:String,val key:String,
+        val since:Long=System.currentTimeMillis(),val start:Long=android.os.SystemClock.elapsedRealtime())
+    private var proposed:Once?=null
+    private var armed:Once?=null
+    private var result="No automatic reply is active."
+    private fun Once.age()=android.os.SystemClock.elapsedRealtime()-start
+    @Suppress("DEPRECATION")
+    private fun lastMessage(s:StatusBarNotification):Bundle? =
+        s.notification.extras.getParcelableArray(Notification.EXTRA_MESSAGES)?.lastOrNull() as? Bundle
+    private fun direct(s:StatusBarNotification):Boolean{
+        if(Build.VERSION.SDK_INT<28||s.packageName !in whatsapp||!supports(s)||s.notification.shortcutId.isNullOrBlank())return false
+        val extra=s.notification.extras
+        if(extra.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION,true)||extra.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)!=null)return false
+        val message=lastMessage(s)?:return false
+        return message.getCharSequence("sender")?.toString()?.trim()==title(s)&&
+            replyAction(s)?.actionIntent?.creatorPackage==s.packageName
+    }
+    private fun Once.matches(s:StatusBarNotification)=Build.VERSION.SDK_INT>=28&&s.packageName==app&&
+        s.notification.shortcutId==thread&&title(s)==who&&direct(s)
+    private fun receipt(context:Context,copy:String){
+        val mgr=context.getSystemService(NotificationManager::class.java)
+        val channel="arman-one-reply"
+        if(Build.VERSION.SDK_INT>=26)mgr.createNotificationChannel(NotificationChannel(channel,"Automatic reply status",NotificationManager.IMPORTANCE_DEFAULT))
+        check(mgr.areNotificationsEnabled()&&(Build.VERSION.SDK_INT<26||mgr.getNotificationChannel(channel)?.importance!=NotificationManager.IMPORTANCE_NONE)){"Allow status notifications first."}
+        val alert=NotificationCompat.Builder(context,channel)
+            .setSmallIcon(R.drawable.arman_notification).setContentTitle("Arman · WhatsApp")
+            .setContentText(copy).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setTimeoutAfter(900000)
+        val launch=context.packageManager.getLaunchIntentForPackage(context.packageName)
+        if(launch!=null)alert.setContentIntent(PendingIntent.getActivity(context,48,launch,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+        mgr.notify(749020,alert.build())
+    }
+    @Synchronized fun clearRule(){
+        if(armed!=null)result="The listener disconnected. Automatic reply is off."
+        proposed=null;armed=null
+    }
+    @Synchronized fun automatic(action:String,name:String,body:String):String{
+        if((armed?.age()?:0L)>=900000){armed=null;result="The automatic reply expired."}
+        if((proposed?.age()?:0L)>=60000)proposed=null
+        if(action=="stop"){
+            clearRule()
+            MailAlerts.connected?.getSystemService(NotificationManager::class.java)?.cancel(749020)
+            result="Automatic reply is off."
+            return result
+        }
+        if(action=="status")return armed?.let{"One reply is on for "+it.who+" for up to "+((900000-it.age()+59999)/60000)+" more minutes."}?:result
+        check(armed==null){"Stop the current automatic reply first."}
+        val service=checkNotNull(MailAlerts.connected){"Connect notification access first."}
+        check(Build.VERSION.SDK_INT>=28)
+        check(!service.getSystemService(android.app.KeyguardManager::class.java).isDeviceLocked){"Unlock your phone to set a reply."}
+        if(action=="review"){
+            proposed=null
+            require(name.isNotBlank()&&body.isNotBlank()&&body.length<=500)
+            val s=active().filter { it.packageName in whatsapp&&title(it).equals(name,true) }.singleOrNull()
+            check(s!=null&&direct(s)){"I need one identifiable direct WhatsApp alert for that contact with a reply action."}
+            proposed=Once(title(s),s.packageName,checkNotNull(s.notification.shortcutId),body,key(s))
+            return "For the next message from "+title(s)+" within 15 minutes, reply once with “"+body+"”. Say “enable this auto reply” within a minute, or “stop auto replies”."
+        }
+        check(action=="enable")
+        val rule=checkNotNull(proposed){"Ask for a new automatic reply first."}
+        proposed=null
+        check(active().any{rule.matches(it)&&rule.key==key(it)}){"That conversation changed. Review again."}
+        receipt(service,"One automatic reply enabled for up to 15 minutes.")
+        armed=rule.copy(start=android.os.SystemClock.elapsedRealtime(),since=System.currentTimeMillis())
+        return "One automatic reply enabled for "+rule.who+". Say “stop auto replies” to cancel."
+    }
+    @Synchronized fun incoming(service:Context,s:StatusBarNotification){
+        val rule=armed?:return
+        if(rule.age()>=900000){armed=null;result="The automatic reply expired.";return}
+        if(s.postTime<=rule.since||!rule.matches(s))return
+        val message=lastMessage(s)?:return
+        if(message.getLong("time")<=rule.since||message.getCharSequence("text").isNullOrBlank())return
+        armed=null
+        result=runCatching {
+            check(active().count{it.packageName in whatsapp&&title(it).equals(rule.who,true)}==1)
+            reply(key(s),rule.body)
+        }.getOrElse{"I couldn't confirm the reply. Check the chat. I won't retry."}
+        runCatching{receipt(service,result)}
+    }
+
     fun reply(id:String,body:String):String{
         require(body.isNotBlank() && body.length<=4000)
         val s=active().firstOrNull { it.packageName in whatsapp && key(it)==id } ?: error("The notification changed. Review the latest conversation again.")

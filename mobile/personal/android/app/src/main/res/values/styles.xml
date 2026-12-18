@@ -3,18 +3,19 @@
     <item name="android:enforceNavigationBarContrast" tools:targetApi="29">true</item>
     <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
     <item name="colorPrimary">@color/colorPrimary</item>
-    <item name="android:windowBackground">@drawable/ic_launcher_background</item>
-    <item name="android:statusBarColor">#001014</item>
-    <item name="android:navigationBarColor">#001014</item>
-    <item name="android:windowLightStatusBar">false</item>
+    <item name="android:windowBackground">@color/splashscreen_background</item>
+    <item name="android:statusBarColor">#FAF5EC</item>
+    <item name="android:navigationBarColor">@color/arman_ivory</item>
+    <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+    <item name="android:windowLightStatusBar">true</item>
   </style>
   <style name="Theme.App.SplashScreen" parent="AppTheme">
-    <item name="android:windowBackground">@drawable/ic_launcher_background</item>
+    <item name="android:windowBackground">@color/splashscreen_background</item>
   </style>
   <style name="ArmanPanel" parent="AppTheme">
     <item name="android:windowIsFloating">true</item>
     <item name="android:windowIsTranslucent">true</item>
     <item name="android:backgroundDimEnabled">false</item>
-    <item name="android:windowBackground">#051F26</item>
+    <item name="android:windowBackground">@color/arman_ivory</item>
   </style>
 </resources>

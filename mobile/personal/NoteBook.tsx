@@ -69,7 +69,7 @@ export function NoteBook({close,speak,canSpeak,remind,makeList}:{makeList:(body:
       <><TextInput accessibilityLabel="Search saved notes" placeholder="Search saved notes" placeholderTextColor={design.color.secondary} value={query} onChangeText={value=>{search(value);more(30);setIssue('');}} style={s.field}/>
         <Action primary title="New note" onPress={()=>{write('');edit(true);setIssue('');}}/>
         {loading?<Text style={d.subtitle}>Reading your notes…</Text>:rows.length===0?<Text style={d.subtitle}>{query?'No matching notes.':'Your saved notes will appear here.'}</Text>:rows.slice(0,limit).map(note=><Pressable key={note.id} accessibilityRole="button" accessibilityLabel={note.body} onPress={()=>void open(note.id)} style={s.row}>
-          <FileText size={19} color={design.color.cyan}/><Text numberOfLines={2} style={[s.body,{flex:1}]}>{note.body}</Text><ChevronRight size={18} color={design.color.secondary}/></Pressable>)}
+          <FileText size={19} color={design.color.accent}/><Text numberOfLines={2} style={[s.body,{flex:1}]}>{note.body}</Text><ChevronRight size={18} color={design.color.secondary}/></Pressable>)}
         {rows.length>limit&&<Action title="Show more notes" onPress={()=>more(n=>n+30)}/>}
       </>}
   </Sheet>;

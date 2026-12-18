@@ -6,8 +6,32 @@ import {listFacts,type StoredFact} from './factStore';
 import {Action} from './AssistantUI';
 import {d} from './Dashboard';
 import {design} from './design';
+import {cityName} from './searchReview';
 
-export function MemoryLibrary({ask}:{ask:(request:string)=>void}){
+type CityProps={city:string;remember:(value:string)=>Promise<void>};
+function DepartureCity({city,remember}:CityProps){
+  const [editing,edit]=useState(false),[value,write]=useState(city),[saving,save]=useState(false),[issue,report]=useState('');
+  async function change(next:string){
+    if(saving)return;
+    save(true);report('');
+    try{await remember(next);edit(false);write(next);report(next?'Departure city saved.':'Departure city forgotten.');}
+    catch{report('Could not update this preference on the phone. Try again.');}
+    finally{save(false);}
+  }
+  return <View style={{backgroundColor:design.color.surface,borderRadius:20,padding:16,gap:8}}>
+    <Text style={d.label}>Departure city</Text>
+    <Text style={d.subtitle}>{city||'No default city'}</Text>
+    <Text style={d.muted}>For new flight searches on this phone. Changing this leaves existing drafts and chat history intact.</Text>
+    {editing?<><TextInput value={value} accessibilityLabel="Departure city" onChangeText={write} editable={!saving}
+      style={{borderRadius:15,minHeight:48,padding:12,backgroundColor:design.color.raised,color:design.color.text,fontSize:17}} maxLength={80}/>
+      <Action primary title="Save departure city" disabled={saving||!cityName(value)} onPress={()=>void change(cityName(value))}/>
+      <Action title="Cancel" disabled={saving} onPress={()=>edit(false)}/></>:
+      <><Action title={city?'Change departure city':'Set departure city'} disabled={saving} onPress={()=>{report('');write(city);edit(true);}}/>
+      {!!city&&<Action title="Forget departure city" disabled={saving} onPress={()=>Alert.alert('Forget departure city?',city,[{text:'Keep',style:'cancel'},{text:'Forget',onPress:()=>void change('')}])}/>}</>}
+    {!!issue&&<Text accessibilityLiveRegion="polite" style={d.subtitle}>{issue}</Text>}
+  </View>;
+}
+export function MemoryLibrary({ask,city,remember}:CityProps&{ask:(request:string)=>void}){
   const [items,setItems]=useState<StoredFact[]>([]),[query,search]=useState('');
   const [error,setError]=useState(''),[loading,setLoading]=useState(true);
   const [editing,edit]=useState<number|null>(null),[draft,setDraft]=useState('');
@@ -45,7 +69,9 @@ export function MemoryLibrary({ask}:{ask:(request:string)=>void}){
       {peopleShown.map(person=><View key={person.role} style={d.page}><Text style={d.muted}>{person.role}</Text><Text style={d.label}>{person.name}</Text>
         <Action title={'Forget '+person.role+' relationship'} onPress={()=>Alert.alert('Forget this relationship?',person.role+' · '+person.name,[{text:'Keep',style:'cancel'},{text:'Forget',onPress:()=>ask('Forget who my '+person.role+' is')}])}/></View>)}
     </>:<>
-    {error || loading || !matching.length?<Text style={d.subtitle}>{error || (loading?'Reading memories…':query?'No matching memories.':'No saved entries in this category.')}</Text>:null}
+    {['All','Places','Preferences'].includes(section)&&('departure city '+city).toLowerCase().includes(query.trim().toLowerCase())&&
+      <DepartureCity city={city} remember={remember}/>}
+    {error || loading || !matching.length?<Text style={d.subtitle}>{error || (loading?'Reading memories…':query?'No other matching memories.':'No other saved entries in this category.')}</Text>:null}
     {matching.map(item=><View key={item.id} style={{backgroundColor:design.color.raised,borderRadius:20,padding:16,gap:8}}>
       <Text style={d.muted}>{item.kind} · {new Date(item.created).toLocaleDateString()}</Text>
       <Text selectable style={d.subtitle}>{item.source}</Text>

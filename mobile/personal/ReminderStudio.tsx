@@ -29,14 +29,14 @@ export function ReminderStudio(p:{items:NotificationRequest[];busy:boolean;close
       <TimeChoice label="Choose date and time" value={at} choose={setAt}/>
       <Text style={d.section}>Repeat</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{(['Once','Daily','Weekly'] as const).map(value=>
         <Pressable key={value} accessibilityRole="radio" accessibilityState={{checked:frequency===value}} onPress={()=>repeat(value)}
-          style={{minHeight:46,paddingHorizontal:16,borderRadius:18,justifyContent:'center',backgroundColor:value===frequency?'#075865':design.color.raised}}><Text style={d.label}>{value}</Text></Pressable>)}</View>
+          style={{minHeight:48,paddingHorizontal:16,borderRadius:18,justifyContent:'center',backgroundColor:value===frequency?design.color.tint:design.color.raised}}><Text style={d.label}>{value}</Text></Pressable>)}</View>
       {!!summary&&<Text accessibilityLiveRegion="polite" style={d.subtitle}>{summary}</Text>}
       <Action primary icon={Bell} title="Schedule reminder" disabled={p.busy||!date||!body.trim()} onPress={submit}/>
     </>:<><Action primary icon={Bell} title="New reminder" onPress={()=>{if(!key)setKey('studio-'+Date.now());edit(true);}}/>
       <Action icon={MessageCircle} title="Add reminder in conversation" onPress={p.talk}/>
       <Text style={d.section}>{p.items.length} upcoming</Text>
       {!!p.items.length&&<TextInput accessibilityLabel="Search reminders" value={query} onChangeText={search} placeholderTextColor={design.color.secondary} placeholder="Search reminders" style={field}/>}
-      {!filtered.length&&<View style={{alignItems:'center',padding:24,gap:10}}><CalendarDays color={design.color.cyan} size={30}/><Text style={d.subtitle}>{query?'No matching reminders.':'Your scheduled reminders will appear here.'}</Text></View>}
+      {!filtered.length&&<View style={{alignItems:'center',padding:24,gap:10}}><CalendarDays color={design.color.accent} size={30}/><Text style={d.subtitle}>{query?'No matching reminders.':'Your scheduled reminders will appear here.'}</Text></View>}
       <ReminderList items={filtered} busy={p.busy} cancel={p.cancel}/></>}
   </Sheet>;
 }

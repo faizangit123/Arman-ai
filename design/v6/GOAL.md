@@ -1,0 +1,30 @@
+# Arman AI Android goal
+
+Help a person finish an everyday request by voice, change one detail, and return after an interruption without starting over. Keep typing, touch, accessible controls and a clear way to stop available. Follow the [approved V6 design](DESIGN_REVIEW.md) throughout the private V7 app.
+
+## First demonstration
+
+Ask “When is my next meeting?” Interrupt with “Where is it?” Then say “Remind me fifteen minutes before” and correct it to thirty. Review both local times, confirm once and reopen the app. Android should list exactly one matching alert. A changed event requires fresh review. Refusing must leave the schedule unchanged. Permission recovery should preserve the draft and allow cancellation.
+
+## Additional acceptance journeys
+
+- Open Quick settings from Home. Switch to still poses, restart and check persistence. Returning from Android settings should refresh the actual access state. Keep typing available when the microphone is denied.
+- Ask for a flight to Dubai on Friday. Supply the departure city and correct the date. Review the final query, edit it and cancel without leaving the app. Save a city only on request. Forgetting it must prevent future automatic fills. A browser handoff carries no promise of price, availability or booking.
+- Export synthetic notes, preview the file, cancel and then import twice. The second import should add nothing. A wrong passphrase or damaged file must leave existing notes unchanged. Preserve separate controls for chat, account data and personal preferences.
+
+## Continuing commitments
+
+- Preserve the current conversation and reviewed destination across voice, typing and supported overlays. Guard against duplicate external actions after interruption or restart.
+- Keep durable personal memory on the device. Support review, correction, deletion and protected transfer. Verify temporary sessions separately. Explain any data sent to an enabled provider.
+- Keep the default free. Verify current information against sources. For purchases, recheck the offer and require explicit approval of the final terms. Report provider handoff, payment and ticket issuance separately.
+- Preserve existing calendar, contact, mail, messaging, note, list, reminder, routine, app, widget and Windows integrations. Retain both Android editions and their permission boundaries.
+
+The longer product requirements remain in the pinned checkout's GOAL.md and docs/mobile-v2/VOICE_JOURNEYS.md. Track current evidence in [HANDOFF.md](HANDOFF.md).
+
+## Voice and floating companion · 18 December 2026
+
+A spoken request should carry across an app switch. Gaze follows touch within Arman. Captions follow the spoken words, with clear interruption and a text alternative. Show one recognizable V6 companion when opening a supported website, app or workspace document. Hide and quit remain under the user's control.
+
+Ask where to put new work. Offer to create a folder, save revisions separately and verify bytes before saying “saved”. When shopping or travelling, distinguish search results from checked prices, supplier availability, payment and issued tickets. A WhatsApp rule needs a named contact, an exact reply, a duration and a stop command. Distinguish submission from delivery.
+
+Accept the journey after English and Hinglish trials on a microphone-equipped device, including muted speech, denied access, a duplicate filename, an interrupted save, an unavailable provider and an expired reply. The scripted V6 Companion preview records the design intent.

@@ -1,18 +1,20 @@
-# Android V2 design decisions
+# Android requirements and earlier V2 decisions
+
+Follow the [current V6 guide](../../design/v6/README.md) and [implementation brief](../../ASTRA_PROMPT.md). The material below records earlier constraints and reasoning. The owner approved V6, including C01 v2 and C02. Use the Atlas voice dock and Companion controls. References to missing artwork, private ZIPs and pending design approval are historical.
 
 Use the owner-approved Home as the starting point. Its ivory background, coral silhouette with a rounded crest leaning to the viewer’s right, two glossy eyes, three separate spheres, subtle soft shadow, ribbon A mark and white bottom dock define the design. Preserve the artwork and measure actual image exports. Use native text and real touch targets. Screen captures are comparison references only.
 
 ## Where to look
 
-Use the active private ZIP and its manifest for image paths, status and dimensions. Use the screen coverage sheet for intended states, including those still missing. Backups, archived prompts and mock account details have no design authority. The approved Home and standard portrait layout set the direction. Compact, tall, large and landscape exports each need their own review.
+The [V6 index](../../design/v6/README.md) links the editable sizes, original rig and motions, component references and Android review evidence. Inspect both the full Atlas and the floating Companion. Use the [command guide](../../design/v6/COMPANION.md) to distinguish implementation from design examples. Resolve timing and geometry from the relevant files.
 
 ## Approval and files
 
-1. Obtain the private reference pack separately. Keep it outside the checkout and inspect its manifest. Verify file hashes, dimensions, alpha and review status before using artwork.
-2. Use the owner-approved version for a surface. Treat alternate sizes and generated boards as proposals unless separately approved. Record review decisions in the private notes. Character C01 and screen C01 are distinct catalog entries.
-3. Hold further character deliverables at C01 pending owner review. C02 includes a UI-free assembled reference and individual layers. Only a clean, empty background belongs under those layers. Confirm bounds and opacity before animating. A C07 diagram gives rigging guidance. A functioning character still requires a real model, rig, approved renders and performance tests.
-4. Keep a single logo across launch, Home, the drawer and overlay cards. Use the mascot when collapsed. Preserve the Home dock through voice states, with visible feedback for listening, speaking and stop. The older versioned splash, Listening draft and Gmail reply draft are retired. Use the unversioned launch reference. Build the replacement Listening and Gmail views against their approved designs when available. Keep their underlying behavior usable during migration.
-5. Obtain licensed typefaces, editable vector artwork and actual runtime resources separately. Never rename a raster file as a vector or infer a working renderer from a still image.
+1. Use B01 Home and its measured portrait proportions. Compare each size and state on device.
+2. Use the approved C01 v2 character and C02 assembly. These identifiers also appear in the separate task screen catalog. Preserve the three spheres, glossy eyes, clean ivory ground, shadow and single character silhouette.
+3. Use the supplied motion tracks, 3D source and lighting. Provide one fallback for reduced motion. Keep the separate eye layers movable on the floating icon.
+4. Use a single ribbon logo, the updated stateful voice dock and native accessible controls. Move typing behind the keyboard action.
+5. Keep distribution notices with licensed fonts and runtime resources. Treat drawings and screenshots as comparison references.
 
 ## Behavior and scope
 

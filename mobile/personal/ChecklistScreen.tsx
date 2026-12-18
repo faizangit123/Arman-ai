@@ -50,8 +50,8 @@ export function ChecklistScreen({close,seed,remind,read,initialId}:{close:()=>vo
       <View style={s.tabs}>{['All items','Remaining'].map((label,i)=><Pressable key={label} accessibilityRole="tab" accessibilityState={{selected:openOnly===!!i}} style={[s.tab,openOnly===!!i&&s.active]} onPress={()=>filter(!!i)}><Text style={d.label}>{label}</Text></Pressable>)}</View>
       {list.items.filter(i=>!openOnly||!i.done).map(item=><View style={s.row} key={item.id}>
         <Pressable accessibilityRole="checkbox" accessibilityLabel={item.body} accessibilityState={{checked:!!item.done,disabled:busy}} disabled={busy}
-          style={s.check} onPress={()=>void work(async()=>select(await setItemDone(list.id,item.id,!item.done)))}><Text style={[s.box,item.done?{color:design.color.mint}:null]}>{item.done?'☑':'□'}</Text><Text style={[s.body,item.done?{textDecorationLine:'line-through',color:design.color.secondary}:null]}>{item.body}</Text></Pressable>
-        {!item.done&&<Pressable accessibilityRole="button" accessibilityLabel={'Remind me about '+item.body} style={s.bell} disabled={busy} onPress={()=>remind(item.body)}><Bell color={design.color.lavender} size={18}/></Pressable>}</View>)}
+          style={s.check} onPress={()=>void work(async()=>select(await setItemDone(list.id,item.id,!item.done)))}><Text style={[s.box,item.done?{color:design.color.success}:null]}>{item.done?'☑':'□'}</Text><Text style={[s.body,item.done?{textDecorationLine:'line-through',color:design.color.secondary}:null]}>{item.body}</Text></Pressable>
+        {!item.done&&<Pressable accessibilityRole="button" accessibilityLabel={'Remind me about '+item.body} style={s.bell} disabled={busy} onPress={()=>remind(item.body)}><Bell color={design.color.accent} size={18}/></Pressable>}</View>)}
       {openOnly&&done===list.items.length&&<Text style={d.subtitle}>No remaining items.</Text>}
       <TextInput style={s.field} accessibilityLabel="New checklist item" value={extra} onChangeText={add} placeholder="Add an item" placeholderTextColor={design.color.secondary} maxLength={300}/>
       <Action title="Add item" icon={Plus} disabled={busy||!extra.trim()} onPress={()=>void work(async()=>{select(await saveList(list.name,[extra],list.id));add('');})}/>
@@ -63,6 +63,6 @@ export function ChecklistScreen({close,seed,remind,read,initialId}:{close:()=>vo
   </Sheet>;
 }
 const s=StyleSheet.create({field:{minHeight:50,color:design.color.text,fontSize:17,padding:14,borderRadius:16,backgroundColor:design.color.raised},editor:{minHeight:154,textAlignVertical:'top'},error:{color:design.color.warning,fontSize:16},
-  progress:{padding:18,gap:12,borderRadius:20,backgroundColor:design.color.raised},track:{height:5,borderRadius:4,backgroundColor:design.color.line},fill:{height:5,borderRadius:4,backgroundColor:design.color.mint},
-  tabs:{flexDirection:'row',gap:6},tab:{minHeight:46,justifyContent:'center',borderRadius:16,paddingHorizontal:14},active:{backgroundColor:'#075865'},
+  progress:{padding:18,gap:12,borderRadius:20,backgroundColor:design.color.raised},track:{height:5,borderRadius:4,backgroundColor:design.color.line},fill:{height:5,borderRadius:4,backgroundColor:design.color.success},
+  tabs:{flexDirection:'row',gap:6},tab:{minHeight:48,justifyContent:'center',borderRadius:16,paddingHorizontal:14},active:{backgroundColor:design.color.tint},
   row:{flexDirection:'row',alignItems:'center',borderBottomColor:design.color.line,borderBottomWidth:StyleSheet.hairlineWidth},check:{flex:1,minHeight:58,flexDirection:'row',alignItems:'center',gap:12,padding:6},box:{fontSize:25,color:design.color.secondary},body:{flex:1,color:design.color.text,fontSize:17,lineHeight:24},bell:{minWidth:48,minHeight:48,alignItems:'center',justifyContent:'center'}});

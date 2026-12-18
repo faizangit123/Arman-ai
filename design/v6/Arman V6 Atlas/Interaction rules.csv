@@ -1,0 +1,40 @@
+﻿State,Event,Condition,Reference,Response,Boundary
+idle,activate,permission and service ready,B05,Begin one foreground session,No audio without consent
+idle,activate,permission unavailable,A12,Explain the missing permission,Keep keyboard route
+listening,first fragment,unfinished read,VOC15,Retain eligible words,Do not join fragments for approval
+listening,engine busy,Android code 8 or 11,VOC13,Retry same service after 650 then 1500 ms,Stop after two retries
+listening,recognizer unavailable,two retries exhausted,VOC14,Keep pending request,Offer typing and separate system speech consent
+listening,follow-up timeout,no new utterance,VOC07,End microphone capture,Retain scoped task
+speaking,interrupt,new speech detected,B10,Stop playback then preserve first new words,No stale reply
+speaking,headset lost,private audio route disappears,X08,Pause playback,Do not switch to loudspeaker
+speaking,open transcript,active session,VOC16,Show text without ending voice,Announce new turns once
+any,background,capture active,VOC07,Stop foreground capture and wake listening,Keep safe checkpoint
+any,reduced motion,accessibility preference,B01,Use one static pose,Skip opening and movement
+goal,independent work,all grants valid,W02,Advance eligible reads automatically,Each result stays with its source
+goal,partial,one dependency missing,WRK04,Continue independent tasks,Never run a dependent write early
+goal,retry,user requests missing step,WRK02,Keep verified steps,Do not repeat writes
+goal,different occurrence,event changed,DAY04,Invalidate earlier reminder proposal,Recheck occurrence before saving
+goal,decline,no valid approval,DAY08,Leave system state unchanged,No alert or success message
+goal,save reminder,approved current occurrence,DAY07,Verify exactly one scheduled item,Report failure if no readback
+goal,restore,same user and task,NAV15,Resume latest verified step,No unapproved execution
+overlay,collapse,access retained,OVR06,Keep current action and draft,No second microphone owner
+overlay,grant revoked,overlay visible,OVR05,Close overlay and stop capture,Resume from foreground
+overlay,open keyboard,input requested,OVR03,Keep field above keyboard,First Back closes keyboard
+mail,account changed,different sender,Q11,Hold original draft,Reconfirm sender and content
+mail,uncertain,provider receipt missing,MSG08,Check original Sent folder,Do not resubmit automatically
+mail,no match,search inconclusive,MSG15,Keep state unknown,Missing is not proof of failure
+mail,reply expired,notification identity changed,Q16,Keep draft,No cross-thread send
+privacy,temporary task,separate action record needed,MEM07,Explain required retention,No durable chat or preference write
+privacy,forget,saved role removed,MEM12,Drop role and derived suggestions,Keep original contact
+provider,connect,address saved,PC08,Check live route separately,Keep access pass masked
+provider,quota exhausted,paid services off,MEM10,Offer local fallback or browser,No automatic paid request
+checkout,wait,review unsubmitted,BUY09,Stop speech immediately,No payment
+checkout,correction,date changed before submission,BUY04,Keep constraints and refresh fare,Invalidate quote and approval
+checkout,approval unclear,silence or low confidence,BUY06,Ask again for current terms,Never infer consent
+checkout,accepted,one valid approval,BUY11,Handoff to provider,No card secret or OTP spoken
+checkout,repeated input,attempt already recorded,BUY12,Query existing attempt,Block repeat payment
+checkout,cancellation after submit,order uncertain,BUY13,Check provider state,No claim of cancellation
+checkout,confirmation,booking confirmed only,BUY14,Wait for ticket,No ticket claim yet
+checkout,issue,verified ticket and itinerary,BUY15,Announce once and show receipt,No duplicate transaction
+checkout,refund pending,provider accepted cancellation,BUY22,Keep refund pending,No completed refund claim
+checkout,refund verified,provider issued refund,BUY25,Show amount and original method,Distinguish from bank settlement
