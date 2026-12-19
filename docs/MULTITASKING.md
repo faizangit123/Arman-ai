@@ -2,6 +2,8 @@
 
 For [natural conversation and implied requests](NATURAL_CONVERSATION.md), connect each inferred dependency to its parent goal. Resolve follow-ups against the correct active task, clarify conflicting references and cancel only work invalidated by a correction.
 
+Under [LLM-01 through LLM-05](NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), scope references and model proposals to a goal, account and revision. A correction in one goal must invalidate only its dependent work. Test ambiguous references across concurrent goals and prevent stale results from taking over the current spoken reply.
+
 Coordinate [automatic free model selection](ADAPTIVE_MODELS.md) with the task scheduler. Reserve capacity for voice, share one model loader and respond to competing work. A switch must preserve stable goal identities, permissions, cancellations and receipts.
 
 For [independent Android operation](INTELLIGENCE.md#independent-android-use), run the scheduler and persist task receipts on the handset. Connectivity loss should pause only dependent steps. Continue authorized local work, honor cancellation and reconcile results before retrying.

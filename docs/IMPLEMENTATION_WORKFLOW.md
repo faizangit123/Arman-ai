@@ -2,6 +2,8 @@
 
 For [natural conversation and implied requests](NATURAL_CONVERSATION.md), fix the shared interpretation and execution path in one batch. Use focused examples to diagnose the failure, then evaluate held-out goals rather than expanding a phrase list.
 
+Use [LLM-01 through LLM-05](NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) to batch routing, correction handling, tool dispatch and spoken answers across multiple domains. Freeze the evaluation before tuning. Compare both modes once per meaningful decision change and continue independent coding while builds run. A tie calls for implementation work.
+
 Batch [automatic free model selection](ADAPTIVE_MODELS.md) with the actual conversation and tool paths. While a review build runs, develop isolated selection cases outside its inputs. Reuse profiles and measurements until the runtime, model or relevant conditions change.
 
 For [independent Android operation](INTELLIGENCE.md#independent-android-use), prioritize the Android user journey while optional desktop experiments run. When hardware is absent, implement offline state, phone model selection, voice recovery and safe reconnection independently. Keep physical checks pending.

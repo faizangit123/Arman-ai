@@ -2,6 +2,8 @@
 
 To check [natural conversation and implied requests](NATURAL_CONVERSATION.md), use your own wording after setting a destination and time. Ask whether to take an umbrella, then change the destination. Verify the answer uses the new location and that no reminder was created.
 
+For [LLM-01 through LLM-05](NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), verify the active engine after installation and with the PC off. Check an unfamiliar request, a correction and a follow-up by voice. Record any fallback, download constraint or missing permission separately from model quality.
+
 ## Automatic on this phone
 
 The V6 target is [automatic free model selection](ADAPTIVE_MODELS.md). Start with the included engine. AI Engine should display the active local model and why it fits. Optional upgrades show their size and network policy. A declined or failed download must keep local chat working. Check the [acceptance record](../ASTRA_CHECKLIST.md) for availability in a particular build.

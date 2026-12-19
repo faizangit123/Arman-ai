@@ -2,6 +2,8 @@
 
 Trace [natural conversation and implied requests](../NATURAL_CONVERSATION.md) through intent, authorized context, missing evidence, tool validation, execution and spoken result. A missed keyword must not prevent semantic planning. Guard against stale results and duplicate dispatch after plan reconciliation.
 
+Under [LLM-01 through LLM-05](../NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), trace the first matching handler, model proposal, validation decision and final dispatch. Check whether an early product, trip or document handler swallows a valid paraphrase. Keep a general interpretation route for unmatched and ambiguous requests.
+
 For [automatic free model selection](../ADAPTIVE_MODELS.md), keep the chosen engine and profile version attached to the turn. Pass validated state to the next engine at a safe boundary and ignore obsolete callbacks after a switch.
 
 Apply [independent Android operation](../INTELLIGENCE.md#independent-android-use) to routing. Keep the conversation and tool plan on Android. Separate local inference, optional remote inference and live retrieval. Preserve task identity, receipts and cancellation across network changes.

@@ -2,6 +2,8 @@
 
 During [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md), resolve “that one” against the user's active selection. If multiple items fit, ask one short question. Keep the companion silent about private content until permitted.
 
+For [LLM-01 through LLM-05](../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), preserve the active task and permitted references when switching to the floating companion. An interruption cancels stale speech and captions on both surfaces. Resume only the current answer without repeating completed actions.
+
 Under [automatic free model selection](../../docs/ADAPTIVE_MODELS.md), share the current session with the floating assistant. Never load a second model just for the overlay. Preserve interruption and return during a resource-driven change.
 
 During [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use), preserve the floating task and its local controls when connectivity drops. Announce only the affected remote step. Restore the same task on return.

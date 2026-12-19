@@ -4,6 +4,13 @@
 
 ## Resume record
 
+- **LLM contribution** Apply [LLM-01 through LLM-05](docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) with TALK, INT, PHONE and MODEL. Retain the active checkpoint and separate development evidence from fresh evaluation.
+  - [ ] LLM-01 Give the local model a genuine decision across voice, text and floating entry points. Trace bypasses and overrides.
+  - [ ] LLM-02 Ground references and corrections in authorized context. Verify the revised target through dispatch, receipt and speech.
+  - [ ] LLM-03 Integrate each capability family through shared interpretation, safe execution and natural replies. Track partial coverage and real Android voice evidence.
+  - [ ] LLM-04 Compare stronger compatible free on-device models by task and language, record failures and distinguish fallback from model success.
+  - [ ] LLM-05 Demonstrate repeatable gains on fresh multilingual, cross-domain requests versus the identical revision with model proposals disabled. Retain explicit-command and safety checks. A tie remains open.
+
 - **Natural conversation** Apply [natural conversation and implied requests](docs/NATURAL_CONVERSATION.md) alongside the current local model work. Record acceptance evidence for each stage.
   - [ ] TALK-01 Interpret ordinary dialogue and indirect goals across English, Hindi and Hinglish beyond fixed phrases.
   - [ ] TALK-02 Infer and validate necessary reads even without explicit tool names. Verify actual dispatch.
@@ -49,7 +56,7 @@
 
 - **Owner workstation** Apply the [D drive setup](docs/windows-storage.md) in every new shell before running tools. This is required for section 0 and all subsequent tasks.
 
-- **Prompt baseline** [Natural conversation revision](ASTRA_PROMPT.md#natural-conversation-and-implied-requests) · Git blob `92ed2a2ad7dd397e1eab07257584ae9068a71df0` · [Previous revision](https://github.com/faizangit123/Arman-ai/blob/90db55458a92d112907a9124cd3b4b8d6c8af2b8/ASTRA_PROMPT.md)
+- **Prompt baseline** [LLM contribution revision](ASTRA_PROMPT.md#prove-the-llm-improves-understanding) · Git blob `fd5cad54a5d40e191aa61ee0f948c697dd9bb2fb` · [Previous revision](https://github.com/faizangit123/Arman-ai/blob/f159c286a57d220ff9bc810fe1a7a9e7b634b213/ASTRA_PROMPT.md)
 - **Scope** V6 implementation on codex/arman-v6-voice-companion, base 88a745b. Origin matched the requested repository, initial status clean and prompt hash unchanged.
 - **Active IDs** S0-017, S4-001–004, S4-006, S6-001–003, S6-008–018, S7-011–017, S7-019–022, S6-021–027, S6-030–035. Current batch evidence covers S3-012–020, S4-005, S4-007, S4-009, S4-011–016, S6-019–020, S5-009–012, S6-028, S7-018. See [execution map](docs/mobile-v2/ROUTES.md#meeting-reminder-execution-map).
 - **Last evidence** Typecheck, 137 host tests and both debug-signed x86_64 review APKs passed. verify_meeting_reminder.py passed via typed entry on read-only API 37 Full (1080×2400 at 420 dpi, AB2998628B3E) and Shared (824×1784 at 320 dpi, FA0DE6889A1D). Both checked IME dismissal, room, decline, movement and new review, 30-minute correction and one Android listing after restart. Shared used one-character ADB input after a dropped batch and a read-only UI dump retry. Physical speech and delivery remain open.

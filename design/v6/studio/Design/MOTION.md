@@ -2,6 +2,8 @@
 
 During [natural conversation and implied requests](../../../../docs/NATURAL_CONVERSATION.md), allow a natural pause before ending the turn. Drive motion from recognition and playback events so a hesitant speaker is not interrupted by an early response.
 
+For [LLM-01 through LLM-05](../../../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), tie listening and speaking motion to active audio events. Clear obsolete speech motion immediately on interruption. Avoid a success transition until the current task has a verified result.
+
 For [automatic free model selection](../../../../docs/ADAPTIVE_MODELS.md), preserve actual playback timing and reduced-motion preferences under load. Model warm-up must never animate an answer as if it were already audible.
 
 For [independent Android operation](../../../../docs/INTELLIGENCE.md#independent-android-use), drive listening and speaking motion from phone events. End a stale animation when its request stops. Keep local motion responsive during a remote timeout.

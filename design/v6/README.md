@@ -2,6 +2,8 @@
 
 Support [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md) through the approved voice-first layout. Show the interpreted result and any essential question. Keep internal planning details out of the normal conversation.
 
+For [LLM-01 through LLM-05](../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), retain the approved V6 visual language. Bind existing states to actual interpretation, clarification, permission, progress and verified outcomes. Treat sample dialogue as illustrative copy.
+
 For [automatic free model selection](../../docs/ADAPTIVE_MODELS.md), keep the approved character and primary voice control visible while calibration runs. Place technical choices in AI Engine and explain changes in plain language.
 
 Design for [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use). Keep the phone usable through local, connected and degraded states without making setup of an external engine part of the required journey.

@@ -4,6 +4,8 @@
 
 Integrate [natural conversation and implied requests](docs/NATURAL_CONVERSATION.md) with the phone model selector. Trace an indirect request from voice to validated plan, actual retrieval and spoken answer. Carry the same interpretation across follow-ups and other domains. Compare fresh paraphrases, negatives and corrections before declaring success.
 
+For [LLM-01 through LLM-05](docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), first connect the local model, task history and capability registry across travel, shopping and workbook requests. Next reconcile proposed and executed targets through corrections and spoken results. Compare stronger local engines against the identical rules-only path, fix the earliest failing layer, and extend coverage to every remaining capability family.
+
 ## Adaptive model delivery
 
 Use [automatic free model selection](docs/ADAPTIVE_MODELS.md) to extend the existing phone journey. Connect the catalogue and resource profile to local inference and tool planning. Implement calibrated selection, voice continuity, safe upgrades and rollback together. Validate against unseen tasks on representative phones before promoting a model.

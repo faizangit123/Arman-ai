@@ -2,6 +2,8 @@
 
 Review [natural conversation and implied requests](../../../../docs/NATURAL_CONVERSATION.md) on an interrupted follow-up. The prior spoken line and its animation must stop together while the revised request stays active.
 
+For [LLM-01 through LLM-05](../../../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), require evidence that the displayed selection, spoken target and actual tool arguments agree after a correction. Check both full-screen and floating modes with unfamiliar wording.
+
 During [automatic free model selection](../../../../docs/ADAPTIVE_MODELS.md), verify the character stays responsive under inference load and stops stale speaking cues when interrupted. Include frame timing alongside phone measurements.
 
 Include [independent Android operation](../../../../docs/INTELLIGENCE.md#independent-android-use) in the character review. Confirm offline launch, actual phone playback cues and the transition from a pending web step to local speech.

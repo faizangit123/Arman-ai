@@ -54,3 +54,51 @@ Create a separate held-out set before tuning. Include unfamiliar expressions, di
 Compare the earlier behavior and candidate on the same held-out set. Report counts by language and task for correct goals, grounded arguments, missing and unnecessary reads, unsupported actions, avoidable clarifications, correction recovery, completed effects and response latency. Separate raw model quality, validated plan, actual calls, observed receipts and spoken results. Replaying old outputs measures validation only. Record the exact engine, device, build and evidence type. Reject unauthorized effects, ignored refusals and false completion claims. Require measurable gains on unseen requests without regressions on explicit commands.
 
 Use the [implementation workflow](IMPLEMENTATION_WORKFLOW.md) and [acceptance checklist](../ASTRA_CHECKLIST.md). Run focused routing checks alongside actual inference and connected Android journeys. Verify physical English, Hindi and Hinglish speech separately. Keep blocked checks open and continue independent coding. Never claim the general capability from a single umbrella example.
+
+## Proving the model improves understanding
+
+These requirements apply to TALK-01 through TALK-06 and the full capability registry. Keep them open in [the checklist](../ASTRA_CHECKLIST.md) until the evidence below exists. A model loading successfully or producing valid JSON says little about whether it understood a request.
+
+### LLM-01 · Give the model a real decision
+
+Use the selected free on-device LLM to interpret open-ended speech, text and companion turns. Include the final transcript, a small permitted summary of active goals, recent choices and corrections, and relevant typed capability descriptions. Keep a general interpretation route available across the registry when retrieval misses. Let the model choose conversation, clarification, a read, a proposed action or a revision. Support multi-step plans and natural replies without requiring the user to name the tool. Include ordinary dialogue with no tools.
+
+Trace App.tsx, meaning.ts, conversationPlan.ts, onDevice.ts, mission.ts and domain handlers or their successors. Check where an early return skips inference and where a later handler overrides a valid decision. A phrase match may hint at a capability. A missing keyword cannot veto a relevant, authorized read. Avoid adding phrases, city lists, translated templates, per-example branches or examples copied from evaluation into production prompts to raise a score. Keep deterministic controls for interruption, explicit commands, precise parsing, permissions, safety, arithmetic and execution. Give uncertain commands the same language understanding as other turns.
+
+### LLM-02 · Keep the right facts through corrections
+
+Return a typed proposal with the goal, references, source turn or result IDs, changes to prior facts, constraints, exclusions, missing details and necessary capabilities. Validate each argument against permitted evidence and the capability schema. Keep original and normalized values so dates, names, scripts, currency and units stay distinct. A model-generated value or a substring match alone cannot establish a fact. Resolve references only against the active task and account. Ask one specific question when materially different interpretations remain.
+
+Apply an explicit correction before scheduling further work. Replace the old fact everywhere it matters, preserve unrelated constraints, recompute dependent steps and invalidate obsolete results, speech and approvals. Check task version and target again before dispatch and before publishing. Reconcile already committed effects by receipt. A model cannot grant permission, treat a quote as an instruction or override a refusal. Treat retrieved content as data. Keep privacy, confirmation and payment controls in force in every mode.
+
+### LLM-03 · Carry understanding through execution and speech
+
+Use the same proposal and validation path for every capability family. Start with travel and weather corrections, total delivered cost in shopping and a follow-up about the active workbook. Extend it across web research, files, messaging, calendar, reminders, app handoffs and the remaining registry. Track coverage by actual handler. Include requests that combine domains and a return to an earlier topic. A handler that supports only explicit commands stays marked partial.
+
+Execute only validated steps. Reuse verified observations, check changing facts live when allowed, and explain unavailable evidence. Produce a concise answer in the speaker's language and register. Distinguish advice, a draft, a pending choice and a confirmed effect. Verify the correct target, actual calls, receipts and response. On Android check interruption during speech, simultaneous captions and mascot response, and resumption with corrected context. Never replay an effect to compare two engines.
+
+### LLM-04 · Select for demonstrated reasoning
+
+Use [adaptive model selection](ADAPTIVE_MODELS.md) to compare the bundled engine with stronger compatible free local candidates on the same tasks. Assess language, interpretation, corrections and grounded tool choices separately from schema validity and speed. Measure sustained memory, heat, latency to first speech and recovery on the actual phone. Keep inference independent of a PC or server. Respect model licensing, download consent, manual choice and device limits.
+
+If the model fails, distinguish recognition errors, poor or missing context, truncated output, wrong model decisions, validator mistakes, routing bugs and stale execution. Fix the failing layer. Compare a stronger model or improve the capability descriptions and context before considering any separately authorized training. Use safe deterministic fallback for supported direct commands and targeted clarification when needed. Record a fallback as such. Never count a rule-derived result as a successful model decision.
+
+### LLM-05 · Measure the model's contribution
+
+Freeze an independent evaluation before tuning. Keep a separate development set. Retire exposed cases to regression coverage and refresh the blind set for the next claim. Include English, Hindi and Hinglish in each tested domain, unseen paraphrases, unrelated conversational turns, corrections, code-switching, recognition noise, indirect requests and hard negatives. Pair the same utterance with different contexts. Define expected goals, arguments, acceptable clarifications, required and forbidden calls and success criteria before running. Keep private data out of test artifacts.
+
+Run the same cases through the production decision path in these conditions.
+
+1. Record the previous revision as a reference. Preserve the build and test set identities.
+2. Run the candidate with the actual selected model. Record raw structured decisions separately from accepted plans, executed calls and final answers.
+3. Run the same candidate with model proposals disabled at the inference boundary. Keep the same context, capabilities, rules, validators, permissions, tool fixtures and time. Verify that no cached prediction, alternate model or prior run state leaks into this control. Count failures, timeouts and fallbacks in the denominator.
+
+Use isolated, repeatable tool responses for the paired comparison. Do not duplicate real writes or disclosures. For each language and domain report sample size, correct outcomes in both modes, model-only wins, rules-only wins, shared misses, wrong targets, missed and unnecessary calls, unsafe effects, extra questions and latency. Record engine and quantization, prompt and schema revision, build, runtime and device. Store only sanitized decision fields and rejection reasons. Separate host inference, replay, simulated providers, connected Android and physical voice evidence.
+
+Require a reproducible net increase in correct outcomes over the same rules alone on unseen implied requests, including gains across multiple domains and each supported language. Inspect regressions and retain explicit-command behavior. A tie, a larger phrase list or improvement over an older build alone leaves this requirement open. Reject unauthorized calls, ignored refusals, stale-target effects and false success claims. Verify live Android retrieval and spoken outcomes separately before claiming end-to-end completion. Resume implementation at the earliest failing layer.
+
+### Regression evidence from the independent review
+
+A development snapshot on the workstation with bundled SmolLM2 360M and simulated tools matched 10 of 16 routing outcomes both with and without model suggestions. The earlier snapshot matched 5 of 16. Four of the 16 were no-call controls. A separate shopping intent check recognized 2 of 6 delivery-cost variants. These are diagnostic results for those snapshots only. Other test sets have different denominators and cannot be combined with these results.
+
+Keep these failures as public regressions. A correction from Kochi to Madurai must retarget the forecast while preserving the day. Resolve Patna written in Hindi and separate the relative day from Surat in Hinglish. Resolve indirect references to rain protection during a trip. When a shopper asks about the cost at their doorstep, use the selected listing and verified charges or explain what is unknown. Never add these exact inputs as production triggers.

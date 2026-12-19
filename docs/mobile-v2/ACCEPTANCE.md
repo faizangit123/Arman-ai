@@ -2,6 +2,8 @@
 
 Verify [natural conversation and implied requests](../NATURAL_CONVERSATION.md) with unseen speech, changed context and matched negative cases. Capture which tools actually ran, which effects were withheld and what the user heard. Keep typed results separate from real audio evidence.
 
+Require [LLM-01 through LLM-05](../NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) for conversational acceptance. Compare new multilingual turns with and without model proposals, verify the corrected argument used by the real handler, and capture the actual spoken outcome on Android. Keep per-language failures visible.
+
 Add [automatic free model selection](../ADAPTIVE_MODELS.md) to the Android review matrix. Compare different memory conditions on the same handset, switch during a corrected task, verify restart after a failed upgrade and confirm actual speech on both supported editions.
 
 Add [independent Android operation](../INTELLIGENCE.md#independent-android-use) to the physical test matrix. Check both editions with the PC off, no server configured, first on cellular and then offline after setup. Record actual speech, local effects, direct retrieval and duplicate-free recovery separately.

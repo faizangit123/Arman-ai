@@ -2,6 +2,8 @@
 
 Success in [natural conversation and implied requests](docs/NATURAL_CONVERSATION.md) means users can explain a situation in their own words. Arman should identify what matters, check relevant facts within scope, handle corrections and speak a useful answer without teaching the user command syntax.
 
+The release goal for [LLM-01 through LLM-05](docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) is a repeatable advantage from the local model on unfamiliar English, Hindi and Hinglish requests across domains. A corrected target must survive execution and speech, and an implied question must never create an unwanted commitment.
+
 Arman should work well on each supported phone without requiring the owner to understand model names. [automatic free model selection](docs/ADAPTIVE_MODELS.md) must balance correct actions and natural multilingual conversation with speed, heat, battery and memory. Keep the core free and independent.
 
 The assistant must work wherever the user takes their phone. [independent Android operation](docs/INTELLIGENCE.md#independent-android-use) is a release goal for both Android editions. Require local intelligence, voice, memory and actions with the PC off. Let the phone use its own internet for live tasks. Keep other inference services optional.

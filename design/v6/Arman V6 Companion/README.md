@@ -2,6 +2,8 @@
 
 Support [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md) through compact follow-ups after handoff. Keep the current task and prevent stale results from replacing a corrected answer.
 
+For [LLM-01 through LLM-05](../../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), test a follow-up after the assistant floats over another app. Preserve the task reference within granted scope and reflect corrected results in both voice and compact status.
+
 For [automatic free model selection](../../../docs/ADAPTIVE_MODELS.md), retain compact voice input and the task receipt when a local engine is released. The overlay must share its model state with the app.
 
 For [independent Android operation](../../../docs/INTELLIGENCE.md#independent-android-use), retain a responsive local floating companion in supported editions. Keep pending online actions distinct from completed phone work.

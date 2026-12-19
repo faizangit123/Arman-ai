@@ -2,6 +2,8 @@
 
 Use [natural conversation and implied requests](NATURAL_CONVERSATION.md) to implement INT-01 and INT-04. Let the model identify missing information needed to answer the user, then validate relevance, inputs and authorization before dispatch. Keep access controls independent of language understanding.
 
+Treat [LLM-01 through LLM-05](NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) as required evidence for INT-01 through INT-06. The selected local model must infer the goal, resolve relevant context, propose necessary steps and help express the grounded answer. Validate and authorize each step independently. Track when the app overrides a correct model decision.
+
 Follow [automatic free model selection](ADAPTIVE_MODELS.md) for PHONE-05 and INT-02. Evaluate the complete spoken task, including understanding, validated execution and recovery. The phone chooses among suitable local models automatically. A connected service is a separate opt-in capability.
 
 These are the highest V6 implementation priorities. They supersede older sequencing that starts with isolated web checks, setup demonstrations or secondary screens. Keep the approved design, existing functionality, permissions, payment boundaries, zero-paid default, D drive policy and all open acceptance items. Apply this brief with the [implementation workflow](IMPLEMENTATION_WORKFLOW.md).

@@ -2,6 +2,8 @@
 
 For [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md), present a direct answer, brief uncertainty or a focused clarification. Keep tool details available without forcing the user to type a command.
 
+For [LLM-01 through LLM-05](../../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), allow natural replies and short clarifications to wrap with larger text and mixed scripts. Show the corrected entity and actual action state using the approved components.
+
 Use the existing V6 controls for [automatic free model selection](../../../docs/ADAPTIVE_MODELS.md). Show a short selection reason, optional download size and a clear way to keep the installed model.
 
 Use [independent Android operation](../../../docs/INTELLIGENCE.md#independent-android-use) to review engine setup and connectivity states. Keep the ordinary voice path prominent and remote setup optional.
