@@ -1,5 +1,7 @@
 # Android V2 acceptance checks
 
+Exercise [open-web voice research](../WEB_RESEARCH.md) with unseen topics and dynamically discovered domains. Verify the user hears the answer without another command. Record real speech separately from connected text.
+
 ## Connected Android acceptance
 
 Use the [evidence matrix](../ONLINE_FIRST.md#live-09--prove-each-outcome-separately). For the same request, verify a fresh online answer, network loss, an accurately labeled fallback and a new read after reconnection. Correct a detail while retrieval is pending. Confirm only the latest result is spoken. Check separate shopping, rail and flight sources. Measure caption alignment and interruption on hardware. Rotate and resize during each critical state.

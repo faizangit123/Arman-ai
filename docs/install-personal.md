@@ -1,5 +1,7 @@
 # Install Arman
 
+For [open-web voice research](WEB_RESEARCH.md), document the configured discovery provider, quota and required access. Verify an unfamiliar question. Keep service credentials outside the app and preserve the zero-paid default.
+
 ## Connected feature setup
 
 Review [online-first behavior](ONLINE_FIRST.md) before checking live features. Use a connected Android device and a permitted source. Verify provider access separately from model installation. Keep credentials outside the APK and repository. Ask before using a new service for speech or private information. If offline, preserve local work and label old results until a fresh check succeeds.

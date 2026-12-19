@@ -1,5 +1,7 @@
 # Screen and component specification
 
+For [open-web voice research](../../../../docs/WEB_RESEARCH.md), keep links, checked times and uncertainty legible as content reflows. Give the spoken answer priority.
+
 ## Reading the reference
 
 Open the local HTML with JavaScript enabled. Tap the opening to skip. First launch runs A02 → A03 → A05 → A10 → A11 → A18 → Home in the viewer. Tap the menu for Design index, Expressions, Plan a trip, Tasks and activity, My desk or Settings. The index allows direct inspection of every screen, including alternatives that do not belong in the default path. Use URL fragments such as #A03, #B01, #B20, #I06, #X13, #M14 or #index when reviewing locally. The prototype resets on reload. A device permission grant, a provider receipt and a purchase cannot originate here.

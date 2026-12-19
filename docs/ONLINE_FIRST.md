@@ -1,5 +1,7 @@
 # Online-first research and real-time conversation
 
+Apply [open-web voice research](WEB_RESEARCH.md) to LIVE-02. Select websites dynamically for the actual question. Feed readers, merchant adapters and search-page handoffs have narrower purposes.
+
 This is the owner's implementation and acceptance standard for approved V6. Apply it to Full and Shared wherever the capability is supported. The [checklist](../ASTRA_CHECKLIST.md) records what has passed. The examples below describe expected behavior.
 
 ## LIVE-01 · Decide what needs a fresh check

@@ -1,5 +1,7 @@
 # Arman AI · V6 floating companion
 
+During [open-web voice research](../../docs/WEB_RESEARCH.md), speak findings in place. When the user requests a source, preserve citation order and conversation in the floating assistant.
+
 ## Live conversation continuity
 
 Follow [the real-time voice requirements](../../docs/ONLINE_FIRST.md#live-07--keep-speech-captions-and-the-mascot-together). Keep one turn across the app, orb and panel. Synchronize gaze, speech and captions. Interrupt obsolete speech on correction and ignore its late results. Reposition safely on rotation and folding. Explain what remains at payment, pause capture for private input and report only verified provider status on return.

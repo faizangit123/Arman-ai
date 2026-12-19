@@ -11,6 +11,10 @@ Set-Location -LiteralPath 'D:\Projects\Arman-AI-V6' -ErrorAction Stop
 
 Read [Windows storage](docs/windows-storage.md) before setup. This also applies after compaction and when entering through the old project junction. Verify the effective paths and free space. Keep dependencies, weights, SDKs, emulators, snapshots, caches, generated outputs and temporary build files on D. Redirect new tools before their first run. If a tool would write these files to C, fix its configuration or stop that operation and report the blocker. Preserve credentials, existing data and junctions. This workstation rule applies throughout section 0 of the full prompt and on subsequent runs.
 
+## General web research takes priority
+
+Read [open-web voice research](docs/WEB_RESEARCH.md) on startup, resume and compaction. Apply WEB-01 through WEB-08 to LIVE-02. Deliver a complete non-news Android question through discovery, actual page reading, comparison, automatic speech and follow-ups. Preserve named feeds for explicit news requests. Never limit general search to those publishers. Separate connected Android results from workstation checks, browser handoffs and simulations. Record blockers and continue independent work.
+
 ## Online-first implementation and recovery
 
 On startup, resume and compaction read [the online-first requirements](docs/ONLINE_FIRST.md) with the full prompt. Apply LIVE-01 through LIVE-09 across the existing checklist. Prioritize real Android research and comparison for changing information. Keep the approved V6 design and finish the remaining journeys. Earlier offline examples describe recovery. They do not limit connected functionality.

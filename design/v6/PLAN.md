@@ -1,5 +1,7 @@
 # Android implementation plan
 
+Carry [open-web voice research](../../docs/WEB_RESEARCH.md) through listening, checking, speaking, comparison and source views. Exercise interruption and a new topic during playback.
+
 ## Connected review sequence
 
 Apply [LIVE-07 through LIVE-09](../../docs/ONLINE_FIRST.md#live-07--keep-speech-captions-and-the-mascot-together) to every affected screen. Compare listening, checking, partial, verified, stale, retry and handoff states against the approved Atlas. Resize during speech and again during payment handoff. Keep each untested route open after Home passes.

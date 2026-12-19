@@ -1,5 +1,7 @@
 # Arman AI · Character studio
 
+Runtime use during [open-web voice research](../../../../../docs/WEB_RESEARCH.md) follows the approved character and playback cues. The reference model and measurements stay unchanged.
+
 14 December 2026 · Private design handoff
 
 The owner approved the C01 v2 turnaround and the C02 eight-layer assembly. This package adds working candidates for C03 through C08. Use the Home master in the parent pack to judge the final app layout.

@@ -1,5 +1,7 @@
 # Motion, rig and physical direction
 
+For [open-web voice research](../../../../docs/WEB_RESEARCH.md), transition from searching to speaking with the verified answer. Cancel obsolete speaking motion on interruption.
+
 ## Source map
 
 | Character catalog | Authoritative file for this pass | Interpretation |

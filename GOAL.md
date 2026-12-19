@@ -1,5 +1,7 @@
 # Arman AI | Voice-first Android assistant
 
+A natural question on any public topic should lead to an automatic spoken answer using [open-web voice research](docs/WEB_RESEARCH.md). Arman selects relevant websites, checks facts and explains the comparison. No second command to search or read aloud is needed.
+
 ## Fresh answers in the same conversation
 
 Follow [online-first requirements](docs/ONLINE_FIRST.md). Arman should check changing information live, explain what was verified and when, and speak a useful answer while captions and the mascot follow the same turn. “Ab train bhi check karo” should reuse the trip and compare real alternatives. Respect corrections, interruption and payment boundaries. The same conversation must survive a window resize, app handoff or network outage. Preserve offline local work and tell the user exactly what remains unverified.

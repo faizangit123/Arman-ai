@@ -1,5 +1,7 @@
 # Android comparison and acceptance
 
+During [open-web voice research](../../../../docs/WEB_RESEARCH.md), compare mascot motion and captions with audible playback. Verify a new question stops the prior reply.
+
 ## Evidence recorded for V6
 
 The pinned GitHub handoff and relevant source files were inspected. The package uses a local reconstruction of the touched files for patch tests. The 57 original reference hashes match the earlier manifest under Boards. The six recent boards are retained separately at the top of Boards. The generated contract covers 132 unique screen and journey IDs, 26 motion entries and eight distinct character or brand catalog entries. The 20 expressions have dedicated takes. Twelve opening checkpoints cover 10,000 ms without a timeline gap.

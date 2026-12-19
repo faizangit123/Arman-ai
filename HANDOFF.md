@@ -1,5 +1,7 @@
 # Android V6 implementation handoff
 
+For [open-web voice research](docs/WEB_RESEARCH.md), checkpoint which provider actually discovered sites, what Android retrieved, which facts were compared and whether the answer played automatically. Record the first missing step separately from news and browser evidence.
+
 ## Online-first continuation
 
 Use the [live acceptance criteria](docs/ONLINE_FIRST.md#live-09--prove-each-outcome-separately) and the latest local resume record. Prioritize a connected Android question with spoken, timestamped multi-source results. Carry evidence through shopping, train and flight checks separately. Record the actual provider boundary, missing access, device and next action. Retain offline and sandbox results under their own labels. This instruction adds no new verification claims.

@@ -1,5 +1,7 @@
 # Existing Android entry points
 
+Route public questions from Home, conversation and compact voice entry to [open-web voice research](../WEB_RESEARCH.md). Preserve explicit site launches and named news commands separately.
+
 For the current implementation route supported launches, voice commands and compact returns through [the same live session](../ONLINE_FIRST.md#live-07--keep-speech-captions-and-the-mascot-together). Verify the requested destination, retain the active turn and distinguish launch acceptance from task completion.
 
 Historical behavior from the 1.x releases. The numbers below identify legacy entry points and do not map numerically to V2 catalog IDs. Use this list to preserve functionality during migration. See [the V2 route map](ROUTES.md) for current implementation targets.

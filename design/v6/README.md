@@ -1,5 +1,7 @@
 # Arman AI · V6 design and implementation
 
+Reuse the approved results and voice patterns for [open-web voice research](../../docs/WEB_RESEARCH.md). Publisher names and topics shown in references are examples. Allow dynamic content to reflow.
+
 Use [online-first Android behavior](../../docs/ONLINE_FIRST.md) with the approved visuals. Preserve Atlas geometry and Companion behavior while rendering current source, retrieval progress, partial answers, retry and verified outcomes on the available window.
 
 The owner approved the V6 direction. This branch includes the design source and the Android working implementation. The V7 name in older notes identifies the implementation workspace. The [root handoff](../../HANDOFF.md) and [Codex prompt](../../ASTRA_PROMPT.md) take precedence over historical workspace paths and approval holds.

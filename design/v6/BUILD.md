@@ -1,5 +1,7 @@
 # Private Android review build
 
+Verify [open-web voice research](../../docs/WEB_RESEARCH.md) on a normal connected Android build. Choose an unfamiliar non-news question. Record discovered domains and checked times separately from audible playback.
+
 ## Connected acceptance
 
 Follow [LIVE-09](../../docs/ONLINE_FIRST.md#live-09--prove-each-outcome-separately) in each supported regular Android edition. Confirm the intended connected service and record the build identifier. Keep offline fixtures and sandbox entries isolated. Repeat a permitted public query on a connected device and record attributable results. Use physical hardware for speech timing and interruption. Keep purchases and messages out of live tests.

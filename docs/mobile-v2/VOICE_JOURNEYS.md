@@ -1,5 +1,7 @@
 # Voice journeys and missing design states
 
+Test [open-web voice research](../WEB_RESEARCH.md) with “Which museum is open this Sunday?” and a city, then “Ticket kitne ka hai?” and “Source dikhao”. Verify the same museum, fresh evidence, automatic speech and exact source handoff.
+
 ## Live follow-ups
 
 Apply [online-first behavior](../ONLINE_FIRST.md) throughout. After a spoken comparison, try “Shipping mila ke kitna?”, “Doosra wala dikhao” and “Abhi dobara check karo”. Verify the correct selection, refreshed source, current total and spoken caveat for unknown fees. Interrupt an answer, change the date and carry the correction into the floating panel. Confirm obsolete speech and results stay cancelled.

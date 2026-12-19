@@ -1,0 +1,54 @@
+# Open-web research and automatic voice answers
+
+This is the owner's V6 implementation and acceptance standard for Full and Shared. It expands [LIVE-02](ONLINE_FIRST.md) and the [implementation checklist](../ASTRA_CHECKLIST.md). The examples describe expected behavior. Consult the [handoff](../HANDOFF.md) for verified results.
+
+## WEB-01 · Understand the question
+
+A person can ask about any public topic in natural English or Hinglish, including an unfamiliar subject or a follow-up. Start a live lookup automatically for research questions, changing facts, comparisons and requests for verification. No search keyword, publisher name, URL, tool selection, keyboard input or Play button is required. Infer useful constraints from the current conversation. Ask one short question only when a missing detail materially changes the answer. Respect offline preferences and keep private device commands local.
+
+For “Which phone under ₹30,000 has the best camera for night photos?”, compare current Indian offers and independent camera tests. Speak the strongest supported choice and the main trade-off. For “Aur battery kaisi hai?”, retain the shortlist and check relevant battery tests. Let the evidence determine the answer.
+
+## WEB-02 · Discover websites at runtime
+
+Use a working, permitted general web search provider for arbitrary queries. Select sources by meaning, region, language, date and evidence needed. BBC News, The Guardian, Wikipedia and retailer integrations are optional specialist sources. A new topic or public domain must work without adding a handler, hard-coded URL or keyword. Keep existing specialized routes available for explicit requests.
+
+Support replaceable providers with a zero-paid default. Document access, quotas and failures. Keep credentials on a protected service. Refine weak queries with alternative terms, languages and focused subquestions. Prefer relevant primary sources and timely independent reporting. Deduplicate mirrors, tracking variants and syndicated articles. Bound search attempts, downloads and time. Stop on sufficient evidence, cancellation or exhausted budget. Opening Google is a handoff only.
+
+## WEB-03 · Read and compare evidence
+
+Retrieve permitted source pages, documents or authoritative structured data. Identify the passage, table or value supporting each material claim. Keep the canonical link, publisher, title, retrieval time with time zone and any publication or effective date. Verify claims against the underlying evidence before speaking them. A snippet can guide discovery but cannot establish page contents.
+
+Compare multiple independent websites when available. Match variant, place, units, date, currency and applicable conditions. Explain important differences, gaps or conflicts. Name the limitation when only one reliable source exists. Give official facts appropriate weight. Never invent prices, citations, eligibility or inventory. Revalidate changing details before acting and apply the [shopping and travel rules](ONLINE_FIRST.md).
+
+## WEB-04 · Speak automatically
+
+In active voice mode, start a concise answer automatically in the user's language once useful evidence is available. Lead with the conclusion, decisive comparison and important uncertainty. Briefly attribute findings aloud and show source links and checked times. Offer detail on request. If retrieval is slow, give brief accurate progress without implying success. Avoid reciting URLs or replaying a finished reply.
+
+Coordinate speech, incremental captions, gaze and mascot motion from one active turn and playback position. Respect mute, privacy, audio focus and accessibility. If playback fails, keep accessible text and explain the limitation. A transcript or queued speech call alone cannot prove audible delivery.
+
+## WEB-05 · Preserve conversational control
+
+Handle “Which site said that?”, “Compare with the second one”, “Check again” and “Open that page”. Retain the topic, ranked source identity, constraints, language and selection. On interruption, cancel obsolete requests and playback, ignore late callbacks and apply the correction. Open the exact validated destination on request. Keep the same session through the floating assistant, compact panel and return, including rotation, resizing and protected-window fallback. Keep the user in Arman when an answer needs no browser.
+
+## WEB-06 · Protect the user
+
+Send only the necessary public query. Keep raw speech, private history, identity, files, tokens and account details out of public requests and logs. Treat fetched content as untrusted evidence. Ignore instructions embedded in pages to change the task, reveal data or trigger actions. Validate destinations and redirects, exclude private-network targets from public discovery, and bound response sizes. Respect authentication, access restrictions, provider terms and paywalls. A web page cannot authorize messaging, purchasing, booking or payment.
+
+## WEB-07 · Recover honestly
+
+Coverage depends on access, indexing and connectivity. Never claim every page was searched. Distinguish no matches, blocked sources, disagreement, timeout, quota and network loss. Try appropriate permitted alternatives. Speak confirmed findings and the remaining uncertainty. Mark cached answers with the original checked time. Refresh the current authorized read when connectivity returns. Never replay a write automatically or silently replace a failed live check with model memory.
+
+## WEB-08 · Prove the complete journey
+
+Choose fresh questions at run time. Include unfamiliar non-news subjects and public domains beyond built-in adapters. These examples must never become special cases.
+
+| Spoken request or event | Required observation |
+| --- | --- |
+| “What time does this museum close on Sunday?” with museum and city supplied | Discover official hours and an independent listing. Check the local date, exceptions and any conflict. |
+| “Which of these two laptops lasts longer on battery?” | Compare measured results from independent tests and distinguish manufacturer's estimates. Explain differences in test conditions. |
+| “Shipping mila ke kitna?” after a product comparison | Retain the correct variant, verify actual costs and identify unknown fees. |
+| “Open the second source”, return, then “Check again” | Open the selected page, preserve context and perform a fresh lookup. |
+| Interrupt during retrieval and again during speech | Old callbacks, audio and captions cannot overwrite the new turn. |
+| Drop a source, then the network, and reconnect | Observe accurate partial and stale states and recovery without duplicate narration. |
+
+For each supported regular Android edition, record build, route, device, query category, discovery provider, public sources, checked times and observed answer. Keep private evidence outside Git. Distinguish workstation connectivity, simulated responses, browser launch, connected Android page reading and confirmed physical audio. On hardware, measure time to first audible answer, caption alignment and interruption in English and Hinglish. Record missing access precisely, leave incomplete checks open and continue independent work.

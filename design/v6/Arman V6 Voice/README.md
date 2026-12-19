@@ -1,5 +1,7 @@
 # Arman AI · V6 Voice
 
+For [open-web voice research](../../../docs/WEB_RESEARCH.md), start the supported answer automatically and distinguish listening, retrieval and interrupted playback.
+
 Open **Arman V6 Voice.html** in a recent browser with JavaScript enabled. This local design library replaces the interface shown in the previous gallery. Choose a voice scenario and use Preview voice turn to step through the request, working state and proposed response. Use arrow keys to move through a family. Escape returns to its overview. No live speech, app access or account connection is used.
 
 ## What to build from

@@ -1,3 +1,5 @@
+Read [open-web voice research](docs/WEB_RESEARCH.md) with LIVE-02. Resume the first unverified WEB step. Check for arbitrary non-news questions, independently discovered evidence and automatic speech. Preserve previous work and avoid repeating verified steps.
+
 Resume the existing Arman AI implementation exactly where
 the previous session stopped.
 

@@ -1,5 +1,7 @@
 # Arman AI
 
+The V6 target includes [open-web voice research](docs/WEB_RESEARCH.md). Ask a natural question on any public topic and hear a sourced answer without choosing websites or tapping Play. Coverage depends on accessible evidence and provider availability.
+
 ## Online-first Android target
 
 Arman should check changing facts live and speak sourced, time-stamped results in English or Hinglish. Private on-device tasks remain usable offline. The [online-first requirements](docs/ONLINE_FIRST.md) define the target for live search, shopping, travel, voice and responsive V6 layouts. Check the [handoff](HANDOFF.md) for observed support and remaining limitations before relying on a capability.

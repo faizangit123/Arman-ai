@@ -1,5 +1,7 @@
 # Android route and state map
 
+During [open-web voice research](../WEB_RESEARCH.md), carry stable source IDs from question through comparison, automatic answer, page handoff and return. Invalidate old results on correction. Unknown topics should still reach discovery.
+
 ## Connected route contract
 
 Apply [LIVE-01 through LIVE-06](../ONLINE_FIRST.md) at every relevant entry. Carry the active turn, constraints, selected item, provider, source links, checked time and expiry from search through comparison, review, handoff and return. Invalidate obsolete results on correction. Restore uncertain writes as status checks. Keep browser acceptance and provider completion separate.

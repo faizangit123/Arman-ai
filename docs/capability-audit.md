@@ -1,5 +1,7 @@
 # Arman capability summary
 
+Audit [open-web voice research](WEB_RESEARCH.md) separately from headline feeds. Record dynamic discovery, page reading, source comparison, automatic playback and failed access per provider.
+
 Classify [live capabilities](ONLINE_FIRST.md) by the strongest observed result per provider and edition. Distinguish connected retrieval, source comparison, browser launch, provider confirmation and offline recovery. For each unsupported outcome give the missing dependency. Track real microphone evidence independently from typed input.
 
 This summary separates the existing Android 1.25.1 baseline from the [V2 target](../GOAL.md). The baseline describes the source and prior release records. No new app behavior was tested during design preparation.

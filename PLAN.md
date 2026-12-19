@@ -1,5 +1,9 @@
 # Android V6 delivery plan
 
+## Next connected implementation
+
+Implement [open-web voice research](docs/WEB_RESEARCH.md) within the live research batch. Connect arbitrary spoken questions to general discovery, extraction and comparison. Speak the findings automatically. Verify unfamiliar non-news questions, source selection, correction and interruption before expanding specialist feeds.
+
 ## Current delivery priority
 
 Apply the [online-first plan](docs/ONLINE_FIRST.md) across the batches below. Preserve prior evidence and finish the first missing connected step.

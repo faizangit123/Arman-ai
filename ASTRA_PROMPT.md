@@ -322,3 +322,16 @@ Apply [the complete online-first requirements](docs/ONLINE_FIRST.md) across sect
 - **LIVE-07** Deliver interruptible English and Hinglish conversation with synchronized captions, audio and mascot across full and floating modes. Measure on hardware.
 - **LIVE-08** Adapt every V6 surface to the current window, large text, keyboard, orientation, tablet, split-screen and foldable changes. Verify per route and state.
 - **LIVE-09** Record separate connected Android, provider, physical voice, responsive, offline and simulated evidence. Leave unsupported live outcomes open.
+
+## Owner update · General web research by voice
+
+Apply [the open-web specification](docs/WEB_RESEARCH.md) to LIVE-02 throughout this brief. Prioritize real connected answers across public topics. Preserve existing scope, V6 visuals and authorization boundaries.
+
+- **WEB-01** Recognize arbitrary public questions and contextual English or Hinglish follow-ups without requiring a search keyword, publisher or URL.
+- **WEB-02** Discover relevant sites dynamically with a permitted general web provider beyond fixed feeds, retailer lists and topic handlers.
+- **WEB-03** Read underlying pages, compare independent evidence and link material claims to sources and checked times.
+- **WEB-04** Speak the supported answer automatically in active voice mode, with synchronized captions and mascot motion and respect for mute.
+- **WEB-05** Support interruption, correction, refresh, source selection and exact-page floating handoff without losing the conversation.
+- **WEB-06** Minimize public query data, validate destinations and keep retrieved content separate from instructions or authorization.
+- **WEB-07** Explain access limits and partial evidence. Recover from failed sources, expired data and network loss without replaying writes.
+- **WEB-08** Verify previously unseen non-news questions on connected Android. Confirm automatic physical voice output separately in English and Hinglish.

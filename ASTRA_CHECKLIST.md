@@ -4,16 +4,31 @@
 
 ## Resume record
 
+- **General web priority** Apply [WEB-01 through WEB-08](docs/WEB_RESEARCH.md) within LIVE-02. Resume dynamic source discovery, page comparison and automatic voice delivery from the first unfinished step.
+
 - **Owner priority** Apply [LIVE-01 through LIVE-09](docs/ONLINE_FIRST.md) to the active work. Prioritize connected Android research and comparison. Preserve the current checkpoint and existing evidence. Offline and simulated results remain separate.
 
 - **Owner workstation** Apply the [D drive setup](docs/windows-storage.md) in every new shell before running tools. This is required for section 0 and all subsequent tasks.
 
-- **Prompt baseline** [Online-first revision](ASTRA_PROMPT.md#L312) · Git blob `a4159ae81c464c6bb5c06aaf9e13c040e1a9535c` · [Previous revision](https://github.com/faizangit123/Arman-ai/blob/88a745b80f69cde2fb3d707d7396b5e78ce8b3de/ASTRA_PROMPT.md)
+- **Prompt baseline** [Open-web revision](ASTRA_PROMPT.md#L326) · Git blob `efd1d582553a769c61b484b19dee43260fc2cc44` · [Previous revision](https://github.com/faizangit123/Arman-ai/blob/7c796f7087cfb5272ce83864bc1c3559eecf477a/ASTRA_PROMPT.md)
 - **Scope** Windows storage setup for V6. Keep existing project and model data on D. Full product implementation remains separate.
 - **Active IDs** Windows storage work for S0-004 through S0-013 and S0-028 through S0-031 is complete. Resume the implementation brief with the opening and section 1. Preserve setup evidence and recheck only when a dependency or path changes.
 - **Last evidence** [Prior Android review](design/v6/PLAN.md) records a Full emulator launch and typed Clock handoff. Physical speech, live providers and complete design parity remain unverified. Reconcile existing work before repeating it.
 - **Next action** Check the current request, branch and working tree. Read the full prompt and compare existing coverage with the [Atlas inventory](design/v6/Arman%20V6%20Atlas/Index.csv) and [Companion guide](design/v6/COMPANION.md).
 - **Setup evidence** The locked mobile, frontend and desktop installs passed. The mobile typecheck and offline Gradle runtime dependency resolution passed. A fresh PowerShell process verified nine D drive paths for npm, uv, temporary files, Java, Gradle, the AVD, the SDK, Hugging Face and Ollama. The desktop Electron executable reported 42.11.18. SmolLM2 matched its pinned SHA-256. Whisper base loaded offline. Ollama listed Qwen3 8B, Llama 3.1 8B and Nomic Embed from D. Model quality, live providers, release signing and complete app journeys remain separate verification tasks.
+
+## General web acceptance
+
+Use [the connected cases](docs/WEB_RESEARCH.md). Keep browser, feed, workstation, Android retrieval and physical audio evidence distinct.
+
+- [ ] [WEB-01](ASTRA_PROMPT.md#L330) Recognize arbitrary public questions and contextual English or Hinglish follow-ups without requiring a search keyword, publisher or URL.
+- [ ] [WEB-02](ASTRA_PROMPT.md#L331) Discover relevant sites dynamically with a permitted general web provider beyond fixed feeds, retailer lists and topic handlers.
+- [ ] [WEB-03](ASTRA_PROMPT.md#L332) Read underlying pages, compare independent evidence and link material claims to sources and checked times.
+- [ ] [WEB-04](ASTRA_PROMPT.md#L333) Speak the supported answer automatically in active voice mode, with synchronized captions and mascot motion and respect for mute.
+- [ ] [WEB-05](ASTRA_PROMPT.md#L334) Support interruption, correction, refresh, source selection and exact-page floating handoff without losing the conversation.
+- [ ] [WEB-06](ASTRA_PROMPT.md#L335) Minimize public query data, validate destinations and keep retrieved content separate from instructions or authorization.
+- [ ] [WEB-07](ASTRA_PROMPT.md#L336) Explain access limits and partial evidence. Recover from failed sources, expired data and network loss without replaying writes.
+- [ ] [WEB-08](ASTRA_PROMPT.md#L337) Verify previously unseen non-news questions on connected Android. Confirm automatic physical voice output separately in English and Hinglish.
 
 ## Online-first acceptance
 
