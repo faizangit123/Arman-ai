@@ -1,5 +1,14 @@
 # Android V6 delivery plan
 
+## Current delivery priority
+
+Apply the [online-first plan](docs/ONLINE_FIRST.md) across the batches below. Preserve prior evidence and finish the first missing connected step.
+
+1. Carry an English or Hinglish question from Android through permitted web retrieval, independent comparison, spoken attribution, links and refresh. Handle interruption and late results.
+2. Reuse that flow for matched product offers and provider-backed train and flight inventory. Check each service independently. Revalidate the selection and reconcile status after handoff.
+3. Exercise loss of connectivity and return on the same task. Measure voice timing and compare every affected V6 surface after resizing, including compact and floating states.
+4. Record connected and simulated results separately. Continue remaining batches while blocked integrations wait for access.
+
 ## Scope and working rhythm
 
 Build the approved V6 experience in mobile/personal. Use the [implementation brief](ASTRA_PROMPT.md) to sequence the work and the [V6 implementation evidence](design/v6/PLAN.md) to identify remaining gaps. The older milestone details below retain relevant feature requirements. The V6 references supersede earlier design gates and private-path instructions.

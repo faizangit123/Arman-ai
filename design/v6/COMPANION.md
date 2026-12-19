@@ -1,5 +1,9 @@
 # Arman AI · V6 floating companion
 
+## Live conversation continuity
+
+Follow [the real-time voice requirements](../../docs/ONLINE_FIRST.md#live-07--keep-speech-captions-and-the-mascot-together). Keep one turn across the app, orb and panel. Synchronize gaze, speech and captions. Interrupt obsolete speech on correction and ignore its late results. Reposition safely on rotation and folding. Explain what remains at payment, pause capture for private input and report only verified provider status on return.
+
 Open **Arman V6 Companion.html** in a browser. Select a scene, then press **Play request**. Select **Next turn** for the follow-up. Switch to Hinglish and turn voice on to hear an available local English voice. Drag Arman to either side, tap to collapse or expand, or press the arrow keys with Arman focused. Escape pauses. The eye control reduces motion. Captions still appear when speech is unavailable. The preview runs scripted examples without microphone input, network calls, purchases, file changes or outgoing messages.
 
 The design accompanies the existing V6 Atlas. The reference implementation is in the private V7 Android working copy under mobile/personal. This branch integrates the React Native, Kotlin, shader and layer changes directly into mobile/personal. Review helpers are in design/v6. Local signing material, accounts, dependencies and model weights are excluded.

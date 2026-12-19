@@ -1,5 +1,7 @@
 # Android requirements and earlier V2 decisions
 
+The current [online-first requirements](../ONLINE_FIRST.md) govern changing facts, speech timing and responsive behavior. Preserve the historical journeys below as coverage. Apply V6 visuals and distinguish observed support from targets.
+
 Follow the [current V6 guide](../../design/v6/README.md) and [implementation brief](../../ASTRA_PROMPT.md). The material below records earlier constraints and reasoning. The owner approved V6, including C01 v2 and C02. Use the Atlas voice dock and Companion controls. References to missing artwork, private ZIPs and pending design approval are historical.
 
 Use the owner-approved Home as the starting point. Its ivory background, coral silhouette with a rounded crest leaning to the viewer’s right, two glossy eyes, three separate spheres, subtle soft shadow, ribbon A mark and white bottom dock define the design. Preserve the artwork and measure actual image exports. Use native text and real touch targets. Screen captures are comparison references only.

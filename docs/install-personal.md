@@ -1,5 +1,9 @@
 # Install Arman
 
+## Connected feature setup
+
+Review [online-first behavior](ONLINE_FIRST.md) before checking live features. Use a connected Android device and a permitted source. Verify provider access separately from model installation. Keep credentials outside the APK and repository. Ask before using a new service for speech or private information. If offline, preserve local work and label old results until a fresh check succeeds.
+
 ## Recorded downloads for Android 1.25.1 and Windows 1.4.0
 
 These links and checksums belong to earlier releases. This guide describes their existing controls. The [Android V2 handoff](../HANDOFF.md) describes planned changes. The source repository is public. Keep personal credentials, original artwork and private test data out of public uploads.

@@ -1,5 +1,9 @@
 # Voice journeys and missing design states
 
+## Live follow-ups
+
+Apply [online-first behavior](../ONLINE_FIRST.md) throughout. After a spoken comparison, try “Shipping mila ke kitna?”, “Doosra wala dikhao” and “Abhi dobara check karo”. Verify the correct selection, refreshed source, current total and spoken caveat for unknown fees. Interrupt an answer, change the date and carry the correction into the floating panel. Confirm obsolete speech and results stay cancelled.
+
 These are product requirements for Codex. The H, I and J groups extend the existing screen catalog. They do not claim current Android support.
 
 ## Conversation rules

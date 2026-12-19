@@ -4,14 +4,30 @@
 
 ## Resume record
 
+- **Owner priority** Apply [LIVE-01 through LIVE-09](docs/ONLINE_FIRST.md) to the active work. Prioritize connected Android research and comparison. Preserve the current checkpoint and existing evidence. Offline and simulated results remain separate.
+
 - **Owner workstation** Apply the [D drive setup](docs/windows-storage.md) in every new shell before running tools. This is required for section 0 and all subsequent tasks.
 
-- **Prompt baseline** [76e73cd](https://github.com/faizangit123/Arman-ai/blob/76e73cd86e78cf08afadbe1844732dd81e52e713/ASTRA_PROMPT.md) · Git blob `14d9620a93ab9f24ca880d69ea763f4bdee8192d`
+- **Prompt baseline** [Online-first revision](ASTRA_PROMPT.md#L312) · Git blob `a4159ae81c464c6bb5c06aaf9e13c040e1a9535c` · [Previous revision](https://github.com/faizangit123/Arman-ai/blob/88a745b80f69cde2fb3d707d7396b5e78ce8b3de/ASTRA_PROMPT.md)
 - **Scope** Windows storage setup for V6. Keep existing project and model data on D. Full product implementation remains separate.
 - **Active IDs** Windows storage work for S0-004 through S0-013 and S0-028 through S0-031 is complete. Resume the implementation brief with the opening and section 1. Preserve setup evidence and recheck only when a dependency or path changes.
 - **Last evidence** [Prior Android review](design/v6/PLAN.md) records a Full emulator launch and typed Clock handoff. Physical speech, live providers and complete design parity remain unverified. Reconcile existing work before repeating it.
 - **Next action** Check the current request, branch and working tree. Read the full prompt and compare existing coverage with the [Atlas inventory](design/v6/Arman%20V6%20Atlas/Index.csv) and [Companion guide](design/v6/COMPANION.md).
 - **Setup evidence** The locked mobile, frontend and desktop installs passed. The mobile typecheck and offline Gradle runtime dependency resolution passed. A fresh PowerShell process verified nine D drive paths for npm, uv, temporary files, Java, Gradle, the AVD, the SDK, Hugging Face and Ollama. The desktop Electron executable reported 42.11.18. SmolLM2 matched its pinned SHA-256. Whisper base loaded offline. Ollama listed Qwen3 8B, Llama 3.1 8B and Nomic Embed from D. Model quality, live providers, release signing and complete app journeys remain separate verification tasks.
+
+## Online-first acceptance
+
+Record outcomes per source, edition, device and route. Keep the parent open until its separate outcomes have evidence. Link the [verification matrix](docs/ONLINE_FIRST.md#live-09--prove-each-outcome-separately).
+
+- [ ] [LIVE-01](ASTRA_PROMPT.md#L316) Use permitted live reads by default for changing facts. Keep private local tasks available offline and honor consent and the zero-paid default.
+- [ ] [LIVE-02](ASTRA_PROMPT.md#L317) Search and read independent web sources, compare claims and speak the findings with links, checked times and explicit uncertainty.
+- [ ] [LIVE-03](ASTRA_PROMPT.md#L318) Find matching products and compare live stock, prices, shipping, discounts, eligibility and verified totals across merchants.
+- [ ] [LIVE-04](ASTRA_PROMPT.md#L319) Verify train and flight inventory separately with live schedules, fares, restrictions, availability and corrections.
+- [ ] [LIVE-05](ASTRA_PROMPT.md#L320) Revalidate the exact selection, retain approval boundaries, hand off payment and reconcile provider status without duplicate actions.
+- [ ] [LIVE-06](ASTRA_PROMPT.md#L321) Handle stale, offline and partial results, cancellation and safe refresh on reconnect without replaying a write.
+- [ ] [LIVE-07](ASTRA_PROMPT.md#L322) Deliver interruptible English and Hinglish conversation with synchronized captions, audio and mascot across full and floating modes. Measure on hardware.
+- [ ] [LIVE-08](ASTRA_PROMPT.md#L323) Adapt every V6 surface to the current window, large text, keyboard, orientation, tablet, split-screen and foldable changes. Verify per route and state.
+- [ ] [LIVE-09](ASTRA_PROMPT.md#L324) Record separate connected Android, provider, physical voice, responsive, offline and simulated evidence. Leave unsupported live outcomes open.
 
 ## Recording progress
 

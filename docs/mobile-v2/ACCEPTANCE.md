@@ -1,5 +1,9 @@
 # Android V2 acceptance checks
 
+## Connected Android acceptance
+
+Use the [evidence matrix](../ONLINE_FIRST.md#live-09--prove-each-outcome-separately). For the same request, verify a fresh online answer, network loss, an accurately labeled fallback and a new read after reconnection. Correct a detail while retrieval is pending. Confirm only the latest result is spoken. Check separate shopping, rail and flight sources. Measure caption alignment and interruption on hardware. Rotate and resize during each critical state.
+
 Record source revision, edition, device, OS, viewport, insets, text scale, reference version and what was actually observed. These are proposed checks, with no V2 passes recorded yet.
 
 ## Visual comparison

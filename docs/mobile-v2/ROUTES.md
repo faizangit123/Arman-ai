@@ -1,5 +1,9 @@
 # Android route and state map
 
+## Connected route contract
+
+Apply [LIVE-01 through LIVE-06](../ONLINE_FIRST.md) at every relevant entry. Carry the active turn, constraints, selected item, provider, source links, checked time and expiry from search through comparison, review, handoff and return. Invalidate obsolete results on correction. Restore uncertain writes as status checks. Keep browser acceptance and provider completion separate.
+
 Source review at d671a73. Names below are files or handlers under mobile/personal. Catalog IDs describe desired coverage. They do not imply that each state already has a standalone route.
 
 | Target | Existing entry points | Migration notes |

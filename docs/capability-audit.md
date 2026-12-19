@@ -1,5 +1,7 @@
 # Arman capability summary
 
+Classify [live capabilities](ONLINE_FIRST.md) by the strongest observed result per provider and edition. Distinguish connected retrieval, source comparison, browser launch, provider confirmation and offline recovery. For each unsupported outcome give the missing dependency. Track real microphone evidence independently from typed input.
+
 This summary separates the existing Android 1.25.1 baseline from the [V2 target](../GOAL.md). The baseline describes the source and prior release records. No new app behavior was tested during design preparation.
 
 | Area | Existing baseline | What still needs evidence in V2 |

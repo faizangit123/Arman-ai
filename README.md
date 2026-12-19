@@ -1,5 +1,9 @@
 # Arman AI
 
+## Online-first Android target
+
+Arman should check changing facts live and speak sourced, time-stamped results in English or Hinglish. Private on-device tasks remain usable offline. The [online-first requirements](docs/ONLINE_FIRST.md) define the target for live search, shopping, travel, voice and responsive V6 layouts. Check the [handoff](HANDOFF.md) for observed support and remaining limitations before relying on a capability.
+
 Arman is my personal AI assistant for Android and Windows. I use it for conversation, meeting preparation, reminders, notes and work with documents. Sensitive actions can require my approval.
 
 ## Android · approved V6 design

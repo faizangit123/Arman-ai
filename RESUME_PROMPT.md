@@ -11,6 +11,8 @@ existing committed and uncommitted changes.
 This is a continuation of the existing implementation.
 Do not restart the project from scratch.
 
+On every recovery read [the online-first requirements](docs/ONLINE_FIRST.md) and reconcile LIVE-01 through LIVE-09 with the current checkpoint. Carry forward partial implementations. Prioritize the first missing connected Android step for live research and comparisons. If only offline recovery, a browser handoff or simulation passed, keep live verification open. Preserve the original implementation scope, V6 design and D drive setup.
+
 FIRST, recover the previous session's progress.
 
 1. Read AGENTS.md completely.

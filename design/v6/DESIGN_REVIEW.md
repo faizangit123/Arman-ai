@@ -1,5 +1,7 @@
 # Arman AI design review
 
+Apply the [responsive matrix](../../docs/ONLINE_FIRST.md#live-08--adapt-every-android-surface) per screen and state. Compare loading, partial results, offline recovery and live answers. Record window dimensions, posture, font scale, keyboard and any blocked controls. Preserve the approved reference assets.
+
 15 December 2026 · Private V7 export based on Git revision `4c36523`
 
 **The V6 design is approved for implementation. Android still needs visual and functional review.** The package records approval of the B01 Home direction, B01-A portrait layout, C01 v2 character turnaround and C02 eight-layer assembly. The earlier request to wait for C01 and obtain a background is obsolete. Screen IDs C01 and C02 describe task flows, separate from the character IDs.

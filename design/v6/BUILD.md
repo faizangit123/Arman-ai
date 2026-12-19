@@ -1,5 +1,9 @@
 # Private Android review build
 
+## Connected acceptance
+
+Follow [LIVE-09](../../docs/ONLINE_FIRST.md#live-09--prove-each-outcome-separately) in each supported regular Android edition. Confirm the intended connected service and record the build identifier. Keep offline fixtures and sandbox entries isolated. Repeat a permitted public query on a connected device and record attributable results. Use physical hardware for speech timing and interruption. Keep purchases and messages out of live tests.
+
 Run the commands below from the repository root using PowerShell. On the owner workstation first apply [Windows storage](../../docs/windows-storage.md) in each shell. The script uses the prepared D drive cache automatically. Elsewhere supply -Cache with your local Android toolchain path and set ANDROID_HOME to its SDK.
 
 ## Rebuild

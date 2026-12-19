@@ -1,5 +1,7 @@
 # Arman AI Android goal
 
+For [live V6 journeys](../../docs/ONLINE_FIRST.md), let the user hear what Arman is checking, interrupt, narrow the search and hear the verified result. Keep source links, freshness and uncertainty accessible without requiring text entry. Maintain one responsive mascot and voice session throughout.
+
 Help a person finish an everyday request by voice, change one detail, and return after an interruption without starting over. Keep typing, touch, accessible controls and a clear way to stop available. Follow the [approved V6 design](DESIGN_REVIEW.md) throughout the private V7 app.
 
 ## First demonstration

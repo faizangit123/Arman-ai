@@ -1,5 +1,9 @@
 # Android V6 implementation handoff
 
+## Online-first continuation
+
+Use the [live acceptance criteria](docs/ONLINE_FIRST.md#live-09--prove-each-outcome-separately) and the latest local resume record. Prioritize a connected Android question with spoken, timestamped multi-source results. Carry evidence through shopping, train and flight checks separately. Record the actual provider boundary, missing access, device and next action. Retain offline and sandbox results under their own labels. This instruction adds no new verification claims.
+
 The owner approved V6. Use [the implementation prompt](ASTRA_PROMPT.md), [goals](GOAL.md), [delivery plan](PLAN.md) and [reference index](design/v6/README.md). The project descends from the Android documentation branch at 4c36523. Production changes are integrated in mobile/personal. The release version remains 1.25.1 (38).
 
 ## Current evidence · 18 December 2026

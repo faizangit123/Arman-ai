@@ -1,0 +1,60 @@
+# Online-first research and real-time conversation
+
+This is the owner's implementation and acceptance standard for approved V6. Apply it to Full and Shared wherever the capability is supported. The [checklist](../ASTRA_CHECKLIST.md) records what has passed. The examples below describe expected behavior.
+
+## LIVE-01 · Decide what needs a fresh check
+
+For changing facts, start a permitted live lookup automatically once the request is clear. This includes current news, opening hours, availability, schedules, prices, offers and order status. Ask only for a detail that changes the answer. Use the user's locale, currency and time zone. Let the user interrupt, change the request or cancel while work is running.
+
+Use the current authoritative state for local requests such as opening an app, editing a granted file or reading an on-device calendar. Keep private data on the device unless sharing the specific data is authorized and necessary. Online-first describes how to get fresh facts. A local model can coordinate a network request. Keep zero-paid operation, device permissions and voice processing consent intact. Never silently turn on paid inference, send private audio to a new service or upload documents for a public search.
+
+## LIVE-02 · Search, compare and speak
+
+From a natural question in English or Hinglish, search the permitted web, open relevant sources and extract evidence. Prefer primary sources. Compare independent sources where available, especially for offers or conflicting claims. Identify single-source coverage. Separate publication, effective and last-checked times. Include a source link for each material claim and an unambiguous checked time with zone. Keep links accessible while speaking a short conclusion and any important uncertainty. Support “Which source?”, “Open the second one” and “Check again” without losing context.
+
+A browser opening proves a handoff. Search snippets, multiple pages from one publisher and a model's recollection cannot establish independent confirmation. When access is limited, explain the coverage and continue with any usable sources. Never invent a source, time or result.
+
+## LIVE-03 · Compare actual offers
+
+For “Amazon aur Flipkart pe is phone ka best offer dekho”, identify the exact variant, find matching listings automatically and check the merchant pages or approved APIs. Accept supplied links too. Compare condition, seller, stock, quantity, currency, shipping, delivery window, fees, taxes and discounts. Ask for a delivery area only when it changes the answer. Distinguish unconditional totals from coupons, membership, bank, exchange and other eligibility requirements. Leave unknown charges visible. Rank comparable verified totals and explain why an offer wins or why a winner is uncertain. Refresh the selected offer before handoff and preserve the exact product link.
+
+## LIVE-04 · Check live train and flight inventory
+
+Carry route, local dates, passenger count, class, budget and corrections through follow-ups. Query permitted inventory for each supported mode. Compare operator, times and zone, stops, seat or waitlist status, baggage, fare components, taxes, offers, restrictions, cancellation terms and expiry. Retain the provider and selected option identifier privately. If the connected service cannot check a route, say what is missing and offer an exact search handoff. A prepared itinerary or browser URL cannot establish available seats.
+
+## LIVE-05 · Revalidate and report the true outcome
+
+Recheck stock, inventory, price, terms and eligibility immediately before a consequential action and after expiry, correction or resume. Invalidate approval for changed details. Obtain the required specific authorization. At a merchant or payment screen, say what has been prepared and what the user must do. Keep payment and private authentication under user control. Pause capture and avoid reading sensitive content.
+
+Keep a durable attempt record before dispatch. After cancellation, restart or a lost response, query status before any repeat. Distinguish a page opened, request accepted, payment pending, payment confirmed, order confirmed and ticket issued. Require provider evidence for the exact claim. If status is unknown, say so and provide a safe way to check. Never perform a live purchase, payment or communication as a test.
+
+## LIVE-06 · Recover without stale answers
+
+Handle no network, service timeout, quota, sign-in, denied access, partial sources and provider errors separately. Identify the unavailable part, retain the task and keep independent local work usable. Label cached results with their original time and freshness. Never count an unknown value as zero. On reconnection, refresh a still-active authorized read with bounded retries. Discard late results for cancelled or superseded requests. Require a fresh decision before any changed consequential action. Never replay a write just because the connection returned.
+
+## LIVE-07 · Keep speech, captions and the mascot together
+
+Start listening through the agreed foreground interaction. Support English, Hinglish, code switching, corrections and natural follow-ups without requiring typing. Use partial recognition where supported. Start useful spoken progress promptly for a slow lookup and speak verified findings as they become available. Never imply success before evidence arrives.
+
+Drive the approved 3D mascot, gaze, speaking state, audio and incremental captions from the same active turn. Reveal words with playback boundaries, or use paced phrases where timings are unavailable. Avoid showing the whole reply before speech begins or reading it twice. Support interruption during network work and playback. Stop obsolete audio, captions, motion and pending retries together. Preserve the current selection and conversation across full screen, compact mode, floating icon and return. Respect mute, lock, dismissal, accessibility and reduced motion.
+
+## LIVE-08 · Adapt every Android surface
+
+Measure the current usable window, insets, hinge or occlusion, font scale and keyboard. Reflow on resize, rotation and folding while preserving the task, focus, scroll, selection and in-flight turn. Keep one visible voice dock where designed. Keep the orb reachable and clamp it to safe bounds. Preserve the approved V6 geometry, motion and touch targets without clipping, stretching or overlapping controls. Use the supported in-app or notification fallback when overlays are restricted.
+
+Track each route, reusable component and meaningful state against the Atlas and Companion, including first launch, results, permissions, errors, confirmation and floating handoff. Cover compact, standard, intermediate, landscape, large text, tablet, split-screen and folded and unfolded windows. Include keyboard and system bars. Record unsupported combinations and device-specific limits. A Home pass applies only to the measured Home states.
+
+## LIVE-09 · Prove each outcome separately
+
+Use a connected Android build and permitted public read-only queries for live acceptance. Keep offline, simulated, provider sandbox, browser handoff, connected read, physical voice and provider-confirmed outcomes separate. Track Full and Shared independently. Mark missing credentials, incompatible devices and unavailable providers as blocked for the affected capability. Continue independent implementation. Never commit credentials, personal queries, raw audio, private screenshots or order identifiers.
+
+| Check | Evidence required |
+| --- | --- |
+| Current question | Real source links, retrieval time, scoped spoken answer, follow-up and refresh. Change the question mid-fetch and verify the old result stays silent. |
+| Shopping | Independent current listings for a matched variant, price arithmetic, eligibility and partial-source behavior. Confirm the correct page opens. |
+| Train and flight | Separate inventory evidence per mode, a correction, revalidation and an explicit handoff. Exercise changed fares and uncertain writes in isolation. |
+| Network recovery | Drop the connection, verify the stale or unknown state, restore connectivity and observe a new authorized read without duplicate actions. |
+| Voice | On physical Android hardware record language, service, end-of-utterance to first audible response, first verified result time, interruption delay and caption alignment. Report actual measurements and failures. |
+| Responsive V6 | Record screen ID, edition, build, device or emulator, window size, text scale, posture, input state and observed comparison for each tested state. |
+
+For each check record the revision or local build identifier, route, evidence type, observed result, unresolved limits and next action in the [handoff](../HANDOFF.md) and relevant checklist row. Keep historical evidence. A passing fixture, offline check or build alone cannot close a live requirement.

@@ -308,3 +308,17 @@ Reconcile the inventory with the running product. For every family identify what
 Do not stop because a milestone passes. Continue into the next connected implementation while meaningful work remains. Before declaring completion, check remaining menu entries, route gaps, disabled controls, missing motion states, old artwork references, unverified claims and regressions. If an execution limit interrupts the work, save exact progress, files, commands, evidence and next executable task so the next session can resume immediately. Report the branch, actual implementation, build outputs, verified results and specific blockers concisely. Do not merge, release, publish builds or perform real external actions without the owner's separate authorization.
 
 Begin now. Read the documents, then make the first substantial integrated implementation and continue through the remaining work.
+
+## Owner update · Online-first and real-time V6
+
+Apply [the complete online-first requirements](docs/ONLINE_FIRST.md) across sections 0 through 8. This update takes priority over earlier sequencing for connected work. Keep all original capabilities, privacy and approval rules. Begin with the first unfinished connected Android research flow and continue through the remaining work.
+
+- **LIVE-01** Use permitted live reads by default for changing facts. Keep private local tasks available offline and honor consent and the zero-paid default.
+- **LIVE-02** Search and read independent web sources, compare claims and speak the findings with links, checked times and explicit uncertainty.
+- **LIVE-03** Find matching products and compare live stock, prices, shipping, discounts, eligibility and verified totals across merchants.
+- **LIVE-04** Verify train and flight inventory separately with live schedules, fares, restrictions, availability and corrections.
+- **LIVE-05** Revalidate the exact selection, retain approval boundaries, hand off payment and reconcile provider status without duplicate actions.
+- **LIVE-06** Handle stale, offline and partial results, cancellation and safe refresh on reconnect without replaying a write.
+- **LIVE-07** Deliver interruptible English and Hinglish conversation with synchronized captions, audio and mascot across full and floating modes. Measure on hardware.
+- **LIVE-08** Adapt every V6 surface to the current window, large text, keyboard, orientation, tablet, split-screen and foldable changes. Verify per route and state.
+- **LIVE-09** Record separate connected Android, provider, physical voice, responsive, offline and simulated evidence. Leave unsupported live outcomes open.

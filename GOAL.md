@@ -1,5 +1,9 @@
 # Arman AI | Voice-first Android assistant
 
+## Fresh answers in the same conversation
+
+Follow [online-first requirements](docs/ONLINE_FIRST.md). Arman should check changing information live, explain what was verified and when, and speak a useful answer while captions and the mascot follow the same turn. “Ab train bhi check karo” should reuse the trip and compare real alternatives. Respect corrections, interruption and payment boundaries. The same conversation must survive a window resize, app handoff or network outage. Preserve offline local work and tell the user exactly what remains unverified.
+
 Use the [approved V6 design](design/v6/README.md) and [floating companion goals](design/v6/GOAL.md). Preserve the complete product scope below. The examples describe targets. Check [current evidence](HANDOFF.md) before reporting any capability.
 
 A person should be able to say what they want in ordinary language, change their mind, and leave the supported work to Arman. The assistant should remember the current request, carry out authorized steps and explain the actual outcome briefly. Voice is primary. Text, touch and accessible controls remain available for every decision.

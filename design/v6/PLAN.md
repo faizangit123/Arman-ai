@@ -1,5 +1,9 @@
 # Android implementation plan
 
+## Connected review sequence
+
+Apply [LIVE-07 through LIVE-09](../../docs/ONLINE_FIRST.md#live-07--keep-speech-captions-and-the-mascot-together) to every affected screen. Compare listening, checking, partial, verified, stale, retry and handoff states against the approved Atlas. Resize during speech and again during payment handoff. Keep each untested route open after Home passes.
+
 The working app is in [mobile/personal](../../mobile/personal). The [review sheet](ANDROID_REVIEW.csv) tracks evidence for each journey.
 
 ## Implemented in the private build

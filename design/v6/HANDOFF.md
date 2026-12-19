@@ -1,5 +1,7 @@
 # V6 Android implementation notes
 
+For each [online-first handoff](../../docs/ONLINE_FIRST.md), preserve the current selection and checked time. Record whether Android opened the destination, the overlay was permitted, the conversation resumed and the provider confirmed an outcome. Keep these findings distinct.
+
 Production code lives in [mobile/personal](../../mobile/personal). This branch integrates the changes based on 4c36523. See the [current handoff](../../HANDOFF.md) and [V6 approval](DESIGN_REVIEW.md).
 
 ## Implementation
