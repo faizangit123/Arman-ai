@@ -1,5 +1,7 @@
 # Arman AI | Voice-first Android assistant
 
+The assistant must work wherever the user takes their phone. [independent Android operation](docs/INTELLIGENCE.md#independent-android-use) is a release goal for both Android editions. Require local intelligence, voice, memory and actions with the PC off. Let the phone use its own internet for live tasks. Keep other inference services optional.
+
 ## Highest priority
 
 Arman should understand an unfamiliar request, remember relevant context with permission, choose and execute real tools, then explain the verified result aloud. Judge success by [intelligence, natural voice and autonomous execution](docs/INTELLIGENCE.md), including natural interruptions and corrections across English, Hindi and Hinglish. Preserve the approved V6 experience and zero-paid default.

@@ -1,5 +1,7 @@
 # Android implementation plan
 
+For [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use), connect onboarding and the first local voice interaction before optional service setup. Preserve the approved design while adding honest offline and reconnect feedback.
+
 Implement [intelligence, natural voice and autonomous execution](../../docs/INTELLIGENCE.md) through one complete spoken journey before secondary refinements. Cover listening, clarification, tool execution, cancellation, recovery and verified completion across the app and companion.
 
 Group related screens, component states, native actions and recovery into [implementation batches](../../docs/IMPLEMENTATION_WORKFLOW.md). Select independent work before starting each review build. Reuse valid comparisons and recheck affected variants together.

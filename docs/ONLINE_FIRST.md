@@ -1,5 +1,7 @@
 # Online-first research and real-time conversation
 
+Under [independent Android operation](INTELLIGENCE.md#independent-android-use), online-first means using the phone's own connection to check changing facts. Local reasoning and phone actions must stay available when all remote inference is disabled. Network loss leaves fresh results pending and preserves local progress.
+
 Apply [intelligence, natural voice and autonomous execution](INTELLIGENCE.md) to connected requests. Select model hosting and live data access separately. Retrieve current facts through authorized sources even when inference runs locally. Protect private context and identify stale results or degraded capability.
 
 Group live retrieval, comparison, speech, interruption and recovery into [connected implementation batches](IMPLEMENTATION_WORKFLOW.md). If a provider or device is unavailable, keep the live result pending and work on independent functionality. Recheck freshness when it matters to the answer.

@@ -112,9 +112,9 @@ appropriate, supporting:
 
 1. Lightweight on-device inference for fast everyday tasks.
 2. More capable local inference on supported hardware.
-3. Paired desktop inference where available.
+3. Optional paired desktop inference on explicit selection.
 4. Optional authorized online inference for complex tasks.
-5. Graceful offline fallback.
+5. Independent offline conversation, speech and local actions.
 6. Automatic recovery when an engine becomes unavailable.
 
 Keep zero-paid operation as the default. Do not introduce
@@ -348,4 +348,10 @@ Follow [the implementation workflow](docs/IMPLEMENTATION_WORKFLOW.md) throughout
 
 Apply [intelligence, natural voice and autonomous execution](docs/INTELLIGENCE.md) throughout sections 0–8. INT-01 through INT-06 supersede prior implementation order. First deliver a natural English, Hindi and Hinglish conversation that understands unfamiliar phrasing, uses relevant memory, plans across real tools, acts within authorization, adapts to corrections and speaks verified results during playback. Start with the mixed calendar, travel, weather and conditional reminder journey. Complete an independent real action even if live inventory or physical audio is unavailable.
 
-Compare a capable, permitted, zero-fee connected model with the phone fallback on unseen tasks. Preserve user control over data and costs. Consider custom training only for demonstrated gaps with licensed or explicitly authorized examples. Maintain separate evidence for model quality, actual tool effects, streaming speech and physical interruption. Continue through the full V6 scope.
+Compare mobile models on unseen phone tasks first. Benchmark an optional permitted zero-fee connected model separately. Preserve user control over data and costs. Consider custom training only for demonstrated gaps with licensed or explicitly authorized examples. Maintain separate evidence for model quality, actual tool effects, streaming speech and physical interruption. Continue through the full V6 scope.
+
+## Independent Android operation
+
+Apply [independent Android operation](docs/INTELLIGENCE.md#independent-android-use) across sections 0–8 and INT-01 through INT-06. PHONE-01 through PHONE-05 take precedence over any older assumption that a desktop, cloud model or private relay must be reachable. Deliver Android inference, planning, natural speech, local memory, execution and recovery without a companion host. Support phone-managed setup, a bundled working engine and optional mobile upgrades selected for real device resources. On mobile data or Wi-Fi use permitted public services directly. In airplane mode preserve local work and report unavailable facts honestly. Preserve explicit privacy choices, zero-paid defaults and all existing V6 requirements.
+
+Implement the first mixed-goal journey on the phone. Test real cold launch, spoken correction, local effects after restart, independent cellular retrieval, network loss and recovery on hardware. Leave unavailable checks open and keep coding. Desktop inference comparisons are optional supporting evidence.

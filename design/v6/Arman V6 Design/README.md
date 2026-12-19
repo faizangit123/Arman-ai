@@ -1,5 +1,7 @@
 # Arman AI · V6 design handoff
 
+Use [independent Android operation](../../../docs/INTELLIGENCE.md#independent-android-use) to review engine setup and connectivity states. Keep the ordinary voice path prominent and remote setup optional.
+
 For [intelligence, natural voice and autonomous execution](../../../docs/INTELLIGENCE.md), preserve the approved layout as captions grow, tools report partial results and the user interrupts. Keep the next voice action reachable on compact screens.
 
 Apply the approved result layouts to [open-web voice research](../../../docs/WEB_RESEARCH.md) across arbitrary topics and publishers. Keep the gallery as a visual reference.

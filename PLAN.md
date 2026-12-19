@@ -1,8 +1,12 @@
 # Android V6 delivery plan
 
+## Standalone delivery order
+
+Apply [independent Android operation](docs/INTELLIGENCE.md#independent-android-use) to the first conversation milestone. Start with handset setup and local inference, connect speech and tools, then demonstrate direct cellular research, airplane-mode operation and safe recovery. Evaluate model upgrades on phone hardware. Keep all desktop and relay work optional.
+
 ## First delivery milestone
 
-Follow [intelligence, natural voice and autonomous execution](docs/INTELLIGENCE.md) before earlier batch ordering. Connect the conversation coordinator, actual inference, tools, receipts and speech in one Android flow. Compare the current model and a stronger zero-fee candidate on unseen requests. Add selective memory and correction, then extend the same behavior across domains. Keep physical voice, provider and large-scale acceptance open until demonstrated.
+Follow [intelligence, natural voice and autonomous execution](docs/INTELLIGENCE.md) before earlier batch ordering. Connect the conversation coordinator, actual inference, tools, receipts and speech in one Android flow. Compare the current model and a stronger mobile candidate on unseen phone requests. Add selective memory and correction, then extend the same behavior across domains. Keep physical voice, provider and large-scale acceptance open until demonstrated.
 
 ## Deliver connected batches
 

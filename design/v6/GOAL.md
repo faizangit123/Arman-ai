@@ -1,5 +1,7 @@
 # Arman AI Android goal
 
+For [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use), the approved V6 character and primary voice controls must remain usable away from the home network and when the PC is off. Preserve local action feedback in airplane mode.
+
 The approved character should support [intelligence, natural voice and autonomous execution](../../docs/INTELLIGENCE.md) through visible listening, responsive speech, interruption and honest task feedback. Keep voice primary and the keyboard accessible.
 
 Deliver complete approved V6 journeys in [connected batches](../../docs/IMPLEMENTATION_WORKFLOW.md). Preserve responsive layouts, motion, accessibility and real voice evidence while continuing unrelated implementation during slow builds.

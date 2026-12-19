@@ -1,8 +1,12 @@
 # Arman AI development
 
+## Standalone Android is mandatory
+
+Read [independent Android operation](docs/INTELLIGENCE.md#independent-android-use) on startup, resume and compaction. Apply PHONE-01 through PHONE-05 within INT-01 through INT-06. Implement the core assistant on Android first, with the PC off and no user-run server. Preserve direct live retrieval on the phone. Treat pairing, private relays and hosted models as opt-in enhancements. Desktop evaluation cannot block Android development. Maintain the five acceptance rows and distinguish requirements from observed behavior.
+
 ## Highest implementation priority
 
-On startup, resume and compaction read [intelligence, natural voice and autonomous execution](docs/INTELLIGENCE.md) and apply INT-01 through INT-06 before older sequencing. Start with model-backed conversation, interruptible natural voice and verified tool execution in one Android journey. Reuse active drafts. Evaluate a stronger zero-fee engine against the phone baseline. Keep paid services off. Continue independent production work when a device or provider is unavailable. General web research and the remaining V6 journeys stay in scope.
+On startup, resume and compaction read [intelligence, natural voice and autonomous execution](docs/INTELLIGENCE.md) and apply INT-01 through INT-06 before older sequencing. Start with model-backed conversation, interruptible natural voice and verified tool execution in one Android journey. Reuse active drafts. Prioritize stronger on-phone models and evaluate any optional connected engine separately. Keep paid services off. Continue independent production work when a device or provider is unavailable. General web research and the remaining V6 journeys stay in scope.
 
 Apply [implementation batches and verification](docs/IMPLEMENTATION_WORKFLOW.md) on every implementation turn. Deliver several connected requirements together. Before a long build or emulator run, choose independent production work and continue it while the job runs. Keep build inputs stable. Reuse valid evidence, limit retries and keep checkpoints short. Preserve all release, safety and verification requirements.
 

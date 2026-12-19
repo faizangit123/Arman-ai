@@ -1,5 +1,9 @@
 # Android V6 implementation handoff
 
+## Standalone Android handoff
+
+Apply [independent Android operation](docs/INTELLIGENCE.md#independent-android-use) before earlier task sequencing. Start inside the current INT flow by checking for implicit desktop waits, remote inference requirements and missing local speech or model assets. Carry the corrected goal through local execution, evidence and spoken feedback. Preserve existing draft code and reusable results. Leave physical-device gaps open and continue independent coding.
+
 ## Start here for the next implementation turn
 
 Use [intelligence, natural voice and autonomous execution](docs/INTELLIGENCE.md) for current priorities. Inspect the active checkout for changes in App.tsx, assistant.ts, onDevice.ts, goal execution, research, speech and the relay. Reuse the local work. Wire an unfamiliar conversation through actual model choice, a validated tool plan, a corrected action, its receipt and spoken response. Keep the earlier device and provider rechecks queued separately. Retain the prior review build evidence without counting it as proof of audible conversation.

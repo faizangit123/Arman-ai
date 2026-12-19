@@ -1,5 +1,7 @@
 # Arman AI · Character studio
 
+For [independent Android operation](../../../../../docs/INTELLIGENCE.md#independent-android-use), the approved character rig must play from packaged phone assets independently of any inference service. Preserve the original geometry and animation references.
+
 For [intelligence, natural voice and autonomous execution](../../../../../docs/INTELLIGENCE.md), retain the approved character rig and map its cues to listening, processing, actual speech and interruption. This runtime guidance leaves the source geometry unchanged.
 
 Runtime use during [open-web voice research](../../../../../docs/WEB_RESEARCH.md) follows the approved character and playback cues. The reference model and measurements stay unchanged.

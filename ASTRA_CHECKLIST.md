@@ -4,9 +4,16 @@
 
 ## Resume record
 
+- **Standalone Android** Apply [independent Android operation](docs/INTELLIGENCE.md#independent-android-use) across all INT items. Preserve prior evidence. Begin with the real phone path and defer optional desktop comparisons when necessary.
+  - [ ] PHONE-01 Complete handset-only setup and cold restart with no pairing, custom backend or hosted inference.
+  - [ ] PHONE-02 Demonstrate offline voice, local work, a correction and one verified reminder after restart.
+  - [ ] PHONE-03 Retrieve current public information directly on cellular and Wi-Fi with remote inference disabled.
+  - [ ] PHONE-04 Preserve local progress through network and engine loss. Verify safe reconnection without replay.
+  - [ ] PHONE-05 Measure mobile model quality, speech latency and resource use, then verify selection and rollback.
+
 - **Highest priority** Follow [intelligence, natural voice and autonomous execution](docs/INTELLIGENCE.md) before earlier sequencing. Keep existing evidence and continue the first incomplete item in the shared conversation and action flow.
   - [ ] INT-01 Understand unseen requests and corrections in English, Hindi and Hinglish.
-  - [ ] INT-02 Compare actual zero-fee inference routes and a private phone fallback. Document the decision and any remaining model gaps.
+  - [ ] INT-02 Measure the independent phone engine first, then any optional zero-fee inference routes. Document the decision and any remaining model gaps.
   - [ ] INT-03 Demonstrate natural streaming voice, synchronized captions and physical interruption.
   - [ ] INT-04 Execute mixed goals using typed tools, permissions, verified outcomes and safe recovery.
   - [ ] INT-05 Demonstrate consented memory, corrections, deletion, isolation and temporary mode.
@@ -27,7 +34,7 @@
 
 - **Owner workstation** Apply the [D drive setup](docs/windows-storage.md) in every new shell before running tools. This is required for section 0 and all subsequent tasks.
 
-- **Prompt baseline** [Intelligence and voice revision](ASTRA_PROMPT.md#intelligence-and-voice-take-priority) · Git blob `e655d66ca9b9485b8c15688e08e33b931905c56f` · [Previous revision](https://github.com/faizangit123/Arman-ai/blob/46a75b3f9556a389fdc46440f1838f42a674066d/ASTRA_PROMPT.md)
+- **Prompt baseline** [Independent Android revision](ASTRA_PROMPT.md#independent-android-operation) · Git blob `b55d6a0c8305fb89821599e0cb439be50a65b2fe` · [Previous revision](https://github.com/faizangit123/Arman-ai/blob/d938aadaa4176dd250fa0f3e180e86998c222d57/ASTRA_PROMPT.md)
 - **Scope** V6 implementation on codex/arman-v6-voice-companion, base 88a745b. Origin matched the requested repository, initial status clean and prompt hash unchanged.
 - **Active IDs** S0-017, S4-001–004, S4-006, S6-001–003, S6-008–018, S7-011–017, S7-019–022, S6-021–027, S6-030–035. Current batch evidence covers S3-012–020, S4-005, S4-007, S4-009, S4-011–016, S6-019–020, S5-009–012, S6-028, S7-018. See [execution map](docs/mobile-v2/ROUTES.md#meeting-reminder-execution-map).
 - **Last evidence** Typecheck, 137 host tests and both debug-signed x86_64 review APKs passed. verify_meeting_reminder.py passed via typed entry on read-only API 37 Full (1080×2400 at 420 dpi, AB2998628B3E) and Shared (824×1784 at 320 dpi, FA0DE6889A1D). Both checked IME dismissal, room, decline, movement and new review, 30-minute correction and one Android listing after restart. Shared used one-character ADB input after a dropped batch and a read-only UI dump retry. Physical speech and delivery remain open.
@@ -92,7 +99,9 @@
 - **Working base** 7c796f7 on codex/arman-v6-voice-companion. Reconciled the owner update against 88a745b. The new prompt hash matches a4159ae81c464c6bb5c06aaf9e13c040e1a9535c. All LIVE-01–09 additions have stable checklist rows. LIVE-01 and LIVE-02 take priority under docs/ONLINE_FIRST.md. App.tsx, NewsModule.kt and liveResearch.ts are moving from single-feed fallback to concurrent public RSS checks with local topic matching, source links and timed comparisons. No connected result yet.
 - **Isolated travel checks** TypeScript and 171 host tests passed before the live feed edits. tripCheckout.test.mjs and travelHandoff.test.mjs covered changed fares, missing acknowledgement, duplicate approval and Google launch status with test doubles. Separate offline test APK 5A01A303EC7B passed assembly and v2/v3 signatures. The isolated Android test is running. There is no merchant contract or ticket inventory in this build.
 - **Open web priority** 31f0533 on codex/arman-v6-voice-companion. Reconciled all WEB-01–08 rows and the new prompt hash efd1d582553a769c61b484b19dee43260fc2cc44. The anonymous Mwmbl v2 and Wiby APIs returned public results on the Windows host. Android page retrieval and voice are unverified. Earlier news edits remain unbuilt. OfflineTripTest installed on an isolated boot but its test was interrupted. No confirmation of checkout or ticket.
-- **Next action** INT-01–04. Connect real inference and a conversational plan to validated tool execution, interruption and a verified spoken result. Carry INT-05–06 through memory and evaluation. Preserve open device evidence below.
+- **Next action** PHONE-01–05 within INT-01–06. Deliver Android-local reasoning, spoken corrections and verified effects without a paired PC or a private service. Keep optional desktop work independent. Preserve earlier evidence and resume relevant steps below.
+
+- **Prior checkpoint** INT-01–04. Connect real inference and a conversational plan to validated tool execution, interruption and a verified spoken result. Carry INT-05–06 through memory and evaluation. Preserve open device evidence below.
 
 - **Pending connected checks** WEB-01–07 under LIVE-02. Connect anonymous dynamic discovery, guarded public page reading, attribution, automatic spoken results and corrections in App.tsx. Verify non-news Android on both editions and preserve physical speech as separate evidence.
 - **Setup evidence** The locked mobile, frontend and desktop installs passed. The mobile typecheck and offline Gradle runtime dependency resolution passed. A fresh PowerShell process verified nine D drive paths for npm, uv, temporary files, Java, Gradle, the AVD, the SDK, Hugging Face and Ollama. The desktop Electron executable reported 42.11.18. SmolLM2 matched its pinned SHA-256. Whisper base loaded offline. Ollama listed Qwen3 8B, Llama 3.1 8B and Nomic Embed from D. Model quality, live providers, release signing and complete app journeys remain separate verification tasks.

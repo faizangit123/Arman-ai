@@ -1,5 +1,7 @@
 # Arman capability summary
 
+For [independent Android operation](INTELLIGENCE.md#independent-android-use), label evidence by environment. Distinguish phone offline, direct cellular or Wi-Fi, optional hosted inference and paired desktop. Only standalone physical runs can close the corresponding PHONE criteria.
+
 Track [intelligence, natural voice and autonomous execution](INTELLIGENCE.md) as a target. For each unfamiliar request record the actual engine, tool selection, observable effect, correction, language, audio evidence and limitations. Keep tests of phrase matching separate from successful reasoning and action.
 
 Follow [the implementation workflow](IMPLEMENTATION_WORKFLOW.md) when collecting evidence. Reuse a verified run for each outcome it actually demonstrates. Record changed inputs, affected capability IDs and missing evidence before deciding what to exercise again.

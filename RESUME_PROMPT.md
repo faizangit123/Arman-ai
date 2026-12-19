@@ -1,3 +1,5 @@
+Read [independent Android operation](docs/INTELLIGENCE.md#independent-android-use) with the INT brief. Reconcile PHONE-01 through PHONE-05 at every recovery. Continue the first unfinished Android-local step in the active conversation and action journey. Preserve existing work. A stopped PC, missing relay, unavailable device or model experiment must not stall independent coding.
+
 Read [intelligence, natural voice and autonomous execution](docs/INTELLIGENCE.md) first for delivery order. Reconcile INT-01 through INT-06 with the local drafts and resume the first incomplete intelligence, voice and execution outcome. Continue saved web, physical audio, device and multitasking checks as their dependencies become available. Preserve all original requirements and avoid restarting completed work.
 
 Apply [the implementation workflow](docs/IMPLEMENTATION_WORKFLOW.md). Recover active jobs, logs, build inputs, prior evidence and deferred checks. Reuse those jobs and results. Begin the next independent coding task immediately while any slow operation finishes. Repeat a check only when its evidence is missing, invalidated or needed for a new decision.

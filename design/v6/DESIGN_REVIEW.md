@@ -1,5 +1,7 @@
 # Arman AI design review
 
+Review [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use) with no paired host. Confirm the character, live captions, local controls and recovery messages fit compact and large screens when speech resources or internet are unavailable.
+
 Review [intelligence, natural voice and autonomous execution](../../docs/INTELLIGENCE.md) with a real interrupted conversation. Check that the visible action, spoken status and live result agree across mobile widths and floating handoff.
 
 Review [open-web voice research](../../docs/WEB_RESEARCH.md) with long multilingual titles, conflicting results, missing images and several citations. Check captions and dock controls remain usable.

@@ -1,5 +1,7 @@
 # Android V2 acceptance checks
 
+Add [independent Android operation](../INTELLIGENCE.md#independent-android-use) to the physical test matrix. Check both editions with the PC off, no server configured, first on cellular and then offline after setup. Record actual speech, local effects, direct retrieval and duplicate-free recovery separately.
+
 Apply [intelligence, natural voice and autonomous execution](../INTELLIGENCE.md) to both editions. Include unseen paraphrases, real voice input, interruption during an answer, mid-task correction, denied access and verified completion after restart. Record evidence for each stage separately.
 
 Use [the verification workflow](../IMPLEMENTATION_WORKFLOW.md) to group checks by changed route and artifact. Run focused checks for immediate risks and retain the full required acceptance matrix at integration milestones. A stalled device check stays open while independent work proceeds.

@@ -1,5 +1,7 @@
 # Arman AI · V6 floating companion
 
+For [independent Android operation](../../../docs/INTELLIGENCE.md#independent-android-use), retain a responsive local floating companion in supported editions. Keep pending online actions distinct from completed phone work.
+
 Apply [intelligence, natural voice and autonomous execution](../../../docs/INTELLIGENCE.md) to the compact companion. Retain task identity during an external launch, accept a correction and distinguish a payment handoff from a confirmed result.
 
 Use [open-web voice research](../../../docs/WEB_RESEARCH.md) to review transitions from a spoken comparison to a source page and back to the compact session.

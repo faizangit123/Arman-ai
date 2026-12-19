@@ -1,5 +1,7 @@
 # Android route and state map
 
+Apply [independent Android operation](../INTELLIGENCE.md#independent-android-use) to routing. Keep the conversation and tool plan on Android. Separate local inference, optional remote inference and live retrieval. Preserve task identity, receipts and cancellation across network changes.
+
 For [intelligence, natural voice and autonomous execution](../INTELLIGENCE.md), map each live turn from recognition or typed input through model selection, context, validated actions, observed results and speech. Restore the same task across Home, Chat, Activity and supported overlay handoffs.
 
 Implement related routes through execution, voice feedback and recovery in [one connected batch](../IMPLEMENTATION_WORKFLOW.md). Reuse evidence for untouched paths. Include affected shared navigation, permissions and state transitions in the next integration check.

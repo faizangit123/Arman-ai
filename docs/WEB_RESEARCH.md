@@ -1,5 +1,7 @@
 # Open-web research and automatic voice answers
 
+Exercise [independent Android operation](INTELLIGENCE.md#independent-android-use) using cellular data with the PC off, no forwarding and no hosted model. Perform permitted discovery and page reading from Android. Keep private context local and distinguish offline cached results from fresh retrieval.
+
 Within [intelligence, natural voice and autonomous execution](INTELLIGENCE.md), search is a tool selected for a goal. Resolve the user's references, minimize public query content, compare relevant passages and stream a grounded spoken answer. Correcting one fact should invalidate only dependent searches and actions.
 
 Use the [implementation workflow](IMPLEMENTATION_WORKFLOW.md) to group related research changes. Reuse captured public examples for extraction regressions. Reserve fresh queries for live behavior and acceptance. Continue independent coding while the device runs, and keep spoken and typed results separate.

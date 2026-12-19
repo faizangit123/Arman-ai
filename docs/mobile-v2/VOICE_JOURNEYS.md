@@ -1,5 +1,7 @@
 # Voice journeys and missing design states
 
+For [independent Android operation](../INTELLIGENCE.md#independent-android-use), try a spoken correction in airplane mode after installing language packs. Restore cellular service and ask for a fresh check. Confirm the local task stays complete, the old reply stops and voice continues without desktop pairing.
+
 Use [intelligence, natural voice and autonomous execution](../INTELLIGENCE.md) to exercise a spoken change of destination, a cancelled subtask and a conditional reminder. Switch between English, Hindi and Hinglish mid-request. Verify the actual audio stops on interruption and the corrected goal survives.
 
 Test [open-web voice research](../WEB_RESEARCH.md) with “Which museum is open this Sunday?” and a city, then “Ticket kitne ka hai?” and “Source dikhao”. Verify the same museum, fresh evidence, automatic speech and exact source handoff.

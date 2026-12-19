@@ -1,5 +1,7 @@
 # Arman AI
 
+The V6 target is [independent Android operation](docs/INTELLIGENCE.md#independent-android-use). Core assistance must work without a PC or server to maintain. Live searches and online transactions still need internet and appropriate provider access. The [acceptance checklist](ASTRA_CHECKLIST.md) records what has actually been demonstrated.
+
 The top V6 milestone is [intelligence, natural voice and autonomous execution](docs/INTELLIGENCE.md). The goal is a conversation that can take action, adapt to corrections and speak confirmed results. Consult the [capability evidence](docs/capability-audit.md) for measured coverage and the [checklist](ASTRA_CHECKLIST.md) for unfinished work.
 
 Developers continuing V6 should follow [implementation batches and verification](docs/IMPLEMENTATION_WORKFLOW.md) for parallel work during builds, targeted checks and concise handoffs.

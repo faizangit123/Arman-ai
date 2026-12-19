@@ -1,5 +1,7 @@
 # Private Android review build
 
+For [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use), distinguish development builds from standalone Android artifacts. Verify bundled JavaScript, the mobile model and required assets without Metro, USB forwarding or remote configuration. Keep desktop-only assets outside the phone package.
+
 For [intelligence, natural voice and autonomous execution](../../docs/INTELLIGENCE.md), record which inference route actually answered, whether audio was played, and which tool outcomes were verified. Keep candidate model downloads separate from standard review APKs.
 
 Follow [the build workflow](../../docs/IMPLEMENTATION_WORKFLOW.md). Track each background build by edition, input revision, local changes, output and log. Keep Metro inputs stable while bundling, continue independent coding, and confirm which sources an artifact contains before attributing device results to it.

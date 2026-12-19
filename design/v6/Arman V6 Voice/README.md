@@ -1,5 +1,7 @@
 # Arman AI · V6 Voice
 
+Apply [independent Android operation](../../../docs/INTELLIGENCE.md#independent-android-use) to recognition and playback. Keep speech packs and recovery accessible from the handset. Indicate missing local speech support without directing users to a PC.
+
 Apply [intelligence, natural voice and autonomous execution](../../../docs/INTELLIGENCE.md) to recognition, speech, captions and interruption. Drive speaking cues from actual playback and let the user correct one detail without repeating the full goal.
 
 For [open-web voice research](../../../docs/WEB_RESEARCH.md), start the supported answer automatically and distinguish listening, retrieval and interrupted playback.

@@ -1,5 +1,7 @@
 # Android requirements and earlier V2 decisions
 
+Use [independent Android operation](../INTELLIGENCE.md#independent-android-use) for current runtime requirements. A working installed Android build must carry core conversations and local actions independently of desktop setup or private services.
+
 The current Android priority is [intelligence, natural voice and autonomous execution](../INTELLIGENCE.md). Retain the approved V6 routes and connect them through one conversation that survives corrections, app switches and tool failures.
 
 Treat [open-web voice research](../WEB_RESEARCH.md) as a core voice journey. General questions can arrive without a publisher name, search keyword or URL.

@@ -1,5 +1,7 @@
 # V6 Android implementation notes
 
+Include [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use) in visual handoff. Record which speech, model, offline and reconnect states were observed on a real phone with no paired computer.
+
 For [intelligence, natural voice and autonomous execution](../../docs/INTELLIGENCE.md), connect the existing character, voice dock, captions and floating state to real session events. Preserve the approved composition and record physical speech evidence separately from visual previews.
 
 Use the [implementation handoff](../../docs/IMPLEMENTATION_WORKFLOW.md) to record which build covers each changed journey, what remains unverified and which independent task can proceed while a device check runs.

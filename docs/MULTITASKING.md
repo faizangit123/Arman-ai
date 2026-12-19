@@ -1,5 +1,7 @@
 # Many tasks in one voice conversation
 
+For [independent Android operation](INTELLIGENCE.md#independent-android-use), run the scheduler and persist task receipts on the handset. Connectivity loss should pause only dependent steps. Continue authorized local work, honor cancellation and reconcile results before retrying.
+
 Use [intelligence, natural voice and autonomous execution](INTELLIGENCE.md) to drive the scheduler from ordinary conversation. Track which action a correction changes, cancel stale steps, preserve unrelated progress and speak only confirmed effects. Support a follow-up while earlier work is pending.
 
 For delivery, follow [implementation batches and verification](IMPLEMENTATION_WORKFLOW.md). Develop planning, execution, cancellation, recovery and spoken status together. Continue unrelated implementation during load and device checks. Keep application concurrency measurements separate from the number of development jobs running.

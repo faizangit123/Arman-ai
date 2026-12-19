@@ -1,5 +1,7 @@
 # V6 character production files
 
+For [independent Android operation](../../../docs/INTELLIGENCE.md#independent-android-use), package the approved character assets for local playback and preserve the reduced-motion option when the device is offline.
+
 Under [intelligence, natural voice and autonomous execution](../../../docs/INTELLIGENCE.md), use the approved character assets for listening, acting and speaking. Keep production artwork unchanged and bind playback to runtime events.
 
 Reuse the approved character for [open-web voice research](../../../docs/WEB_RESEARCH.md). Tie motion to the active voice turn through searching, speaking and interruption.

@@ -1,5 +1,7 @@
 # Arman AI V6 · React Native design handoff
 
+Review the onboarding, conversation and task variants for [independent Android operation](../../../docs/INTELLIGENCE.md#independent-android-use). A missing desktop connection should never block the first local request.
+
 Use [intelligence, natural voice and autonomous execution](../../../docs/INTELLIGENCE.md) to trace a spoken request across the existing screen variants. Show a correction or a missing permission without losing the task context.
 
 During [open-web voice research](../../../docs/WEB_RESEARCH.md), apply these layouts to arbitrary source titles and comparison lengths. The offline Atlas illustrates geometry only.
