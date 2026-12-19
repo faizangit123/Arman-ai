@@ -8,6 +8,8 @@ Carry forward [LLM-01 through LLM-05](docs/NATURAL_CONVERSATION.md#proving-the-m
 
 For [LLM-06 through LLM-10](docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), carry forward the exact engine, current coordinator and remaining scripted branches. Fix wrong targets and unrequested worksheet reads before model promotion. Trace both the decision and generated answer when handing off a capability. Preserve local experiments and independent results.
 
+For [MODEL-06 through MODEL-09](docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), checkpoint which profile fields were produced and reloaded, the actual Android engine used, why it qualified or fell back, and the next unconverted voice route. Preserve the ongoing host trials separately from phone evidence.
+
 ## Phone model selection handoff
 
 Follow [automatic free model selection](docs/ADAPTIVE_MODELS.md) next within the current Android batch. Reconcile local model management, onDevice.ts, the native bridge and voice state before editing. Preserve active build inputs and evidence. Extend the existing loading path to choose among verified candidates, then record measured decisions, resource limits and pending physical checks.

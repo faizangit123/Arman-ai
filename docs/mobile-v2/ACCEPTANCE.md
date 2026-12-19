@@ -6,6 +6,8 @@ Require [LLM-01 through LLM-05](../NATURAL_CONVERSATION.md#proving-the-model-imp
 
 Apply [LLM-06 through LLM-10](../NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies) at release review. Reject conversational bypasses, static replies presented as generated speech, unrelated private reads and obsolete target dispatch. Verify everyday conversation and errors on physical Android with the PC off.
 
+Require [MODEL-06 through MODEL-09](../ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection) across English, Hindi and Hinglish. Demonstrate the actual automatic engine after restart, check a fallback and verify a spoken correction. Legacy fixed text and unintended silence fail conversational acceptance.
+
 Add [automatic free model selection](../ADAPTIVE_MODELS.md) to the Android review matrix. Compare different memory conditions on the same handset, switch during a corrected task, verify restart after a failed upgrade and confirm actual speech on both supported editions.
 
 Add [independent Android operation](../INTELLIGENCE.md#independent-android-use) to the physical test matrix. Check both editions with the PC off, no server configured, first on cellular and then offline after setup. Record actual speech, local effects, direct retrieval and duplicate-free recovery separately.

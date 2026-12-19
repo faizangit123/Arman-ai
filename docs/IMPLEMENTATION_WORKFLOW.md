@@ -6,6 +6,8 @@ Use [LLM-01 through LLM-05](NATURAL_CONVERSATION.md#proving-the-model-improves-u
 
 Implement [LLM-06 through LLM-10](NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies) in connected batches. For each migrated capability replace competing phrase handlers, return typed results, generate the answer and trace it to speech. Remove obsolete code once its behavior is covered. Treat a new script or benchmark alone as unfinished work.
 
+For [MODEL-06 through MODEL-09](ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), implement the phone measurement writer and reader in the same batch. Continue converting handlers while qualification runs. Capture the first failing stage and avoid repeating intact model downloads or completed actions.
+
 Batch [automatic free model selection](ADAPTIVE_MODELS.md) with the actual conversation and tool paths. While a review build runs, develop isolated selection cases outside its inputs. Reuse profiles and measurements until the runtime, model or relevant conditions change.
 
 For [independent Android operation](INTELLIGENCE.md#independent-android-use), prioritize the Android user journey while optional desktop experiments run. When hardware is absent, implement offline state, phone model selection, voice recovery and safe reconnection independently. Keep physical checks pending.

@@ -6,6 +6,8 @@ Under [LLM-01 through LLM-05](../NATURAL_CONVERSATION.md#proving-the-model-impro
 
 Implement [LLM-06 through LLM-10](../NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies) by replacing per-screen phrase dispatch with typed capability calls. Trace turn revision, validated arguments, actual observation and generated utterance. Remove any handler that converts model output back to command text for another parser.
 
+Trace [MODEL-06 through MODEL-09](../ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection) from PhoneTrialPanel and phoneTrial through storeScore, profile reload, decide and model loading. Follow the real response through observed, composeReply and finishReply. Track migrated handlers and remove earlier fixed responses, including reminder, navigation and message handoffs.
+
 For [automatic free model selection](../ADAPTIVE_MODELS.md), keep the chosen engine and profile version attached to the turn. Pass validated state to the next engine at a safe boundary and ignore obsolete callbacks after a switch.
 
 Apply [independent Android operation](../INTELLIGENCE.md#independent-android-use) to routing. Keep the conversation and tool plan on Android. Separate local inference, optional remote inference and live retrieval. Preserve task identity, receipts and cancellation across network changes.

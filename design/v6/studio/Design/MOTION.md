@@ -6,6 +6,8 @@ For [LLM-01 through LLM-05](../../../../docs/NATURAL_CONVERSATION.md#proving-the
 
 For [LLM-06 through LLM-10](../../../../docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), drive speech motion from actual audio timing and active turn identity. Never play an entire preset speaking sequence for a generated response of unknown duration.
 
+Under [MODEL-06 through MODEL-09](../../../../docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), model loading or calibration must never trigger speaking motion. Tie movement to the current audio stream, including cancellation and safe regeneration.
+
 For [automatic free model selection](../../../../docs/ADAPTIVE_MODELS.md), preserve actual playback timing and reduced-motion preferences under load. Model warm-up must never animate an answer as if it were already audible.
 
 For [independent Android operation](../../../../docs/INTELLIGENCE.md#independent-android-use), drive listening and speaking motion from phone events. End a stale animation when its request stops. Keep local motion responsive during a remote timeout.

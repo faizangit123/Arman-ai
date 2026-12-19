@@ -6,6 +6,8 @@ For [LLM-01 through LLM-05](../NATURAL_CONVERSATION.md#proving-the-model-improve
 
 Under [LLM-06 through LLM-10](../NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), send every final natural-language turn to the same coordinator across launcher, app, microphone and overlay. Bind voice and captions to one current generated answer. Keep mute and stop immediate even while inference is busy.
 
+For [MODEL-06 through MODEL-09](../ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), restore valid trial profiles at startup. Check the engine serving turns from the launcher, microphone and companion. A restored task must never repeat an external action to regenerate speech.
+
 Apply [automatic free model selection](../ADAPTIVE_MODELS.md) to every inference entry point. Reuse a single local selection policy across voice, typing, tools and the floating companion. Preserve explicit privacy modes when resuming a task.
 
 For [independent Android operation](../INTELLIGENCE.md#independent-android-use), every supported entry point must initialize local state and voice controls without probing a development host. Gate only the particular tool that needs internet, an account or a permission.

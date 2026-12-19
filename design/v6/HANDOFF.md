@@ -6,6 +6,8 @@ For [LLM-01 through LLM-05](../../docs/NATURAL_CONVERSATION.md#proving-the-model
 
 For [LLM-06 through LLM-10](../../docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), mark example transcripts as design references only. Hand off state bindings for generated speech, cancellation, verified results and unavailable inference. Keep mandatory platform disclosures intact.
 
+For [MODEL-06 through MODEL-09](../../docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), include the actual selected model, observed reason for fallback, unfinished spoken routes and current approval state. Reference transcripts remain design fixtures only.
+
 Record the AI Engine states for [automatic free model selection](../../docs/ADAPTIVE_MODELS.md). Include automatic choice, manual override, download consent, low memory, failure recovery and the active model after restart.
 
 Include [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use) in visual handoff. Record which speech, model, offline and reconnect states were observed on a real phone with no paired computer.

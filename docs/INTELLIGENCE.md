@@ -6,6 +6,8 @@ Treat [LLM-01 through LLM-05](NATURAL_CONVERSATION.md#proving-the-model-improves
 
 Under [LLM-06 through LLM-10](NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), one local semantic decision system owns ordinary language across all tasks. Replace hand-authored conversation and tool-specific reply strings with generated utterances grounded in typed observations. Verify meaning and speech independently.
 
+Under [MODEL-06 through MODEL-09](ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), the selected engine must actually interpret requests and generate verified replies. Record which model served each step and investigate any mismatch between the selected and loaded model.
+
 Follow [automatic free model selection](ADAPTIVE_MODELS.md) for PHONE-05 and INT-02. Evaluate the complete spoken task, including understanding, validated execution and recovery. The phone chooses among suitable local models automatically. A connected service is a separate opt-in capability.
 
 These are the highest V6 implementation priorities. They supersede older sequencing that starts with isolated web checks, setup demonstrations or secondary screens. Keep the approved design, existing functionality, permissions, payment boundaries, zero-paid default, D drive policy and all open acceptance items. Apply this brief with the [implementation workflow](IMPLEMENTATION_WORKFLOW.md).

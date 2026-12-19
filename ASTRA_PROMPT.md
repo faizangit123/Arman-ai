@@ -381,3 +381,11 @@ Apply [LLM-06 through LLM-10](docs/NATURAL_CONVERSATION.md#shared-semantic-decis
 Consolidate all spoken, typed and floating turns behind one shared semantic decision system. Replace or remove keyword routers, hand-written intent branches, synthetic commands, canned replies and automatic answer replay. Generate every conversational turn from current context and verified observations. Preserve immediate interruption, typed validation, deterministic execution, permissions, payment controls and receipts. Prevent stale targets and unrelated private reads before dispatch.
 
 Continue the active implementation across all capability families. Compare the stronger engine with the bundled baseline and the same revision with proposals disabled. Audit actual generated answers as well as plans. Keep weak or unsafe candidates out of automatic selection, record unfinished checks, and continue the next independent production change.
+
+## Automatic Android selection and complete voice coverage
+
+Apply [MODEL-06 through MODEL-09](docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection) across sections 0–8. Fix the Android calibration and selection gap in production. Collect real paired evidence for each engine, task and language, persist it through the shared profile contract, reload it after restart and prove the selected engine actually serves the request. Keep all safeguards. Missing evidence must trigger a safe opportunity to qualify, never a fabricated pass.
+
+Run the pinned Qwen3 4B model through the Android runtime on compatible devices. Make it available to Automatic mode without requiring manual preselection. Verify decision and speech generation with the PC off. Keep safe rollback and respect device limits, consent and explicit settings. Preserve unfinished work when a handset is unavailable.
+
+Finish [every conversation route](docs/NATURAL_CONVERSATION.md#remaining-conversation-routes). Replace remaining scripted wording, handler-generated confirmations and accidental silent fallbacks with verified, model-generated conversation. Preserve exact facts and user controls. Track actual spoken outcomes and remaining gaps by route. Continue beyond the first successful trial.

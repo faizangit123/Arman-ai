@@ -4,6 +4,12 @@
 
 ## Resume record
 
+- **Automatic Android selection and complete voice coverage** Apply [MODEL-06 through MODEL-09](docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection) with LLM-06 through LLM-10. Reconcile these rows with the latest active record below.
+  - [ ] MODEL-06 Produce, persist and reload complete matched trial evidence for every task and language in Automatic mode. Preserve valid proof during timing updates and reject missing or unsafe proof.
+  - [ ] MODEL-07 Install and run pinned Qwen3 4B on eligible Android hardware. Verify actual model identity for decisions and generated answers with the PC off.
+  - [ ] MODEL-08 Prove automatic selection after cold restart and safe rejection, rollback and recovery under real device constraints. Record physical voice evidence separately.
+  - [ ] MODEL-09 Remove scripted conversation and unintended silent responses across all routes. Verify natural, accurate speech and captions from typed observations without duplicate effects.
+
 - **Shared semantic decisions and generated replies** Apply [LLM-06 through LLM-10](docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies) across V6. Preserve the evidence and ongoing work below.
   - [ ] LLM-06 Qualify a substantially stronger free local model against the bundled baseline for dialogue, decisions, grounded responses and voice on real phones.
   - [ ] LLM-07 Route every natural-language entry through one model-led coordinator. Retire hardcoded conversational routing and synthetic command rewrites across all capability families.
@@ -63,7 +69,7 @@
 
 - **Owner workstation** Apply the [D drive setup](docs/windows-storage.md) in every new shell before running tools. This is required for section 0 and all subsequent tasks.
 
-- **Prompt baseline** [Shared semantic decisions revision](ASTRA_PROMPT.md#stronger-local-intelligence-and-unscripted-conversation) · Git blob `b2f4d8c0ce7cf80dacd88a1e2dcf2c957cdf3e7a` · [Previous revision](https://github.com/faizangit123/Arman-ai/blob/3fa3074ffdad52bc776b02850116b96917de8540/ASTRA_PROMPT.md)
+- **Prompt baseline** [Automatic Android selection revision](ASTRA_PROMPT.md#automatic-android-selection-and-complete-voice-coverage) · Git blob `78a26a4e50d8c22d982c05af2f36214e73cf5eb7` · [Previous revision](https://github.com/faizangit123/Arman-ai/blob/9815c5cd663e578456ef7359d8507e3b433b2a38/ASTRA_PROMPT.md)
 - **Scope** V6 implementation on codex/arman-v6-voice-companion, base 88a745b. Origin matched the requested repository, initial status clean and prompt hash unchanged.
 - **Active IDs** S0-017, S4-001–004, S4-006, S6-001–003, S6-008–018, S7-011–017, S7-019–022, S6-021–027, S6-030–035. Current batch evidence covers S3-012–020, S4-005, S4-007, S4-009, S4-011–016, S6-019–020, S5-009–012, S6-028, S7-018. See [execution map](docs/mobile-v2/ROUTES.md#meeting-reminder-execution-map).
 - **Last evidence** Typecheck, 137 host tests and both debug-signed x86_64 review APKs passed. verify_meeting_reminder.py passed via typed entry on read-only API 37 Full (1080×2400 at 420 dpi, AB2998628B3E) and Shared (824×1784 at 320 dpi, FA0DE6889A1D). Both checked IME dismissal, room, decline, movement and new review, 30-minute correction and one Android listing after restart. Shared used one-character ADB input after a dropped batch and a read-only UI dump retry. Physical speech and delivery remain open.

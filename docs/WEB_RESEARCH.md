@@ -6,6 +6,8 @@ Under [LLM-01 through LLM-05](NATURAL_CONVERSATION.md#proving-the-model-improves
 
 For [LLM-06 through LLM-10](NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), generate queries from the meaning of the request. Return evidence and source identifiers to the shared model. Check the generated comparison against those sources and exclude canned search summaries or site-specific reply scripts.
 
+Under [MODEL-06 through MODEL-09](ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), migrate remaining search, article and Wikipedia status strings to evidence-based generation. Distinguish a browser handoff from a claim supported by a retrieved page.
+
 With [automatic free model selection](ADAPTIVE_MODELS.md), preserve query scope, timestamps and citations across local engine changes. Fetch current evidence directly, cancel superseded reads and keep tool access independent of model hosting.
 
 Exercise [independent Android operation](INTELLIGENCE.md#independent-android-use) using cellular data with the PC off, no forwarding and no hosted model. Perform permitted discovery and page reading from Android. Keep private context local and distinguish offline cached results from fresh retrieval.

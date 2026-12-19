@@ -6,6 +6,8 @@ For [LLM-01 through LLM-05](../../docs/NATURAL_CONVERSATION.md#proving-the-model
 
 For [LLM-06 through LLM-10](../../docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), record the model and quantization actually used for each shared and full build. Confirm the generated speech path is active and demonstration dialogue is absent from production bundles.
 
+For [MODEL-06 through MODEL-09](../../docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), record each Android build, model digest, profile revision, device class and active engine after restart. Test the installed build without a development server. Never add downloaded weights to Git.
+
 For [automatic free model selection](../../docs/ADAPTIVE_MODELS.md), identify the bundled model, compatible optional artifacts and runtime version per edition. Keep a working base package small. Verify the selected engine on hardware before attributing any performance result to the build.
 
 For [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use), distinguish development builds from standalone Android artifacts. Verify bundled JavaScript, the mobile model and required assets without Metro, USB forwarding or remote configuration. Keep desktop-only assets outside the phone package.

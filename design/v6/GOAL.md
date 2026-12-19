@@ -6,6 +6,8 @@ The experience goal for [LLM-01 through LLM-05](../../docs/NATURAL_CONVERSATION.
 
 For [LLM-06 through LLM-10](../../docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), the mascot speaks naturally from the current conversation. It never recites a predetermined greeting, task response or success message. Preserve the approved V6 appearance.
 
+The V6 outcome for [MODEL-06 through MODEL-09](../../docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection) is effortless automatic model choice and a companion that speaks its own grounded response throughout every journey, including clarifications and failure recovery.
+
 Present [automatic free model selection](../../docs/ADAPTIVE_MODELS.md) quietly in the approved V6 experience. Users should be able to speak immediately and understand an engine change without choosing technical settings.
 
 For [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use), the approved V6 character and primary voice controls must remain usable away from the home network and when the PC is off. Preserve local action feedback in airplane mode.

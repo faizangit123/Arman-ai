@@ -1,5 +1,20 @@
 # Android model catalogue and decision record
 
+## Qwen3 4B Android artifact
+
+Use the exact artifact below for the [Android qualification path](ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection). Check the publisher revision, license, size and complete digest before activation.
+
+| Field | Value |
+| --- | --- |
+| Publisher | [Qwen/Qwen3-4B-GGUF](https://huggingface.co/Qwen/Qwen3-4B-GGUF/blob/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf) |
+| Revision | `bc640142c66e1fdd12af0bd68f40445458f3869b` |
+| File | `Qwen3-4B-Q4_K_M.gguf` |
+| Bytes | 2,497,280,256 |
+| SHA-256 | `7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5` |
+| Workstation cache | `D:\AV7-build\cache\arman-candidates\Qwen3-4B-Q4_K_M.gguf` |
+
+The cache path is for development only. Resolve the app-private verified model on Android. Check the candidate against this record and the native catalogue before launch. A successful workstation run does not prove Android compatibility, voice quality or eligibility.
+
 ## Qualification requirements
 
 Apply [LLM-06 through LLM-10](NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies) and [automatic local selection](ADAPTIVE_MODELS.md). A catalogue entry describes a candidate. It does not establish that a phone can run it or that it should answer a particular turn.

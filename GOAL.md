@@ -6,6 +6,8 @@ The release goal for [LLM-01 through LLM-05](docs/NATURAL_CONVERSATION.md#provin
 
 Under [LLM-06 through LLM-10](docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), users can speak naturally throughout every task. A stronger free local model interprets each turn and composes each answer from context and real results. No conversational route depends on a fixed expression or prewritten answer.
 
+For [MODEL-06 through MODEL-09](docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), a compatible phone automatically uses a qualified Qwen3 4B model when it wins the comparison, including after restart. Every conversational response is generated from the current context or result. The user never has to choose an engine to begin qualification.
+
 Arman should work well on each supported phone without requiring the owner to understand model names. [automatic free model selection](docs/ADAPTIVE_MODELS.md) must balance correct actions and natural multilingual conversation with speed, heat, battery and memory. Keep the core free and independent.
 
 The assistant must work wherever the user takes their phone. [independent Android operation](docs/INTELLIGENCE.md#independent-android-use) is a release goal for both Android editions. Require local intelligence, voice, memory and actions with the PC off. Let the phone use its own internet for live tasks. Keep other inference services optional.

@@ -6,6 +6,8 @@ For [LLM-01 through LLM-05](../../../../../docs/NATURAL_CONVERSATION.md#proving-
 
 For [LLM-06 through LLM-10](../../../../../docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), preserve the approved character model. Use live speech timing for expressions and mouth motion. Keep animation assets independent of specific reply text.
 
+For [MODEL-06 through MODEL-09](../../../../../docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), preserve character assets across language model changes. Bind the character to actual speech events without embedding words or fixed reply durations in the assets.
+
 When measuring [automatic free model selection](../../../../../docs/ADAPTIVE_MODELS.md), include the resident character rig and textures in the phone memory budget. Preserve approved source geometry and distinguish character assets from language model weights.
 
 For [independent Android operation](../../../../../docs/INTELLIGENCE.md#independent-android-use), the approved character rig must play from packaged phone assets independently of any inference service. Preserve the original geometry and animation references.

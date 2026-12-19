@@ -6,6 +6,8 @@ For [LLM-01 through LLM-05](../../../docs/NATURAL_CONVERSATION.md#proving-the-mo
 
 Use [LLM-06 through LLM-10](../../../docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies) to verify continuous generated dialogue across floating and expanded states. Opening the companion must never restart a scripted response.
 
+Under [MODEL-06 through MODEL-09](../../../docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), verify the overlay continues a generated response once, even if model qualification completes while another app is foregrounded.
+
 For [automatic free model selection](../../../docs/ADAPTIVE_MODELS.md), retain compact voice input and the task receipt when a local engine is released. The overlay must share its model state with the app.
 
 For [independent Android operation](../../../docs/INTELLIGENCE.md#independent-android-use), retain a responsive local floating companion in supported editions. Keep pending online actions distinct from completed phone work.

@@ -6,6 +6,8 @@ For [LLM-01 through LLM-05](../../docs/NATURAL_CONVERSATION.md#proving-the-model
 
 Under [LLM-06 through LLM-10](../../docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), the floating mascot shares the active turn and model with the app. Continue only pending speech on handoff. Generate the next response from the current task without launching a separate conversation script.
 
+Under [MODEL-06 through MODEL-09](../../docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), the overlay inherits the active task and qualified engine. Preserve interruption and pending payment across handoff. Never replay a completion phrase on returning to the app.
+
 Under [automatic free model selection](../../docs/ADAPTIVE_MODELS.md), share the current session with the floating assistant. Never load a second model just for the overlay. Preserve interruption and return during a resource-driven change.
 
 During [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use), preserve the floating task and its local controls when connectivity drops. Announce only the affected remote step. Restore the same task on return.

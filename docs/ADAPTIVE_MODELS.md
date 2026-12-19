@@ -61,3 +61,35 @@ Use the [implementation workflow](IMPLEMENTATION_WORKFLOW.md). Reuse existing ph
 | Mobile web lookup, airplane mode, then reconnection | Keep local inference throughout. Distinguish current from cached facts. Reconcile pending actions once. |
 
 Compare the selected engine against the bundled baseline and feasible alternatives on unseen examples. Include refusal, negation, changing cities, ambiguous dates, invalid tool output, repeated callbacks and permission denial. Never promote a candidate with unauthorized actions, false completion claims or new privacy regressions. Record device, OS, edition, model hash, context, acceleration, language, success counts, latency distribution, resource peaks, switching decisions and rollback results. Use redacted measurements. Keep untested devices and languages open in the [acceptance checklist](../ASTRA_CHECKLIST.md). Desktop, mocked or emulator results cannot establish physical phone quality.
+
+## Android qualification and automatic selection
+
+Implement MODEL-06 through MODEL-09 alongside LLM-06 through LLM-10. The user should be able to speak normally after setup and have the phone choose a suitable engine. Keep these items open until the full path works on Android. A host benchmark, a downloaded file or a manual selection alone cannot establish automatic use.
+
+### MODEL-06 · Connect measurement to selection
+
+The reviewed Android draft's selector in adaptive.ts reads Profile.trial for optional models. PhoneTrialPanel.tsx stores planning segments without that comparison, and onDevice.ts updates voice timing on an existing profile. Trace the current implementations and their successors. Fix the producer, storage and consumer together. Preserve the safety and quality gates.
+
+- Define one typed, versioned profile shared by phoneTrial.ts, the calibration UI, onDevice.ts and adaptive.ts. Use the same identity when writing and reading. Bind it to model digest, runtime, relevant device configuration, context, task, language, evaluation revision and time. Invalidate incompatible evidence after an upgrade.
+- Run the actual candidate locally against the bundled engine, isolated disabled control and frozen earlier implementation using matched, independent examples. Score plan, short chat, longer dialogue and document work separately in English, Hindi and Hinglish. Test generated replies as well as decisions. Separate calibration inputs from unseen acceptance cases. Never execute live effects during a comparison.
+- Populate runs, wins, losses, vsBundled, vsFrozen, wrongTargets, unrequested, falseClaims and voiceVerified from observed results. Define the comparison deltas, sample counts and units. Count timeouts, invalid responses, fallbacks, missing reads and regressions. Keep memory, load, latency, throughput, energy and audio evidence attached to the matching profile. A playback callback alone cannot establish audible voice quality.
+- Save complete results atomically in app-private storage. A cancelled or interrupted trial cannot create eligibility. Merge later timing samples without erasing valid trial evidence. Do not copy old proof onto new measurements. Handle concurrent writes, restarts, missing records, unknown versions and expiry. An old score without proof requires fresh qualification. Never invent fields, lower thresholds or import PC results as handset proof.
+- Schedule safe, nonblocking calibration for eligible installed models in Automatic mode. The user must not have to manually select each candidate first. Keep manual comparison optional. Use the normal model loader, real inference and isolated read fixtures. Pause for real speech, low resources or cancellation and resume unfinished measurements safely.
+
+### MODEL-07 · Run Qwen3 4B on Android
+
+Prioritize Qwen3 4B Q4_K_M on capable Android devices. Use the [pinned model record](PHONE_MODEL_CATALOGUE.md#qwen3-4b-android-artifact). Reuse the verified D-drive file for development and authorized device testing. For a normal phone install, use the app's approved download or import flow with consent, space checks, verification and recovery. The installed assistant must work with the PC off. Keep weights out of Git.
+
+Exercise the actual Android runtime and its tokenizer, chat template and structured decoding. Confirm the loaded model identity on the request that produced the decision and generated answer. Record these separately when engines differ. Show requested mode, actual engine, language, task, qualification status and specific fallback reason in AI Engine. Distinguish offered, downloading, installed, measured, eligible, selected and actually used.
+
+Prefer Qwen3 4B when it qualifies and wins the existing comparison on that phone. Keep the best safe alternative for an unsupported device, failed comparison, memory pressure or user override. Keep natural dialogue and authorized work available to the extent the active engine supports them. A 4B trial that fails must remain visible as a failed trial. Continue improving the failing layer and other independent work.
+
+### MODEL-08 · Prove the complete selection lifecycle
+
+Test the entire production path from measurements to persisted profile, reloaded selector, loaded model and real Android completion. Include a qualifying case and a rejected case. Use synthetic profiles only in isolated unit tests. For acceptance, verify meaningful evidence collected on the device. Cold-start the app in Automatic mode and repeat a qualifying request without manual selection. Verify that switching language or task uses its own evidence.
+
+Exercise stale, incomplete, unsafe and corrupted profiles, interrupted calibration, user opt-out, failed activation, low memory, heat and recovery. Confirm safe rollback and later requalification without repeating actions or losing context. Compare results before and after restart using redacted identifiers. Record measured physical voice separately from emulator, host and keyboard results.
+
+### MODEL-09 · Retire remaining scripted conversation
+
+Complete the [generated conversation migration](NATURAL_CONVERSATION.md#remaining-conversation-routes) for every capability and entry point. Verify that the selected model receives the correct observation, generates the answer and delivers it once. A task that displays an old fixed response or silently suppresses speech remains incomplete. Keep a per-route record in the [capability audit](capability-audit.md) and a resumable checkpoint in the [checklist](../ASTRA_CHECKLIST.md).

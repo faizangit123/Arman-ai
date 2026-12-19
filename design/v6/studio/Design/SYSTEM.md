@@ -6,6 +6,8 @@ For [LLM-01 through LLM-05](../../../../docs/NATURAL_CONVERSATION.md#proving-the
 
 For [LLM-06 through LLM-10](../../../../docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), distinguish interface labels and platform consent notices from generated conversation. Bind the latter to the current task revision, evidence status and shared speech stream.
 
+For [MODEL-06 through MODEL-09](../../../../docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), maintain separate states for installed, qualifying, eligible and active engines. Use real observations for assistant responses and keep static system controls accessible.
+
 For [automatic free model selection](../../../../docs/ADAPTIVE_MODELS.md), distinguish selecting, downloading, verifying, active and recovered states. Identify the engine actually serving the turn. Keep optional settings separate from ordinary voice use.
 
 For [independent Android operation](../../../../docs/INTELLIGENCE.md#independent-android-use), distinguish unavailable internet, missing speech resources and optional engine setup. Keep unrelated phone controls enabled in each state.

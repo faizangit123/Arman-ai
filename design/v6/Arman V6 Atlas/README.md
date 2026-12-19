@@ -6,6 +6,8 @@ Map [LLM-01 through LLM-05](../../../docs/NATURAL_CONVERSATION.md#proving-the-mo
 
 For [LLM-06 through LLM-10](../../../docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), verify every mapped surface can display generated answers of varying length and language. Keep board transcripts out of production routing and assistant replies.
 
+For [MODEL-06 through MODEL-09](../../../docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), map current engine, measurement progress and fallback reason to existing settings views. Validate long model names and mixed-language responses without clipping.
+
 Map [automatic free model selection](../../../docs/ADAPTIVE_MODELS.md) to the approved engine settings, storage, progress, confirmation and recovery surfaces. Preserve access to the first local conversation.
 
 Review the onboarding, conversation and task variants for [independent Android operation](../../../docs/INTELLIGENCE.md#independent-android-use). A missing desktop connection should never block the first local request.

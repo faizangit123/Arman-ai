@@ -6,6 +6,8 @@ Use [LLM-01 through LLM-05](../NATURAL_CONVERSATION.md#proving-the-model-improve
 
 Under [LLM-06 through LLM-10](../NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), reuse one semantic decision system and generated response stream across native surfaces. Check that switching surfaces preserves the active task without replaying prior audio or resubmitting a request.
 
+Under [MODEL-06 through MODEL-09](../ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), the installed phone owns model selection, execution and reply generation. Use the same evidence and voice policy across the main screen, floating assistant and return from another app.
+
 The current Android target includes [automatic free model selection](../ADAPTIVE_MODELS.md). Keep the first local turn usable before optional model downloads or performance calibration finish.
 
 Use [independent Android operation](../INTELLIGENCE.md#independent-android-use) for current runtime requirements. A working installed Android build must carry core conversations and local actions independently of desktop setup or private services.

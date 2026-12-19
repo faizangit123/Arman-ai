@@ -6,6 +6,8 @@ For [LLM-01 through LLM-05](../../../docs/NATURAL_CONVERSATION.md#proving-the-mo
 
 For [LLM-06 through LLM-10](../../../docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), bind captions and speech to the same verified stream. Stop obsolete chunks immediately and verify the final text does not trigger a second reading.
 
+Under [MODEL-06 through MODEL-09](../../../docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), listen for a generated response after reminders, navigation and message drafts. Ensure a rejected draft stays silent while a corrected response is generated without replaying the task.
+
 Measure [automatic free model selection](../../../docs/ADAPTIVE_MODELS.md) with speech running. Keep recognition, caption timing, language and playback cancellation consistent when moving between local models.
 
 Apply [independent Android operation](../../../docs/INTELLIGENCE.md#independent-android-use) to recognition and playback. Keep speech packs and recovery accessible from the handset. Indicate missing local speech support without directing users to a PC.

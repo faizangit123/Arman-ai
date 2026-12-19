@@ -6,6 +6,8 @@ Under [LLM-01 through LLM-05](NATURAL_CONVERSATION.md#proving-the-model-improves
 
 Apply [LLM-06 through LLM-10](NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies) across concurrent goals. Give the shared model only relevant authorized context. Compose progress from current task states, suppress stale narration and never resume a superseded action when generating a follow-up.
 
+For [MODEL-06 through MODEL-09](ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), let user speech preempt calibration. Preserve each goal’s revision, pending decisions and committed receipts through model switches. Never let a delayed trial answer enter the live conversation.
+
 Coordinate [automatic free model selection](ADAPTIVE_MODELS.md) with the task scheduler. Reserve capacity for voice, share one model loader and respond to competing work. A switch must preserve stable goal identities, permissions, cancellations and receipts.
 
 For [independent Android operation](INTELLIGENCE.md#independent-android-use), run the scheduler and persist task receipts on the handset. Connectivity loss should pause only dependent steps. Continue authorized local work, honor cancellation and reconcile results before retrying.

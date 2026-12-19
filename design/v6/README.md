@@ -6,6 +6,8 @@ For [LLM-01 through LLM-05](../../docs/NATURAL_CONVERSATION.md#proving-the-model
 
 Use [LLM-06 through LLM-10](../../docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies) across V6. Reference dialogue explains layout and timing only. Bind production visuals to the shared conversation state and actual speech events.
 
+Use [MODEL-06 through MODEL-09](../../docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection) to connect the approved V6 surfaces to real qualification and generated voice states. Keep the design intact and expose model details in AI Engine without interrupting conversation.
+
 For [automatic free model selection](../../docs/ADAPTIVE_MODELS.md), keep the approved character and primary voice control visible while calibration runs. Place technical choices in AI Engine and explain changes in plain language.
 
 Design for [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use). Keep the phone usable through local, connected and degraded states without making setup of an external engine part of the required journey.
