@@ -1,5 +1,7 @@
 # Existing Android entry points
 
+Route voice, keyboard, supported app handoffs and the floating companion through the same conversation and task identity under [intelligence, natural voice and autonomous execution](../INTELLIGENCE.md). Restore only authorized context and avoid replaying actions when an activity resumes.
+
 Route public questions from Home, conversation and compact voice entry to [open-web voice research](../WEB_RESEARCH.md). Preserve explicit site launches and named news commands separately.
 
 For the current implementation route supported launches, voice commands and compact returns through [the same live session](../ONLINE_FIRST.md#live-07--keep-speech-captions-and-the-mascot-together). Verify the requested destination, retain the active turn and distinguish launch acceptance from task completion.

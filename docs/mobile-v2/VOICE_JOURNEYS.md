@@ -1,5 +1,7 @@
 # Voice journeys and missing design states
 
+Use [intelligence, natural voice and autonomous execution](../INTELLIGENCE.md) to exercise a spoken change of destination, a cancelled subtask and a conditional reminder. Switch between English, Hindi and Hinglish mid-request. Verify the actual audio stops on interruption and the corrected goal survives.
+
 Test [open-web voice research](../WEB_RESEARCH.md) with “Which museum is open this Sunday?” and a city, then “Ticket kitne ka hai?” and “Source dikhao”. Verify the same museum, fresh evidence, automatic speech and exact source handoff.
 
 ## Live follow-ups

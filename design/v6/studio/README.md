@@ -1,5 +1,7 @@
 # V6 character production files
 
+Under [intelligence, natural voice and autonomous execution](../../../docs/INTELLIGENCE.md), use the approved character assets for listening, acting and speaking. Keep production artwork unchanged and bind playback to runtime events.
+
 Reuse the approved character for [open-web voice research](../../../docs/WEB_RESEARCH.md). Tie motion to the active voice turn through searching, speaking and interruption.
 
 The Design folder preserves the original rig scripts, measurements, approved layers where used by the rig, artwork, editable Blender scene, three GLB levels of detail, motion tracks and earlier design notes. Viewer contains the current Android shader pair. The historical design notes describe the original review environment. Use the [V6 index](../README.md) and [Atlas asset inventory](../Arman%20V6%20Atlas/Asset%20inventory.csv) for the full production reference.

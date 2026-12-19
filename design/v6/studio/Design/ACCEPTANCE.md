@@ -1,5 +1,7 @@
 # Android comparison and acceptance
 
+Check [intelligence, natural voice and autonomous execution](../../../../docs/INTELLIGENCE.md) during a real spoken interruption. Verify that stale captions and speaking motion stop together and that the corrected outcome is shown.
+
 During [open-web voice research](../../../../docs/WEB_RESEARCH.md), compare mascot motion and captions with audible playback. Verify a new question stops the prior reply.
 
 ## Evidence recorded for V6

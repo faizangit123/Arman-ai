@@ -1,5 +1,7 @@
 # Android requirements and earlier V2 decisions
 
+The current Android priority is [intelligence, natural voice and autonomous execution](../INTELLIGENCE.md). Retain the approved V6 routes and connect them through one conversation that survives corrections, app switches and tool failures.
+
 Treat [open-web voice research](../WEB_RESEARCH.md) as a core voice journey. General questions can arrive without a publisher name, search keyword or URL.
 
 The current [online-first requirements](../ONLINE_FIRST.md) govern changing facts, speech timing and responsive behavior. Preserve the historical journeys below as coverage. Apply V6 visuals and distinguish observed support from targets.

@@ -1,5 +1,7 @@
 # Arman AI · V6 design and implementation
 
+The current implementation priority is [intelligence, natural voice and autonomous execution](../../docs/INTELLIGENCE.md). Use the approved V6 visuals to communicate live state while Arman listens, acts, speaks and responds to interruption.
+
 Reuse the approved results and voice patterns for [open-web voice research](../../docs/WEB_RESEARCH.md). Publisher names and topics shown in references are examples. Allow dynamic content to reflow.
 
 Use [online-first Android behavior](../../docs/ONLINE_FIRST.md) with the approved visuals. Preserve Atlas geometry and Companion behavior while rendering current source, retrieval progress, partial answers, retry and verified outcomes on the available window.

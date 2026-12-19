@@ -1,5 +1,7 @@
 # Arman AI · V6 design handoff
 
+For [intelligence, natural voice and autonomous execution](../../../docs/INTELLIGENCE.md), preserve the approved layout as captions grow, tools report partial results and the user interrupts. Keep the next voice action reachable on compact screens.
+
 Apply the approved result layouts to [open-web voice research](../../../docs/WEB_RESEARCH.md) across arbitrary topics and publishers. Keep the gallery as a visual reference.
 
 Open **Arman V6 Gallery.html** in a browser. The gallery works offline. Select a family, search by screen ID, or choose a sequence under Journeys. Select a board to inspect it, then move with the arrow keys or return with Escape. The framing control switches between the device opening and the complete scrolling page. Use Save standalone SVG to embed both Jost weights in a single reference.

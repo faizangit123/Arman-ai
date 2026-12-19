@@ -1,5 +1,9 @@
 # Arman AI development
 
+## Highest implementation priority
+
+On startup, resume and compaction read [intelligence, natural voice and autonomous execution](docs/INTELLIGENCE.md) and apply INT-01 through INT-06 before older sequencing. Start with model-backed conversation, interruptible natural voice and verified tool execution in one Android journey. Reuse active drafts. Evaluate a stronger zero-fee engine against the phone baseline. Keep paid services off. Continue independent production work when a device or provider is unavailable. General web research and the remaining V6 journeys stay in scope.
+
 Apply [implementation batches and verification](docs/IMPLEMENTATION_WORKFLOW.md) on every implementation turn. Deliver several connected requirements together. Before a long build or emulator run, choose independent production work and continue it while the job runs. Keep build inputs stable. Reuse valid evidence, limit retries and keep checkpoints short. Preserve all release, safety and verification requirements.
 
 For implementation and recovery, apply [the multi-task requirements](docs/MULTITASKING.md) alongside online research. Preserve MULTI-01 through MULTI-05 in the checklist. Keep real tool coverage, queued tasks, measured concurrency and spoken Android evidence separate.
@@ -15,7 +19,7 @@ Set-Location -LiteralPath 'D:\Projects\Arman-AI-V6' -ErrorAction Stop
 
 Read [Windows storage](docs/windows-storage.md) before setup. This also applies after compaction and when entering through the old project junction. Verify the effective paths and free space. Keep dependencies, weights, SDKs, emulators, snapshots, caches, generated outputs and temporary build files on D. Redirect new tools before their first run. If a tool would write these files to C, fix its configuration or stop that operation and report the blocker. Preserve credentials, existing data and junctions. This workstation rule applies throughout section 0 of the full prompt and on subsequent runs.
 
-## General web research takes priority
+## General web research within the active goal
 
 Read [open-web voice research](docs/WEB_RESEARCH.md) on startup, resume and compaction. Apply WEB-01 through WEB-08 to LIVE-02. Deliver a complete non-news Android question through discovery, actual page reading, comparison, automatic speech and follow-ups. Preserve named feeds for explicit news requests. Never limit general search to those publishers. Separate connected Android results from workstation checks, browser handoffs and simulations. Record blockers and continue independent work.
 

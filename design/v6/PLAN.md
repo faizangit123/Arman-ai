@@ -1,5 +1,7 @@
 # Android implementation plan
 
+Implement [intelligence, natural voice and autonomous execution](../../docs/INTELLIGENCE.md) through one complete spoken journey before secondary refinements. Cover listening, clarification, tool execution, cancellation, recovery and verified completion across the app and companion.
+
 Group related screens, component states, native actions and recovery into [implementation batches](../../docs/IMPLEMENTATION_WORKFLOW.md). Select independent work before starting each review build. Reuse valid comparisons and recheck affected variants together.
 
 Carry [open-web voice research](../../docs/WEB_RESEARCH.md) through listening, checking, speaking, comparison and source views. Exercise interruption and a new topic during playback.

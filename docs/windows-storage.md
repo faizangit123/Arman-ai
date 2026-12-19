@@ -1,5 +1,7 @@
 # Windows storage for Arman V6
 
+For [intelligence, natural voice and autonomous execution](INTELLIGENCE.md), place candidate weights, runtime binaries, model caches, evaluation outputs and temporary downloads on D. Check space, licensing and compatibility before fetching a candidate. Keep the verified fallback available and exclude sensitive traces from Git.
+
 For [open-web voice research](WEB_RESEARCH.md), keep provider dependencies, temporary page data and permitted caches on D. Limit retention and preserve original retrieval times. Exclude private input, raw response captures and credentials from Git.
 
 On the owner's Windows workstation, start every terminal or Codex shell command that runs tools with the following lines. Use the physical checkout even when the sidebar opens through a directory junction.

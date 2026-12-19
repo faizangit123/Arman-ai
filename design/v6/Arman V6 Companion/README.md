@@ -1,5 +1,7 @@
 # Arman AI · V6 floating companion
 
+Apply [intelligence, natural voice and autonomous execution](../../../docs/INTELLIGENCE.md) to the compact companion. Retain task identity during an external launch, accept a correction and distinguish a payment handoff from a confirmed result.
+
 Use [open-web voice research](../../../docs/WEB_RESEARCH.md) to review transitions from a spoken comparison to a source page and back to the compact session.
 
 Open **Arman V6 Companion.html** in a browser. Select a scene, then press **Play request**. Select **Next turn** for the follow-up. Switch to Hinglish and turn voice on to hear an available local English voice. Drag Arman to either side, tap to collapse or expand, or press the arrow keys with Arman focused. Escape pauses. The eye control reduces motion. Captions still appear when speech is unavailable. The preview runs scripted examples without microphone input, network calls, purchases, file changes or outgoing messages.

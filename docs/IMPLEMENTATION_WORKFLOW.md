@@ -1,5 +1,7 @@
 # Implementation batches and verification
 
+The first connected batch follows [intelligence, natural voice and autonomous execution](INTELLIGENCE.md). Work across inference, conversation, execution and voice before expanding secondary surfaces. During a slow model evaluation or Android build, implement an independent tool, memory control or recovery path outside the active inputs.
+
 Use this workflow for V6 implementation. Preserve the approved design, the D drive setup, user permissions and all acceptance requirements. A documentation-only request stays documentation-only.
 
 ## Choose a complete outcome

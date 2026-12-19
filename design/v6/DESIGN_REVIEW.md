@@ -1,5 +1,7 @@
 # Arman AI design review
 
+Review [intelligence, natural voice and autonomous execution](../../docs/INTELLIGENCE.md) with a real interrupted conversation. Check that the visible action, spoken status and live result agree across mobile widths and floating handoff.
+
 Review [open-web voice research](../../docs/WEB_RESEARCH.md) with long multilingual titles, conflicting results, missing images and several citations. Check captions and dock controls remain usable.
 
 Apply the [responsive matrix](../../docs/ONLINE_FIRST.md#live-08--adapt-every-android-surface) per screen and state. Compare loading, partial results, offline recovery and live answers. Record window dimensions, posture, font scale, keyboard and any blocked controls. Preserve the approved reference assets.

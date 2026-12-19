@@ -1,5 +1,7 @@
 # Arman capability summary
 
+Track [intelligence, natural voice and autonomous execution](INTELLIGENCE.md) as a target. For each unfamiliar request record the actual engine, tool selection, observable effect, correction, language, audio evidence and limitations. Keep tests of phrase matching separate from successful reasoning and action.
+
 Follow [the implementation workflow](IMPLEMENTATION_WORKFLOW.md) when collecting evidence. Reuse a verified run for each outcome it actually demonstrates. Record changed inputs, affected capability IDs and missing evidence before deciding what to exercise again.
 
 Audit [open-web voice research](WEB_RESEARCH.md) separately from headline feeds. Record dynamic discovery, page reading, source comparison, automatic playback and failed access per provider.

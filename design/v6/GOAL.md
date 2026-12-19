@@ -1,5 +1,7 @@
 # Arman AI Android goal
 
+The approved character should support [intelligence, natural voice and autonomous execution](../../docs/INTELLIGENCE.md) through visible listening, responsive speech, interruption and honest task feedback. Keep voice primary and the keyboard accessible.
+
 Deliver complete approved V6 journeys in [connected batches](../../docs/IMPLEMENTATION_WORKFLOW.md). Preserve responsive layouts, motion, accessibility and real voice evidence while continuing unrelated implementation during slow builds.
 
 For [open-web voice research](../../docs/WEB_RESEARCH.md), let the user ask naturally, hear the conclusion and inspect the evidence by voice. Keep the approved mascot central as sources change.

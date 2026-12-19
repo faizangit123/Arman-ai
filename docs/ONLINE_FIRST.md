@@ -1,5 +1,7 @@
 # Online-first research and real-time conversation
 
+Apply [intelligence, natural voice and autonomous execution](INTELLIGENCE.md) to connected requests. Select model hosting and live data access separately. Retrieve current facts through authorized sources even when inference runs locally. Protect private context and identify stale results or degraded capability.
+
 Group live retrieval, comparison, speech, interruption and recovery into [connected implementation batches](IMPLEMENTATION_WORKFLOW.md). If a provider or device is unavailable, keep the live result pending and work on independent functionality. Recheck freshness when it matters to the answer.
 
 Apply [open-web voice research](WEB_RESEARCH.md) to LIVE-02. Select websites dynamically for the actual question. Feed readers, merchant adapters and search-page handoffs have narrower purposes.

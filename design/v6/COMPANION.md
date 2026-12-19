@@ -1,5 +1,7 @@
 # Arman AI · V6 floating companion
 
+For [intelligence, natural voice and autonomous execution](../../docs/INTELLIGENCE.md), keep the floating assistant tied to the active task. Preserve corrections, stop stale audio and announce the exact handoff or confirmed outcome. Respect mute and overlay access.
+
 During [open-web voice research](../../docs/WEB_RESEARCH.md), speak findings in place. When the user requests a source, preserve citation order and conversation in the floating assistant.
 
 ## Live conversation continuity

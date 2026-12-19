@@ -1,5 +1,9 @@
 # Android V6 delivery plan
 
+## First delivery milestone
+
+Follow [intelligence, natural voice and autonomous execution](docs/INTELLIGENCE.md) before earlier batch ordering. Connect the conversation coordinator, actual inference, tools, receipts and speech in one Android flow. Compare the current model and a stronger zero-fee candidate on unseen requests. Add selective memory and correction, then extend the same behavior across domains. Keep physical voice, provider and large-scale acceptance open until demonstrated.
+
 ## Deliver connected batches
 
 Apply the [implementation workflow](docs/IMPLEMENTATION_WORKFLOW.md) to every batch below. Choose the user outcome, related checklist IDs and a second independent coding task. Start builds at integration milestones and work on the second task while they run. Group the remaining acceptance checks by changed behavior and edition. A recurring emulator failure defers only the affected evidence.
@@ -8,11 +12,11 @@ Apply the [implementation workflow](docs/IMPLEMENTATION_WORKFLOW.md) to every ba
 
 Follow [MULTI-01 through MULTI-05](docs/MULTITASKING.md). Prove grouped reads on Android, unify tool scheduling with stable task IDs, then measure mixed-goal recovery, voice latency and device load. Evaluate the model on held-out tasks before deciding whether training is needed.
 
-## Next connected implementation
+## Connected research within the first milestone
 
 Implement [open-web voice research](docs/WEB_RESEARCH.md) within the live research batch. Connect arbitrary spoken questions to general discovery, extraction and comparison. Speak the findings automatically. Verify unfamiliar non-news questions, source selection, correction and interruption before expanding specialist feeds.
 
-## Current delivery priority
+## Connected delivery requirements
 
 Apply the [online-first plan](docs/ONLINE_FIRST.md) across the batches below. Preserve prior evidence and finish the first missing connected step.
 

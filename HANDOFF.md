@@ -1,5 +1,9 @@
 # Android V6 implementation handoff
 
+## Start here for the next implementation turn
+
+Use [intelligence, natural voice and autonomous execution](docs/INTELLIGENCE.md) for current priorities. Inspect the active checkout for changes in App.tsx, assistant.ts, onDevice.ts, goal execution, research, speech and the relay. Reuse the local work. Wire an unfamiliar conversation through actual model choice, a validated tool plan, a corrected action, its receipt and spoken response. Keep the earlier device and provider rechecks queued separately. Retain the prior review build evidence without counting it as proof of audible conversation.
+
 ## Continue work during long jobs
 
 Use [the implementation workflow](docs/IMPLEMENTATION_WORKFLOW.md). At handoff, record the active IDs, last working outcome, artifact and source revision, outstanding job and log, deferred checks, retry conditions and next independent change. Resume useful work without duplicating a running build or redoing verified checks.
@@ -12,7 +16,7 @@ For [open-web voice research](docs/WEB_RESEARCH.md), checkpoint which provider a
 
 ## Online-first continuation
 
-Use the [live acceptance criteria](docs/ONLINE_FIRST.md#live-09--prove-each-outcome-separately) and the latest local resume record. Prioritize a connected Android question with spoken, timestamped multi-source results. Carry evidence through shopping, train and flight checks separately. Record the actual provider boundary, missing access, device and next action. Retain offline and sandbox results under their own labels. This instruction adds no new verification claims.
+Use the [live acceptance criteria](docs/ONLINE_FIRST.md#live-09--prove-each-outcome-separately) and the latest local resume record. Include a connected Android question with spoken, timestamped multi-source results in the INT journey. Carry evidence through shopping, train and flight checks separately. Record the actual provider boundary, missing access, device and next action. Retain offline and sandbox results under their own labels. This instruction adds no new verification claims.
 
 The owner approved V6. Use [the implementation prompt](ASTRA_PROMPT.md), [goals](GOAL.md), [delivery plan](PLAN.md) and [reference index](design/v6/README.md). The project descends from the Android documentation branch at 4c36523. Production changes are integrated in mobile/personal. The release version remains 1.25.1 (38).
 

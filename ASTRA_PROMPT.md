@@ -311,7 +311,7 @@ Begin now. Read the documents, then make the first substantial integrated implem
 
 ## Owner update · Online-first and real-time V6
 
-Apply [the complete online-first requirements](docs/ONLINE_FIRST.md) across sections 0 through 8. This update takes priority over earlier sequencing for connected work. Keep all original capabilities, privacy and approval rules. Begin with the first unfinished connected Android research flow and continue through the remaining work.
+Apply [the complete online-first requirements](docs/ONLINE_FIRST.md) across sections 0 through 8. INT-01 through INT-06 set the implementation order for connected work. Keep all original capabilities, privacy and approval rules. Use connected research inside the first mixed-goal conversation and continue through the remaining work.
 
 - **LIVE-01** Use permitted live reads by default for changing facts. Keep private local tasks available offline and honor consent and the zero-paid default.
 - **LIVE-02** Search and read independent web sources, compare claims and speak the findings with links, checked times and explicit uncertainty.
@@ -325,7 +325,7 @@ Apply [the complete online-first requirements](docs/ONLINE_FIRST.md) across sect
 
 ## Owner update · General web research by voice
 
-Apply [the open-web specification](docs/WEB_RESEARCH.md) to LIVE-02 throughout this brief. Prioritize real connected answers across public topics. Preserve existing scope, V6 visuals and authorization boundaries.
+Apply [the open-web specification](docs/WEB_RESEARCH.md) to LIVE-02 throughout this brief. Use real connected answers when a goal needs current public evidence. Preserve existing scope, V6 visuals and authorization boundaries.
 
 - **WEB-01** Recognize arbitrary public questions and contextual English or Hinglish follow-ups without requiring a search keyword, publisher or URL.
 - **WEB-02** Discover relevant sites dynamically with a permitted general web provider beyond fixed feeds, retailer lists and topic handlers.
@@ -343,3 +343,9 @@ Apply [MULTI-01 through MULTI-05](docs/MULTITASKING.md) alongside the online-fir
 ## Implementation batches and verification
 
 Follow [the implementation workflow](docs/IMPLEMENTATION_WORKFLOW.md) throughout sections 0–8. Carry related requirements through a working end-to-end outcome. Start slow jobs asynchronously, track the artifact and inputs, and keep coding on independent work while they run. Check completion at useful boundaries. Avoid repeated scans, unchanged tests, duplicate builds and rapid polling. After one targeted retry for a recurring failure, preserve the evidence and move to independent implementation until conditions change. Run focused checks when necessary and broad verification at integration milestones. Preserve final Full, Shared, live-provider and physical voice coverage. Record the next concrete coding action and continue.
+
+## Intelligence and voice take priority
+
+Apply [intelligence, natural voice and autonomous execution](docs/INTELLIGENCE.md) throughout sections 0–8. INT-01 through INT-06 supersede prior implementation order. First deliver a natural English, Hindi and Hinglish conversation that understands unfamiliar phrasing, uses relevant memory, plans across real tools, acts within authorization, adapts to corrections and speaks verified results during playback. Start with the mixed calendar, travel, weather and conditional reminder journey. Complete an independent real action even if live inventory or physical audio is unavailable.
+
+Compare a capable, permitted, zero-fee connected model with the phone fallback on unseen tasks. Preserve user control over data and costs. Consider custom training only for demonstrated gaps with licensed or explicitly authorized examples. Maintain separate evidence for model quality, actual tool effects, streaming speech and physical interruption. Continue through the full V6 scope.

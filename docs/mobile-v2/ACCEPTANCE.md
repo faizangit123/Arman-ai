@@ -1,5 +1,7 @@
 # Android V2 acceptance checks
 
+Apply [intelligence, natural voice and autonomous execution](../INTELLIGENCE.md) to both editions. Include unseen paraphrases, real voice input, interruption during an answer, mid-task correction, denied access and verified completion after restart. Record evidence for each stage separately.
+
 Use [the verification workflow](../IMPLEMENTATION_WORKFLOW.md) to group checks by changed route and artifact. Run focused checks for immediate risks and retain the full required acceptance matrix at integration milestones. A stalled device check stays open while independent work proceeds.
 
 Exercise [open-web voice research](../WEB_RESEARCH.md) with unseen topics and dynamically discovered domains. Verify the user hears the answer without another command. Record real speech separately from connected text.

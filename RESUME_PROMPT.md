@@ -1,8 +1,10 @@
+Read [intelligence, natural voice and autonomous execution](docs/INTELLIGENCE.md) first for delivery order. Reconcile INT-01 through INT-06 with the local drafts and resume the first incomplete intelligence, voice and execution outcome. Continue saved web, physical audio, device and multitasking checks as their dependencies become available. Preserve all original requirements and avoid restarting completed work.
+
 Apply [the implementation workflow](docs/IMPLEMENTATION_WORKFLOW.md). Recover active jobs, logs, build inputs, prior evidence and deferred checks. Reuse those jobs and results. Begin the next independent coding task immediately while any slow operation finishes. Repeat a check only when its evidence is missing, invalidated or needed for a new decision.
 
 Read [the concurrent task requirements](docs/MULTITASKING.md) with LIVE-02 and WEB-01 through WEB-08. Resume the first unfinished step. Reconcile the current branch and local drafts before editing. Keep the five MULTI items open until their acceptance evidence is recorded. Continue through the remaining V6 scope.
 
-Read [open-web voice research](docs/WEB_RESEARCH.md) with LIVE-02. Resume the first unverified WEB step. Check for arbitrary non-news questions, independently discovered evidence and automatic speech. Preserve previous work and avoid repeating verified steps.
+Read [open-web voice research](docs/WEB_RESEARCH.md) with LIVE-02. Resume pending WEB checks within the active INT journey. Check for arbitrary non-news questions, independently discovered evidence and automatic speech. Preserve previous work and avoid repeating verified steps.
 
 Resume the existing Arman AI implementation exactly where
 the previous session stopped.
@@ -17,7 +19,7 @@ existing committed and uncommitted changes.
 This is a continuation of the existing implementation.
 Do not restart the project from scratch.
 
-On every recovery read [the online-first requirements](docs/ONLINE_FIRST.md) and reconcile LIVE-01 through LIVE-09 with the current checkpoint. Carry forward partial implementations. Prioritize the first missing connected Android step for live research and comparisons. If only offline recovery, a browser handoff or simulation passed, keep live verification open. Preserve the original implementation scope, V6 design and D drive setup.
+On every recovery read [the online-first requirements](docs/ONLINE_FIRST.md) and reconcile LIVE-01 through LIVE-09 with the current checkpoint. Carry forward partial implementations. Integrate live research and comparisons into the active INT journey. If only offline recovery, a browser handoff or simulation passed, keep live verification open. Preserve the original implementation scope, V6 design and D drive setup.
 
 FIRST, recover the previous session's progress.
 

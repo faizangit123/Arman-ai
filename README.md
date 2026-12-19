@@ -1,5 +1,7 @@
 # Arman AI
 
+The top V6 milestone is [intelligence, natural voice and autonomous execution](docs/INTELLIGENCE.md). The goal is a conversation that can take action, adapt to corrections and speak confirmed results. Consult the [capability evidence](docs/capability-audit.md) for measured coverage and the [checklist](ASTRA_CHECKLIST.md) for unfinished work.
+
 Developers continuing V6 should follow [implementation batches and verification](docs/IMPLEMENTATION_WORKFLOW.md) for parallel work during builds, targeted checks and concise handoffs.
 
 The V6 target includes [open-web voice research](docs/WEB_RESEARCH.md). Ask a natural question on any public topic and hear a sourced answer without choosing websites or tapping Play. Coverage depends on accessible evidence and provider availability.

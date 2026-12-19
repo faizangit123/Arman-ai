@@ -1,5 +1,9 @@
 # Arman AI | Voice-first Android assistant
 
+## Highest priority
+
+Arman should understand an unfamiliar request, remember relevant context with permission, choose and execute real tools, then explain the verified result aloud. Judge success by [intelligence, natural voice and autonomous execution](docs/INTELLIGENCE.md), including natural interruptions and corrections across English, Hindi and Hinglish. Preserve the approved V6 experience and zero-paid default.
+
 Measure implementation progress by complete voice-first journeys and confirmed effects. Use [larger implementation batches](docs/IMPLEMENTATION_WORKFLOW.md) to advance the next independent feature during builds and preserve reliable evidence without repeatedly exercising unchanged behavior.
 
 Support [100 distinct capabilities and 100 live tasks](docs/MULTITASKING.md) across a conversation. Arman should plan independent work together, respect dependencies and interruptions, and report real outcomes in natural English or Hinglish.

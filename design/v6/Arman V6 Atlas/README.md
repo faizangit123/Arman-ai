@@ -1,5 +1,7 @@
 # Arman AI V6 · React Native design handoff
 
+Use [intelligence, natural voice and autonomous execution](../../../docs/INTELLIGENCE.md) to trace a spoken request across the existing screen variants. Show a correction or a missing permission without losing the task context.
+
 During [open-web voice research](../../../docs/WEB_RESEARCH.md), apply these layouts to arbitrary source titles and comparison lengths. The offline Atlas illustrates geometry only.
 
 Open **Arman V6 Atlas.html** in a modern browser. This private, offline review file includes 741 boards. The 598 product screens use seven size presets. The remaining boards cover components, brand and character studies. The new Android flow families add 206 product states to the previous 392. The owner's approved V6 look remains the reference. The new screens and interactions are proposed extensions.

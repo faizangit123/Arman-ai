@@ -1,5 +1,7 @@
 # Arman AI · Character studio
 
+For [intelligence, natural voice and autonomous execution](../../../../../docs/INTELLIGENCE.md), retain the approved character rig and map its cues to listening, processing, actual speech and interruption. This runtime guidance leaves the source geometry unchanged.
+
 Runtime use during [open-web voice research](../../../../../docs/WEB_RESEARCH.md) follows the approved character and playback cues. The reference model and measurements stay unchanged.
 
 14 December 2026 · Private design handoff

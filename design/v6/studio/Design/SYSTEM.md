@@ -1,5 +1,7 @@
 # Screen and component specification
 
+For [intelligence, natural voice and autonomous execution](../../../../docs/INTELLIGENCE.md), represent clarification, partial progress and confirmed effects using approved V6 components. Keep voice controls accessible while work continues.
+
 For [open-web voice research](../../../../docs/WEB_RESEARCH.md), keep links, checked times and uncertainty legible as content reflows. Give the spoken answer priority.
 
 ## Reading the reference

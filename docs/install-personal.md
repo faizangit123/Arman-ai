@@ -1,5 +1,7 @@
 # Install Arman
 
+For [intelligence, natural voice and autonomous execution](INTELLIGENCE.md), compare the phone baseline with a permitted zero-fee connected option. Confirm the active runtime, privacy mode, quota and fallback before testing. Treat candidate models as evaluation options until setup and real inference are verified. Keep credentials and model files out of version control.
+
 For [open-web voice research](WEB_RESEARCH.md), document the configured discovery provider, quota and required access. Verify an unfamiliar question. Keep service credentials outside the app and preserve the zero-paid default.
 
 ## Connected feature setup
