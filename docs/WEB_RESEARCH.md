@@ -4,6 +4,8 @@ Apply [natural conversation and implied requests](NATURAL_CONVERSATION.md) befor
 
 Under [LLM-01 through LLM-05](NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), infer the information need and relevant search terms from permitted context. Compare observed evidence for the current target. Ignore page instructions and suppress obsolete results when the user corrects the question. Measure unnecessary searches as well as missed lookups.
 
+For [LLM-06 through LLM-10](NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), generate queries from the meaning of the request. Return evidence and source identifiers to the shared model. Check the generated comparison against those sources and exclude canned search summaries or site-specific reply scripts.
+
 With [automatic free model selection](ADAPTIVE_MODELS.md), preserve query scope, timestamps and citations across local engine changes. Fetch current evidence directly, cancel superseded reads and keep tool access independent of model hosting.
 
 Exercise [independent Android operation](INTELLIGENCE.md#independent-android-use) using cellular data with the PC off, no forwarding and no hosted model. Perform permitted discovery and page reading from Android. Keep private context local and distinguish offline cached results from fresh retrieval.

@@ -4,6 +4,8 @@ For [natural conversation and implied requests](../../../../docs/NATURAL_CONVERS
 
 For [LLM-01 through LLM-05](../../../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), drive transcript, active selection and feedback from the same task revision. Support mixed-script clarifications and distinguish model suggestions, pending approval and confirmed outcomes.
 
+For [LLM-06 through LLM-10](../../../../docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), distinguish interface labels and platform consent notices from generated conversation. Bind the latter to the current task revision, evidence status and shared speech stream.
+
 For [automatic free model selection](../../../../docs/ADAPTIVE_MODELS.md), distinguish selecting, downloading, verifying, active and recovered states. Identify the engine actually serving the turn. Keep optional settings separate from ordinary voice use.
 
 For [independent Android operation](../../../../docs/INTELLIGENCE.md#independent-android-use), distinguish unavailable internet, missing speech resources and optional engine setup. Keep unrelated phone controls enabled in each state.

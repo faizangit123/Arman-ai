@@ -4,6 +4,8 @@ For [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATI
 
 Review [LLM-01 through LLM-05](../../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) against real turn transitions in the app. Include a model clarification, a safe fallback and a corrected result while preserving the approved art and interaction states.
 
+Under [LLM-06 through LLM-10](../../../docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), isolate authored demonstration dialogue from the Android assistant. Check model-driven states with variable duration, silence, interruption and recovery.
+
 Account for the approved mascot's memory and rendering cost in [automatic free model selection](../../../docs/ADAPTIVE_MODELS.md). Keep the production character usable on devices with little free memory.
 
 For [independent Android operation](../../../docs/INTELLIGENCE.md#independent-android-use), package the approved character assets for local playback and preserve the reduced-motion option when the device is offline.

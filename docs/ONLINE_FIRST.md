@@ -4,6 +4,8 @@ Within [natural conversation and implied requests](NATURAL_CONVERSATION.md), inf
 
 For [LLM-01 through LLM-05](NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), let the local model infer when current facts are needed. Enforce offline requests and disclosure limits before dispatch. Validate the revised target and freshness again before speaking. Keep paired simulations separate from connected evidence.
 
+For [LLM-06 through LLM-10](NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), separate on-phone understanding from live evidence gathering. Generate answers from current observations with source and freshness preserved. On network failure report the actual limitation without replaying a previous result as current.
+
 Use [automatic free model selection](ADAPTIVE_MODELS.md) independently of connectivity. A phone can reason locally and retrieve fresh public facts over cellular. A network change or slow model never authorizes sending private context to another engine.
 
 Under [independent Android operation](INTELLIGENCE.md#independent-android-use), online-first means using the phone's own connection to check changing facts. Local reasoning and phone actions must stay available when all remote inference is disabled. Network loss leaves fresh results pending and preserves local progress.

@@ -4,6 +4,8 @@ Review [natural conversation and implied requests](../../../../docs/NATURAL_CONV
 
 For [LLM-01 through LLM-05](../../../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), require evidence that the displayed selection, spoken target and actual tool arguments agree after a correction. Check both full-screen and floating modes with unfamiliar wording.
 
+For [LLM-06 through LLM-10](../../../../docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), review a real generated utterance and its source observation. Check factual values, speech synchronization and live cancellation independently of scripted previews.
+
 During [automatic free model selection](../../../../docs/ADAPTIVE_MODELS.md), verify the character stays responsive under inference load and stops stale speaking cues when interrupted. Include frame timing alongside phone measurements.
 
 Include [independent Android operation](../../../../docs/INTELLIGENCE.md#independent-android-use) in the character review. Confirm offline launch, actual phone playback cues and the transition from a pending web step to local speech.

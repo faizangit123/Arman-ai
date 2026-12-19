@@ -4,6 +4,8 @@ For [natural conversation and implied requests](../NATURAL_CONVERSATION.md), let
 
 Use [LLM-01 through LLM-05](../NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) for all supported entry points. Track real model contributions and fallbacks for dialogue, implied requests and cross-domain follow-ups, including changes of language mid-task.
 
+Under [LLM-06 through LLM-10](../NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), reuse one semantic decision system and generated response stream across native surfaces. Check that switching surfaces preserves the active task without replaying prior audio or resubmitting a request.
+
 The current Android target includes [automatic free model selection](../ADAPTIVE_MODELS.md). Keep the first local turn usable before optional model downloads or performance calibration finish.
 
 Use [independent Android operation](../INTELLIGENCE.md#independent-android-use) for current runtime requirements. A working installed Android build must carry core conversations and local actions independently of desktop setup or private services.

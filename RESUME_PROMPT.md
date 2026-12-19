@@ -2,6 +2,8 @@ Read [natural conversation and implied requests](docs/NATURAL_CONVERSATION.md) d
 
 Recover [LLM-01 through LLM-05](docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) with the active TALK, INT and MODEL entries. Identify the exact model, last paired comparison, incomplete language and domain coverage, and the first layer that lost the intended outcome. Continue its implementation. Preserve active jobs and distinct evidence sets. A historical improvement cannot substitute for comparison with the same revision running without model proposals.
 
+Recover [LLM-06 through LLM-10](docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies) before continuing. Reconcile active model trials, the current shared coordinator, unconverted conversation routes and generated speech with local changes. Resume at the first failing layer. Preserve safe controls and working integrations. Never restore scripted conversation as a shortcut after compaction.
+
 Read [automatic free model selection](docs/ADAPTIVE_MODELS.md) alongside PHONE-05. Recover MODEL-01 through MODEL-05, existing model artifacts, runtime checks, measured profiles, active jobs and the next implementation step. Reuse valid results. Continue the Android selector and voice journey without redownloading working models or waiting for a desktop.
 
 Read [independent Android operation](docs/INTELLIGENCE.md#independent-android-use) with the INT brief. Reconcile PHONE-01 through PHONE-05 at every recovery. Continue the first unfinished Android-local step in the active conversation and action journey. Preserve existing work. A stopped PC, missing relay, unavailable device or model experiment must not stall independent coding.

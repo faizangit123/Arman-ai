@@ -4,6 +4,8 @@ Review [natural conversation and implied requests](../../docs/NATURAL_CONVERSATI
 
 Review [LLM-01 through LLM-05](../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) with a new paraphrase and a mid-answer correction. Check that the right result replaces the old one, that the mascot stops obsolete speech and that any clarification asks only for the missing detail.
 
+Review [LLM-06 through LLM-10](../../docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies) with unfamiliar user wording and variable generated answers. Interrupt at a surface change and confirm obsolete captions and audio disappear without replay.
+
 Review [automatic free model selection](../../docs/ADAPTIVE_MODELS.md) on compact screens and at large font sizes. Check that the reason for selection, upgrade size, cancellation and recovery remain readable without hiding voice controls.
 
 Review [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use) with no paired host. Confirm the character, live captions, local controls and recovery messages fit compact and large screens when speech resources or internet are unavailable.

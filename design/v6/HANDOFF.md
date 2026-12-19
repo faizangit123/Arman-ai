@@ -4,6 +4,8 @@ For [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.
 
 For [LLM-01 through LLM-05](../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), hand off a trace from spoken turn to visible and audible result. Identify the current goal, corrected target, pending authorization and observed receipt. Label sample copy and any unverified states.
 
+For [LLM-06 through LLM-10](../../docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), mark example transcripts as design references only. Hand off state bindings for generated speech, cancellation, verified results and unavailable inference. Keep mandatory platform disclosures intact.
+
 Record the AI Engine states for [automatic free model selection](../../docs/ADAPTIVE_MODELS.md). Include automatic choice, manual override, download consent, low memory, failure recovery and the active model after restart.
 
 Include [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use) in visual handoff. Record which speech, model, offline and reconnect states were observed on a real phone with no paired computer.

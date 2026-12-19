@@ -4,6 +4,8 @@ To check [natural conversation and implied requests](NATURAL_CONVERSATION.md), u
 
 For [LLM-01 through LLM-05](NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), verify the active engine after installation and with the PC off. Check an unfamiliar request, a correction and a follow-up by voice. Record any fallback, download constraint or missing permission separately from model quality.
 
+Use [LLM-06 through LLM-10](NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies) as the upgrade target. Verify the downloaded revision, task qualification, actual active model and rollback with the PC off. Verify ordinary dialogue as well as tool use. A listed download or a successful load alone proves no quality gain.
+
 ## Automatic on this phone
 
 The V6 target is [automatic free model selection](ADAPTIVE_MODELS.md). Start with the included engine. AI Engine should display the active local model and why it fits. Optional upgrades show their size and network policy. A declined or failed download must keep local chat working. Check the [acceptance record](../ASTRA_CHECKLIST.md) for availability in a particular build.

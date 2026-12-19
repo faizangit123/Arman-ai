@@ -4,6 +4,8 @@ Evaluate [natural conversation and implied requests](NATURAL_CONVERSATION.md) wh
 
 For [LLM-01 through LLM-05](NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), compare eligible local engines on matched conversations and measure their incremental gains over rules alone per language and task. Exclude guesses, invalid outputs and fallback successes from model credit. Preserve a responsive safe engine when the stronger candidate cannot run sustainably.
 
+Follow [LLM-06 through LLM-10](NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies) and the [model catalogue](PHONE_MODEL_CATALOGUE.md). Prioritize the 4B trial where supported. Replace any selection rule that keeps the smallest engine on ordinary chat solely because planning is the only calibrated task. Qualify natural replies, corrected targets and sustained speech independently.
+
 This is a V6 implementation and acceptance requirement. It extends [PHONE-05 and INT-02](INTELLIGENCE.md#standalone-acceptance). Keep the phone fully usable with no PC, private server, developer tools, provider account or internet after local setup. Continue the voice and action journey while improving model selection.
 
 ## MODEL-01 · Define the eligible models

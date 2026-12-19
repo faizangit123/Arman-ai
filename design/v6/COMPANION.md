@@ -4,6 +4,8 @@ During [natural conversation and implied requests](../../docs/NATURAL_CONVERSATI
 
 For [LLM-01 through LLM-05](../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), preserve the active task and permitted references when switching to the floating companion. An interruption cancels stale speech and captions on both surfaces. Resume only the current answer without repeating completed actions.
 
+Under [LLM-06 through LLM-10](../../docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), the floating mascot shares the active turn and model with the app. Continue only pending speech on handoff. Generate the next response from the current task without launching a separate conversation script.
+
 Under [automatic free model selection](../../docs/ADAPTIVE_MODELS.md), share the current session with the floating assistant. Never load a second model just for the overlay. Preserve interruption and return during a resource-driven change.
 
 During [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use), preserve the floating task and its local controls when connectivity drops. Announce only the affected remote step. Restore the same task on return.

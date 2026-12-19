@@ -4,6 +4,8 @@ The V6 goal for [natural conversation and implied requests](docs/NATURAL_CONVERS
 
 The project tracks [LLM-01 through LLM-05](docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) as open requirements. Evidence must show where the phone model improves understanding over the same application running with model decisions disabled. Verified Android voice results are tracked separately.
 
+The goal in [LLM-06 through LLM-10](docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies) is one shared system for understanding speech and text, with a stronger free model running on the phone. Arman must generate its own grounded replies throughout the app. Qualification and Android voice checks remain open.
+
 The V6 roadmap includes [automatic free model selection](docs/ADAPTIVE_MODELS.md). Arman should choose an appropriate local engine for the phone and task, explain the choice and retain offline operation. See the [checklist](ASTRA_CHECKLIST.md) for verified coverage.
 
 The V6 target is [independent Android operation](docs/INTELLIGENCE.md#independent-android-use). Core assistance must work without a PC or server to maintain. Live searches and online transactions still need internet and appropriate provider access. The [acceptance checklist](ASTRA_CHECKLIST.md) records what has actually been demonstrated.

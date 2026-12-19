@@ -4,6 +4,8 @@ Implement [natural conversation and implied requests](../../docs/NATURAL_CONVERS
 
 Integrate [LLM-01 through LLM-05](../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) into existing V6 states for listening, deciding, clarifying and reporting. Walk a correction across the full screen and floating surfaces, then repeat the interaction in another domain with unfamiliar wording.
 
+Apply [LLM-06 through LLM-10](../../docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies) to listening, anticipation, speaking and interruption states. Drive transitions from real model, tool and speech events. Exercise variable utterance lengths across app and floating layouts.
+
 Deliver [automatic free model selection](../../docs/ADAPTIVE_MODELS.md) through existing Settings and voice surfaces. Cover the first local turn, optional upgrade, safe switch, thermal slowdown and return to normal operation together.
 
 For [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use), connect onboarding and the first local voice interaction before optional service setup. Preserve the approved design while adding honest offline and reconnect feedback.

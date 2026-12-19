@@ -4,6 +4,8 @@ Verify [natural conversation and implied requests](../../../docs/NATURAL_CONVERS
 
 For [LLM-01 through LLM-05](../../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), test spontaneous English, Hindi and Hinglish speech. Interrupt with a correction and verify the next audible sentence and synchronized captions refer to the revised result.
 
+For [LLM-06 through LLM-10](../../../docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), bind captions and speech to the same verified stream. Stop obsolete chunks immediately and verify the final text does not trigger a second reading.
+
 Measure [automatic free model selection](../../../docs/ADAPTIVE_MODELS.md) with speech running. Keep recognition, caption timing, language and playback cancellation consistent when moving between local models.
 
 Apply [independent Android operation](../../../docs/INTELLIGENCE.md#independent-android-use) to recognition and playback. Keep speech packs and recovery accessible from the handset. Indicate missing local speech support without directing users to a PC.

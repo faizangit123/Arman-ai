@@ -370,6 +370,14 @@ Deliver a practical spoken answer using observed facts. Test the umbrella exampl
 
 ## Prove the LLM improves understanding
 
-Apply [LLM-01 through LLM-05](docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) throughout sections 0–8. Give the selected on-device LLM responsibility for interpreting unfamiliar phrasing, context, corrections and implied goals across the capability registry. Keep deterministic safety checks, reliable direct commands and verified execution. Fix the shared decision path whenever a valid model decision is bypassed or overwritten. Do not patch evaluation examples into rules or prompts.
+Apply [LLM-01 through LLM-05](docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) throughout sections 0–8. Give the selected on-device LLM responsibility for interpreting unfamiliar phrasing, context, corrections and implied goals across the capability registry. Keep immediate controls, reliable typed execution and deterministic safety checks. Interpret every natural-language command through the shared model. Fix the shared decision path whenever a valid model decision is bypassed or overwritten. Do not patch evaluation examples into rules or prompts.
 
 Prioritize corrected destinations, delivered cost, workbook follow-ups and ordinary multilingual dialogue in one connected Android implementation batch. Continue through all V6 capabilities. Compare the same revision with model proposals enabled and disabled on fresh multilingual cases. Require repeatable gains across domains and languages, preserve explicit commands and safety, and verify real spoken Android outcomes separately. If results tie, keep the requirement open and improve the failing layer or evaluate a stronger compatible free phone model.
+
+## Stronger local intelligence and unscripted conversation
+
+Apply [LLM-06 through LLM-10](docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies) across sections 0–8. This supersedes earlier conversational shortcuts. Make a substantially stronger free on-device model the automatic choice wherever it qualifies. Evaluate Qwen3 4B on capable phones alongside other eligible engines. Keep the phone independent and use real measurements to select a model for each task and language.
+
+Consolidate all spoken, typed and floating turns behind one shared semantic decision system. Replace or remove keyword routers, hand-written intent branches, synthetic commands, canned replies and automatic answer replay. Generate every conversational turn from current context and verified observations. Preserve immediate interruption, typed validation, deterministic execution, permissions, payment controls and receipts. Prevent stale targets and unrelated private reads before dispatch.
+
+Continue the active implementation across all capability families. Compare the stronger engine with the bundled baseline and the same revision with proposals disabled. Audit actual generated answers as well as plans. Keep weak or unsafe candidates out of automatic selection, record unfinished checks, and continue the next independent production change.

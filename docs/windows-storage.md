@@ -4,6 +4,8 @@ For [natural conversation and implied requests](NATURAL_CONVERSATION.md), keep s
 
 For [LLM-01 through LLM-05](NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), keep local model comparisons, frozen test inputs, temporary model caches and redacted traces on D with the existing storage setup. Publish only sanitized summaries. Keep private speech and downloaded weights outside Git.
 
+Under [LLM-06 through LLM-10](NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), keep stronger-model downloads, conversion files, evaluation artifacts and runtime caches on D during development. Verify free space before trials and keep model weights, private transcripts and recordings out of Git.
+
 For [automatic free model selection](ADAPTIVE_MODELS.md), store development weights, conversion tools, caches and benchmark logs on D. Keep runtime selection, optional downloads and rollback on the handset. Exclude weights and private evaluation data from Git.
 
 Under [independent Android operation](INTELLIGENCE.md#independent-android-use), the D drive rule applies to Windows development and review assets. The installed Android app keeps runtime models and state on the phone. Never require a Windows path, shared drive or development machine at runtime.

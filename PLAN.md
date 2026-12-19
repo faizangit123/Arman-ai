@@ -6,6 +6,8 @@ Integrate [natural conversation and implied requests](docs/NATURAL_CONVERSATION.
 
 For [LLM-01 through LLM-05](docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), first connect the local model, task history and capability registry across travel, shopping and workbook requests. Next reconcile proposed and executed targets through corrections and spoken results. Compare stronger local engines against the identical rules-only path, fix the earliest failing layer, and extend coverage to every remaining capability family.
 
+Implement [LLM-06 through LLM-10](docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies) with the active phone work. Qualify stronger local candidates while consolidating the shared semantic coordinator. Migrate domain handlers to typed inputs and structured results. Remove superseded phrase routes, generate speech from verified observations, then audit all entry points and continue the remaining V6 journeys.
+
 ## Adaptive model delivery
 
 Use [automatic free model selection](docs/ADAPTIVE_MODELS.md) to extend the existing phone journey. Connect the catalogue and resource profile to local inference and tool planning. Implement calibrated selection, voice continuity, safe upgrades and rollback together. Validate against unseen tasks on representative phones before promoting a model.

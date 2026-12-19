@@ -4,6 +4,8 @@ Use [natural conversation and implied requests](NATURAL_CONVERSATION.md) to impl
 
 Treat [LLM-01 through LLM-05](NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) as required evidence for INT-01 through INT-06. The selected local model must infer the goal, resolve relevant context, propose necessary steps and help express the grounded answer. Validate and authorize each step independently. Track when the app overrides a correct model decision.
 
+Under [LLM-06 through LLM-10](NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), one local semantic decision system owns ordinary language across all tasks. Replace hand-authored conversation and tool-specific reply strings with generated utterances grounded in typed observations. Verify meaning and speech independently.
+
 Follow [automatic free model selection](ADAPTIVE_MODELS.md) for PHONE-05 and INT-02. Evaluate the complete spoken task, including understanding, validated execution and recovery. The phone chooses among suitable local models automatically. A connected service is a separate opt-in capability.
 
 These are the highest V6 implementation priorities. They supersede older sequencing that starts with isolated web checks, setup demonstrations or secondary screens. Keep the approved design, existing functionality, permissions, payment boundaries, zero-paid default, D drive policy and all open acceptance items. Apply this brief with the [implementation workflow](IMPLEMENTATION_WORKFLOW.md).
@@ -57,7 +59,7 @@ Where credentials, device audio or inventory are unavailable, implement and demo
 
 Support open-ended conversation, explanations, requests, follow-ups and mixed goals in English, Hindi and Hinglish. Handle code-switching, indirect speech, names, relative time, pronouns, negation, hesitation and corrections. Respond in the user's register. Be tactful about frustration and uncertainty. Avoid inferring sensitive traits or claiming certainty about emotions. Ask one focused question when necessary. Never ask the user to repeat already resolved details.
 
-Route ordinary dialogue to a capable conversational model. Use structured planning for actionable requests and typed validators for tool arguments. Keep fast paths for predictable commands. A new wording should not require a new regular expression. Answer “What can you do?” from current tools, permissions and availability. Make unavailable capabilities clear.
+Route ordinary dialogue to a capable conversational model. Use structured planning for actionable requests and typed validators for tool arguments. Keep explicit controls immediate and use the same model-led interpretation for short and long spoken requests. A new wording should not require a new regular expression. Answer “What can you do?” from current tools, permissions and availability. Make unavailable capabilities clear.
 
 ## INT-02 · Select and measure a capable engine
 
