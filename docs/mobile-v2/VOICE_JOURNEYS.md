@@ -8,6 +8,8 @@ For [LLM-06 through LLM-10](../NATURAL_CONVERSATION.md#shared-semantic-decisions
 
 For [MODEL-06 through MODEL-09](../ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), speak a request after a cold start, switch languages, correct the target and interrupt the answer. Verify the current model, receipt, synchronized captions and exactly one audible response. Include an unavailable provider and an unsent draft.
 
+Exercise [MODEL-10 through MODEL-13](../ADAPTIVE_MODELS.md#android-voice-qualification) after a fresh launch. Correct a spoken request midway, switch to Hinglish, open a destination, return through the overlay and decline an action. Check that only the current answer is audible.
+
 Exercise [automatic free model selection](../ADAPTIVE_MODELS.md) with a short exchange, a complex Hinglish request and a spoken correction under load. Verify quick interruption, one corrected result and no repeated speech when an engine changes.
 
 For [independent Android operation](../INTELLIGENCE.md#independent-android-use), try a spoken correction in airplane mode after installing language packs. Restore cellular service and ask for a fresh check. Confirm the local task stays complete, the old reply stops and voice continues without desktop pairing.

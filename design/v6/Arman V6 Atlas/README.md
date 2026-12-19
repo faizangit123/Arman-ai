@@ -8,6 +8,8 @@ For [LLM-06 through LLM-10](../../../docs/NATURAL_CONVERSATION.md#shared-semanti
 
 For [MODEL-06 through MODEL-09](../../../docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), map current engine, measurement progress and fallback reason to existing settings views. Validate long model names and mixed-language responses without clipping.
 
+For [MODEL-10 through MODEL-13](../../../docs/ADAPTIVE_MODELS.md#android-voice-qualification), distinguish text readiness, pending voice checks and actual voice use in AI Engine. Show the active speech state using existing responsive settings layouts.
+
 Map [automatic free model selection](../../../docs/ADAPTIVE_MODELS.md) to the approved engine settings, storage, progress, confirmation and recovery surfaces. Preserve access to the first local conversation.
 
 Review the onboarding, conversation and task variants for [independent Android operation](../../../docs/INTELLIGENCE.md#independent-android-use). A missing desktop connection should never block the first local request.

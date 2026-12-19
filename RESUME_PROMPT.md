@@ -6,6 +6,8 @@ Recover [LLM-06 through LLM-10](docs/NATURAL_CONVERSATION.md#shared-semantic-dec
 
 Resume [MODEL-06 through MODEL-09](docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection) from the last verified handoff. Trace the first missing step between phone measurement, stored comparison, selector, loaded engine and generated speech. Preserve the verified 4B file, existing jobs and all local edits. Resume unfinished voice routes while device checks are pending.
 
+Recover [MODEL-10 through MODEL-13](docs/ADAPTIVE_MODELS.md#android-voice-qualification) with the active model work. Identify the last real voice trial, stored proof, selected and loaded engines, first incomplete speech stage and remaining scripted routes. Continue there without discarding existing work or replaying any action.
+
 Read [automatic free model selection](docs/ADAPTIVE_MODELS.md) alongside PHONE-05. Recover MODEL-01 through MODEL-05, existing model artifacts, runtime checks, measured profiles, active jobs and the next implementation step. Reuse valid results. Continue the Android selector and voice journey without redownloading working models or waiting for a desktop.
 
 Read [independent Android operation](docs/INTELLIGENCE.md#independent-android-use) with the INT brief. Reconcile PHONE-01 through PHONE-05 at every recovery. Continue the first unfinished Android-local step in the active conversation and action journey. Preserve existing work. A stopped PC, missing relay, unavailable device or model experiment must not stall independent coding.

@@ -8,6 +8,8 @@ Implement [LLM-06 through LLM-10](../NATURAL_CONVERSATION.md#shared-semantic-dec
 
 Trace [MODEL-06 through MODEL-09](../ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection) from PhoneTrialPanel and phoneTrial through storeScore, profile reload, decide and model loading. Follow the real response through observed, composeReply and finishReply. Track migrated handlers and remove earlier fixed responses, including reminder, navigation and message handoffs.
 
+Trace [MODEL-10 through MODEL-13](../ADAPTIVE_MODELS.md#android-voice-qualification) from qualification.ts through adaptive.ts and onDevice.ts into the speech pipeline. Follow remaining handler returns through finishReply and playback. Migrate direct strings to typed observations and preserve verified controls.
+
 For [automatic free model selection](../ADAPTIVE_MODELS.md), keep the chosen engine and profile version attached to the turn. Pass validated state to the next engine at a safe boundary and ignore obsolete callbacks after a switch.
 
 Apply [independent Android operation](../INTELLIGENCE.md#independent-android-use) to routing. Keep the conversation and tool plan on Android. Separate local inference, optional remote inference and live retrieval. Preserve task identity, receipts and cancellation across network changes.

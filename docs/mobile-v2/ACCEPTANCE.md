@@ -8,6 +8,8 @@ Apply [LLM-06 through LLM-10](../NATURAL_CONVERSATION.md#shared-semantic-decisio
 
 Require [MODEL-06 through MODEL-09](../ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection) across English, Hindi and Hinglish. Demonstrate the actual automatic engine after restart, check a fallback and verify a spoken correction. Legacy fixed text and unintended silence fail conversational acceptance.
 
+Under [MODEL-10 through MODEL-13](../ADAPTIVE_MODELS.md#android-voice-qualification), reject text-only promotion, callbacks counted as audible proof, mismatched voice profiles and unintended silence. Require a physical cold-start voice turn, an interruption and a safe fallback.
+
 Add [automatic free model selection](../ADAPTIVE_MODELS.md) to the Android review matrix. Compare different memory conditions on the same handset, switch during a corrected task, verify restart after a failed upgrade and confirm actual speech on both supported editions.
 
 Add [independent Android operation](../INTELLIGENCE.md#independent-android-use) to the physical test matrix. Check both editions with the PC off, no server configured, first on cellular and then offline after setup. Record actual speech, local effects, direct retrieval and duplicate-free recovery separately.

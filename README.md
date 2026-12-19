@@ -8,6 +8,8 @@ The goal in [LLM-06 through LLM-10](docs/NATURAL_CONVERSATION.md#shared-semantic
 
 The Android goals in [MODEL-06 through MODEL-09](docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection) cover qualification and automatic use of Qwen3 4B on capable phones, safe fallback, and generated replies through the last remaining conversation routes. Their completion requires device evidence.
 
+Under [MODEL-10 through MODEL-13](docs/ADAPTIVE_MODELS.md#android-voice-qualification) the phone should automatically use qualified Qwen3 4B for natural voice interaction. The project tracks recognition, language understanding, generated replies and audible delivery separately.
+
 The V6 roadmap includes [automatic free model selection](docs/ADAPTIVE_MODELS.md). Arman should choose an appropriate local engine for the phone and task, explain the choice and retain offline operation. See the [checklist](ASTRA_CHECKLIST.md) for verified coverage.
 
 The V6 target is [independent Android operation](docs/INTELLIGENCE.md#independent-android-use). Core assistance must work without a PC or server to maintain. Live searches and online transactions still need internet and appropriate provider access. The [acceptance checklist](ASTRA_CHECKLIST.md) records what has actually been demonstrated.

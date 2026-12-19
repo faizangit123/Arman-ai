@@ -8,6 +8,8 @@ For [LLM-06 through LLM-10](NATURAL_CONVERSATION.md#shared-semantic-decisions-an
 
 Under [MODEL-06 through MODEL-09](ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), migrate remaining search, article and Wikipedia status strings to evidence-based generation. Distinguish a browser handoff from a claim supported by a retrieved page.
 
+Under [MODEL-10 through MODEL-13](ADAPTIVE_MODELS.md#android-voice-qualification), generate natural spoken research summaries with current evidence and source attribution. Replace fixed article-opening replies and suppress stale narration after a source change.
+
 With [automatic free model selection](ADAPTIVE_MODELS.md), preserve query scope, timestamps and citations across local engine changes. Fetch current evidence directly, cancel superseded reads and keep tool access independent of model hosting.
 
 Exercise [independent Android operation](INTELLIGENCE.md#independent-android-use) using cellular data with the PC off, no forwarding and no hosted model. Perform permitted discovery and page reading from Android. Keep private context local and distinguish offline cached results from fresh retrieval.

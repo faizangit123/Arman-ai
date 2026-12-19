@@ -8,6 +8,8 @@ For [LLM-06 through LLM-10](../../../../docs/NATURAL_CONVERSATION.md#shared-sema
 
 For [MODEL-06 through MODEL-09](../../../../docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), verify physical speech, actual engine identity and corrected content through both app and companion. A successful preview cannot close the Android checklist.
 
+For [MODEL-10 through MODEL-13](../../../../docs/ADAPTIVE_MODELS.md#android-voice-qualification), verify the current answer is heard once and that interruption immediately stops audio and corresponding movement. Check intentional silence separately.
+
 During [automatic free model selection](../../../../docs/ADAPTIVE_MODELS.md), verify the character stays responsive under inference load and stops stale speaking cues when interrupted. Include frame timing alongside phone measurements.
 
 Include [independent Android operation](../../../../docs/INTELLIGENCE.md#independent-android-use) in the character review. Confirm offline launch, actual phone playback cues and the transition from a pending web step to local speech.

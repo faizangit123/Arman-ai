@@ -8,6 +8,8 @@ Under [LLM-06 through LLM-10](docs/NATURAL_CONVERSATION.md#shared-semantic-decis
 
 For [MODEL-06 through MODEL-09](docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), a compatible phone automatically uses a qualified Qwen3 4B model when it wins the comparison, including after restart. Every conversational response is generated from the current context or result. The user never has to choose an engine to begin qualification.
 
+Success under [MODEL-10 through MODEL-13](docs/ADAPTIVE_MODELS.md#android-voice-qualification) means a user can speak naturally to Arman on a compatible phone with the PC off. When Qwen3 4B qualifies and wins, it understands and answers the user by voice across tasks without a manual engine switch.
+
 Arman should work well on each supported phone without requiring the owner to understand model names. [automatic free model selection](docs/ADAPTIVE_MODELS.md) must balance correct actions and natural multilingual conversation with speed, heat, battery and memory. Keep the core free and independent.
 
 The assistant must work wherever the user takes their phone. [independent Android operation](docs/INTELLIGENCE.md#independent-android-use) is a release goal for both Android editions. Require local intelligence, voice, memory and actions with the PC off. Let the phone use its own internet for live tasks. Keep other inference services optional.

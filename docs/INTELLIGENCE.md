@@ -8,6 +8,8 @@ Under [LLM-06 through LLM-10](NATURAL_CONVERSATION.md#shared-semantic-decisions-
 
 Under [MODEL-06 through MODEL-09](ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), the selected engine must actually interpret requests and generate verified replies. Record which model served each step and investigate any mismatch between the selected and loaded model.
 
+Apply [MODEL-10 through MODEL-13](ADAPTIVE_MODELS.md#android-voice-qualification) to dialogue, decisions and responses. Credit only the engine that actually produced each stage. Check intelligibility, meaning and continuity with new English, Hindi and Hinglish speech.
+
 Follow [automatic free model selection](ADAPTIVE_MODELS.md) for PHONE-05 and INT-02. Evaluate the complete spoken task, including understanding, validated execution and recovery. The phone chooses among suitable local models automatically. A connected service is a separate opt-in capability.
 
 These are the highest V6 implementation priorities. They supersede older sequencing that starts with isolated web checks, setup demonstrations or secondary screens. Keep the approved design, existing functionality, permissions, payment boundaries, zero-paid default, D drive policy and all open acceptance items. Apply this brief with the [implementation workflow](IMPLEMENTATION_WORKFLOW.md).

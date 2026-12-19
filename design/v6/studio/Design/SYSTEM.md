@@ -8,6 +8,8 @@ For [LLM-06 through LLM-10](../../../../docs/NATURAL_CONVERSATION.md#shared-sema
 
 For [MODEL-06 through MODEL-09](../../../../docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), maintain separate states for installed, qualifying, eligible and active engines. Use real observations for assistant responses and keep static system controls accessible.
 
+For [MODEL-10 through MODEL-13](../../../../docs/ADAPTIVE_MODELS.md#android-voice-qualification), separate voice eligibility, active listening, reply validation, audible speech and fallback states. Maintain accessibility and stop controls throughout.
+
 For [automatic free model selection](../../../../docs/ADAPTIVE_MODELS.md), distinguish selecting, downloading, verifying, active and recovered states. Identify the engine actually serving the turn. Keep optional settings separate from ordinary voice use.
 
 For [independent Android operation](../../../../docs/INTELLIGENCE.md#independent-android-use), distinguish unavailable internet, missing speech resources and optional engine setup. Keep unrelated phone controls enabled in each state.

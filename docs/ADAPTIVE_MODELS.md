@@ -68,7 +68,7 @@ Implement MODEL-06 through MODEL-09 alongside LLM-06 through LLM-10. The user sh
 
 ### MODEL-06 · Connect measurement to selection
 
-The reviewed Android draft's selector in adaptive.ts reads Profile.trial for optional models. PhoneTrialPanel.tsx stores planning segments without that comparison, and onDevice.ts updates voice timing on an existing profile. Trace the current implementations and their successors. Fix the producer, storage and consumer together. Preserve the safety and quality gates.
+Keep the comparison producer, profile storage and selector in sync. Preserve the safety and quality gates. A planning score alone cannot satisfy the comparison contract. Verify that onDevice.ts preserves matching trial evidence during later voice timing updates.
 
 - Define one typed, versioned profile shared by phoneTrial.ts, the calibration UI, onDevice.ts and adaptive.ts. Use the same identity when writing and reading. Bind it to model digest, runtime, relevant device configuration, context, task, language, evaluation revision and time. Invalidate incompatible evidence after an upgrade.
 - Run the actual candidate locally against the bundled engine, isolated disabled control and frozen earlier implementation using matched, independent examples. Score plan, short chat, longer dialogue and document work separately in English, Hindi and Hinglish. Test generated replies as well as decisions. Separate calibration inputs from unseen acceptance cases. Never execute live effects during a comparison.
@@ -93,3 +93,36 @@ Exercise stale, incomplete, unsafe and corrupted profiles, interrupted calibrati
 ### MODEL-09 · Retire remaining scripted conversation
 
 Complete the [generated conversation migration](NATURAL_CONVERSATION.md#remaining-conversation-routes) for every capability and entry point. Verify that the selected model receives the correct observation, generates the answer and delivers it once. A task that displays an old fixed response or silently suppresses speech remains incomplete. Keep a per-route record in the [capability audit](capability-audit.md) and a resumable checkpoint in the [checklist](../ASTRA_CHECKLIST.md).
+
+## Android voice qualification
+
+Implement MODEL-10 through MODEL-13 as the voice extension of MODEL-06 through MODEL-09. Preserve the existing safety, quality, latency and resource gates. Use the [pinned Qwen3 4B artifact](PHONE_MODEL_CATALOGUE.md#qwen3-4b-android-artifact) on compatible phones. Keep all four rows open until their distinct evidence is available.
+
+### MODEL-10 · Give candidates a way to qualify for speech
+
+The reviewed code initializes trial.voiceVerified to false in qualification.ts. The selector requires verified voice evidence, while observeUsefulSpeech records timing. A model that cannot serve a normal voice turn until qualified needs a separate path to demonstrate that it works.
+
+1. Start from an installed, integrity-checked candidate with matching nonvoice results. In Automatic mode schedule bounded, local speech evaluation through the same Android model loader. Exercise the candidate explicitly inside the trial without selecting it for ordinary user turns. Never require the user to choose a model manually or edit a profile.
+2. Keep idle evaluation silent and free of external actions. Use isolated fixtures and existing download and microphone permissions. For physical voice evaluation use an opted-in foreground check with the microphone and current output route. Never start background recording or surprise playback. Respect mute, audio focus, accessibility settings and stop requests. A skipped or declined check preserves the working engine.
+3. Exercise a real spoken input, final recognition, contextual decision, isolated observation or dialogue, candidate-generated answer, factual validation, local speech synthesis and playback. Include correction, interruption and a new follow-up. Use fresh turns in English, Hindi and Hinglish. Keep planning, short conversation, longer conversation and documents separate. Only qualify the task and language actually measured.
+4. Associate every sample with the turn revision, actual loaded engine, model digest, task, language, runtime configuration, synthesis voice and output route. Record decision and answer engines independently. If a different model produced the reply, it cannot establish Qwen3 reply quality. A fallback, static prompt, progress sound or stale playback cannot count as a successful candidate answer.
+
+### MODEL-11 · Validate and persist voice evidence
+
+Use a single producer of validated voice evidence. Measure from end of speech and final recognition to the first useful audible phrase, with separate recognition, inference, synthesis, playback, completion and interruption timings. Use a monotonic clock. Separate cold and warm samples. Keep the existing minimum sample and latency checks. A synthesis request, text completion, playback callback or simulated success alone cannot establish that the answer was audible or intelligible. Document the physical verification method, such as a consented listening check with known test facts. Report callback timing separately when accurate acoustic timing is unavailable.
+
+Validate the observed language, meaning, source facts and intelligibility. Reject unsafe targets, incorrect units, false completion, duplicate speech and missed interruption. Count failures and timeouts in the comparison. A cancelled trial cannot qualify a model. No trial may send a message, commit a purchase, edit a real document or expose private data. Store redacted measurements and verification provenance only. Do not persist microphone audio or transcripts as qualification data.
+
+Derive voiceVerified from complete matching evidence. Never set it merely because text passed or a model is installed. Merge evidence atomically with the matching comparison in app-private storage. Preserve valid proof when a new timing sample arrives. Reject late writes from cancelled or superseded turns. Invalidate incompatible or expired proof after a model, speech engine, voice, route or runtime change. Recheck the affected scope without destroying unrelated profiles. Protect against concurrent timing writes, interrupted saves, malformed records and app restarts.
+
+### MODEL-12 · Verify Qwen3 4B in normal Android voice use
+
+After qualification, cold-start the installed app in Automatic mode with the PC off. Speak through the normal microphone and floating companion. Confirm the selected model actually completed each eligible stage. Qwen3 4B interprets language and generates text. The recognizer converts audio to text and the speech synthesizer renders the approved reply. Record those engines separately. A Qwen3 label in settings cannot establish what generated or spoke an answer.
+
+Prefer Qwen3 4B when it qualifies and wins for the current device, task and language. Show actual usage, pending checks, fallback reason and recovery in AI Engine. Verify a cold voice turn, a warmed follow-up, code-switching, correction during speech, return from another app and interruption on a real phone. Measure sustained latency, heat, memory and battery with the mascot and speech stack running. Preserve the best safe alternative under pressure, after opt-out or when evidence is incomplete. Never silently use a PC or hosted provider.
+
+Test both promotion and rejection through the production loader. Cover missing evidence, timing-only callbacks, wrong engine, voice changes, stale task versions, denied access, failed playback, wake from background, resource pressure and rollback. Confirm a valid profile survives restart, an invalid profile cannot promote and a later successful trial restores eligibility. Keep host, emulator and physical results distinct.
+
+### MODEL-13 · Close every remaining conversational route
+
+Apply [the voice completion audit](NATURAL_CONVERSATION.md#voice-completion-audit) across all V6 surfaces. Track real generated speech, failures and remaining shortcuts per route. Preserve the user's ability to stop, review and decline. Continue independent implementation if the required hardware is unavailable.

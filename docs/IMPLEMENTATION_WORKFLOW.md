@@ -8,6 +8,8 @@ Implement [LLM-06 through LLM-10](NATURAL_CONVERSATION.md#shared-semantic-decisi
 
 For [MODEL-06 through MODEL-09](ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), implement the phone measurement writer and reader in the same batch. Continue converting handlers while qualification runs. Capture the first failing stage and avoid repeating intact model downloads or completed actions.
 
+For [MODEL-10 through MODEL-13](ADAPTIVE_MODELS.md#android-voice-qualification), implement the trial, evidence writer, selector and voice path together. While builds run, migrate outstanding handlers. A passing text test cannot close an audible conversation requirement.
+
 Batch [automatic free model selection](ADAPTIVE_MODELS.md) with the actual conversation and tool paths. While a review build runs, develop isolated selection cases outside its inputs. Reuse profiles and measurements until the runtime, model or relevant conditions change.
 
 For [independent Android operation](INTELLIGENCE.md#independent-android-use), prioritize the Android user journey while optional desktop experiments run. When hardware is absent, implement offline state, phone model selection, voice recovery and safe reconnection independently. Keep physical checks pending.

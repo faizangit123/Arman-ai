@@ -15,6 +15,10 @@ Use the exact artifact below for the [Android qualification path](ADAPTIVE_MODEL
 
 The cache path is for development only. Resolve the app-private verified model on Android. Check the candidate against this record and the native catalogue before launch. A successful workstation run does not prove Android compatibility, voice quality or eligibility.
 
+## Voice eligibility for Qwen3 4B
+
+Follow [Android voice qualification](ADAPTIVE_MODELS.md#android-voice-qualification) after installation. Record the exact language model used for interpretation and reply generation, speech recognizer, synthesis engine and voice, audio route, language, task and app runtime. The GGUF supplies language inference. Android needs a functioning speech pipeline for a natural audible response. Keep text qualification, voice eligibility and a verified physical conversation as separate outcomes. A workstation download or a successful text comparison cannot activate voice eligibility.
+
 ## Qualification requirements
 
 Apply [LLM-06 through LLM-10](NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies) and [automatic local selection](ADAPTIVE_MODELS.md). A catalogue entry describes a candidate. It does not establish that a phone can run it or that it should answer a particular turn.

@@ -8,6 +8,8 @@ Under [LLM-06 through LLM-10](NATURAL_CONVERSATION.md#shared-semantic-decisions-
 
 For [MODEL-06 through MODEL-09](ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), reuse the [verified development artifact](PHONE_MODEL_CATALOGUE.md#qwen3-4b-android-artifact) on D. Keep model caches and redacted trial outputs there. Android must resolve its own app-private file without a workstation dependency.
 
+For [MODEL-10 through MODEL-13](ADAPTIVE_MODELS.md#android-voice-qualification), keep development speech-test fixtures and sanitized measurements on D. Store eligibility privately on the phone. Keep microphone recordings, personal transcripts, model weights and device evidence outside Git.
+
 For [automatic free model selection](ADAPTIVE_MODELS.md), store development weights, conversion tools, caches and benchmark logs on D. Keep runtime selection, optional downloads and rollback on the handset. Exclude weights and private evaluation data from Git.
 
 Under [independent Android operation](INTELLIGENCE.md#independent-android-use), the D drive rule applies to Windows development and review assets. The installed Android app keeps runtime models and state on the phone. Never require a Windows path, shared drive or development machine at runtime.

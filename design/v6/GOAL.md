@@ -8,6 +8,8 @@ For [LLM-06 through LLM-10](../../docs/NATURAL_CONVERSATION.md#shared-semantic-d
 
 The V6 outcome for [MODEL-06 through MODEL-09](../../docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection) is effortless automatic model choice and a companion that speaks its own grounded response throughout every journey, including clarifications and failure recovery.
 
+Under [MODEL-10 through MODEL-13](../../docs/ADAPTIVE_MODELS.md#android-voice-qualification), the V6 companion responds naturally with grounded speech, matching captions and immediate interruption. Preserve the approved visual design.
+
 Present [automatic free model selection](../../docs/ADAPTIVE_MODELS.md) quietly in the approved V6 experience. Users should be able to speak immediately and understand an engine change without choosing technical settings.
 
 For [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use), the approved V6 character and primary voice controls must remain usable away from the home network and when the PC is off. Preserve local action feedback in airplane mode.

@@ -8,6 +8,8 @@ For [LLM-06 through LLM-10](../../../../docs/NATURAL_CONVERSATION.md#shared-sema
 
 Under [MODEL-06 through MODEL-09](../../../../docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), model loading or calibration must never trigger speaking motion. Tie movement to the current audio stream, including cancellation and safe regeneration.
 
+Under [MODEL-10 through MODEL-13](../../../../docs/ADAPTIVE_MODELS.md#android-voice-qualification), synchronize speech motion with actual playback. Calibration, a rejected draft and a silent fallback must never animate the mascot as if it were speaking.
+
 For [automatic free model selection](../../../../docs/ADAPTIVE_MODELS.md), preserve actual playback timing and reduced-motion preferences under load. Model warm-up must never animate an answer as if it were already audible.
 
 For [independent Android operation](../../../../docs/INTELLIGENCE.md#independent-android-use), drive listening and speaking motion from phone events. End a stale animation when its request stops. Keep local motion responsive during a remote timeout.

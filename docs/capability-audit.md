@@ -8,6 +8,8 @@ Audit [LLM-06 through LLM-10](NATURAL_CONVERSATION.md#shared-semantic-decisions-
 
 For [MODEL-06 through MODEL-09](ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), track each route by surface, language, task, profile revision, actual model, evidence type, generated reply, rejected attempts, unintended silence, audible result and receipt. Record bypasses as open work. Keep the [conversation inventory](NATURAL_CONVERSATION.md#remaining-conversation-routes) linked to the checklist.
 
+For [MODEL-10 through MODEL-13](ADAPTIVE_MODELS.md#android-voice-qualification), record the actual decision and reply model, recognizer, synthesis voice, output route, qualification scope, first audible phrase, interruption and receipt alignment. Flag legacy prose, muted fallback, language errors and missing hardware proof separately.
+
 For [automatic free model selection](ADAPTIVE_MODELS.md), compare correct tool outcomes across feasible local models on the same held-out goals. Record the actual model, device, language, peak memory, time to speech and reason for each override. Do not count model variants as extra capabilities.
 
 For [independent Android operation](INTELLIGENCE.md#independent-android-use), label evidence by environment. Distinguish phone offline, direct cellular or Wi-Fi, optional hosted inference and paired desktop. Only standalone physical runs can close the corresponding PHONE criteria.

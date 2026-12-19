@@ -8,6 +8,8 @@ Review [LLM-06 through LLM-10](../../docs/NATURAL_CONVERSATION.md#shared-semanti
 
 For [MODEL-06 through MODEL-09](../../docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), review actual generated speech, fallback transparency and selection after restart. Flag fixed replies or silent task completions even if the corresponding card looks correct.
 
+Under [MODEL-10 through MODEL-13](../../docs/ADAPTIVE_MODELS.md#android-voice-qualification), review variable-length natural replies with a real speaker. Check interruptions, incorrect language and silent outcomes alongside visual alignment.
+
 Review [automatic free model selection](../../docs/ADAPTIVE_MODELS.md) on compact screens and at large font sizes. Check that the reason for selection, upgrade size, cancellation and recovery remain readable without hiding voice controls.
 
 Review [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use) with no paired host. Confirm the character, live captions, local controls and recovery messages fit compact and large screens when speech resources or internet are unavailable.

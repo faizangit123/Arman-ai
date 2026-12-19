@@ -8,6 +8,8 @@ Under [LLM-06 through LLM-10](../../../docs/NATURAL_CONVERSATION.md#shared-seman
 
 For [MODEL-06 through MODEL-09](../../../docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), distinguish the available model from the engine serving the current turn. Keep model status labels separate from the generated transcript.
 
+For [MODEL-10 through MODEL-13](../../../docs/ADAPTIVE_MODELS.md#android-voice-qualification), keep localized interface labels distinct from generated conversation. Accommodate different voice lengths and mixed-script captions at large text sizes.
+
 Use the existing V6 controls for [automatic free model selection](../../../docs/ADAPTIVE_MODELS.md). Show a short selection reason, optional download size and a clear way to keep the installed model.
 
 Use [independent Android operation](../../../docs/INTELLIGENCE.md#independent-android-use) to review engine setup and connectivity states. Keep the ordinary voice path prominent and remote setup optional.

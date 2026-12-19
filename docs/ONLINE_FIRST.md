@@ -8,6 +8,8 @@ For [LLM-06 through LLM-10](NATURAL_CONVERSATION.md#shared-semantic-decisions-an
 
 Verify [MODEL-06 through MODEL-09](ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection) with a locally running engine and the PC off. Keep live retrieval on the handset when connected. On network loss, preserve local conversation and describe missing live evidence without a scripted fallback.
 
+Verify [MODEL-10 through MODEL-13](ADAPTIVE_MODELS.md#android-voice-qualification) with the PC off. Separate online evidence retrieval from local voice inference. A network failure must leave the local conversation usable and avoid unsupported claims.
+
 Use [automatic free model selection](ADAPTIVE_MODELS.md) independently of connectivity. A phone can reason locally and retrieve fresh public facts over cellular. A network change or slow model never authorizes sending private context to another engine.
 
 Under [independent Android operation](INTELLIGENCE.md#independent-android-use), online-first means using the phone's own connection to check changing facts. Local reasoning and phone actions must stay available when all remote inference is disabled. Network loss leaves fresh results pending and preserves local progress.

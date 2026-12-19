@@ -8,6 +8,8 @@ Use [LLM-06 through LLM-10](NATURAL_CONVERSATION.md#shared-semantic-decisions-an
 
 To verify [MODEL-06 through MODEL-09](ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), leave the phone in Automatic mode. Allow an eligible 4B trial under the existing download policy. Check the engine actually serving a request before and after restarting with the PC off. Record the specific fallback reason if it does not qualify.
 
+Verify [MODEL-10 through MODEL-13](ADAPTIVE_MODELS.md#android-voice-qualification) with Automatic mode and the PC off. Check that Qwen3 4B completed the relevant voice stages after restart. Report pending qualification, inaccessible audio or a fallback accurately. Do not require manual model selection.
+
 ## Automatic on this phone
 
 The V6 target is [automatic free model selection](ADAPTIVE_MODELS.md). Start with the included engine. AI Engine should display the active local model and why it fits. Optional upgrades show their size and network policy. A declined or failed download must keep local chat working. Check the [acceptance record](../ASTRA_CHECKLIST.md) for availability in a particular build.

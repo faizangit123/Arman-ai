@@ -8,6 +8,8 @@ Under [LLM-06 through LLM-10](../NATURAL_CONVERSATION.md#shared-semantic-decisio
 
 Under [MODEL-06 through MODEL-09](../ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), the installed phone owns model selection, execution and reply generation. Use the same evidence and voice policy across the main screen, floating assistant and return from another app.
 
+Under [MODEL-10 through MODEL-13](../ADAPTIVE_MODELS.md#android-voice-qualification), serve the same natural conversation across the app and companion. Preserve language, voice identity, current goal and interruption state when switching surfaces.
+
 The current Android target includes [automatic free model selection](../ADAPTIVE_MODELS.md). Keep the first local turn usable before optional model downloads or performance calibration finish.
 
 Use [independent Android operation](../INTELLIGENCE.md#independent-android-use) for current runtime requirements. A working installed Android build must carry core conversations and local actions independently of desktop setup or private services.

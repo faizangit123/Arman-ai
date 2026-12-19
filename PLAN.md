@@ -10,6 +10,8 @@ Implement [LLM-06 through LLM-10](docs/NATURAL_CONVERSATION.md#shared-semantic-d
 
 Deliver [MODEL-06 through MODEL-09](docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection) in one connected batch. Connect calibration to persistence and selection, exercise Qwen3 4B on Android, and replace legacy response handlers. Verify a cold start, a rejected candidate, a corrected task and a spoken result on both assistant surfaces.
 
+Implement [MODEL-10 through MODEL-13](docs/ADAPTIVE_MODELS.md#android-voice-qualification) alongside the current Android work. First connect candidate trials and validated evidence to the selector, then prove selection after restart. Convert the remaining handlers to generated speech in parallel and audit every surface before closure.
+
 ## Adaptive model delivery
 
 Use [automatic free model selection](docs/ADAPTIVE_MODELS.md) to extend the existing phone journey. Connect the catalogue and resource profile to local inference and tool planning. Implement calibrated selection, voice continuity, safe upgrades and rollback together. Validate against unseen tasks on representative phones before promoting a model.

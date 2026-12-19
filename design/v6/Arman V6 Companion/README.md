@@ -8,6 +8,8 @@ Use [LLM-06 through LLM-10](../../../docs/NATURAL_CONVERSATION.md#shared-semanti
 
 Under [MODEL-06 through MODEL-09](../../../docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), verify the overlay continues a generated response once, even if model qualification completes while another app is foregrounded.
 
+Use [MODEL-10 through MODEL-13](../../../docs/ADAPTIVE_MODELS.md#android-voice-qualification) to verify that an interrupted floating response stops on both surfaces and that only the revised answer resumes.
+
 For [automatic free model selection](../../../docs/ADAPTIVE_MODELS.md), retain compact voice input and the task receipt when a local engine is released. The overlay must share its model state with the app.
 
 For [independent Android operation](../../../docs/INTELLIGENCE.md#independent-android-use), retain a responsive local floating companion in supported editions. Keep pending online actions distinct from completed phone work.

@@ -10,6 +10,8 @@ For [LLM-06 through LLM-10](docs/NATURAL_CONVERSATION.md#shared-semantic-decisio
 
 For [MODEL-06 through MODEL-09](docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), checkpoint which profile fields were produced and reloaded, the actual Android engine used, why it qualified or fell back, and the next unconverted voice route. Preserve the ongoing host trials separately from phone evidence.
 
+For [MODEL-10 through MODEL-13](docs/ADAPTIVE_MODELS.md#android-voice-qualification), checkpoint candidate identity, trial scope, voice proof, cold-start use and outstanding physical checks. Hand off the next fixed or unintentionally silent route with its handler and last observed result.
+
 ## Phone model selection handoff
 
 Follow [automatic free model selection](docs/ADAPTIVE_MODELS.md) next within the current Android batch. Reconcile local model management, onDevice.ts, the native bridge and voice state before editing. Preserve active build inputs and evidence. Extend the existing loading path to choose among verified candidates, then record measured decisions, resource limits and pending physical checks.

@@ -10,6 +10,8 @@ On every implementation start, resume and compaction apply [LLM-06 through LLM-1
 
 On startup, resume and compaction prioritize [MODEL-06 through MODEL-09](docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection). Fix the Android trial writer, profile storage and selector together. Run Qwen3 4B on eligible phones and verify automatic use after restart. Finish removing scripted responses and unintended silence across every handler. Preserve approvals and never waive missing evidence.
 
+On startup, resume and compaction apply [MODEL-10 through MODEL-13](docs/ADAPTIVE_MODELS.md#android-voice-qualification) first within the active voice work. Connect real candidate speech testing to persisted eligibility and cold-start selection. Trace remaining fixed and silent replies through actual audio. Keep Android evidence distinct from host tests.
+
 ## Automatic on-device model selection
 
 On startup, resume and compaction read [automatic free model selection](docs/ADAPTIVE_MODELS.md). Apply MODEL-01 through MODEL-05 within PHONE-05 and INT-02. Default to the best verified free local option for the actual device, language and task. Start with the working bundled engine, calibrate without blocking voice, then adapt safely. Never choose solely by RAM or require cloud inference, a desktop or a private server. Keep these checklist items open until supported by real evidence.
