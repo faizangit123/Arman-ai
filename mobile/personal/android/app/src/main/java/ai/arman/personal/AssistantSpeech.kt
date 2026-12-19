@@ -1,6 +1,12 @@
 package ai.arman.personal
 
 import android.content.Context
+import android.content.BroadcastReceiver
+import android.content.Intent
+import android.content.IntentFilter
+import android.app.KeyguardManager
+import android.os.PowerManager
+import androidx.core.content.ContextCompat
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -30,13 +36,62 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         if(!ready)releaseEngine()
         finish("timeout",true)
     }
-    init { ctx.addLifecycleEventListener(this) }
+    // The overlay service and React activity share the same main thread.
+    // Cancelling a session never starts an activity or a second recognizer.
+    private val interruption: (String) -> Unit = { reason ->
+        VoiceLifecycle.handoff(false)
+        finish("stopped", true)
+        FloatingControl.caption(null)
+        if (ctx.hasActiveReactInstance()) ctx.emitDeviceEvent("ArmanVoiceStopped", reason)
+    }
+    private val privacy = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.action) {
+                Intent.ACTION_SCREEN_OFF -> interruption("locked")
+                AudioManager.ACTION_MICROPHONE_MUTE_CHANGED -> if (audio.isMicrophoneMute) interruption("muted")
+            }
+        }
+    }
+    init {
+        ctx.addLifecycleEventListener(this)
+        VoiceLifecycle.stop = interruption
+        ContextCompat.registerReceiver(ctx, privacy, IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(AudioManager.ACTION_MICROPHONE_MUTE_CHANGED)
+        }, ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+
+    private val recognition = OfflineRecognition(ctx)
+    @ReactMethod fun offlineLanguage(tag: String, download: Boolean, result: Promise) {
+        recognition.language(tag, download, result)
+    }
+
+    @ReactMethod fun captureStatus(result: Promise) {
+        main.post {
+            val activity = ctx.currentActivity
+            val state = when {
+                activity == null || activity.isFinishing || activity.isDestroyed ||
+                    ctx.lifecycleState != com.facebook.react.common.LifecycleState.RESUMED -> "background"
+                ctx.getSystemService(KeyguardManager::class.java).isDeviceLocked ||
+                    !ctx.getSystemService(PowerManager::class.java).isInteractive -> "locked"
+                ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) !=
+                    android.content.pm.PackageManager.PERMISSION_GRANTED -> "denied"
+                audio.isMicrophoneMute -> "muted"
+                else -> "ready"
+            }
+            result.resolve(state)
+        }
+    }
 
     @ReactMethod fun play(id:String,text:String,language:String,rate:Double,result:Promise) {
         main.post {
             finish("stopped",true)
             val handoff=id.startsWith("overlay-") && FloatingControl.visible() &&
+                VoiceLifecycle.consumeHandoff() &&
                 text in setOf("I opened it. Tap me to continue.","Khol diya. Main yahin hoon.")
+            if(id.startsWith("overlay-") && !handoff){result.resolve("stopped");return@post}
+            if(ctx.getSystemService(KeyguardManager::class.java).isDeviceLocked ||
+                !ctx.getSystemService(PowerManager::class.java).isInteractive){result.resolve("background");return@post}
             if(!handoff && (ctx.lifecycleState!=com.facebook.react.common.LifecycleState.RESUMED || ctx.currentActivity==null)){
                 result.resolve("background");return@post
             }
@@ -132,12 +187,31 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
     @ReactMethod fun stop(result:Promise){main.post{finish("stopped",true);result.resolve(null)}}
     @ReactMethod fun isSpeaking(result:Promise){main.post{result.resolve(active!=null)}}
     override fun onHostResume(){main.post{
+        VoiceLifecycle.handoff(false)
         if(active?.id?.startsWith("overlay-")==true)finish("stopped",true)
         FloatingControl.caption(null)
     }}
     override fun onHostPause(){main.post{finish("background",true)}}
     override fun onHostDestroy(){main.post{finish("stopped",true);releaseEngine()}}
-    override fun invalidate(){ctx.removeLifecycleEventListener(this);onHostDestroy();super.invalidate()}
+    override fun invalidate(){
+        if (VoiceLifecycle.stop === interruption) VoiceLifecycle.stop = null
+        recognition.close()
+        ctx.unregisterReceiver(privacy)
+        ctx.removeLifecycleEventListener(this)
+        onHostDestroy()
+        super.invalidate()
+    }
+}
+
+internal object VoiceLifecycle {
+    // Only one recently accepted, non-document launch may announce itself.
+    // A model answer that happens to start with "Opened" cannot authorize audio.
+    private val until = java.util.concurrent.atomic.AtomicLong(0L)
+    fun handoff(allowed: Boolean) {
+        until.set(if (allowed) android.os.SystemClock.elapsedRealtime() + 5000L else 0L)
+    }
+    fun consumeHandoff() = until.getAndSet(0L) > android.os.SystemClock.elapsedRealtime()
+    @Volatile var stop: ((String) -> Unit)? = null
 }
 
 internal object SpeechPulse { @Volatile var last=0L }

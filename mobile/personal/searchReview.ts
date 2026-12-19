@@ -1,5 +1,7 @@
-export type Flight={kind:'flight';from:string;to:string;day:string;time:string;travellers:number};
-export type SearchDraft=Flight|{kind:'web';query:string};
+type TripFields={from:string;to:string;day:string;time:string;travellers:number;travelClass?:string;budget?:string};
+export type Flight=TripFields&{kind:'flight'};
+export type Trip=Flight|(TripFields&{kind:'rail'});
+export type SearchDraft=Trip|{kind:'web';query:string};
 export const emptyTrip=():Flight=>({kind:'flight',from:'',to:'',day:'',time:'',travellers:1});
 export function cityName(value:unknown){
   if(typeof value!=='string')return '';
@@ -7,7 +9,7 @@ export function cityName(value:unknown){
   return /^[\p{L}\p{M}][\p{L}\p{M} .'’-]{1,79}$/u.test(name)?name:'';
 }
 export function withDeparture(v:SearchDraft,city:string):SearchDraft{
-  return v.kind==='flight'&&!v.from.trim()&&cityName(city)?{...v,from:cityName(city)}:v;
+  return v.kind!=='web'&&!v.from.trim()&&cityName(city)?{...v,from:cityName(city)}:v;
 }
 const weekdays=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 const hourWords=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
@@ -28,17 +30,62 @@ export function dayOfTravel(raw:string,now=new Date()){
   date.setDate(now.getDate()+offset);
   return localDate(date);
 }
+const classes={
+  flight:['Economy','Premium economy','Business','First class'],
+  rail:['Sleeper','Second sitting','Chair car','Executive chair car','1A','2A','3A','3E','SL','CC','2S','EC'],
+};
+export function travelClass(kind:Trip['kind'],input:string){
+  const name=input.trim().replace(/^(?:in |class |travel class )/i,'').replace(/ class$/i,'').toLowerCase();
+  const alias:Record<string,string>={'first':'first class','first ac':'1a','second ac':'2a','third ac':'3a',
+    'ac first':'1a','ac two tier':'2a','ac three tier':'3a','ac chair car':'cc','ac 2 tier':'2a','ac 3 tier':'3a'};
+  return classes[kind].find(item=>item.toLowerCase()===(alias[name]??name));
+}
+export function tripLimit(input:string){
+  const s=input.trim().replace(/^(?:₹|rs\.?|inr)\s*/i,'').replace(/\s*(?:rupees?|rupaye|रुपये)$/iu,'');
+  if(!/^(?:[1-9]\d{0,7}|[1-9]\d{0,2}(?:,\d{3})+|[1-9]\d?(?:,\d{2})+,\d{3})$/.test(s))return '';
+  const limit=s.replace(/,/g,'');
+  return limit.length<=8?limit:'';
+}
+function preferences(v:Trip) {
+  return [v.travelClass,v.budget&&'total budget INR '+v.budget].filter(Boolean);
+}
+const limitPattern=/(?:^|\s+)(?:(?:total )?budget(?: of| is)?|under|up to|within|maximum|max)\s+(.+)$/i;
+function routeSuffix(value:string,kind:Trip['kind']){
+  let rest=value;
+  const details:Pick<Trip,'budget'|'travelClass'>={};
+  for(let count=0;count<2;count++){
+    const money=limitPattern.exec(rest);
+    if(!details.budget&&money&&tripLimit(money[1])){
+      details.budget=tripLimit(money[1]);
+      rest=rest.slice(0,money.index).trim();
+      continue;
+    }
+    const parts=rest.split(/\s+/);
+    for(let i=Math.max(1,parts.length-5);i<parts.length&&!details.travelClass;i++){
+      const name=travelClass(kind,parts.slice(i).join(' '));
+      if(name){details.travelClass=name;rest=parts.slice(0,i).join(' ');break;}
+    }
+  }
+  return {rest,details};
+}
+
 export function validDraft(value:unknown):value is SearchDraft{
   if(!value||typeof value!=='object')return false;
   const v=value as SearchDraft;
   if(v.kind==='web')return typeof v.query==='string'&&v.query.length<=320;
-  return v.kind==='flight'&&[v.from,v.to,v.day,v.time].every(x=>typeof x==='string'&&x.length<=80)
+  return (v.kind==='flight'||v.kind==='rail')&&[v.from,v.to,v.day,v.time].every(x=>typeof x==='string'&&x.length<=80)
+    &&[v.travelClass,v.budget].every(x=>x===undefined||typeof x==='string'&&x.length<=32)
     &&Number.isInteger(v.travellers)&&v.travellers>=1&&v.travellers<=9;
 }
 export function reviewIssue(v:SearchDraft,now=new Date()){
   if(v.kind==='web')return v.query.trim()?'':'What would you like to search for?';
+  if(v.budget==='invalid')return 'Give a total budget in whole rupees, like 5000.';
+  if(v.travelClass==='invalid')return v.kind==='rail'?'Which rail class, such as Sleeper or 3A?':'Which cabin, such as Economy or Business?';
   if(!v.from.trim())return 'Which city are you leaving from?';
-  if(!v.to.trim())return 'Where are you flying to?';
+  if(!v.to.trim())return v.kind==='rail'?'Which city or station are you travelling to?':'Where are you flying to?';
+  if(!cityName(v.from)||!cityName(v.to))return 'Check the departure and destination names. Keep fare and class in separate fields.';
+  if(v.budget&&!tripLimit(v.budget))return 'Give a total budget in whole rupees, like 5000.';
+  if(v.travelClass&&!travelClass(v.kind,v.travelClass))return v.kind==='rail'?'Which rail class, such as Sleeper or 3A?':'Which cabin, such as Economy or Business?';
   if(v.from.trim().toLowerCase()===v.to.trim().toLowerCase())return 'Choose two different cities.';
   if(!v.day||dayOfTravel(v.day,now)!==v.day)return 'Which day would you like to travel?';
   if(v.day<localDate(now))return 'That date has passed. Choose a new travel date.';
@@ -47,34 +94,52 @@ export function reviewIssue(v:SearchDraft,now=new Date()){
 }
 export function changedDetails(previous:SearchDraft,current:SearchDraft){
   if(previous.kind==='web'&&current.kind==='web')return previous.query===current.query?[]:['Search query'];
-  if(previous.kind!=='flight'||current.kind!=='flight')return [];
-  const labels={from:'Departure',to:'Destination',day:'Date',time:'Time',travellers:'Travellers'};
+  if(previous.kind==='web'||current.kind==='web')return [];
+  const labels={kind:'Mode',from:'Departure',to:'Destination',day:'Date',time:'Time',travellers:'Travellers',travelClass:'Class',budget:'Total budget'};
   return (Object.keys(labels) as (keyof typeof labels)[]).filter(k=>previous[k]!==current[k]).map(k=>labels[k]);
 }
 export function searchQuery(v:SearchDraft){
   if(v.kind==='web')return v.query.trim();
-  return ['Flights',v.from.trim()&&'from '+v.from.trim(),v.to.trim()&&'to '+v.to.trim(),v.day,v.time,
-    v.travellers+(v.travellers===1?' traveller':' travellers')].filter(Boolean).join(' ');
+  return [v.kind==='rail'?'Trains':'Flights',v.from.trim()&&'from '+v.from.trim(),v.to.trim()&&'to '+v.to.trim(),v.day,v.time,
+    v.travellers+(v.travellers===1?' traveller':' travellers'),...preferences(v)].filter(Boolean).join(' ');
 }
 export function searchUrl(v:SearchDraft,now=new Date()){
   if(!validDraft(v)||reviewIssue(v,now))throw Error('Review your search details again.');
   return 'https://www.google.com/search?q='+encodeURIComponent(searchQuery(v));
 }
 export function searchTurn(text:string,active:SearchDraft|null,now=new Date()):SearchDraft|null|undefined{
-  const q=normalizeRequest(text);
-  const web=/^(?:search (?:the )?web for|search online for|search (?:the )?internet for|google(?: for)?|look up online|search for(?! (?:flights?|tickets?)\b))\s+(.{1,320})$/i.exec(q);
+  const q=normalizeRequest(text)
+    .replace(/[०-९]/g,d=>String(d.charCodeAt(0)-0x966))
+    .replace(/^(?:मुझे )?(.{2,55}?) से (.{2,55}?) (?:की |के लिए )?(ट्रेन|फ्लाइट)(?: टिकट)? (?:दिखाओ|ढूंढो|खोजो)$/u,
+      (_,from,to,mode)=>'find '+(mode==='ट्रेन'?'train':'flight')+' from '+from+' to '+to)
+    .replace(/^(.+?) रुपये तक$/u,'budget $1')
+    .replace(/^(?:स्लीपर|स्लीपर क्लास)$/u,'Sleeper')
+    .replace(/^([1-9]) (?:लोग|यात्री|log|yatri)$/iu,'for $1 people')
+    .replace(/^(?:शाम|shaam) (?:को |ko )?([1-9]|1[0-2]) (?:के बाद|ke baad)$/iu,'after $1 PM')
+    .replace(/^(?:mujhe )?(.{2,55}?) se (.{2,55}?) (?:ki |ke liye )?(train|flight)(?: tickets?)? (?:dikhao|dhundo|dhoondo)$/i,
+      (_,from,to,mode)=>'find '+mode+' from '+from+' to '+to)
+    .replace(/^(?:kal|कल)$/iu,'tomorrow')
+    .replace(/^(.+?) (?:rupaye|rupees) (?:tak|ka budget)$/i,'budget $1');
+  const web=/^(?:search (?:the )?web for|search online for|search (?:the )?internet for|google(?: for)?|look up online|search for(?! (?:flights?|tickets?|trains?|railway)\b))\s+(.{1,320})$/i.exec(q);
   if(web)return {kind:'web',query:web[1]};
-  if(active&&/^(?:cancel(?: (?:trip|search|flight search))?|never mind|stop search)$/i.test(q))return null;
+  if(active&&/^(?:cancel(?: (?:trip|search|flight search|train search))?|never mind|stop search)$/i.test(q))return null;
   if(active?.kind==='web'){
     const edit=/^(?:search instead for|change (?:it|search) to)\s+(.{1,320})$/i.exec(q);
     return edit?{kind:'web',query:edit[1]}:undefined;
   }
-  if(/^(?:plan (?:a |my )?trip|find flights|search flights)$/i.test(q))return emptyTrip();
-  const request=/^(?:(?:find|search for|show|look for|book|get|i need|i want|i'd like|i would like)(?: me)? )?(?:a |an |the )?(?:flight(?: tickets?)?s?|tickets?)(?: for me)? (?:from (.{1,80}?) )?to (.{1,100})$/i.exec(q);
+  if(/^(?:plan (?:a |my )?trip|find flights|search flights|find flight tickets)$/i.test(q))return emptyTrip();
+  if(/^(?:(?:find|check|search for|search|book) )?(?:trains?|railway)(?: tickets?)?$/i.test(q))
+    return {...emptyTrip(),kind:'rail'};
+  const request=/^(?:(?:find|search for|show|look for|book|get|check|open|i need|i want|i'd like|i would like)(?: me)? )?(?:a |an |the )?(flights?(?: tickets?)?|tickets?|(?:trains?|railway)(?: tickets?)?)(?: for me)? (?:from (.{1,80}?) )?to (.{1,190})$/i.exec(q);
   if(request){
-    let destination=request[2].trim();
+    const kind=/^(train|railway)/i.test(request[1])?'rail':'flight';
+    const suffix=routeSuffix(request[3].trim(),kind);
+    let destination=suffix.rest;
     const count=/\s+for ([1-9]|one|two|three|four|five|six|seven|eight|nine) (?:people|travellers?|travelers?|passengers?|adults?)$/i.exec(destination);
-    if(count)destination=destination.slice(0,count.index);
+    if(count){
+      const extra=routeSuffix(destination.slice(0,count.index),kind);
+      destination=extra.rest;Object.assign(suffix.details,extra.details);
+    }
     const when=/\s+(?:(?:in the )?(?:morning|afternoon|evening|night)|after (?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?:\s*(?:in the )?(?:am|pm|morning|evening))?)$/i.exec(destination);
     const time=when?searchTurn(when[0].trim(),emptyTrip(),now):null;
     if(when&&time?.kind==='flight')destination=destination.slice(0,when.index);
@@ -85,12 +150,24 @@ export function searchTurn(text:string,active:SearchDraft|null,now=new Date()):S
       const parsed=dayOfTravel(words.slice(-n).join(' '),now);
       if(parsed){day=parsed;words.splice(-n);if(words.at(-1)?.toLowerCase()==='on')words.pop();break;}
     }
-    return {...emptyTrip(),from:request[1]??'',to:words.join(' '),day,
+    return {...emptyTrip(),kind,...suffix.details,from:request[2]??'',to:words.join(' '),day,
       time:time?.kind==='flight'?time.time:'',travellers:count?(Number(count[1])||hourWords.indexOf(count[1].toLowerCase())):1};
   }
   if(!active)return;
   const edit=q.replace(/^(?:actually|instead|make it|change (?:that|it|the date) to)[, ]+/i,'').replace(/ instead$/i,'');
   if(/^(?:swap (?:the )?cities|reverse (?:the )?route)$/i.test(edit))return {...active,from:active.to,to:active.from};
+  if(/^(?:book it|hold on|pause|resume|continue|pay now|checkout|confirm booking|the (?:first|second|third) one|any discounts|check for discounts)$/i.test(edit))return;
+  if(/^(?:by train|take the train|switch to (?:rail|train)|by air|fly|switch to flights?)$/i.test(edit)){
+    const kind=/train|rail/i.test(edit)?'rail':'flight';
+    return kind===active.kind?active:{...active,kind,travelClass:undefined};
+  }
+  if(/^(?:no budget|remove (?:the )?budget|any price)$/i.test(edit))return {...active,budget:undefined};
+  if(/^(?:any class|remove (?:the )?class)$/i.test(edit))return {...active,travelClass:undefined};
+  const limit=limitPattern.exec(edit);
+  if(limit?.index===0)return {...active,budget:tripLimit(limit[1])||'invalid'};
+  const cabin=travelClass(active.kind,edit);
+  if(cabin)return {...active,travelClass:cabin};
+  if(/^(?:class |in |travel class )/i.test(edit)&&!/^in the /i.test(edit))return {...active,travelClass:'invalid'};
   const timedDay=/^(.+?) (?:in the )?(morning|evening|night|afternoon)$/i.exec(edit);
   if(timedDay&&dayOfTravel(timedDay[1],now))return {...active,day:dayOfTravel(timedDay[1],now),time:timedDay[2].toLowerCase()};
   const day=dayOfTravel(edit,now);
@@ -112,9 +189,15 @@ export function searchTurn(text:string,active:SearchDraft|null,now=new Date()):S
   if(count)return {...active,travellers:Number(count[1])||hourWords.indexOf(count[1].toLowerCase())};
   // Accept a short city answer only in the slot that we just asked about.
   if((!active.from||!active.to)&&cityName(edit)&&edit.split(/\s+/).length<=3&&
-    !/^(?:call|message|send|remind|open|book|cancel|stop|yes|no|help|who|why|what|check|where|play|show|read|find|search|tell|buy|any|the|i|set|add|make)\b/i.test(edit)){
+    !/^(?:call|message|send|remind|open|book|cancel|stop|yes|no|help|hold|pause|resume|continue|pay|checkout|confirm|who|why|what|check|where|play|show|read|find|search|tell|buy|any|the|i|set|add|make)\b/i.test(edit)){
     return active.from?{...active,to:cityName(edit)}:{...active,from:cityName(edit)};
   }
+}
+export function travelPause(text:string){
+  return /^(?:hold on|pause(?: (?:my |the )?trip)?|save (?:my |the )?trip for later|trip rok do|अभी रुको)$/iu.test(normalizeRequest(text));
+}
+export function travelResume(text:string){
+  return /^(?:resume|continue|show|reopen) (?:my |the )?(?:trip|train search|flight search)$|^(?:trip phir se dikhao|यात्रा फिर से दिखाओ)$/iu.test(normalizeRequest(text));
 }
 export function normalizeRequest(text:string){
   return text.trim().replace(/[.?!]+$/,'').replace(/^(?:hey )?arman[, ]+/i,'')
@@ -127,11 +210,11 @@ export function spokenQuery(v:SearchDraft){
   if(v.kind==='web')return v.query.trim();
   const date=new Date(v.day+'T12:00:00');
   const when=Number.isNaN(date.getTime())?'':date.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
-  return ['Flights from '+v.from+' to '+v.to,when,v.time,'for '+v.travellers+(v.travellers===1?' traveller':' travellers')].filter(Boolean).join(', ');
+  return [(v.kind==='rail'?'Trains from ':'Flights from ')+v.from+' to '+v.to,when,v.time,'for '+v.travellers+(v.travellers===1?' traveller':' travellers'),...preferences(v)].filter(Boolean).join(', ');
 }
 export function safeForVoiceSearch(v:SearchDraft,now=new Date()){
   if(!validDraft(v)||reviewIssue(v,now))return false;
-  if(v.kind==='flight')return !!cityName(v.from)&&!!cityName(v.to)&&
+  if(v.kind!=='web')return !!cityName(v.from)&&!!cityName(v.to)&&
     (!v.time||/^(?:morning|afternoon|evening|night|after \d{1,2} (?:AM|PM))$/i.test(v.time));
   return !/[@]|(?:\d[ -]?){7,}|\b(?:password|passphrase|pin|otp|account|passport|address|phone number|credit card|debit card|private|my)\b/i.test(v.query);
 }

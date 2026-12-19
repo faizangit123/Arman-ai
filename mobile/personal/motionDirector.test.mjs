@@ -30,7 +30,11 @@ test('Voice takes precedence over gestures and ongoing idle motion',()=>{
 test('Home uses one vertical stage and the controls remain outside scrolling content',()=>{
  const file=readFileSync(new URL('./Ivory.tsx',import.meta.url),'utf8');
  assert.doesNotMatch(file,/wide&&|sideDock|orientation:landscape/);
- assert.ok(file.indexOf('</ScrollView>')<file.indexOf('style={[s.dock'));
+ const app=readFileSync(new URL('./App.tsx',import.meta.url),'utf8');
+ // Home owns its dock inside IvoryStage. Never append the compact footer below it.
+ assert.match(app,/\{!home&&[^\n]+<View style=\{s\.dockArea\}>\s*<VoiceDock /);
+ const stage=file.slice(file.indexOf('export function IvoryStage'));
+ assert.ok(stage.indexOf('</ScrollView>')>=0&&stage.indexOf('<VoiceDock ')>stage.indexOf('</ScrollView>'));
  assert.equal((file.match(/\{character\}/g)||[]).length,1);
 });
 import {homeMeasures} from './homeMeasures.ts';

@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from verify_actions import enter
 from verify_meeting import open_composer
+from verify_meeting_reminder import enter_keyboard_path
 from verify_meeting import call, find, install_release, package, reduced_motion, reset_activity, shell, tap
 from verify_next_action import wait_for_mic
 from verify_voice import inject, prepare_audio
@@ -17,9 +18,9 @@ def check():
     install_release()
     shell("pm", "grant", package, "android.permission.RECORD_AUDIO")
     reset_activity()
-    tap("Type a message", exact_text=True)
+    enter_keyboard_path()
     # A long, real note leaves enough playback time for a separate recording.
-    enter("Make a note that the meeting agenda includes the garden layout the spring planting schedule and the budget for the new greenhouse", chunk_size=5)
+    enter("make a note that the meeting agenda includes the garden layout the spring planting schedule and the budget for the new greenhouse", chunk_size=1)
     find("Saved in your phone memory.")
     reset_activity()
     tap("Speak to Arman", exact_text=True)
@@ -45,7 +46,11 @@ def check():
     def observe_playback():
         shell("uiautomator","dump","/sdcard/arman-playback.xml")
         ui=shell("cat","/sdcard/arman-playback.xml")
-        return 'text="Speaking"' in ui and "greenhouse" in ui
+        # Captions reveal the audible prefix. Requiring the final word before
+        # interruption would reward displaying the entire answer too early.
+        nodes = ET.fromstring(ui).iter("node")
+        words = " ".join(n.get("text", "") for n in nodes).lower()
+        return 'text="Speaking"' in ui and "meeting" in words and "greenhouse" not in words
     with ThreadPoolExecutor(max_workers=1) as pool:
         observation=pool.submit(observe_playback)
         inject("interruptTime")

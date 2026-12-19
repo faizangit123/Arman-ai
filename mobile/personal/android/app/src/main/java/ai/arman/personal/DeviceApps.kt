@@ -115,15 +115,31 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
         if(!ctx.getSharedPreferences("floating-assistant",android.content.Context.MODE_PRIVATE).getBoolean("follow",true))return
         if(ctx.currentActivity?.hasWindowFocus()==true)runCatching{FloatingControl.start(ctx)}
     }
-    @ReactMethod fun prepareHandoff(p:Promise){
-        UiThreadUtil.runOnUiThread { followHandoff();p.resolve(FloatingControl.allowed(ctx)) }
+    @ReactMethod fun openWebsite(url:String, result:Promise) {
+        UiThreadUtil.runOnUiThread {
+            val uri = Uri.parse(url)
+            if (uri.scheme !in setOf("http","https") || uri.host.isNullOrEmpty() ||
+                uri.userInfo != null || url.any { it.isISOControl() || it == '\\' }) {
+                result.reject("URL", "Choose a web address without embedded credentials.")
+            } else if (!launch(link(url))) {
+                result.reject("HANDOFF", "Android could not open this page.")
+            } else result.resolve(true)
+        }
     }
     private fun launch(intent:Intent?):Boolean {
         if(intent==null) return false
         val activity = ctx.currentActivity ?: return false
         return try {
-            if(intent.action in listOf(Intent.ACTION_MAIN,Intent.ACTION_VIEW) && intent.data?.scheme !in listOf("tel","sms","package"))followHandoff()
-            activity.startActivity(intent); true
+            val follow = intent.action in listOf(Intent.ACTION_MAIN, Intent.ACTION_VIEW) &&
+                intent.data?.scheme !in listOf("tel", "sms", "package")
+            VoiceLifecycle.handoff(false)
+            activity.startActivity(intent)
+            VoiceLifecycle.handoff(follow && (intent.action == Intent.ACTION_MAIN ||
+                intent.data?.scheme in setOf("https", "http")))
+            // A failed or unavailable overlay must not turn an accepted
+            // destination into a failed launch that might be repeated.
+            if (follow) runCatching { followHandoff() }
+            true
         }
         catch (_:android.content.ActivityNotFoundException){false}
         catch (_:SecurityException){false}
@@ -267,6 +283,8 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
             result.putMap("prioritySources",channels)
             result.putBoolean("overlayAllowed",FloatingControl.allowed(ctx))
             result.putBoolean("overlayRunning",FloatingControl.running())
+            result.putBoolean("overlayHidden", FloatingControl.running() &&
+                !ctx.getSharedPreferences("floating-assistant",0).getBoolean("follow",true))
             result.putString("locale",Locale.getDefault().toLanguageTag())
             p.resolve(result)
         } catch(e:Exception){p.reject("CONNECTIONS","Could not inspect available Android apps.",e)}
@@ -302,8 +320,10 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
                     "permission"->p.resolve(launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:"+ctx.packageName))))
                     "start"->{FloatingControl.start(ctx);p.resolve(true)}
                     "stop"->{FloatingControl.stop(ctx);p.resolve(true)}
-                    "expand"->p.resolve(launch(Intent(ctx,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)))
-                    "minimize"->{ctx.currentActivity?.moveTaskToBack(true);p.resolve(true)}
+                    "expanded"->p.resolve(ctx.currentActivity?.intent?.getBooleanExtra("resume-conversation",false)==true)
+                    "expand"->p.resolve(launch(Intent(ctx,MainActivity::class.java)
+                        .putExtra("resume-conversation",true).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)))
+                    "minimize"->p.resolve(ctx.currentActivity?.moveTaskToBack(true)==true)
                     else->error("Unknown floating assistant control.")
                 }
             } catch(e:Exception){p.reject("FLOATING",e.message,e)}
@@ -426,8 +446,21 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
         val uri=Uri.parse(tree)
         Thread({
             try {
-                check(uri.scheme=="content" && ctx.contentResolver.persistedUriPermissions.any{it.uri==uri && it.isReadPermission}){"Choose your workspace again to restore access."}
-                result.resolve(VoiceFiles(ctx,uri).run(action,name,folder,text))
+                val grant=ctx.contentResolver.persistedUriPermissions.firstOrNull{it.uri==uri}
+                if(uri.scheme!="content" || grant?.isReadPermission!=true)throw SecurityException()
+                val files = VoiceFiles(ctx,uri)
+                if (action=="folder" || action=="file" || action=="reopen") {
+                    val (intent, title) = files.openIntent(name, action=="folder", if(action=="reopen")text else null, folder)
+                    UiThreadUtil.runOnUiThread {
+                        if (ctx.lifecycleState != com.facebook.react.common.LifecycleState.RESUMED)
+                            result.reject("BACKGROUND","Return to Arman to open the item.")
+                        else if (launch(intent)) result.resolve("Opened $title.")
+                        else result.reject("OPEN","Android could not open this item. Check access and installed viewers.")
+                    }
+                } else {
+                    if(!grant.isWritePermission)throw SecurityException()
+                    result.resolve(files.run(action,name,folder,text))
+                }
             }catch(e:android.content.ActivityNotFoundException){result.reject("OPEN","No app can open this item on this device.")}
             catch(e:SecurityException){result.reject("ACCESS","Choose your workspace again to restore access.")}
             catch(e:Exception){result.reject("FILE",e.message?:"The file action could not be verified.")}

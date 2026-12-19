@@ -50,7 +50,7 @@ export function reminderTurn(raw:string,previous:ReminderDraft|null,now=Date.now
   if(!start&&!previous)return;
   if(start && /\b(?:before (?:it|that|(?:the|my|my next) meeting)|every|daily|weekly)\b/i.test(start[1]))return;
   let draft:ReminderDraft=start?{body:'',key:'dialogue-'+now}: {...previous!};
-  if(!start && ((draft.meeting&&/^(?:no|no thanks|don’t|don't|decline|skip|nahin|nahi)$/i.test(text))||/^(?:cancel(?: (?:the |my )?reminder)?|never mind|rehne do)$/i.test(text)))return {kind:'cancel',draft,message:'Reminder cancelled.'};
+  if(!start && ((draft.meeting&&/^(?:no|no thanks|don’t|don't|decline|skip|nahin|nahi|नहीं|नही|no,? leave it|mat lagao|मत लगाओ)$/i.test(text))||/^(?:cancel(?: (?:the |my )?reminder)?|never mind|rehne do)$/i.test(text)))return {kind:'cancel',draft,message:'Reminder cancelled.'};
   if(!start && /^(?:yes|do that|confirm|save it|set it|confirm reminder|schedule it|haan|kar do)$/i.test(text) && draft.at && draft.body){
     if(draft.at>now)return {kind:'approve',draft,message:''};
     draft.at=undefined;

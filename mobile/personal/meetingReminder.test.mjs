@@ -89,3 +89,46 @@ test('Receipt checks are separate from permission, edit and approval commands',(
   for(const q of ['Did you set it?','Is my meeting reminder scheduled?','Check my meeting reminders','When is my meeting reminder?'])assert.ok(asksForReceipt(q));
   for(const q of ['set it','show my meetings','call my boss','cancel reminder'])assert.ok(!asksForReceipt(q));
 });
+
+import {spokenIntent} from './spokenIntent.ts';
+import {movedReview} from './meetingReminder.ts';
+test('the selected meeting survives a bilingual location question and an abbreviated correction',async()=>{
+  for(const [question,where,request,edit] of [
+    ['Meri next meeting kab hai?', 'Where is it?', 'Pandrah minute pehle yaad dila dena', 'Actually thirty'],
+    ['मेरी अगली मीटिंग कब है?', 'वो कहाँ है?', 'पंद्रह मिनट पहले याद दिला देना।', 'नहीं, तीस मिनट पहले।'],
+    ['Meri agli meeting kab hai', 'Aur woh kahan hai?', 'मुझे १५ मिनट पहले याद दिलाना', 'Actually, tees minute kar do'],
+  ]){
+    assert.equal(meetingQuestion(spokenIntent(question)),'start');
+    assert.equal(meetingFollowUp(spokenIntent(where)),'location');
+    const lead=leadMinutes(spokenIntent(request));
+    assert.equal(lead,15,request);
+    const first=await prepareAlert(source,lead,lookup,now);
+    assert.equal(leadMinutes(edit),undefined);
+    const correction=leadMinutes(spokenIntent(edit),true);
+    assert.equal(correction,30,edit);
+    const next=await prepareAlert(first.meeting.source,correction,lookup,now);
+    assert.equal(next.at,item.start-30*60000);
+    assert.notEqual(next.key,first.key);
+    assert.equal(reminderTurn('Actually thirty',first,now),undefined);
+    assert.equal(reminderTurn('नहीं',next,now).kind,'cancel');
+    assert.equal(reminderTurn('No, leave it.',next,now).kind,'cancel');
+    assert.equal(reminderTurn('Set it',next,now).draft.key,next.key);
+  }
+});
+test('a number, negation or combined command cannot implicitly alter a meeting review',()=>{
+  for(const q of ['30','no','do','yes set it','Actually thirty and set it','mat yaad dilana',
+    'Pandrah minute pehle yaad mat dilana','Actually pay 30','Actually 3 PM','Actually in 30 minutes']){
+    assert.equal(leadMinutes(q,true),undefined,q);
+  }
+});
+test('a moved one-off event requires a fresh review and preserves only its lead time',async()=>{
+  const start=item.start+3600000;
+  const next=await movedReview(draft,async id=>id===item.id?start:null,async key=>key==='live:73:'+start?{...item,start}:null,now);
+  assert.equal(next.at,start-900000);
+  assert.equal(next.meeting.source,'live:73:'+start);
+  assert.notEqual(next.key,draft.key);
+  for(const changed of [null,{...item,start,id:'74'},{...item,start,title:'Renamed'},item])
+    assert.equal(await movedReview(draft,async()=>start,async()=>changed,now),undefined);
+  for(const invalid of [null,item.start,now+60000,NaN])
+    assert.equal(await movedReview(draft,async()=>invalid,async()=>assert.fail('old time or recurring event'),now),undefined);
+});

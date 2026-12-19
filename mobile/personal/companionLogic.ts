@@ -22,7 +22,7 @@ export function normalizeTurn(input:string){
   if(/^(?:cancel karo|rehne do|रहने दो)$/i.test(h))return 'cancel';
   return input;
 }
-export type Creation={name:string;type:string;body:string;source?:string};
+export type Creation={kind?:"travel";name:string;type:string;body:string;source?:string};
 export function revision(q:string):Creation|undefined{
   const cell=/^(?:in|edit) (?:workbook |excel )?(.{1,70}?)(?:\.xlsx)?[,]? (?:change|set|update) (?:cell )?([a-z]{1,3})\s*([1-9]\d{0,6}) to (.+)$/i.exec(q);
   if(cell)return {name:cell[1]+' (updated)',source:cell[1]+'.xlsx',type:'xlsx',body:cell[2].toUpperCase()+cell[3]+'\n'+cell[4]};
@@ -64,19 +64,4 @@ export function webTarget(input:string){
   if(search)return {url:'https://www.google.com/search?q='+encodeURIComponent(/flight tickets/i.test(q)?q:search[1]),title:'a web search'};
   if(/^(?:open|search) (?:amazon|flipkart)$/i.test(q))return {url:/amazon/i.test(q)?'https://www.amazon.in/':'https://www.flipkart.com/',title:q.split(' ')[1]};
 }
-export function readOffer(html:string){
-  const blocks=html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi);
-  for(const m of blocks){
-    let data:any;try{data=JSON.parse(m[1])}catch{continue}
-    for(const o of [data].flat().flatMap(x=>x?.['@graph']||x)){
-      if(o?.['@type']!=='Product'||typeof o.name!=='string')continue;
-      const offers=[o.offers].flat();
-      if(offers.length!==1)continue;
-      const f=offers[0];
-      if(!f||f['@type']!=='Offer'||f.priceCurrency!=='INR'||!/^\d{1,9}(\.\d\d?)?$/.test(String(f.price))||Number(f.price)<=0)continue;
-      if(f.priceValidUntil&&(!Number.isFinite(Date.parse(f.priceValidUntil))||Date.parse(f.priceValidUntil)+86400000<Date.now()))continue;
-      if(!/^https?:\/\/schema.org\/InStock$/.test(f.availability))continue;
-      return {name:o.name.slice(0,80),price:Number(f.price)};
-    }
-  }
-}
+export {readOffer} from './marketplace.ts';

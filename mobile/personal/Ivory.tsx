@@ -1,11 +1,10 @@
 import React,{memo,useEffect,useMemo,useState,useRef} from 'react';
 import {Platform,requireNativeComponent,UIManager,type ViewProps,ActivityIndicator,Animated,AppState,Image,Pressable,ScrollView,StyleSheet,Text,useWindowDimensions,View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {LinearGradient} from 'expo-linear-gradient';
 import {Adjust,AudioLines,Camera,Keyboard,Menu,Mic,Pause,Square,X,type LucideIcon} from './icons';
 import {useReducedMotion} from './useReducedMotion';
 import {DeviceEventEmitter} from 'react-native';
-import {controlState,headerLayout,heroOffset,mediaKey,stageSize} from './ivoryLogic';
+import {controlState,dockLayout,headerLayout,heroOffset,homeFrame,mediaKey,stageSize} from './ivoryLogic';
 import {MotionDirector,duration,type Cue,type Gesture,type Take} from './motionDirector';
 
 const LiveStage=Platform.OS==='android'&&UIManager.getViewManagerConfig('ArmanStage')
@@ -138,12 +137,12 @@ const MeterRing=memo(function MeterRing({level,size}:{level:Animated.Value;size:
     {borderRadius:size/2,borderWidth:i?1.2:2.3,borderColor:i?'#F76A404D':'#FA875F73',transform:[{scale}]}]}/>)}</>;
 });
 function Key({icon:Icon,label,press,main,disabled=false,badge=false,diameter=68,level}:{icon:LucideIcon;label:string;press:()=>void;main?:boolean;disabled?:boolean;badge?:boolean;diameter?:number;level?:Animated.Value}){
-  const size=main?diameter:52;
+  const size=main?diameter:50;
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{disabled}} disabled={disabled} onPress={press}
     style={({pressed})=>[s.key,{width:size,height:size,borderRadius:size/2},main&&s.main,pressed&&s.down,disabled&&{opacity:.56}]}>
     {main&&level&&<MeterRing level={level} size={size}/>}
-    {main&&<LinearGradient colors={['#FF9467','#F76640','#D74325']} style={[StyleSheet.absoluteFill,{borderRadius:size/2}]}/>}
-    {main&&disabled?<ActivityIndicator color="#FFFFFF" size="small"/>:<Icon size={main?Math.round(size*.47):27} color={main?'#FFFFFF':inkText} strokeWidth={main?2:1.55}/>}
+
+    {main&&disabled?<ActivityIndicator color="#FFFFFF" size="small"/>:<Icon size={main?Math.round(size*.47):22} color={main?'#FFFFFF':inkText} strokeWidth={main?2:1.55}/>}
     {badge&&<View style={s.badge}/>}
   </Pressable>;
 }
@@ -172,23 +171,42 @@ type Props={
   scene:Cue;expression?:Cue;label:string;write:()=>void;photo:()=>void;voice:()=>void;busy:boolean;
   session?:boolean;phrase?:string;meter?:Animated.Value;children?:React.ReactNode;hasCard?:boolean;
 };
+type DockProps=Pick<Props,'write'|'photo'|'voice'|'busy'|'meter'|'session'>&{
+  speaking:boolean;paused?:boolean;kind:'home'|'result'|'compact';draft?:boolean;
+};
+export function VoiceDock(p:DockProps){
+  const {width}=useWindowDimensions();
+  const insets=useSafeAreaInsets();
+  const {dial,gap,content}=dockLayout(Math.min(480,width-insets.left-insets.right),p.kind);
+  const ctrl=controlState(!!p.session,p.speaking,!!p.paused,p.busy);
+  return <View style={[s.dock,{width:content,gap}]}>
+    <Key icon={Camera} label="Open camera" press={p.photo} disabled={p.busy}/>
+    <View style={s.halo}>
+      <Key main level={p.meter} diameter={dial} icon={ctrl.icon==='resume'?Mic:ctrl.icon==='stop'?Square:ctrl.icon==='pause'?Pause:AudioLines}
+        label={ctrl.disabled?'Processing':ctrl.label} disabled={ctrl.disabled} press={p.voice}/>
+    </View>
+    <Key icon={Keyboard} label={p.session?'Switch to typing':'Type a message'} press={p.write} badge={p.draft}/>
+  </View>;
+}
 export function IvoryStage(p:Props){
   const {width,height,fontScale}=useWindowDimensions();
   const insets=useSafeAreaInsets();
   const usableWidth=width-insets.left-insets.right;
-  const {size,short,dock,rail,tiny,measures}=stageSize(usableWidth,height,fontScale,!!p.session,!!p.hasCard);
+  const {size,short,rail,tiny,measures}=stageSize(usableWidth,height,fontScale,!!p.session,!!p.hasCard);
   const [viewport,setViewport]=useState<number>();
   const dockHeight=measures.dial+(tiny?12:short?18:24);
   const bottom=Math.max(5,height-measures.voiceY-insets.bottom-dockHeight/2);
-  const ctrl=controlState(!!p.session,p.scene==='Speaking',p.scene==='Paused',p.busy);
   // Keep the Home footprint for a plain live phrase. Expanded controls scroll.
   const live=!!p.session&&!p.hasCard&&!tiny&&fontScale<=1.35;
   const centered=!p.session||live;
-  const anchor=centered&&!p.hasCard&&!tiny&&fontScale<=1.35;
+  const home=!p.session&&!p.hasCard;
+  const anchor=home||live;
   const headerBottom=headerLayout(usableWidth,height,insets.top).bottom;
-  const top=heroOffset(measures.center,headerBottom,size,viewport??height);
-  const character=<View style={[s.hero,{height:size}]}>
-    <Character size={size} scene={p.expression??p.scene} tappable={!p.session}/></View>;
+  const {top,frame,side}=home&&viewport
+    ?homeFrame(size,measures.center,headerBottom,viewport)
+    :{top:heroOffset(measures.center,headerBottom,size,viewport??height),frame:size,side:size};
+  const character=<View style={[s.hero,{height:frame}]}>
+    <Character size={side} scene={p.expression??p.scene} tappable={!p.session}/></View>;
   const status=<View style={s.status}>
     <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={s.label}>{p.label}</Text>
     {live&&p.meter?<Wave meter={p.meter}/>:<View style={[s.dot,p.scene!=='Ready'&&{backgroundColor:'#E45A35'}]}/>}
@@ -212,11 +230,9 @@ export function IvoryStage(p:Props){
           <Text accessibilityLiveRegion="polite" numberOfLines={1} ellipsizeMode="head" style={s.phrase}>{p.phrase||' '}</Text>
         </View>
       </View>:!p.session&&status}
-      <View style={[s.dock,{width:dock,height:dockHeight,marginBottom:bottom,marginTop:tiny?3:short?9:height*.028}]}>
-        <Key icon={Camera} label="Open camera" press={p.photo} disabled={p.busy}/>
-        <Key main level={p.meter} diameter={measures.dial} icon={ctrl.icon==='resume'?Mic:ctrl.icon==='stop'?Square:ctrl.icon==='pause'?Pause:AudioLines}
-          label={ctrl.disabled?'Processing':ctrl.label} disabled={ctrl.disabled} press={p.voice}/>
-        <Key icon={Keyboard} label={p.session?'Switch to typing':'Type a message'} press={p.write}/>
+      <View style={{height:dockHeight,justifyContent:'center',marginBottom:bottom,marginTop:tiny?3:short?9:height*.028}}>
+        <VoiceDock kind={p.session&&p.hasCard?'result':'home'} session={p.session} speaking={p.scene==='Speaking'} paused={p.scene==='Paused'}
+          write={p.write} photo={p.photo} busy={p.busy} voice={p.voice} meter={p.meter}/>
       </View>
       </Arrival>
   </View>;
@@ -238,8 +254,9 @@ const s=StyleSheet.create({
   phrase:{paddingHorizontal:18,color:'#68574B',fontSize:17,fontFamily:'ArmanJost',textAlign:'center'},
   dot:{width:11,height:11,borderRadius:6,backgroundColor:'#FFB694'},
   wave:{height:34,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:3},
-  dock:{flexDirection:'row',justifyContent:'space-evenly',alignItems:'center',alignSelf:'center',backgroundColor:'#FFFEFA',borderWidth:1.5,borderColor:'#FFFFFF',borderRadius:60,elevation:13,shadowColor:'#79543C'},
-  main:{backgroundColor:'#F9633D',shadowColor:'#E4562E',elevation:8},
+  dock:{flexDirection:'row',justifyContent:'center',alignItems:'center',alignSelf:'center',backgroundColor:'#FFFEFA',borderWidth:1.5,borderColor:'#FFFFFF',borderRadius:60,elevation:13,shadowColor:'#79543C'},
+  halo:{borderRadius:48,backgroundColor:'#FCE4D9',padding:7,marginHorizontal:-7},
+  main:{backgroundColor:'#B9401E'},
   key:{justifyContent:'center',alignItems:'center'},down:{opacity:.72,transform:[{scale:.95}]},
   badge:{position:'absolute',right:7,top:7,width:9,height:9,borderRadius:5,backgroundColor:'#CA4223'}
 });

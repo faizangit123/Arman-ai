@@ -32,3 +32,67 @@ Shared styles live in design.ts and AssistantUI.tsx. Signature.tsx also hardcode
 - H03–H06. Inspect the existing backend/skills/web_research_skill.py provider policy and approval flow before deciding what can be shared with Android. App.tsx calls ArmanNews.headlines through NewsModule.kt for news feeds. Keep that narrow path. The inspected Android goalPlan.ts source list has no general web research operation. A desktop search skill does not establish working mobile search.
 - I01–I12. Extend real planning, review and recovery paths in goalPlan.ts, goalRunner.ts and actionProgram.ts with a supported provider integration. Existing meeting-slot booking must remain distinct from purchasing a ticket. There is no verified ticket supplier or payment connection in this handoff.
 - J01–J06. Audit assistant.ts SQLite personal.db, factStore.ts, personalFacts.ts, MemoryLibrary.tsx, goal persistence and onlineSession.ts. Preserve existing data and verify local retention, export, forget and temporary-mode boundaries before making privacy claims.
+
+## Meeting reminder execution map
+
+| Atlas state | Runtime path and access | Recovery and evidence needed |
+| --- | --- | --- |
+| B01, B05, B10, B13, E02 | App.tsx send → spokenIntent / voiceTurns → inspectCalendar → MeetingPrepModule.inspectOccurrence with calendar read access | conversation.checkpoint stores the occurrence key for location and lead follow-ups. Check mixed scripts, interruptions and revocation. |
+| E06, DAY04, DAY06 | App.tsx reminder card and meetingReminder.ts → readOccurrence → Android calendar | Review the selected occurrence and both local times. A correction must replace only the draft. A moved event needs fresh review. |
+| DAY07–09, E07 | processReminder → assistant.ts scheduleReminder → Expo Notifications with notification access → meetingReceipt / ReminderList | Confirm explicitly. Recheck after permission recovery, reject stale actions and read back the exact key after restart. A schedule entry cannot prove delivery. |
+
+These are states in a conversation. DayAgenda and goalRunner also support batches which keep their own selection and approval. TemporaryChat has no tool interface.
+
+B01, B13–15 and DAY06 share camera, voice and keyboard actions. IvoryStage owns live input. App.tsx switches between the conversation dock and a requested ChatComposer, with the draft kept in memory. Activity and Tools are available in the menu. On Shared, verify_draft_back.py checked reopening after Back and Close. The typed meeting runs covered IME dismissal on submit and review after restart. TalkBack focus order is still open.
+
+### Permission recovery
+
+On Home, listen checks microphone access. The recovery sheet can open ChatComposer without granting recording permission. A denied calendar lookup saves the specific field and occurrence in the pending phone action. On return, resumePhoneAction checks access before reading again. A blocked meeting reminder goes through recheckReminder before the user can approve the current times. See the [emulator checks](../../design/v6/BUILD.md#permission-recovery).
+
+### Offline speech
+
+Voice and language and the microphone error sheet use OfflineLanguagePanel → ArmanSpeech → OfflineRecognition.kt on Android 13+. The selected locale is mapped through spokenLocale. Hinglish uses en-IN for input. A check reads Android model state without recording. Only the download button starts a transfer. A success callback triggers a separate installed-language check. Android controls scheduling, storage and cancellation. No automatic switch to online speech follows a download failure.
+
+## One WhatsApp reply
+
+| Entry | Execution | State and recovery |
+| --- | --- | --- |
+| Full voice or typed rule | companionTurn → DeviceApps.automaticReply → MailPreview | One visible direct alert. Review expires in one minute. Stop and disconnect cancel permission. |
+| Notification update | MailAlerts → MailPreview.incoming → reviewed Android RemoteInput | Require the same sender, package and shortcut. Hold sensitive or uncertain cases for review. Never retry a submission. |
+| Status | Auto reply status or service notification | Keep names and message text out of durable status. Delivery needs separate evidence. |
+
+## Travel search
+
+I01–I11 use the reviewed trip in App.tsx. Keep the current search available without a provider. With an explicitly connected test service, bind selection, terms and approval to the reviewed trip. Use a separate encrypted attempt record before dispatch. Read status after interruption. No payment, password or OTP belongs in conversation.
+
+
+| Entry | Execution | State and recovery |
+| --- | --- | --- |
+| Plan a trip, flight or train request | App.tsx → searchReview.ts → SearchReviewCard.tsx | Conversation checkpoint retains the travel details. A saved departure may fill an empty city. Require a specific response for ambiguous times. |
+| Open the reviewed search | DeviceApps.openWebsite → browser | Submit one encoded search query. Search has no inventory, discount, reservation or payment authority. Retain the draft if launch fails. |
+
+## Travel budget
+
+| Entry | Execution | State and recovery |
+| --- | --- | --- |
+| B01 voice or keyboard | App.tsx → normalizeTurn → companionTurn → workbook draft | Collect named rupee costs. Allow a correction before any file write. |
+| Save in a new folder | Choose workspace → Android tree grant → DeviceApps.voiceFile → VoiceFiles | Require the selected tree. Verify the bytes, folder and provider display name. Preserve the draft on access failure. |
+| Open the result | Companion follow-up → Android document viewer | Require the verified copy and a current grant. Explain missing viewers. |
+
+## Floating session
+
+| Companion state | Runtime and access | Recovery |
+| --- | --- | --- |
+| B01 / app launch | App.tsx → DeviceApps.launch → Full FloatingAssistant when enabled and Android allows overlays | The destination can still open without the orb. Quit and Hide suspend following. |
+| Orb and compact conversation | CompanionOrb → MainActivity floating panel → App.tsx Chat. Microphone permission is independent of overlay permission. | Restore the conversation checkpoint on recreation. Stop capture before minimizing or changing window. |
+| Hidden, locked, dismissed | FloatingAssistant service and AssistantSpeech → React Native voice session | Cancel pending microphone starts and playback. Keep edge preferences separate from the current task. |
+
+## Product comparison
+
+App.tsx → companionTurn.ts → marketplace.ts handles “compare [Amazon India product URL] with [Flipkart product URL]” or “check price [URL]”. The app requests the supplied public HTTPS pages without credentials. It rejects a changed response URL and accepts one in-stock Product offer per page in INR. Each result gives the store and time. Shipping requires one countrywide India rate. Matching GTINs and unrestricted subtotals allow a price difference. The buyer still needs to confirm eligibility, fees and total at checkout.
+
+The current process keeps source URLs for the next selection for up to two minutes. “Show Flipkart” and “show the second one” open the requested page through DeviceApps.openWebsite. An ambiguous “yes” requests a store. A new task or expired choice clears the selection. A page can be opened even if the app could not verify its price. Launching a product page does not authorize a purchase. Search by name continues to open the merchant search without claiming inventory.
+
+## Public reference follow-ups
+
+H03–06 use App.tsx → researchTopic → research.ts publicLookup and the existing Wikipedia search endpoint. Only the requested public topic is sent. Results belong to the active conversation and can be stopped, refreshed or opened through Android. Keep spoken selections tied to that result list and its retrieval time. Excerpts from one publisher do not independently verify a current claim.

@@ -1,76 +1,168 @@
 package ai.arman.personal
 
 import android.net.Uri
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.util.Xml
 import com.facebook.react.bridge.*
 import org.xmlpull.v1.XmlPullParser
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
 import javax.net.ssl.HttpsURLConnection
 
+/** Public RSS only. User search terms, contacts and location never leave the phone. */
 class NewsModule(ctx:ReactApplicationContext):ReactContextBaseJavaModule(ctx) {
     override fun getName()="ArmanNews"
-    private val io=Executors.newSingleThreadExecutor()
+    private val workers=Executors.newFixedThreadPool(2)
     private val generation=AtomicLong()
-    @Volatile private var connection:HttpsURLConnection?=null
+    private val active=ConcurrentHashMap.newKeySet<HttpsURLConnection>()
+    private data class Item(val title:String,val url:String,val published:String,val timestamp:Long,val summary:String)
+    private data class Feed(val source:String,val checked:Long,val status:String,val items:List<Item> = emptyList())
+
     @ReactMethod fun stopHeadlines(){
         generation.incrementAndGet()
-        val active=connection?:return
-        Thread { runCatching { active.disconnect() } }.start()
+        val connections=active.toList()
+        if(connections.isNotEmpty())Thread { connections.forEach { runCatching { it.disconnect() } } }.start()
     }
-    override fun invalidate(){stopHeadlines();io.shutdownNow();super.invalidate()}
-    @ReactMethod fun headlines(topic:String,p:Promise){
-        if(topic !in setOf("world","technology","business")){p.reject("TOPIC","Choose world, technology or business news.");return}
-        val request=generation.incrementAndGet()
-        io.execute {
-            for(source in listOf("BBC News","The Guardian")) {
-                if(generation.get()!=request)break
-                try {
-                    val feed=if(source=="BBC News") "https://feeds.bbci.co.uk/news/$topic/rss.xml" else "https://www.theguardian.com/$topic/rss"
-                    val hosts=if(source=="BBC News") setOf("www.bbc.com","www.bbc.co.uk","bbc.com","bbc.co.uk") else setOf("www.theguardian.com","theguardian.com")
-                    val conn=URL(feed).openConnection() as HttpsURLConnection
-                    val stories=Arguments.createArray()
-                    var count=0 // Reading a writable bridge array snapshots its contents.
-                    try {
-                        connection=conn
-                        if(generation.get()!=request)break
-                        conn.connectTimeout=7000;conn.readTimeout=9000;conn.instanceFollowRedirects=false
-                        conn.setRequestProperty("User-Agent","ArmanPersonal/1.8")
-                        check(conn.responseCode==200){"BBC News is unavailable."}
-                        conn.inputStream.buffered().use { input ->
-                            val xml=Xml.newPullParser()
-                            xml.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL,false)
-                            xml.setInput(input,null)
-                            var item=false;var title="";var url="";var date=""
-                            while(generation.get()==request && xml.eventType!=XmlPullParser.END_DOCUMENT && count<5){
-                                if(xml.eventType==XmlPullParser.START_TAG){
-                                    when(xml.name){
-                                        "item"->{item=true;title="";url="";date=""}
-                                        "title"->if(item)title=xml.nextText().trim().take(300)
-                                        "link"->if(item)url=xml.nextText().trim()
-                                        "pubDate"->if(item)date=xml.nextText().trim().take(80)
-                                    }
-                                }else if(xml.eventType==XmlPullParser.END_TAG && xml.name=="item"){
-                                    val uri=Uri.parse(url)
-                                    if(title.isNotBlank() && uri.scheme=="https" && uri.host in hosts){
-                                        stories.pushMap(Arguments.createMap().apply { putString("title",title);putString("url",url);putString("published",date); putString("source",source) })
-                                        count++
-                                    }
-                                    item=false
-                                }
-                                xml.next()
-                            }
-                        }
-                    }finally{connection=null;conn.disconnect()}
-                    if(generation.get()!=request)break
-                    check(count>0){"The feed contained no usable headlines."}
-                    p.resolve(stories)
-                    return@execute
-                }catch(e:Exception){continue}
+    private val web=PublicWeb()
+    @ReactMethod fun publicRead(kind:String,query:String,p:Promise){
+        if(!online())p.reject("OFFLINE","No network.") else web.request(kind,query,p)
+    }
+    @ReactMethod fun stopPublicRead(){web.stop();generation.incrementAndGet()}
+    override fun invalidate(){stopHeadlines();web.close();workers.shutdownNow();super.invalidate()}
+
+    private fun parse(bytes:ByteArray,hosts:Set<String>,request:Long):List<Item>{
+        val parser=Xml.newPullParser()
+        parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL,false)
+        parser.setInput(ByteArrayInputStream(bytes),null)
+        val format=SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss Z",Locale.US).apply { isLenient=false }
+        val results=mutableListOf<Item>()
+        var itemDepth=-1
+        var title=""
+        var url=""
+        var date=""
+        var summary=""
+        while(request==generation.get()&&parser.eventType!=XmlPullParser.END_DOCUMENT&&results.size<24){
+            if(parser.eventType==XmlPullParser.START_TAG){
+                if(parser.name=="item"){
+                    itemDepth=parser.depth
+                    title="";url="";date="";summary=""
+                }else if(itemDepth>0&&parser.depth==itemDepth+1&&parser.prefix.isNullOrEmpty()){
+                    when(parser.name){
+                        "title"->title=parser.nextText().trim().take(300)
+                        "link"->url=parser.nextText().trim()
+                        "pubDate"->date=parser.nextText().trim().take(80)
+                        "description"->summary=parser.nextText().take(1200)
+                    }
+                }
+            }else if(parser.eventType==XmlPullParser.END_TAG&&parser.name=="item"){
+                val uri=Uri.parse(url)
+                val stamp=runCatching { format.parse(date)?.time }.getOrNull()
+                if(title.isNotBlank()&&url.length<=2048&&uri.scheme=="https"&&uri.encodedAuthority in hosts&&
+                    url.none { it.isWhitespace()||it.isISOControl()||it=='\\' }&&results.none { it.url==url }){
+                    results.add(Item(title,url,date,stamp?:0L,summary))
+                }
+                itemDepth=-1
             }
-            if(generation.get()!=request)p.reject("CANCELLED","Headline check stopped.")
-            else p.reject("NEWS","Could not verify headlines from BBC News or The Guardian. Check your connection and try again.")
+            parser.next()
+        }
+        return results
+    }
+
+    private fun fetch(source:String,topic:String,request:Long):Feed{
+        val bbc=source=="BBC News"
+        val endpoint=if(bbc)"https://feeds.bbci.co.uk/news/$topic/rss.xml" else "https://www.theguardian.com/$topic/rss"
+        val hosts=if(bbc)setOf("www.bbc.com","www.bbc.co.uk","bbc.com","bbc.co.uk") else setOf("www.theguardian.com","theguardian.com")
+        val conn=URL(endpoint).openConnection() as HttpsURLConnection
+        active.add(conn)
+        try{
+            check(request==generation.get())
+            conn.useCaches=false
+            conn.instanceFollowRedirects=false
+            conn.connectTimeout=5000
+            conn.readTimeout=6000
+            conn.setRequestProperty("User-Agent","ArmanPersonal/1.25.1 (Android RSS reader)")
+            conn.setRequestProperty("Cache-Control","no-cache")
+            val code=conn.responseCode
+            if(code!=200)return Feed(source,System.currentTimeMillis(),"HTTP $code")
+            val max=1024*1024
+            if(conn.contentLength>max)return Feed(source,System.currentTimeMillis(),"oversized")
+            val body=ByteArrayOutputStream()
+            val buffer=ByteArray(8192)
+            conn.inputStream.buffered().use { input ->
+                while(request==generation.get()){
+                    val n=input.read(buffer)
+                    if(n<0)break
+                    if(body.size()+n>max)return Feed(source,System.currentTimeMillis(),"oversized")
+                    body.write(buffer,0,n)
+                }
+            }
+            val items=parse(body.toByteArray(),hosts,request)
+            return Feed(source,System.currentTimeMillis(),if(items.isEmpty())"no usable entries" else "ok",items)
+        }catch(_:java.net.SocketTimeoutException){return Feed(source,System.currentTimeMillis(),"timed out")}
+        catch(_:java.net.UnknownHostException){return Feed(source,System.currentTimeMillis(),"network unavailable")}
+        catch(_:javax.net.ssl.SSLException){return Feed(source,System.currentTimeMillis(),"secure connection failed")}
+        catch(_:Exception){return Feed(source,System.currentTimeMillis(),"unavailable")}
+        finally{active.remove(conn);conn.disconnect()}
+    }
+
+    private fun online():Boolean {
+        val network=reactApplicationContext.getSystemService(ConnectivityManager::class.java)
+        return network?.getNetworkCapabilities(network.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)==true
+    }
+
+    @ReactMethod fun waitForConnection(p:Promise){
+        val ticket=generation.get()
+        workers.execute {
+            val connected=runCatching {
+                for(i in 1..40){
+                    if(ticket!=generation.get()||online())break
+                    Thread.sleep(500)
+                }
+                ticket==generation.get()&&online()
+            }.getOrDefault(false)
+            p.resolve(connected)
+        }
+    }
+    @ReactMethod fun headlines(topic:String,p:Promise)=query(topic,p,false)
+    @ReactMethod fun compareHeadlines(topic:String,p:Promise)=query(topic,p,true)
+    private fun query(topic:String,p:Promise,both:Boolean){
+        if(topic !in setOf("world","technology","business")){p.reject("TOPIC","Choose world, technology or business news.");return}
+        stopHeadlines()
+        val request=generation.get()
+        if(!online()){p.reject("OFFLINE","No active network.");return}
+        val feeds=arrayOfNulls<Feed>(2)
+        listOf("BBC News","The Guardian").forEachIndexed { index,source ->
+            workers.execute {
+                val feed=runCatching { fetch(source,topic,request) }.getOrElse { Feed(source,System.currentTimeMillis(),"unavailable") }
+                synchronized(feeds){
+                    feeds[index]=feed
+                    if(feeds.any { it==null })return@synchronized
+                    if(generation.get()!=request){p.reject("STOPPED","Headline check stopped.");return@synchronized}
+                    val output=Arguments.createArray()
+                    for(f in feeds.filterNotNull()){
+                        val entries=Arguments.createArray()
+                        for(item in f.items.take(if(both)24 else 5)){
+                            entries.pushMap(Arguments.createMap().apply {
+                                putString("source",f.source);putString("title",item.title);putString("url",item.url)
+                                putString("published",item.published);putDouble("timestamp",item.timestamp.toDouble())
+                                putString("summary",item.summary)
+                            })
+                        }
+                        if(both)output.pushMap(Arguments.createMap().apply {
+                            putString("source",f.source);putDouble("checked",f.checked.toDouble())
+                            putString("status",f.status);putArray("items",entries)
+                        })else if(f.items.isNotEmpty()){p.resolve(entries);return@synchronized}
+                    }
+                    if(both)p.resolve(output) else p.reject("NEWS","No usable headlines. Check your connection.")
+                }
+            }
         }
     }
 }

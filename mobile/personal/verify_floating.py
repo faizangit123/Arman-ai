@@ -5,6 +5,7 @@ from pathlib import Path
 import time
 import xml.etree.ElementTree as ET
 from verify_actions import enter, wait_foreground
+from verify_meeting_reminder import enter_keyboard_path
 from verify_meeting import adb, apk, device, find, install_release, package, reduced_motion, reset_activity, shell, tap
 
 
@@ -47,6 +48,7 @@ def notification_action(label):
             shell("input","swipe",str(x),str(y),str(x),str(y+250),"450")
         tap(label,exact_text=True)
     shell("cmd","statusbar","collapse")
+    time.sleep(.8)  # Let the shade close before opening the next action.
 
 
 def check():
@@ -57,6 +59,7 @@ def check():
     shell("cmd","appops","set",package,"SYSTEM_ALERT_WINDOW","allow")
     try:
         reset_activity()
+        enter_keyboard_path()
         tap("Open menu");tap('Actions',exact_text=True);tap("Connections",exact_text=True);tap("Start floating assistant",scroll=True,exact_text=True)
         left,top,right,bottom=wait_orb()
         shell("input","keyevent","KEYCODE_HOME")
@@ -71,7 +74,7 @@ def check():
         assert abs(x-left)>200,((left,top,right,bottom),(x,y,r,b))
         shell("input","tap",str((x+r)//2),str((y+b)//2))
         find("Minimize assistant")
-        enter("What time is it?")
+        enter("what time is it", chunk_size=1)
         for _ in range(20):
             shell("uiautomator","dump","/sdcard/arman-meeting-ui.xml")
             if re.search(r'\b\d{1,2}:\d{2}:\d{2}',shell("cat","/sdcard/arman-meeting-ui.xml")):break

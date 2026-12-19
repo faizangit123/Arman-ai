@@ -6,6 +6,7 @@ import {PhoneAccessNeeded} from './phoneAccess';
 const bridge = NativeModules.MeetingPrep as {
   enqueue(material: string): Promise<string>;
   enqueueOccurrence(material:string,eventId:string,begin:number):Promise<string>;
+  singleEventStart(eventId:string):Promise<number|null>;
   inspectOccurrence(key:string|null):Promise<string|null>;
   verifiedMeeting(id:string):Promise<string>;
   readMeetingFacts(id: string): Promise<string | null>;
@@ -57,6 +58,7 @@ export async function prepareMeeting(db: SQLiteDatabase, onQueued?: (id: string)
 }
 
 export type MeetingField='summary'|'location'|'start'|'agenda'|'brief';
+export function singleEventStart(id:string){return bridge.singleEventStart(id);}
 export async function inspectMeeting(key:string|null) {
   if(key!==null&&!/^live:\d+:\d+$/.test(key))throw Error('Choose your meeting again.');
   const raw=await bridge.inspectOccurrence(key);

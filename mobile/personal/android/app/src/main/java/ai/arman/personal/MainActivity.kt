@@ -34,7 +34,21 @@ class MainActivity : ReactActivity() {
   override fun onNewIntent(intent: Intent) {
     setIntent(intent)
     super.onNewIntent(intent)
-    if(compact != (intent.getBooleanExtra("floating-panel",false) && FloatingControl.running())) recreate()
+    if(compact != (intent.getBooleanExtra("floating-panel",false) && FloatingControl.running())) {
+      VoiceLifecycle.stop?.invoke("window")
+      recreate()
+    }
+  }
+
+  override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+    super.onConfigurationChanged(newConfig)
+    if (compact) sizePanel()
+  }
+
+  private fun sizePanel() {
+    val dm = resources.displayMetrics
+    window.setLayout((dm.widthPixels * .94).toInt(), (dm.heightPixels * .72).toInt())
+    window.setGravity(android.view.Gravity.CENTER)
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,9 +59,7 @@ class MainActivity : ReactActivity() {
     setTheme(if(compact) R.style.ArmanPanel else R.style.AppTheme)
     super.onCreate(null)
     if(compact){
-      val dm=resources.displayMetrics
-      window.setLayout((dm.widthPixels*.94).toInt(), (dm.heightPixels*.72).toInt())
-      window.setGravity(android.view.Gravity.CENTER)
+      sizePanel()
       setFinishOnTouchOutside(false)
     }
     // Edge-to-edge Android windows can keep their full height while the IME overlays

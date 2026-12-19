@@ -2,7 +2,7 @@
 import re
 import time
 import xml.etree.ElementTree as ET
-from verify_meeting import find, open_composer, install_release, package, reduced_motion, reset_activity, shell, tap
+from verify_meeting import read_test_screen, find, open_composer, install_release, package, reduced_motion, reset_activity, shell, tap
 from verify_local_chat import screenshot
 
 
@@ -10,9 +10,10 @@ def foreground():
     return next((line for line in shell('dumpsys','activity','activities').splitlines() if 'topResumedActivity=' in line),'')
 
 def wait_foreground(expected):
-    for _ in range(25):
+    deadline=time.monotonic()+90
+    while time.monotonic()<deadline:
         if expected in foreground(): return
-        time.sleep(.25)
+        time.sleep(.7)
     raise AssertionError('Expected '+expected+' but saw '+foreground())
 
 
@@ -37,16 +38,49 @@ def enter(text, check_keyboard=False, chunk_size=16):
         shell('input','tap',str((bounds[0]+bounds[2])//2),str((bounds[1]+bounds[3])//2))
     else:
         raise AssertionError('Android did not focus the message editor.')
-    # Android stamps every key in one 'input text' call at the same instant. On
-    # slow emulators InputDispatcher discards the tail of long, stale batches.
-    for start in range(0,len(text),chunk_size):
-        shell('input','text',text[start:start+chunk_size].replace(' ','%s'))
-    try:
-        field=find(text,exact_text=True)
-    except AssertionError:
-        screen=ET.fromstring(shell("cat","/sdcard/arman-meeting-ui.xml"))
-        draft=next((node.get("text") for node in screen.iter("node") if node.get("class")=="android.widget.EditText"),None)
-        raise AssertionError(f"The disposable test typed {text!r}; the visible editor reported {draft!r}.") from None
+    # An earlier message bubble may already contain the same command. Verify
+    # the focused editor itself and never repeat a submission after a timeout.
+    def editor(snapshot):
+        if snapshot is None:
+            return None
+        return next((n for n in snapshot.iter("node") if n.get("class")=="android.widget.EditText"
+                     and n.get("content-desc")=="Message or note" and n.get("focused")=="true"), None)
+
+    def value(field):
+        current=field.get("text", "")
+        return "" if current in ("Ask Arman anything", "Message or note") else current
+
+    # Android's keyboard may capitalize the first letter of a sentence.
+    valid=(text,text[:1].upper()+text[1:])
+    draft=value(editor(tree))
+    assert not draft or draft in valid, "Unexpected existing draft on the disposable test profile"
+    for attempt in range(4):
+        if draft not in valid:
+            if draft:
+                # Only remove the unsent test characters entered above.
+                shell("input","keyevent","KEYCODE_MOVE_END",*(["KEYCODE_DEL"]*len(draft)))
+                empty=editor(read_test_screen())
+                assert empty is not None and not value(empty), "Could not clear the unsent test input"
+            size=chunk_size if not attempt else 1
+            for start in range(0,len(text),size):
+                shell("input","text",text[start:start+size].replace(" ","%s"))
+                if attempt:time.sleep(.12)
+        for _ in range(3):
+            current=editor(read_test_screen())
+            if current is not None:
+                draft=value(current)
+                if draft in valid:
+                    break
+            time.sleep(.35)
+        if current is None:
+            raise AssertionError("Editor lost focus before submission")
+        if draft in valid:
+            field=list(map(int,re.findall(r"\d+",current.get("bounds"))))
+            break
+        if len(draft)>len(text) or not all(c in text+text[:1].upper() for c in draft):
+            raise AssertionError("Unexpected input on the disposable test profile")
+    else:
+        raise AssertionError(f"The disposable test typed {text!r}; the visible editor reported {draft!r}.")
     if check_keyboard:
         button=find('Ask Arman',exact_text=True)
         display=shell('dumpsys','window','displays')

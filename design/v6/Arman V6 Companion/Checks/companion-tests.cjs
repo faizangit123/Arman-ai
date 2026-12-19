@@ -26,12 +26,13 @@ const plain=require('node:module').stripTypeScriptTypes(body)
 const store=new Map(),writes=[],requests=[],links=[]
 const api={
   releaseWorkspace:async()=>{},
-  prepareHandoff:async()=>{},
+  openWebsite:async url=>links.push(url),
   automaticReply:async(...args)=>{requests.push(args);return 'rule test'},
-  voiceFile:async(...args)=>{writes.push(args);return args[2]}
+  voiceFile:async(...args)=>{writes.push(args);return args[1].includes(':')?{name:args[2],folder:args[3],id:'file-'+writes.length,checksum:'verified'}:args[2]}
 }
 const companionTurn=require('node:vm').runInNewContext(plain+'\ncompanionTurn',{
-  ...logic,NativeModules:{ArmanApps:api},Linking:{openURL:async url=>links.push(url)},
+  ...logic,...require('../../../../mobile/personal/travelBudget.ts'),
+  ...require('../../../../mobile/personal/marketplace.ts'),AbortController,setTimeout,clearTimeout,NativeModules:{ArmanApps:api},
   SecureStore:{getItemAsync:async k=>store.get(k),setItemAsync:async(k,v)=>store.set(k,v),deleteItemAsync:async k=>store.delete(k)},
   FS:{StorageAccessFramework:{requestDirectoryPermissionsAsync:async()=>({granted:true,directoryUri:'content://test'})}}
 })
@@ -45,18 +46,54 @@ async function journey(){
   await say('Trips naam ka folder bana do',true)
   await say('Save here')
   assert.deepEqual(writes[0],['content://test','mkdir','Trips','Workspace',''])
-  assert.deepEqual(writes[1],['content://test','save','Budget.xlsx','Trips','Item\tPrice\nTrain\t480'])
+  assert.deepEqual(writes[1],['content://test','verified:save','Budget.xlsx','Trips','Item\tPrice\nTrain\t480'])
   await say('In Budget.xlsx change cell B2 to 550')
   await say('Trips mein save kar do',true)
-  assert.deepEqual(writes.at(-1),['content://test','revise:Budget.xlsx','Budget (updated).xlsx','Trips','B2\n550'])
+  assert.deepEqual(writes.at(-1),['content://test','verified:revise:Budget.xlsx','Budget (updated).xlsx','Trips','B2\n550'])
   await say('In Launch.docx append See you Friday')
   await say('save here')
-  assert.equal(writes.at(-1)[1],'revise:Launch.docx')
+  assert.equal(writes.at(-1)[1],'verified:revise:Launch.docx')
   await say('Open PDF Plans')
   assert.equal(writes.at(-1)[2],'Plans.pdf')
   await say('Create a PDF named Plan saying Depart on Monday')
   await say('discard draft')
   assert.equal(await say('save here'),undefined)
+  assert.match(await say('Create a travel budget'),/costs in rupees/)
+  assert.match(await say('save here'),/at least one cost/)
+  assert.match(await say('train 2500 hotel 5000'),/each cost once/)
+  assert.match(await say('train 2500, hotel 5000 and food 900'),/Total ₹8400/)
+  assert.match(await say('B3 ko 4800 kar do',true),/Total ₹8200/)
+  assert.match(await say('Trips folder bana ke wahin save karo'),/Saved and checked Travel budget.xlsx in Trips/)
+  assert.deepEqual(writes.at(-1),['content://test','create-and-save:save','Travel budget.xlsx','Trips','Category\tAmount (INR)\nTransport\t2500\nLodging\t4800\nFood\t900\nOther\t\nTotal\t8200'])
+  const count=writes.length
+  assert.match(await say('Trips folder bana ke wahin save karo'),/no unsaved draft/)
+  assert.equal(writes.length,count)
+  await say('reopen it')
+  assert.deepEqual(writes.at(-1),['content://test','reopen','Travel budget.xlsx','verified','file-'+count])
+  const normal=api.voiceFile
+  api.voiceFile=async()=>{throw Object.assign(new Error('no viewer'),{code:'OPEN'})}
+  assert.match(await say('reopen it'),/Lodging ₹4800, Food ₹900, Total ₹8200/)
+  api.voiceFile=async()=>{throw Object.assign(new Error('changed copy'),{code:'FILE'})}
+  await assert.rejects(say('reopen it'),/changed copy/)
+  api.voiceFile=normal
+  await say('B3 ko 4700 kar do')
+  await Promise.all([say('create a folder Trips and save it there'),say('save here')])
+  assert.equal(writes.length,count+2)
+  assert.equal(writes.at(-1)[1],'create-and-save:save')
+  await say('B three ko chaar hazaar aath sau kar do')
+  api.voiceFile=async()=>{throw Object.assign(new Error('lost access'),{code:'ACCESS'})}
+  assert.match(await say('save here'),/draft is still here/)
+  assert.equal(state.busy,false)
+  api.voiceFile=normal
+  assert.match(await say('choose workspace'),/Folder connected/)
+  assert.equal(writes.length,count+2)
+  await say('save here')
+  assert.match(writes.at(-1)[4],/Lodging\t4800/)
+  await say('In Word document Launch append A new paragraph')
+  store.set('voice.workspace.v1','content://original')
+  assert.match(await say('choose workspace'),/which document to edit/)
+  assert.equal(await say('save here'),undefined)
+  assert.equal(await say('reopen it'),undefined)
   await say('forget workspace')
   assert.equal(store.size,0)
   await say('When Maya next messages, auto reply with I will call later')
@@ -64,10 +101,41 @@ async function journey(){
   await say('enable this auto reply')
   await say('auto reply band karo',true)
   assert.deepEqual(requests.map(c=>c[0]),['review','enable','stop'])
+  assert.equal(await say('check train tickets from Delhi to Jaipur tomorrow'),undefined)
+  assert.equal(links.length,0)
   await say('check train tickets')
   await say('Amazon par headphones ki offers dekho',true)
   assert.equal(links[0],'https://www.irctc.co.in/nget/train-search')
   assert.equal(links[1],'https://www.amazon.in/s?k=headphones')
-  console.log('Simulated bridge passed workspace, revision, WhatsApp rule and site handoff tests.')
+  const originalFetch=globalThis.fetch
+  const amazon='https://www.amazon.in/dp/EXAMPLE',flipkart='https://www.flipkart.com/item/example'
+  const fetched=[]
+  globalThis.fetch=async (url,options)=>{
+    fetched.push(url)
+    assert.equal(options.credentials,'omit')
+    assert.equal(options.redirect,'error')
+    if(url===flipkart)throw Error('offline')
+    return new Response(page(item),{headers:{'Content-Type':'text/html'}})
+  }
+  try{
+    const comparison=await say('Compare '+amazon+' with '+flipkart)
+    assert.match(comparison,/Amazon .*₹600/)
+    assert.match(comparison,/Flipkart .*price unverified/)
+    assert.deepEqual(fetched,[amazon,flipkart])
+    assert.match(await say('yes'),/Which page/)
+    assert.equal(links.length,2)
+    assert.match(await say('Show the second one'),/Opened the Flipkart page/)
+    assert.equal(links[2],flipkart)
+    assert.equal(await say('yes'),undefined)
+    await say('check price '+amazon)
+    state.products[0].time-=120001
+    assert.match(await say('show Amazon'),/expired/)
+    assert.equal(links.length,3)
+    await say('check price '+amazon)
+    await say('cancel')
+    assert.equal(await say('yes'),undefined)
+    assert.equal(links.length,3)
+  }finally{globalThis.fetch=originalFetch}
+  console.log('Simulated bridge passed workspace, revision, WhatsApp rule, marketplace and site handoff tests.')
 }
 journey().catch(error=>{console.error(error);process.exitCode=1})

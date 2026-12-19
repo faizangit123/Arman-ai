@@ -2,6 +2,9 @@ package ai.arman.personal
 
 import android.app.*
 import android.content.Context
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.widget.ImageView
@@ -34,7 +37,7 @@ internal object FloatingControl {
     private val hideLabel=Runnable{caption(null)}
     fun visible():Boolean {
         val v=companion.get()?:return false
-        return running()&&v.isAttachedToWindow&&v.isShown&&allowed(v.context)&&
+        return running()&&v.isAttachedToWindow&&v.isShown&&v.windowVisibility==View.VISIBLE&&allowed(v.context)&&
             !v.context.getSystemService(KeyguardManager::class.java).isDeviceLocked
     }
     fun caption(words:String?){
@@ -78,8 +81,7 @@ internal object FloatingControl {
     fun running()=FloatingAssistant.running
     fun start(ctx:Context){
         check(allowed(ctx)){"Allow display over other apps in Android settings first."}
-        ctx.getSharedPreferences("floating-assistant",Context.MODE_PRIVATE).edit().putBoolean("follow",true).apply()
-        if(Build.VERSION.SDK_INT>=26)ctx.startForegroundService(Intent(ctx,FloatingAssistant::class.java))
+        if(Build.VERSION.SDK_INT>=26)ctx.startForegroundService(Intent(ctx,FloatingAssistant::class.java).setAction("show"))
     }
     fun stop(ctx:Context){ctx.getSharedPreferences("floating-assistant",Context.MODE_PRIVATE).edit().putBoolean("follow",false).apply();ctx.stopService(Intent(ctx,FloatingAssistant::class.java))}
 }
@@ -88,16 +90,62 @@ class FloatingAssistant : Service() {
     companion object { @Volatile var running=false; private set }
     private val windows by lazy { getSystemService(WindowManager::class.java) }
     private val prefs by lazy { getSharedPreferences("floating-assistant", MODE_PRIVATE) }
-    private val size by lazy { (56 * resources.displayMetrics.density).roundToInt() }
+    private val size get() = (56 * resources.displayMetrics.density).roundToInt()
+    private val screen = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_SCREEN_OFF) {
+                removeOrb()
+                FloatingControl.phase("Idle")
+            } else if (running && prefs.getBoolean("follow",true)) {
+                restoreOrb()
+            }
+        }
+    }
+    private val overlayAccess = AppOpsManager.OnOpChangedListener { op, pkg ->
+        if (op == AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW && pkg == packageName) {
+            mainHandler.post {
+                if (running && !FloatingControl.allowed(this)) dismiss("revoked")
+            }
+        }
+    }
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    override fun onCreate() {
+        super.onCreate()
+        ContextCompat.registerReceiver(this, screen, IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_USER_PRESENT)
+            addAction(Intent.ACTION_SCREEN_ON)
+        }, ContextCompat.RECEIVER_NOT_EXPORTED)
+        getSystemService(AppOpsManager::class.java).startWatchingMode(
+            AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, packageName, overlayAccess)
+    }
+    private fun dismiss(reason: String) {
+        prefs.edit().putBoolean("follow",false).apply()
+        VoiceLifecycle.stop?.invoke(reason)
+        removeOrb()
+        FloatingControl.phase("Idle")
+        if (reason != "hide") {
+            running = false
+            stopSelf()
+        }
+    }
+    private fun restoreOrb() {
+        if (orb != null || getSystemService(KeyguardManager::class.java).isDeviceLocked ||
+            !getSystemService(android.os.PowerManager::class.java).isInteractive) return
+        if (!FloatingControl.allowed(this)) { dismiss("revoked"); return }
+        try { addOrb() } catch (_: RuntimeException) { dismiss("unavailable") }
+    }
     private var orb:ImageView?=null
     override fun onBind(intent:Intent?):IBinder?=null
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int{
-        if(intent?.action=="hide"||intent?.action=="quit"||intent?.action=="show")
-            prefs.edit().putBoolean("follow",intent.action=="show").apply()
-        if(Build.VERSION.SDK_INT<26 || !Settings.canDrawOverlays(this) || intent?.action=="quit"){stopSelf();return START_NOT_STICKY}
+        if (intent?.action=="quit" || !FloatingControl.allowed(this)) {
+            dismiss(if (intent?.action=="quit") "quit" else "revoked")
+            return START_NOT_STICKY
+        }
+        if (intent?.action=="show") prefs.edit().putBoolean("follow",true).apply()
         val manager=getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("floating-assistant","Floating assistant",NotificationManager.IMPORTANCE_LOW))
-        val hide=intent?.action=="hide"
+        val hide=intent?.action=="hide" || !prefs.getBoolean("follow",true)
         val toggle=if(hide)"show" else "hide"
         fun command(name:String)=PendingIntent.getService(this,0,Intent(this,FloatingAssistant::class.java).setAction(name),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -106,13 +154,14 @@ class FloatingAssistant : Service() {
             .setSmallIcon(R.drawable.arman_notification).setContentTitle("Arman floating assistant")
             .setContentText(if(hide)"Orb hidden. Tap Show to bring it back." else "Tap the orb to talk or type.")
             .setContentIntent(PendingIntent.getActivity(this,1,Intent(this,MainActivity::class.java)
-                .putExtra("floating-panel",true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                .putExtra("floating-panel",!hide).putExtra("resume-conversation",hide)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setOngoing(true).setOnlyAlertOnce(true).addAction(0,if(hide)"Show" else "Hide",command(toggle))
             .addAction(0,"Quit",command("quit")).build()
         startForeground(749019,notification)
         running=true
-        if(hide)removeOrb() else if(orb==null) try { addOrb() } catch (_:RuntimeException){stopSelf()}
+        if(hide) dismiss("hide") else restoreOrb()
         return START_NOT_STICKY
     }
     private fun addOrb(){
@@ -121,6 +170,7 @@ class FloatingAssistant : Service() {
         val layout=WindowManager.LayoutParams(size,size,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT).apply {
             gravity=Gravity.TOP or Gravity.LEFT
+            softInputMode=WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
             x=if(prefs.getBoolean("right",true))maxX() else 0
             y=(maxY()*prefs.getFloat("height",.45f)).roundToInt().coerceIn(0,maxY())
         }
@@ -162,7 +212,20 @@ class FloatingAssistant : Service() {
             }
         }
         var downX=0f;var downY=0f;var startX=0;var startY=0;var moved=false
-        val slop=6f * resources.displayMetrics.density
+        val slop=ViewConfiguration.get(this).scaledTouchSlop.toFloat()
+        // Keep the preferred edge/height intact when an IME temporarily covers it.
+        if (Build.VERSION.SDK_INT >= 30) {
+            button.setOnApplyWindowInsetsListener { view, insets ->
+                val keyboard = insets.getInsets(WindowInsets.Type.ime()).bottom
+                val preferred = (maxY()*prefs.getFloat("height",.45f)).roundToInt()
+                val target = preferred.coerceIn(0, (maxY()-keyboard).coerceAtLeast(0))
+                if (!view.isPressed && layout.y != target && view.isAttachedToWindow) {
+                    layout.y=target
+                    windows.updateViewLayout(view,layout)
+                }
+                insets
+            }
+        }
         button.setOnTouchListener { v,event ->
             when(event.actionMasked){
                 MotionEvent.ACTION_DOWN->{button.aim(event.x/size*2-1,event.y/size*2-1);v.isPressed=true;v.invalidate();downX=event.rawX;downY=event.rawY;startX=layout.x;startY=layout.y;moved=false}
@@ -172,8 +235,16 @@ class FloatingAssistant : Service() {
                     if(abs(dx)>slop || abs(dy)>slop)moved=true
                     if(moved){layout.x=(startX+dx).roundToInt().coerceIn(0,maxX());layout.y=(startY+dy).roundToInt().coerceIn(0,maxY());windows.updateViewLayout(v,layout)}
                 }
-                MotionEvent.ACTION_CANCEL->{v.isPressed=false;v.invalidate()}
-                MotionEvent.ACTION_UP->{v.isPressed=false;v.invalidate();if(!moved)v.performClick() else {
+                MotionEvent.ACTION_CANCEL->{
+                    v.isPressed=false
+                    layout.x=startX;layout.y=startY
+                    windows.updateViewLayout(v,layout)
+                    v.invalidate()
+                }
+                MotionEvent.ACTION_UP->{
+                    v.isPressed=false;v.invalidate()
+                    if (abs(event.rawX-downX)>slop || abs(event.rawY-downY)>slop) moved=true
+                    if(!moved)v.performClick() else {
                     // The final MOVE can lag or be coalesced during a drag. Use the release coordinates.
                     layout.x=(startX+event.rawX-downX).roundToInt().coerceIn(0,maxX())
                     layout.y=(startY+event.rawY-downY).roundToInt().coerceIn(0,maxY())
@@ -189,8 +260,22 @@ class FloatingAssistant : Service() {
     }
     override fun onConfigurationChanged(config:android.content.res.Configuration){
         super.onConfigurationChanged(config)
-        if(orb!=null && Settings.canDrawOverlays(this)){removeOrb();try{addOrb()}catch(_:RuntimeException){stopSelf()}}
+        if(orb!=null){removeOrb();restoreOrb()}
     }
-    private fun removeOrb(){FloatingControl.attach(null);orb?.let { windows.removeView(it) };orb=null}
-    override fun onDestroy(){removeOrb();running=false;stopForeground(STOP_FOREGROUND_REMOVE);super.onDestroy()}
+    private fun removeOrb(){
+        FloatingControl.attach(null)
+        orb?.let { if (it.isAttachedToWindow) windows.removeView(it) }
+        orb=null
+    }
+    override fun onDestroy(){
+        if (running) VoiceLifecycle.stop?.invoke("quit")
+        running=false
+        getSystemService(AppOpsManager::class.java).stopWatchingMode(overlayAccess)
+        unregisterReceiver(screen)
+        mainHandler.removeCallbacksAndMessages(null)
+        removeOrb()
+        FloatingControl.phase("Idle")
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        super.onDestroy()
+    }
 }

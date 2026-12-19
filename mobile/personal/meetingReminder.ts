@@ -1,19 +1,39 @@
 export type Occurrence={id:string;title:string;start:number};
 export type MeetingLink=Occurrence&{source:string};
 type Lookup=(source:string)=>Promise<Occurrence|null>;
-export function leadMinutes(question:string,editing=false){
-  const q=question.trim().toLowerCase().replace(/[.!?।]+$/,'');
-  const full=/^(?:yes[, ]+(?:and )?)?(?:please |can you |could you )?remind me (.+?) (?:before(?: (?:it|that|the meeting|my meeting|my next meeting|that meeting))?|early)$/.exec(q);
-  const edit=editing?/^(?:(?:no|actually)[, ]+)?(?:(?:make (?:that|it) |change (?:it|that) to ))?(.+?) (?:before(?: it| that| the meeting)?|early|instead)$/.exec(q):null;
-  const correction=editing?/^(?:(?:no|actually)[, ]+)?(?:make (?:that|it) |change (?:it|that) to )(.+?)$/.exec(q):null;
-  const value=full?.[1]??edit?.[1]??correction?.[1];
+const quantities:Record<string,number>={
+  a:1,an:1,one:1,ek:1,एक:1,two:2,do:2,दो:2,five:5,paanch:5,panch:5,पाँच:5,पांच:5,
+  ten:10,das:10,दस:10,fifteen:15,pandrah:15,pandra:15,पंद्रह:15,पन्द्रह:15,
+  twenty:20,bees:20,बीस:20,thirty:30,tees:30,तीस:30,'forty five':45,'half an':.5,
+  aadha:.5,aadhe:.5,आधा:.5,आधे:.5,
+};
+function duration(value:string,implicitMinutes:boolean){
   if(value==='a quarter of an hour'||value==='a quarter hour')return 15;
-  if(!value)return;
-  const match=/^(an?|one|two|five|ten|fifteen|twenty|thirty|forty five|half an|\d{1,4}) (hours?|minutes?|mins?)$/.exec(value);
-  if(!match)return;
-  const words:Record<string,number>={a:1,an:1,one:1,two:2,five:5,ten:10,fifteen:15,twenty:20,thirty:30,'forty five':45,'half an':.5};
-  return (words[match[1]]??Number(match[1]))*(match[2].startsWith('hour')?60:1);
+  const unit=/\s*(hours?|ghant[ae]|घंट[ेा]|minutes?|mins?|मिनट)$/.exec(value);
+  const amount=unit?value.slice(0,unit.index).trim():value;
+  const n=/^\d{1,4}$/.test(amount)?Number(amount):quantities[amount];
+  if(typeof n!=='number'||(!unit&&(!implicitMinutes||/^(?:a|an|do|half an)$/.test(amount))))return;
+  const hours=unit&&/^(?:hour|ghant|घंट)/.test(unit[1]);
+  if(n===.5&&!hours)return;
+  return n*(hours?60:1);
 }
+
+// A unitless correction is meaningful only while editing a specific meeting.
+// Match the entire turn so an appended instruction cannot become approval.
+export function leadMinutes(question:string,editing=false){
+  const q=question.trim().toLowerCase().replace(/[.!?।]+$/,'').replace(/\s+/g,' ')
+    .replace(/[०-९]/g,d=>String(d.charCodeAt(0)-0x966)).replace('forty-five','forty five');
+  const full=/^(?:yes[, ]+(?:and )?)?(?:please |can you |could you )?remind me (.+?) (?:before(?: (?:it|that|the meeting|my meeting|my next meeting|that meeting))?|early)$/.exec(q);
+  const hindi=/^(?:(?:mujhe|मुझे) )?(?:(?:meeting|मीटिंग) (?:se|से) )?(.+?) (?:pehle|pahle|पहले) (?:(?:mujhe|मुझे) )?(?:yaad dila(?:na|o| do| dena)|याद दिला(?:ना|ओ| दो| देना))$/.exec(q);
+  if(full||hindi)return duration((full??hindi)![1],false);
+  if(!editing)return;
+  const prefix=/^(?:(?:no|actually|nahi|nahin|नहीं|असल में)[, ]+)?(?:(?:make (?:that|it) |change (?:it|that) to ))?/.exec(q)![0];
+  const rest=q.slice(prefix.length);
+  const value=rest.replace(/ (?:before(?: it| that| the meeting)?|early|instead|pehle|pahle|पहले|kar do|कर दो)$/,'');
+  if(!prefix&&value===rest)return;
+  return duration(value,true);
+}
+
 export async function prepareAlert(source:string,minutes:number,lookup:Lookup,now=Date.now()){
   if(!Number.isInteger(minutes)||minutes<1||minutes>1440)throw Error('Choose a lead time between one minute and one day.');
   const item=await lookup(source);
@@ -34,6 +54,20 @@ export function alertKey(link:MeetingLink,at:number){
 }
 
 export class MeetingChanged extends Error {}
+
+// Never follow a moved series to another occurrence. The Android resolver only
+// returns the current start of the original, non-recurring timed event.
+export async function movedReview(previous:MeetingDraft,resolve:(id:string)=>Promise<number|null>,lookup:Lookup,now=Date.now()){
+  const {meeting,at}=previous;
+  const minutes=(meeting.start-at)/60000;
+  if(!Number.isInteger(minutes)||minutes<1||minutes>1440||!/^\d+$/.test(meeting.id))return;
+  const start=await resolve(meeting.id);
+  if(!start||!Number.isSafeInteger(start)||start===meeting.start||start-minutes*60000<=now)return;
+  const source='live:'+meeting.id+':'+start;
+  const item=await lookup(source);
+  if(!item||item.id!==meeting.id||item.title!==meeting.title||item.start!==start)return;
+  return reviewedTime({...item,source},start-minutes*60000,now);
+}
 export type MeetingDraft={body:string;at:number;key:string;meeting:MeetingLink};
 type Scheduled={identifier:string;content:{body?:string|null;data?:Record<string,unknown>|null}};
 export function reviewedTime(link:MeetingLink,at:number,now=Date.now()){
@@ -55,7 +89,7 @@ export function matchingAlert(rows:Scheduled[],spec:MeetingDraft){
   return true;
 }
 export function asksForReceipt(text:string){
-  return /^(?:did you set (?:it|(?:my |the )?(?:meeting )?reminder)|(?:when is|check|verify|show(?: me)?) (?:my |the )?meeting reminders?|is (?:my |the )?meeting reminder (?:set|scheduled))[.!?]*$/i.test(text.trim());
+  return /^(?:reminder (?:lag gaya|set hua)|रिमाइंडर लग गया|did you set (?:it|(?:my |the )?(?:meeting )?reminder)|(?:when is|check|verify|show(?: me)?) (?:my |the )?meeting reminders?|is (?:my |the )?meeting reminder (?:set|scheduled))[.!?]*$/i.test(text.trim());
 }
 // Read Android's schedule on every request, including a fresh process. Never recreate a missing entry.
 export async function meetingReceipt(rows:Scheduled[],enabled:boolean,lookup:Lookup,now=Date.now()){

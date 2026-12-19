@@ -29,3 +29,26 @@ test('mail readback skips attachment payloads and chunks long speech without los
   const chunks=speechChunks(text);assert.equal(chunks.join(' '),text);
   assert.ok(chunks.length>1 && chunks.every(c=>c.length<=1800));
 });
+
+import {captionPlayback} from './conversational.ts';
+test('captions wait for playback, use UTF-16 ranges and finish the last word',()=>{
+  const c=captionPlayback('अगली मीटिंग 📅 3:30 बजे।');
+  assert.equal(c.range(2),'');
+  assert.equal(c.tick(),'');
+  assert.equal(c.start(),'अगली');
+  assert.equal(c.range(6),'अगली मीटिंग');
+  assert.equal(c.range(2),'अगली मीटिंग');
+  assert.equal(c.tick(),'अगली मीटिंग');
+  assert.equal(c.range('अगली मीटिंग '.length+1),'अगली मीटिंग 📅');
+  assert.equal(c.finish(),'अगली मीटिंग 📅 3:30 बजे।');
+  assert.equal(c.range(1),'अगली मीटिंग 📅 3:30 बजे।');
+});
+test('estimated captions stay monotone and long tokens preserve surrogate pairs',()=>{
+  const c=captionPlayback('One  दो  15 minutes');
+  assert.equal(c.start(),'One');
+  assert.equal(c.tick(),'One  दो');
+  assert.equal(c.range(-1),'One  दो');
+  assert.equal(c.tick(),'One  दो  15');
+  assert.equal(c.finish(),'One  दो  15 minutes');
+  assert.deepEqual(speechChunks('abc📅xyz',4),['abc','📅xy','z']);
+});

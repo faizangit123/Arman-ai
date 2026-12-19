@@ -14,6 +14,14 @@ Start with the [Codex implementation prompt](ASTRA_PROMPT.md), [current handoff]
 
 Open the [V6 guide](design/v6/README.md) for the offline viewers, editable artboards, character assets and voice behavior. Download this branch or clone it to view the interactive HTML locally. GitHub's file viewer displays source. The route map and acceptance requirements in [docs/mobile-v2](docs/mobile-v2/README.md) remain useful for features absent from individual artboards.
 
+In the V6 working tree, try **Meri next meeting kab hai?**, **Where is it?**, **Pandrah minute pehle yaad dila dena** and **Actually thirty**. Review the meeting and alert times before saying **Set it**. Use **Check my meeting reminders** after reopening. See the [current evidence](ASTRA_CHECKLIST.md) for the verification status.
+
+To create a workbook, say **Choose workspace**, select a folder, then **Create a travel budget**. Give costs such as **train 2500, hotel 5000, food 900**. Say **B3 ko 4800 kar do** and **Trips folder bana ke wahin save karo**. Use **Reopen it** within ten minutes in the same running app. A second save after another edit creates a numbered copy. **Forget workspace** releases access.
+
+For a trip search, try **Find trains from Delhi to Jaipur on Friday for two people in 3A under 4800**. Review the cities and total budget. Opening the search sends that query to Google. Check the provider for fares, seats, checkout and tickets.
+
+For [product comparisons](docs/mobile-v2/ROUTES.md#product-comparison), type **Compare** followed by a public Amazon India product link, **with**, and a Flipkart product link. This sends requests to those sites. Leave account links and private tokens out of the message. Say **Show Flipkart** to open that page. Some pages do not expose a usable price. Check delivery, discounts and the final amount with the seller.
+
 The release history below predates this work. This branch does not publish a new release.
 
 ## Ownership and distribution

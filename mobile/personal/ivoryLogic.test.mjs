@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {controlState,headerLayout,heroOffset,mediaKey,stageSize,voiceScene} from './ivoryLogic.ts';
+import {controlState,dockLayout,headerLayout,heroOffset,homeFrame,mediaKey,stageSize,voiceScene} from './ivoryLogic.ts';
 
 test('Home and plain Listening share the measured body center with safe insets',()=>{
   for(const [w,h,expected] of [[360,640,311],[412,892,436.72],[432,960,470.68],[600,960,469.13]]){
@@ -16,6 +16,20 @@ test('Home and plain Listening share the measured body center with safe insets',
     }
   }
 });
+test('Home keeps the silhouette in view when the square canvas exceeds the available height',()=>{
+  for(const [w,h,font,viewport] of [[892,412,1,193],[320,568,1,314],[360,800,2,490],[640,320,2,82]]){
+    const {size,measures}=stageSize(w,h,font,false,false);
+    const header=headerLayout(w,h,24);
+    const {top,frame,side}=homeFrame(size,measures.center,header.bottom,viewport);
+    assert.ok(top>=0&&frame+top<=viewport+.01);
+    assert.ok(frame>=side*.66&&side<=size);
+    if(h>=412){
+      assert.equal(side,size);
+      assert.ok(Math.abs(header.bottom+top+frame/2-measures.center)<=3);
+    }
+  }
+});
+
 test('A constrained viewport drops excess space before scrolling the character',()=>{
   assert.equal(heroOffset(430,130,454,480),26);
   assert.equal(heroOffset(430,130,454,240),0);
@@ -48,5 +62,18 @@ test('Motion requires foreground, known preference and successful decode',()=>{
   for(const scene of ['Ready','Listening','Opening','Speaking','Thinking','Paused']){
     assert.equal(mediaKey(scene,true,false,false),scene);
     for(const args of [[false,false,false],[true,null,false],[true,true,false],[true,false,true]])assert.equal(mediaKey(scene,...args),'Still');
+  }
+});
+
+test('Atlas voice controls fit the usable rail in every layout',()=>{
+  for(const width of [240,320,360,375,412,432,480,600,892]){
+    for(const [kind,expected] of [['home',68],['result',64],['compact',58]]){
+      const {content,gutter,dial,gap}=dockLayout(width,kind);
+      assert.equal(dial,expected);
+      assert.equal(gutter,width<=360?18:24);
+      assert.ok(content<=480&&content+gutter*2<=width);
+      assert.ok(gap>=7&&100+2*gap+dial<=content);
+      if(width===412)assert.equal(25+gap+dial/2,118);
+    }
   }
 });

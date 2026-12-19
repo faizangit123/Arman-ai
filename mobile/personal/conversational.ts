@@ -8,10 +8,42 @@ export function speechChunks(text:string,limit=1800){
     const ends=Array.from(window.matchAll(/[.!?।]\s+|\n+/g));
     const last=ends[ends.length-1];
     const cut=last && last.index!>limit/3?last.index!+1:window.lastIndexOf(' ') || limit;
-    const n=cut>0?cut:limit;
+    let n=cut>0?cut:limit;
+    // Android uses UTF-16 offsets. Keep a surrogate pair together even for
+    // very long tokens with no whitespace.
+    if(/[\uD800-\uDBFF]/.test(rest[n-1])&&/[\uDC00-\uDFFF]/.test(rest[n]))n=n===1?2:n-1;
     chunks.push(rest.slice(0,n).trim());rest=rest.slice(n).trimStart();
   }
   if(rest)chunks.push(rest);return chunks;
+}
+
+// Range offsets refer to the original chunk. Reveal complete words, including
+// combining marks and punctuation, and never roll back a previous boundary.
+export function captionPlayback(text:string){
+  const ends=Array.from(text.matchAll(/\S+/gu),m=>m.index!+m[0].length);
+  let started=false,finished=false,ranged=false,index=-1;
+  const visible=()=>index<0?'':text.slice(0,ends[index]);
+  return {
+    start(){
+      if(!finished&&!started){started=true;if(ends.length)index=0;}
+      return visible();
+    },
+    range(end:number){
+      if(!started||finished||!Number.isInteger(end)||end<1||end>text.length)return visible();
+      ranged=true;
+      while(index+1<ends.length&&ends[index]<end)index++;
+      return visible();
+    },
+    tick(){
+      if(started&&!ranged&&!finished&&index+1<ends.length)index++;
+      return visible();
+    },
+    finish(){
+      if(started)index=ends.length-1;
+      finished=true;
+      return visible();
+    },
+  };
 }
 
 export function nameReply(text:string,expecting:boolean){

@@ -32,3 +32,133 @@ $adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
 ```
 
 Confirm the serial belongs to the test profile first. Both editions use `ai.arman.personal` and replace each other. Installing with `-r` retains app data when signatures match. On a signature mismatch use a separate test profile. Preserve the existing installation and its data.
+
+## Floating handoff
+
+Use an empty read-only English ArmanV6 profile with Clock installed. Substitute the actual emulator serial. Run the primary check first, before changing floating preferences. It covers the denied path, then automatic Full handoff, moving the orb, asking for the time, checking the same answer across expansion and compact re-entry, Hide, Show, Quit and a subsequent Clock launch. With a Shared APK it checks only the return path without an orb.
+
+~~~powershell
+python -B mobile/personal/verify_handoff.py adb emulator-5570 design/v6/review-apks/Arman-V7-full-emulator.apk
+~~~
+
+On Full, the target check re-enables following in Connections. It checks the browser handoff using a reserved invalid domain. No website content or successful load is assumed. The folder variant needs a grant through Choose workspace on that disposable profile, containing a subfolder named ArmanFixture and no personal files. For a fresh disposable test profile, create the empty hierarchy with `adb -s emulator-5570 shell mkdir -p /sdcard/Download/ArmanWorkspace/ArmanFixture`. In Arman type “choose workspace”, select Download → ArmanWorkspace and confirm that directory. Check the reply before running the folder variant. These scripts change emulator permissions. Discard the test boot afterward.
+
+~~~powershell
+python -B mobile/personal/verify_handoff_target.py adb emulator-5570 design/v6/review-apks/Arman-V7-full-emulator.apk website
+python -B mobile/personal/verify_handoff_target.py adb emulator-5570 design/v6/review-apks/Arman-V7-full-emulator.apk folder
+~~~
+
+## Offline speech recovery
+
+On a fresh Android 13+ test profile with the default English (US) selection and microphone permission still denied, open Settings → Voice and language. Android owns the model files. The check below requests the English recognition model when it is missing and can use network data. It fails if Android has not confirmed installation. An accepted request or queued transfer is insufficient.
+
+~~~powershell
+python -B mobile/personal/verify_offline_language.py adb emulator-5572 design/v6/review-apks/Arman-V7-shared-emulator.apk
+~~~
+
+For synthetic interruption checks use the isolated bindings and local controller described in [the installation guide](../../docs/install-personal.md). On the managed workstation set the same test-process LOCALAPPDATA under D for both emulator discovery and verify_interrupt.py. Keep the local controller token private.
+
+## Comparing product links
+
+Run the Companion tests and mobile suite with the existing Node setup for simulated product data and handoffs. For the Android failure path use an isolated read-only test emulator in airplane mode with Wi-Fi off. Do not open an actual offer or checkout. The test submits synthetic links through the keyboard and stops at the follow-up question.
+
+~~~powershell
+python -B mobile/personal/verify_marketplace_offline.py adb emulator-5568 design/v6/review-apks/Arman-V7-full-emulator.apk
+~~~
+
+## Home geometry
+
+Use a fresh disposable ArmanV6 emulator with default font scale. Confirm its serial first. These display overrides are for the read-only instance only. Substitute that instance's serial below.
+
+~~~powershell
+adb -s emulator-5568 shell wm size 824x1784
+adb -s emulator-5568 shell wm density 320
+python -B mobile/personal/verify_voice_dock.py adb emulator-5568 design/v6/review-apks/Arman-V7-shared-emulator.apk
+~~~
+
+The check measures the accessible controls on B01 at 412 × 892 dp and fails on a duplicate. Compare the rendered body separately from the stage bounds. With Home still visible, measure a private PNG of the full display using the Pillow environment used for motion checks. Keep captures outside Git.
+
+~~~powershell
+adb -s emulator-5568 shell screencap -p /sdcard/arman-home-final.png
+adb -s emulator-5568 pull /sdcard/arman-home-final.png "$env:TEMP/arman-home-final.png"
+uv run --offline --no-project --with pillow python -B mobile/personal/verify_home_frame.py "$env:TEMP/arman-home-final.png"
+~~~
+
+### Home viewport checks
+
+On a disposable ArmanV6 boot with the same overrides and font scale 1.0, use the matching review APK. The first check temporarily changes the screen size and text scale and restores those settings in a finally block. It prints a private directory under TEMP containing eight PNGs and dock.json. Pass that directory to the second command. Keep it outside the repository.
+
+~~~powershell
+python -B mobile/personal/verify_voice_matrix.py adb emulator-5568 design/v6/review-apks/Arman-V7-full-emulator.apk
+uv run --offline --no-project --with pillow python -B mobile/personal/verify_home_frame.py "$env:TEMP/arman-home-matrix-REPLACE"
+~~~
+
+The first check measures the camera, microphone and typing targets on all Atlas sizes and 390 × 844 dp. The second compares the connected coral body against the seven embedded B01 references. The Android still has a slightly different silhouette. The regression limits in dp are 2 horizontally, 6 vertically, 3 for width and 5 for height. The standard frame must also meet the implementation brief within 2 dp. These checks do not cover animated frames, TalkBack focus or split-screen transitions.
+
+### Keyboard draft
+
+On an onboarded disposable instance with an empty composer, verify the sample draft survives both Android Back and the in-app close button. This leaves unsent test text in the current process.
+
+~~~powershell
+python -B mobile/personal/verify_draft_back.py adb emulator-5568 design/v6/review-apks/Arman-V7-shared-emulator.apk
+~~~
+
+## Meeting review
+
+Use an empty, read-only ArmanV6 emulator with no linked accounts, appointments or reminders. On a memory-constrained workstation, finish the build before starting the emulator. Confirm the test serial with adb and use a fresh read-only boot for each edition. After the D drive setup, run from the root, substituting the actual disposable serial and edition.
+
+~~~powershell
+python -B mobile/personal/verify_meeting_reminder.py adb emulator-5562 design/v6/review-apks/Arman-V7-full-emulator.apk
+~~~
+
+The script handles keyboard setup, grants Calendar read and Notifications on the test profile and creates one synthetic calendar. It checks refusal, a moved event, review after restart, a Hinglish request and correction, then one scheduled reminder after a second restart. It removes its calendar in cleanup. Discard the temporary emulator session to discard the test reminder. This exercises typed commands. Physical speech and notification delivery require separate checks.
+
+## One WhatsApp reply
+
+From the prepared Windows checkout run `& .\mobile\personal\verify_one_reply.ps1`. This invokes the Kotlin compiler in the existing Gradle 8.14.3 distribution. The fake in verification/OneReplyTest.kt supplies clocks, permission checks, status storage and the submission callback. The test never requests notification access or sends a message. It covers the production OneReply decision. After both review builds, run `python -B mobile/personal/verify_review_editions.py`. It uses aapt to check the packaged Full receiver and listener visibility and Shared exclusions. The Android listener, system action and persistence adapter need separate execution evidence.
+
+For the negative Android test, use a fresh disposable Full ArmanV6 profile in airplane mode with Wi-Fi off, no WhatsApp installation and no listener grant. The check requests a review and verifies the disabled status. It never issues the enable command.
+
+~~~powershell
+python -B mobile/personal/verify_reply_unavailable.py adb emulator-5574 design/v6/review-apks/Arman-V7-full-emulator.apk
+~~~
+
+## Trip review
+
+Use a fresh disposable English test boot with no saved conversations. The typed check opens a train review, restarts Arman, corrects the class and total budget, switches to flights and tests an unsupported purchase request before cancellation. It never taps Open Google search. Run offline on the test profile.
+
+~~~powershell
+python -B mobile/personal/verify_trip_review.py adb emulator-5574 design/v6/review-apks/Arman-V7-full-emulator.apk
+~~~
+
+## Travel workbook
+
+Use a fresh disposable English ArmanV6 test boot. Run verify_workspace_grant.py below to create and choose the empty test directory. To select it manually instead, create it with `adb -s emulator-5572 shell mkdir -p /sdcard/Download/ArmanWorkspace`. In Arman enter “choose workspace” and grant that folder in Downloads. Leave it empty. The test writes two synthetic spreadsheets there. Discard this emulator boot afterward.
+
+~~~powershell
+uv pip install --target .arman-android/office-test-libs openpyxl==3.1.5 python-docx==1.2.0 pypdf==7.2.0
+$env:PYTHONPATH=(Resolve-Path .arman-android/office-test-libs).Path
+python -B mobile/personal/verify_workspace_grant.py adb emulator-5572 design/v6/review-apks/Arman-V7-shared-emulator.apk
+python -B mobile/personal/verify_travel_budget.py adb emulator-5572 design/v6/review-apks/Arman-V7-shared-emulator.apk
+python -B mobile/personal/verify_workspace_office.py adb emulator-5572 design/v6/review-apks/Arman-V7-shared-emulator.apk
+python -B mobile/personal/verify_workspace_disconnect.py adb emulator-5572 design/v6/review-apks/Arman-V7-shared-emulator.apk
+~~~
+
+The Office test adds a synthetic protected workbook and Word file. It checks the originals, a revised Word copy and the text of a separate PDF. Run disconnect last. It releases the test grant through Arman and verifies another save requires a new selection. Do not run these tests on a personal workspace.
+
+The independent reader checks B3 and B6 in both files and compares the first file before and after the correction. A viewer launch requires separate content inspection. With no viewer, check the in-app summary after Android reads the saved document again.
+
+## Permission recovery
+
+These tests require a disposable profile with no existing reminders. Each changes permissions for Arman in the test boot. The microphone test uses typed input after denying access. The notification test denies access on confirmation, moves the meeting, then restores the grant and checks cancellation after the revised review. Run them before the meeting review that intentionally leaves an alert.
+
+~~~powershell
+python -B mobile/personal/verify_mic_fallback.py adb emulator-5568 design/v6/review-apks/Arman-V7-shared-emulator.apk
+python -B mobile/personal/verify_reminder_access.py adb emulator-5568 design/v6/review-apks/Arman-V7-shared-emulator.apk
+~~~
+
+For Calendar denial and return from Android Settings, use a profile with no reminders. This can follow the Home check on the same boot. The script denies the Calendar prompt, grants read access through ADB while Settings is open, returns to Arman, checks the location follow-up and verifies the empty meeting reminder list.
+
+~~~powershell
+python -B mobile/personal/verify_meeting_lookup_access.py adb emulator-5568 design/v6/review-apks/Arman-V7-shared-emulator.apk
+~~~

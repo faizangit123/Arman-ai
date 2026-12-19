@@ -16,6 +16,8 @@ A person should be able to say what they want in ordinary language, change their
 
 When the user says “Book it,” recheck availability, passenger, date and total. Speak a concise review and let the user explicitly authorize that exact purchase by voice or touch. Continue through the supported provider flow, including any required authentication. Return the actual booking reference, ticket or a precise pending status. Never assume the availability of a vendor, commercial API, discount or payment method.
 
+Also support a train search with a route, class, total rupee budget and passenger count. Keep those details through corrections. If the traveller switches to flying, ask for a cabin only when needed and drop the rail class. A search handoff must leave the user able to review and change the request.
+
 ## How the assistant should act
 
 Use the name, current conversation and saved preferences when relevant. If the user says “Call Amira,” resolve a saved contact by name. Ask which person only when the destination is ambiguous. Preserve the appropriate call review. When access is needed, explain why once, check actual grants and resume the pending request after permission is granted. Offer typing when speech is unavailable.

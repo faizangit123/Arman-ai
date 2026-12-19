@@ -4,6 +4,8 @@ export function spokenIntent(text:string){
   const mixed=/^(?:aur|और|or)[, ]+(where is it|when does it start|what is on the agenda)$/i.exec(phrase);
   if(mixed)return mixed[1];
   const commands:[RegExp,string][]=[
+    [/^(?:(?:meri|मेरी) )?(?:next|agli|agali|अगली|नेक्स्ट) (?:meeting|मीटिंग) (?:kab|कब|kitne baje|कितने बजे) (?:hai|है)$/i,'When is my next meeting?'],
+    [/^(?:(?:meri|मेरी) )?(?:next|agli|agali|अगली|नेक्स्ट) (?:meeting|मीटिंग) (?:kahan|kaha|कहाँ|कहां) (?:hai|है)$/i,'Where is my next meeting?'],
     [/^(?:(?:aur|और) )?(?:(?:woh|wo|yeh|वो|यह) )?(?:kitne baje(?: hai)?|kab (?:shuru|start) (?:hogi|hai)|कितने बजे(?: है)?|कब शुरू होगी)$/i,'When is the meeting?'],
     [/^(?:aur |और )?(?:uska agenda kya hai|उसका एजेंडा क्या है)$/i,'What is the agenda?'],
     [/^(?:(?:mera|meri|mere) )?(?:gmail|जीमेल) (?:inbox )?(?:dikhao|padho|check karo|दिखाओ|पढ़ो)$/i,'Check Gmail'],

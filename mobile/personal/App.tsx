@@ -1,8 +1,14 @@
 import {normalizeTurn,spokenLocale} from './companionLogic';
+import {OfflineLanguagePanel} from './OfflineLanguagePanel';
+import {matchesModel} from './offlineLanguage';
 import {companionTurn} from './companionTurn';
-import {SearchReview} from './SearchReviewCard';
+import {SearchHandoff,handoffStatus,readHandoff,type TravelHandoff} from './travelHandoff';
+import {tripAction,sameTrip,type TripDesk,type Journey,type TripAction} from './tripCheckout';
+import {travelPause,travelResume,type Trip} from './searchReview';
+import {SearchReview,FarePanel} from './SearchReviewCard';
 import {normalizeRequest,wantsSearch,safeForVoiceSearch,spokenQuery,searchUrl} from './searchReview';
-import {publicLookup,topicFromSpeech,type Reference} from './research';
+import {buildReport,briefing,checkedTime,liveQuery,recent,restoreReport,type NewsQuery,type NewsReport,type Article} from './liveResearch';
+import {publicLookup,topicFromSpeech,sourceAction,sourceResponse,type LookupResult,type SourceAction} from './research';
 import {searchTurn,searchQuery,validDraft,reviewIssue,emptyTrip,withDeparture,cityName,type SearchDraft} from './searchReview';
 import {ControlCenter,type Panel} from './ControlCenter';
 import {readStillPoses,restoreStillPoses} from './useReducedMotion';
@@ -29,7 +35,7 @@ import {noteWithReminder,reminderTurn,type ReminderDraft} from './reminderDialog
 import {isSetupStage,nextSetupStep,previousSetupStep} from './setupPath';
 import {PreparedReply} from './PreparedReply';
 import {isThreadReply,maySubmit} from './replyReview';
-import {ColdOpen,IvoryHeader,IvoryStage,Wordmark,paper,ivoryStyle as iv} from './Ivory';
+import {ColdOpen,VoiceDock,IvoryHeader,IvoryStage,Wordmark,paper,ivoryStyle as iv} from './Ivory';
 import {voiceScene} from './ivoryLogic';
 import {SignatureHome,SetupScreen,type SetupStage} from './Signature';
 import {defaults,parsePresence,greeting,greetingModes,type Presence,type GreetingMode} from './presence';
@@ -43,7 +49,7 @@ import {extractFact,type Fact} from './personalFacts';
 import {saveFact,listFacts,forgetFact} from './factStore';
 import {MailConnections} from './MailConnections';
 import {accountKey,connectMailbox,mailboxes,outlookConfigured,selectMailbox,readMail,readMailText,readThread,selectedMailbox,sendMail} from './mailbox';
-import {nameReply,selectPreview,speechChunks,voiceLanguages,whatsappList,type WhatsPreview} from './conversational';
+import {captionPlayback,nameReply,selectPreview,speechChunks,voiceLanguages,whatsappList,type WhatsPreview} from './conversational';
 import {inboxGoal,replyCandidates,replyCopies,type MailItem} from './mailProtocol';
 import {calendarRequest} from './calendarRequest';
 import React, {useEffect, useRef, useState} from 'react';
@@ -55,7 +61,7 @@ import {EventComposer,clearSubmittedEvent} from './EventComposer';
 import {AppLibrary,type AppEntry} from './AppLibrary';
 import {TimeChoice} from './TimeChoice';
 import {Camera,Activity,CalendarDays,FileText,History,LayoutGrid,MessageCircle,NotebookPen,ShieldCheck,AudioLines,ArrowLeft, ArrowUp, Menu, Bell, Mic, Plus, Settings, Square, Volume2, X} from './icons';
-import {Navigation,Toolkit,d,type Tab,type Tool} from './Dashboard';
+import {Toolkit,d,type Tab,type Tool} from './Dashboard';
 import {Action as Button, IconButton, Sheet, ink} from './AssistantUI';
 import {deviceIntent} from './deviceIntent';
 import {relationshipCommand,recipientRole,exactContactName} from './relationships';
@@ -81,8 +87,9 @@ import * as Notifications from 'expo-notifications';
 import {DesktopLink} from './DesktopLink';
 import {MobileEngine} from './MobileEngine';
 import {reminderTime} from './reminderTime';
-import {prepareAlert,leadMinutes,alertKey,validateAlert,reviewedTime,reviewText,asksForReceipt,meetingReceipt,MeetingChanged} from './meetingReminder';
-import {inspectMeeting,type MeetingField,readOccurrence,addPrepFile, answerMeetingFollowUp, isNextMeetingRequest, prepareMeeting, openMeetingBrief, readMeetingBrief, waitForMeetingBrief} from './meetingPrep';
+import {VoiceSession,ConversationWrites,closesPanel,microphoneIssue,type CaptureStatus,type VoiceStop} from './voiceSession';
+import {movedReview,type MeetingDraft,prepareAlert,leadMinutes,alertKey,validateAlert,reviewedTime,reviewText,asksForReceipt,meetingReceipt,MeetingChanged} from './meetingReminder';
+import {inspectMeeting,singleEventStart,type MeetingField,readOccurrence,addPrepFile, answerMeetingFollowUp, isNextMeetingRequest, prepareMeeting, openMeetingBrief, readMeetingBrief, waitForMeetingBrief} from './meetingPrep';
 import {actionReply, relatedAction, actions, dayBriefReadout, isDayBrief, suggestAction, type NextAction} from './nextAction';
 import {meetingQuestion,meetingFollowUp, recognitionRetryDelay, voiceTurn, type VoiceMode} from './voiceTurns';
 import {checkScam, scamRequest} from './scam';
@@ -94,7 +101,11 @@ Notifications.setNotificationHandler({handleNotification:async()=>({
 })});
 
 export default function App() {
-  return <SafeAreaProvider><Assistant/></SafeAreaProvider>;
+  return <TravelApp/>;
+}
+
+export function TravelApp({desk}:{desk?:TripDesk}) {
+  return <SafeAreaProvider><Assistant desk={desk}/></SafeAreaProvider>;
 }
 
 function ChatComposer({autoFocus=false,draft,checking,disabled,onFocus,onBlur,onTools,onPhoto,onSend,onVoice}:{
@@ -102,22 +113,49 @@ function ChatComposer({autoFocus=false,draft,checking,disabled,onFocus,onBlur,on
   onBlur:()=>void;onPhoto:()=>void;onTools:()=>void;onSend:(value:string)=>void;onVoice:()=>void;
 }){
   // Android owns the editable buffer and selection throughout a burst of typing.
+  const editor=useRef<TextInput>(null);
   const [initial]=useState(()=>draft.current);
   const [hasText,setHasText]=useState(()=>Boolean(initial.trim()));
   return <View style={s.composeRow}>
     <View style={s.composer}><IconButton icon={Plus} label="Phone tools" onPress={onTools}/>
-      <TextInput autoFocus={autoFocus} accessibilityLabel="Message or note" placeholder={checking?'Paste the message…':'Ask Arman anything'}
+      <TextInput ref={editor} autoFocus={autoFocus} accessibilityLabel="Message or note" placeholder={checking?'Paste the message…':'Ask Arman anything'}
         placeholderTextColor={design.color.secondary} cursorColor={design.color.accent} selectionColor="#EB916855" multiline onFocus={onFocus} onBlur={onBlur} maxLength={4000}
         defaultValue={initial} onChangeText={value=>{draft.current=value;setHasText(Boolean(value.trim()));}} style={s.composerInput}/>
       {!hasText&&!checking&&<IconButton icon={Camera} label="Add a photo" disabled={disabled} onPress={onPhoto}/>}
     </View>
     {hasText?<IconButton icon={ArrowUp} accent label={checking?'Check pasted message':'Ask Arman'} disabled={disabled}
-        onPress={()=>{const value=draft.current.trim();if(value)onSend(value);}}/>
+        onPress={()=>{
+          const value=draft.current.trim();
+          if(!value)return;
+          // Blur while the native view is still attached. Dismissing an already
+          // unmounted editor can leave Android's keyboard covering the review.
+          editor.current?.blur();
+          Keyboard.dismiss();
+          onSend(value);
+        }}/>
       :<IconButton icon={Mic} accent label="Speak to Arman" disabled={disabled} onPress={onVoice}/>}
   </View>;
 }
 
-function Assistant() {
+const conversationWrites=new ConversationWrites();
+const travelLaunch=new SearchHandoff();
+// Single-task Android can recreate the React root when switching window themes.
+// Keep the active workspace draft in memory only, with companionTurn's expiry.
+const workspaceSession:Parameters<typeof companionTurn>[0]={};
+function Assistant({desk}:{desk?:TripDesk}) {
+  const [journey,setJourney]=useState<Journey|null>(desk?.snapshot()??null);
+  const parkedTrip=useRef<Trip|null>(null);
+  const [savedTrip,setSavedTrip]=useState<Trip|null>(null);
+  function parkTrip(value:Trip|null){
+    parkedTrip.current=value;
+    setSavedTrip(value);
+  }
+  useEffect(()=>{
+    if(!desk)return;
+    const unsubscribe=desk.subscribe(()=>setJourney(desk.snapshot()));
+    void desk.restore().then(()=>setJourney(desk.snapshot())).catch(()=>setHistoryWarning('Checkout history is unavailable. No new order can be submitted.'));
+    return ()=>{unsubscribe();desk.interrupt();};
+  },[desk]);
   const {width,height} = useWindowDimensions();
   const [profile,setProfile]=useState<Presence>(defaults);
   const preferences=useRef<Presence>(defaults);
@@ -144,6 +182,12 @@ function Assistant() {
   const [savingSetup,setSavingSetup]=useState(false),setupLock=useRef(false);
   const [focusComposer,setFocusComposer]=useState(false);
   function typeInChat(){setFocusComposer(true);setTab('Chat');}
+  function closeComposer(){
+    Keyboard.dismiss();
+    setToolInput(draftText.current);
+    setFocusComposer(false);
+    setTyping(false);
+  }
   const [setupPanel,showSetupPanel]=useState<'mail'|'alerts'|'phone'|null>(null);
   const [pickPhoto,choosePhoto]=useState(false);
   const [temporary,setTemporary]=useState(false),[photoUri,showPhoto]=useState('');
@@ -176,7 +220,9 @@ function Assistant() {
       if(!permission.granted){
         showMicSettings(true);finishSetupSpeech('Microphone access is off. You can still type.');return;
       }
-      if(AppState.currentState!=='active'){finishSetupSpeech();return;}
+      const status=await voiceOutput.captureStatus();
+      if(setupSpeechAttempt.current!==attempt)return;
+      if(status!=='ready'||AppState.currentState!=='active'){finishSetupSpeech(microphoneIssue(status));return;}
       setupSpeechMode.current='listening';
       setupSpeechTimer.current=setTimeout(()=>{if(attempt===setupSpeechAttempt.current)finishSetupSpeech('Try again or use the keyboard.',true);},10000);
       ExpoSpeechRecognitionModule.start({lang:spokenLocale(locale),continuous:false,interimResults:false,requiresOnDeviceRecognition:true});
@@ -248,7 +294,6 @@ function Assistant() {
   const [chat,setChat]=useState<Message[]>([]);
   const recentChat=useRef<Message[]>([]);
   const journal=useRef<Message[]>([]);
-  const checkpointWrite=useRef(Promise.resolve());
   const journalingTurn=useRef(false);
   const eventDetails=useRef<EventDetails|null>(null);
   const systemConsent=useRef(false);
@@ -270,14 +315,15 @@ function Assistant() {
   const nextSpokenRequest=useRef('');
   const heardDuringPlayback=useRef('');
   const heardAt=useRef(0),segmentsSupported=useRef(true),inSegmentSession=useRef(false);
-  const voiceOutput=NativeModules.ArmanSpeech as {stop:()=>Promise<void>;isSpeaking:()=>Promise<boolean>;play:(id:string,text:string,language:string,rate:number)=>Promise<string>};
+  const voiceOutput=NativeModules.ArmanSpeech as {captureStatus:()=>Promise<CaptureStatus>;stop:()=>Promise<void>;isSpeaking:()=>Promise<boolean>;play:(id:string,text:string,language:string,rate:number)=>Promise<string>};
   async function interruptSpeech(){
+    cancelNews();
     handoff.current=null;
     heardDuringPlayback.current='';
     silenceReply.current=true;utterance.current++;playback.current='';
 
     if(interruptMonitor.current){interruptMonitor.current=false;ExpoSpeechRecognitionModule.abort();}
-    setSpeaking(false);await voiceOutput.stop();
+    setCaptionTarget('');setSpeaking(false);await voiceOutput.stop();
     if(!lock.current){allowFollowUp();resumeSession();}
   }
   const [turns,setTurns]=useState<Message[]>([]);
@@ -368,11 +414,11 @@ function Assistant() {
     await checkpoint(task);
     return 'Phone task cancelled. No further reads will start.';
   }
-  type Story={title:string;url:string;published:string;source:string};
+
   const searchRef=useRef<SearchDraft|null>(null);
   const handoff=useRef<SearchDraft|null>(null);
   const lookup=useRef<AbortController|null>(null);
-  const [research,setResearch]=useState<{topic:string;state:'working'|'failed'|'stopped'|'done';items:Reference[];checked?:string}|null>(null);
+  const [research,setResearch]=useState<LookupResult|null>(null);
   async function researchTopic(topic:string){
     const request=new AbortController();
     lookup.current=request;
@@ -384,8 +430,8 @@ function Assistant() {
     try{
       const items=await publicLookup(topic,request.signal);
       if(request.signal.aborted)throw Error('Cancelled');
-      const checked=new Date().toLocaleString();
-      setResearch({topic,items,checked,state:'done'});
+      const checkedAt=Date.now(),checked=new Date(checkedAt).toLocaleString();
+      setResearch({topic,items,checkedAt,state:'done',selected:0});
       event.current.outcome='Wikipedia results retrieved';
       spokenSummary.current='I found '+items[0].title+' on Wikipedia. '+items[0].excerpt;
       return items[0].excerpt+'\n\nWikipedia · '+items[0].title+' · Checked '+checked;
@@ -395,6 +441,24 @@ function Assistant() {
       event.current.outcome=stopped?'Cancelled':'Source unavailable';
       return stopped?'I stopped the search.':'I couldn’t retrieve a Wikipedia result. Say “try again” or “search the web” for this topic.';
     }finally{clearTimeout(deadline);if(lookup.current===request)lookup.current=null;}
+  }
+  async function followSource(current:LookupResult,action:SourceAction){
+    const {text,item}=sourceResponse(current,action);
+    event.current={task:'Public lookup',outcome:'Reviewed Wikipedia results'};
+    setResearch(item&&'index' in action?{...current,selected:action.index}:current);
+    if(item&&action.kind==='open'){
+      try{
+        await phoneApps.openWebsite(item.url);
+        event.current.outcome='Article opened in Android';
+        return 'Opened '+item.title+' on Wikipedia.';
+      }catch{
+        event.current.outcome='Article unavailable';
+        return 'Android could not open that source. The result is still here.';
+      }
+    }
+    if(action.kind==='compare'&&current.items.length>=2)
+      spokenSummary.current='These are Wikipedia excerpts for '+current.items.map(row=>row.title).join(', ')+'. Say “read source two” or “open source two”.';
+    return text;
   }
   const [departure,setDeparture]=useState('');
   const departureRef=useRef('');
@@ -406,18 +470,45 @@ function Assistant() {
     else await SecureStore.deleteItemAsync('travel.departure.v1');
     applyCity(city);
   }
+  const lastLaunch=useRef<TravelHandoff|null>(null);
+  const [launchRecord,setLaunchRecord]=useState<TravelHandoff|null>(null);
+  function rememberLaunch(value:TravelHandoff|null){
+    lastLaunch.current=value;
+    setLaunchRecord(value);
+  }
+  async function openReviewedTrip(trip:Trip,spoken=false){
+    const sequence=handoffSequence.current;
+    const result=await travelLaunch.open(trip,
+      ()=>searchRef.current===trip&&sequence===handoffSequence.current&&AppState.currentState==='active'&&
+        (!spoken||handoff.current===trip&&mode.current==='talk'&&!nextSpokenRequest.current),
+      async receipt=>{
+        const previous=lastLaunch.current;
+        rememberLaunch(receipt);
+        try{await persistConversation(journal.current,true);}
+        catch(e){rememberLaunch(previous);throw e;}
+      },url=>{
+        if(spoken){endSession();setTab('Home');}
+        return phoneApps.openWebsite(url);
+      });
+    const outcome=result.state==='opened'?'Search opened in Android':result.state==='failed'?'Search unavailable':'Search opening unverified';
+    await recordActivity('Trip planning',outcome).catch(()=>setActivityIssue('The search status could not be recorded in Activity.'));
+    return handoffStatus(result,trip);
+  }
   const [search,setSearch]=useState<SearchDraft|null>(null);
   function markSearch(value:SearchDraft|null){
+    const old=searchRef.current;
+    if(old&&old.kind!=='web'&&(!value||value.kind==='web'||!sameTrip(old,value)))desk?.interrupt();
     searchRef.current=value;setSearch(value);
   }
   async function saveSearch(value:SearchDraft|null){
     if(lock.current)throw Error('Wait for this request to finish.');
     const old=searchRef.current;
+    if(old&&old.kind!=='web'&&desk)await desk.discard();
     markSearch(value);
     try{await persistConversation(journal.current,true);}
     catch(error){if(searchRef.current===value)markSearch(old);throw error;}
     if(old){
-      await recordActivity(old.kind==='flight'?'Trip planning':'Web search',value?'Waiting for review':'Cancelled')
+      await recordActivity(old.kind!=='web'?'Trip planning':'Web search',value?'Waiting for review':'Cancelled')
         .catch(()=>setActivityIssue('The search changed, but activity could not be updated.'));
     }
   }
@@ -428,23 +519,110 @@ function Assistant() {
     selectedTurn.current=null;followTranscript(true);
     if(!searchRef.current)markSearch(withDeparture(value,departureRef.current));
   }
-  const [sources,setSources]=useState<Story[]>([]);
-  const [news,setNews]=useState<{topic:string;state:'loading'|'ready'|'failed'|'stopped';checked?:string}|null>(null);
-  const stopNews=useRef(false);
+  const [news,setNews]=useState<NewsReport|null>(null);
+  const newsRef=useRef<NewsReport|null>(null);
+  const [checkingFeeds,setCheckingFeeds]=useState(false);
+  const feedRun=useRef<AbortController|null>(null);
+  function keepNews(report:NewsReport|null){
+    newsRef.current=report;setNews(report);
+  }
   function cancelNews(){
-    if(news?.state!=='loading'||stopNews.current)return;
-    stopNews.current=true;
-    setStep('Stopping headline check…');
+    if(!feedRun.current)return;
+    feedRun.current.abort();
     NativeModules.ArmanNews.stopHeadlines();
   }
+  async function checkFeeds(query:NewsQuery,open?:Article){
+    const request=new AbortController();
+    feedRun.current=request;
+    setCheckingFeeds(true);
+    setTaskPose('Searching');
+    setStep('Checking BBC News and The Guardian…');
+    event.current={task:'Live research',outcome:'Checking publishers'};
+    let raw:unknown;
+    try{
+      const progress=setTimeout(()=>{
+        if(!request.signal.aborted&&feedRun.current===request&&mode.current==='talk'&&!early.current&&
+          !mutedRef.current&&!silenceReply.current&&AppState.currentState==='active'){
+          const message=locale==='en-IN-x-hinglish'?'Main dono sources check kar raha hoon.':'I’m checking both publishers.';
+          early.current={text:message,done:speak(message)};
+        }
+      },900);
+      try{
+        raw=await NativeModules.ArmanNews.compareHeadlines(query.section);
+      }catch(error:any){
+        if(error?.code==='OFFLINE'&&!request.signal.aborted){
+          setStep('Offline. Waiting up to 20 seconds for a connection…');
+          const back=await NativeModules.ArmanNews.waitForConnection().catch(()=>false);
+          if(back&&!request.signal.aborted&&feedRun.current===request&&AppState.currentState==='active'&&!open){
+            setStep('Reconnected. Refreshing both publishers…');
+            raw=await NativeModules.ArmanNews.compareHeadlines(query.section).catch(()=>[]);
+          }else raw=['BBC News','The Guardian'].map(source=>({source,status:'network unavailable',checked:Date.now(),items:[]}));
+        }else raw=[];
+      }finally{clearTimeout(progress);}
+      if(request.signal.aborted||feedRun.current!==request){
+        event.current.outcome='Cancelled';
+        return 'Headline check stopped.';
+      }
+      const report=buildReport(query,raw);
+      const last=newsRef.current;
+      if(!report.articles.length&&last?.articles.length&&last.query.filter===query.filter&&last.query.section===query.section){
+        const note='I couldn’t refresh the previous results. '+report.feeds.map(f=>f.source+' '+f.status).join('. ')+'. Earlier results are from '+checkedTime(last.feeds[0].checked)+'.';
+        event.current.outcome='Refresh unavailable';
+        spokenSummary.current=note;
+        keepNews({...last,cached:true});
+        return note;
+      }
+      const match=open?report.articles.findIndex(r=>r.url===open.url&&r.title===open.title):-1;
+      if(match>=0)report.selected=match;
+      keepNews(report);
+      const result=briefing(report,locale==='en-IN-x-hinglish');
+      const count=report.feeds.filter(f=>f.status==='checked').length;
+      event.current.outcome=count===2?'Two publishers checked':count===1?'One publisher returned matching coverage':'No recent matches';
+      if(open){
+        if(match<0||AppState.currentState!=='active'){
+          spokenSummary.current='I couldn’t recheck the selected headline. I left the page closed.';
+          return spokenSummary.current+'\n'+result.body;
+        }
+        await persistConversation(journal.current,true);
+        if(request.signal.aborted||AppState.currentState!=='active')return 'I stopped before opening the article.';
+        try{
+          await phoneApps.openWebsite(open.url);
+          event.current.outcome='Article opened in Android';
+          return 'Opened the checked article from '+open.source+'.';
+        }catch{return 'Android couldn’t open that article. The checked link is still here.';}
+      }
+      spokenSummary.current=result.speech;
+      return result.body;
+    }finally{
+      if(feedRun.current===request){feedRun.current=null;setCheckingFeeds(false);setTaskPose('');}
+    }
+  }
+  async function followNews(report:NewsReport,action:SourceAction){
+    event.current={task:'Live research',outcome:'Reviewed sources'};
+    if('index' in action){
+      const item=report.articles[action.index];
+      if(!item)return 'That source is unavailable. Say “refresh sources” to check again.';
+      if(action.kind==='open')return checkFeeds(report.query,item);
+      keepNews({...report,selected:action.index});
+      const summary=(recent(report)?'':'Earlier report. ')+item.source+', checked '+checkedTime(item.checked)+'. '+item.title+'. '+item.summary;
+      spokenSummary.current=summary;
+      return summary+'\n'+item.url;
+    }
+    if(!recent(report))return checkFeeds(report.query);
+    const answer=briefing(report,locale==='en-IN-x-hinglish');
+    spokenSummary.current=answer.speech;
+    return answer.body;
+  }
+  useEffect(()=>()=>cancelNews(),[]);
   const spokenSummary=useRef('');
   function offer(action:NextAction|null){offerRef.current=action;setOffered(action);}
   const [typing,setTyping]=useState(false);
   const [connections,showConnections]=useState(false);
-  const [available,setAvailable]=useState<{apps:string[];launchers:AppEntry[];mailAlerts:boolean;priorityAlerts:boolean;quietHours:string;prioritySources:Record<string,boolean>;listenerStatus:string;canNotify:boolean;optionalSources:{key:string;label:string}[];overlayAllowed:boolean;overlayRunning:boolean}|null>(null);
+  const [available,setAvailable]=useState<{apps:string[];launchers:AppEntry[];mailAlerts:boolean;priorityAlerts:boolean;quietHours:string;prioritySources:Record<string,boolean>;listenerStatus:string;canNotify:boolean;optionalSources:{key:string;label:string}[];overlayAllowed:boolean;overlayRunning:boolean;overlayHidden:boolean}|null>(null);
   const [connectionError,setConnectionError]=useState('');
   const phoneApps=NativeModules.ArmanApps;
   const [compact,setCompact]=useState(false);
+  const compactRef=useRef(false),micPrompt=useRef(false);
   const [shared,setShared]=useState('');
   useEffect(()=>{
     let mounted=true;
@@ -474,6 +652,7 @@ function Assistant() {
   const [historyOpen,setHistoryOpen]=useState(false),[historyWarning,setHistoryWarning]=useState('');
   const [muted,setMuted]=useState(false);
   const [tab,setTab]=useState<Tab>('Home');
+  useEffect(()=>{if(tab!=='Chat')setFocusComposer(false);},[tab]);
   const [messageList,setMessageList]=useState(false);
   const [historyQuery,setHistoryQuery]=useState('');
   function openHistory(){setHistoryQuery('');setHistoryOpen(true);}
@@ -595,7 +774,7 @@ function Assistant() {
     if(activeVoice)endSession();
     utterance.current++;setSpeaking(false);playback.current='';
     void voiceOutput.stop().catch(()=>{});
-    showPanel(null);setReplayFilm(true);
+    setCaptionTarget('');showPanel(null);setReplayFilm(true);
   }
   const reducedMotion=useReducedMotion();
   const [startupAttempt,retryStartup]=useState(0),[startupError,setStartupError]=useState('');
@@ -610,15 +789,14 @@ function Assistant() {
   const [voiceMode,setVoiceMode]=useState<VoiceMode>('off');
   const mode=useRef<VoiceMode>('off');
   const accepted=useRef(false);
-  const starting=useRef(false);
+  const voiceSession=useRef(new VoiceSession()).current;
   const permissionOpen=useRef(false);
   const localSpeech=useRef(false);
   const [locale,setLocale]=useState('en-US');
-  const workspaceTurn=useRef<Parameters<typeof companionTurn>[0]>({});
   const [speechCaption,setSpeechCaption]=useState('');
   const [taskPose,setTaskPose]=useState('');
   const handoffSequence=useRef(0);
-  const activeCaption=useRef('');
+  const [captionTarget,setCaptionTarget]=useState('');
   const [speechRate,setSpeechRate]=useState(1.04);
   const recognitionLocale=useRef(locale);
   const offlineLanguages=useRef<Promise<string[]>|null>(null);
@@ -637,7 +815,7 @@ function Assistant() {
   const early=useRef<{text:string;done:Promise<void>}|null>(null);
   async function speak(text:string,prefix=""):Promise<void>{
     const id=++utterance.current;
-    activeCaption.current=(prefix+text).trim();setSpeechCaption(prefix.trim());
+    setCaptionTarget((prefix+text).trim());setSpeechCaption(prefix.trim());
     let previousWords=prefix;
 
     setSpeechIssue('');
@@ -649,26 +827,20 @@ function Assistant() {
         if(id!==utterance.current || AppState.currentState!=='active')break;
         async function play(language:string){
           const key=id+'-'+(++part);
-          let index=0,hasRanges=false;
+          const captions=captionPlayback(chunk);
           let fallback:ReturnType<typeof setInterval>|undefined;
-          const show=(end:number)=>{
-            if(id!==utterance.current)return;
-            index=Math.min(chunk.length,Math.max(index,end));
-            setSpeechCaption((previousWords+chunk.slice(0,index)).trim());
+          const show=(words:string)=>{
+            if(id===utterance.current)setSpeechCaption((previousWords+words).trim());
           };
           const range=DeviceEventEmitter.addListener('ArmanSpeechRange',(e:{id:string;end:number})=>{
-            if(e.id!==key||id!==utterance.current)return;
-            hasRanges=true;show(e.end);
+            if(e.id===key&&id===utterance.current)show(captions.range(e.end));
           });
           const sub=DeviceEventEmitter.addListener('ArmanSpeechStarted',(token:string)=>{
             if(token!==key || id!==utterance.current)return;
             setSpeaking(true);playback.current=chunk;wordPulse();
-            const advance=()=>{
-              if(index<chunk.length)show(index+(chunk.slice(index).match(/^\s*\S+/u)?.[0].length??1));
-            };
-            advance();
-            // Engines without range events provide only start and finish.
-            fallback=setInterval(()=>{if(!hasRanges)advance();},Math.round(380/Math.max(.5,speechRate)));
+            show(captions.start());
+            clearInterval(fallback);
+            fallback=setInterval(()=>show(captions.tick()),Math.round(380/Math.max(.5,speechRate)));
             if(mode.current==='talk' && !interruptMonitor.current && AppState.currentState==='active'){
               interruptMonitor.current=true;try{startRecognition();}catch{interruptMonitor.current=false;}
             }
@@ -676,7 +848,11 @@ function Assistant() {
           const word=DeviceEventEmitter.addListener('ArmanSpeechBoundary',(token:string)=>{
             if(token===key&&id===utterance.current)wordPulse();
           });
-          try{return await voiceOutput.play(key,chunk,language,speechRate);}finally{clearInterval(fallback);sub.remove();word.remove();range.remove();}
+          try{
+            const outcome=await voiceOutput.play(key,chunk,language,speechRate);
+            if(outcome==='done')show(captions.finish());
+            return outcome;
+          }finally{clearInterval(fallback);sub.remove();word.remove();range.remove();}
         }
         let outcome=await play(spokenLocale(locale,chunk));
         if(['languageUnavailable','engineError','timeout'].includes(outcome) && id===utterance.current && AppState.currentState==='active')outcome=await play('');
@@ -689,12 +865,12 @@ function Assistant() {
       }
     }catch{if(id===utterance.current)setSpeechIssue('Android speech playback is unavailable.');}
     finally{if(id===utterance.current){
-      setSpeaking(false);playback.current='';
+      setCaptionTarget('');setSpeaking(false);playback.current='';
       if(interruptMonitor.current){interruptMonitor.current=false;ExpoSpeechRecognitionModule.abort();}
     }}
   }
   async function greet(){
-    if(greetingBusy.current || AppState.currentState!=='active' || lock.current || isVoiceActive())return;
+    if(compactRef.current || greetingBusy.current || AppState.currentState!=='active' || lock.current || isVoiceActive())return;
     greetingBusy.current=true;
     try{
       const state=await phoneApps.presenceStatus();
@@ -764,7 +940,17 @@ function Assistant() {
   function changeMode(value: VoiceMode) {
     mode.current=value; setVoiceMode(value);
   }
-  function endSession() {
+  function endSession(leaving=false) {
+    desk?.interrupt();
+    voiceSession.cancel();
+    cancelNews();
+    workspaceSession.checking?.abort();
+    workspaceSession.checking=undefined;
+    if(!leaving)workspaceSession.products=undefined;
+    if(!leaving)++handoffSequence.current;
+    returnReply.current=null;
+    resumeMic.current=false;
+    silenceReply.current=true;
     handoff.current=null;
     if(mode.current!=='off')lookup.current?.abort();
     serviceRetries.current=0;retryAfter.current=0;
@@ -779,12 +965,30 @@ function Assistant() {
     unfinished.current='';
     currentTranscript.current='';
     changeMode('off');clearTimeout(restart.current);clearTimeout(deadline.current);
-    setListening(false);setPartial('');setSpeaking(false);
+    setListening(false);setPartial('');setCaptionTarget('');setSpeaking(false);
     ExpoSpeechRecognitionModule.abort();
-    void voiceOutput.stop();
+    void voiceOutput.stop().catch(()=>{});
   }
   function startRecognition() {
     const window=++speechWindow.current;
+    const monitor=interruptMonitor.current;
+    const allowed=()=>window===speechWindow.current && mode.current!=='off' && AppState.currentState==='active' &&
+      (monitor ? interruptMonitor.current && !!playback.current : !lock.current && !playback.current);
+    void voiceSession.check(()=>voiceOutput.captureStatus(),allowed).then(status=>{
+      if(!status||!allowed())return;
+      if(status!=='ready'){
+        endSession();
+        const issue=microphoneIssue(status);
+        if(issue){setTab('Chat');showMicProblem(issue);}
+        return;
+      }
+      openRecognizer(window);
+    }).catch(()=>{
+      if(!allowed())return;
+      endSession();setTab('Chat');showMicProblem('Voice input is unavailable. You can still type.');
+    });
+  }
+  function openRecognizer(window:number) {
     segmentFrame.current=newSpeechSegments();
     clearTimeout(interimTimer.current);clearTimeout(micGuard.current);clearTimeout(pauseRecovery.current);
     accepted.current=false;
@@ -794,7 +998,7 @@ function Assistant() {
     inSegmentSession.current=keepOpen;
     // Keep the platform recognizer on the real microphone. Expo continuous
     // mode supplies a file descriptor that some recognizers silently ignore.
-    ExpoSpeechRecognitionModule.start({lang:recognitionLocale.current,continuous:false,interimResults:true,volumeChangeEventOptions:{enabled:true,intervalMillis:120},contextualStrings:['Hey Arman','get me ready for my next meeting','Aur woh kahan hai','What time is it','Kitne baje hai','folder kholo','save kar do','kal subah','Excel','Flipkart','Amazon','railway ticket'],requiresOnDeviceRecognition:localSpeech.current,
+    ExpoSpeechRecognitionModule.start({lang:recognitionLocale.current,continuous:false,interimResults:true,volumeChangeEventOptions:{enabled:true,intervalMillis:120},contextualStrings:['Hey Arman','get me ready for my next meeting','Aur woh kahan hai','Meri next meeting kab hai','Pandrah minute pehle yaad dila dena','Actually thirty','What time is it','Kitne baje hai','folder kholo','save kar do','kal subah','Excel','Flipkart','Amazon','railway ticket'],requiresOnDeviceRecognition:localSpeech.current,
       androidIntentOptions:{EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS:1500,EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS:3100,
         ...(keepOpen?{EXTRA_SEGMENTED_SESSION:'android.speech.extras.SPEECH_INPUT_MINIMUM_LENGTH_MILLIS' as const,EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS:15000}:{})}});
     // Some Android services omit both error and end after an empty input window.
@@ -808,7 +1012,7 @@ function Assistant() {
     clearTimeout(deadline.current);
     if(mode.current==='talk') deadline.current=setTimeout(()=>{
       endSession();
-      if(!heard.current){setTab('Home');setStatus('I didn’t catch that. Tap the microphone to try again.');setOfferSystem(localSpeech.current);}
+      if(!heard.current){setTab(compact?'Chat':'Home');setStatus('I didn’t catch that. Tap the microphone to try again.');setOfferSystem(localSpeech.current);}
     },preferences.current.timeout*1000);
   }
   function resumeSession() {
@@ -822,11 +1026,24 @@ function Assistant() {
     },Math.max(unfinished.current?100:350,retryAfter.current-Date.now()));
   }
   useEffect(()=>{
-    const sub=AppState.addEventListener('change',state=>{
-      // Pending, reviewed proposals remain available when Android backgrounds the activity.
-      if(state!=='active' && mode.current!=='off' && !(permissionOpen.current && lock.current)) endSession();
+    const stop=DeviceEventEmitter.addListener('ArmanVoiceStopped',(reason:VoiceStop)=>{
+      if(setupSpeechMode.current!=='off')finishSetupSpeech('',true);
+      endSession();
+      if(reason==='muted')showMicProblem(microphoneIssue('muted'));
+      if(closesPanel(reason)){
+        if(compactRef.current)void phoneApps.floating('minimize').catch(()=>{});
+        void phoneApps.connections().then(setAvailable).catch(()=>{});
+      }
     });
-    return ()=>{sub.remove();mode.current='off';clearTimeout(deadline.current);clearTimeout(restart.current);clearTimeout(interimTimer.current);clearTimeout(micGuard.current);clearTimeout(pauseRecovery.current);ExpoSpeechRecognitionModule.abort();};
+    const sub=AppState.addEventListener('change',state=>{
+      if(state!=='active'){
+        desk?.interrupt();
+        cancelNews();
+        if(mode.current!=='off')endSession(true);
+        else if(!micPrompt.current)voiceSession.cancel();
+      }
+    });
+    return ()=>{stop.remove();sub.remove();voiceSession.cancel();++handoffSequence.current;++utterance.current;mode.current='off';clearTimeout(deadline.current);clearTimeout(restart.current);clearTimeout(interimTimer.current);clearTimeout(micGuard.current);clearTimeout(pauseRecovery.current);ExpoSpeechRecognitionModule.abort();};
   },[]);
   useSpeechRecognitionEvent('start',()=>setListening(mode.current!=='off'));
   useSpeechRecognitionEvent('volumechange',e=>{if(!interruptMonitor.current)meter.setValue(Math.max(0,Math.min(1,(e.value+2)/12)));});
@@ -891,6 +1108,15 @@ function Assistant() {
   useSpeechRecognitionEvent('error',e=>{
     if(setupSpeechMode.current==='listening'){finishSetupSpeech('I couldn’t hear that. Try again or type.');return;}
     setListening(false);
+    if(e.error==='language-not-supported' && mode.current!=='off' && localSpeech.current){
+      offlineLanguages.current=null;
+      endSession();setTab('Chat');
+      showMicProblem(e.message||'The offline recognition language is unavailable. Check the model or type instead.');
+      return;
+    }
+    if(e.error==='not-allowed' && mode.current!=='off'){
+      endSession();setTab('Chat');showMicProblem(microphoneIssue('denied'));return;
+    }
     if(inSegmentSession.current && !['aborted','no-match','no-speech','speech-timeout'].includes(e.error)){
       segmentsSupported.current=false;inSegmentSession.current=false;
       if(!interruptMonitor.current && ['client','service-not-allowed'].includes(e.error)){resumeSession();return;}
@@ -937,11 +1163,17 @@ function Assistant() {
       if(!raw && e.isFinal && interruptMonitor.current){finishPlaybackRead();return;}
       if(phrase && interruptMonitor.current){
         heardDuringPlayback.current=phrase;heardAt.current=Date.now();
-        const request=playbackRequest(phrase,playback.current);
+        const receipt=journal.current[journal.current.length-1]?.receipt;
+        const editing=!!reminderDraft.current?.meeting&&receipt?.task==='Meeting reminder'&&receipt.outcome==='Waiting for review';
+        const request=playbackRequest(phrase,playback.current,editing);
         if(request && e.isFinal && !approval && !pendingReview.current && !eventReview.current){
           nextSpokenRequest.current=request;
           void interruptSpeech().then(drainSpokenRequest);
-        }else if(e.isFinal && stopPhrase(phrase,playback.current))void interruptSpeech();
+        }else if(e.isFinal && stopPhrase(phrase,playback.current)){
+          if(/(?:hold on|pause|wait a second|one second|ruko|रुको)/i.test(phrase)){
+            endSession();setPaused(true);
+          }else void interruptSpeech();
+        }
       }
       return;
     }
@@ -1004,7 +1236,6 @@ function Assistant() {
     if(turn.kind==='end'){endSession();setStatus('Voice conversation ended.');return;}
     changeMode('talk');
     if(turn.kind==='wake'){void run(async()=>'I’m listening.');return;}
-    setInput(turn.text);
     void run(()=>send(turn.text));
   }
   function drainSpokenRequest(){
@@ -1021,16 +1252,27 @@ function Assistant() {
   async function listen(waitForWake=false,system=false) {
     setPaused(false);
     if(mode.current!=='off'){endSession();if(!system)return;}
-    if(starting.current || !ready || busy || temporary || photoUri || pickPhoto) return;
-    starting.current=true;showMicProblem('');
+    if(!ready || busy || lock.current || temporary || photoUri || pickPhoto || AppState.currentState!=='active')return;
+    const token=voiceSession.begin();
+    if(token===undefined)return;
+    const current=()=>voiceSession.owns(token);
+    showMicProblem('');
     try {
-      utterance.current++;returnReply.current=null;await voiceOutput.stop().catch(()=>{});
+      utterance.current++;setCaptionTarget('');setSpeaking(false);playback.current='';returnReply.current=null;await voiceOutput.stop().catch(()=>{});
+      if(!current())return;
       let mic=await ExpoSpeechRecognitionModule.getPermissionsAsync();
-      if(!mic.granted && mic.canAskAgain)mic=await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+      if(!current())return;
+      if(!mic.granted && mic.canAskAgain){
+        micPrompt.current=true;
+        try{mic=await ExpoSpeechRecognitionModule.requestPermissionsAsync();}
+        finally{micPrompt.current=false;}
+      }
+      if(!current())return;
       if(!mic.granted){
         showMicProblem('Microphone access is off. Allow it in Android settings, or continue by typing.');
-        setTab('Home');setStatus('I need microphone access to hear you.');
+        setTab(compact?'Chat':'Home');setStatus('I need microphone access to hear you.');
         if(!mic.canAskAgain && await confirm('Open Arman’s Android permissions so you can enable the microphone?')){
+          if(!current())return;
           resumeMic.current=true;await Linking.openSettings().catch(()=>{resumeMic.current=false;});
         }
         return;
@@ -1040,6 +1282,7 @@ function Assistant() {
       if(localSpeech.current){
         offlineLanguages.current ??= ExpoSpeechRecognitionModule.getSupportedLocales({}).then(v=>v.installedLocales).catch(()=>[]);
         const installed=await Promise.race([offlineLanguages.current,new Promise<string[]>(resolve=>setTimeout(()=>resolve([]),700))]);
+        if(!current())return;
         if(installed.length){
           const normalize=(tag:string)=>tag.replace(/_/g,'-').toLowerCase();
           const choice=installed.find(tag=>normalize(tag)===normalize(spokenLocale(locale))) || installed.find(tag=>normalize(tag).split('-')[0]===normalize(spokenLocale(locale)).split('-')[0]);
@@ -1048,21 +1291,22 @@ function Assistant() {
       }
       if(!localSpeech.current && !systemConsent.current){
         if(!await confirm('Allow the Android speech service to process microphone audio during foreground voice conversations? You can change this in Settings.'))return;
+        if(!current())return;
         await SecureStore.setItemAsync('speech.systemConsent','yes');systemConsent.current=true;setServiceAllowed(true);
       }
-      if(AppState.currentState!=='active') return;
+      if(!current() || lock.current || AppState.currentState!=='active')return;
       heard.current=false;setPartial('');setMicHint('');setOfferSystem(false);setStatus('');
       changeMode(waitForWake?'wake':'talk');
       startRecognition();allowFollowUp();
-    } catch(e){endSession();setTab('Home');showMicProblem('I couldn’t start speech recognition. Check your Android speech service and try again.');}
-    finally {starting.current=false;}
+    } catch(e){if(!current())return;endSession();setTab(compact?'Chat':'Home');showMicProblem('I couldn’t start speech recognition. Check your Android speech service and try again.');}
+    finally {voiceSession.finishStart(token);}
   }
   useEffect(()=>{
     let active=true;
     (async()=>{
       const [floating,checkpoint,consent,storedTask,preferred,storedRate,storedMute,persisted,stage,greeted,pendingAccess,calendarDraft,contactLink,savedPhone,storedReview,savedMotion,savedCity]=await Promise.all([
-        phoneApps.mailPreviewsSupported?phoneApps.floating('check'):false,
-        SecureStore.getItemAsync('conversation.checkpoint'),
+        phoneApps.mailPreviewsSupported?Promise.all([phoneApps.floating('check'),phoneApps.floating('expanded')]):null,
+        conversationWrites.read(()=>SecureStore.getItemAsync('conversation.checkpoint')),
         SecureStore.getItemAsync('speech.systemConsent'),
         SecureStore.getItemAsync('phone.readTask.v1'),
         SecureStore.getItemAsync('speech.locale'),
@@ -1083,6 +1327,9 @@ function Assistant() {
       if(!active)return;
       journal.current=restoredTurns;
       applyCity(cityName(savedCity));
+      keepNews(restoreReport(session.newsReport));
+      rememberLaunch(readHandoff(session.travelHandoff));
+      parkTrip(validDraft(session.parkedTrip)&&session.parkedTrip.kind!=='web'?session.parkedTrip:null);
       markSearch(validDraft(session.search)?session.search:null);
       recentChat.current=journal.current.slice(-6);
       reminderDraft.current=session.reminderDraft??null;
@@ -1104,7 +1351,8 @@ function Assistant() {
         const restored=JSON.parse(storedReview) as Review;
         if(restored.request&&restored.destination){pendingReview.current=restored;setReview(restored);}
       }
-      if(floating){setCompact(true);setTab('Chat');}
+      if(floating?.[0]){compactRef.current=true;setCompact(true);}
+      if(floating?.[0]||floating?.[1])setTab('Chat');
       if(preferred)setLocale(preferred);
       const rate=Number(storedRate);if([.85,1.04,1.2].includes(rate))setSpeechRate(rate);
       restoreStillPoses(savedMotion);
@@ -1160,6 +1408,56 @@ function Assistant() {
     setAvailable(await phoneApps.connections());
     return kind==='priority'?'Priority alerts enabled.':'Started the floating assistant.';
   }
+  async function reviewMovedMeeting(previous:MeetingDraft){
+    // Invalidate the old approval before reading a possible replacement.
+    reminderDraft.current=null;
+    meetingId.current=null;
+    event.current={task:'Meeting reminder',outcome:'Meeting changed'};
+    await persistConversation(journal.current,true);
+    const next=await movedReview(previous,singleEventStart,readOccurrence).catch(()=>undefined);
+    if(!next)return 'That meeting changed or is no longer visible. No new alert was set. Check your calendar and select the meeting again.';
+    meetingId.current=next.meeting.source;
+    reminderDraft.current=next;
+    event.current.outcome='Waiting for review';
+    return 'That meeting changed from '+new Date(previous.meeting.start).toLocaleString()+'. No new alert was set. '+reviewText(next);
+  }
+  async function reviewLead(source:string,minutes:number,previousKey?:string){
+    const previous=reminderDraft.current;
+    if(previousKey&&previous?.key!==previousKey)return 'That reminder changed. Review the current draft.';
+    event.current={task:'Meeting reminder',outcome:'Waiting for meeting'};
+    if(!await hasPhoneAccess('Calendar'))
+      throw new PhoneAccessNeeded({access:'Calendar',action:{kind:'meetingLead',source,minutes,previousKey}});
+    try{
+      const draft=await prepareAlert(source,minutes,readOccurrence);
+      const prior=previousKey?previous?.meeting:undefined;
+      if(prior&&(prior.id!==draft.meeting.id||prior.start!==draft.meeting.start||prior.title!==draft.meeting.title))
+        throw new MeetingChanged('That meeting changed. Ask for your next meeting again.');
+      reminderDraft.current=draft;
+      event.current.outcome='Waiting for review';
+      return reviewText(draft);
+    }catch(error){
+      if(error instanceof MeetingChanged){
+        if(previousKey&&previous?.meeting){
+          const meeting=previous.meeting,at=meeting.start-minutes*60000;
+          return reviewMovedMeeting({meeting,at,body:meeting.title,key:alertKey(meeting,at)});
+        }
+        meetingId.current=null;
+      }
+      throw error;
+    }
+  }
+  async function recheckReminder(spec:MeetingDraft){
+    if(!await hasPhoneAccess('Calendar'))
+      throw new PhoneAccessNeeded({access:'Calendar',action:{kind:'reminder',reminder:spec}});
+    try{await validateAlert(spec.meeting,spec.at,readOccurrence);}
+    catch(error){
+      if(error instanceof MeetingChanged)return reviewMovedMeeting(spec);
+      throw error;
+    }
+    reminderDraft.current=spec;
+    event.current={task:'Meeting reminder',outcome:'Waiting for review'};
+    return reviewText(spec);
+  }
   async function resumePhoneAction(pending:BlockedAction):Promise<string>{
     if(!await hasPhoneAccess(pending.access))return pending.access+' access is still off. Open Android settings or cancel the request.';
     if(blockedPhone.current!==pending)return 'That request has changed.';
@@ -1173,21 +1471,8 @@ function Assistant() {
           await rememberBlocked(null);
           return 'Your draft changed. Review the current reminder.';
         }
-        const review=reviewedTime(spec.meeting,spec.at);
-        try{await validateAlert(review.meeting,review.at,readOccurrence);}
-        catch(error){
-          if(error instanceof MeetingChanged){
-            reminderDraft.current=null;
-            await persistConversation(journal.current);
-            await rememberBlocked(null);
-          }
-          throw error;
-        }
-        reminderDraft.current=review;
-        await persistConversation(journal.current);
         await rememberBlocked(null);
-        event.current={task:'Meeting reminder',outcome:'Waiting for review'};
-        return reviewText(review);
+        return recheckReminder(reviewedTime(spec.meeting,spec.at));
       }
       await scheduleReminder(spec);
       if(reminderDraft.current?.key===spec.key)reminderDraft.current=null;
@@ -1198,6 +1483,7 @@ function Assistant() {
     await rememberBlocked(null);
     setTab('Chat');
     switch(action.kind){
+      case 'meetingLead':return reviewLead(action.source,action.minutes,action.previousKey);
       case 'inspectMeeting':return inspectCalendar(action.key,action.field);
       case 'agenda':return readAgenda(action.offset);
       case 'occurrence':return prepareOccurrence(action);
@@ -1250,7 +1536,9 @@ function Assistant() {
       if(AppState.currentState!=='active' || !live || lock.current)return;
       if(resumeMic.current && returned){
         resumeMic.current=false;
-        if((await ExpoSpeechRecognitionModule.getPermissionsAsync()).granted && live)await listen();
+        const mic=await voiceSession.check(async()=>(await ExpoSpeechRecognitionModule.getPermissionsAsync()).granted?'ready':'denied',
+          ()=>live&&AppState.currentState==='active'&&!lock.current);
+        if(mic==='ready')await listen();
         return;
       }
       if(accessGoal){
@@ -1295,7 +1583,7 @@ function Assistant() {
     if(mode.current!=='off' && listening && !accepted.current) ExpoSpeechRecognitionModule.stop();
     setBusy(true);
     try {
-      utterance.current++;await voiceOutput.stop().catch(()=>{});
+      utterance.current++;setCaptionTarget('');setSpeaking(false);playback.current='';await voiceOutput.stop().catch(()=>{});
       const result=await action();
       if(!journalingTurn.current && result && !/^Allow .+ in Android settings/.test(result)){
         await saveExchange('',result);
@@ -1303,7 +1591,7 @@ function Assistant() {
       const aloud=spokenSummary.current || result;
       setStatus(result);
       const recording=recordActivity(event.current.task,event.current.outcome).catch(()=>{});
-      if(voiceRequest && phoneApps.mailPreviewsSupported && !mutedRef.current && !silenceReply.current &&
+      if(voiceRequest && sequence===handoffSequence.current && phoneApps.mailPreviewsSupported && !mutedRef.current &&
           (/^(?:I )?opened\b/i.test(result)||/khol diya\./i.test(result))){
         // This is the only background utterance. Keep names, prices and private content in Arman.
         setTimeout(()=>{
@@ -1316,7 +1604,7 @@ function Assistant() {
       if(AppState.currentState!=='active' && !mutedRef.current && !silenceReply.current && aloud){
         returnReply.current={body:aloud,expires:Date.now()+90000};
       }
-      if(mode.current!=='off' && AppState.currentState!=='active') endSession();
+      if(mode.current!=='off' && AppState.currentState!=='active') endSession(true);
       const planned=handoff.current as SearchDraft|null;
       const beforeSpeech=utterance.current;
       if(mode.current!=='off' && !mutedRef.current) {
@@ -1324,18 +1612,21 @@ function Assistant() {
         if(first)await first.done;
         const rest=first && aloud.startsWith(first.text)?aloud.slice(first.text.length).trim():aloud;
         if(rest && !mutedRef.current && !silenceReply.current && isVoiceActive())await speak(rest,first&&aloud.startsWith(first.text)?first.text+' ':'');
-      } else if(!mutedRef.current && !voiceRequest && AppState.currentState==='active') void speak(aloud);
+      } else if(!mutedRef.current && !silenceReply.current && !voiceRequest && AppState.currentState==='active') void speak(aloud);
       await recording;
       const stillRequested=()=>handoff.current===planned;
       if(planned&&stillRequested()&&mode.current==='talk'&&!nextSpokenRequest.current&&
          (mutedRef.current||utterance.current===beforeSpeech+1)&&AppState.currentState==='active'&&safeForVoiceSearch(planned)){
-        const task=planned.kind==='flight'?'Trip planning':'Web search';
+        const task=planned.kind!=='web'?'Trip planning':'Web search';
         try{
-          if(stillRequested())await NativeModules.ArmanApps.prepareHandoff().catch(()=>false);
           if(!stillRequested()||AppState.currentState!=='active'||nextSpokenRequest.current)return;
+          if(planned.kind!=='web'){
+            setStatus(await openReviewedTrip(planned,true));
+            return;
+          }
           const url=searchUrl(planned);
           endSession();setTab('Home');
-          await Linking.openURL(url);
+          await phoneApps.openWebsite(url);
           await recordActivity(task,'Search opened in Android').catch(()=>{});
         }catch{
           const failure='Android could not open the search. Your request is saved. Say “search now” to retry.';
@@ -1621,8 +1912,7 @@ function Assistant() {
         if(!place){event.current={task:'Navigation',outcome:'Waiting for destination'};return 'What address should I use for '+label+'? You can say “My '+label+' address is …”.';}
         destination=place.value;
       }
-      await NativeModules.ArmanApps.prepareHandoff().catch(()=>false);
-      await Linking.openURL('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(destination));
+      await phoneApps.openWebsite('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(destination));
       event.current={task:'Navigation',outcome:'Opened directions'};return 'Opened directions to '+destination+'.';
     }
   }
@@ -1848,7 +2138,9 @@ function Assistant() {
       if(reminder.draft.meeting&&reminder.draft.at){
         const spec=reviewedTime(reminder.draft.meeting,reminder.draft.at);
         reminderDraft.current=spec;
-        if(reminder.kind==='collect')return reviewText(spec);
+        if(reminder.kind==='collect')return recheckReminder(spec);
+        if(!await hasPhoneAccess('Calendar'))
+          throw new PhoneAccessNeeded({access:'Calendar',action:{kind:'reminder',reminder:spec}});
       }else reminderDraft.current=reminder.draft;
       if(reminder.kind==='approve'){
         const {meeting,body,key}=reminder.draft,at=reminder.draft.at!;
@@ -1856,22 +2148,83 @@ function Assistant() {
         reminderDraft.current=spec;
         try{await scheduleReminder(spec);}
         catch(error){
-          if(error instanceof MeetingChanged)reminderDraft.current=null;
+          if(meeting&&error instanceof MeetingChanged)return reviewMovedMeeting({...spec,meeting});
           throw error;
         }
-        reminderDraft.current=null;event.current.outcome='Reminder verified';
+        reminderDraft.current=null;event.current={task:meeting?'Meeting reminder':'Reminder',outcome:'Reminder verified'};
         void Notifications.getAllScheduledNotificationsAsync().then(setScheduled).catch(()=>{});
         return 'Scheduled '+spec.body+' for '+new Date(spec.at).toLocaleString()+'.';
       }
       if(reminder.draft.at && reminder.draft.body)event.current.outcome='Waiting for review';
       return reminder.message;
   }
+  async function requestFare(trip:Trip,action:TripAction,approval?:Journey){
+    if(!desk)return 'No travel provider is connected.';
+    const answer=await desk.run(trip,action,approval,()=>AppState.currentState==='active'&&
+      (action==='status'||searchRef.current===trip));
+    const result=desk.snapshot();
+    event.current={task:'Sandbox trip',outcome:result?.phase==='attempt'?'Sandbox · '+result.result.state:'Sandbox review'};
+    return answer;
+  }
   async function resolveQuestion(question:string,interpreted=false):Promise<string> {
+    const freeToPlan=!interpreted&&!pendingReview.current&&!eventReview.current&&!dictating.current&&!reminderDraft.current&&
+      !blockedPhone.current&&!awaitingContact.current&&!checkingMessage;
+    if(freeToPlan){
+      const live=liveQuery(question);
+      const report=newsRef.current;
+      if(live){
+        const previous=searchRef.current;
+        if(previous&&previous.kind!=='web'){parkTrip(previous);markSearch(null);}
+        return checkFeeds(live);
+      }
+      if(report){
+        const command=normalizeRequest(question);
+        if(/^(?:refresh(?: sources| headlines| news)?|check again|try again|phir se check karo)$/i.test(command))
+          return checkFeeds(report.query);
+        const follow=sourceAction(command,{topic:report.query.section,state:'done',items:[],selected:report.selected});
+        if(follow)return followNews(report,follow);
+        keepNews(null);
+      }
+      const paused=parkedTrip.current;
+      const phrase=normalizeRequest(question);
+      const action=tripAction(phrase);
+      const active=searchRef.current;
+      if(action==='status'&&desk?.snapshot()?.phase==='attempt')return requestFare(desk.snapshot()!.trip,action);
+      if(paused&&(travelResume(phrase)||(!active&&/^(?:resume|continue)$/i.test(phrase)))){
+        parkTrip(null);
+        markSearch(paused);
+        event.current={task:'Trip planning',outcome:'Resumed for review'};
+        return reviewIssue(paused)||'Trip resumed. '+spokenQuery(paused)+'. Review it or tell me what to change.';
+      }
+      if(paused&&!active&&/^(?:cancel|discard|forget) (?:my |the )?(?:paused |saved )?trip$/i.test(phrase)){
+        await desk?.discard();
+        parkTrip(null);
+        return 'I cleared the paused trip. No provider booking was cancelled.';
+      }
+      if(active&&active.kind!=='web'){
+        if(travelPause(phrase)){
+          parkTrip(active);markSearch(null);
+          event.current={task:'Trip planning',outcome:'Paused'};
+          return 'Trip paused. Say “resume trip” when you’re ready. No booking was made by pausing.';
+        }
+        if(desk&&action)return requestFare(active,action);
+        if(action){
+          event.current={task:'Trip planning',outcome:'Provider required'};
+          const last=handoffStatus(lastLaunch.current,active);
+          if(last)return last+' I have no verified offer or reservation. Check the provider for a booking reference.';
+          return 'I have the search details, but no verified offer or reservation. Say “search now” to open Google. Check fares, payment and ticket status with the provider.';
+        }
+        if(desk?.snapshot()?.phase==='review'&&/^(yes|no|haan|nahi|go ahead|confirm)$/i.test(phrase)){
+          if(/^(no|nahi)$/i.test(phrase))return requestFare(active,'decline');
+          return 'Use the checkout button with the exact total to approve this sandbox order.';
+        }
+      }
+    }
     if(!interpreted&&!pendingReview.current&&!eventReview.current&&!dictating.current&&!reminderDraft.current&&!searchRef.current&&!blockedPhone.current&&!awaitingContact.current){
       question=normalizeTurn(question);
-      const pose=/^save /i.test(question)?'Saving':/^(create|make|write|edit|change|append|in) /i.test(question)?'Writing':/auto ?repl/i.test(question)?'Message':/^(find|check|search|look up) /i.test(question)?'Searching':'';
+      const pose=/^save /i.test(question)?'Saving':/^(create|make|write|edit|change|append|in) /i.test(question)?'Writing':/auto ?repl/i.test(question)?'Message':/^(find|check|compare|search|look up) /i.test(question)?'Searching':'';
       setTaskPose(pose);
-      const answer=await companionTurn(workspaceTurn.current,question,locale==='en-IN-x-hinglish').catch(e=>{setTaskPose('Retry');throw e;});
+      const answer=await companionTurn(workspaceSession,question,locale==='en-IN-x-hinglish').catch(e=>{setTaskPose('Retry');throw e;});
       setTaskPose(answer===undefined?'':/^Saved and checked |save karke check kar liya/i.test(answer)?'Saved':/couldn.t|unable|failed/i.test(answer)?'Retry':/where should|kahan save|enable this auto reply/i.test(answer)?'Review':pose==='Message'?'Message':'');
       if(answer!==undefined){
         event.current={task:'Companion request',outcome:'Response available'};
@@ -1887,7 +2240,9 @@ function Assistant() {
       if(/^(?:use that tool|do that|yes|haan|kar do)[.!?]*$/i.test(question.trim()))return resolveQuestion(callText(proposed),true);
       if(/^(?:cancel|no|nahin|nahi)[.!?]*$/i.test(question.trim()))return 'Cancelled the proposed action.';
     }
-    const reminderInFocus=/^(?:What should I remind you|When should I remind you|Remind you to |What future time should I use|That time has passed\. When should I remind you)/.test(lastReply);
+    const lastReceipt=journal.current[journal.current.length-1]?.receipt;
+    const meetingReview=lastReceipt?.task==='Meeting reminder'&&lastReceipt.outcome==='Waiting for review';
+    const reminderInFocus=meetingReview||/^(?:What should I remind you|When should I remind you|Remind you to |What future time should I use|That time has passed\. When should I remind you)/.test(lastReply);
     const blocked=blockedPhone.current;
     if(blocked){
       const command=spokenIntent(question).trim().replace(/[.!?]+$/,'');
@@ -1898,6 +2253,7 @@ function Assistant() {
         awaitingContact.current=null;
         if(blocked.action.kind==='callReview' || blocked.action.kind==='smsReview')showReview(null);
         if(blocked.action.kind==='reminder'&&blocked.action.reminder.key===reminderDraft.current?.key)reminderDraft.current=null;
+        if(blocked.action.kind==='meetingLead'&&blocked.action.previousKey===reminderDraft.current?.key)reminderDraft.current=null;
         return 'Cancelled the waiting request.';
       }
     }
@@ -1930,33 +2286,42 @@ function Assistant() {
       const current=searchRef.current;
       const spoken=mode.current==='talk';
       const phrase=normalizeRequest(originalQuestion);
+      const source=research&&sourceAction(phrase,research);
+      if(research&&source&&(!current||/(?:source|article|result|नतीजा|लेख)/i.test(phrase)))return followSource(research,source);
       const topic=topicFromSpeech(phrase);
       if(topic)return researchTopic(topic);
-      if(research&&/^(?:try again|refresh|check again)$/i.test(phrase))return researchTopic(research.topic);
+      if(research&&/^(?:try again|refresh(?: sources)?|check again)$/i.test(phrase))return researchTopic(research.topic);
       const retryWeb=research&&/^search the web$/i.test(phrase);
       const parsed=retryWeb?{kind:'web' as const,query:research!.topic}:current&&wantsSearch(phrase)?current:searchTurn(originalQuestion,current);
       const next=parsed?withDeparture(parsed,departureRef.current):parsed;
       if(next!==undefined&&(!next||validDraft(next))){
+        if(current&&current.kind!=='web'){
+          if(next?.kind==='web')parkTrip(current);
+          else if(!next||!sameTrip(current,next))await desk?.discard();
+        }
         markSearch(next);
-        event.current={task:next?.kind==='flight'?'Trip planning':'Web search',outcome:next?'Waiting for review':'Cancelled'};
+        event.current={task:(next??current)?.kind!=='web'?'Trip planning':'Web search',outcome:next?'Waiting for review':'Cancelled'};
         if(!next)return 'Search cancelled. No new search was sent.';
         const issue=reviewIssue(next);
         if(issue)return issue;
+        if(spoken&&next.kind!=='web'&&!wantsSearch(phrase)&&(current||next.kind==='rail'||next.budget||next.travelClass))
+          return spokenQuery(next)+'. Say “search now” to open Google or tell me what to change.';
         if(spoken&&safeForVoiceSearch(next)){
           handoff.current=next;
           event.current.outcome='Preparing Google search';
-          return 'I’ll search Google for '+spokenQuery(next)+'.'+(next.kind==='flight'?' I can open live fares. I haven’t booked or charged anything.':'');
+          return 'I’ll search Google for '+spokenQuery(next)+'.'+(next.kind!=='web'?' Prices and availability are unverified. No booking or payment has been made.':'');
         }
         if(spoken)return 'I need you to review this search before sharing those details. You can correct it by voice or cancel.';
         return 'Review this search: '+searchQuery(next)+'.';
       }
-      if(current?.kind==='flight'&&/^(?:book it|the second one|any discounts|check for discounts|buy it)[.!?]*$/i.test(originalQuestion.trim())){
-        event.current={task:'Trip planning',outcome:'Provider required'};
-        return 'I don’t have a verified price or booking from the airline. I can search for fares again. No payment was made.';
+      if(current&&current.kind!=='web'){
+        if(travelResume(phrase)||/^(?:continue|resume)$/i.test(phrase))
+          return reviewIssue(current)||spokenQuery(current)+'. Say “search now” or tell me what to change.';
+        parkTrip(current);
       }
       if(current)markSearch(null);
     }
-    if(asksForReceipt(question)&&!pendingReview.current&&!eventReview.current){
+    if((asksForReceipt(question)||(lastReceipt?.task==='Meeting reminder'&&lastReceipt.outcome==='Reminder verified'&&/^did it save[?!.]*$/i.test(question.trim())))&&!pendingReview.current&&!eventReview.current){
       const [rows,permission]=await Promise.all([Notifications.getAllScheduledNotificationsAsync(),Notifications.getPermissionsAsync()]);
       setScheduled(rows);
       event.current={task:'Meeting reminders',outcome:'Checked Android schedule'};
@@ -1965,20 +2330,9 @@ function Assistant() {
     const editingMeeting=(reminderInFocus||blocked?.action.kind==='reminder'||/^change (?:it|that) to /i.test(question))?reminderDraft.current?.meeting:undefined;
     const lead=leadMinutes(question,!!editingMeeting);
     if(lead!==undefined&&!pendingReview.current&&!eventReview.current&&!awaitingContact.current&&!eventDetails.current){
-      event.current={task:'Meeting reminder',outcome:'Waiting for meeting'};
       const source=editingMeeting?.source??meetingId.current;
       if(!source)return 'Ask for your next meeting first so I can check its calendar time.';
-      const draft=await prepareAlert(source,lead,readOccurrence).catch(error=>{
-        if(editingMeeting&&error instanceof MeetingChanged)reminderDraft.current=null;
-        throw error;
-      });
-      if(editingMeeting&&(editingMeeting.id!==draft.meeting.id||editingMeeting.start!==draft.meeting.start||editingMeeting.title!==draft.meeting.title)){
-        reminderDraft.current=null;
-        return 'That meeting changed. Ask for your next meeting again.';
-      }
-      reminderDraft.current=draft;
-      event.current.outcome='Waiting for review';
-      return reviewText(draft);
+      return reviewLead(source,lead,editingMeeting?reminderDraft.current?.key:undefined);
     }
     if(reminderInFocus&&reminderDraft.current?.meeting&&!pendingReview.current&&!eventReview.current){
       const answer=reminderTurn(question,reminderDraft.current);
@@ -1996,9 +2350,7 @@ function Assistant() {
       if(!item.body)return 'What should I remind you to do?';
       if(!item.at)return 'When should I remind you to '+item.body+'?';
       if(item.meeting){
-        const spec=reviewedTime(item.meeting,item.at);
-        await validateAlert(spec.meeting,spec.at,readOccurrence);
-        return reviewText(spec);
+        return recheckReminder(reviewedTime(item.meeting,item.at));
       }
       return 'Remind you to '+item.body+' on '+new Date(item.at).toLocaleString()+'? Say “set it” or change the time.';
     }
@@ -2509,25 +2861,7 @@ function Assistant() {
     const goal=deviceIntent(question);
     if(goal){
       meetingId.current=null;
-      if(goal.kind==='news'){
-        const topic=goal.value;
-        event.current={task:topic+' news',outcome:'Checking feed'};
-        setNews({topic,state:'loading'});stopNews.current=false;
-        setStep('Checking current headlines…');
-        try{
-          const items:Story[]=await NativeModules.ArmanNews.headlines(topic);
-          if(stopNews.current)throw Error('Stopped');
-          const checked=new Date().toLocaleString();
-          event.current.outcome='Retrieved from '+items[0].source;
-          setNews({topic,state:'ready',checked});setSources(items);
-          spokenSummary.current='From '+items[0].source+'. '+items.slice(0,3).map(s=>s.title).join('. ');
-          return items[0].source+' · '+topic+' · Checked '+checked+'\n\n'+items.map(s=>s.title).join('\n\n');
-        }catch(error){
-          if(!stopNews.current){setNews({topic,state:'failed'});throw error;}
-          event.current.outcome='Cancelled';setNews({topic,state:'stopped'});
-          return 'Headline check stopped.';
-        }
-      }
+      if(goal.kind==='news')return checkFeeds({section:goal.value==='business'?'business':goal.value==='technology'?'technology':'world',filter:''});
       if(goal.kind==='scheduleWorkbook'){
         event.current={task:'Calendar to Excel',outcome:'Workbook verified'};
         const permission=PermissionsAndroid.PERMISSIONS.READ_CALENDAR;
@@ -2591,10 +2925,10 @@ function Assistant() {
     selectedTurn.current=null;
     followTranscript(true);
     journalingTurn.current=true;
-    setSources([]);setNews(null);setResearch(null);
+    setResearch(null);
     if(mode.current==='off'||compact)setTab('Chat');
     Keyboard.dismiss();
-    setPending(question); setInput(''); setDraftAnswer(''); setStatus('');
+    setFocusComposer(false);setPending(question); setDraftAnswer(''); setStatus('');
     try {
       // A tap on a reviewed mail card must never authorize another pending task.
       const answer=reviewedReply?await submitReview(reviewedReply,!reviewedReply.mailAccount):await resolveQuestion(question);
@@ -2623,7 +2957,7 @@ function Assistant() {
     if(field==='location')return item.location?'It’s at '+item.location+'.':'The calendar entry doesn’t list a location.';
     if(field==='agenda')return item.agenda||'The calendar entry doesn’t include an agenda.';
     const start=new Date(item.start).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-    return field==='start'?'It starts '+start+'.':item.title+' · '+start+(item.location?' · '+item.location:'');
+    return field==='start'?item.title+' starts '+start+'.':item.title+' · '+start+(item.location?' · '+item.location:'');
   }
   async function prepareOccurrence(item:{id:string;start:number}){
     event.current={task:'Selected meeting brief',outcome:'Reading calendar'};
@@ -2651,16 +2985,22 @@ function Assistant() {
     const receipt=event.current.outcome==='Answered'?undefined:{...event.current};
     rows.push({role:'model',body:answer.slice(0,8000),at,receipt});
     recentChat.current=rows.slice(-6);
+    if(!mutedRef.current&&!silenceReply.current&&!spokenSummary.current&&AppState.currentState==='active'&&!early.current){
+      setCaptionTarget(answer.trim());setSpeechCaption('');
+    }
     journal.current=rows;setTurns(rows);setChat(rows);
     await persistConversation(rows);
   }
   async function persistConversation(rows:Message[],strict=false){
-    const checkpoint=JSON.stringify({turns:rows,search:searchRef.current,mailGoal:mailboxGoalRef.current,details:eventDetails.current,meeting:meetingId.current,offer:offerRef.current,
+    const checkpoint=JSON.stringify({turns:rows,search:searchRef.current,parkedTrip:parkedTrip.current,travelHandoff:lastLaunch.current,newsReport:newsRef.current,mailGoal:mailboxGoalRef.current,details:eventDetails.current,meeting:meetingId.current,offer:offerRef.current,
       eventReview:eventReview.current,proposedFact:proposedFact.current,inbox:inbox.current,selectedEmail:selectedEmail.current,whatsapp:whatsList.current,dictating:dictating.current,messageSource:lastMessageSource.current,previewKey:selectedPreview.current,
       agendaList:agendaList.current,reminderDraft:reminderDraft.current,recipient:awaitingContact.current,choices:choices.current});
-    const write=checkpointWrite.current.then(()=>SecureStore.setItemAsync('conversation.checkpoint',checkpoint));
-    checkpointWrite.current=write.catch(()=>setHistoryWarning('Conversation history could not be saved on this phone.'));
-    await (strict?write:checkpointWrite.current);
+    try{
+      await conversationWrites.write(()=>SecureStore.setItemAsync('conversation.checkpoint',checkpoint));
+    }catch(error){
+      setHistoryWarning('Conversation history could not be saved on this phone.');
+      if(strict)throw error;
+    }
   }
   async function photo(fromLibrary=false) {
     const Camera=await import('expo-image-picker');
@@ -2682,7 +3022,7 @@ function Assistant() {
     const next=!mutedRef.current;
     mutedRef.current=next;setMuted(next);
     void SecureStore.setItemAsync('speech.muted',next?'yes':'no').catch(()=>{});
-    if(next){void interruptSpeech().catch(()=>{});}
+    if(next){if(setupSpeechMode.current!=='off')finishSetupSpeech('',true);endSession();}
   }
   const disabled=!ready || busy || !input.trim();
   useEffect(()=>{
@@ -2698,16 +3038,27 @@ function Assistant() {
     const listener=AppState.addEventListener('change',s=>{if(s==='active')void onTap();});
     return ()=>{active=false;listener.remove();};
   },[ready,setup,busy,phoneApps,temporary,photoUri,pickPhoto]);
+  async function switchPanel(action:'expand'|'minimize'){
+    Keyboard.dismiss();
+    endSession();
+    try{
+      if(action==='expand')await persistConversation(journal.current,true);
+      if(!await phoneApps.floating(action))throw Error('Window unavailable');
+    }catch{
+      setStatus(action==='expand'?'Could not transfer the conversation. Keep using this window or try again.':'Could not minimize this window. Your microphone is off.');
+    }
+  }
   const activeVoice=voiceMode!=='off'||paused;
   useEffect(()=>{
     const back=BackHandler.addEventListener('hardwareBackPress',()=>{
-      if(compact)return false;
+      if(tab==='Chat'&&focusComposer&&!activeVoice&&!checkingMessage){closeComposer();return true;}
+      if(compact){void switchPanel('minimize');return true;}
       if(activeVoice){endSession();setTab('Home');return true;}
       if(tab!=='Home'){setFocusComposer(false);setTab('Home');return true;}
       return false;
     });
     return ()=>back.remove();
-  },[tab,activeVoice,compact]);
+  },[tab,activeVoice,compact,focusComposer,checkingMessage]);
   const unfinishedGoal=goals.find(g=>!['Cancelled','Completed','Completed with omissions'].includes(stateOf(g)));
   const continuation=unfinishedGoal?{title:'Continue your goal',detail:stateOf(unfinishedGoal),open:()=>showGoalPage(unfinishedGoal.id)}:readTask && taskPending(readTask)?{
     title:'Continue your briefing',detail:readTask.steps.filter(id=>readTask.results[id]!==undefined).length+' of '+readTask.steps.length+' sources checked',
@@ -2719,7 +3070,7 @@ function Assistant() {
     :review?{title:'Review your '+channel(review.request).toLowerCase(),detail:review.destination.name,open:()=>setTab('Chat')}
     :eventReview.current?{title:'Review calendar event',detail:eventReview.current.title,open:()=>setTab('Chat')}
     :awaitingContact.current?{title:'Choose a contact',detail:awaitingContact.current.recipient,open:()=>setTab('Chat')}
-    :search?{title:search.kind==='flight'?'Continue planning your trip':'Continue your search',detail:reviewIssue(search)||spokenQuery(search),open:()=>void listen()}
+    :search?{title:search.kind!=='web'?'Continue planning your trip':'Continue your search',detail:reviewIssue(search)||spokenQuery(search),open:()=>void listen()}
     :undefined;
   const currentGoal=goals.find(g=>g.id===runningGoal.current);
   const outcomeGoal=goals.find(g=>g.id===presentedGoal);
@@ -2736,15 +3087,27 @@ function Assistant() {
   const transcript=(m:Message,i:number)=><View key={i} onLayout={e=>{messagePositions.current.set(i,e.nativeEvent.layout.y);if(i===selectedTurn.current)positionTranscript();}} style={m.role==='user'?s.mine:s.theirs}>
     {m.role==='model' && <Text style={s.byline}>Arman</Text>}
     {m.receipt&&<View style={s.receipt}><Text style={d.label}>{m.receipt.task}</Text><Text style={d.muted}>{m.receipt.outcome}</Text></View>}
-    <Text selectable style={s.message}>{speaking&&m.role==='model'&&i===turns.length-1&&m.body===activeCaption.current?speechCaption:m.body}</Text>
+    <Text selectable style={s.message}>{captioned(m,i)}</Text>
     {!!m.receipt?.listId&&<Button title="Open checklist" disabled={busy} onPress={()=>showLists({id:m.receipt?.listId})}/>}
     {!!m.receipt?.goalId&&<Button title="Open task detail" onPress={()=>showGoalPage(m.receipt!.goalId!)}/>}
     {!!m.receipt?.routineId&&<Button title="Open briefing schedule" onPress={()=>openRoutines(m.receipt!.routineId)}/>}
     {!!m.receipt?.deskKey&&i===turns.length-1&&<Button title="Handle that" disabled={busy} onPress={()=>ask('Handle that')}/>}
     {!!m.receipt?.proposal&&i===turns.length-1&&<Button title="Use that tool" disabled={busy} onPress={()=>ask('Use that tool')}/>}
   </View>;
+  function captioned(message:Message,index:number){
+    return captionTarget&&message.role==='model'&&index===turns.length-1&&message.body.trim()===captionTarget
+      ?speechCaption:message.body;
+  }
   const extraStatus=status && !pending && turns[turns.length-1]?.body!==status;
   const ask=(q:string)=>void run(()=>send(q));
+  function farePanel(trip:Trip){
+    if(!desk||reviewIssue(trip))return null;
+    const matching=journey&&sameTrip(journey.trip,trip)?journey:null;
+    return <FarePanel busy={busy} value={matching} act={(action,approval)=>{
+      if(searchRef.current!==trip||lock.current||AppState.currentState!=='active')return;
+      void run(()=>requestFare(trip,action,approval));
+    }}/>;
+  }
   const accessControls=<>
     {phonePending && <><Text accessibilityLiveRegion="polite" style={d.muted}>{phonePending.access} access requested</Text>
       <Button title="Open Android settings" disabled={busy} onPress={()=>ask('Open Android settings')}/>
@@ -2820,11 +3183,8 @@ function Assistant() {
         void run(async()=>{
           if(currentReminder.meeting){
             const spec=reviewedTime(currentReminder.meeting,at);
-            await validateAlert(spec.meeting,at,readOccurrence);
             if(blockedPhone.current?.action.kind==='reminder')await rememberBlocked(null);
-            reminderDraft.current=spec;
-            event.current={task:'Meeting reminder',outcome:'Waiting for review'};
-            return reviewText(spec);
+            return recheckReminder(spec);
           }
           reminderDraft.current={...currentReminder,at};
           event.current={task:'Reminder',outcome:'Waiting for review'};
@@ -2832,7 +3192,7 @@ function Assistant() {
         });
       }}/>}
       {!!currentReminder.body && !!currentReminder.at && <Button primary icon={Bell} title="Set reminder" disabled={busy} onPress={()=>{if(reminderDraft.current===currentReminder)ask('Confirm reminder');}}/>}
-      <Button title="Cancel reminder" disabled={busy} onPress={()=>ask('Cancel reminder')}/></View>}
+      <Button title="Cancel reminder" disabled={busy} onPress={()=>{if(reminderDraft.current===currentReminder)ask('Cancel reminder');}}/></View>}
     {calendar && <View style={s.proposal}><Text style={d.section}>Review event</Text><Text style={s.message}>{calendar.title}</Text>
       <Text style={d.subtitle}>{new Date(calendar.start).toLocaleString()} · {(calendar.end-calendar.start)/60000} minutes</Text>
       {calendar.selected===undefined?calendar.calendars.map((c,i)=><Button key={c.id} title={c.name} disabled={busy} onPress={()=>ask('Calendar '+(i+1))}/>):<>
@@ -2934,6 +3294,7 @@ function Assistant() {
     destination('Your day','Meeting brief','Prepare for your next meeting',CalendarDays,()=>openTool('Meeting briefs')),
     destination('Your day','Conversation history','Find a previous exchange',History,openHistory),
     destination('Your day','Notes, reminders and tools','Browse your phone tools',LayoutGrid,()=>setTab('Tools')),
+    ...(!search&&savedTrip?[destination('Actions','Resume trip',searchQuery(savedTrip),History,()=>ask('Resume trip'),busy)]:[]),
     ...(search?[destination('Actions','Resume search','Review the current request',History,()=>startSearch(search),busy)]:[
       destination('Actions','Plan a trip','Review dates and cities before searching',CalendarDays,()=>startSearch(emptyTrip()),busy||!!approval),
       destination('Actions','Web search','Review a query before opening Google',FileText,()=>startSearch({kind:'web',query:''}),busy||!!approval),
@@ -2967,17 +3328,30 @@ function Assistant() {
   };
   const camera=()=>{if(activeVoice||speaking)endSession();openTool('Photo input');};
   const sessionTitle=paused?'Microphone paused':voiceLabel==='Working'?'Thinking':phase==='Idle'?'Starting microphone…':voiceLabel;
-  const hasActions=!!(research||news||search||readControls||reviewCard||currentReminder||calendar||(awaitingContact.current&&choices.current.length)||
+  const hasActions=!!(research||news||checkingFeeds||search||readControls||reviewCard||currentReminder||calendar||(awaitingContact.current&&choices.current.length)||
     phonePending||gmailGoal||accessGoal||calendarGoal||contactGoal||offerSystem||(busy&&currentGoal)||(!busy&&outcomeGoal));
-  const sessionCopy=speaking?speechCaption:phase==='Listening'?partial||micHint:step||draftAnswer||status||pending||'';
+  const sessionCopy=captionTarget?speechCaption:phase==='Listening'?partial||micHint:step||draftAnswer||status||pending||'';
   const plainListening=phase==='Listening'&&!micHint&&!hasActions&&voiceMode==='talk'&&!paused;
+  const liveCard=checkingFeeds?<View><Text style={d.muted} accessibilityLiveRegion="polite">{step}</Text>
+    <Button title="Stop checking headlines" icon={Square} onPress={cancelNews}/></View>:news&&<View style={{gap:10}}>
+    <Text style={d.section}>Sources · {news.query.filter||news.query.section}</Text>
+    {news.feeds.map(f=><Text key={f.source} style={d.muted}>{f.source} · {f.status} · {checkedTime(f.checked)}</Text>)}
+    {!recent(news)&&<Text style={d.muted}>Earlier results. Refresh to check for changes.</Text>}
+    {news.articles.map((item,i)=><Button key={item.url} title={'Read source '+(i+1)+' · '+item.source} detail={item.title}
+      disabled={busy} onPress={()=>void run(()=>followNews(news,{kind:'read',index:i}))}/>)}
+    {news.articles.length>1&&<Button title="Compare sources" disabled={busy} onPress={()=>void run(()=>followNews(news,{kind:'compare'}))}/>}
+    {news.articles.map((item,i)=><Button key={'open'+item.url} title={'Open source '+(i+1)} detail={item.url}
+      disabled={busy} onPress={()=>void run(()=>followNews(news,{kind:'open',index:i}))}/>)}
+    <Button title="Refresh headlines" disabled={busy} onPress={()=>void run(()=>checkFeeds(news.query))}/>
+  </View>;
   const researchCard=research&&<View style={{gap:8}}>
     <Text style={d.label}>Wikipedia · {research.topic}</Text>
     {research.state==='working'?<Button title="Stop search" icon={Square} onPress={()=>lookup.current?.abort()}/>:<>
-      {!!research.checked&&<Text style={d.muted}>Checked {research.checked}</Text>}
-      {research.items.map((item,i)=><Button key={i} title={item.title} detail={item.excerpt}
-        onPress={()=>void NativeModules.ArmanApps.prepareHandoff().then(()=>Linking.openURL(item.url)).catch(()=>setStatus('Android could not open that source.'))}/>)}
-      <Button title={research.state==='done'?'Refresh sources':'Try again'} disabled={busy} onPress={()=>ask('Look up '+research.topic)}/>
+      {!!research.checkedAt&&<Text style={d.muted}>Retrieved {new Date(research.checkedAt).toLocaleString()} · Search excerpts</Text>}
+      {research.items.map((item,i)=><Button key={i} title={(i+1)+'. '+item.title} detail={item.excerpt} disabled={busy}
+        onPress={()=>void run(()=>followSource(research,{kind:'open',index:i}))}/>)}
+      {research.items.length>1&&<Button title="Compare excerpts" disabled={busy} onPress={()=>void run(()=>followSource(research,{kind:'compare'}))}/>}
+      <Button title={research.state==='done'?'Refresh sources':'Try again'} disabled={busy} onPress={()=>void run(()=>researchTopic(research.topic))}/>
     </>}
   </View>;
   return <SafeAreaView style={s.screen} edges={typing?['top','left','right']:['top','bottom','left','right']}>
@@ -2987,8 +3361,8 @@ function Assistant() {
       settings={()=>{if(activeVoice)endSession();setMenuGroup('Settings');showPanel('Quick settings');}}/>:<>
     <View style={s.header}>
         {!compact && <IconButton icon={ArrowLeft} label="Back to home" onPress={()=>{if(activeVoice)endSession();Keyboard.dismiss();setFocusComposer(false);setTab('Home');}}/>}
-        <View style={s.headerTitle}><Text accessibilityRole="header" numberOfLines={2} style={s.pageTitle}>{compact?'Arman':tab==='Chat'?'Conversation':tab}</Text>{compact && <Text style={s.availability}>{listening?'Listening':speaking?'Speaking':'Mic off'}</Text>}</View>
-        {compact && <IconButton icon={Plus} label="Expand assistant window" onPress={()=>{endSession();void phoneApps.floating('expand');}}/>}{compact && <IconButton icon={X} label="Minimize assistant" onPress={()=>{endSession();void phoneApps.floating('minimize');}}/>}
+        <View style={s.headerTitle}><Text accessibilityRole="header" numberOfLines={2} style={s.pageTitle}>{compact?'Arman':tab==='Chat'?'Conversation':tab}</Text>{compact && <Text style={s.availability}>{speaking?'Speaking':listening?'Listening':paused?'Paused':'Mic off'}</Text>}</View>
+        {compact && <IconButton icon={Plus} label="Expand assistant window" disabled={busy} onPress={()=>void switchPanel('expand')}/>}{compact && <IconButton icon={X} label="Minimize assistant" onPress={()=>void switchPanel('minimize')}/>}
         <View style={s.headerActions}>
           {!compact&&tab==='Chat'&&<IconButton icon={History} label="Conversation history" onPress={()=>{Keyboard.dismiss();openHistory();}}/>}
           <IconButton icon={Menu} label="Open menu" onPress={()=>{Keyboard.dismiss();setMenuGroup('Your day');setMenu(true);}}/>
@@ -3029,6 +3403,8 @@ function Assistant() {
     {!!micProblem&&!activeVoice&&!typing&&!approval&&(home||tab==='Chat')&&<Sheet title="Microphone unavailable" close={()=>showMicProblem('')}>
       <VoiceArt size={125} phase="Paused"/>
       <Text style={s.voiceCopy}>{micProblem}</Text>
+      {Number(Platform.Version)>=33 && /language|offline model|download/i.test(micProblem) &&
+        <OfflineLanguagePanel key={locale} tag={spokenLocale(locale)} invalidate={()=>{offlineLanguages.current=null;}}/>}
       <Button primary title="Try again" onPress={()=>void listen()}/>
       <Button title="Voice and language" onPress={()=>{showMicProblem('');setVoiceSettings(true);}}/>
       <Button title="Use keyboard instead" onPress={()=>{showMicProblem('');typeInChat();}}/>
@@ -3052,16 +3428,20 @@ function Assistant() {
         {busy&&currentGoal&&<GoalProgress goal={currentGoal} open={()=>showGoalPage(currentGoal.id)}/>}
         {!busy&&outcomeGoal&&<Pressable accessibilityRole="button" style={s.outcome} onPress={()=>showGoalPage(outcomeGoal.id)}><Text style={d.link}>{stateOf(outcomeGoal)} · Inspect steps</Text></Pressable>}
         {search&&<View style={{gap:8}}>
-          <Text style={d.label}>{search.kind==='flight'?'Your trip':'Your search'}</Text>
+          <Text style={d.label}>{search.kind!=='web'?'Your trip':'Your search'}</Text>
           <Text style={d.subtitle}>{reviewIssue(search)||spokenQuery(search)}</Text>
           {!busy&&<Text style={d.muted}>Say the change, “search now” or “cancel search”.</Text>}
           {!busy&&!reviewIssue(search)&&safeForVoiceSearch(search)&&<Button title="Search now" onPress={()=>ask('Search now')}/>}
+          {search.kind!=='web'&&<>
+            {!!handoffStatus(launchRecord,search)&&<Text style={d.muted}>{handoffStatus(launchRecord,search)}</Text>}
+            {farePanel(search)}
+            <Button title="Pause trip" disabled={busy} onPress={()=>ask('Pause trip')}/>
+          </>}
           <Button title="Edit details" onPress={()=>startSearch(search)} disabled={busy}/>
           <Button title="Cancel search" disabled={busy} onPress={()=>ask('Cancel search')}/>
         </View>}
         {researchCard}
-        {news?.state==='loading'&&<Button title="Stop checking headlines" icon={Square} onPress={cancelNews}/>}
-        {news?.state==='ready'&&<Button title="Read sources" detail={news.checked} onPress={()=>{endSession();setTab('Chat');}}/>}
+        {liveCard}
           {readControls}{selection}{reviewCard}{accessControls}
         {offerSystem&&<Button title="Try system speech" onPress={()=>void listen(false,true)}/>}
       </View>}
@@ -3094,7 +3474,7 @@ function Assistant() {
            {readControls}<Button icon={NotebookPen} title="My checklists" onPress={()=>showLists({})}/><Text style={d.section}>Recent results</Text>
           <View style={s.filters}>{(['All','Needs review','Problems'] as const).map(filter=><Pressable key={filter} accessibilityRole="tab" accessibilityState={{selected:filter===activityFilter}} onPress={()=>setActivityFilter(filter)} style={[s.filter,filter===activityFilter&&s.selectedFilter]}><Text style={d.label}>{filter}</Text></Pressable>)}</View>{!!activityIssue&&<Text style={d.muted}>{activityIssue}</Text>}
         </View>} ListEmptyComponent={<Text style={s.message}>{activityFilter==='All'?'Your next request will appear here.':'No matching results.'}</Text>}
-        renderItem={({item})=><Pressable accessibilityRole="button" onPress={()=>setReceipt(item)} style={d.meeting}><Activity size={19} color={design.color.accent}/><View style={{flexShrink:1}}><Text style={d.label}>{item.task}</Text><Text selectable style={s.message}>{item.outcome}</Text><Text style={d.muted}>{new Date(item.at).toLocaleString()}</Text></View></Pressable>}/> : <ScrollView ref={feed} style={{flex:1}} contentContainerStyle={s.feed} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+        renderItem={({item})=><Pressable accessibilityRole="button" onPress={()=>setReceipt(item)} style={d.meeting}><Activity size={19} color={design.color.accent}/><View style={{flexShrink:1}}><Text style={d.label}>{item.task}</Text><Text selectable style={s.message}>{item.outcome}</Text><Text style={d.muted}>{new Date(item.at).toLocaleString()}</Text></View></Pressable>}/> : <ScrollView ref={feed} style={{flex:1}} contentContainerStyle={[s.feed,{paddingHorizontal:width<=360?18:24}]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
           onScrollBeginDrag={()=>{selectedTurn.current=null;followTranscript(false);}}
           onScrollEndDrag={({nativeEvent:e})=>followTranscript(e.contentSize.height-e.layoutMeasurement.height-e.contentOffset.y<60)}
           onMomentumScrollEnd={({nativeEvent:e})=>followTranscript(e.contentSize.height-e.layoutMeasurement.height-e.contentOffset.y<60)}
@@ -3115,20 +3495,18 @@ function Assistant() {
           <Text numberOfLines={2} style={d.muted}>{outcomeGoal.request}</Text>
           <Text style={d.link}>Inspect steps</Text>
         </Pressable>}
-        {!!extraStatus && <View style={s.theirs}><Text style={s.byline}>Arman</Text><Text accessibilityLiveRegion="polite" selectable style={s.message}>{speaking?speechCaption:status}</Text></View>}
+        {!!extraStatus && <View style={s.theirs}><Text style={s.byline}>Arman</Text><Text accessibilityLiveRegion="polite" selectable style={s.message}>{captionTarget?speechCaption:status}</Text></View>}
         {researchCard}
-        {news?.state==='loading'&&<Button title="Stop checking headlines" icon={Square} onPress={cancelNews}/>}
-        {news&&news.state!=='loading'&&<View style={{gap:10}}>
-          {sources.length>0&&<Text style={d.section}>Sources · {news.topic}</Text>}
-          {sources.map((story,i)=><Button key={story.url+i} title={story.title} detail={[story.source,story.published].filter(Boolean).join(' · ')}
-            onPress={()=>void NativeModules.ArmanApps.prepareHandoff().then(()=>Linking.openURL(story.url)).catch(()=>setStatus('Android could not open this article.'))}/>)}
-          <Button title={news.state==='ready'?'Refresh headlines':'Try headlines again'} detail={news.checked?'Last checked on this phone · '+news.checked:'Check BBC News or The Guardian for '+news.topic+' news.'} disabled={busy} onPress={()=>ask(news.topic+' news')}/>
-        </View>}
+        {liveCard}
         {accessControls}{readControls}{selection}{reviewCard}
+        {savedTrip&&!search&&!pending&&<Button title="Resume trip" detail={searchQuery(savedTrip)} disabled={busy} onPress={()=>ask('Resume trip')}/>}
+        {journey?.phase==='attempt'&&(!search||search.kind==='web'||!sameTrip(search,journey.trip))&&
+          <Button title="Check booking status" detail="Sandbox checkout only" disabled={busy} onPress={()=>ask('Check booking status')}/>}
         {search&&!pending&&<View onLayout={e=>{
           searchTop.current=e.nativeEvent.layout.y;
           if(editingSearch.current)focusSearchEditor(true);
-        }}><SearchReview value={search} busy={busy} save={saveSearch} city={departure} remember={storeCity} onEditor={focusSearchEditor}/></View>}
+        }}><SearchReview value={search} openTrip={openReviewedTrip}
+          previous={search.kind!=='web'?handoffStatus(launchRecord,search):''} pause={()=>ask('Pause trip')} fares={search.kind!=='web'?farePanel(search):null} busy={busy} save={saveSearch} city={departure} remember={storeCity} onEditor={focusSearchEditor}/></View>}
         {messagesAvailable && <Button title={emailList?'Browse inbox results':'Browse WhatsApp previews'} onPress={()=>setMessageList(true)}/>}
         {offered && !pending && <View style={s.proposal}>
           <Text style={d.label}>{actions[offered].title}</Text><Text style={d.muted}>{actions[offered].sources}</Text>
@@ -3142,13 +3520,21 @@ function Assistant() {
         </Pressable>}
         {offerSystem && tab==='Chat' && <Button title="Try system speech" onPress={()=>void listen(false,true)}/>}
         {checkingMessage && <Button title="Cancel message check" onPress={()=>{setCheckingMessage(false);setStatus('Message check cancelled.');}}/>}
-        <ChatComposer autoFocus={focusComposer} key={composerRevision} draft={draftText} checking={checkingMessage} disabled={!ready || busy}
-          onFocus={()=>{setFocusComposer(false);setTab('Chat');setTyping(true);}} onBlur={()=>{setToolInput(draftText.current);setTyping(false);}}
-          onTools={()=>openTool('Phone tools')} onPhoto={camera} onSend={ask} onVoice={()=>void listen()}/>
-      </View>}{!home && !compact && !typing && <Navigation tab={tab} select={setTab}/>}
+        {(focusComposer||checkingMessage)&&<View style={s.inputPanel}>
+          <ChatComposer autoFocus={focusComposer} key={composerRevision} draft={draftText} checking={checkingMessage} disabled={!ready || busy}
+            onFocus={()=>{setTab('Chat');setTyping(true);}} onBlur={()=>{setToolInput(draftText.current);setTyping(false);}}
+            onTools={()=>openTool('Phone tools')} onPhoto={camera}
+            onSend={value=>void run(()=>{draftText.current='';setToolInput('');return send(value);})} onVoice={()=>{closeComposer();void listen();}}/>
+          {!checkingMessage&&<IconButton icon={X} label="Close keyboard and keep draft" onPress={closeComposer}/>}
+        </View>}
+      </View>}
+      {!home&&!(tab==='Chat'&&(focusComposer||checkingMessage))&&<View style={s.dockArea}>
+        <VoiceDock kind={compact||tab!=='Chat'?'compact':'result'} busy={busy||!ready} speaking={speaking}
+          voice={()=>speaking?void interruptSpeech():void listen()} photo={camera} write={typeInChat} draft={!!draftText.current}/>
+      </View>}
     </>}
     {liveTranscript&&activeVoice&&<Sheet fullHeight title="Live transcript" close={()=>setLiveTranscript(false)}>
-      {turns.map((turn,i)=><View key={i} style={turn.role==='user'?s.mine:s.theirs}><Text style={s.byline}>{turn.role==='user'?'You':'Arman'}</Text><Text selectable style={s.message}>{turn.body}</Text></View>)}
+      {turns.map((turn,i)=><View key={i} style={turn.role==='user'?s.mine:s.theirs}><Text style={s.byline}>{turn.role==='user'?'You':'Arman'}</Text><Text selectable style={s.message}>{captioned(turn,i)}</Text></View>)}
       {!!partial&&<Text selectable style={s.message}>{partial}</Text>}
       {!!draftAnswer&&busy&&<Text style={s.message}>{draftAnswer}</Text>}
       <Button title="Return to voice" onPress={()=>setLiveTranscript(false)}/>
@@ -3231,6 +3617,8 @@ function Assistant() {
       <Button title="Preview voice" icon={AudioLines} disabled={busy||muted} onPress={()=>void speak(locale==='en-IN-x-hinglish'?'Hi, main Arman hoon. Aaj kya karna hai?':locale.startsWith('hi')?'नमस्ते। मैं अरमान हूँ।':'Hi, I’m Arman. How can I help today?')}/>
       <Button title={'Speaking speed · '+(speechRate<1?'Slower':speechRate>1.1?'Faster':'Normal')} onPress={()=>{const next=speechRate===1.04?1.2:speechRate===1.2?.85:1.04;void SecureStore.setItemAsync('speech.rate',String(next)).then(()=>setSpeechRate(next)).catch(()=>setStatus('Could not save voice speed.'));}}/>
       <Text style={d.section}>Speech service</Text>
+      {Number(Platform.Version)>=33&&!activeVoice&&!busy&&
+        <OfflineLanguagePanel key={locale} tag={spokenLocale(locale)} invalidate={()=>{offlineLanguages.current=null;}}/>}
       <Button title={serviceAllowed?'Forget system speech consent':'System speech · Ask before use'} disabled={!serviceAllowed || busy} onPress={()=>void SecureStore.deleteItemAsync('speech.systemConsent').then(()=>{endSession();systemConsent.current=false;setServiceAllowed(false);}).catch(()=>setStatus('Could not update consent.'))}/>
       <Button title="Try system speech" disabled={busy} onPress={()=>{setVoiceSettings(false);void listen(false,true);}}/>
     </Sheet>}
@@ -3241,7 +3629,7 @@ function Assistant() {
     </Sheet>}
     {languageOpen && <Sheet title="Voice language" close={()=>{setLanguageOpen(false);setVoiceSettings(true);}}>
       <Text style={d.muted}>{languageStatus}</Text>
-      {Object.entries(voiceLanguages).map(([code,label])=><Button key={code} title={(code===locale?'Selected · ':'')+label+(installedLocales.some(l=>l.toLowerCase()===code.toLowerCase())?' · On device':'')} onPress={()=>void SecureStore.setItemAsync('speech.locale',code).then(()=>{endSession();setLocale(code);setLanguageOpen(false);setVoiceSettings(true);}).catch(()=>setStatus('Could not save the voice language.'))}/>)}
+      {Object.entries(voiceLanguages).map(([code,label])=><Button key={code} title={(code===locale?'Selected · ':'')+label+(matchesModel(spokenLocale(code),installedLocales)?' · On device':'')} onPress={()=>void SecureStore.setItemAsync('speech.locale',code).then(()=>{endSession();offlineLanguages.current=null;setLocale(code);setLanguageOpen(false);setVoiceSettings(true);}).catch(()=>setStatus('Could not save the voice language.'))}/>)}
     </Sheet>}
     {connections && <Sheet fullHeight title={connectionSection==='mail'?'Mail accounts and scheduled sends':connectionSection==='alerts'?'Notification previews':connectionSection==='apps'?'Installed apps':connectionSection==='phone'?'Phone access':'Connections'} close={()=>{if(connectionSection)setConnectionSection(null);else showConnections(false);}}>
       {!connectionSection && <>
@@ -3289,6 +3677,8 @@ function Assistant() {
         <Text style={d.muted}>Choose one folder. I can find documents inside it and save new Word, Excel, PDF and text files.</Text>
         <Button title="Choose workspace" onPress={()=>{showConnections(false);ask('Choose workspace');}}/>
         <Button title="Forget workspace" onPress={()=>{showConnections(false);ask('Forget workspace');}}/></>}
+      {!connectionSection && phoneApps.mailPreviewsSupported && available?.overlayHidden &&
+        <Button title="Show floating assistant" disabled={busy} onPress={()=>void run(()=>enablePhoneAlerts('floating'))}/>}
       {!connectionSection && phoneApps.mailPreviewsSupported && available && <Button title={available.overlayRunning?'Quit floating assistant':available.overlayAllowed?'Start floating assistant':'Allow floating assistant'} onPress={()=>void (async()=>{
         try{
           if(!available.overlayRunning){void run(()=>enablePhoneAlerts('floating'));return;}
@@ -3390,11 +3780,13 @@ const s=StyleSheet.create({
   headerTitle:{alignItems:'flex-start',flex:1},pageTitle:{...font,color:c.text,fontWeight:'700',fontSize:20},
   availability:{...font,color:c.accent,fontSize:14},screen:{flex:1,backgroundColor:ink},
   header:{minHeight:64,paddingHorizontal:12,gap:10,paddingVertical:6,flexDirection:'row',alignItems:'center',alignSelf:'center',width:'100%',maxWidth:720},
-  bottom:{width:'100%',maxWidth:720,alignSelf:'center',paddingHorizontal:12,paddingTop:4,paddingBottom:9,gap:6},
-  composeRow:{flexDirection:'row',alignItems:'center',gap:8},
+  bottom:{width:'100%',maxWidth:528,alignSelf:'center',paddingHorizontal:10,gap:6},
+  inputPanel:{flexDirection:'row',alignItems:'center',paddingVertical:6},
+  dockArea:{paddingTop:6,paddingBottom:14},
+  composeRow:{flex:1,flexDirection:'row',alignItems:'center',gap:8},
   composer:{flex:1,flexDirection:'row',alignItems:'center',minHeight:56,backgroundColor:c.raised,borderWidth:1,borderColor:c.line,borderRadius:29,padding:3,gap:5},
   composerInput:{...font,flex:1,minHeight:48,maxHeight:140,color:c.text,fontSize:16,paddingVertical:8,paddingHorizontal:3},
-  feed:{width:'100%',maxWidth:720,alignSelf:'center',flexGrow:1,paddingHorizontal:16,paddingVertical:14,gap:14},
+  feed:{width:'100%',maxWidth:528,alignSelf:'center',flexGrow:1,paddingHorizontal:16,paddingVertical:14,gap:14},
   emptyChat:{alignItems:'center',flexGrow:1,justifyContent:'center',gap:14},
   question:{...font,color:c.text,fontWeight:'700',fontSize:25,textAlign:'center',maxWidth:310},
   suggestions:{width:'100%',maxWidth:390,gap:8},

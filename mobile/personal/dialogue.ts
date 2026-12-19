@@ -1,4 +1,5 @@
 import {completeFollowUp} from './voiceTurns.ts';
+import {leadMinutes} from './meetingReminder.ts';
 export type EventDetails={title?:string;day?:string;time?:string;duration?:string};
 const eventStart=/^(?:(?:please|can you|could you)\s+)*(?:schedule|create|book|add|set up|arrange)\s+(?:(?:an?|my|another)\s+)?(?:calendar\s+)?(?:event|appointment|meeting)\b[\s:]*/i;
 export function collectEvent(text:string,previous:EventDetails|null,now=new Date()){
@@ -43,13 +44,18 @@ export function stopPhrase(text:string,playback:string){
 
 /** During playback only an explicitly addressed new turn may take over.
  * Quoted instructions in Arman's own speech, including shortened echoes, are ignored. */
-export function playbackRequest(heard:string,playing:string){
+export function playbackRequest(heard:string,playing:string,meetingReview=false){
   const normalize=(s:string)=>s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   const addressed=/^(?:(?:hey\s+)?arm[ai]+n|actually|hold on|wait a second|ruko|रुको|अरमान)[\s,।:–-]+(.+)/iu.exec(heard.trim());
   const request=addressed?.[1]?.trim() ?? (completeFollowUp(heard) || /^(?:where is my next meeting|make a note that .+|meri agli meeting .+)[.?!।]*$/i.test(heard.trim())?heard.trim():undefined);
-  if(!request || normalize(request).split(' ').length<2 || !playing.trim())return;
+  if(!playing.trim())return;
+  // Keep "actually" when it supplies the only context for the new duration.
+  // This can revise an onscreen proposal, never authorize it.
+  if(meetingReview&&leadMinutes(heard,true)!==undefined&&!normalize(playing).includes(normalize(heard)))
+    return heard.trim();
+  if(!request || normalize(request).split(' ').length<2)return;
   if(normalize(playing).includes(normalize(request)))return;
   // Approval stays a separate turn after the assistant has finished reading.
-  if(/^(?:yes|confirm|approve|do (?:it|that)|send (?:it|now)|call now|save anyway|go ahead|हाँ|हां)\b/i.test(request))return;
+  if(/^(?:yes|confirm|approve|do (?:it|that)|send (?:it|now)|call now|save (?:it|anyway)|set it|schedule it|go ahead|haan|kar do|कर दो|हाँ|हां)(?:$|[\s,.!?।])/i.test(request))return;
   return request;
 }

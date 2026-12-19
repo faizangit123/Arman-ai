@@ -37,6 +37,52 @@ test('Voice trip, short clarification and date correction preserve unrelated det
   assert.equal(searchTurn('cancel trip',revised,today),null);
   assert.equal(searchTurn('Call my friend',revised,today),undefined);
 });
+test('Rail search keeps the route and changes only the reviewed terms',()=>{
+  const train=searchTurn('Find train tickets from Delhi to Jaipur on Friday after six for two adults in 3A under ₹4,800',null,today);
+  assert.equal(train.kind,'rail');
+  assert.equal(train.travelClass,'3A');
+  assert.equal(train.travellers,2);
+  assert.match(reviewIssue(train,today),/morning or evening/);
+  const chosen=searchTurn('evening',JSON.parse(JSON.stringify(train)),today);
+  assert.equal(searchQuery(chosen),'Trains from Delhi to Jaipur 2030-05-24 after 6 PM 2 travellers 3A total budget INR 4800');
+  const revised=searchTurn('actually sleeper',chosen,today);
+  assert.deepEqual(changedDetails(chosen,revised),['Class']);
+  const cheaper=searchTurn('3500 rupaye tak',revised,today);
+  assert.deepEqual(changedDetails(revised,cheaper),['Total budget']);
+  assert.equal(searchTurn('switch to flights',cheaper,today).travelClass,undefined);
+  assert.equal(searchTurn('switch to flights',cheaper,today).budget,'3500');
+  assert.equal(searchTurn('cancel train search',cheaper,today),null);
+});
+
+test('Hinglish rail request, saved departure, cabin and limit survive serialization',()=>{
+  const rail=searchTurn('Mujhe Delhi se Mumbai ki train dikhao',null,today);
+  assert.equal(rail.from,'Delhi');
+  assert.equal(rail.to,'Mumbai');
+  assert.equal(searchTurn('kal',rail,today).day,'2030-05-23');
+  const first=searchTurn('Find flights to Dubai on Friday in premium economy for two passengers',null,today);
+  const full=withDeparture(searchTurn('budget INR 1,20,000',first,today),'Bengaluru');
+  assert.equal(full.travelClass,'Premium economy');
+  assert.equal(full.budget,'120000');
+  assert.equal(full.travellers,2);
+  assert.equal(validDraft(JSON.parse(JSON.stringify(full))),true);
+  assert.equal(new URL(searchUrl(full,today)).searchParams.get('q'),searchQuery(full));
+  assert.throws(()=>searchUrl(searchTurn('budget 1,23',full,today),today));
+  assert.throws(()=>searchUrl({...full,travelClass:'Sleeper'},today));
+  assert.throws(()=>searchUrl({...full,budget:'100&extra=1'},today));
+  assert.equal(validDraft({...full,budget:1500}),false);
+  assert.equal(searchTurn('hold on',rail,today),undefined);
+});
+
+test('Hindi rail corrections keep the saved route and do not turn purchase requests into cities',()=>{
+  const initial=searchTurn('मुझे दिल्ली से जयपुर की ट्रेन दिखाओ',null,today);
+  const trip=['कल','३ यात्री','स्लीपर','शाम ६ के बाद','४८०० रुपये तक']
+    .reduce((draft,turn)=>searchTurn(turn,draft,today),initial);
+  assert.equal(searchQuery(trip),'Trains from दिल्ली to जयपुर 2030-05-23 after 6 PM 3 travellers Sleeper total budget INR 4800');
+  for(const choice of ['book it','hold on','confirm booking','the second one','pay now','any discounts']){
+    assert.equal(searchTurn(choice,{...trip,from:''},today),undefined);
+  }
+});
+
 test('No invalid, past or incomplete travel request can open a browser',()=>{
   assert.equal(dayOfTravel('2030-02-30',today),'');
   assert.throws(()=>searchUrl(trip,today));

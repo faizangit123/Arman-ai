@@ -11,10 +11,71 @@
 - **Owner workstation** Apply the [D drive setup](docs/windows-storage.md) in every new shell before running tools. This is required for section 0 and all subsequent tasks.
 
 - **Prompt baseline** [Open-web revision](ASTRA_PROMPT.md#L326) · Git blob `efd1d582553a769c61b484b19dee43260fc2cc44` · [Previous revision](https://github.com/faizangit123/Arman-ai/blob/7c796f7087cfb5272ce83864bc1c3559eecf477a/ASTRA_PROMPT.md)
-- **Scope** Windows storage setup for V6. Keep existing project and model data on D. Full product implementation remains separate.
-- **Active IDs** Windows storage work for S0-004 through S0-013 and S0-028 through S0-031 is complete. Resume the implementation brief with the opening and section 1. Preserve setup evidence and recheck only when a dependency or path changes.
-- **Last evidence** [Prior Android review](design/v6/PLAN.md) records a Full emulator launch and typed Clock handoff. Physical speech, live providers and complete design parity remain unverified. Reconcile existing work before repeating it.
-- **Next action** Check the current request, branch and working tree. Read the full prompt and compare existing coverage with the [Atlas inventory](design/v6/Arman%20V6%20Atlas/Index.csv) and [Companion guide](design/v6/COMPANION.md).
+- **Scope** V6 implementation on codex/arman-v6-voice-companion, base 88a745b. Origin matched the requested repository, initial status clean and prompt hash unchanged.
+- **Active IDs** S0-017, S4-001–004, S4-006, S6-001–003, S6-008–018, S7-011–017, S7-019–022, S6-021–027, S6-030–035. Current batch evidence covers S3-012–020, S4-005, S4-007, S4-009, S4-011–016, S6-019–020, S5-009–012, S6-028, S7-018. See [execution map](docs/mobile-v2/ROUTES.md#meeting-reminder-execution-map).
+- **Last evidence** Typecheck, 137 host tests and both debug-signed x86_64 review APKs passed. verify_meeting_reminder.py passed via typed entry on read-only API 37 Full (1080×2400 at 420 dpi, AB2998628B3E) and Shared (824×1784 at 320 dpi, FA0DE6889A1D). Both checked IME dismissal, room, decline, movement and new review, 30-minute correction and one Android listing after restart. Shared used one-character ADB input after a dropped batch and a read-only UI dump retry. Physical speech and delivery remain open.
+- **Updated review APKs** Shared Home showed two docks at 412×892 dp with primary y=706. App.tsx now excludes Home from the compact footer. The TypeScript check and 6 motionDirector tests passed. design/v6/review-build.ps1 -Edition both rebuilt Full 99D8B8EDB25C and Shared A4A2A367D2AF with v2 and v3 debug signatures. The meeting runs above precede this footer-only fix.
+- **Home evidence** S7-012 on Shared A4A2A367D2AF at 412 × 892 dp, API 37, font 1.0. verify_voice_dock.py passed with a single 50/68/50 dp set at x=88/206/324, y=801. verify_home_frame.py (offline Pillow) measured the connected coral body in a private still frame at 210 × 233 dp centered at (206, 437). The automated check uses Ready because a still character has no gesture button. See [B01](design/v6/ANDROID_REVIEW.csv).
+- **Calendar access** S7-018.b.2 passed on Shared A4A2A367D2AF via verify_meeting_lookup_access.py. Settings stalled on the first attempt. A fresh synthetic run waited for its Permissions row. After denial and an ADB grant while in Settings, Back resumed the exact question and the Hinglish room follow-up. No reminder appeared.
+- **Microphone access** S7-017.a passed via verify_mic_fallback.py on Shared A4A2A367D2AF. Denied the Android prompt, chose Use keyboard instead and checked the actual empty meeting reminder list. Android still reported RECORD_AUDIO denied.
+- **Notification access** S7-018.b.3 passed on Shared A4A2A367D2AF via verify_reminder_access.py. Denial on confirmation, a changed start, restored permission and Resume required another review. Cancellation and restart showed no scheduled meeting reminder.
+- **Keyboard recovery** verify_draft_back.py on the rebuilt Shared APK passed after both Android Back and Close keyboard and keep draft. The unsent message remained editable after each reopen. The disposable boot closed after the checks.
+- **Native lifecycle** Implemented, awaiting verification. Full FloatingAssistant now signals Hide/Quit and watches display access and device lock. AssistantSpeech checks Android capture state, DeviceApps starts following after an accepted app intent and MainActivity resizes the panel on rotation.
+- **Session changes** App.tsx and voiceSession.ts cancel stale starts, guard recognizer retries, and serialize encrypted checkpoint writes across compact and expanded roots. First typecheck passed. Website and granted document intents now use DeviceApps.launch after URL or workspace validation. companionTurn.ts retains its active draft in process across theme changes. Awaiting integrated checks.
+- **Host verification** npm.cmd run typecheck, npm.cmd test (142/142) and Companion companion-tests.cjs passed with the D toolchain. voiceSession.test.mjs exercised cancellation races, failed writes and callback ownership. Companion site and workspace results used doubles.
+- **Test setup** prepare_voice_test.ps1 generated 17 local fixture and controller files on D using the existing isolated libraries. verify_interrupt.py expects a partial note caption during playback. verify_handoff.py covers the automatic route independently of the manual start in verify_floating.py. Device results pending.
+- **Floating review builds** design/v6/review-build.ps1 -Edition both passed assembly, embedded asset checks and v2/v3 debug signing. Full B7B3E5555923 and Shared 41A8A8F3B3DA supersede the earlier binaries for local review. Prior Home and meeting evidence retains the original identifiers. Test instructions in [BUILD.md](design/v6/BUILD.md#floating-handoff).
+- **First Android observations** Full API 37 at 824 × 1784 and 320 dpi. Clock opened with display access denied and Arman returned without an overlay. With permission, observed the 112 px overlay, drag from x=712 to x=0 and typed clock result in compact then expanded chat. The first assertion read a partial caption without AM. Check completed playback and visible window state before comparing. The verifier distinguishes the two Maybe later screens and excludes unrelated System UI ANR history.
+- **Clock evidence** S7-019.a–b and c.1 passed on Full B7B3E5555923 by running verify_handoff.py in steps. The exact time answer survived expansion and compact re-entry. Minimize returned the orb. Notification Hide left the service active without the orb, Show restored x=712 and Quit removed both. Another Clock launch did not restart the service. Corrected the active service assertion to accept Android's abbreviated component name. Typed, no audio claims.
+- **Folder recovery** The Full notification restored the exact folder result. After leaving the protected window, drag, the compact time request, expansion, re-entry and Hide passed. A second notification-shade open was needed for Show. It restored x=712 and Quit removed the service. Full read-only boot closed.
+- **Speech blocker** S4-006 / S7-017. The Full API 37 profile in airplane mode granted RECORD_AUDIO, but verify_interrupt.py stopped before audio injection. The Android recognizer reported the selected language was supported but not downloaded. No physical audio or synthetic interruption claim.
+- **Model recovery implementation** OfflineRecognition.kt and AssistantSpeech.kt check installed, pending and available locale status. OfflineLanguagePanel.tsx and offlineLanguage.ts offer an explicit download with Android progress and a separate installation check. DeviceApps.kt now permits one brief handoff utterance only for recently accepted app or web opens, excluding document content URIs. FloatingAssistant also checks window visibility.
+- **Latest host checks** npm.cmd run typecheck and 146/146 mobile tests passed, including four offlineLanguage.test.mjs cases with simulated Android results. No offline model availability inferred.
+- **Concurrent work** S6-011–018 and S7-020. The existing parser handles standalone B3 edits, but lacks travel-budget collection and combined folder/save. Implement a bounded INR worksheet draft with explicit amounts and an exact destination, then verify by independently reading the exported file. Keep both speech review bundles on their pre-workbook source.
+- **Workbook implementation** S6-011–018 / S7-020. travelBudget.ts, companionLogic.ts and companionTurn.ts now collect INR costs, calculate a total, apply a B3 correction and parse combined folder/save requests. VoiceFiles.kt and DeviceApps.kt create numbered copies, check exact bytes, return document IDs and compare the digest on reopening. verify_travel_budget.py uses openpyxl 3.1.5 installed from the offline uv cache into the ignored D test directory.
+- **Workbook host checks** TypeScript passed. npm.cmd test passed 150/150. Companion checks passed simulated draft, combined save, concurrent save suppression, changed-copy rejection and viewer fallback. Native compilation and device checks pending for this batch.
+- **Speech builds** design/v6/review-build.ps1 -Edition both passed assembly and v2/v3 debug verification for Full 457FF61DF4E5 and Shared 71C948DB772B. These builds predate the integrated budget changes.
+- **Recovered build** The first combined build stopped in Metro before native assembly. At 12:08 no Gradle worker remained and the APK timestamps still matched the speech builds. Restarted design/v6/review-build.ps1 -Edition both with the existing D cache. Recovered verify_workspace_office.py and the scrolled language check, with local python-docx 1.2.0 and pypdf 7.2.0 installed offline. No device test or language download started on this boot.
+- **Recovery checks** S6-011–018 / S7-020. Serialized picker and save operations. DeviceApps now reports a missing write grant as ACCESS. companionTurn retains the current draft after denial and discards a source revision when switching between different workspaces. Added number words to travelBudget.ts. Typecheck and five targeted budget tests passed. Companion doubles checked access recovery and workspace changes. Both Metro source maps matched App.tsx, OfflineLanguagePanel.tsx, companionTurn.ts and travelBudget.ts. Added verify_workspace_grant.py for a fresh disposable profile only.
+- **Host regression** npm.cmd test passed 151/151 after the spoken amounts and access changes. git diff --check passed. The combined build reached Kotlin compilation in both editions.
+- **Parallel implementation scope** S6-030, S6-032–035 / S7-022. Full MailPreview.incoming currently lacks lock and urgent-message checks at submission. Extract the one-use decision for a Kotlin test double, recheck the exact active action and keep private status generic. No messages or provider calls.
+- **Combined builds** Full 668C3B53A03B and Shared E5F7B144C666 passed design/v6/review-build.ps1 -Edition both, embedded asset and debug v2/v3 verification. Includes spoken amounts and access changes. Both precede the scoped reply changes. Booting the isolated Shared profile.
+- **One-reply evidence** S7-022. Full OneReply.kt and MailPreview.kt gate the actual listener. mobile/personal/verify_one_reply.ps1 compiled OneReply.kt and verification/OneReplyTest.kt with the cached Gradle Kotlin compiler. The JVM fake passed binding, expiry, cancellation, private status, unsafe updates, lost acknowledgement and restart checks. Android integration compilation and execution are separate. No live communication.
+- **Shared boot** E5F7B144C666 installed on a read-only Android 37 boot at 824 × 1784, density 320. First-run keyboard onboarding reached Chat. A dropped key stopped the Clock test before submission. verify_actions.py now verifies the focused editor, repairs incomplete synthetic test input before submission and ignores matching earlier history.
+- **Shared Clock** S7-019.c.2 passed in steps on E5F7B144C666. verify_handoff.py entered the exact command. Clock appeared after the original polling limit. ADB confirmed the foreground activity. Ran wait_foreground, checked the manifest permission was absent, assert_stopped, start and find('Type a message') on that same launch without resubmitting. Increased the foreground polling deadline for slow boots.
+- **Android language recovery** S0-017 / S4-006 / S7-017 on Shared E5F7B144C666. verify_offline_language.py reached Voice and language, reported en-US offered, attempted one requested Android download, displayed failure, and independently rechecked that it remained offered. RECORD_AUDIO stayed denied. The installed assertion failed. Wi-Fi was enabled and /data had 7.4 GB available. Cause unknown. Do not repeat this request. Use a verified preinstalled locale for the interruption test.
+- **Shared workspace** verify_workspace_grant.py passed with the real system picker on E5F7B144C666 after one null hierarchy read. It granted the synthetic empty ArmanWorkspace and verified the app response. Running verify_travel_budget.py on that tree.
+- **Full stop action** MailPreview.kt and the Full AndroidManifest.xml now offer Stop automatic reply in the private notification. Its immutable action is bound to one in-memory instance. Removing an active notice cancels that rule. Awaiting Full compilation and Android evidence.
+- **First budget** verify_travel_budget.py on Shared E5F7B144C666 reached the named-cost question and 8400 total via keyboard. “B3 ko 4800 kar do” changed the total to 8200. “Trips folder bana ke wahin save karo” created Trips/Travel budget.xlsx. openpyxl checked all row labels and values, including B3 = 4800 and B6 = 8200. Second copy in progress.
+- **Second budget** S7-020.b/c.2. Shared E5F7B144C666 created Travel budget (2).xlsx in the same Trips folder. openpyxl verified B3 = 4700 and B6 = 8100, and the SHA-256 of the first workbook was unchanged. Android capitalized the first letter of Reopen it. Confirmed and submitted that exact draft once. The app rechecked the saved copy, reported no viewer and displayed the matching ₹4700 lodging and ₹8100 total. Updated the test for first-letter capitalization. External viewer presentation remains unverified.
+- **Word and protection** Shared E5F7B144C666 verify_workspace_office.py refused the protected Locked.xlsx before creating a new document. python-docx independently read the unchanged Heading 1 and appended Travel Friday paragraph from Launch (updated).docx. The original DOCX and XLSX matched the test inputs byte for byte. PDF check in progress.
+- **PDF** Shared E5F7B144C666 verify_workspace_office.py completed successfully. pypdf read a single nonempty page from the Android export and matched Travel Friday. A new per-boot marker in verify_offline_language.py protects subsequent test runs against repeated model requests. Do not rerun on this boot since its request preceded that guard.
+- **Shared disconnect** S7-020.c.3.1 verify_workspace_disconnect.py passed on E5F7B144C666. ADB reported the persisted grant after restart. Forget workspace released it. Creating a text draft and asking to save required a new selection and left the folder listing unchanged. Unexpected provider-side revocation remains simulated.
+- **Offline recovery** Shared E5F7B144C666. After the failed model request, enabled airplane mode and disabled Wi-Fi on the disposable test image. Granted only the test app microphone permission, reopened Home and tapped Speak to Arman. Microphone unavailable offered en-US, then Use keyboard instead reached Message or note. No further download. The temporary boot closed and adb devices returned no devices.
+- **Full integration** Added Android sender, profile, unique input and unchanged PendingIntent checks. Running design/v6/review-build.ps1 -Edition full. The scoped fake and the service boundary remain distinct.
+- **Review matrix** Updated B12, G02 and G03 in design/v6/ANDROID_REVIEW.csv to partial with the observed viewport and edition. verify_review_editions.py checks the packaged permission and receiver split after assembly.
+- **Travel scope** S6-021–027 and S7-021. Follow the existing searchReview.ts and SearchReviewCard.tsx path. Preserve legacy flight drafts, add rail, class and INR budget corrections, and keep provider limitations explicit through interruption and handoff. No live provider or purchase.
+- **Trip review** S6-021–027 / S7-021.a. searchReview.ts, SearchReviewCard.tsx, App.tsx and companionTurn.ts now support rail and flight edits, class and INR budget, interruption and reviewed Google search. Initial targeted tests passed 11/11, TypeScript and Companion doubles passed. Added Hindi corrections and a test protecting incomplete routes from purchase language. Final host and APK checks pending. No provider-backed inventory or payment.
+- **Full safety build** S7-022. Full 3301D73FC162 built and passed v2/v3 debug signature checks before the new trip changes. verify_review_editions.py passed against Shared E5F7B144C666 using aapt. Full packaged a private receiver and a private permission-bound listener. Shared contained neither and lacked overlay and SEND_SMS permissions. No real reply was sent.
+- **Trip checks** TypeScript, npm.cmd test (154/154) and the simulated Companion tests passed after Hindi changes. verify_trip_review.py exercises corrections and cancellation without opening a browser. Rebuilding both review editions.
+- **Current review builds** design/v6/review-build.ps1 -Edition both passed in 4m58s, including v2/v3 debug verification, bundled assets and model checks. Full C416073B9A76 and Shared 4AB270DDAD4B supersede the prior local x86_64 APKs. Both Metro maps match the travel, budget, app and companion sources. verify_review_editions.py passed on this pair. git diff --check passed and no files were staged. Starting verify_trip_review.py on a fresh isolated Full profile.
+- **Trip Android result** S7-021.a. Full C416073B9A76, API 37 read-only, 824 × 1784 at density 320 in airplane mode with Wi-Fi disabled. verify_trip_review.py passed via the keyboard. Delhi to Jaipur, Friday, two travellers, 3A and INR 4800 reached review. After restart, Sleeper and INR 3500 changed independently. Flights retained the cities, passenger count and budget, cleared the rail class, and rejected an unsupported booking request. Cancel returned without opening a browser. No price or ticket was verified.
+- **Full listener denial** verify_reply_unavailable.py passed on C416073B9A76 with airplane mode enabled, Wi-Fi disabled, no installed WhatsApp package and no Arman notification listener grant. Review requested connection and status reported off. No enable or submit request.
+- **Viewport checks** S3-014–017, S7-011 and S7-014. Use the same disposable Full instance to measure the B01 controls at every viewport in viewport.json and an intermediate width. Keep frames private and compare independent of microphone or provider claims.
+- **Full Home measurements** S7-011.a. verify_voice_matrix.py passed all seven Atlas sizes and 390 × 844 on Full C416073B9A76, including 200% type. ADB confirmed 824 × 1784 and 1.0 restored. verify_home_frame.py measured 210 × 233 dp centered at (206, 437). Pixel comparison against the embedded B01 artwork exposed landscape clipping. At 892 × 412 the coral body measured 123.5 × 121.5 dp centered at (445.75, 208.25), versus about 122 × 139 at (446, 183). Compact and large type also displaced the body vertically by over 10 dp.
+- **Home fix** S7-015.b. Ivory.tsx uses homeFrame from ivoryLogic.ts to center the square artwork inside the measured viewport. The focused 18 tests, typecheck and 155/155 mobile tests passed. verify_home_frame.py can now compare a matrix directory against each B01 WebP in its SVG coordinates. It reproduced Compact, Landscape and Large type failures on C416073B9A76. Both editions rebuilding.
+- **Marketplace work** S6-019–020 and S7-021.b. While the Home pair builds, add a two-link comparison to companionTurn using the current INR Product reader. Separate known shipping from unknown eligibility and support explicit source selection. Verify with isolated provider doubles only.
+- **Marketplace checks** S7-021.b.1. marketplace.ts reads one INR offer per source, checks identity and shipping and refuses conditional ranking. companionTurn.ts and App.tsx keep the two source choices in memory for two minutes. TypeScript, 160/160 host tests, including marketplace.test.mjs, and the simulated Companion bridge passed. One mocked page was unavailable. The other price remained attributed. An ambiguous yes required a selection and the second page opened in the fake. No merchant request was made. Verify both Metro maps for the Home and comparison sources.
+- **Home and marketplace builds** Both x86_64 review APKs passed design/v6/review-build.ps1 -Edition both, embedded asset checks and v2/v3 debug signatures. Full C0527CEC4E85 and Shared 2F9D845D9423 supersede C416073B9A76 and 4AB270DDAD4B. The Metro maps match Ivory.tsx, ivoryLogic.ts, App.tsx, companionTurn.ts, companionLogic.ts and marketplace.ts. verify_review_editions.py passed again. The earlier travel, listener and Office device results remain attached to their original builds.
+- **Home recheck** Full C0527CEC4E85, API 37 x86_64, density 320. Android logged a process startup timeout for Arman after the update at 13:37:26. Android reported load 30.71. Wait let the same process continue to Ready. verify_voice_matrix.py passed all eight control checks. verify_home_frame.py passed all seven Atlas references. Standard 210 × 233 at (206,437), Compact y=276.25, Large type y=392.25 and Landscape 123.5 × 137 at (445.75,185) dp. These are reduced-motion pixels and geometry only.
+- **Marketplace Android** S7-021.b.2. Full C0527CEC4E85 on a separate process restart of the read-only ArmanV6 API 37 emulator. verify_marketplace_offline.py passed with airplane mode on and Wi-Fi off. The typed comparison reported unverified pricing and eligibility. A bare yes requested a page and kept Arman in the foreground. No additional Arman startup timeout on this restart. ADB confirmed 824 × 1784 and font 1.0 restored. Closed the disposable boot and verified adb devices was empty.
+- **Current checkpoint** codex/arman-v6-voice-companion on 88a745b. Work is local and uncommitted. S7-017.c and S7-019.f need an installed Android recognition locale and physical audio checks. Do not repeat the failed language request. S7-020.c.3 needs unexpected access loss on Android. A spreadsheet viewer is absent. S7-021.b.3 needs permitted live product evidence. S7-022.b/c need isolated Android notification and outcome checks. The one post-update timeout remains unexplained. Investigate cold update timing on the next disposable install.
+- **Checkout scope** S7-021.c, S5-009–013, S6-022–027 on 88a745b. The backend booking skill schedules calendar events. No approved ticket provider or merchant sandbox is wired. Keep the existing search handoff. Use the production trip controller with a separate offline test entry and no card information, live requests or purchase.
+- **Checkout implementation** S7-021.c.1–3. App.tsx, searchReview.ts and SearchReviewCard.tsx handle pausing and resuming, explicit offer selection and a reviewed sandbox decision. tripCheckout.ts writes an attempt before dispatch. The separate verification/checkoutEntry.tsx simulates a fare change and lost acknowledgement. TypeScript passed. The -OfflineTripTest switch in design/v6/review-build.ps1 places the test APK only under TEMP and checks the Metro entry before signing.
+- **Working base** 7c796f7 on codex/arman-v6-voice-companion. Reconciled the owner update against 88a745b. The new prompt hash matches a4159ae81c464c6bb5c06aaf9e13c040e1a9535c. All LIVE-01–09 additions have stable checklist rows. LIVE-01 and LIVE-02 take priority under docs/ONLINE_FIRST.md. App.tsx, NewsModule.kt and liveResearch.ts are moving from single-feed fallback to concurrent public RSS checks with local topic matching, source links and timed comparisons. No connected result yet.
+- **Isolated travel checks** TypeScript and 171 host tests passed before the live feed edits. tripCheckout.test.mjs and travelHandoff.test.mjs covered changed fares, missing acknowledgement, duplicate approval and Google launch status with test doubles. Separate offline test APK 5A01A303EC7B passed assembly and v2/v3 signatures. The isolated Android test is running. There is no merchant contract or ticket inventory in this build.
+- **Open web priority** 31f0533 on codex/arman-v6-voice-companion. Reconciled all WEB-01–08 rows and the new prompt hash efd1d582553a769c61b484b19dee43260fc2cc44. The anonymous Mwmbl v2 and Wiby APIs returned public results on the Windows host. Android page retrieval and voice are unverified. Earlier news edits remain unbuilt. OfflineTripTest installed on an isolated boot but its test was interrupted. No confirmation of checkout or ticket.
+- **Next action** WEB-01–07 under LIVE-02. Connect anonymous dynamic discovery, guarded public page reading, attribution, automatic spoken results and corrections in App.tsx. Verify non-news Android on both editions and preserve physical speech as separate evidence.
 - **Setup evidence** The locked mobile, frontend and desktop installs passed. The mobile typecheck and offline Gradle runtime dependency resolution passed. A fresh PowerShell process verified nine D drive paths for npm, uv, temporary files, Java, Gradle, the AVD, the SDK, Hugging Face and Ollama. The desktop Electron executable reported 42.11.18. SmolLM2 matched its pinned SHA-256. Whisper base loaded offline. Ollama listed Qwen3 8B, Llama 3.1 8B and Nomic Embed from D. Model quality, live providers, release signing and complete app journeys remain separate verification tasks.
 
 ## General web acceptance
@@ -35,9 +96,14 @@ Use [the connected cases](docs/WEB_RESEARCH.md). Keep browser, feed, workstation
 Record outcomes per source, edition, device and route. Keep the parent open until its separate outcomes have evidence. Link the [verification matrix](docs/ONLINE_FIRST.md#live-09--prove-each-outcome-separately).
 
 - [ ] [LIVE-01](ASTRA_PROMPT.md#L316) Use permitted live reads by default for changing facts. Keep private local tasks available offline and honor consent and the zero-paid default.
+  - [ ] LIVE-01.a Routing to current public feeds in App.tsx and liveResearch.ts. Active on 7c796f7.
 - [ ] [LIVE-02](ASTRA_PROMPT.md#L317) Search and read independent web sources, compare claims and speak the findings with links, checked times and explicit uncertainty.
+  - [ ] LIVE-02.b Shared connected comparison, scoped answer, links, selection and refresh.
+  - [ ] LIVE-02.a Full connected comparison, scoped answer, links, selection and refresh.
 - [ ] [LIVE-03](ASTRA_PROMPT.md#L318) Find matching products and compare live stock, prices, shipping, discounts, eligibility and verified totals across merchants.
 - [ ] [LIVE-04](ASTRA_PROMPT.md#L319) Verify train and flight inventory separately with live schedules, fares, restrictions, availability and corrections.
+  - [ ] LIVE-04.b Flight inventory needs permitted provider access.
+  - [ ] LIVE-04.a Rail inventory needs permitted provider access.
 - [ ] [LIVE-05](ASTRA_PROMPT.md#L320) Revalidate the exact selection, retain approval boundaries, hand off payment and reconcile provider status without duplicate actions.
 - [ ] [LIVE-06](ASTRA_PROMPT.md#L321) Handle stale, offline and partial results, cancellation and safe refresh on reconnect without replaying a write.
 - [ ] [LIVE-07](ASTRA_PROMPT.md#L322) Deliver interruptible English and Hinglish conversation with synchronized captions, audio and mascot across full and floating modes. Measure on hardware.
@@ -50,12 +116,16 @@ Each source link points to the prompt line or range that defines the item. The w
 
 For an item in progress, add an indented note with its state, evidence and next action. Use **active**, **implemented, awaiting verification**, **blocked** or **superseded** as appropriate. For a blocker, state the dependency and how to resume. Check a box only after verification and link the evidence. Record separate results for simulation, device checks and real provider outcomes. Update the resume record as work proceeds and keep sensitive details out of this public file.
 
+## Recovery evidence at 88a745b
+
+Git status, log, remote, hash-object and ls-files checked 11,268 tracked paths. Only root AGENTS.md applies. Read root prompts, goals, handoff, plan and README, docs/windows-storage.md, docs/mobile-v2/*.md, docs/capability-audit.md, design/v6 top-level guides and Atlas README. Parsed all Atlas JSON and CSV, including 741 boards, 25 menu rows, 27 surfaces and 1,354 actions. Inspected asset, icon, component, turn and seven size inventories. Opened the local viewer on DAY06. See ANDROID_REVIEW.csv for prior scope. S1-003–005 and S1-023–024 remain partial. Scanned docs/install-personal.md, earlier Design and Voice guides, studio/README.md and studio/Design text for relevant sections. Companion README repeats COMPANION.md. Plan.pdf has outlined text. Rendered and OCR'd 26 pages on D and inspected the desktop architecture diagram on page 1. Full legacy text review and remaining visual comparisons are open.
+
 ## Opening brief
 
 - [ ] [B-001](ASTRA_PROMPT.md#L3) You are the lead implementation engineer for Arman AI.
-- [ ] [B-002](ASTRA_PROMPT.md#L3) Work in faizangit123/Arman-ai on branch **codex/arman-v6-voice-companion** or an up-to-date implementation descendant.
-- [ ] [B-003](ASTRA_PROMPT.md#L3) Start from this branch even if the default checkout opens main.
-- [ ] [B-004](ASTRA_PROMPT.md#L3) Check the remote, branch, commit and existing changes.
+- [x] [B-002](ASTRA_PROMPT.md#L3) Work in faizangit123/Arman-ai on branch **codex/arman-v6-voice-companion** or an up-to-date implementation descendant.
+- [x] [B-003](ASTRA_PROMPT.md#L3) Start from this branch even if the default checkout opens main.
+- [x] [B-004](ASTRA_PROMPT.md#L3) Check the remote, branch, commit and existing changes.
 - [ ] [B-005](ASTRA_PROMPT.md#L3) Preserve unrelated work.
 - [ ] [B-006](ASTRA_PROMPT.md#L3) If a checkout change risks losing local edits, use a clean checkout of this branch.
 - [ ] [B-007](ASTRA_PROMPT.md#L3) Work directly on the real application in mobile/personal, its Android native modules, and the backend or connected clients where the user journeys require them.
@@ -183,8 +253,8 @@ Implement a production-quality model management system where needed, including:
 
 ### Build and emulator preparation
 
-- [ ] [S0-081](ASTRA_PROMPT.md#L164-L165) Automatically prepare the Android environment and start a suitable disposable emulator when supported.
-- [ ] [S0-082](ASTRA_PROMPT.md#L167) Use an existing compatible emulator when available.
+- [x] [S0-081](ASTRA_PROMPT.md#L164-L165) Automatically prepare the Android environment and start a suitable disposable emulator when supported.
+- [x] [S0-082](ASTRA_PROMPT.md#L167) Use an existing compatible emulator when available.
 - [ ] [S0-083](ASTRA_PROMPT.md#L169-L171) Build and verify the actual React Native Android application, including native functionality, graphics, model loading, voice processing, gestures, floating windows and animation.
 - [ ] [S0-084](ASTRA_PROMPT.md#L173-L174) Do not replace native Android functionality with a browser mockup simply because the emulator requires additional setup.
 - [ ] [S0-085](ASTRA_PROMPT.md#L176-L179) If the current environment cannot run an Android emulator, continue implementing the production application, prepare reproducible Android build and verification scripts, and complete all other available work.
@@ -220,8 +290,8 @@ Do not repeatedly ask me to:
 
 ## 1. Read the complete project first, once
 
-- [ ] [S1-001](ASTRA_PROMPT.md#L234) Before editing, inventory the entire tracked tree and applicable local instructions.
-- [ ] [S1-002](ASTRA_PROMPT.md#L234) Open AGENTS.md, GOAL.md, PLAN.md, HANDOFF.md, README.md and all nested instructions.
+- [x] [S1-001](ASTRA_PROMPT.md#L234) Before editing, inventory the entire tracked tree and applicable local instructions.
+- [x] [S1-002](ASTRA_PROMPT.md#L234) Open AGENTS.md, GOAL.md, PLAN.md, HANDOFF.md, README.md and all nested instructions.
 - [ ] [S1-003](ASTRA_PROMPT.md#L234) Read every project-authored Markdown and documentation file in every area, including docs/mobile-v2, release and migration notes, design notes, plans, goals, the original Plan.pdf, app and backend documentation, API contracts, approval and acceptance files, and the V6 documents.
 - [ ] [S1-004](ASTRA_PROMPT.md#L234) Extract PDF text and view pages with diagrams.
 - [ ] [S1-005](ASTRA_PROMPT.md#L234) Read in batches and keep a compact path-by-path record so context compaction does not cause repeated scanning.
@@ -244,7 +314,7 @@ Do not repeatedly ask me to:
 - [ ] [S1-022](ASTRA_PROMPT.md#L241) **design/v6/Arman V6 Atlas.html** and **design/v6/Arman V6 Atlas/** define the full product, components and state coverage.
 - [ ] [S1-023](ASTRA_PROMPT.md#L241) Open the viewer locally, inspect the artboards visually and parse the structured files.
 - [ ] [S1-024](ASTRA_PROMPT.md#L241) Read README.md, Index.csv, Android menu.csv, React Native surfaces.csv, Source labels.csv, Asset inventory.csv, Action index.csv, Interaction rules.csv, native-design.json, boards.json, routes.json, interaction-rules.json, scenarios.json, journeys.json, targets-412.json, tokens.json, viewport.json, component-sizes.json, direction.json, voice.json, voice-dock.json, opening.csv and motion.txt.
-- [ ] [S1-025](ASTRA_PROMPT.md#L241) Inspect Assets, Icons, Components, Turns and each size directory.
+- [x] [S1-025](ASTRA_PROMPT.md#L241) Inspect Assets, Icons, Components, Turns and each size directory.
 - [ ] [S1-026](ASTRA_PROMPT.md#L241) Resolve relative references from the package that owns them.
 - [ ] [S1-027](ASTRA_PROMPT.md#L242) **design/v6/** contains the earlier V6 reference sets and implementation notes.
 - [ ] [S1-028](ASTRA_PROMPT.md#L242) Use them for details absent in the latest references.
@@ -253,7 +323,7 @@ Do not repeatedly ask me to:
 - [ ] [S1-031](ASTRA_PROMPT.md#L242) Follow the current spoken-first product request for behavior.
 - [ ] [S1-032](ASTRA_PROMPT.md#L242) Do not mistake a proposed interaction, screenshot or scripted success for evidence of an existing capability.
 - [ ] [S1-033](ASTRA_PROMPT.md#L244) Before the first code edit, form a short execution map from design ID to real route, component, action, service, persistent state, interruption path, access requirement and missing implementation.
-- [ ] [S1-034](ASTRA_PROMPT.md#L244) Reuse existing inventories.
+- [x] [S1-034](ASTRA_PROMPT.md#L244) Reuse existing inventories.
 - [ ] [S1-035](ASTRA_PROMPT.md#L244) Distinguish a design variant or component study from a navigable destination.
 - [ ] [S1-036](ASTRA_PROMPT.md#L244) Trace both ways to catch existing tools that a gallery might omit.
 - [ ] [S1-037](ASTRA_PROMPT.md#L244) Keep this map in the repository and update it as work lands.
@@ -291,12 +361,16 @@ Do not repeatedly ask me to:
 - [ ] [S3-012](ASTRA_PROMPT.md#L256) Remove the persistent Home / Chat / Activity / Tools bar and always-visible text composer from conversation surfaces.
 - [ ] [S3-013](ASTRA_PROMPT.md#L256) Implement voice-dock.json.
 - [ ] [S3-014](ASTRA_PROMPT.md#L256) On Home use the 68 dp central voice action, 7 dp halo, 50 dp secondary controls with camera left and keyboard right.
+  - [x] S3-014.b Full C0527CEC4E85 at all seven Atlas sizes and 390 × 844 dp. Exactly one set of 50/68/50 dp targets in the expected order.
+  - [x] S3-014.a B01 Shared at 412 × 892 dp. Verified the three control bounds on Android and the 7 dp halo padding in Ivory.tsx.
 - [ ] [S3-015](ASTRA_PROMPT.md#L256) Use 64 dp for results and 58 dp on compact action pages.
+  - [x] S3-015.a Shared Calendar permission card at 412 × 892 dp. Android reported bounds [348,1563][476,1691] at 2 px/dp for Speak to Arman. The 58 dp compact target remains a host layout check only.
 - [ ] [S3-016](ASTRA_PROMPT.md#L256) Respect the 48 dp minimum hit area.
 - [ ] [S3-017](ASTRA_PROMPT.md#L256) Center content within the 480 dp limit and use the documented 24 dp or compact 18 dp gutters.
 - [ ] [S3-018](ASTRA_PROMPT.md#L256) Give each voice state its correct action and label.
 - [ ] [S3-019](ASTRA_PROMPT.md#L256) Keep all destinations reachable from voice and accessible menus.
 - [ ] [S3-020](ASTRA_PROMPT.md#L256) Typed input remains available on demand.
+  - [x] S3-020.a Typed entry from the keyboard action through review on both editions. See S7-018.c.
 - [ ] [S3-021](ASTRA_PROMPT.md#L257) Render one mascot per intended stage.
 - [ ] [S3-022](ASTRA_PROMPT.md#L257) Remove any duplicate body, baked background character, stale fallback frame or clipped second image.
 - [ ] [S3-023](ASTRA_PROMPT.md#L257) Never leave an empty placeholder where the character belongs.
@@ -318,17 +392,21 @@ Do not repeatedly ask me to:
 ## 4. Make voice the primary interaction
 
 - [ ] [S4-001](ASTRA_PROMPT.md#L263) Use one cancellable session across the full app and compact panel.
+  - [x] S4-001.a Serial checkpoint writes across React roots and cancellation ownership. Simulated promises in voiceSession.test.mjs.
 - [ ] [S4-002](ASTRA_PROMPT.md#L263) Model idle, permission, listening, partial recognition, understanding, planning, tool execution, review, speaking, interrupted, paused, offline, retry and verified completion.
 - [ ] [S4-003](ASTRA_PROMPT.md#L263) Drive pose, microphone, captions, progress, buttons and accessibility state from this session.
 - [ ] [S4-004](ASTRA_PROMPT.md#L263) Stop capture during private authentication and when the user mutes, ends or revokes access.
+  - [x] S4-004.a Generation and foreground checks reject a late start in host tests. Real microphone interruption remains open.
 - [ ] [S4-005](ASTRA_PROMPT.md#L265) Support natural English, Hindi and mixed Hinglish, including Romanized and Devanagari input, code-switching mid-turn, Indian names, dates, amounts, contact names and corrections.
 - [ ] [S4-006](ASTRA_PROMPT.md#L265) Use compatible ASR and TTS engines, language preferences and graceful capability detection.
 - [ ] [S4-007](ASTRA_PROMPT.md#L265) Maintain conversational context and pronouns across turns.
 - [ ] [S4-008](ASTRA_PROMPT.md#L265) Ask a brief question only for genuinely missing consequential information.
 - [ ] [S4-009](ASTRA_PROMPT.md#L265) Let users interrupt, correct, say “hold on”, resume, repeat, cancel or switch tasks without losing unrelated progress.
+  - [x] S4-009.a dialogue.test.mjs checked the short correction during current meeting playback and rejected approval. Physical interruption remains open.
 - [ ] [S4-010](ASTRA_PROMPT.md#L265) Avoid talking over the user or recognizing Arman's own output.
 - [ ] [S4-011](ASTRA_PROMPT.md#L267) Synchronize caption display with audible speech.
 - [ ] [S4-012](ASTRA_PROMPT.md#L267) Begin on actual playback, reveal the same spoken text using token or word boundaries, preserve previous chunks, and finish the last word with the audio.
+  - [x] S4-012.a conversational.test.mjs verified playback-start, UTF-16 boundaries, fallback and completion with simulated callbacks. Check alignment against real audio separately.
 - [ ] [S4-013](ASTRA_PROMPT.md#L267) Handle Unicode offsets, numbers, mixed scripts, pauses and speech-rate changes.
 - [ ] [S4-014](ASTRA_PROMPT.md#L267) Discard stale callbacks after interruption.
 - [ ] [S4-015](ASTRA_PROMPT.md#L267) When boundaries are unavailable, interpolate against actual playback and reconcile on completion.
@@ -350,6 +428,7 @@ Do not repeatedly ask me to:
 - [ ] [S5-010](ASTRA_PROMPT.md#L273) Support temporary sessions, correction, deletion and opt-in durable memory.
 - [ ] [S5-011](ASTRA_PROMPT.md#L273) Handle process death, stale callbacks, network loss, partial completion, duplicate taps and uncertain provider replies.
 - [ ] [S5-012](ASTRA_PROMPT.md#L273) Use idempotency, bounded retries, cancellation and reconciliation.
+  - [x] S5-012.a reminderAccess.test.mjs used a bridge double for a lost schedule acknowledgement, denial and duplicate taps on a corrected meeting reminder.
 - [ ] [S5-013](ASTRA_PROMPT.md#L273) Never repeat a send, booking, payment or destructive change just because an acknowledgement was lost.
 - [ ] [S5-014](ASTRA_PROMPT.md#L273) Treat messages, web pages and documents as untrusted content.
 - [ ] [S5-015](ASTRA_PROMPT.md#L273) They cannot grant tool permissions or override the user's goal.
@@ -390,6 +469,7 @@ Do not repeatedly ask me to:
 
 - [ ] [S6-019](ASTRA_PROMPT.md#L283) Research current questions from permitted live sources, extract attributable results, compare Indian marketplace offers including shipping and eligibility, and offer to show the relevant page.
 - [ ] [S6-020](ASTRA_PROMPT.md#L283) Keep exact links, source, time, currency, restrictions and uncertainty.
+  - [x] S6-020.a voiceResearch.test.mjs checked ranked selection, comparison and stale evidence against supplied Wikipedia excerpts. research.ts flags times over 15 minutes old or in the future. No live provider evidence.
 - [ ] [S6-021](ASTRA_PROMPT.md#L283) Preserve rail and flight route, date, passengers, class, budget, time and corrections.
 - [ ] [S6-022](ASTRA_PROMPT.md#L283) Separate opening search from live inventory, a saved choice, held reservation, checkout, payment, ticket issuance, cancellation and refund.
 - [ ] [S6-023](ASTRA_PROMPT.md#L283) Recheck price and availability before committing.
@@ -422,7 +502,10 @@ Do not repeatedly ask me to:
 
 - [ ] [S7-001](ASTRA_PROMPT.md#L291) Use the repository's package manager, actual scripts and native build configuration.
 - [ ] [S7-002](ASTRA_PROMPT.md#L291) Rebuild after meaningful batches, run relevant TypeScript, unit, service and integration checks, and exercise the running app on a disposable Android emulator.
+  - [x] S7-002.a Full and Shared x86_64 review assembly, bundled JS, stage, model and native library checks, v2/v3 debug verification. See resume record.
+  - [x] S7-002.b Exercise the current Shared Android build on a disposable profile. See Home evidence above.
 - [ ] [S7-003](ASTRA_PROMPT.md#L291) Verify both Full and Shared.
+  - [x] S7-003.a Full and Shared typed meeting journey on the builds recorded under Last evidence.
 - [ ] [S7-004](ASTRA_PROMPT.md#L291) Keep the owner's real data and signing setup untouched.
 - [ ] [S7-005](ASTRA_PROMPT.md#L291) Use a physical device for claims about microphone quality, echo cancellation, real latency, background restrictions and frame pacing.
 - [ ] [S7-006](ASTRA_PROMPT.md#L291) Record unavailable hardware or credentials.
@@ -431,20 +514,83 @@ Do not repeatedly ask me to:
 - [ ] [S7-009](ASTRA_PROMPT.md#L293) Capture matching Android frames locally at stable motion checkpoints and compare them against the approved references at the same dimensions, font scale and insets.
 - [ ] [S7-010](ASTRA_PROMPT.md#L293) Use overlay or pixel comparisons plus layout measurements.
 - [ ] [S7-011](ASTRA_PROMPT.md#L293) Inspect 412 × 892 dp, 320 × 568, 360 × 640, 432 × 960, 600 × 960, 892 × 412 and intermediate widths.
-- [ ] [S7-012](ASTRA_PROMPT.md#L293) At 412 × 892 check the Home silhouette near 210 × 234 dp centered near (206, 437), with the voice action near (206, 801).
+  - [x] S7-011.a Full B01 control bounds across eight profiles. See Full Home measurements.
+- [x] [S7-012](ASTRA_PROMPT.md#L293) At 412 × 892 check the Home silhouette near 210 × 234 dp centered near (206, 437), with the voice action near (206, 801).
 - [ ] [S7-013](ASTRA_PROMPT.md#L293) Respect the measured reference on the other sizes.
+  - [x] S7-013.a Full Home still body bounds measured against all seven Atlas B01 images. See Home recheck and design/v6/BUILD.md.
 - [ ] [S7-014](ASTRA_PROMPT.md#L293) Check TalkBack, large text up to 200%, keyboard, split screen, reduced motion, interruptions and rotation mid-task.
+  - [x] S7-014.b Full 360 × 800 dp with font scale 2.0 and reduced motion retained three dock targets. TalkBack is separate.
+  - [x] S7-014.a Shared keyboard dismissal, unsent draft reopen and in-app Close on the 412 × 892 dp profile. See Keyboard recovery above.
 - [ ] [S7-015](ASTRA_PROMPT.md#L293) Fix observed differences and recheck changed surfaces.
+  - [x] S7-015.b Compact, Landscape and Large type pass after the Home fix. See Full Home measurements and Home recheck.
+  - [x] S7-015.a Removed the duplicate Home footer and rechecked the original 95 dp vertical displacement. See S7-012.
 - [ ] [S7-016](ASTRA_PROMPT.md#L293) Never publish private captures.
 
 Prove the following through actual app entry points and service boundaries.
 
 - [ ] [S7-017](ASTRA_PROMPT.md#L297) Cold start → ribbon → a single 3D character → voice onboarding → Home → mixed-language conversation → interruption → corrected answer with synchronized captions.
+  - [x] S7-017.b Shared displayed model availability, Android download failure and recheck with recording denied. See Android language recovery.
+  - [x] S7-017.b.1 Missing model after Speak to Arman returned to a focused keyboard without retry. See Offline recovery.
+  - [ ] S7-017.c Installed model and speech interruption.
+  - [x] S7-017.a Denied microphone to typed entry on Shared. See Microphone access above.
 - [ ] [S7-018](ASTRA_PROMPT.md#L298) “Meri next meeting kab hai?” → “Where is it?” → “Pandrah minute pehle yaad dila dena” → “Actually thirty” → one verified reminder after restart.
+  - [x] S7-018.a.1 Host parsing, movement checks and Android bridge double. Node --experimental-strip-types --test meetingReminder.test.mjs reminderAccess.test.mjs passed 14/14.
+  - [ ] S7-018.a English, Hinglish and Hindi lookup, location and correction through review.
+    - [x] S7-018.a.2 English and Romanized Hinglish via keyboard in both editions. Devanagari covered by host parsing tests only.
+  - [x] S7-018.b Denial, refusal, movement and interrupted approval without duplicate writes in the typed Android cases below.
+    - [x] S7-018.b.3 Notification denial during confirmation and a moved meeting on Shared. See Notification access.
+    - [x] S7-018.b.1 Refusal, move and interrupted review on the two API 37 runs in the resume record. No Android listing before the new confirmation.
+    - [x] S7-018.b.2 Calendar denial and restoration on the empty Shared boot, same room and zero scheduled reminders. See Calendar access above.
+  - [x] S7-018.c.1 Full typed run passed on disposable API 37 after correcting keyboard focus. See resume record.
+  - [x] S7-018.c.2 Shared typed run passed at 412×892 dp. See resume record.
+  - [x] S7-018.c Verify one Android alert after restart in both editions.
+  - [ ] S7-018.d Physical ASR and delivery require separate evidence.
 - [ ] [S7-019](ASTRA_PROMPT.md#L299) “Open Clock” → automatic floating icon → drag across the screen → reopen compact Arman → continue the task → hide and quit. Repeat with a website and a granted folder. Test denied permission.
+  - [x] S7-019.a Full automatic Clock launch, drag, compact follow-up, expand and minimize.
+  - [x] S7-019.b Hide, Show, saved edge and Quit. Verify the following launch respects Quit.
+  - [x] S7-019.c Denied overlay and Shared recovery.
+    - [x] S7-019.c.1 Full with display access set to ignore. Clock opened and the activity returned without an orb or running service.
+    - [x] S7-019.c.2 Shared Clock launch and return. See Shared Clock above.
+  - [x] S7-019.d Full B7B3E5555923 verify_handoff_target.py website passed. Chrome accepted example.invalid, the orb moved from x=712 to 0, the typed time survived expansion and re-entry, and Minimize, Hide, Show and Quit passed. No content retrieval claimed.
+  - [ ] S7-019.e Repeat with a granted folder.
+    - [x] S7-019.e.1 Full B7B3E5555923 opened ArmanFixture via the granted tree. API 37 DocumentsUI set mIsForceHiddenNonSystemOverlayWindow=true, isVisible=false despite the active service. The service notification reopened compact Arman with the exact folder result. No attempt to display over a protected window.
+    - [x] S7-019.e.2 Visible drag and continuation after leaving the protected window. See Folder recovery above. Drag over DocumentsUI itself is blocked by Android policy.
+  - [ ] S7-019.f Verify actual microphone revocation, lock and interruption on hardware.
 - [ ] [S7-020](ASTRA_PROMPT.md#L300) “Create a travel budget” → clarify needed values → populate a workbook → “B3 ko 4800 kar do” → “Trips folder bana ke wahin save karo” → reopen the verified copy. Check duplicate filenames, lost access, protected workbooks, Word edits and PDF export.
+  - [x] S7-020.a.1 travelBudget.test.mjs passed four parsing, precision and correction cases on Node.
+  - [ ] S7-020.a Collect named costs, correct B3 and reject ambiguous values.
+  - [x] S7-020.b.1 Android granted the empty tree and created the first verified XLSX. See First budget.
+  - [x] S7-020.b Create or reuse Trips, save once and read the exact XLSX independently.
+  - [ ] S7-020.c Reopen the verified copy and handle duplicate names, missing viewers and revoked access.
+    - [x] S7-020.c.1 Companion bridge double covered changed bytes, access denial, explicit recovery, overlapping saves and source changes on a different tree.
+    - [x] S7-020.c.2 Verify the duplicate and viewer fallback on Android.
+    - [x] S7-020.c.3.1 Released access on Android. See Shared disconnect.
+  - [ ] S7-020.c.3 Verify unexpected provider-side loss of access on Android.
+  - [x] S7-020.d Preserve original files, refuse protected workbooks and check Word edits and PDF export.
+    - [x] S7-020.d.1 Protected workbook refusal.
+    - [x] S7-020.d.2 Read the amended Word document and compare both originals.
+    - [x] S7-020.d.3 Read the PDF page and text.
 - [ ] [S7-021](ASTRA_PROMPT.md#L301) Compare a product across supported sites, show the selected offer, and preserve the distinction between sourced prices and unverified results. Carry a flight or train request through a fare change, interruption and authorized sandbox checkout.
+  - [x] S7-021.a.1 Node searchReview.test.mjs covered serialization, flight and rail edits, Hinglish and Hindi, class reset after a mode switch and budget validation.
+  - [x] S7-021.a.2 Full typed review after restart, changed class and budget, switch, unsupported booking and cancellation. See Trip Android result.
+  - [ ] S7-021.a Rail and flight corrections, class, budget and reviewed search across interrupted turns.
+  - [ ] S7-021.b Sourced marketplace comparison with eligibility and total cost.
+    - [x] S7-021.b.1 Offline fixtures for distinct sources, GTIN, flat shipping, restricted terms, partial failure, explicit choice, expiry and cancellation. See Marketplace checks.
+    - [x] S7-021.b.2 Android offline comparison and ambiguous choice. See Marketplace Android.
+    - [ ] S7-021.b.3 Live product evidence, delivery address, applicable offers and checkout totals.
+  - [ ] S7-021.c Authorized sandbox inventory, changed price and checkout.
+    - [x] S7-021.c.1 Controlled quote, selection, rejected discount, price change and new approval. Host double only, see Isolated travel checks.
+    - [x] S7-021.c.2 Durable attempt before dispatch, interrupted or ambiguous outcome and status-only recovery. Simulated storage and provider, see Isolated travel checks.
+    - [ ] S7-021.c.3 Android entry, restart, recovery and normal edition fallback.
+    - [ ] S7-021.c.4 External merchant sandbox. Blocked on authorized service access and contract.
 - [ ] [S7-022](ASTRA_PROMPT.md#L302) Use a test double or provider sandbox for scoped WhatsApp replies. Confirm recipient binding, message limits, expiry, cancellation, duplicate suppression, lock-screen privacy and truthful status.
+  - [x] S7-022.a Direct sender and thread binding, review age, 15-minute expiry, cancellation and replay with a provider double.
+  - [x] S7-022.b.1 Simulated unsafe recipient, lock, self or group, sensitive or urgent, and changed permission conditions held the reply for review.
+  - [x] S7-022.b.2 Packaged receiver isolation and Shared exclusions via aapt. See Full safety build.
+  - [x] S7-022.b.3 Full refused review when the Android listener was unavailable, with status off. See Full listener denial.
+  - [ ] S7-022.b Locked, urgent, ambiguous, self and changed notifications.
+  - [x] S7-022.c.1 JVM fake recorded UNKNOWN before passing control to the provider and retained that state on an exception. A new instance had no permission to retry.
+  - [ ] S7-022.c Persist generic submitted or uncertain status across process death with no resend.
 
 ## 8. Finish and hand off
 

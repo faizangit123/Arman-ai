@@ -39,3 +39,13 @@ test('spoken interruption accepts English and Hinglish controls and ignores play
   assert.equal(stopPhrase('hold on','She said hold on before leaving.'),false);
   assert.equal(stopPhrase('send it','Here is the draft.'),false);
 });
+
+test('only a current meeting review allows a short playback correction, never an approval',()=>{
+  const reading='The meeting starts at 4 pm.';
+  assert.equal(playbackRequest('Actually thirty',reading),undefined);
+  assert.equal(playbackRequest('Actually thirty',reading,true),'Actually thirty');
+  assert.equal(playbackRequest('नहीं तीस मिनट पहले',reading,true),'नहीं तीस मिनट पहले');
+  assert.equal(playbackRequest('Actually thirty','Actually thirty minutes',true),undefined);
+  for(const phrase of ['Arman, set it','Arman, schedule it','Arman, कर दो','Arman, haan kar do','Arman, save it'])
+    assert.equal(playbackRequest(phrase,reading,true),undefined,phrase);
+});

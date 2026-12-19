@@ -104,6 +104,26 @@ class MeetingPrepModule(private val context: ReactApplicationContext) : ReactCon
         }
     }
 
+    // A series ID alone cannot identify a moved instance. Exclude series,
+    // exceptions and detached instances, then recheck visibility in Instances.
+    @ReactMethod
+    fun singleEventStart(eventId: String, promise: Promise) {
+        try {
+            val id = eventId.toLongOrNull()
+            if (id == null || id <= 0) { promise.resolve(null); return }
+            val uri = android.content.ContentUris.withAppendedId(
+                android.provider.CalendarContract.Events.CONTENT_URI, id)
+            val selection = "deleted=0 AND allDay=0 AND original_id IS NULL AND original_sync_id IS NULL " +
+                "AND originalInstanceTime IS NULL AND (rrule IS NULL OR rrule='') AND (rdate IS NULL OR rdate='')"
+            val start = context.contentResolver.query(uri, arrayOf("dtstart"), selection, null, null)?.use {
+                if (it.count == 1 && it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null
+            }
+            promise.resolve(start?.toDouble())
+        } catch (error: Exception) {
+            promise.reject("CALENDAR_QUERY", "I couldn’t check the new meeting time.", error)
+        }
+    }
+
     @ReactMethod
     fun verifiedMeeting(id:String,p:Promise){
         try{

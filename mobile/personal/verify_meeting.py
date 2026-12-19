@@ -118,13 +118,26 @@ def start():
     shell("wm", "dismiss-keyguard")
 
 
+def read_test_screen():
+    """A busy emulator may reclaim the dump process. Only retry the read."""
+    try:
+        result = shell("uiautomator", "dump", "/sdcard/arman-meeting-ui.xml")
+    except subprocess.CalledProcessError as error:
+        if error.returncode != 137:
+            raise
+        return None
+    if "dumped" not in result:
+        return None
+    return ET.fromstring(shell("cat", "/sdcard/arman-meeting-ui.xml"))
+
+
 def open_composer():
     """Allow the keyboard and navigation transition to settle before choosing a surface."""
     for _ in range(12):
-        if "dumped" not in shell("uiautomator", "dump", "/sdcard/arman-meeting-ui.xml"):
-            time.sleep(.35)
+        tree = read_test_screen()
+        if tree is None:
+            time.sleep(.5)
             continue
-        tree = ET.fromstring(shell("cat", "/sdcard/arman-meeting-ui.xml"))
         labels = {row.get("content-desc") for row in tree.iter("node")}
         if "Message or note" in labels:
             return

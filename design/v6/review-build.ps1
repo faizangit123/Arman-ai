@@ -5,7 +5,8 @@ param(
     [string]$Project=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path,
     [string]$Cache,
     [string]$Output=(Join-Path $PSScriptRoot 'review-apks'),
-    [switch]$SignOnly
+    [switch]$SignOnly,
+    [switch]$OfflineTripTest
 )
 $ErrorActionPreference='Stop'
 & (Join-Path $PSScriptRoot '..\..\scripts\Use-ArmanD.ps1') -IfManaged
@@ -32,12 +33,20 @@ foreach($required in "$env:JAVA_HOME\bin\java.exe","$Android\gradlew.bat",$signe
   if(!(Test-Path -LiteralPath $required)){throw "Missing $required"}
 }
 if((Get-FileHash $model).Hash -ne '2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2'){throw 'Unexpected model checksum'}
+# ENTRY_FILE overrides the normal Expo entry. Never publish the fixture into
+# the review directory, including when reusing an existing unsigned output.
+if($env:ENTRY_FILE){throw 'Clear the custom ENTRY_FILE before running review builds.'}
+if($OfflineTripTest){
+  if($Edition -ne 'shared' -or $SignOnly){throw 'Use a fresh Shared emulator build for the offline trip test.'}
+  $Output=Join-Path $env:TEMP 'arman-trip-verification'
+}
 $variants=if($Edition -eq 'both'){'full','shared'}else{$Edition}
 [string[]]$tasks=foreach($v in $variants){':app:assemble'+$v.Substring(0,1).ToUpper()+$v.Substring(1)+'Release'}
 New-Item -ItemType Directory -Force $Output | Out-Null
 $Output=(Resolve-Path -LiteralPath $Output).Path
 Push-Location $Android
 try{
+  if($OfflineTripTest){$env:ENTRY_FILE='verification/checkoutEntry.tsx'}
   if(!$SignOnly){
     & .\gradlew.bat @tasks '-PreactNativeArchitectures=x86_64' --max-workers=3 --console=plain -I "$PSScriptRoot\review-cache.gradle"
     if($LASTEXITCODE){throw 'Gradle failed'}
@@ -46,6 +55,10 @@ try{
   foreach($v in $variants){
     $unsigned=Join-Path $Android "app\build\outputs\apk\$v\release\app-$v-release-unsigned.apk"
     $out=Join-Path $Output "Arman-V7-$v-emulator.apk"
+    if($OfflineTripTest){$out=Join-Path $Output 'OfflineTripTest.apk'}
+    $map=Join-Path $Android "app\build\generated\sourcemaps\react\${v}Release\index.android.bundle.map"
+    $fixtureBundled=[IO.File]::ReadAllText($map).Contains('checkoutEntry.tsx')
+    if($fixtureBundled -ne [bool]$OfflineTripTest){throw 'Unexpected Metro entry. Rebuild before signing.'}
     if(!(Test-Path -LiteralPath $unsigned)){throw "Missing $unsigned"}
     $z=[IO.Compression.ZipFile]::OpenRead($unsigned)
     try{
@@ -59,4 +72,7 @@ try{
     if($LASTEXITCODE){throw "Signature check failed for $v"}
     Get-FileHash -LiteralPath $out | Format-List Path,Hash
   }
-}finally{Pop-Location}
+}finally{
+  if($OfflineTripTest){$env:ENTRY_FILE=$null}
+  Pop-Location
+}

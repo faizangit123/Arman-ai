@@ -17,12 +17,23 @@ import java.util.Calendar
 import org.json.JSONObject
 import org.json.JSONArray
 
+/** Immutable, explicit notification action. A stale notification cannot stop
+ * a newly authorized rule. No recipient or message travels in this intent. */
+class StopOneReply : android.content.BroadcastReceiver() {
+    override fun onReceive(context:Context,intent:Intent) {
+        MailPreview.stopFromNotification(intent.getStringExtra("instance"))
+    }
+}
+
 class MailAlerts : NotificationListenerService() {
     companion object {
         @Volatile var connected: MailAlerts? = null
             private set
     }
-    override fun onListenerConnected() { connected = this }
+    override fun onListenerConnected() {
+        connected = this
+        MailPreview.restoreStatus(this)
+    }
     override fun onListenerDisconnected() { MailPreview.clearRule(); connected = null }
     override fun onDestroy() { if (connected === this) { MailPreview.clearRule(); connected = null }; super.onDestroy() }
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
@@ -156,12 +167,19 @@ internal object MailPreview {
         return list.toString()
     }
     // One rule in memory, bound to a single visible WhatsApp direct conversation.
-    private data class Once(val who:String,val app:String,val thread:String,val body:String,val key:String,
-        val since:Long=System.currentTimeMillis(),val start:Long=android.os.SystemClock.elapsedRealtime())
-    private var proposed:Once?=null
-    private var armed:Once?=null
-    private var result="No automatic reply is active."
-    private fun Once.age()=android.os.SystemClock.elapsedRealtime()-start
+    private val once = OneReply({android.os.SystemClock.elapsedRealtime()}, System::currentTimeMillis)
+    private fun privateScreen(ctx:Context):Boolean {
+        val lock=ctx.getSystemService(android.app.KeyguardManager::class.java)
+        return lock.isDeviceLocked || lock.isKeyguardLocked ||
+            !ctx.getSystemService(android.os.PowerManager::class.java).isInteractive
+    }
+    private fun journal(ctx:Context)=ctx.getSharedPreferences("one-reply-status",Context.MODE_PRIVATE)
+    private fun persist(ctx:Context,outcome:OneReply.Outcome)=
+        journal(ctx).edit().putString("last",outcome.name).commit()
+    private fun previous(ctx:Context?)=ctx?.let{service->
+        val code=journal(service).getString("last",null)
+        OneReply.Outcome.values().firstOrNull{it.name==code}
+    }
     @Suppress("DEPRECATION")
     private fun lastMessage(s:StatusBarNotification):Bundle? =
         s.notification.extras.getParcelableArray(Notification.EXTRA_MESSAGES)?.lastOrNull() as? Bundle
@@ -170,12 +188,44 @@ internal object MailPreview {
         val extra=s.notification.extras
         if(extra.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION,true)||extra.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)!=null)return false
         val message=lastMessage(s)?:return false
-        return message.getCharSequence("sender")?.toString()?.trim()==title(s)&&
-            replyAction(s)?.actionIntent?.creatorPackage==s.packageName
+        val style=NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(s.notification)?:return false
+        // MessagingStyle leaves the sender empty for local replies. A self
+        // identity or a different sender is never a direct incoming turn.
+        val sender=style.messages.lastOrNull()?.person?:return false
+        val user=style.user
+        if(sender.name?.toString()?.trim()!=title(s) || sender.name==user.name ||
+            (sender.key!=null && sender.key==user.key) || (sender.uri!=null && sender.uri==user.uri))return false
+        val action=replyAction(s)?:return false
+        return message.getCharSequence("sender")?.toString()?.trim()==title(s) &&
+            action.actionIntent.creatorPackage==s.packageName &&
+            action.actionIntent.creatorUserHandle==s.user &&
+            action.remoteInputs.orEmpty().count{it.allowFreeFormInput}==1
     }
-    private fun Once.matches(s:StatusBarNotification)=Build.VERSION.SDK_INT>=28&&s.packageName==app&&
-        s.notification.shortcutId==thread&&title(s)==who&&direct(s)
-    private fun receipt(context:Context,copy:String){
+    private fun target(s:StatusBarNotification)=OneReply.Target(
+        s.packageName, s.user.toString()+"|"+s.notification.shortcutId.orEmpty(), title(s))
+    private fun canReport(context:Context):Boolean{
+        val manager=context.getSystemService(NotificationManager::class.java)
+        return manager.areNotificationsEnabled() &&
+            manager.getNotificationChannel("arman-one-reply")?.let{it.importance!=NotificationManager.IMPORTANCE_NONE}==true
+    }
+    private fun current(rule:OneReply.Review,id:String):StatusBarNotification? {
+        val item=active().filter{it.packageName in whatsapp && title(it).equals(rule.target.name,true)}.singleOrNull()
+        return item?.takeIf{direct(it) && target(it)==rule.target && key(it)==id}
+    }
+    private var notificationInstance:String?=null
+    @Synchronized fun stopFromNotification(id:String?){
+        if(id!=null && id==notificationInstance && once.isArmed())clearRule()
+    }
+    @Synchronized fun restoreStatus(service:MailAlerts){
+        if(!once.isArmed()){
+            val manager=service.getSystemService(NotificationManager::class.java)
+            // Process death discards consent. Remove an old enabled notice,
+            // leaving the generic outcome available through the status command.
+            if(manager.activeNotifications.any { it.id==749020 && !it.notification.actions.isNullOrEmpty() })
+                manager.cancel(749020)
+        }
+    }
+    private fun receipt(context:Context,copy:String,active:Boolean=false){
         val mgr=context.getSystemService(NotificationManager::class.java)
         val channel="arman-one-reply"
         if(Build.VERSION.SDK_INT>=26)mgr.createNotificationChannel(NotificationChannel(channel,"Automatic reply status",NotificationManager.IMPORTANCE_DEFAULT))
@@ -183,66 +233,99 @@ internal object MailPreview {
         val alert=NotificationCompat.Builder(context,channel)
             .setSmallIcon(R.drawable.arman_notification).setContentTitle("Arman · WhatsApp")
             .setContentText(copy).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setTimeoutAfter(900000)
+        if(active){
+            val instance=java.util.UUID.randomUUID().toString()
+            notificationInstance=instance
+            val stop=Intent(context,StopOneReply::class.java).putExtra("instance",instance)
+            val cancel=PendingIntent.getBroadcast(context,49,stop,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_CANCEL_CURRENT)
+            alert.addAction(R.drawable.arman_notification,"Stop automatic reply",cancel)
+                .setDeleteIntent(cancel)
+        }
         val launch=context.packageManager.getLaunchIntentForPackage(context.packageName)
         if(launch!=null)alert.setContentIntent(PendingIntent.getActivity(context,48,launch,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
         mgr.notify(749020,alert.build())
     }
     @Synchronized fun clearRule(){
-        if(armed!=null)result="The listener disconnected. Automatic reply is off."
-        proposed=null;armed=null
+        val wasArmed=once.isArmed()
+        once.cancel()
+        notificationInstance=null
+        MailAlerts.connected?.let{service->
+            service.getSystemService(NotificationManager::class.java).cancel(749020)
+            if(wasArmed)persist(service,OneReply.Outcome.OFF)
+        }
     }
     @Synchronized fun automatic(action:String,name:String,body:String):String{
-        if((armed?.age()?:0L)>=900000){armed=null;result="The automatic reply expired."}
-        if((proposed?.age()?:0L)>=60000)proposed=null
+        val listener=MailAlerts.connected
         if(action=="stop"){
             clearRule()
-            MailAlerts.connected?.getSystemService(NotificationManager::class.java)?.cancel(749020)
-            result="Automatic reply is off."
-            return result
+            return OneReply.Outcome.OFF.detail
         }
-        if(action=="status")return armed?.let{"One reply is on for "+it.who+" for up to "+((900000-it.age()+59999)/60000)+" more minutes."}?:result
-        check(armed==null){"Stop the current automatic reply first."}
-        val service=checkNotNull(MailAlerts.connected){"Connect notification access first."}
+        if(action=="status")return once.status(previous(listener),listener==null||privateScreen(listener))
+        once.requireAvailable()
+        val service=checkNotNull(listener){"Connect notification access first."}
         check(Build.VERSION.SDK_INT>=28)
-        check(!service.getSystemService(android.app.KeyguardManager::class.java).isDeviceLocked){"Unlock your phone to set a reply."}
+        check(!privateScreen(service)){"Unlock your phone to set a reply."}
         if(action=="review"){
-            proposed=null
+            once.cancel()
             require(name.isNotBlank()&&body.isNotBlank()&&body.length<=500)
             val s=active().filter { it.packageName in whatsapp&&title(it).equals(name,true) }.singleOrNull()
             check(s!=null&&direct(s)){"I need one identifiable direct WhatsApp alert for that contact with a reply action."}
-            proposed=Once(title(s),s.packageName,checkNotNull(s.notification.shortcutId),body,key(s))
+            once.review(OneReply.Review(target(s),body,key(s)))
             return "For the next message from "+title(s)+" within 15 minutes, reply once with “"+body+"”. Say “enable this auto reply” within a minute, or “stop auto replies”."
         }
         check(action=="enable")
-        val rule=checkNotNull(proposed){"Ask for a new automatic reply first."}
-        proposed=null
-        check(active().any{rule.matches(it)&&rule.key==key(it)}){"That conversation changed. Review again."}
-        receipt(service,"One automatic reply enabled for up to 15 minutes.")
-        armed=rule.copy(start=android.os.SystemClock.elapsedRealtime(),since=System.currentTimeMillis())
-        return "One automatic reply enabled for "+rule.who+". Say “stop auto replies” to cancel."
+        val rule=once.enable { current(it,it.key)!=null && !privateScreen(service) }
+        try {
+            // A restarted process must never claim to have restored a rule.
+            check(persist(service,OneReply.Outcome.OFF)){"I couldn't save the reply status. No rule enabled."}
+            receipt(service,"One automatic reply enabled for up to 15 minutes.",active=true)
+        }catch(e:Exception){
+            once.cancel()
+            throw e
+        }
+        return "One automatic reply enabled for "+rule.target.name+". Say “stop auto replies” to cancel."
     }
     @Synchronized fun incoming(service:Context,s:StatusBarNotification){
-        val rule=armed?:return
-        if(rule.age()>=900000){armed=null;result="The automatic reply expired.";return}
-        if(s.postTime<=rule.since||!rule.matches(s))return
-        val message=lastMessage(s)?:return
-        if(message.getLong("time")<=rule.since||message.getCharSequence("text").isNullOrBlank())return
-        armed=null
-        result=runCatching {
-            check(active().count{it.packageName in whatsapp&&title(it).equals(rule.who,true)}==1)
-            reply(key(s),rule.body)
-        }.getOrElse{"I couldn't confirm the reply. Check the chat. I won't retry."}
-        runCatching{receipt(service,result)}
+        if(!once.isArmed() || Build.VERSION.SDK_INT<28 || s.packageName !in whatsapp || service!==MailAlerts.connected)return
+        val message=lastMessage(s)
+        val id=key(s)
+        val observed=replyAction(s)?.actionIntent
+        val sent=message?.getLong("time")?:0L
+        val event=OneReply.Incoming(target(s),s.postTime,if(sent>0)sent else s.postTime,
+            sent>0 && direct(s),message?.getCharSequence("text")?.toString().orEmpty(),needsAttention(s))
+        val result=once.receive(event,
+            safe={rule -> service===MailAlerts.connected && !privateScreen(service) &&
+                current(rule,id)!=null && canReport(service)},
+            persist={persist(service,it)},
+            submit={rule ->
+                val exact=checkNotNull(current(rule,id))
+                check(service===MailAlerts.connected && !privateScreen(service) && canReport(service))
+                check(replyAction(exact)?.actionIntent==observed)
+                check(lastMessage(exact)?.getLong("time")==sent &&
+                    lastMessage(exact)?.getCharSequence("text")?.toString()==event.text)
+                send(exact,rule.body)
+            }
+        )?:return
+        notificationInstance=null
+        if(result==OneReply.Outcome.REVIEW)persist(service,result)
+        runCatching{receipt(service,result.detail)}
     }
 
     fun reply(id:String,body:String):String{
         require(body.isNotBlank() && body.length<=4000)
         val s=active().firstOrNull { it.packageName in whatsapp && key(it)==id } ?: error("The notification changed. Review the latest conversation again.")
+        return send(s,body)
+    }
+    private fun send(s:StatusBarNotification,body:String):String{
         val action=replyAction(s) ?: error("WhatsApp no longer offers a reply action.")
+        check(action.actionIntent.creatorPackage==s.packageName){"Review the latest WhatsApp notification again."}
         val inputs=action.remoteInputs.filter { it.allowFreeFormInput }.toTypedArray()
         val intent=Intent()
         RemoteInput.addResultsToIntent(inputs,intent,Bundle().apply { putCharSequence(inputs.first().resultKey,body) })
-        action.actionIntent.send(checkNotNull(MailAlerts.connected),0,intent)
-        return "Submitted the reply to WhatsApp through its notification. Delivery is unconfirmed."
+        val service=checkNotNull(MailAlerts.connected)
+        check(!privateScreen(service)){"Unlock your phone and review the message again."}
+        action.actionIntent.send(service,0,intent)
+        return OneReply.Outcome.SUBMITTED.detail
     }
 }

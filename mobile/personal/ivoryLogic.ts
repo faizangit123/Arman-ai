@@ -12,12 +12,31 @@ export function headerLayout(width:number,height:number,insetTop:number) {
 export function heroOffset(center:number,headerBottom:number,size:number,viewport:number) {
   return Math.max(0,Math.min(center-headerBottom-size/2,viewport-size));
 }
+// The B01 body occupies the middle of the square artwork. In short windows
+// let the empty canvas extend past the viewport before shrinking the artwork.
+// Keep the same square camera and leave room for the satellites and shadow.
+export function homeFrame(size:number,center:number,headerBottom:number,viewport:number) {
+  const visibleFraction=.66;
+  const side=Math.min(size,Math.max(104,Math.floor(viewport/visibleFraction)));
+  const frame=Math.min(side,Math.max(side*visibleFraction,
+    2*Math.min(center-headerBottom,viewport-center+headerBottom)));
+  return {side,frame,top:heroOffset(center,headerBottom,frame,viewport)};
+}
+export function dockLayout(width:number,kind:'home'|'result'|'compact'){
+  const gutter=width<=360?18:24;
+  const content=Math.min(480,Math.max(0,width-2*gutter));
+  const dial=kind==='home'?68:kind==='result'?64:58;
+  const offset=Math.min(118,Math.round(content*.324));
+  // Keep the outer targets inside the rail even in a narrow split window.
+  const gap=Math.max(0,Math.min(offset-(dial+50)/2,(content-dial-100)/2));
+  return {gutter,content,dial,gap};
+}
 export function stageSize(width:number,height:number,fontScale:number,session:boolean,hasCard:boolean) {
   const short=height<710||fontScale>1.35;
   const tiny=height<500;
-  const rail=Math.min(width,Math.max(300,Math.min(560,height*.71)));
-  const dock=Math.min(380,Math.max(0,rail-24),Math.max(246,rail*.8));
-  const measures=homeMeasures(width,height);
+  const rail=Math.min(width,480);
+  const {content:dock,dial}=dockLayout(rail,session&&hasCard?'result':'home');
+  const measures={...homeMeasures(width,height),dial};
   const available=height-(tiny?136:short?200:248)-(hasCard&&!tiny?88:0)-Math.max(0,fontScale-1)*26;
   const size=Math.max(104,Math.floor(Math.min(measures.size,rail*1.11,600,available,session&&hasCard?height*(short?.33:.405):height*.79)));
   return {rail,dock,short,size,tiny,measures};

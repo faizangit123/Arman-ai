@@ -29,6 +29,10 @@ V6, the C01 v2 character and C02 assembly are approved. Use the [Atlas](design/v
 
 A returning user opens Home, requests the next meeting, interrupts with “Where is it?”, then asks for a reminder before that meeting. Recheck the selected event, review the time, persist exactly one reminder and show the real result after reopening. Cover missing calendar access, an event that moved and a declined reminder. Reuse the existing calendar and reminder paths. This demonstration can proceed without a commerce provider or new character rig.
 
+The [V6 execution map](docs/mobile-v2/ROUTES.md#meeting-reminder-execution-map) ties this journey to the calendar bridge and Android schedule. Run the [disposable profile check](design/v6/BUILD.md#meeting-review) on each edition. Keep typed emulator evidence separate from microphone and notification delivery results.
+
+For the next local checks use the [travel workbook](design/v6/BUILD.md#travel-workbook) and [one-reply decision](design/v6/BUILD.md#one-whatsapp-reply). The workbook test reads real Android output. The reply test must remain isolated from real recipients.
+
 ## Codex implementation order
 
 | Batch | Complete experience | Evidence for review |

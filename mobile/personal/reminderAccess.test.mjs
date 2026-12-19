@@ -42,3 +42,45 @@ test('a meeting reminder retains its authorized time after denial and only sched
   assert.equal(scheduled[0].content.body,'Design review');
   await assert.rejects(api.scheduleReminder({body:'Expired',at:Date.now()-1}),/time has passed/);
 });
+
+import * as meeting from './meetingReminder.ts';
+test('a corrected meeting review survives denial, duplicate taps and a lost Android acknowledgement',async()=>{
+  const code=ts.transpileModule(readFileSync(new URL('./assistant.ts',import.meta.url),'utf8'),{
+    compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
+  }).outputText;
+  const scheduled=[];
+  let granted=false,writes=0;
+  const notifications={
+    AndroidImportance:{HIGH:4},SchedulableTriggerInputTypes:{DATE:'date'},
+    setNotificationChannelAsync:async()=>{},getPermissionsAsync:async()=>({granted,canAskAgain:false}),
+    getAllScheduledNotificationsAsync:async()=>structuredClone(scheduled),
+    scheduleNotificationAsync:async request=>{
+      writes++;scheduled.push(request);throw Error('Lost acknowledgement');
+    },
+  };
+  const event={id:'32',start:Date.now()+7200000,title:'Library'};
+  const source='live:32:'+event.start;
+  const readOccurrence=async key=>key===source?event:null;
+  const spec=await meeting.prepareAlert(source,30,readOccurrence);
+  function boot(){
+    const api={};
+    runInNewContext(code,{exports:api,require:id=>({
+      'expo-notifications':notifications,'./phoneAccess':{PhoneAccessNeeded},
+      './meetingReminder':meeting,'./meetingPrep':{readOccurrence},
+    })[id]??{}});
+    return api;
+  }
+  const app=boot();
+  await assert.rejects(app.scheduleReminder(spec),PhoneAccessNeeded);
+  granted=true;
+  const results=await Promise.allSettled([app.scheduleReminder(spec),app.scheduleReminder(spec)]);
+  assert.deepEqual(results.map(r=>r.status),['rejected','fulfilled']);
+  await boot().scheduleReminder(structuredClone(spec));
+  assert.equal(writes,1);
+  assert.equal(scheduled[0].identifier,spec.key);
+  assert.equal(+scheduled[0].trigger.date,spec.at);
+  assert.match(await meeting.meetingReceipt(scheduled,true,readOccurrence),/1 upcoming meeting reminder/);
+  event.start+=60000;
+  await assert.rejects(app.scheduleReminder(spec),meeting.MeetingChanged);
+  assert.equal(writes,1);
+});
