@@ -1,3 +1,5 @@
+Read [the concurrent task requirements](docs/MULTITASKING.md) with LIVE-02 and WEB-01 through WEB-08. Resume the first unfinished step. Reconcile the current branch and local drafts before editing. Keep the five MULTI items open until their acceptance evidence is recorded. Continue through the remaining V6 scope.
+
 Read [open-web voice research](docs/WEB_RESEARCH.md) with LIVE-02. Resume the first unverified WEB step. Check for arbitrary non-news questions, independently discovered evidence and automatic speech. Preserve previous work and avoid repeating verified steps.
 
 Resume the existing Arman AI implementation exactly where

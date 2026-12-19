@@ -335,3 +335,7 @@ Apply [the open-web specification](docs/WEB_RESEARCH.md) to LIVE-02 throughout t
 - **WEB-06** Minimize public query data, validate destinations and keep retrieved content separate from instructions or authorization.
 - **WEB-07** Explain access limits and partial evidence. Recover from failed sources, expired data and network loss without replaying writes.
 - **WEB-08** Verify previously unseen non-news questions on connected Android. Confirm automatic physical voice output separately in English and Hinglish.
+
+## Concurrent goals and intelligence
+
+Apply [MULTI-01 through MULTI-05](docs/MULTITASKING.md) alongside the online-first and open-web requirements. Implement 100 distinct, verifiable capabilities and support 100 simultaneous active goals, including mixed requests across tools, real-time progress, interruption, recovery, automatic voice responses and natural English and Hinglish follow-ups. Measure actual concurrency separately from queue capacity. Evaluate planning and language failures before any authorized training. Preserve existing privacy, cost, V6 design and D drive requirements. Continue beyond the first successful example.

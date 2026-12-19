@@ -1,5 +1,7 @@
 # Arman AI development
 
+For implementation and recovery, apply [the multi-task requirements](docs/MULTITASKING.md) alongside online research. Preserve MULTI-01 through MULTI-05 in the checklist. Keep real tool coverage, queued tasks, measured concurrency and spoken Android evidence separate.
+
 ## Windows storage for the owner's workstation
 
 When the owner types `continue` in the local Arman-AI-V6 project, apply the following setup automatically before resuming the checklist. Do not ask the owner to paste or run it. Each shell has its own environment, so repeat these lines in every new PowerShell process that runs project commands.

@@ -1,5 +1,7 @@
 # Arman AI | Voice-first Android assistant
 
+Support [100 distinct capabilities and 100 live tasks](docs/MULTITASKING.md) across a conversation. Arman should plan independent work together, respect dependencies and interruptions, and report real outcomes in natural English or Hinglish.
+
 A natural question on any public topic should lead to an automatic spoken answer using [open-web voice research](docs/WEB_RESEARCH.md). Arman selects relevant websites, checks facts and explains the comparison. No second command to search or read aloud is needed.
 
 ## Fresh answers in the same conversation

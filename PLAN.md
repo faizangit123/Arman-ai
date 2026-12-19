@@ -1,5 +1,9 @@
 # Android V6 delivery plan
 
+## Concurrent work across tools
+
+Follow [MULTI-01 through MULTI-05](docs/MULTITASKING.md). Prove grouped reads on Android, unify tool scheduling with stable task IDs, then measure mixed-goal recovery, voice latency and device load. Evaluate the model on held-out tasks before deciding whether training is needed.
+
 ## Next connected implementation
 
 Implement [open-web voice research](docs/WEB_RESEARCH.md) within the live research batch. Connect arbitrary spoken questions to general discovery, extraction and comparison. Speak the findings automatically. Verify unfamiliar non-news questions, source selection, correction and interruption before expanding specialist feeds.

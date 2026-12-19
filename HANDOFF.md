@@ -1,5 +1,9 @@
 # Android V6 implementation handoff
 
+## Next implementation batch
+
+Continue [MULTI-01 through MULTI-05](docs/MULTITASKING.md) alongside LIVE-02 and WEB-01 through WEB-08. This update publishes requirements only. Inspect any local drafts before coding. A local prototype passed 194 host tests and a Full review build. Its Android check was stopped before confirming live results or speech. No model was trained. Verify the checked-out implementation independently before marking any target complete.
+
 For [open-web voice research](docs/WEB_RESEARCH.md), checkpoint which provider actually discovered sites, what Android retrieved, which facts were compared and whether the answer played automatically. Record the first missing step separately from news and browser evidence.
 
 ## Online-first continuation

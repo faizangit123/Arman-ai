@@ -1,5 +1,9 @@
 # Android route and state map
 
+## Multiple requests in one turn
+
+Route explicit local reads and public questions separately, even in a mixed request. Never pass an unresolved compound command to a search provider. Bind each result to the correct goal, sources, checked time and follow-up. Provide one spoken status across active work and retain individual interruption, correction, review and recovery. Follow [MULTI-01 through MULTI-05](../MULTITASKING.md) for concurrency, privacy and Android acceptance.
+
 During [open-web voice research](../WEB_RESEARCH.md), carry stable source IDs from question through comparison, automatic answer, page handoff and return. Invalidate old results on correction. Unknown topics should still reach discovery.
 
 ## Connected route contract
