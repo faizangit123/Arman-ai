@@ -1,5 +1,7 @@
 # Arman AI · Character studio
 
+When measuring [automatic free model selection](../../../../../docs/ADAPTIVE_MODELS.md), include the resident character rig and textures in the phone memory budget. Preserve approved source geometry and distinguish character assets from language model weights.
+
 For [independent Android operation](../../../../../docs/INTELLIGENCE.md#independent-android-use), the approved character rig must play from packaged phone assets independently of any inference service. Preserve the original geometry and animation references.
 
 For [intelligence, natural voice and autonomous execution](../../../../../docs/INTELLIGENCE.md), retain the approved character rig and map its cues to listening, processing, actual speech and interruption. This runtime guidance leaves the source geometry unchanged.

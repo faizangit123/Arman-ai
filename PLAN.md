@@ -1,5 +1,9 @@
 # Android V6 delivery plan
 
+## Adaptive model delivery
+
+Use [automatic free model selection](docs/ADAPTIVE_MODELS.md) to extend the existing phone journey. Connect the catalogue and resource profile to local inference and tool planning. Implement calibrated selection, voice continuity, safe upgrades and rollback together. Validate against unseen tasks on representative phones before promoting a model.
+
 ## Standalone delivery order
 
 Apply [independent Android operation](docs/INTELLIGENCE.md#independent-android-use) to the first conversation milestone. Start with handset setup and local inference, connect speech and tools, then demonstrate direct cellular research, airplane-mode operation and safe recovery. Evaluate model upgrades on phone hardware. Keep all desktop and relay work optional.

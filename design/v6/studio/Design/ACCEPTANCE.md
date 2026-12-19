@@ -1,5 +1,7 @@
 # Android comparison and acceptance
 
+During [automatic free model selection](../../../../docs/ADAPTIVE_MODELS.md), verify the character stays responsive under inference load and stops stale speaking cues when interrupted. Include frame timing alongside phone measurements.
+
 Include [independent Android operation](../../../../docs/INTELLIGENCE.md#independent-android-use) in the character review. Confirm offline launch, actual phone playback cues and the transition from a pending web step to local speech.
 
 Check [intelligence, natural voice and autonomous execution](../../../../docs/INTELLIGENCE.md) during a real spoken interruption. Verify that stale captions and speaking motion stop together and that the corrected outcome is shown.

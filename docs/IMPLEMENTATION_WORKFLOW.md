@@ -1,5 +1,7 @@
 # Implementation batches and verification
 
+Batch [automatic free model selection](ADAPTIVE_MODELS.md) with the actual conversation and tool paths. While a review build runs, develop isolated selection cases outside its inputs. Reuse profiles and measurements until the runtime, model or relevant conditions change.
+
 For [independent Android operation](INTELLIGENCE.md#independent-android-use), prioritize the Android user journey while optional desktop experiments run. When hardware is absent, implement offline state, phone model selection, voice recovery and safe reconnection independently. Keep physical checks pending.
 
 The first connected batch follows [intelligence, natural voice and autonomous execution](INTELLIGENCE.md). Work across inference, conversation, execution and voice before expanding secondary surfaces. During a slow model evaluation or Android build, implement an independent tool, memory control or recovery path outside the active inputs.

@@ -1,5 +1,7 @@
 # Many tasks in one voice conversation
 
+Coordinate [automatic free model selection](ADAPTIVE_MODELS.md) with the task scheduler. Reserve capacity for voice, share one model loader and respond to competing work. A switch must preserve stable goal identities, permissions, cancellations and receipts.
+
 For [independent Android operation](INTELLIGENCE.md#independent-android-use), run the scheduler and persist task receipts on the handset. Connectivity loss should pause only dependent steps. Continue authorized local work, honor cancellation and reconcile results before retrying.
 
 Use [intelligence, natural voice and autonomous execution](INTELLIGENCE.md) to drive the scheduler from ordinary conversation. Track which action a correction changes, cancel stale steps, preserve unrelated progress and speak only confirmed effects. Support a follow-up while earlier work is pending.

@@ -1,5 +1,9 @@
 # Android V6 implementation handoff
 
+## Phone model selection handoff
+
+Follow [automatic free model selection](docs/ADAPTIVE_MODELS.md) next within the current Android batch. Reconcile local model management, onDevice.ts, the native bridge and voice state before editing. Preserve active build inputs and evidence. Extend the existing loading path to choose among verified candidates, then record measured decisions, resource limits and pending physical checks.
+
 ## Standalone Android handoff
 
 Apply [independent Android operation](docs/INTELLIGENCE.md#independent-android-use) before earlier task sequencing. Start inside the current INT flow by checking for implicit desktop waits, remote inference requirements and missing local speech or model assets. Carry the corrected goal through local execution, evidence and spoken feedback. Preserve existing draft code and reusable results. Leave physical-device gaps open and continue independent coding.

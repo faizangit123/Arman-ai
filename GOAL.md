@@ -1,5 +1,7 @@
 # Arman AI | Voice-first Android assistant
 
+Arman should work well on each supported phone without requiring the owner to understand model names. [automatic free model selection](docs/ADAPTIVE_MODELS.md) must balance correct actions and natural multilingual conversation with speed, heat, battery and memory. Keep the core free and independent.
+
 The assistant must work wherever the user takes their phone. [independent Android operation](docs/INTELLIGENCE.md#independent-android-use) is a release goal for both Android editions. Require local intelligence, voice, memory and actions with the PC off. Let the phone use its own internet for live tasks. Keep other inference services optional.
 
 ## Highest priority

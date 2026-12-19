@@ -1,5 +1,7 @@
 # Android route and state map
 
+For [automatic free model selection](../ADAPTIVE_MODELS.md), keep the chosen engine and profile version attached to the turn. Pass validated state to the next engine at a safe boundary and ignore obsolete callbacks after a switch.
+
 Apply [independent Android operation](../INTELLIGENCE.md#independent-android-use) to routing. Keep the conversation and tool plan on Android. Separate local inference, optional remote inference and live retrieval. Preserve task identity, receipts and cancellation across network changes.
 
 For [intelligence, natural voice and autonomous execution](../INTELLIGENCE.md), map each live turn from recognition or typed input through model selection, context, validated actions, observed results and speech. Restore the same task across Home, Chat, Activity and supported overlay handoffs.

@@ -1,5 +1,7 @@
 # Screen and component specification
 
+For [automatic free model selection](../../../../docs/ADAPTIVE_MODELS.md), distinguish selecting, downloading, verifying, active and recovered states. Identify the engine actually serving the turn. Keep optional settings separate from ordinary voice use.
+
 For [independent Android operation](../../../../docs/INTELLIGENCE.md#independent-android-use), distinguish unavailable internet, missing speech resources and optional engine setup. Keep unrelated phone controls enabled in each state.
 
 For [intelligence, natural voice and autonomous execution](../../../../docs/INTELLIGENCE.md), represent clarification, partial progress and confirmed effects using approved V6 components. Keep voice controls accessible while work continues.

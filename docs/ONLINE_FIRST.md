@@ -1,5 +1,7 @@
 # Online-first research and real-time conversation
 
+Use [automatic free model selection](ADAPTIVE_MODELS.md) independently of connectivity. A phone can reason locally and retrieve fresh public facts over cellular. A network change or slow model never authorizes sending private context to another engine.
+
 Under [independent Android operation](INTELLIGENCE.md#independent-android-use), online-first means using the phone's own connection to check changing facts. Local reasoning and phone actions must stay available when all remote inference is disabled. Network loss leaves fresh results pending and preserves local progress.
 
 Apply [intelligence, natural voice and autonomous execution](INTELLIGENCE.md) to connected requests. Select model hosting and live data access separately. Retrieve current facts through authorized sources even when inference runs locally. Protect private context and identify stale results or degraded capability.

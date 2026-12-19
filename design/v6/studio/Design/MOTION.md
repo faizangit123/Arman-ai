@@ -1,5 +1,7 @@
 # Motion, rig and physical direction
 
+For [automatic free model selection](../../../../docs/ADAPTIVE_MODELS.md), preserve actual playback timing and reduced-motion preferences under load. Model warm-up must never animate an answer as if it were already audible.
+
 For [independent Android operation](../../../../docs/INTELLIGENCE.md#independent-android-use), drive listening and speaking motion from phone events. End a stale animation when its request stops. Keep local motion responsive during a remote timeout.
 
 For [intelligence, natural voice and autonomous execution](../../../../docs/INTELLIGENCE.md), use playback events to start and stop speaking motion. A tool running in the background must not keep the character speaking after interruption.

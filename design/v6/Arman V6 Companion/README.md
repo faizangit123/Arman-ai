@@ -1,5 +1,7 @@
 # Arman AI · V6 floating companion
 
+For [automatic free model selection](../../../docs/ADAPTIVE_MODELS.md), retain compact voice input and the task receipt when a local engine is released. The overlay must share its model state with the app.
+
 For [independent Android operation](../../../docs/INTELLIGENCE.md#independent-android-use), retain a responsive local floating companion in supported editions. Keep pending online actions distinct from completed phone work.
 
 Apply [intelligence, natural voice and autonomous execution](../../../docs/INTELLIGENCE.md) to the compact companion. Retain task identity during an external launch, accept a correction and distinguish a payment handoff from a confirmed result.

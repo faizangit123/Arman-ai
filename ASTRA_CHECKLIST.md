@@ -4,6 +4,13 @@
 
 ## Resume record
 
+- **Automatic model selection** Apply [automatic free model selection](docs/ADAPTIVE_MODELS.md) to PHONE-05 and INT-02. Preserve the active phone work, evidence and unfinished device checks.
+  - [ ] MODEL-01 Verify free model catalogue, licensing, exact artifacts, runtime and task compatibility.
+  - [ ] MODEL-02 Measure device headroom and sustained performance with speech active. Cache valid profiles.
+  - [ ] MODEL-03 Select by task quality, language and latency. Adapt without losing corrections or replaying writes.
+  - [ ] MODEL-04 Verify phone-managed installation, consent, selection controls, fallback and rollback.
+  - [ ] MODEL-05 Compare real choices with feasible alternatives on unseen multilingual tasks. Record physical evidence separately.
+
 - **Standalone Android** Apply [independent Android operation](docs/INTELLIGENCE.md#independent-android-use) across all INT items. Preserve prior evidence. Begin with the real phone path and defer optional desktop comparisons when necessary.
   - [ ] PHONE-01 Complete handset-only setup and cold restart with no pairing, custom backend or hosted inference.
   - [ ] PHONE-02 Demonstrate offline voice, local work, a correction and one verified reminder after restart.
@@ -34,7 +41,7 @@
 
 - **Owner workstation** Apply the [D drive setup](docs/windows-storage.md) in every new shell before running tools. This is required for section 0 and all subsequent tasks.
 
-- **Prompt baseline** [Independent Android revision](ASTRA_PROMPT.md#independent-android-operation) · Git blob `b55d6a0c8305fb89821599e0cb439be50a65b2fe` · [Previous revision](https://github.com/faizangit123/Arman-ai/blob/d938aadaa4176dd250fa0f3e180e86998c222d57/ASTRA_PROMPT.md)
+- **Prompt baseline** [Automatic model selection revision](ASTRA_PROMPT.md#automatic-free-model-selection) · Git blob `342c3a4d2e7678bbc2ac01831dfee05176052150` · [Previous revision](https://github.com/faizangit123/Arman-ai/blob/c9ee7965635bcd9e4318a8aac08c7a794307896e/ASTRA_PROMPT.md)
 - **Scope** V6 implementation on codex/arman-v6-voice-companion, base 88a745b. Origin matched the requested repository, initial status clean and prompt hash unchanged.
 - **Active IDs** S0-017, S4-001–004, S4-006, S6-001–003, S6-008–018, S7-011–017, S7-019–022, S6-021–027, S6-030–035. Current batch evidence covers S3-012–020, S4-005, S4-007, S4-009, S4-011–016, S6-019–020, S5-009–012, S6-028, S7-018. See [execution map](docs/mobile-v2/ROUTES.md#meeting-reminder-execution-map).
 - **Last evidence** Typecheck, 137 host tests and both debug-signed x86_64 review APKs passed. verify_meeting_reminder.py passed via typed entry on read-only API 37 Full (1080×2400 at 420 dpi, AB2998628B3E) and Shared (824×1784 at 320 dpi, FA0DE6889A1D). Both checked IME dismissal, room, decline, movement and new review, 30-minute correction and one Android listing after restart. Shared used one-character ADB input after a dropped batch and a read-only UI dump retry. Physical speech and delivery remain open.
@@ -99,7 +106,9 @@
 - **Working base** 7c796f7 on codex/arman-v6-voice-companion. Reconciled the owner update against 88a745b. The new prompt hash matches a4159ae81c464c6bb5c06aaf9e13c040e1a9535c. All LIVE-01–09 additions have stable checklist rows. LIVE-01 and LIVE-02 take priority under docs/ONLINE_FIRST.md. App.tsx, NewsModule.kt and liveResearch.ts are moving from single-feed fallback to concurrent public RSS checks with local topic matching, source links and timed comparisons. No connected result yet.
 - **Isolated travel checks** TypeScript and 171 host tests passed before the live feed edits. tripCheckout.test.mjs and travelHandoff.test.mjs covered changed fares, missing acknowledgement, duplicate approval and Google launch status with test doubles. Separate offline test APK 5A01A303EC7B passed assembly and v2/v3 signatures. The isolated Android test is running. There is no merchant contract or ticket inventory in this build.
 - **Open web priority** 31f0533 on codex/arman-v6-voice-companion. Reconciled all WEB-01–08 rows and the new prompt hash efd1d582553a769c61b484b19dee43260fc2cc44. The anonymous Mwmbl v2 and Wiby APIs returned public results on the Windows host. Android page retrieval and voice are unverified. Earlier news edits remain unbuilt. OfflineTripTest installed on an isolated boot but its test was interrupted. No confirmation of checkout or ticket.
-- **Next action** PHONE-01–05 within INT-01–06. Deliver Android-local reasoning, spoken corrections and verified effects without a paired PC or a private service. Keep optional desktop work independent. Preserve earlier evidence and resume relevant steps below.
+- **Next action** Implement MODEL-01–05 within PHONE-05. Connect the real Android model loader, task selection, speech and AI Engine settings. Reuse existing evidence and keep builds running independently. Preserve the following outstanding work.
+
+- **Pending phone work** PHONE-01–05 within INT-01–06. Deliver Android-local reasoning, spoken corrections and verified effects without a paired PC or a private service. Keep optional desktop work independent. Preserve earlier evidence and resume relevant steps below.
 
 - **Prior checkpoint** INT-01–04. Connect real inference and a conversational plan to validated tool execution, interruption and a verified spoken result. Carry INT-05–06 through memory and evaluation. Preserve open device evidence below.
 

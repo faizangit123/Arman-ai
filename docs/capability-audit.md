@@ -1,5 +1,7 @@
 # Arman capability summary
 
+For [automatic free model selection](ADAPTIVE_MODELS.md), compare correct tool outcomes across feasible local models on the same held-out goals. Record the actual model, device, language, peak memory, time to speech and reason for each override. Do not count model variants as extra capabilities.
+
 For [independent Android operation](INTELLIGENCE.md#independent-android-use), label evidence by environment. Distinguish phone offline, direct cellular or Wi-Fi, optional hosted inference and paired desktop. Only standalone physical runs can close the corresponding PHONE criteria.
 
 Track [intelligence, natural voice and autonomous execution](INTELLIGENCE.md) as a target. For each unfamiliar request record the actual engine, tool selection, observable effect, correction, language, audio evidence and limitations. Keep tests of phrase matching separate from successful reasoning and action.

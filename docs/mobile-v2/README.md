@@ -1,5 +1,7 @@
 # Android requirements and earlier V2 decisions
 
+The current Android target includes [automatic free model selection](../ADAPTIVE_MODELS.md). Keep the first local turn usable before optional model downloads or performance calibration finish.
+
 Use [independent Android operation](../INTELLIGENCE.md#independent-android-use) for current runtime requirements. A working installed Android build must carry core conversations and local actions independently of desktop setup or private services.
 
 The current Android priority is [intelligence, natural voice and autonomous execution](../INTELLIGENCE.md). Retain the approved V6 routes and connect them through one conversation that survives corrections, app switches and tool failures.

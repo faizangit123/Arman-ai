@@ -1,5 +1,7 @@
 # Arman AI · V6 design and implementation
 
+For [automatic free model selection](../../docs/ADAPTIVE_MODELS.md), keep the approved character and primary voice control visible while calibration runs. Place technical choices in AI Engine and explain changes in plain language.
+
 Design for [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use). Keep the phone usable through local, connected and degraded states without making setup of an external engine part of the required journey.
 
 The current implementation priority is [intelligence, natural voice and autonomous execution](../../docs/INTELLIGENCE.md). Use the approved V6 visuals to communicate live state while Arman listens, acts, speaks and responds to interruption.

@@ -1,5 +1,9 @@
 # Arman AI development
 
+## Automatic on-device model selection
+
+On startup, resume and compaction read [automatic free model selection](docs/ADAPTIVE_MODELS.md). Apply MODEL-01 through MODEL-05 within PHONE-05 and INT-02. Default to the best verified free local option for the actual device, language and task. Start with the working bundled engine, calibrate without blocking voice, then adapt safely. Never choose solely by RAM or require cloud inference, a desktop or a private server. Keep these checklist items open until supported by real evidence.
+
 ## Standalone Android is mandatory
 
 Read [independent Android operation](docs/INTELLIGENCE.md#independent-android-use) on startup, resume and compaction. Apply PHONE-01 through PHONE-05 within INT-01 through INT-06. Implement the core assistant on Android first, with the PC off and no user-run server. Preserve direct live retrieval on the phone. Treat pairing, private relays and hosted models as opt-in enhancements. Desktop evaluation cannot block Android development. Maintain the five acceptance rows and distinguish requirements from observed behavior.

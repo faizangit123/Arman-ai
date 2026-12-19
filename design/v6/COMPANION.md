@@ -1,5 +1,7 @@
 # Arman AI · V6 floating companion
 
+Under [automatic free model selection](../../docs/ADAPTIVE_MODELS.md), share the current session with the floating assistant. Never load a second model just for the overlay. Preserve interruption and return during a resource-driven change.
+
 During [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use), preserve the floating task and its local controls when connectivity drops. Announce only the affected remote step. Restore the same task on return.
 
 For [intelligence, natural voice and autonomous execution](../../docs/INTELLIGENCE.md), keep the floating assistant tied to the active task. Preserve corrections, stop stale audio and announce the exact handoff or confirmed outcome. Respect mute and overlay access.

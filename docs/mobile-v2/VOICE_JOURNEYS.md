@@ -1,5 +1,7 @@
 # Voice journeys and missing design states
 
+Exercise [automatic free model selection](../ADAPTIVE_MODELS.md) with a short exchange, a complex Hinglish request and a spoken correction under load. Verify quick interruption, one corrected result and no repeated speech when an engine changes.
+
 For [independent Android operation](../INTELLIGENCE.md#independent-android-use), try a spoken correction in airplane mode after installing language packs. Restore cellular service and ask for a fresh check. Confirm the local task stays complete, the old reply stops and voice continues without desktop pairing.
 
 Use [intelligence, natural voice and autonomous execution](../INTELLIGENCE.md) to exercise a spoken change of destination, a cancelled subtask and a conditional reminder. Switch between English, Hindi and Hinglish mid-request. Verify the actual audio stops on interruption and the corrected goal survives.

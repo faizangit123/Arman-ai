@@ -1,5 +1,7 @@
 # Windows storage for Arman V6
 
+For [automatic free model selection](ADAPTIVE_MODELS.md), store development weights, conversion tools, caches and benchmark logs on D. Keep runtime selection, optional downloads and rollback on the handset. Exclude weights and private evaluation data from Git.
+
 Under [independent Android operation](INTELLIGENCE.md#independent-android-use), the D drive rule applies to Windows development and review assets. The installed Android app keeps runtime models and state on the phone. Never require a Windows path, shared drive or development machine at runtime.
 
 For [intelligence, natural voice and autonomous execution](INTELLIGENCE.md), place candidate weights, runtime binaries, model caches, evaluation outputs and temporary downloads on D. Check space, licensing and compatibility before fetching a candidate. Keep the verified fallback available and exclude sensitive traces from Git.

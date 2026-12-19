@@ -1,5 +1,7 @@
 # V6 Android implementation notes
 
+Record the AI Engine states for [automatic free model selection](../../docs/ADAPTIVE_MODELS.md). Include automatic choice, manual override, download consent, low memory, failure recovery and the active model after restart.
+
 Include [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use) in visual handoff. Record which speech, model, offline and reconnect states were observed on a real phone with no paired computer.
 
 For [intelligence, natural voice and autonomous execution](../../docs/INTELLIGENCE.md), connect the existing character, voice dock, captions and floating state to real session events. Preserve the approved composition and record physical speech evidence separately from visual previews.

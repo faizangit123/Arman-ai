@@ -110,7 +110,7 @@ privacy and operating cost.
 Implement an intelligent model-routing architecture where
 appropriate, supporting:
 
-1. Lightweight on-device inference for fast everyday tasks.
+1. Automatic free local model selection for each phone and task.
 2. More capable local inference on supported hardware.
 3. Optional paired desktop inference on explicit selection.
 4. Optional authorized online inference for complex tasks.
@@ -355,3 +355,9 @@ Compare mobile models on unseen phone tasks first. Benchmark an optional permitt
 Apply [independent Android operation](docs/INTELLIGENCE.md#independent-android-use) across sections 0–8 and INT-01 through INT-06. PHONE-01 through PHONE-05 take precedence over any older assumption that a desktop, cloud model or private relay must be reachable. Deliver Android inference, planning, natural speech, local memory, execution and recovery without a companion host. Support phone-managed setup, a bundled working engine and optional mobile upgrades selected for real device resources. On mobile data or Wi-Fi use permitted public services directly. In airplane mode preserve local work and report unavailable facts honestly. Preserve explicit privacy choices, zero-paid defaults and all existing V6 requirements.
 
 Implement the first mixed-goal journey on the phone. Test real cold launch, spoken correction, local effects after restart, independent cellular retrieval, network loss and recovery on hardware. Leave unavailable checks open and keep coding. Desktop inference comparisons are optional supporting evidence.
+
+## Automatic free model selection
+
+Implement [automatic free model selection](docs/ADAPTIVE_MODELS.md) throughout sections 0–8, especially automatic model management, PHONE-05 and INT-02. MODEL-01 through MODEL-05 govern selection. On a fresh install automatically choose the most capable verified free local engine that delivers responsive voice and correct results for the task. Profile real headroom and sustained performance. Evaluate Qwen3 4B on capable phones alongside smaller, larger and alternative free models. The RAM table guides experiments only.
+
+Preserve an immediate offline path, explain selection in AI Engine, respect user choices and download consent, adapt to memory, heat and battery, and recover safely after a failed upgrade. Preserve the current goal and verified actions through switches. Reuse existing loaders, speech and live tools. Keep connected inference separate and opt-in. Prove decisions on unseen multilingual tasks and physical Android devices.

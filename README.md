@@ -1,5 +1,7 @@
 # Arman AI
 
+The V6 roadmap includes [automatic free model selection](docs/ADAPTIVE_MODELS.md). Arman should choose an appropriate local engine for the phone and task, explain the choice and retain offline operation. See the [checklist](ASTRA_CHECKLIST.md) for verified coverage.
+
 The V6 target is [independent Android operation](docs/INTELLIGENCE.md#independent-android-use). Core assistance must work without a PC or server to maintain. Live searches and online transactions still need internet and appropriate provider access. The [acceptance checklist](ASTRA_CHECKLIST.md) records what has actually been demonstrated.
 
 The top V6 milestone is [intelligence, natural voice and autonomous execution](docs/INTELLIGENCE.md). The goal is a conversation that can take action, adapt to corrections and speak confirmed results. Consult the [capability evidence](docs/capability-audit.md) for measured coverage and the [checklist](ASTRA_CHECKLIST.md) for unfinished work.

@@ -1,5 +1,7 @@
 # Open-web research and automatic voice answers
 
+With [automatic free model selection](ADAPTIVE_MODELS.md), preserve query scope, timestamps and citations across local engine changes. Fetch current evidence directly, cancel superseded reads and keep tool access independent of model hosting.
+
 Exercise [independent Android operation](INTELLIGENCE.md#independent-android-use) using cellular data with the PC off, no forwarding and no hosted model. Perform permitted discovery and page reading from Android. Keep private context local and distinguish offline cached results from fresh retrieval.
 
 Within [intelligence, natural voice and autonomous execution](INTELLIGENCE.md), search is a tool selected for a goal. Resolve the user's references, minimize public query content, compare relevant passages and stream a grounded spoken answer. Correcting one fact should invalidate only dependent searches and actions.

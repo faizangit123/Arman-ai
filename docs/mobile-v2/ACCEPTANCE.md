@@ -1,5 +1,7 @@
 # Android V2 acceptance checks
 
+Add [automatic free model selection](../ADAPTIVE_MODELS.md) to the Android review matrix. Compare different memory conditions on the same handset, switch during a corrected task, verify restart after a failed upgrade and confirm actual speech on both supported editions.
+
 Add [independent Android operation](../INTELLIGENCE.md#independent-android-use) to the physical test matrix. Check both editions with the PC off, no server configured, first on cellular and then offline after setup. Record actual speech, local effects, direct retrieval and duplicate-free recovery separately.
 
 Apply [intelligence, natural voice and autonomous execution](../INTELLIGENCE.md) to both editions. Include unseen paraphrases, real voice input, interruption during an answer, mid-task correction, denied access and verified completion after restart. Record evidence for each stage separately.
