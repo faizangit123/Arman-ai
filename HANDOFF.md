@@ -1,5 +1,9 @@
 # Android V6 implementation handoff
 
+## Conversation implementation handoff
+
+Apply [natural conversation and implied requests](docs/NATURAL_CONVERSATION.md) within the current phone and model batch. Trace why an umbrella question can lose its forecast after planning. Correct the shared route, validation and execution path, preserve negative instructions, and verify unrelated examples. Keep running jobs and uncommitted work intact. Record remaining physical speech and provider gaps.
+
 ## Phone model selection handoff
 
 Follow [automatic free model selection](docs/ADAPTIVE_MODELS.md) next within the current Android batch. Reconcile local model management, onDevice.ts, the native bridge and voice state before editing. Preserve active build inputs and evidence. Extend the existing loading path to choose among verified candidates, then record measured decisions, resource limits and pending physical checks.

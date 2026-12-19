@@ -1,5 +1,7 @@
 # Arman capability summary
 
+For [natural conversation and implied requests](NATURAL_CONVERSATION.md), record implied reads recovered, unintended calls, clarification quality and verified effects. Separate model inference, validation, simulated evidence and observed device behavior. Multiple phrasings of one task count as one capability.
+
 For [automatic free model selection](ADAPTIVE_MODELS.md), compare correct tool outcomes across feasible local models on the same held-out goals. Record the actual model, device, language, peak memory, time to speech and reason for each override. Do not count model variants as extra capabilities.
 
 For [independent Android operation](INTELLIGENCE.md#independent-android-use), label evidence by environment. Distinguish phone offline, direct cellular or Wi-Fi, optional hosted inference and paired desktop. Only standalone physical runs can close the corresponding PHONE criteria.

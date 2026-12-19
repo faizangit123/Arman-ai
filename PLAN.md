@@ -1,5 +1,9 @@
 # Android V6 delivery plan
 
+## Conversation and execution milestone
+
+Integrate [natural conversation and implied requests](docs/NATURAL_CONVERSATION.md) with the phone model selector. Trace an indirect request from voice to validated plan, actual retrieval and spoken answer. Carry the same interpretation across follow-ups and other domains. Compare fresh paraphrases, negatives and corrections before declaring success.
+
 ## Adaptive model delivery
 
 Use [automatic free model selection](docs/ADAPTIVE_MODELS.md) to extend the existing phone journey. Connect the catalogue and resource profile to local inference and tool planning. Implement calibrated selection, voice continuity, safe upgrades and rollback together. Validate against unseen tasks on representative phones before promoting a model.

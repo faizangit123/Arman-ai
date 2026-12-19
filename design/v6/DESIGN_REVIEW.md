@@ -1,5 +1,7 @@
 # Arman AI design review
 
+Review [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md) with incomplete speech, a change of mind and a correction. Check that captions, tool progress and the character reflect the latest turn consistently.
+
 Review [automatic free model selection](../../docs/ADAPTIVE_MODELS.md) on compact screens and at large font sizes. Check that the reason for selection, upgrade size, cancellation and recovery remain readable without hiding voice controls.
 
 Review [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use) with no paired host. Confirm the character, live captions, local controls and recovery messages fit compact and large screens when speech resources or internet are unavailable.

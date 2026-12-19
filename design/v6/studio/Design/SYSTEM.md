@@ -1,5 +1,7 @@
 # Screen and component specification
 
+For [natural conversation and implied requests](../../../../docs/NATURAL_CONVERSATION.md), reuse the same voice controls for a clarification, a correction and a completed answer. Distinguish an inferred check from a confirmed external effect.
+
 For [automatic free model selection](../../../../docs/ADAPTIVE_MODELS.md), distinguish selecting, downloading, verifying, active and recovered states. Identify the engine actually serving the turn. Keep optional settings separate from ordinary voice use.
 
 For [independent Android operation](../../../../docs/INTELLIGENCE.md#independent-android-use), distinguish unavailable internet, missing speech resources and optional engine setup. Keep unrelated phone controls enabled in each state.

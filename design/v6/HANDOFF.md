@@ -1,5 +1,7 @@
 # V6 Android implementation notes
 
+For [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md), include the clarification, interruption, corrected task and grounded answer states. Preserve the same voice session across the main stage and floating companion.
+
 Record the AI Engine states for [automatic free model selection](../../docs/ADAPTIVE_MODELS.md). Include automatic choice, manual override, download consent, low memory, failure recovery and the active model after restart.
 
 Include [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use) in visual handoff. Record which speech, model, offline and reconnect states were observed on a real phone with no paired computer.

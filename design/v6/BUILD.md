@@ -1,5 +1,7 @@
 # Private Android review build
 
+For [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md), identify the exact model, active route and build used for unseen requests. Verify local interpretation independently of live provider and microphone evidence.
+
 For [automatic free model selection](../../docs/ADAPTIVE_MODELS.md), identify the bundled model, compatible optional artifacts and runtime version per edition. Keep a working base package small. Verify the selected engine on hardware before attributing any performance result to the build.
 
 For [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use), distinguish development builds from standalone Android artifacts. Verify bundled JavaScript, the mobile model and required assets without Metro, USB forwarding or remote configuration. Keep desktop-only assets outside the phone package.

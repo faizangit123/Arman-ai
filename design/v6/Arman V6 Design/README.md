@@ -1,5 +1,7 @@
 # Arman AI · V6 design handoff
 
+For [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md), present a direct answer, brief uncertainty or a focused clarification. Keep tool details available without forcing the user to type a command.
+
 Use the existing V6 controls for [automatic free model selection](../../../docs/ADAPTIVE_MODELS.md). Show a short selection reason, optional download size and a clear way to keep the installed model.
 
 Use [independent Android operation](../../../docs/INTELLIGENCE.md#independent-android-use) to review engine setup and connectivity states. Keep the ordinary voice path prominent and remote setup optional.

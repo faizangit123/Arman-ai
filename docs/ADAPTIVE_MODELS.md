@@ -1,5 +1,7 @@
 # Automatic free model selection on Android
 
+Evaluate [natural conversation and implied requests](NATURAL_CONVERSATION.md) when ranking models. Measure raw goal and argument quality on unseen indirect requests, follow-ups, negation and code-switching. Separate model performance from rule-based recovery so a model never receives credit for a correction made entirely by the app.
+
 This is a V6 implementation and acceptance requirement. It extends [PHONE-05 and INT-02](INTELLIGENCE.md#standalone-acceptance). Keep the phone fully usable with no PC, private server, developer tools, provider account or internet after local setup. Continue the voice and action journey while improving model selection.
 
 ## MODEL-01 · Define the eligible models

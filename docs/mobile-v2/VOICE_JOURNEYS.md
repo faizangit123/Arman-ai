@@ -1,5 +1,7 @@
 # Voice journeys and missing design states
 
+Exercise [natural conversation and implied requests](../NATURAL_CONVERSATION.md) with an implied request, a brief correction and a refusal in the same conversation. Let the speaker switch language and refer to a prior result. Verify Arman stops speaking, keeps the right details and responds once.
+
 Exercise [automatic free model selection](../ADAPTIVE_MODELS.md) with a short exchange, a complex Hinglish request and a spoken correction under load. Verify quick interruption, one corrected result and no repeated speech when an engine changes.
 
 For [independent Android operation](../INTELLIGENCE.md#independent-android-use), try a spoken correction in airplane mode after installing language packs. Restore cellular service and ask for a fresh check. Confirm the local task stays complete, the old reply stops and voice continues without desktop pairing.

@@ -1,5 +1,7 @@
 # Arman AI V6 · React Native design handoff
 
+Map [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md) to the existing conversation and clarification variants. Keep known details when asking for a missing location, time or target.
+
 Map [automatic free model selection](../../../docs/ADAPTIVE_MODELS.md) to the approved engine settings, storage, progress, confirmation and recovery surfaces. Preserve access to the first local conversation.
 
 Review the onboarding, conversation and task variants for [independent Android operation](../../../docs/INTELLIGENCE.md#independent-android-use). A missing desktop connection should never block the first local request.

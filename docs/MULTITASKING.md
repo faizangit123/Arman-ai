@@ -1,5 +1,7 @@
 # Many tasks in one voice conversation
 
+For [natural conversation and implied requests](NATURAL_CONVERSATION.md), connect each inferred dependency to its parent goal. Resolve follow-ups against the correct active task, clarify conflicting references and cancel only work invalidated by a correction.
+
 Coordinate [automatic free model selection](ADAPTIVE_MODELS.md) with the task scheduler. Reserve capacity for voice, share one model loader and respond to competing work. A switch must preserve stable goal identities, permissions, cancellations and receipts.
 
 For [independent Android operation](INTELLIGENCE.md#independent-android-use), run the scheduler and persist task receipts on the handset. Connectivity loss should pause only dependent steps. Continue authorized local work, honor cancellation and reconcile results before retrying.

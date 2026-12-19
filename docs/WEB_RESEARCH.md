@@ -1,5 +1,7 @@
 # Open-web research and automatic voice answers
 
+Apply [natural conversation and implied requests](NATURAL_CONVERSATION.md) before query generation. A practical question can require a live check without naming search or weather. Send only necessary public terms. Avoid unnecessary lookups for quotes, translations, ordinary chat or explicit refusals.
+
 With [automatic free model selection](ADAPTIVE_MODELS.md), preserve query scope, timestamps and citations across local engine changes. Fetch current evidence directly, cancel superseded reads and keep tool access independent of model hosting.
 
 Exercise [independent Android operation](INTELLIGENCE.md#independent-android-use) using cellular data with the PC off, no forwarding and no hosted model. Perform permitted discovery and page reading from Android. Keep private context local and distinguish offline cached results from fresh retrieval.

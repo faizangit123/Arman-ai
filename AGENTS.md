@@ -1,5 +1,9 @@
 # Arman AI development
 
+## Natural conversation and implied requests
+
+On startup, resume and compaction apply [natural conversation and implied requests](docs/NATURAL_CONVERSATION.md) within the active intelligence and phone model work. Implement TALK-01 through TALK-06 through the real Android conversation path. Infer the user's goal and necessary reads beyond exact phrase matches. Preserve authorization, explicit exclusions and verified outcomes. Evaluate unseen language independently from regression examples. Continue the adaptive selector and other V6 work without discarding active changes.
+
 ## Automatic on-device model selection
 
 On startup, resume and compaction read [automatic free model selection](docs/ADAPTIVE_MODELS.md). Apply MODEL-01 through MODEL-05 within PHONE-05 and INT-02. Default to the best verified free local option for the actual device, language and task. Start with the working bundled engine, calibrate without blocking voice, then adapt safely. Never choose solely by RAM or require cloud inference, a desktop or a private server. Keep these checklist items open until supported by real evidence.

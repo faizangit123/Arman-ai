@@ -1,3 +1,5 @@
+Read [natural conversation and implied requests](docs/NATURAL_CONVERSATION.md) during recovery. Reconcile TALK-01 through TALK-06 with INT, PHONE and MODEL progress. Resume the shared conversation path, preserving unfinished model work and existing evidence. Check both the route into planning and which inferred steps actually execute. Keep unseen evaluation separate from saved examples.
+
 Read [automatic free model selection](docs/ADAPTIVE_MODELS.md) alongside PHONE-05. Recover MODEL-01 through MODEL-05, existing model artifacts, runtime checks, measured profiles, active jobs and the next implementation step. Reuse valid results. Continue the Android selector and voice journey without redownloading working models or waiting for a desktop.
 
 Read [independent Android operation](docs/INTELLIGENCE.md#independent-android-use) with the INT brief. Reconcile PHONE-01 through PHONE-05 at every recovery. Continue the first unfinished Android-local step in the active conversation and action journey. Preserve existing work. A stopped PC, missing relay, unavailable device or model experiment must not stall independent coding.

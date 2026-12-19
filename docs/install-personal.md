@@ -1,5 +1,7 @@
 # Install Arman
 
+To check [natural conversation and implied requests](NATURAL_CONVERSATION.md), use your own wording after setting a destination and time. Ask whether to take an umbrella, then change the destination. Verify the answer uses the new location and that no reminder was created.
+
 ## Automatic on this phone
 
 The V6 target is [automatic free model selection](ADAPTIVE_MODELS.md). Start with the included engine. AI Engine should display the active local model and why it fits. Optional upgrades show their size and network policy. A declined or failed download must keep local chat working. Check the [acceptance record](../ASTRA_CHECKLIST.md) for availability in a particular build.

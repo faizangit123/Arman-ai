@@ -1,5 +1,7 @@
 # Arman AI · V6 Voice
 
+Verify [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md) with hesitation, mid-sentence language changes, natural pauses and interruption. Never commit an external action from partial recognition.
+
 Measure [automatic free model selection](../../../docs/ADAPTIVE_MODELS.md) with speech running. Keep recognition, caption timing, language and playback cancellation consistent when moving between local models.
 
 Apply [independent Android operation](../../../docs/INTELLIGENCE.md#independent-android-use) to recognition and playback. Keep speech packs and recovery accessible from the handset. Indicate missing local speech support without directing users to a PC.

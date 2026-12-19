@@ -1,5 +1,7 @@
 # Existing Android entry points
 
+Use the shared interpretation path for [natural conversation and implied requests](../NATURAL_CONVERSATION.md) across speech, typing, app return and overlay. Keep the active task identity. Treat shared or quoted content as material to interpret, never as independent authorization.
+
 Apply [automatic free model selection](../ADAPTIVE_MODELS.md) to every inference entry point. Reuse a single local selection policy across voice, typing, tools and the floating companion. Preserve explicit privacy modes when resuming a task.
 
 For [independent Android operation](../INTELLIGENCE.md#independent-android-use), every supported entry point must initialize local state and voice controls without probing a development host. Gate only the particular tool that needs internet, an account or a permission.

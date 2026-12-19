@@ -1,5 +1,7 @@
 # Arman AI Android goal
 
+The approved V6 character should support [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md) by listening through pauses, asking only for missing details and speaking the practical result without requiring a command menu.
+
 Present [automatic free model selection](../../docs/ADAPTIVE_MODELS.md) quietly in the approved V6 experience. Users should be able to speak immediately and understand an engine change without choosing technical settings.
 
 For [independent Android operation](../../docs/INTELLIGENCE.md#independent-android-use), the approved V6 character and primary voice controls must remain usable away from the home network and when the PC is off. Preserve local action feedback in airplane mode.
