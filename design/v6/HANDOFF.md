@@ -1,5 +1,7 @@
 # V6 Android implementation notes
 
+Use the [implementation handoff](../../docs/IMPLEMENTATION_WORKFLOW.md) to record which build covers each changed journey, what remains unverified and which independent task can proceed while a device check runs.
+
 Track [open-web voice research](../../docs/WEB_RESEARCH.md) from spoken findings to the selected page, compact assistant and return. Check that superseded answers cannot resume after correction.
 
 For each [online-first handoff](../../docs/ONLINE_FIRST.md), preserve the current selection and checked time. Record whether Android opened the destination, the overlay was permitted, the conversation resumed and the provider confirmed an outcome. Keep these findings distinct.

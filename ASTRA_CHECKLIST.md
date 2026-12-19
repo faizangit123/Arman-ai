@@ -4,6 +4,8 @@
 
 ## Resume record
 
+- **Implementation workflow** Follow [batch and verification guidance](docs/IMPLEMENTATION_WORKFLOW.md) across all active IDs. Group connected changes. Record the job, input revision, relevant local changes, log and next independent coding action when a long operation starts. Preserve valid evidence and document a retry condition for any deferred check. Keep unresolved acceptance items open.
+
 - **Concurrent work** Apply [MULTI-01 through MULTI-05](docs/MULTITASKING.md) alongside LIVE-02 and WEB-01 through WEB-08. Reconcile local drafts first. Continue the first unverified live Android step, then the mixed-tool scheduler and remaining V6 scope. This documentation update adds no app code.
   - [ ] MULTI-01 Record 100 distinct real capabilities with evidence.
   - [ ] MULTI-02 Measure 100 active goals, actual concurrency, dependency ordering, cancellation and recovery.
@@ -17,7 +19,7 @@
 
 - **Owner workstation** Apply the [D drive setup](docs/windows-storage.md) in every new shell before running tools. This is required for section 0 and all subsequent tasks.
 
-- **Prompt baseline** [Concurrent goals revision](ASTRA_PROMPT.md#concurrent-goals-and-intelligence) · Git blob `1b3e42f6d2eb4290cdb3b4cdef7fbe245ed8adc9` · [Previous revision](https://github.com/faizangit123/Arman-ai/blob/f95286b/ASTRA_PROMPT.md)
+- **Prompt baseline** [Implementation workflow revision](ASTRA_PROMPT.md#implementation-batches-and-verification) · Git blob `23c2123c2eb000dde0b457a2a463f9d517d27e81` · [Previous revision](https://github.com/faizangit123/Arman-ai/blob/db68442247bc0e750c4edc4944fab0171c988596/ASTRA_PROMPT.md)
 - **Scope** V6 implementation on codex/arman-v6-voice-companion, base 88a745b. Origin matched the requested repository, initial status clean and prompt hash unchanged.
 - **Active IDs** S0-017, S4-001–004, S4-006, S6-001–003, S6-008–018, S7-011–017, S7-019–022, S6-021–027, S6-030–035. Current batch evidence covers S3-012–020, S4-005, S4-007, S4-009, S4-011–016, S6-019–020, S5-009–012, S6-028, S7-018. See [execution map](docs/mobile-v2/ROUTES.md#meeting-reminder-execution-map).
 - **Last evidence** Typecheck, 137 host tests and both debug-signed x86_64 review APKs passed. verify_meeting_reminder.py passed via typed entry on read-only API 37 Full (1080×2400 at 420 dpi, AB2998628B3E) and Shared (824×1784 at 320 dpi, FA0DE6889A1D). Both checked IME dismissal, room, decline, movement and new review, 30-minute correction and one Android listing after restart. Shared used one-character ADB input after a dropped batch and a read-only UI dump retry. Physical speech and delivery remain open.

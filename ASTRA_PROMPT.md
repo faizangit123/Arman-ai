@@ -339,3 +339,7 @@ Apply [the open-web specification](docs/WEB_RESEARCH.md) to LIVE-02 throughout t
 ## Concurrent goals and intelligence
 
 Apply [MULTI-01 through MULTI-05](docs/MULTITASKING.md) alongside the online-first and open-web requirements. Implement 100 distinct, verifiable capabilities and support 100 simultaneous active goals, including mixed requests across tools, real-time progress, interruption, recovery, automatic voice responses and natural English and Hinglish follow-ups. Measure actual concurrency separately from queue capacity. Evaluate planning and language failures before any authorized training. Preserve existing privacy, cost, V6 design and D drive requirements. Continue beyond the first successful example.
+
+## Implementation batches and verification
+
+Follow [the implementation workflow](docs/IMPLEMENTATION_WORKFLOW.md) throughout sections 0–8. Carry related requirements through a working end-to-end outcome. Start slow jobs asynchronously, track the artifact and inputs, and keep coding on independent work while they run. Check completion at useful boundaries. Avoid repeated scans, unchanged tests, duplicate builds and rapid polling. After one targeted retry for a recurring failure, preserve the evidence and move to independent implementation until conditions change. Run focused checks when necessary and broad verification at integration milestones. Preserve final Full, Shared, live-provider and physical voice coverage. Record the next concrete coding action and continue.

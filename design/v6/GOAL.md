@@ -1,5 +1,7 @@
 # Arman AI Android goal
 
+Deliver complete approved V6 journeys in [connected batches](../../docs/IMPLEMENTATION_WORKFLOW.md). Preserve responsive layouts, motion, accessibility and real voice evidence while continuing unrelated implementation during slow builds.
+
 For [open-web voice research](../../docs/WEB_RESEARCH.md), let the user ask naturally, hear the conclusion and inspect the evidence by voice. Keep the approved mascot central as sources change.
 
 For [live V6 journeys](../../docs/ONLINE_FIRST.md), let the user hear what Arman is checking, interrupt, narrow the search and hear the verified result. Keep source links, freshness and uncertainty accessible without requiring text entry. Maintain one responsive mascot and voice session throughout.

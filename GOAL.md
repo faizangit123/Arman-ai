@@ -1,5 +1,7 @@
 # Arman AI | Voice-first Android assistant
 
+Measure implementation progress by complete voice-first journeys and confirmed effects. Use [larger implementation batches](docs/IMPLEMENTATION_WORKFLOW.md) to advance the next independent feature during builds and preserve reliable evidence without repeatedly exercising unchanged behavior.
+
 Support [100 distinct capabilities and 100 live tasks](docs/MULTITASKING.md) across a conversation. Arman should plan independent work together, respect dependencies and interruptions, and report real outcomes in natural English or Hinglish.
 
 A natural question on any public topic should lead to an automatic spoken answer using [open-web voice research](docs/WEB_RESEARCH.md). Arman selects relevant websites, checks facts and explains the comparison. No second command to search or read aloud is needed.

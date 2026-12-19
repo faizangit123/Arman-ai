@@ -1,5 +1,9 @@
 # Android V6 implementation handoff
 
+## Continue work during long jobs
+
+Use [the implementation workflow](docs/IMPLEMENTATION_WORKFLOW.md). At handoff, record the active IDs, last working outcome, artifact and source revision, outstanding job and log, deferred checks, retry conditions and next independent change. Resume useful work without duplicating a running build or redoing verified checks.
+
 ## Next implementation batch
 
 Continue [MULTI-01 through MULTI-05](docs/MULTITASKING.md) alongside LIVE-02 and WEB-01 through WEB-08. This update publishes requirements only. Inspect any local drafts before coding. A local prototype passed 194 host tests and a Full review build. Its Android check was stopped before confirming live results or speech. No model was trained. Verify the checked-out implementation independently before marking any target complete.

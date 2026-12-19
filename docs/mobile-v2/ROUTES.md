@@ -1,5 +1,7 @@
 # Android route and state map
 
+Implement related routes through execution, voice feedback and recovery in [one connected batch](../IMPLEMENTATION_WORKFLOW.md). Reuse evidence for untouched paths. Include affected shared navigation, permissions and state transitions in the next integration check.
+
 ## Multiple requests in one turn
 
 Route explicit local reads and public questions separately, even in a mixed request. Never pass an unresolved compound command to a search provider. Bind each result to the correct goal, sources, checked time and follow-up. Provide one spoken status across active work and retain individual interruption, correction, review and recovery. Follow [MULTI-01 through MULTI-05](../MULTITASKING.md) for concurrency, privacy and Android acceptance.

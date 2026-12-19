@@ -1,5 +1,7 @@
 # Many tasks in one voice conversation
 
+For delivery, follow [implementation batches and verification](IMPLEMENTATION_WORKFLOW.md). Develop planning, execution, cancellation, recovery and spoken status together. Continue unrelated implementation during load and device checks. Keep application concurrency measurements separate from the number of development jobs running.
+
 Arman should understand an ordinary English or Hinglish request, keep the user's goal through corrections, and do the independent parts together. If the user interrupts, acknowledge it promptly. Explain what finished, what is waiting, what failed and what needs a decision. Keep speech, captions and the mascot in sync.
 
 ## What counts as success

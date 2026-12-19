@@ -1,0 +1,27 @@
+# Implementation batches and verification
+
+Use this workflow for V6 implementation. Preserve the approved design, the D drive setup, user permissions and all acceptance requirements. A documentation-only request stays documentation-only.
+
+## Choose a complete outcome
+
+After recovery, pick the largest coherent group of unfinished checklist items that can deliver a useful result. Identify the next independent coding task before starting a long operation. Connect the entry point, tool execution, state, voice, UI, interruption, failure handling and recovery where applicable. Fix relevant defects as part of the batch. Avoid line targets, placeholder features and unrelated rewrites.
+
+For example, connect a live question through source selection, spoken comparison, correction and return from a website. While its Android build runs, implement an independent part of task scheduling or recovery outside that build's inputs. Keep any missing audio evidence open and continue with other work.
+
+## Keep coding during builds
+
+- Run slow builds, installs, downloads and device checks asynchronously when supported. Record the job handle, log location on D, edition, input revision and relevant uncommitted changes. Reuse a running job and its output after recovery.
+- Keep the build inputs stable. Use an isolated snapshot on D when practical, including required untracked dependencies. Otherwise work on independent files outside the active inputs. Avoid overlapping writes to the build cache, output directory, emulator or signing files.
+- If inputs changed during a build, identify which revision the artifact contains before using its results. Bundle or source-map checks can establish what shipped. Schedule one follow-up build for changed behavior at the next integration point.
+- Prefer completion events. Check a short log tail at a natural coding boundary or on a concrete stall signal. Avoid repeated status calls, full log dumps, screenshots and unchanged UI captures. If all useful work depends on the result, wait for completion with a bounded timeout.
+
+## Choose checks that change a decision
+
+1. Reuse evidence when the relevant code, inputs and environment are unchanged. Run a focused check immediately for a risky change, a new failure, a permission or data boundary, or a dependency that blocks further coding.
+2. At a meaningful integration point, group the relevant type checks, regression suite and device journeys. Reuse compatible installed builds. Verify Full and Shared where required and retain final acceptance coverage.
+3. On failure, isolate the cause using the smallest useful evidence. Allow one targeted retry after a specific correction or credible transient recovery. If the same failure persists, record the failing step, environment, last useful error, attempted fix and exact condition for resuming. Leave that check open and switch to independent implementation. Retry when new evidence or a relevant change justifies it.
+4. A recurring emulator stall calls for a device recovery or a deferred device check. Preserve logs and avoid rebuilding unchanged app code. Keep simulated, typed Android, provider-confirmed, microphone and audible speech evidence separate. Never count a queued task as a completed action.
+
+## Keep continuity concise
+
+Read mandatory startup material once per recovery. Within that session, use the checklist and changed sections instead of repeatedly scanning the repository. Save a compact checkpoint at meaningful transitions. Include active IDs, the user-visible change, evidence tied to its build, outstanding jobs and log paths, blocked checks with retry conditions, and the next independent coding action. Exclude private content and credentials. Report new outcomes and blockers without replaying logs or earlier summaries. Continue to the next connected batch without waiting for another user prompt.

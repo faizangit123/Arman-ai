@@ -1,5 +1,7 @@
 # Android implementation plan
 
+Group related screens, component states, native actions and recovery into [implementation batches](../../docs/IMPLEMENTATION_WORKFLOW.md). Select independent work before starting each review build. Reuse valid comparisons and recheck affected variants together.
+
 Carry [open-web voice research](../../docs/WEB_RESEARCH.md) through listening, checking, speaking, comparison and source views. Exercise interruption and a new topic during playback.
 
 ## Connected review sequence

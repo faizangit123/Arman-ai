@@ -1,5 +1,7 @@
 # Online-first research and real-time conversation
 
+Group live retrieval, comparison, speech, interruption and recovery into [connected implementation batches](IMPLEMENTATION_WORKFLOW.md). If a provider or device is unavailable, keep the live result pending and work on independent functionality. Recheck freshness when it matters to the answer.
+
 Apply [open-web voice research](WEB_RESEARCH.md) to LIVE-02. Select websites dynamically for the actual question. Feed readers, merchant adapters and search-page handoffs have narrower purposes.
 
 This is the owner's implementation and acceptance standard for approved V6. Apply it to Full and Shared wherever the capability is supported. The [checklist](../ASTRA_CHECKLIST.md) records what has passed. The examples below describe expected behavior.

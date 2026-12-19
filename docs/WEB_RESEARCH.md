@@ -1,5 +1,7 @@
 # Open-web research and automatic voice answers
 
+Use the [implementation workflow](IMPLEMENTATION_WORKFLOW.md) to group related research changes. Reuse captured public examples for extraction regressions. Reserve fresh queries for live behavior and acceptance. Continue independent coding while the device runs, and keep spoken and typed results separate.
+
 This is the owner's V6 implementation and acceptance standard for Full and Shared. It expands [LIVE-02](ONLINE_FIRST.md) and the [implementation checklist](../ASTRA_CHECKLIST.md). The examples describe expected behavior. Consult the [handoff](../HANDOFF.md) for verified results.
 
 ## WEB-01 · Understand the question

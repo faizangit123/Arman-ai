@@ -1,3 +1,5 @@
+Apply [the implementation workflow](docs/IMPLEMENTATION_WORKFLOW.md). Recover active jobs, logs, build inputs, prior evidence and deferred checks. Reuse those jobs and results. Begin the next independent coding task immediately while any slow operation finishes. Repeat a check only when its evidence is missing, invalidated or needed for a new decision.
+
 Read [the concurrent task requirements](docs/MULTITASKING.md) with LIVE-02 and WEB-01 through WEB-08. Resume the first unfinished step. Reconcile the current branch and local drafts before editing. Keep the five MULTI items open until their acceptance evidence is recorded. Continue through the remaining V6 scope.
 
 Read [open-web voice research](docs/WEB_RESEARCH.md) with LIVE-02. Resume the first unverified WEB step. Check for arbitrary non-news questions, independently discovered evidence and automatic speech. Preserve previous work and avoid repeating verified steps.

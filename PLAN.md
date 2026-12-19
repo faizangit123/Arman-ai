@@ -1,5 +1,9 @@
 # Android V6 delivery plan
 
+## Deliver connected batches
+
+Apply the [implementation workflow](docs/IMPLEMENTATION_WORKFLOW.md) to every batch below. Choose the user outcome, related checklist IDs and a second independent coding task. Start builds at integration milestones and work on the second task while they run. Group the remaining acceptance checks by changed behavior and edition. A recurring emulator failure defers only the affected evidence.
+
 ## Concurrent work across tools
 
 Follow [MULTI-01 through MULTI-05](docs/MULTITASKING.md). Prove grouped reads on Android, unify tool scheduling with stable task IDs, then measure mixed-goal recovery, voice latency and device load. Evaluate the model on held-out tasks before deciding whether training is needed.

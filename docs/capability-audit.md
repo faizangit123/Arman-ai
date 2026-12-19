@@ -1,5 +1,7 @@
 # Arman capability summary
 
+Follow [the implementation workflow](IMPLEMENTATION_WORKFLOW.md) when collecting evidence. Reuse a verified run for each outcome it actually demonstrates. Record changed inputs, affected capability IDs and missing evidence before deciding what to exercise again.
+
 Audit [open-web voice research](WEB_RESEARCH.md) separately from headline feeds. Record dynamic discovery, page reading, source comparison, automatic playback and failed access per provider.
 
 Classify [live capabilities](ONLINE_FIRST.md) by the strongest observed result per provider and edition. Distinguish connected retrieval, source comparison, browser launch, provider confirmation and offline recovery. For each unsupported outcome give the missing dependency. Track real microphone evidence independently from typed input.
