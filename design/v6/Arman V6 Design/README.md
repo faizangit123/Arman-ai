@@ -1,6 +1,6 @@
 # Arman AI · V6 design handoff
 
-**[Real conversation and verified execution](../../../docs/REAL_EXECUTION.md)** Use the approved V6 layout for partial and unavailable results. Check long mixed-script captions, narrow screens and large text with multiple pending tasks.
+**[Real conversation and verified execution](../../../docs/REAL_EXECUTION.md)** Use the approved V6 layout for partial and unavailable results. Check long mixed-script captions, narrow screens and large text with multiple pending tasks. Check spoken corrections and long Hindi text with one verified branch and another awaiting access. Keep the retry associated with the unresolved branch.
 
 For [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md), present a direct answer, brief uncertainty or a focused clarification. Keep tool details available without forcing the user to type a command.
 

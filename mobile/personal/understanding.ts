@@ -39,7 +39,7 @@ const relations=['general','request'] as const;
 export type Decision={independent?:boolean;relation?:typeof relations[number];goal:Purpose;target:string;revision:string;register?:'en'|'hi'|'mixed'};
 export type Checked={goal:Purpose;reason:string;reference:string;original:string;target:string;
   cost?:{budget?:number;askBudget:boolean};constraints:string[];missing?:string;reads:string[];comparison?:Comparison};
-export const version='local-choice-16';
+export const version='local-choice-17';
 export function reference(f:Focus){
   return [f.publicResearch?version+'-public':version,f.turn,f.trip?.id,f.trip?.version,f.trip?.city,f.trip?.day,f.trip?.waitingFor,f.trip?.state,f.listing,f.sheet?.type,f.sheet?.name,f.sheet?.body.length].join('|');
 }
@@ -71,6 +71,23 @@ function listingQuestion(text:string,f:Focus){
 // The model decides whether the user wants the handset clock. Time
 // references alone never authorize substituting that clock for an event,
 // a conversion, another place or an instruction containing a time.
+// Re-evaluate the original text, never the rejected tool name. Only a
+// single, explicit request for this device's present reading can survive
+// missing inference. A negated call is a veto, not a new capability.
+export function clockIntent(input:string){
+  if(!input.trim()||input.length>240||quotedRequest(input)||excludedLookup(input)||
+      /["“”«»]|(?:^|\s)(?:translate|repeat|quote|say|suppose|imagine|if|अगर|यदि|अनुवाद|दोहराओ)(?=\s|$)/iu.test(input))return;
+  const veto=/(?:\b(?:do not|don['’]t|never)\s+(?:call|dial|ring)(?:\s+(?:anyone|anybody|me))?\b|\b(?:call|dial|phone)\s+mat\s+kar(?:na|o)?\b|(?:किसी को\s+)?(?:कॉल|फ़?ोन)\s+(?:मत|नहीं)\s+कर(?:ना|ो|ें)?)(?=[,.!।;–—-]|$)/iu;
+  const text=input.trim().replace(veto,' ').replace(/^[\s,.!।;–—-]+|[\s,.!।;–—-]+$/gu,'').trim();
+  if(refused.test(text)||protectedInstruction.test(text)||privateTripClause(text)||!clockScope(text)||
+     /[;।!]|[?？].*\p{L}|\b(?:dial|call|ring|contact|history|speed|cost|flight|station|timer|set|duration|long|late|left|remaining|timezone|gmt|conversion|explain|meaning|definition|ago|period|city)\b|कॉल|डायल|अर्थ|मतलब|बाकी|बचा|देर|कितनी बार|समझा/iu.test(text))return;
+  if(/\b(?:screen|usage|spent|battery|downtime|uptime|last|remaining|elapsed|zone|travel|duration|sunrise|sunset|other|another|world|school|office|appointment|session|showtime|contact|message|email|notes?|news|readings?|alarms?|train|reminders?|date|and|then)\b|की अवधि|तारीख|कैलेंडर|यात्रा|खबर|नोट्स|कितनी देर/iu.test(text))return;
+  const current=/\b(?:current|now|local|ab+h?i|filh[ao]l|iss?\s+(?:waqt|samay)|phone|device|handset|mobile)\b|अभी|इस\s+(?:समय|वक़?्त)|फ़?ोन|मोबाइल|डिवाइस|स्थानीय/iu.test(text);
+  const value=/\b(?:what|tell|read|show|give|kitn[aeiy]\w*|kya|bata+\w*|dikha\w*)\b|कितन|क्या|बता|दिखा/iu.test(text);
+  if(!current||!value)return;
+  return {text,vetoed:veto.test(input)};
+}
+
 function clockScope(text:string){
   if(discussionOnly(text)&&!/\b(?:now|current|local|phone|device|abhi)\b|अभी|स्थानीय|फ़ोन/iu.test(text))return false;
   return !quotedRequest(text)&&!privateTripClause(text)&&
@@ -113,7 +130,7 @@ export function modelQuestion(text:string,f:Focus,prior=false){
     available.clock=registry.clock;
     // A reference to the device in a time question is not a
     // communication request. Keep unrelated contact decoders closed.
-    if(!protectedInstruction.test(text)&&!/\b(?:dial|ring|text|phone\s+\p{Lu}\w*)\b|कॉल|फ़ोन कर|डायल/iu.test(text)){
+    if(!protectedInstruction.test(text)&&!/\b(?:dial|ring|text|phone\s+(?!clock\b|time\b|device\b)\p{Lu}\w*)\b|कॉल|फ़ोन कर|डायल/iu.test(text)){
       for(const k of Object.keys(available))if(k.startsWith('device.'))delete available[k];
     }
   }
@@ -123,8 +140,13 @@ export function modelQuestion(text:string,f:Focus,prior=false){
   }
   // Give the decoder a closed set of properly bounded spans, not a text box
   // where it can invent entities or copy the system instruction.
-  const candidates=!listing&&f.trip&&(scoped||prior)?placeCandidates(text,f.trip.city):[];
-  if(!listing&&f.trip?.waitingFor==='city'){
+  const localTime=clockIntent(text);
+  if(localTime){
+    for(const key of Object.keys(available))if(!['chat','clarify','clock'].includes(key))delete available[key];
+    available.clock=registry.clock;
+  }
+  const candidates=!localTime&&!listing&&f.trip&&(scoped||prior)?placeCandidates(text,f.trip.city):[];
+  if(!localTime&&!listing&&f.trip?.waitingFor==='city'){
     const offered=requestedCity(text,f.trip);
     if(offered&&!candidates.includes(offered))candidates.push(offered);
   }
@@ -133,7 +155,10 @@ export function modelQuestion(text:string,f:Focus,prior=false){
     f.listing?'Selected item with public seller pages':'',f.sheet?'Active numeric worksheet in app memory':''].filter(Boolean);
   const scope=listing?' Choose chat for discussion, clarify for ambiguity.':scoped?' Prefer chat for general knowledge. Infer practical needs from the active context. Use independent only for an explicitly requested unrelated action.':'';
   const language=prior?'':' Infer the reply language from the current speaker, not from the JSON keys. Use mixed for Roman Hindi or Hinglish, hi for Hindi in Devanagari even with English labels, en for English. Treat the supplied language as a hint for ambiguous follow-ups.';
-  const prompt=scoped?[
+  const prompt=localTime?[
+    {role:'system',content:'Classify the current request in its own language. clock requests the present local device reading. chat discusses a concept. clarify means the time reference is ambiguous. Leave target empty. Use mixed for Roman Hindi, hi for Hindi script and en for English. /no_think'},
+    {role:'user',content:localTime.text},
+  ]:scoped?[
     {role:'system',content:['Choose the goal of the last user message. You can understand Hindi, Roman Hindi and English.',
       ...facts.map((fact,index)=>!listing&&index===0&&travel(f)?f.trip?.waitingFor==='city'?'The trip needs a destination. A place name answers this question as revise.':'Active itinerary for an existing destination and date':fact),
       ...Object.entries(available).map(([key,meaning])=>key+' = '+meaning),
@@ -162,6 +187,8 @@ export async function resolveDecision(text:string,f:Focus,
     const raw=await infer(request);
     if(!live()||revision!==reference(f))return;
     const value=boundedChoice(raw,request);
+    // Invalid output stays invalid. The shared interpreter can still
+    // independently authorize a current read from the user's own words.
     if(!value)return;
     if(value.goal==='independent')continue;
     const choice=decodeChoice(raw,scope);
@@ -366,9 +393,16 @@ export function interpret(text:string,f:Focus,p?:Decision):Checked{
   const result=(goal:Purpose,reason:string,reads:string[]=[],target='',missing?:string,comparison?:Comparison):Checked=>
     ({goal,reason,reference:ref,original:text,target,missing,reads,comparison,constraints:['read only',...(f.trip?.day?[f.trip.day]:[])]});
   const route=orientation(text,f);
+  if(p&&p.revision!==ref)return result('chat','stale scope');
+  const localTime=clockIntent(text);
+  if(localTime){
+    if(p?.goal==='clarify'||p?.target||p?.independent)return result('clarify','uncertain time reference',[],'','time reference');
+    if(p?.goal==='chat')return result('chat','general conversation');
+    if(!p||p.goal==='clock')return result('clock',p?'device time':'explicit local read',['clock']);
+    return result('clarify','rejected action',[],'','time reference');
+  }
   if(f.trip&&route!=='direct'&&pauseTripRead(text))return result('chat','trip paused');
   if(route==='excluded'||route==='direct')return result('chat',route);
-  if(p&&p.revision!==ref)return result('chat','stale scope');
   function delivered(listing:string,reason:string):Checked{
     const budget=deliveredBudget(text);
     return {...result('delivered',reason,['shipping'],listing),

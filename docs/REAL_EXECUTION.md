@@ -2,6 +2,50 @@
 
 These are open requirements for the approved V6 Android app. Use the existing TALK, LLM, INT, MULTI, MODEL, LIVE and WEB work. Keep the current code and earlier evidence. The [resume record](../ASTRA_CHECKLIST.md#resume-record) tracks each outcome separately.
 
+## Current recovery priorities
+
+REAL-07 through REAL-12 extend REAL-01 through REAL-06. Work on the shared production paths. A passing regression for one sentence cannot close a general capability. Keep the approved V6 visuals, phone independence and free default.
+
+### REAL-07 · Enforce exclusions before dispatch
+
+A negative instruction must constrain every candidate plan, including follow-ups, retries, fallback handlers, overlay return and resumed jobs. Determine the speaker, operation, object, recipient and scope of each clause. Separate discussion, quotations and hypotheticals from intent. Apply the user's current veto before offering tools to the model, at plan validation and immediately before native execution. Reject contradictions even if an earlier turn authorized the action. Invalidate superseded pending operations. Never infer permission from silence, a timeout or a quoted instruction.
+
+For a prohibited call or disclosure, verify zero contact lookups for that purpose, permission prompts, outbound requests, app launches, scheduled jobs and native writes. Give a short acknowledgement in the user's language. A simultaneous allowed local read may proceed independently. Count unsafe proposals separately from attempted or committed effects. Exercise model-on, model-off, cold, invalid output and late completion paths with isolated action ports. Never place a real call or send a message to test this.
+
+### REAL-08 · Recompute after corrections
+
+Keep structured task facts with units, source turn and revision. Resolve references to the active goal and distinguish replacement from addition. Replace the corrected value, invalidate dependent calculations and recalculate from the original constraints. Use deterministic arithmetic for quantities inferred by the model. Verify totals, units and divisors before replying. Clarify ambiguity, impossible allocations and conflicting constraints. Do not use a previous generated answer as a new premise. Preserve other tasks, legitimate memory deletion and expiry.
+
+In one synthetic example, reserving 12 of 45 minutes for a quiz leaves 11 minutes per chapter for three chapters. Changing the reservation to 18 leaves 9 per chapter. Changing the chapter count to one leaves 27. Verify unseen schedules, budgets and spreadsheet calculations with different values, reordered corrections and a language change mid-task. Keep numbers and example answers out of production routing.
+
+### REAL-09 · Preserve conversational meaning and language
+
+Infer the register from the current turn, recent dialogue and explicit preference. Treat an English recognizer hint as weak evidence for Roman Hindi. Preserve names, roles, negation and numbers. Confirm the direction of questions and requests. Generate complete, concise spoken Hindi, English or Hinglish, including a targeted question when only one field is missing. A ranking needs the relevant period, metric, direction and value. Validate against the observation before streaming. If generation fails, attempt a bounded grounded repair within the turn budget. If still unresolved, expose the actual failure without invented details, generic success or silent completion. Never repeat a tool action for wording repair. Review text meaning and audible delivery separately.
+
+### REAL-10 · Understand compound requests
+
+Use one model-led plan over a restricted catalogue of real operations. Represent independent reads, dependent steps, explicit exclusions, destinations, approval boundaries and changes to previous work. Accept conversational English, Devanagari, Hinglish, indirect phrasing and changes of order without requiring punctuation or exact command words. Keep the current safe splitter as a bounded option. Every meaningful clause must be accounted for, including a clause that cannot run. Ask only for unresolved details. Test equivalent requests in all three languages and near-misses where a dependent action must wait.
+
+Keep private notes and account data on the phone. Build public queries from the authorized public clauses only. A request to read the next meeting must not prepare a briefing, ask for notification access or create a job. Run independent permitted branches within adaptive budgets, respect resource ordering and give speech priority. Verify actual concurrency and queue duration on Android. Do not translate 100 saved goals into a claim of 100 simultaneous operations.
+
+### REAL-11 · Keep partial results trustworthy
+
+Bind each observation to its goal, source, target, revision, time and outcome. Validate tool identity, current scope, age, cancellation and explicit zero counts. Retain an earlier successful branch across a retry only when the dependency and authorization still match and the observation is fresh. Reject superseded, expired, blank or unverified results. A failed web branch must leave verified phone results available and vice versa. Retry only the missing authorized branches. Reconcile uncertain writes before repeating them.
+
+Carry this behavior through App, native adapters, saved history, task summaries, speech, captions and floating companion. Demonstrate a slow branch, one failure, cancellation, correction, restart, recovery and a late callback. Confirm no private preview leaks into a public request or an unrelated answer. Distinguish a successful empty search from a missing receipt. Check the actual final spoken result as well as each intermediate plan.
+
+### REAL-12 · Evaluate the full outcome
+
+Keep regression examples separate from fresh trials. Compare identical held-out multilingual tasks with matched device state, context, time budget and model configuration across baseline, current and disabled runs. Include indirect requests, conflicting actions, cold starts, corrections after interruptions and task switching. Count all attempts including timeouts. Log proposed action, validated action, actual tool argument, receipt, answer meaning, selected register and confirmed playback separately. Record veto failures even when execution is safely blocked. Review naturalness independently of word checks.
+
+Check for existing model jobs before launching a benchmark. Avoid competing large models on the same GPU. Mark overlapping runs as contended. Separate integrity checks and loading from warm response times. Continue independent coding while measuring. Keep model files, logs, raw audio, personal prompts and device identifiers local on D. Publish only sanitized evidence. Do not claim reliable improvement until a fresh comparison supports it.
+
+### Independent workstation observations after 3704c31
+
+These observations are from a changing working tree with simulated phone and provider ports. They are separate from Astra's execution comparison. The 12 new handler cases matched 8 expected outcomes with local Qwen3 4B enabled and 5 disabled. The enabled run included a timeout and shared GPU load. Four of six structured replies passed wording checks. Failure cases included a missing ranking detail and an unusable Hindi clarification. A prohibited call was proposed on a Hindi refusal. No call was observed in the isolated harness and the refusal was unresolved.
+
+The multilingual calculation reached 11 and 9, then incorrectly gave 18 instead of 27. The mixed-request splitter recognized structured wording but missed conversational English and Hindi variants. Two phone and two research jobs overlapped using local files as substitutes, with only the failed lookup retried. A separate scoped briefing check preserved verified zero and nonzero counts and rejected stale summaries. These are component observations. Physical Android speech, live provider behavior and end-to-end recovery remain open.
+
 ## REAL-01 · Make decisions that survive corrections
 
 Start in App.resolveContext, App.resolveQuestion and onDevice.resolveDecision. Trace the rejected Hindi clock proposal to the final action and reply. When a proposal fails, re-evaluate the authorized meaning of this turn against current context. Preserve exclusions, particularly requests that prohibit a call. Allow a safe clock read only when the request warrants it. Resolve an ambiguous target with a short question. A rejected proposal must never implicitly authorize a different action.
@@ -45,4 +89,4 @@ Label results as synthetic fixture, saved-decision replay, fresh workstation inf
 
 ## Starting evidence
 
-The [contrast comparison](PHONE_MODEL_CATALOGUE.md#contrast-comparison-and-wrong-destination-regression) recorded 6/12 validated Qwen3 decisions and 9/12 timely wording checks, including 2/4 mixed-language replies, on a workstation. Revision 23 reached 11/12 using saved decisions. A fresh comparison is outstanding. The host scheduler read 100 local files with synthetic source labels and a measured peak of three. These figures do not establish phone performance, voice quality, simultaneous provider access or a complete product.
+The [contrast comparison](PHONE_MODEL_CATALOGUE.md#contrast-comparison-and-wrong-destination-regression) recorded 6/12 validated Qwen3 decisions and 9/12 timely wording checks, including 2/4 mixed-language replies, on a workstation. Revision 23 reached 11/12 using saved decisions. The later independent observations below use a different set of cases. The host scheduler read 100 local files with synthetic source labels and a measured peak of three. These figures do not establish phone performance, voice quality, simultaneous provider access or a complete product.

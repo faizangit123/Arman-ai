@@ -1,11 +1,40 @@
 import {parallelReads} from './parallelReads.ts';
 import {readTools,type ReadTool} from './devicePlan.ts';
 
-export type ReadTask={steps:ReadTool[];results:Partial<Record<ReadTool,string>>;errors:Partial<Record<ReadTool,string>>;cancelled:boolean;meeting?:string;clockAt?:number};
+export type ReadReceipt={tool:ReadTool;task:string;revision:number;checked:number;count:number};
+export type ReadResult={tool:ReadTool;checked:number;count:number;preview:string};
+export type ReadTask={scope?:string;revision?:number;receipts?:Partial<Record<ReadTool,ReadReceipt>>;steps:ReadTool[];results:Partial<Record<ReadTool,string>>;errors:Partial<Record<ReadTool,string>>;cancelled:boolean;meeting?:string;clockAt?:number};
+let sequence=0;
+export function beginBriefing(task:ReadTask){
+  if(!task.scope)task.scope=Date.now().toString(36)+'-'+(++sequence).toString(36);
+  task.revision=(task.revision??0)+1;
+  task.receipts??={};
+  return task;
+}
+export function receiptFor(task:ReadTask,tool:ReadTool,now=Date.now()){
+  const entry=task.receipts?.[tool];
+  if(!task.scope||!task.steps.includes(tool)||!entry||entry.task!==task.scope||entry.tool!==tool||
+      !Number.isSafeInteger(entry.revision)||entry.revision<1||!Number.isSafeInteger(task.revision)||
+      entry.revision>task.revision!||!Number.isSafeInteger(entry.checked)||entry.checked<=0||entry.checked>now||
+      !Number.isSafeInteger(entry.count)||entry.count<0||!hasContent(task.results[tool])||task.errors[tool])return;
+  if(tool==='clock'){
+    const when=new Date(entry.checked);
+    const value=[when.getHours(),when.getMinutes(),when.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');
+    if(task.clockAt!==entry.checked||entry.count!==1||task.results.clock!==value)return;
+  }
+  return entry;
+}
+export function verifiedReads(task:ReadTask){
+  return task.steps.filter(tool=>!!receiptFor(task,tool));
+}
 // Keep historical clock readings distinguishable from a live answer in
 // the briefing, after a restart and when explicitly saved to a note.
 export function readLabel(task:ReadTask,tool:ReadTool){
-  if(tool!=='clock'||!task.results.clock)return readTools[tool];
+  if(tool!=='clock'||!task.results.clock){
+    const proof=receiptFor(task,tool);
+    return readTools[tool]+(proof?' · '+new Date(proof.checked).toLocaleString('en-IN'):
+      task.results[tool]?' · Earlier preview':'');
+  }
   const at=task.clockAt;
   return readTools.clock+' · '+(at&&Number.isSafeInteger(at)&&at>0&&at<=Date.now()?
     new Date(at).toLocaleString('en-IN'):'Earlier reading');
@@ -21,6 +50,11 @@ function hasContent(value:unknown):value is string{
   return typeof value==='string'&&value.trim().length>0;
 }
 export function restoreReads(task:ReadTask){
+  if(!Array.isArray(task.steps)||!task.steps.length||new Set(task.steps).size!==task.steps.length||
+      !task.steps.every(key=>Object.hasOwn(readTools,key))||!task.results||!task.errors||
+      typeof task.cancelled!=='boolean')throw Error('Invalid briefing');
+  if(task.scope&&(!/^[0-9a-z]+-[0-9a-z]+$/.test(task.scope)||!Number.isSafeInteger(task.revision)||
+      task.revision!<1||!task.receipts))throw Error('Invalid briefing scope');
   for(const step of task.steps){
     if(Object.prototype.hasOwnProperty.call(task.results,step)&&!hasContent(task.results[step])){
       delete task.results[step];
@@ -30,16 +64,17 @@ export function restoreReads(task:ReadTask){
   return task;
 }
 export function taskPending(task:ReadTask){
-  return !task.cancelled&&(!task.steps.length||task.steps.some(step=>!hasContent(task.results[step])));
+  return !task.cancelled&&(!task.steps.length||task.steps.some(step=>task.scope?!receiptFor(task,step):!hasContent(task.results[step])));
 }
 export async function executeReads(task:ReadTask,options:{
   save:(task:ReadTask)=>Promise<void>;cancelled:()=>boolean;
   only?:ReadTool;workers?:number;
-  read:(step:ReadTool)=>Promise<string>;progress:(step:ReadTool,index:number)=>void;
+  read:(step:ReadTool)=>Promise<string|ReadResult>;progress:(step:ReadTool,index:number)=>void;
 }){
-  const stopped=()=>task.cancelled||options.cancelled();
+  const {scope,revision}=task;
+  const stopped=()=>task.cancelled||options.cancelled()||scope!==task.scope||revision!==task.revision;
   restoreReads(task);
-  const jobs=task.steps.filter(step=>(!options.only||options.only===step)&&task.results[step]===undefined);
+  const jobs=task.steps.filter(step=>(!options.only||options.only===step)&&(!task.scope?task.results[step]===undefined:!receiptFor(task,step)));
   // The model can order sources, but cannot add tools or authorize writes.
   // Serialize access to calendar UI and the active message selection separately.
   const lanes:Partial<Record<ReadTool,string>>={
@@ -48,7 +83,7 @@ export async function executeReads(task:ReadTask,options:{
   };
   let saves=Promise.resolve();
   const save=()=>{
-    const snapshot={...task,steps:[...task.steps],results:{...task.results},errors:{...task.errors}};
+    const snapshot={...task,...scope&&{receipts:{...task.receipts}},steps:[...task.steps],results:{...task.results},errors:{...task.errors}};
     // Never let a pending snapshot from before cancellation revive this task.
     saves=saves.then(()=>stopped()?undefined:options.save(snapshot));
     return saves;
@@ -59,19 +94,33 @@ export async function executeReads(task:ReadTask,options:{
       options.progress(step,task.steps.indexOf(step));
       if(stopped())return;
       try{
-        const result=await options.read(step);
+        const start=Date.now();
+        const response=await options.read(step);
         if(stopped())return;
+        const result=typeof response==='string'?response:response.preview;
+        if(scope){
+          if(typeof response==='string'||response.tool!==step||!revision||!task.receipts||
+            !Number.isSafeInteger(response.count)||response.count<0||!Number.isSafeInteger(response.checked)||
+            response.checked<start||response.checked>Date.now()||!hasContent(result))throw Error('Missing source receipt.');
+          task.receipts[step]={task:scope,revision,tool:step,count:response.count,checked:response.checked};
+          if(step==='clock')task.clockAt=response.checked;
+        }
         if(!hasContent(result))throw Error('No result received.');
         const clean=result.trim();
         task.results[step]=clean.length>8000?clean.slice(0,8000)+'\n(Preview shortened.)':result;
         delete task.errors[step];
+        if(scope&&!receiptFor(task,step))throw Error('Inconsistent source receipt.');
       }catch(error){
         if(stopped())return;
+        if(scope){
+          delete task.receipts?.[step];
+          delete task.results[step];
+        }
         task.errors[step]=error instanceof Error?error.message:'This source is unavailable.';
       }
       await save();
     }
   });
-  if(options.cancelled()){task.cancelled=true;await options.save(task);}
+  if(scope===task.scope&&revision===task.revision&&options.cancelled()){task.cancelled=true;await options.save(task);}
   return task;
 }

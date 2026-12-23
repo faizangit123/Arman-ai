@@ -1,6 +1,6 @@
 # Android route and state map
 
-**[Real conversation and verified execution](../REAL_EXECUTION.md)** Keep queued, active, partial, awaiting review, uncertain and confirmed states distinct on return from an external app or process restart.
+**[Real conversation and verified execution](../REAL_EXECUTION.md)** Keep queued, active, partial, awaiting review, uncertain and confirmed states distinct on return from an external app or process restart. Track the revised fact and invalidate only dependent branches. Keep permission to read separate from permission to schedule, share or open another app.
 
 Trace [natural conversation and implied requests](../NATURAL_CONVERSATION.md) through intent, authorized context, missing evidence, tool validation, execution and spoken result. A missed keyword must not prevent semantic planning. Guard against stale results and duplicate dispatch after plan reconciliation.
 

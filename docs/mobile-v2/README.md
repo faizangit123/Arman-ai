@@ -1,6 +1,6 @@
 # Android requirements and earlier V2 decisions
 
-**[Real conversation and verified execution](../REAL_EXECUTION.md)** Treat older screens as historical references. Evaluate migrated routes with the current V6 conversation, concurrency and evidence requirements.
+**[Real conversation and verified execution](../REAL_EXECUTION.md)** Treat older screens as historical references. Evaluate migrated routes with the current V6 conversation, concurrency and evidence requirements. Carry forward the current rules for rejected actions, corrected arithmetic and independent task receipts into every retained journey.
 
 For [natural conversation and implied requests](../NATURAL_CONVERSATION.md), let people ask naturally without naming a command. Preserve the user’s language, context and privacy choices across Android entry points.
 

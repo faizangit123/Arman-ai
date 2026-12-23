@@ -1,6 +1,6 @@
 # Arman AI Android goal
 
-**[Real conversation and verified execution](../../docs/REAL_EXECUTION.md)** The character should make listening, work in progress, partial results and confirmed completion distinguishable even with speech muted or motion reduced.
+**[Real conversation and verified execution](../../docs/REAL_EXECUTION.md)** The character should make listening, work in progress, partial results and confirmed completion distinguishable even with speech muted or motion reduced. The user should hear the corrected answer without repeating the conversation and know which work remains unresolved.
 
 The approved V6 character should support [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md) by listening through pauses, asking only for missing details and speaking the practical result without requiring a command menu.
 

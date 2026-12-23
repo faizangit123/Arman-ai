@@ -280,7 +280,9 @@ export function resolveRegister(text:string,suggested?:Register):Register{
   const actual=route(text,'plan').lang;
   // A decoder defaulting every turn to English must not override a known
   // Hindi script or a Roman Hindi turn recognized in the current session.
-  const value=actual==='hi'||actual==='mixed'?actual:
+  const clearEnglish=/\b(?:why|which|where|does|would|should|could|will|what|how)\b/i.test(text)&&
+    /\b(?:the|it|you|they|we|someone|somebody|there|that|this|a|an|to|with|about|for)\b/i.test(text);
+  const value=actual==='hi'||actual==='mixed'||clearEnglish?actual:
     suggested==='hi'&&!/\p{Script=Devanagari}/u.test(text)?'mixed':suggested??actual;
   if(!testing)previousRegister=value;
   return value;

@@ -24,7 +24,7 @@ export type Observation=
   |{kind:'memory';stage:'add'|'replace'|'remove'|'retained'|'stored'|'removed';id?:number}
   |{kind:'fileCopy';name:string;folder:string;receipt:string}
   |{kind:'profile';name:string}
-  |{kind:'summaryCount';scope:'WhatsApp'|'inbox'|'reminders'|'notifications'|'memories'|'notes'|'apps'|'contacts'|'routines'|'questions'|'items'|'messages';count:number;priority?:boolean;important?:number}
+  |{kind:'summaryCount';checked?:number;scope:'commitments'|'preferences'|'WhatsApp'|'inbox'|'reminders'|'notifications'|'memories'|'notes'|'apps'|'contacts'|'routines'|'questions'|'items'|'messages';count:number;priority?:boolean;important?:number}
   |{kind:'search';stage:'review'|'handoff'|'inventory unavailable'|'paused'|'discarded';topic:'flight'|'rail'|'web';query?:string}
   |{kind:'progress';task:string}
   |{kind:'failure';task:string;state:'unverified'|'permission required'|'lookup refused'|'sharing refused'|'interrupted'}
@@ -41,7 +41,7 @@ export type Observation=
   |{kind:'reminder';status:'verified';when:string;receipt:string;repeat?:string}
   |{kind:'handoff';destination:string;state:'Android handoff'|'draft for review'}
   |{kind:'communication';operation:'SMS'|'email'|'WhatsApp'|'call';stage:'provider accepted'|'Android submission'|'call requested';target:string}
-  |{kind:'status';task:string;state:string};
+  |{kind:'status';task:string;state:string;checked?:number};
 
 export function planFacts(job:Mission,now:number):Observation{
   const r=job.forecast;
@@ -71,6 +71,7 @@ const sourceTime=(at:number)=>Number.isSafeInteger(at)&&at>0&&at<864000000000000
 // refer to one category even if the model also copies the expected label.
 type CountScope=Extract<Observation,{kind:'summaryCount'}>['scope'];
 const countNames:Record<CountScope,string[]>={
+  commitments:['प्रतिबद्धताएँ','वादे','commitment'],preferences:['पसंद','प्राथमिकताएँ','preference'],
   notes:['नोट्स','नोट','note'],reminders:['रिमाइंडर','रिमाइंडर्स','अनुस्मारक','reminder'],
   contacts:['संपर्क','सम्पर्क','कॉन्टैक्ट्स','contact'],apps:['ऐप','ऐप्स','एप्लिकेशन','app'],
   questions:['सवाल','प्रश्न','question','sawal'],routines:['रूटीन','दिनचर्या','routine'],
@@ -101,7 +102,7 @@ export function replyPrompt(data:Observation,language:string,repair=false,
   const register=/mixed|hinglish/i.test(language)?'Hinglish in Latin script mixing Hindi and English':/^hi/i.test(language)?'Hindi in Devanagari':'English';
   const hi=/^hi(?:-|$)/i.test(language)&&!/hinglish/i.test(language);
   const mixed=/mixed|hinglish/i.test(language);
-  let facts:unknown=data;
+  let facts:unknown=data.kind==='status'?{task:data.task,state:data.state}:data;
   let task:string;
   switch(data.kind){
     case 'search':
@@ -291,6 +292,11 @@ export function replyPrompt(data:Observation,language:string,repair=false,
     task=hi?'दी गई संख्या और वस्तु का नाम ज्यों का त्यों रखकर एक पूर्ण वाक्य में गिनती बताएं। अंत में क्रिया ज़रूरी है। संख्या अंक में लिखें।':
       'Kitne '+noun+' dikh rahe hain? Answer in conversational Hindi with digits and the exact noun '+noun+'. Use a Hindi verb.';
   }
+  if(data.kind==='summaryCount'&&data.checked!==undefined){
+    task+=['WhatsApp','inbox'].includes(data.scope)?
+      ' Count visible previews only. Include previews (प्रीव्यू in Hindi) and the exact app or inbox name.':
+      ' Report a visible count only. Never describe it as the total or infer priority, age or due dates.';
+  }
   const correction:Partial<Record<RevisionIssue,string>>={
     time:'Use present tense to ask for the missing information. No prior event is implied.',
     speaker:'The reader knows the answer and supplies it to you. Ask them directly.',
@@ -444,6 +450,8 @@ export function elicitsValue(field:string,question:string,known:string[]=[]){
     !/\b(?:should you|do i want|would i|i prefer|(?:kya\s+)?main\s+(?:aapko|tumhe)\b.*\b(?:bata\w*|de\s*du\w*)|i need you to ask|main chaht\w*)\b/iu.test(question);
 }
 export function checkedReply(data:Observation,raw:string,now=Date.now(),language=''){
+  if((data.kind==='summaryCount'||data.kind==='status')&&data.checked!==undefined&&
+     (!Number.isSafeInteger(data.checked)||data.checked<=0||data.checked>now||now-data.checked>=900000))return;
   const text=raw.trim(),s=lower(text);
   if(/[^\p{Script=Latin}\p{Script=Devanagari}\p{Script=Common}\p{Script=Inherited}]/u.test(text))return;
   // Language labels and instructions are not evidence of the output language.
@@ -540,6 +548,10 @@ export function checkedReply(data:Observation,raw:string,now=Date.now(),language
     if(!has(data.name)||!matches(data.name)||/[?？]|\b(?:contact|account|not|never|call you now|phone)\b|नहीं/i.test(s))return;
   }else if(data.kind==='summaryCount'){
     if(/\b(?:scope|subset|schema|variable|field|json)\b|(?:^|\s)(?:count|label)\s*:/iu.test(s))return;
+    if(data.checked!==undefined){
+      if(/\b(?:all|every|total|only|remaining|unread|deleted|new|latest|urgent|important|priority|pending|overdue|due|tomorrow|today|sirf|sabhi|saare|kul)\b|सभी|कुल|सिर्फ|ज़रूरी|बाकी|नए|आज|कल|बकाया/iu.test(s))return;
+      if(['WhatsApp','inbox'].includes(data.scope)&&!/preview|प्रीव्यू|झलक/iu.test(s))return;
+    }
     if(!countedEntity(data.scope,has)||!Number.isSafeInteger(data.count)||data.count<0||!matches(data.count,...data.important===undefined?[]:[data.important])||
       data.important!==undefined&&(data.important>data.count||data.important<0||!/\bimportant\b|महत्वपूर्ण|ज़रूरी/i.test(s))||
       /\b(?:send|reply|call|received|none|no|not|never)\b|नहीं|[?%₹]/i.test(s))return;

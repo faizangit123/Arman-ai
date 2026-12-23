@@ -1,6 +1,6 @@
 # Arman AI · Character studio
 
-**[Real conversation and verified execution](../../../../../docs/REAL_EXECUTION.md)** The rig consumes listening, speaking and verified outcome states. A finished animation has no authority to mark a task complete.
+**[Real conversation and verified execution](../../../../../docs/REAL_EXECUTION.md)** The rig consumes listening, speaking and verified outcome states. A finished animation has no authority to mark a task complete. Reset mouth and gaze activity for cancelled playback without losing the current listening state or other task progress.
 
 For [natural conversation and implied requests](../../../../../docs/NATURAL_CONVERSATION.md), map the existing character poses to session events. Keep animation independent of exact user phrases or a specific language model.
 

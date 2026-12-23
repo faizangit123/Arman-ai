@@ -7,7 +7,10 @@ import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
 import * as meaning from './understanding.ts';
 import {discussionOnly,excludedLookup,quotedRequest} from './meaning.ts';
-import {briefingReads,requestedReads,explicitBriefing} from './devicePlan.ts';
+import {briefingFacts,briefingScope} from './briefingFacts.ts';
+import * as reads from './readTask.ts';
+import {answered,runGroup,groupProgress} from './researchGroup.ts';
+import {readTools,briefingReads,requestedReads,explicitBriefing} from './devicePlan.ts';
 import {coordinate,missionExpired,restoreMission,reviseMission,missionCorrection} from './mission.ts';
 import {tripObservations} from './tripObservations.ts';
 import {planFacts,phoneClock,recentClock,checkedReply,replyPrompt} from './semanticReply.ts';
@@ -16,7 +19,7 @@ import {speechExpiry,remainingReply} from './replyDelivery.ts';
 
 const source=readFileSync(new URL('./App.tsx',import.meta.url),'utf8');
 const syntax=ts.createSourceFile('App.tsx',source,ts.ScriptTarget.Latest,true);
-const names=new Set(['forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech']);
+const names=new Set(['runPhoneReads','checkpoint','calendarAccess','runResearchGroup','forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech']);
 const handlers=[];
 function collect(node){
   if(ts.isFunctionDeclaration(node)&&names.has(node.name?.text))handlers.push(node.getText(syntax));
@@ -671,4 +674,100 @@ test('an interrupted geocoding result cannot start a forecast or authorize a spo
   assert.ok(!answers.some(answer=>answer?.rain));
   assert.equal(saved.at(-1).city,'Pune');
   assert.equal(saved.at(-1).state,'paused');
+});
+
+test('a rejected handset call is never delegated and only an independently warranted clock reaches speech',async()=>{
+  for(const [text,lang] of [
+    ['फ़ोन की घड़ी में इस समय कितने बजे हैं?','hi'],
+    ['Abhi phone par kya waqt hai?','mixed'],
+    ['Could you tell me the current local time?','en'],
+    ['किसी को कॉल मत करना, अभी कितने बजे हैं?','hi'],
+  ]){
+    const {port,answers,calls}=conversation();
+    const prior=port.missionRef.current;
+    port.resolveRegister=()=>lang;
+    port.selectTurnVoice=async selected=>{assert.equal(selected,lang);};
+    port.interpretDeviceCall=()=>assert.fail('closed action must not enter the device decoder');
+    port.decideTurn=(input,focus)=>meaning.resolveDecision(input,focus,async request=>{
+      assert.deepEqual(request.format.properties.goal.enum.sort(),['chat','clarify','clock']);
+      assert.deepEqual(request.format.properties.target.enum,['']);
+      assert.ok(!JSON.stringify(request).includes(prior.city));
+      return JSON.stringify({goal:'device.call',register:lang,target:''});
+    },()=>true);
+    await port.resolveQuestion(text);
+    const fact=answers.at(-1);
+    assert.deepEqual(recentClock(fact.value,fact.checked),fact);
+    assert.equal(port.missionRef.current,prior);
+    assert.equal(port.suggestedDevice,undefined);
+    assert.deepEqual(calls,[]);
+    const reply=replySession().port;
+    reply.observation.current=fact;
+    const line=lang==='hi'?'अभी समय '+fact.value+' है।':lang==='mixed'?'Abhi time '+fact.value+' hai.':'The local time is '+fact.value+'.';
+    reply.generate=async item=>checkedReply(item,line,Date.now(),lang);
+    assert.equal(await reply.finishReply(''),line);
+    assert.equal(reply.approvedText.current,line);
+    assert.equal(reply.approvedUntil.current,fact.checked+30000);
+  }
+});
+test('a time mention does not give a rejected action authority to read a clock',()=>{
+  for(const q of ['What time is my next flight now?', 'What is my phone screen time?',
+    'What time is it in Cairo now?', 'If I call now what time will they see?',
+    'Translate “What is the local time?”', 'Abhi kitne baje meeting hai?', 'फोन पर अभी कितने बजे अलार्म लगाऊँ?',
+    'What was the last call time on my phone?', 'What time does the local train leave?']){
+    assert.equal(meaning.clockIntent(q),undefined,q);
+    assert.deepEqual(meaning.interpret(q,{turn:99}).reads,[],q);
+  }
+});
+
+function combinedPorts(){
+  const {port,report}=replySession();
+  const noop=()=>{},saved=[],requests=[];
+  Object.assign(port,{...reads,briefingFacts,briefingScope,readTools,answered,runGroup,groupProgress,
+    AbortController,clearTimeout,setTimeout,currentTask:ref(null),webRun:ref(null),stopReads:ref(false),
+    savingTask:ref(Promise.resolve()),SecureStore:{setItemAsync:async(_,data)=>saved.push(JSON.parse(data))},
+    setReadTask:noop,keepNews:noop,keepWeb:noop,setGroupPage:noop,setWebMetrics:noop,setCheckingWeb:noop,
+    setTaskPose:noop,setStep:noop,progressReply:noop,rememberGroup:noop,persistConversation:async()=>{},
+    journal:ref([]),stopWebMonitor:noop,readCapacity:async()=>({local:2,web:2}),setPreviewRows:noop,
+    discover:async query=>{requests.push(query.terms);return report;},readNoteRows:async()=>[{body:'private item'}],
+    Notifications:{getAllScheduledNotificationsAsync:async()=>{throw Error('device offline');}},
+    setScheduled:noop,phoneClock,selectedEmail:ref(null),lastMessageSource:ref(null),inbox:ref(null),
+    accountKey:item=>item.key});
+  return {port,saved,requests,batch:{rows:[{query:report.query}],selected:0}};
+}
+test('real App parallel handlers retain correct scoped counts on independent phone and web failures',async()=>{
+  for(const unavailable of [false,true]){
+    const {port,saved,requests,batch}=combinedPorts();
+    if(unavailable)port.discover=async query=>{requests.push(query.terms);throw Error('unavailable');};
+    await port.runResearchGroup(batch,['notes','reminders']);
+    assert.deepEqual(requests,['daylight duration']);
+    const facts=[port.observation.current,...port.additional.current];
+    assert.equal(facts.filter(v=>v.kind==='source').length,unavailable?0:2);
+    assert.ok(facts.some(v=>v.kind==='failure'&&v.task==='Scheduled reminders'));
+    assert.equal(facts.some(v=>v.task==='Public sources'),unavailable);
+    assert.equal(facts.find(v=>v.scope==='notes').count,1);
+    assert.ok(!JSON.stringify(facts).includes('private item'));
+    assert.deepEqual(reads.verifiedReads(saved.at(-1)),['notes']);
+    port.generate=async fact=>fact.kind==='summaryCount'?checkedReply(fact,'I see 1 note.',Date.now(),'en'):undefined;
+    assert.equal(await port.finishReply(''),'I see 1 note.');
+    await port.early.current.done;
+    assert.deepEqual(port.spoken,['I see 1 note.']);
+    assert.equal(requests.length,1);
+  }
+});
+test('a mailbox switch during the network wait cannot update the active message or produce a receipt',async()=>{
+  const {port,saved,batch}=combinedPorts();
+  let id=1;
+  port.selectedMailbox=async()=>({key:id});
+  port.readMail=async()=>{id++;return [{sender:'other',subject:'secret'}];};
+  await port.runResearchGroup(batch,['inbox']);
+  assert.equal(port.inbox.current,null);
+  assert.ok(!JSON.stringify(saved).includes('secret'));
+  assert.ok(port.additional.current.some(f=>f.kind==='failure'&&f.task==='Unread email'));
+});
+test('a superseded phone branch cannot publish a late private read',async()=>{
+  const {port,saved,batch}=combinedPorts();
+  port.readNoteRows=async()=>{port.handoffSequence.current++;return [{body:'superseded note'}];};
+  await port.runResearchGroup(batch,['notes']);
+  assert.ok(!JSON.stringify(saved).includes('superseded note'));
+  assert.equal(port.approvedText.current,'');
 });

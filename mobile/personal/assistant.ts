@@ -37,10 +37,12 @@ export async function remember(body: string) {
   if (!await db.getFirstAsync('SELECT id FROM memory WHERE body=?', text)) throw Error('Could not verify the saved note.');
   return 'Saved in your phone memory.';
 }
-export async function recall() {
+export async function readNoteRows() {
   const db = await openDatabase();
-  const notes = await db.getAllAsync<{body:string}>('SELECT body FROM memory ORDER BY id DESC LIMIT 30');
-  return notes.map(note => note.body).join('\n') || 'Your phone memory is empty.';
+  return db.getAllAsync<{body:string}>('SELECT body FROM memory ORDER BY id DESC LIMIT 30');
+}
+export async function recall() {
+  return (await readNoteRows()).map(note=>note.body).join('\n') || 'Your phone memory is empty.';
 }
 
 export async function remind(body: string, date: Date) {

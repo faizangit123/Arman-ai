@@ -1,6 +1,6 @@
 # Private Android review build
 
-**[Real conversation and verified execution](../../docs/REAL_EXECUTION.md)** Check each review edition for the production entry point and absence of simulated checkout or canned responses. Record the packaged engine separately from the one observed serving a turn.
+**[Real conversation and verified execution](../../docs/REAL_EXECUTION.md)** Check each review edition for the production entry point and absence of simulated checkout or canned responses. Record the packaged engine separately from the one observed serving a turn. Label runs with the serving engine, build revision and competing GPU activity. Run real action checks through isolated ports before any device verification.
 
 For [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md), identify the exact model, active route and build used for unseen requests. Verify local interpretation independently of live provider and microphone evidence.
 

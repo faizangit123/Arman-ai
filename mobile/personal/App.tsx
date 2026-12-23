@@ -86,7 +86,8 @@ import {readSelection} from './mailReading';
 import {rankMail,describeLocalPhoto,localChat,planReads} from './onDevice';
 import {readTools,requestedReads,briefingReads,explicitBriefing} from './devicePlan';
 import {statusQuestion,activitySnapshot} from './goalQueue';
-import {newReadTask,restoreReads,taskPending,executeReads,readLabel,type ReadTask} from './readTask';
+import {briefingScope,briefingFacts,type BriefingScope} from './briefingFacts';
+import {beginBriefing,verifiedReads,receiptFor,type ReadResult,newReadTask,restoreReads,taskPending,executeReads,readLabel,type ReadTask} from './readTask';
 import * as SecureStore from 'expo-secure-store';
 import {VoiceStage,VoiceControls} from './VoiceStage';
 import {ReminderStudio} from './ReminderStudio';
@@ -98,7 +99,7 @@ import {taskCommand,taskSnapshot,type TaskCommand} from './taskControl';
 import {controlTask,resumePendingGoals,goalHistory,subscribeGoals,createGoal,createMeetingReview,executeGoal,approveGoal,cancelGoal,retryGoal,timeGoal,goalReport,askAboutGoal,searchGoalContact} from './goalRunner';
 import {verifyGoalPerson} from './goalTools';
 import {liveMeetingOccurrences} from './goalTools';
-import {sharingVeto,contextTrip,waitingDestination,explicitRevision,pauseTripRead,interpret,modelQuestion,orientation,type Focus} from './understanding';
+import {clockIntent,sharingVeto,contextTrip,waitingDestination,explicitRevision,pauseTripRead,interpret,modelQuestion,orientation,type Focus} from './understanding';
 
 import {placeLabel} from './placeChoice';
 import {considerMeaning,discussionOnly,excludedLookup,interpretNeed,quotedRequest} from './meaning';
@@ -107,7 +108,7 @@ import {forecastRain} from './forecastRain';
 import {model as phoneModelName} from './adaptive';
 import {tripObservations} from './tripObservations';
 import {registerTurn,resolveRegister} from './onDevice';
-import {offerFacts,phoneClock,recentClock,type Observation} from './semanticReply';
+import {offerFacts,phoneClock,type Observation} from './semanticReply';
 import {discardAudition,auditionActive,auditionRequested,auditionAnswer,bindSpeechPath,checkPlayback,currentPhone,qualifyNext,composeReply,type WordingTrace,decideTurn,observeUsefulSpeech,voiceInUse,inferMission,chooseGoalTools,interpretDeviceCall} from './onDevice';
 import {canInterpret,type DeviceCall} from './deviceCall';
 import {checklistReply} from './listDialogue';
@@ -118,12 +119,12 @@ import {reminderTime} from './reminderTime';
 import {turnTiming,describeTiming,type InputPath,type TurnSample} from './turnTiming';
 import {VoiceSession,ConversationWrites,closesPanel,microphoneIssue,type CaptureStatus,type VoiceStop} from './voiceSession';
 import {movedReview,type MeetingDraft,prepareAlert,leadMinutes,alertKey,validateAlert,reviewedTime,asksForReceipt,meetingReceipt,MeetingChanged} from './meetingReminder';
-import {inspectMeeting,singleEventStart,type MeetingField,readOccurrence,addPrepFile, answerMeetingFollowUp, isNextMeetingRequest, prepareMeeting, openMeetingBrief, readMeetingBrief, waitForMeetingBrief} from './meetingPrep';
+import {inspectMeeting,singleEventStart,type MeetingField,readOccurrence,addPrepFile, answerMeetingFollowUp, isNextMeetingRequest, prepareMeeting, openMeetingBrief, readMeetingBrief} from './meetingPrep';
 import {actionReply, actions, proposedAction, type NextAction} from './nextAction';
 import {meetingQuestion,meetingFollowUp, recognitionRetryDelay, voiceTurn, type VoiceMode} from './voiceTurns';
 import {checkScam, scamRequest} from './scam';
 import {ExpoSpeechRecognitionModule, useSpeechRecognitionEvent} from 'expo-speech-recognition';
-import {Message, messages, openDatabase, recall, remember,scheduleReminder} from './assistant';
+import {Message, messages, openDatabase, readNoteRows, recall, remember,scheduleReminder} from './assistant';
 
 Notifications.setNotificationHandler({handleNotification:async()=>({
   shouldShowBanner:true,shouldShowList:true,shouldPlaySound:true,shouldSetBadge:false
@@ -725,6 +726,22 @@ function Assistant({desk}:{desk?:TripDesk}) {
       }
       const proposal=await decideTurn(question,focus,token.signal);
       if(!same()){silenceReply.current=true;return '';}
+      // Handle an explicit local reading before any unrelated device
+      // action or legacy parser. The model never supplies the clock value.
+      if(clockIntent(question)){
+        const time=interpret(question,focus,proposal);
+        const register=resolveRegister(question,proposal?.register);
+        await selectTurnVoice(register);
+        if(!same())return interruptedControl('Local time');
+        if(time.goal==='clock'&&time.reads.length===1&&time.reads[0]==='clock'){
+          const reading=phoneClock();
+          event.current={task:'Local time',outcome:'Device clock read'};
+          return observed(reading);
+        }
+        if(time.reason==='stale scope')return interruptedControl('Local time');
+        if(time.goal==='chat')return localChat(question,[],streamAnswer,true,undefined,register);
+        return observed({kind:'clarification',field:'time reference'});
+      }
       if(scope==='excluded'){
         // Exclusions can also be direct local controls. Preserve those
         // and explicitly scoped multi-reads for the normal review gates.
@@ -964,12 +981,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
     rememberGroup({rows,selected:index});setGroupPage(Math.floor(index/4));
   }
   async function runResearchGroup(input:ResearchGroup,phone:ReturnType<typeof requestedReads>=[]){
-    if(phone.length&&currentTask.current&&taskPending(currentTask.current)){
-      event.current={task:'Phone checks',outcome:'Earlier task pending'};
-      return observed({kind:'status',task:'Phone checks',state:'earlier task pending in Activity'});
-    }
-    const request=new AbortController();
-    const current=()=>webRun.current===request&&!request.signal.aborted&&AppState.currentState==='active';
+    const pending=phone.length&&currentTask.current&&taskPending(currentTask.current);
+    const request=new AbortController(),turn=handoffSequence.current;
+    const current=()=>webRun.current===request&&turn===handoffSequence.current&&!request.signal.aborted&&AppState.currentState==='active';
     const batch={...input,rows:input.rows.slice()};
     webRun.current=request;
     keepWeb(null);keepNews(null);setGroupPage(0);setWebMetrics(null);
@@ -984,10 +998,10 @@ function Assistant({desk}:{desk?:TripDesk}) {
     try{
       const capacity=await readCapacity(()=>NativeModules.ArmanNews.readCapacity());
       if(!current())return interruptedControl('Research');
-      const previousPhoneTask=currentTask.current;
-      let phoneFailed=false;
-      const local=phone.length?runPhoneReads('',phone,false,undefined,request.signal)
-        .catch(()=>{phoneFailed=true;return 'Phone checks need attention. Review the briefing in Activity.';}):Promise.resolve('');
+      let phoneScope:BriefingScope|undefined;
+      const local=phone.length&&!pending?runPhoneReads('',phone,false,undefined,request.signal,scope=>{phoneScope=scope;})
+        .catch(()=>{phoneScope=undefined;return '';}):Promise.resolve('');
+      let webFailed=false;
       await runGroup(batch,{
         signal:request.signal,workers:capacity.web,
         measured:metrics=>{if(current())setWebMetrics(metrics);},
@@ -1001,11 +1015,11 @@ function Assistant({desk}:{desk?:TripDesk}) {
           setStep(done+' of '+total+' checked · '+state.rows.filter(answered).length+' with sources');
         },
         save:async state=>{
-          if(webRun.current!==request)return;
+          if(!current())return;
           rememberGroup(state);
           await persistConversation(journal.current);
         }
-      });
+      }).catch(()=>{webFailed=true;});
       const phoneResult=await local;
       if(!current())return interruptedControl('Research');
       const {ready,total,remaining,current:selected}=groupProgress(batch);
@@ -1013,17 +1027,19 @@ function Assistant({desk}:{desk?:TripDesk}) {
       setGroupPage(Math.floor(Math.max(0,batch.rows.indexOf(selected))/4));
       event.current={task:'Research questions',outcome:ready+' / '+total+' with current sources'};
       if(phoneResult)setPreviewRows([phoneResult]);
-      if(!selected?.report)return observed({kind:'failure',task:'Public sources',state:'unverified'});
+      const localFacts:Observation[]=pending?[{kind:'status',task:'Phone checks',state:'earlier task pending in Activity'}]:
+        phone.length?briefingFacts(currentTask.current,phoneScope):[];
+      if(!selected?.report){
+        const failure:Observation={kind:'failure',task:'Public sources',state:'unverified'};
+        if(!localFacts.length)return observed(failure);
+        const [primary,...others]=localFacts;
+        additional.current.push(...others,failure);
+        return observed(primary);
+      }
       const result=cite(selected.report);
       if(remaining)additional.current.push({kind:'failure',task:'Remaining questions',state:'unverified'});
-      if(phone.length){
-        const task=currentTask.current;
-        additional.current.push(phoneFailed||!task||task===previousPhoneTask||task.cancelled||taskPending(task)||
-          phone.some(step=>!task.steps.includes(step))?
-          {kind:'failure',task:'Phone checks',state:'unverified'}:
-          recentClock(task.results.clock,task.clockAt)??
-          {kind:'status',task:'Phone checks',state:'results available'});
-      }
+      if(webFailed)additional.current.push({kind:'failure',task:'Research checkpoint',state:'unverified'});
+      additional.current.push(...localFacts);
       return result;
     }finally{
       clearTimeout(timer);clearTimeout(intro);
@@ -1610,13 +1626,14 @@ function Assistant({desk}:{desk?:TripDesk}) {
     for(const fact of facts){
       if(sequence!==handoffSequence.current||silenceReply.current||AppState.currentState!=='active')break;
       // A relation has no referent if either source failed validation.
-      if(fact.kind==='comparison'&&clauses.length!==2)break;
+      if(fact.kind==='comparison'&&clauses.length!==2)continue;
       const phrase=await generate(fact);
       if(sequence!==handoffSequence.current||silenceReply.current)break;
       if(!phrase){
-        // A secondary success cannot replace a failed primary question or
-        // approval. Keep every receipt in its own interface.
-        if(fact===data)break;
+        // Never replace an approval or dependent claim with a secondary answer.
+        // Independent reads retain their own proof even if another clause fails.
+        if(fact===data&&fact.kind!=='source'&&!(fact.kind==='detail'&&fact.field==='time')&&
+            !((fact.kind==='summaryCount'||fact.kind==='status')&&fact.checked!==undefined))break;
         partialSpeech.current='Partial spoken result · Check the remaining task details';
         missingSpeech(partialSpeech.current);
         continue;
@@ -2311,8 +2328,10 @@ function Assistant({desk}:{desk?:TripDesk}) {
       offer(null);
       systemConsent.current=consent==='yes';setServiceAllowed(systemConsent.current);
       if(storedTask && active){
-        const task=restoreReads(JSON.parse(storedTask));
-        currentTask.current=task;setReadTask(task);
+        try{
+          const task=restoreReads(JSON.parse(storedTask));
+          currentTask.current=task;setReadTask(task);
+        }catch{setSpeechIssue('Stored briefing unavailable · review sources before retrying');}
       }
       if(storedReview){
         const restored=JSON.parse(storedReview) as Review;
@@ -3074,14 +3093,6 @@ function Assistant({desk}:{desk?:TripDesk}) {
     }
     return String(await phoneApps.communicate(request.kind==='call'?'dial':request.kind,destination.address,request.body));
   }
-  async function scheduledReminders(limit?:number) {
-    const reminders=await Notifications.getAllScheduledNotificationsAsync();
-    setScheduled(reminders);
-    const bodies=reminders.map(item=>item.content.body).filter((body):body is string=>Boolean(body));
-    if(!bodies.length)return ['Reminders',reminders.length].join(' · ');
-    if(!limit || bodies.length<=limit)return bodies.join('\n');
-    return bodies.slice(0,limit).join('\n')+'\nRemaining · '+(bodies.length-limit);
-  }
   async function executeSuggestion(action:NextAction) {
     if(action==='reminders')return listReminderFacts();
     if(action==='inbox')return checkInbox();
@@ -3508,82 +3519,108 @@ function Assistant({desk}:{desk?:TripDesk}) {
     }
     return showInbox(account,search?.[1],list?.[1]?.toLowerCase()==='important',/^summarize/i.test(question));
   }
-  async function runPhoneReads(question:string,reads:ReturnType<typeof requestedReads>,resume:boolean,only?:keyof typeof readTools,paired?:AbortSignal){
+  async function runPhoneReads(question:string,reads:ReturnType<typeof requestedReads>,resume:boolean,only?:keyof typeof readTools,paired?:AbortSignal,bind?:(key:BriefingScope)=>void){
       const previousTask=currentTask.current;
       if(resume&&(!previousTask||!taskPending(previousTask)))return observed({kind:'status',task:'Phone checks',state:'nothing pending'});
       if(!resume&&previousTask&&taskPending(previousTask))return observed({kind:'status',task:'Phone checks',state:'unfinished'});
       stopReads.current=false;
-      const task=resume?previousTask!:newReadTask(reads,!!paired);
-      event.current={task:task.steps.map(id=>readTools[id]).join(' + '),outcome:'In progress'};
+      const turn=handoffSequence.current;
+      const task=beginBriefing(resume?previousTask!:newReadTask(reads,!!paired));
+      const revision=task.revision;
+      const owns=()=>handoffSequence.current===turn&&currentTask.current?.scope===task.scope&&
+        currentTask.current?.revision===revision;
+      const active=()=>owns()&&!stopReads.current&&!task.cancelled&&!paired?.aborted&&AppState.currentState==='active';
+      const taskName=()=>task.steps.map(id=>readTools[id]).join(' + ');
+      if(!paired)event.current={task:taskName(),outcome:'In progress'};
       await checkpoint(task);
+      if(!active())return '';
       if(!resume&&!paired){
         setStep('Planning your phone task…');
-        task.steps=await planReads(question,reads);await checkpoint(task);
+        const steps=await planReads(question,reads);
+        if(!active())return '';
+        task.steps=steps;await checkpoint(task);
       }
+      const binding=briefingScope(task);
+      bind?.(binding);
       let needsCalendar=false;
       const capacity=await readCapacity(()=>NativeModules.ArmanNews.readCapacity());
-      await executeReads(task,{workers:capacity.local,save:checkpoint,cancelled:()=>stopReads.current||!!paired?.aborted,only,
-        progress:tool=>setStep(Object.keys(task.results).length+' of '+task.steps.length+' ready · Checking '+readTools[tool]),
+      await executeReads(task,{workers:capacity.local,save:async snapshot=>{
+          if(owns())await checkpoint(snapshot);
+        },cancelled:()=>!active(),only,
+        progress:tool=>{if(active()&&!paired)setStep(verifiedReads(task).length+' of '+task.steps.length+' ready · Checking '+readTools[tool]);},
         read:async tool=>{
-          if(paired&&['todayAgenda','tomorrowAgenda','nextMeeting'].includes(tool)){
-            if(!await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CALENDAR))
-              throw Error('Calendar access pending. Retry the phone check to review permission.');
-            if(paired.aborted)return '';
-          }
-          if(tool==='todayAgenda'||tool==='tomorrowAgenda'){
+          const result=(preview:string,count:number,checked=Date.now()):ReadResult=>{
+            if(!active())throw Error('Interrupted');
+            return {tool,count,preview,checked};
+          };
+          if(tool==='todayAgenda'||tool==='tomorrowAgenda'||tool==='nextMeeting'){
             const offset=tool==='tomorrowAgenda'?1:0;
-            try{return await readAgenda(offset,false);}
-            catch(error){if(error instanceof PhoneAccessNeeded)needsCalendar=true;throw error;}
+            try{
+              await calendarAccess(!paired&&!needsCalendar,offset);
+              if(!active())throw Error('Interrupted');
+              if(tool==='nextMeeting'){
+                // Looking up an event cannot authorize queuing a prep job or reading attached notes.
+                const item=await inspectMeeting(null);
+                await calendarAccess(false,offset);
+                if(!item||!Number.isSafeInteger(item.start)||item.start<=0||!item.key)throw Error('Meeting unavailable.');
+                return result([item.title,new Date(item.start).toLocaleString('en-IN'),item.location].filter(Boolean).join('\n'),1);
+              }
+              const items=await appointments(offset);
+              await calendarAccess(false,offset);
+              return result(describeAppointments(items,offset),items.length);
+            }catch(error){if(error instanceof PhoneAccessNeeded)needsCalendar=true;throw error;}
           }
           if(tool==='inbox'){
             const account=await selectedMailbox();
-            if(!account)throw Error('Connect Gmail or Outlook, choose the mailbox, then resume the briefing.');
+            if(!account||!active())throw Error('Choose a connected mailbox to resume.');
             const items=await readMail(account,'',false);
+            const again=await selectedMailbox();
+            if(!again||accountKey(account)!==accountKey(again))throw Error('Mailbox changed.');
+            const output=result(items.map((item,i)=>(i+1)+'. '+item.sender+' · '+item.subject).join('\n')||'Inbox previews · 0',items.length);
             inbox.current={account:accountKey(account),address:account.address,items};selectedEmail.current=null;lastMessageSource.current='email';
-            return items.length?items.map((item,i)=>(i+1)+'. '+item.sender+' · '+item.subject).join('\n'):'No unread messages in '+account.address+'.';
+            return output;
           }
           if(tool==='whatsapp'){
-            if(!phoneApps.mailPreviewsSupported)throw Error('The sharing edition can summarize messages shared into Arman.');
-            const state=await phoneApps.connections();
-            if(!state.mailAlerts || state.prioritySources.whatsapp===false)throw Error('Enable WhatsApp previews in Connections, then resume the briefing.');
+            if(!phoneApps.mailPreviewsSupported)throw Error('Preview access unavailable.');
+            const authorize=async()=>{
+              const state=await phoneApps.connections();
+              if(!active()||!state.mailAlerts||state.prioritySources.whatsapp===false)throw Error('Check WhatsApp access in Connections.');
+            };
+            await authorize();
             const items:WhatsPreview[]=JSON.parse(await phoneApps.notificationAction('whatsapp','',''));
+            await authorize();
+            const output=result(items.map((item,i)=>(i+1)+'. '+item.name+' · '+(item.body||'Text withheld by Android.')).join('\n')||'WhatsApp previews · 0',items.length);
             whatsList.current=items;selectedPreview.current='';lastMessageSource.current='whatsapp';
-            return items.length?items.map((item,i)=>(i+1)+'. '+item.name+' · '+(item.body || 'Text withheld by Android.')).join('\n'):'No active WhatsApp previews.';
+            return output;
           }
-          if(tool==='notes')return recall();
-          if(tool==='commitments' || tool==='preferences'){
+          if(tool==='notes'){
+            const rows=await readNoteRows();
+            return result(rows.map(item=>item.body).join('\n')||'Saved notes · 0',rows.length);
+          }
+          if(tool==='commitments'||tool==='preferences'){
             const items=(await listFacts()).filter(f=>f.kind===(tool==='commitments'?'commitment':'preference'));
-            return items.map(f=>f.value+(f.due?' · '+new Date(f.due).toLocaleString():'')).join('\n') || 'None saved.';
+            return result(items.map(f=>f.value+(f.due?' · '+new Date(f.due).toLocaleString():'')).join('\n')||readTools[tool]+' · 0',items.length);
           }
-          if(tool==='reminders')return scheduledReminders();
-          if(tool==='clock'){
-            const clock=phoneClock();
-            task.clockAt=clock.checked;
-            return clock.value;
+          if(tool==='reminders'){
+            const reminders=await Notifications.getAllScheduledNotificationsAsync();
+            const output=result(reminders.map(item=>item.content.body).filter(Boolean).join('\n')||'Reminders · '+reminders.length,reminders.length);
+            setScheduled(reminders);
+            return output;
           }
-          if(!task.meeting){
-            try{await prepareMeeting(await openDatabase(),id=>{meetingId.current=id;},open=>{permissionOpen.current=open;});}catch(error){if(error instanceof PhoneAccessNeeded)needsCalendar=true;throw error;}
-            if(!meetingId.current)throw Error('The meeting brief could not be queued.');
-            if(stopReads.current||task.cancelled)return '';
-            task.meeting=meetingId.current;await checkpoint(task);
-          }
-          if(stopReads.current||task.cancelled)return '';
-          meetingId.current=task.meeting;
-          const brief=await waitForMeetingBrief(task.meeting);
-          if(!brief)throw Error('The meeting brief is pending. Resume this task to check again.');
-          if(/^(?:Calendar access was turned off|I couldn’t read your phone calendar)/.test(brief)){delete task.meeting;throw Error(brief);}
-          return brief;
+          if(tool!=='clock')throw Error('Unknown source');
+          const clock=phoneClock();
+          return result(clock.value,1,clock.checked);
         }});
-      event.current={task:task.steps.map(id=>readTools[id]).join(' + '),outcome:task.cancelled?'Cancelled':taskPending(task)?'Needs attention':'Reads verified'};
-      if(needsCalendar && !task.cancelled)throw new PhoneAccessNeeded({access:'Calendar',action:{kind:'reads'}});
+      if(!owns()||paired?.aborted)return '';
       const details=task.steps.map(tool=>[readLabel(task,tool),task.results[tool]??task.errors[tool]].filter(Boolean).join('\n'));
-      if(paired)return details.join('\n\n');
+      if(paired)return task.cancelled?'':details.join('\n\n');
+      event.current={task:taskName(),outcome:task.cancelled?'Cancelled':taskPending(task)?'Needs attention':'Reads verified'};
       setPreviewRows(details);
       if(task.cancelled)return interruptedControl('Phone checks');
-      if(taskPending(task))return observed({kind:'failure',task:'Phone checks',state:'unverified'});
-      const clock=recentClock(task.results.clock,task.clockAt);
-      if(clock)return observed(clock);
-      return observed({kind:'status',task:'Phone checks',state:'results available'});
+      if(needsCalendar&&!verifiedReads(task).length)throw new PhoneAccessNeeded({access:'Calendar',action:{kind:'reads'}});
+      const [primary,...others]=briefingFacts(task,binding);
+      additional.current.push(...others);
+      return observed(primary);
   }
   function controlFact(result:Awaited<ReturnType<typeof controlTask>>,action:TaskCommand['action']):Observation{
     if(!result.id)return {kind:'clarification',field:'task number'};
@@ -3962,7 +3999,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       const statusLanguage=statusQuestion(question);
       if(statusLanguage){
         const task=currentTask.current;
-        const remaining=task&&!task.cancelled?task.steps.filter(id=>task.results[id]===undefined).length:0;
+        const remaining=task&&!task.cancelled?task.steps.length-verifiedReads(task).length:0;
         const waiting=groupRef.current?.rows.filter(row=>!answered(row)).length??0;
         const snapshot=activitySnapshot(await goalHistory(),remaining,waiting);
         setPreviewRows(snapshot.details);
@@ -4375,8 +4412,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
     }
     if(/^(?:please )?(?:save|keep|remember) (?:that|this|my last|the last) briefing (?:as (?:a )?note|in my notes)[.!?]*$/i.test(question)){
       const task=currentTask.current;
-      if(!task||task.cancelled||taskPending(task)||temporary)return observed({kind:'failure',task:'Briefing',state:'unverified'});
-      const body=task.steps.map(tool=>readTools[tool]+'\n'+task.results[tool]).join('\n\n');
+      if(!task||task.cancelled||verifiedReads(task).length!==task.steps.length||taskPending(task)||temporary)return observed({kind:'failure',task:'Briefing',state:'unverified'});
+      const body=task.steps.map(tool=>readLabel(task,tool)+'\n'+task.results[tool]).join('\n\n');
       if(body.length>4000)return observed({kind:'clarification',field:'briefing section to save'});
       await remember(body);
       event.current={task:'Save briefing to notes',outcome:'Note verified'};
@@ -4677,18 +4714,23 @@ function Assistant({desk}:{desk?:TripDesk}) {
     if(!queued.alerts)additional.current.push({kind:'status',task:'Notifications',state:'off'});
     return observed({kind:'status',task:'Meeting brief',state:'queued'});
   }
-  async function readAgenda(offset:number,selectable=true){
+  async function calendarAccess(request:boolean,offset:number){
     const permission=PermissionsAndroid.PERMISSIONS.READ_CALENDAR;
-    permissionOpen.current=true;
-    try{
-      if(!await PermissionsAndroid.check(permission) && await PermissionsAndroid.request(permission)!=='granted')
-        throw new PhoneAccessNeeded({access:'Calendar',action:{kind:'agenda',offset}});
-    }finally{permissionOpen.current=false;}
+    if(await PermissionsAndroid.check(permission))return;
+    if(request){
+      permissionOpen.current=true;
+      try{if(await PermissionsAndroid.request(permission)==='granted')return;}
+      finally{permissionOpen.current=false;}
+    }
+    throw new PhoneAccessNeeded({access:'Calendar',action:{kind:'agenda',offset}});
+  }
+  async function readAgenda(offset:number){
+    await calendarAccess(true,offset);
     const items=await appointments(offset);
-    agendaList.current=selectable?items.slice(0,40).map(({id,start,allDay})=>({id,start,allDay})):[];
+    await calendarAccess(false,offset);
+    agendaList.current=items.slice(0,40).map(({id,start,allDay})=>({id,start,allDay}));
     event.current={task:offset?'Tomorrow’s calendar':'Today’s calendar',outcome:'Calendar checked'};
     const details=describeAppointments(items,offset);
-    if(!selectable)return details;
     setPreviewRows([details]);
     return observed({kind:'status',task:event.current.task,state:items.length?'events available':'no events'});
 
@@ -4791,7 +4833,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
   },[tab,activeVoice,compact,focusComposer,checkingMessage]);
   const unfinishedGoal=goals.find(g=>!['Cancelled','Completed','Completed with omissions'].includes(stateOf(g)));
   const continuation=unfinishedGoal?{title:'Continue your goal',detail:stateOf(unfinishedGoal),open:()=>showGoalPage(unfinishedGoal.id)}:readTask && taskPending(readTask)?{
-    title:'Continue your briefing',detail:readTask.steps.filter(id=>readTask.results[id]!==undefined).length+' of '+readTask.steps.length+' sources checked',
+    title:'Continue your briefing',detail:verifiedReads(readTask).length+' of '+readTask.steps.length+' sources checked',
     open:()=>void run(()=>runPhoneReads('',[],true))
   }:phonePending?{title:'Finish permission setup',detail:phonePending.access,open:()=>setTab('Chat')}
     :gmailGoal?{title:'Choose a mailbox',detail:gmailGoal,open:()=>setTab('Chat')}
@@ -4931,8 +4973,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
 
   const readControls=readTask && taskPending(readTask) && <View style={s.proposal}>
     <Text accessibilityRole="header" style={d.label}>Phone task</Text>
-    <Text accessibilityLiveRegion="polite" style={d.muted}>{readTask.steps.filter(id=>readTask.results[id]!==undefined).length} of {readTask.steps.length} sources checked</Text>
-    {readTask.steps.map(id=><View key={id}><Text style={d.label}>{readTools[id]}</Text><Text selectable style={d.subtitle}>{readTask.results[id] ?? readTask.errors[id] ?? 'Pending'}</Text></View>)}
+    <Text accessibilityLiveRegion="polite" style={d.muted}>{verifiedReads(readTask).length} of {readTask.steps.length} sources checked</Text>
+    {readTask.steps.map(id=><View key={id}><Text style={d.label}>{readLabel(readTask,id)}</Text><Text selectable style={d.subtitle}>{readTask.results[id] ?? readTask.errors[id] ?? 'Pending'}</Text></View>)}
     {!busy && <Button title="Resume phone task" onPress={()=>void run(()=>runPhoneReads('',[],true))}/>}
     <Button title="Cancel phone task" onPress={()=>void cancelReads().then(setStatus).catch(()=>setStatus('Could not save the cancellation.'))}/>
   </View>;
@@ -5522,13 +5564,13 @@ function Assistant({desk}:{desk?:TripDesk}) {
       <Button title="Prepare selected sources" disabled={busy||briefSources.length<2} onPress={()=>{const ids=briefSources;setBriefSources(null);setTab('Chat');void run(()=>runPhoneReads('Prepare my briefing from '+ids.map(id=>readTools[id]).join(', '),ids,false));}}/>
     </Sheet>}
     {sourceDetail && readTask && <Sheet fullHeight title="Briefing results" close={()=>setSourceDetail(false)}>
-      <Text style={d.section}>{readTask.steps.filter(id=>readTask.results[id]!==undefined).length} of {readTask.steps.length} sources checked</Text>
+      <Text style={d.section}>{verifiedReads(readTask).length} of {readTask.steps.length} sources checked</Text>
       {readTask.steps.map(id=><View key={id} style={s.proposal}><Text style={d.label}>{readLabel(readTask,id)}</Text>
         <Text selectable style={d.subtitle}>{readTask.results[id]??readTask.errors[id]??(readTask.cancelled?'Cancelled':'Waiting')}</Text>
-        {!readTask.cancelled && readTask.results[id]===undefined&&<Button title={'Retry '+readTools[id]} disabled={busy} onPress={()=>{setSourceDetail(false);setTab('Chat');void run(()=>runPhoneReads('',[],true,id));}}/>}
+        {!readTask.cancelled && !receiptFor(readTask,id)&&<Button title={'Retry '+readTools[id]} disabled={busy} onPress={()=>{setSourceDetail(false);setTab('Chat');void run(()=>runPhoneReads('',[],true,id));}}/>}
       </View>)}
-      <Button title="Save checked results as note" disabled={busy||!Object.keys(readTask.results).length} onPress={()=>{
-        const text=readTask.steps.filter(id=>readTask.results[id]!==undefined).map(id=>readLabel(readTask,id)+'\n'+readTask.results[id]).join('\n\n');
+      <Button title="Save checked results as note" disabled={busy||!verifiedReads(readTask).length} onPress={()=>{
+        const text=verifiedReads(readTask).map(id=>readLabel(readTask,id)+'\n'+readTask.results[id]).join('\n\n');
         setSourceDetail(false);setTab('Chat');void run(()=>remember(text));
       }}/>
     </Sheet>}

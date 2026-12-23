@@ -31,7 +31,12 @@ export function classify(text:string,task:Task='plan',voice=false,context:Langua
   // Context helps resolve transliteration and terse corrections. Never infer
   // document work from serialized chat templates, roles or language labels.
   const hints=[context.locale,context.recognizer].filter(Boolean).join(' ');
-  const mixed=/\b(?:kal|aaj|mera|meri|mujhe|karna|karo|hain?|aur|ki|ka|kya|sirf|nahi|baarish|baad|batao|chahiye|bhi|yaad|ruko|liye|sabse|kitn\w*|kahan|kaun\w*|bata\w+|zara|sakte|sakogi|milega|mein|tha|thi|kab|kuch|dikha\w*|chalo|rakho)\b/i.test(normalized);
+  // Two independent grammatical signals allow an unfamiliar Roman
+  // Hindi sentence without interpreting a single name as a language.
+  const tokens=normalized.toLowerCase().match(/[a-z]+/g)??[];
+  const inflected=tokens.some(t=>/^(?:[a-z]{2,}(?:enge|ungi|ega|egi|iye|aiye|oge|unga)|kar|karna|karo|kare|chal|de|lo|do)$/u.test(t));
+  const romanFrame=inflected&&tokens.some(t=>/^(?:hum|aap|tum|mai[n]?|apni|usse|isko|udhar|idhar|mera|aaj|abhi|mujhko|yahan|wahan|ke|ko|par|se|mat|bhi)$/u.test(t));
+  const mixed=romanFrame||/\b(?:kal|aaj|mera|meri|mujhe|karna|karo|hain?|aur|ki|ka|kya|sirf|nahi|baarish|baad|batao|chahiye|bhi|yaad|ruko|liye|sabse|kitn\w*|kahan|kaun\w*|bata\w+|zara|sakte|sakogi|milega|mein|tha|thi|kab|kuch|dikha\w*|chalo|rakho)\b/i.test(normalized);
   const english=/\b(?:what|when|why|which|where|please|would|could|does|should|the|your|their|this|that)\b/i.test(normalized);
   // A lone Latin label (such as a person's name or a column heading)
   // does not change the script of an otherwise Hindi sentence. Keep
@@ -53,7 +58,7 @@ export function measuredBoth(p:Profile){
     [s.stages.recognition,s.stages.decision,s.stages.generation,s.stages.synthesis,s.stages.completion].every(v=>Number.isFinite(v)&&v>=0)&&
     s.stages.completion>=s.ms-s.stages.recognition);
 }
-export const identity=(d:Device,id:ModelId,ctx:number)=>['v4-matched-voice-23',model(id)[6],d.abi,d.sdk,d.classKey,d.cores,'llama.rn-0.8.0','cpu',ctx].join('/');
+export const identity=(d:Device,id:ModelId,ctx:number)=>['v4-matched-voice-24',model(id)[6],d.abi,d.sdk,d.classKey,d.cores,'llama.rn-0.8.0','cpu',ctx].join('/');
 export type Limits={ctx:number;batch:number;threads:number;tokens:number};
 export type Pick=Limits&{id:ModelId;reason:string;until:number;critical:boolean};
 export function headroom(d:Device){

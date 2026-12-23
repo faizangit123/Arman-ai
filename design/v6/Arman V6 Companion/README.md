@@ -1,6 +1,6 @@
 # Arman AI · V6 floating companion
 
-**[Real conversation and verified execution](../../../docs/REAL_EXECUTION.md)** Return from another app with the active task selected. Keep unresolved payment or permission visible until there is a verified outcome.
+**[Real conversation and verified execution](../../../docs/REAL_EXECUTION.md)** Return from another app with the active task selected. Keep unresolved payment or permission visible until there is a verified outcome. Preserve prohibitions when resuming from the bubble. Never reopen a cancelled destination or replay a superseded answer.
 
 Support [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md) through compact follow-ups after handoff. Keep the current task and prevent stale results from replacing a corrected answer.
 

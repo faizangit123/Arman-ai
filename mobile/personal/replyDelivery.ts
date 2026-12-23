@@ -27,6 +27,7 @@ export function speechExpiry(facts:Observation[],now=Date.now()){
       if(!Number.isSafeInteger(fact.checked)||fact.checked<=0||fact.checked>now)return 0;
       until=Math.min(until,fact.checked+30000);
     }
+    if((fact.kind==='summaryCount'||fact.kind==='status')&&fact.checked!==undefined)checked(fact.checked);
     if(fact.kind==='source'||fact.kind==='comparison')checked(fact.checked);
     if(fact.kind==='plan'&&fact.rain)checked(fact.rain.checked);
     if(fact.kind==='offers'&&fact.state==='refreshed'){

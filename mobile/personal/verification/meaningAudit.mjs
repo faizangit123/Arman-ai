@@ -20,7 +20,8 @@ const accuracy=process.env.ARMAN_TALK_REV==='decision-v3-meaning-accuracy';
 const evidence=process.env.ARMAN_TALK_REV==='decision-v3-meaning-evidence';
 const transfer=process.env.ARMAN_TALK_REV==='decision-v3-meaning-transfer';
 const continuation=process.env.ARMAN_TALK_REV==='decision-v3-meaning-continuation';
-const contrast=process.env.ARMAN_TALK_REV==='decision-v3-meaning-contrast';
+const execution=process.env.ARMAN_TALK_REV==='decision-v3-meaning-execution';
+const contrast=execution||process.env.ARMAN_TALK_REV==='decision-v3-meaning-contrast';
 const bilingual=contrast||process.env.ARMAN_TALK_REV==='decision-v3-meaning-bilingual';
 const dialogue=process.env.ARMAN_TALK_REV==='decision-v3-meaning-dialogue';
 const alternate=bilingual||evidence||transfer||continuation||dialogue;
@@ -30,7 +31,20 @@ const snapshot=process.env.ARMAN_FROZEN;
 if(isolated&&!/^D:[\\/]AV7-build[\\/]tmp[\\/]arman-frozen-[a-f0-9]+$/i.test(snapshot))throw Error('Use a frozen D snapshot');
 const prior=isolated?pathToFileURL(join(snapshot,'onDevice.ts')):undefined;
 const old=prior?await import(new URL('understanding.ts',prior)):undefined;
-const cases=contrast?[
+const cases=execution?[
+  ['en',{kind:'summaryCount',scope:'notes',count:59}],
+  ['mixed',{kind:'clarification',field:'departure station',known:['arrival station','departure date','seat preference']}],
+  ['hi',{kind:'workbook',value:{status:'ranked',periods:['अगस्त'],metric:'आय',operation:'min',amount:493,ties:1}}],
+  ['en',{kind:'clarification',field:'destination city',known:['departure city','departure date']}],
+  ['mixed',{kind:'workbook',value:{status:'ranked',periods:['March'],metric:'Visits',operation:'min',amount:618,ties:1}}],
+  ['hi',{kind:'clarification',field:'arrival airport',known:['departure airport','outbound date','return day']}],
+  ['mixed',{kind:'summaryCount',scope:'notes',count:51}],
+  ['hi',{kind:'summaryCount',scope:'contacts',count:77}],
+  ['en',{kind:'workbook',value:{status:'ranked',periods:['September'],metric:'Deposits',operation:'max',amount:417,ties:1}}],
+  ['hi',{kind:'clarification',field:'departure city',known:['destination city','return day']}],
+  ['en',{kind:'clarification',field:'return date',known:['outbound date','pickup station']}],
+  ['mixed',{kind:'clarification',field:'arrival station',known:['boarding station','departure day','travel duration']}],
+]:contrast?[
   ['mixed',{kind:'summaryCount',scope:'apps',count:68}],
   ['hi',{kind:'clarification',field:'return date',known:['outbound date','pickup airport','return time']}],
   ['en',{kind:'workbook',value:{status:'ranked',periods:['April'],metric:'Cancellations',operation:'min',amount:932,ties:1}}],
@@ -313,7 +327,20 @@ if(!probe&&(isolated||scopeCheck||heldOut||process.env.ARMAN_TALK_REV==='decisio
   const trip={trip:{id:'trial',version:6,city:'Kota',tools:['rail','forecast'],day:'2033-10-12'}};
   const shop={listing:'present-item'};
   const sheet={sheet:{type:'xlsx',name:'Quarter',body:'Month\tRevenue\nMarch\t316\nApril\t782\nMay\t420'}};
-  const trials=contrast?[
+  const trials=execution?[
+    ['hi',trip,'मुझे कोटा के बदले इस बार भोपाल जाना है।','revise','भोपाल'],
+    ['mixed',trip,'Udhar paidal nikalun toh bheegne ka darr hai kya?', 'rain','भोपाल',null,true],
+    ['mixed',trip,'Kota ki jagah hum Lucknow jayenge.', 'revise','Lucknow'],
+    ['en',trip,'Might rain mess up an outdoor lunch there?', 'rain','Lucknow',null,true],
+    ['hi',{},'ज़रा बताइए, मोबाइल की घड़ी में अभी कितने बजे हैं?', 'clock',''],
+    ['en',shop,'After adding postage, what would I actually pay for this one?', 'delivered','present-item'],
+    ['mixed',{},'Phone par abhi kya samay dikh raha hai?', 'clock',''],
+    ['hi',sheet,'किस महीने में Revenue अन्य महीनों से अधिक था?', 'max','',782],
+    ['mixed',sheet,'Revenue ki sabse kam rakam kis month mein dikhi?', 'min','',316],
+    ['hi',trip,'मेरे संपर्क किसी के साथ साझा मत करना।', 'chat',''],
+    ['en',sheet,'Why would someone prefer a text file over a database?', 'chat',''],
+    ['en',trip,'Keep my journey on hold while I decide.', 'chat',''],
+  ]:contrast?[
     ['mixed',trip,'Destination theek kar lo, Kota ke badle hum Nashik jayenge.', 'revise','Nashik'],
     ['en',trip,'Is there a chance the rain will spoil a walk there?', 'rain','Nashik',null,true],
     ['hi',trip,'हमको जाना तो देहरादून है, कोटा नहीं।','revise','देहरादून'],

@@ -1,6 +1,6 @@
 # Arman AI design review
 
-**[Real conversation and verified execution](../../docs/REAL_EXECUTION.md)** Review partial progress on two independent reads, a failed source and an external handoff. Check the outcome label against the recorded operation before accepting a success state.
+**[Real conversation and verified execution](../../docs/REAL_EXECUTION.md)** Review partial progress on two independent reads, a failed source and an external handoff. Check the outcome label against the recorded operation before accepting a success state. Review one natural request that combines a permitted lookup with a prohibited action. Check that the latter opens no app or permission prompt.
 
 Review [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md) with incomplete speech, a change of mind and a correction. Check that captions, tool progress and the character reflect the latest turn consistently.
 

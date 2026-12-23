@@ -144,7 +144,7 @@ export async function replayDispatch(path,conversation){
   const file=statSync(path);
   requireMatch(file.isFile()&&file.size<2_000_000);
   const logs=JSON.parse(readFileSync(path,'utf8')),summary={};
-  const suite=logs[0].outputs[0].observation?.scope==='apps'?'contrast':logs[0].outputs.some(row=>row.goal==='clarify')?
+  const suite=logs[0].outputs.filter(row=>row.goal==='clock').length===2?'execution':logs[0].outputs[0].observation?.scope==='apps'?'contrast':logs[0].outputs.some(row=>row.goal==='clarify')?
     (logs[0].outputs[0].observation?.scope==='notes'?'bilingual':'dialogue'):'continuation';
   const inputs=fixtures(suite);
   requireMatch(logs.length===2);

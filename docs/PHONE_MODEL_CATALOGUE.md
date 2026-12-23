@@ -1,6 +1,6 @@
 # Android model catalogue and decision record
 
-**[Real conversation and verified execution](REAL_EXECUTION.md)** Keep the revision 22 fresh contrast run separate from revision 23 replay. Record candidate, actual serving engine, hardware, fallback reason, language and first audible response for the next phone qualification.
+**[Real conversation and verified execution](REAL_EXECUTION.md)** Keep the revision 22 fresh contrast run separate from revision 23 replay. Record candidate, actual serving engine, hardware, fallback reason, language and first audible response for the next phone qualification. The independent 8/12 handler result and 4/6 wording result came from a shared-GPU workstation experiment. Keep those figures separate from the execution comparison and Android qualification.
 
 ## Qwen3 4B Android artifact
 

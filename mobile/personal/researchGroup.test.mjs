@@ -136,7 +136,12 @@ test('halt a group even if the native service never resolves',async()=>{
 });
 test('completed questions are excluded from retry and wrong answers cannot bind to another query',async()=>{
   const group=researchGroup(queries(2));
-  await assert.rejects(runGroup(group,{...base(),fetch:async()=>report({terms:'other',mixed:false})}),/Unexpected/);
+  await runGroup(group,{...base(),fetch:async query=>report(query===group.rows[0].query?{terms:'other',mixed:false}:query)});
+  assert.equal(group.rows[0].report.items.length,0);
+  assert.deepEqual(group.rows[0].report.status,['unavailable']);
+  assert.equal(group.rows[1].report.items.length,1);
+  assert.equal(group.selected,1);
+  assert.ok(!JSON.stringify(group).includes('other'));
   const wrong=researchGroup(queries(2));wrong.rows[1].report=report(wrong.rows[0].query);
   assert.equal(restoreGroup(wrong),null);
 });

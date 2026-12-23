@@ -1,6 +1,6 @@
 # Android comparison and acceptance
 
-**[Real conversation and verified execution](../../../../docs/REAL_EXECUTION.md)** Fail review if a success pose precedes confirmation, a stale caption survives cancellation or reduced motion hides an unresolved action.
+**[Real conversation and verified execution](../../../../docs/REAL_EXECUTION.md)** Fail review if a success pose precedes confirmation, a stale caption survives cancellation or reduced motion hides an unresolved action. Require the corrected metric, value and unit to agree across speech and display. Confirm forbidden branches never present a confirmation or success cue.
 
 Review [natural conversation and implied requests](../../../../docs/NATURAL_CONVERSATION.md) on an interrupted follow-up. The prior spoken line and its animation must stop together while the revised request stays active.
 

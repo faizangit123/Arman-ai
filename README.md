@@ -1,6 +1,6 @@
 # Arman AI
 
-**[Real conversation and verified execution](docs/REAL_EXECUTION.md)** The V6 Android assistant is in development. The latest fresh workstation contrast run scored 6/12 validated decisions and 9/12 timely wording checks. The subsequent 11/12 was a replay. Independent phone speech, live provider coverage and concurrent Android execution remain open.
+**[Real conversation and verified execution](docs/REAL_EXECUTION.md)** The V6 Android assistant is in development. The current recovery work covers explicit refusals, corrected calculations, multilingual replies and independent branches of a spoken request. See the separate workstation findings in the linked requirements.
 
 **[Hinglish, memory and first response](docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** An earlier local workstation comparison accepted 10 of 12 warm replies, including two of four Hinglish replies. First-use delay, conversation continuity and physical Android speech remain open.
 

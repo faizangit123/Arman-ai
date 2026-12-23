@@ -87,7 +87,7 @@ export function restoreGroup(raw:unknown):ResearchGroup|null{
   return {rows,selected:data.selected};
 }
 export function answered(row:ResearchItem){
-  return !!row.report?.items.length&&!staleWeb(row.report);
+  return !!row.report?.items.length&&!row.report.cached&&row.report.query.terms===row.query.terms&&!staleWeb(row.report);
 }
 export function groupProgress(group:ResearchGroup){
   const ready=group.rows.filter(answered),total=group.rows.length;
@@ -129,7 +129,9 @@ export async function runGroup(group:ResearchGroup,options:{
           {query:row.query,items:[],selected:0,status:['unavailable']};
       }
       if(cancelled())return;
-      if(report.query.terms!==row.query.terms)throw Error('Unexpected research result.');
+      // A mismatched target invalidates this branch alone. Do not save its content.
+      if(report.query.terms!==row.query.terms)
+        report={query:row.query,items:[],selected:0,status:['unavailable']};
       if(report.status.includes('offline'))offline=true;
       group.rows[index]={query:row.query,report};
       done++;

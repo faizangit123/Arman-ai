@@ -1,6 +1,6 @@
 # V6 Android implementation notes
 
-**[Real conversation and verified execution](../../docs/REAL_EXECUTION.md)** Pass the active goal, revision and evidence state through app and overlay boundaries. Discard delayed results belonging to a superseded turn.
+**[Real conversation and verified execution](../../docs/REAL_EXECUTION.md)** Pass the active goal, revision and evidence state through app and overlay boundaries. Discard delayed results belonging to a superseded turn. Bind the task revision to its spoken clauses and partial-result controls. Test restart between a completed read and a failed lookup.
 
 For [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md), include the clarification, interruption, corrected task and grounded answer states. Preserve the same voice session across the main stage and floating companion.
 

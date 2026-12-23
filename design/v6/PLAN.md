@@ -1,6 +1,6 @@
 # Android implementation plan
 
-**[Real conversation and verified execution](../../docs/REAL_EXECUTION.md)** Integrate task status, voice and overlay recovery together. Check a mid-sentence correction and a delayed second source against the actual Android state.
+**[Real conversation and verified execution](../../docs/REAL_EXECUTION.md)** Integrate task status, voice and overlay recovery together. Check a mid-sentence correction and a delayed second source against the actual Android state. Exercise paraphrased multi-part requests through the shared planner. Verify the same dependencies and exclusions with the companion expanded and collapsed.
 
 Implement [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md) through the existing conversation, tool progress, correction and handoff surfaces. Keep secondary controls available without making taps necessary for routine authorized work.
 

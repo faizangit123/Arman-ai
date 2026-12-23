@@ -1,6 +1,6 @@
 # Voice journeys and missing design states
 
-**[Real conversation and verified execution](../REAL_EXECUTION.md)** Try a new mixed-language request with two independent reads. Correct one target, interrupt speech and verify that only the current results reach the next reply.
+**[Real conversation and verified execution](../REAL_EXECUTION.md)** Try a new mixed-language request with two independent reads. Correct one target, interrupt speech and verify that only the current results reach the next reply. Switch languages while revising a time budget, then ask for two independent lookups without using a list. Verify the response and each action separately.
 
 Exercise [natural conversation and implied requests](../NATURAL_CONVERSATION.md) with an implied request, a brief correction and a refusal in the same conversation. Let the speaker switch language and refer to a prior result. Verify Arman stops speaking, keeps the right details and responds once.
 

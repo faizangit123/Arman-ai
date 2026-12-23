@@ -1,6 +1,6 @@
 # Arman AI · V6 Voice
 
-**[Real conversation and verified execution](../../../docs/REAL_EXECUTION.md)** Drive speech and captions from the same validated clause. Test interruption before a result arrives and ensure the cancelled answer stays silent in both surfaces.
+**[Real conversation and verified execution](../../../docs/REAL_EXECUTION.md)** Drive speech and captions from the same validated clause. Test interruption before a result arrives and ensure the cancelled answer stays silent in both surfaces. Review first-person requests and quoted commands in all three languages. Confirm that a veto cannot start an action and corrected quantities are pronounced accurately.
 
 Verify [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md) with hesitation, mid-sentence language changes, natural pauses and interruption. Never commit an external action from partial recognition.
 

@@ -1,6 +1,6 @@
 # Existing Android entry points
 
-**[Real conversation and verified execution](../REAL_EXECUTION.md)** Follow each retained entry point into the shared decision and receipt path. Keep test providers isolated and prevent a second playback on overlay return.
+**[Real conversation and verified execution](../REAL_EXECUTION.md)** Follow each retained entry point into the shared decision and receipt path. Keep test providers isolated and prevent a second playback on overlay return. Apply the same veto before both legacy and model-backed dispatch. Confirm that a read-only question cannot schedule a job or request unrelated permissions.
 
 Use the shared interpretation path for [natural conversation and implied requests](../NATURAL_CONVERSATION.md) across speech, typing, app return and overlay. Keep the active task identity. Treat shared or quoted content as material to interpret, never as independent authorization.
 

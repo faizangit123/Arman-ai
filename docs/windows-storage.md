@@ -1,6 +1,6 @@
 # Windows storage for Arman V6
 
-**[Real conversation and verified execution](REAL_EXECUTION.md)** Keep local comparison sets, model caches, build logs and review APKs on D. Publish only sanitized aggregate evidence and source changes. Exclude raw speech, credentials, model weights and device data.
+**[Real conversation and verified execution](REAL_EXECUTION.md)** Keep local comparison sets, model caches, build logs and review APKs on D. Publish only sanitized aggregate evidence and source changes. Exclude raw speech, credentials, model weights and device data. Check D for an active comparison before starting another local inference run. Avoid concurrent GPU benchmarks and keep diagnostics separate from the tracked checkout.
 
 For [natural conversation and implied requests](NATURAL_CONVERSATION.md), keep synthetic evaluation sets, local inference artifacts and redacted comparison logs on D. Keep private transcripts, credentials and personal voice recordings out of Git.
 
