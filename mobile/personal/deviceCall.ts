@@ -6,16 +6,24 @@ const negative=/(?:\b(?:do\s+not|don['’]?t|never|avoid|without|stop|no|not\s+t
 const voiceCall=/\b(?:call(?:s|ing)?|dial(?:ling|ing)?|ring(?:ing)?|telephone|(?:never|not|don['’]?t|avoid)\s+phon(?:e|ing)|phone\s+(?:mat|na|nahi|kar|laga)|fone)\b|कॉल|काल\s+कर|डायल|(?:फ़?ोन|घंटी)\s+(?:(?:भी|किसी को|मत|ना|नहीं|न)\s+)*(?:कर|लगा|मिल)/iu;
 const disclose=/\b(?:shar(?:e|ing)|send(?:ing)?|forward\w*|post(?:ing)?|upload\w*|disclos\w*|reveal\w*|giv(?:e|ing)|tell|pass|message|text|email|bhej\w*|dena|deni|bata\w*)\b|भेज|बता|देना|देनी|दें|शेयर|साझा|पोस्ट|अपलोड|दिखा|मैसेज/iu;
 const privateObject=/\b(?:address|phone|number|location|password|account|details|contact|private|pata|mobile|jaankari|data|information|anyone|anybody|kisi)\b|पता|पते|नं(?:बर|॰)|नम्बर|जानकारी|पासवर्ड|खाता|लोकेशन|संपर्क|किसी|विवरण/iu;
+// A positive instruction about confidentiality is as binding as a negative.
+// A descriptive noun phrase ("my private notes") alone isn't an instruction.
+const protectedField=/\b(?:number|address|phone|email|contact|location|details|data|information|password|identity|name|mobile|pata|naam|jaankari|it|this)\b|नंबर|नम्बर|पता|पते|जानकारी|नाम|ईमेल|लोकेशन|इसे|यह बात/iu;
+const restricted=/\b(?:private|confidential|secret|undisclosed|to yourself|between (?:us|you and me|me and you)|niji|gupt|apne tak|hamare beech)\b|निजी|गोपनीय|गुप्त|अपने तक|हमारे बीच|आपस में/iu;
+const preserve=/\b(?:keep|keeping|stay|stays|remain|remains|leave|hold|treat|want|need|should|must|rakh\w*|rahe\w*)\b|रख|रहे|रहना/iu;
+const confidential=(s:string)=>protectedField.test(s)&&restricted.test(s)&&(preserve.test(s)||
+  /between (?:us|you and me|me and you)|(?:is|are) (?:private|confidential|secret)|हमारे बीच|निजी है|गोपनीय है/iu.test(s));
 export function outboundLimits(input:string){
   const text=input.normalize('NFC').replace(/[\u200b-\u200f\ufeff]/gu,'').replace(/[“"][^”"]*[”"]|‘[^’]*’/gu,' ').trim();
-  if(!negative.test(text)||quotedRequest(text)||discussionOnly(text)||
+  if(!negative.test(text)&&!confidential(text)||quotedRequest(text)||discussionOnly(text)||
     /^(?:if |suppose |what if |अगर |यदि |agar )/iu.test(text))return;
-  let call=false,sharing=false;
+  let call=false,sharing=confidential(text);
   const independent:string[]=[];
   const transfers=/\b(?:shar(?:e|ing)|send(?:ing)?|forward\w*|disclos\w*|post(?:ing)?|upload\w*|reveal\w*|messages?|texts?|emails?|sms|whatsapp|bhej\w*)\b|साझा|भेज|शेयर|मैसेज|संदेश/iu;
   const reveals=(clause:string)=>transfers.test(clause)||disclose.test(clause)&&privateObject.test(clause);
   for(const clause of text.split(/\s*(?:[,;।!?]+|\b(?:and|but|or|aur|lekin|magar)\b|(?:^|\s)(?:और|लेकिन|मगर|या)(?=\s))\s*/iu)){
     if(!clause.trim())continue;
+    if(confidential(clause)&&!negative.test(clause))continue;
     if(!negative.test(clause)){independent.push(clause.trim());continue;}
     call||=voiceCall.test(clause);
     sharing||=reveals(clause);
@@ -30,8 +38,9 @@ export function outboundLimits(input:string){
   // A coordinated negative may extend across "and" or "or". Only a
   // separate contrasting request can authorize a private local count.
   const parts=text.split(/\s+(?:but|lekin|magar|लेकिन|मगर|परंतु)\s+/iu);
-  const positive=parts.length===2&&parts.filter(c=>negative.test(c)).length===1?
-    parts.find(c=>!negative.test(c))?.replace(/^[,; ]+|[,.!?;। ]+$/gu,''):undefined;
+  const denied=(part:string)=>negative.test(part)||confidential(part);
+  const positive=parts.length===2&&parts.filter(denied).length===1?
+    parts.find(c=>!denied(c))?.replace(/^[,; ]+|[,.!?;। ]+$/gu,''):undefined;
   return {call,sharing,independent:remaining,
     localRequest:positive&&remaining.some(c=>c.replace(/[,.!?;। ]+$/gu,'')===positive)?positive:undefined};
 }

@@ -1,3 +1,4 @@
+import {spokenQuantity} from './spokenQuantity.ts';
 import {quotedRequest} from './meaning.ts';
 import {outboundLimits} from './deviceCall.ts';
 
@@ -7,13 +8,13 @@ type Unit='minutes'|'rupees';
 type Quantity={value:number;turn:number};
 export type Allocation={unit:Unit;revision:number;checked:number;total:Quantity;reserved:Quantity;count:Quantity;
   item:string;purpose:string};
-type Plan={text:string;values:Value[];prior?:Allocation;unit:Unit;roles:Role[][];increment:boolean};
+type Plan={text:string;values:Value[];prior?:Allocation;unit:Unit;roles:Role[][];increment:boolean;requiresProposal?:boolean};
 export type AllocationFact={kind:'allocation';record:Allocation;each:number};
 const roles:Role[]=['total','reserved','count'];
 const split=/\b(?:each|per|equally|evenly|equal|split|divide|distribute|apiece|har|prati|barabar|baant\w*|bant\w*)\b|प्रति|हर |बराबर|समान|बाँट|बांट|हिस्स/iu;
 const total=/\b(?:total|overall|budget|available|altogether|kul)\b|कुल|बजट/iu;
 const reserve=/\b(?:reserv\w*|aside|fixed|deduct\w*|allow\w*|spend\w*|keep|bachak\w*|alag|rakh\w*)\b|अलग|रख|छोड़|निकाल|बचाकर/iu;
-const change=/\b(?:actually|instead|only|now|change|make|switch|rather|just|increase|decrease|add|more|extra|ab|bas|sirf|karo|badal\w*|aur)\b|अब|की जगह|सिर्फ|केवल|बदल|कर दो|करें|बढ़ा/iu;
+const change=/\b(?:actually|instead|only|now|then|change|make|switch|rather|just|increase|decrease|add|more|extra|ab|bas|sirf|karo|badal\w*|aur)\b|अब|की जगह|सिर्फ|केवल|बदल|कर दो|करें|बढ़ा/iu;
 const add=/\b(?:additional|extra|more|add|increase by|another)\b|और जोड़|अतिरिक्त|बढ़ा/iu;
 const unsafe=/\b(?:remind\w*|alarm|send|call|book|order|purchase|pay|transfer|delete|save|message|timer|schedule a|not|don't|never|mat)\b|भेज|फ़ोन|भुगतान|मत |नहीं |अलार्म|रिमाइंडर|बुक कर/iu;
 const amount=/₹\s*|(?:\b(?:rs\.?|inr|rupees?|rupay\w*|minutes?|mins?|minute|minat)\b|रुप[यए]\S*|मिनट)/iu;
@@ -21,7 +22,7 @@ const numeral=/(?<![\p{L}\p{N}])(?:\d+(?:\.\d+)?|one|ek|एक)(?![\p{L}\p{N}])/
 const norm=(s:string)=>s.normalize('NFC').toLowerCase().replace(/[०-९]/gu,c=>String(c.charCodeAt(0)-2406));
 const unitOf=(s:string):Unit=>/min|मिनट/iu.test(s)?'minutes':'rupees';
 const words=(s:string)=>norm(s).match(/[\p{L}\p{M}]+/gu)??[];
-const stop=/^(?:of|the|a|an|for|to|and|in|per|on|i|we|is|it|my|out|from|have|left|rest|remaining|with|if|can|will|are|get|time|take|how|much|many|what|across|among|between|ka|ki|ke|ko|liye|mein|me|ke|hai|hain|se|kar|do|aur|का|की|के|को|में|और|है|हैं|लिए|कर|दो|से|तो|मुझे|कितने|कितना|समय)$/iu;
+const stop=/^(?:of|the|a|an|for|to|and|in|per|on|i|we|is|it|my|out|from|have|left|rest|remaining|with|if|can|will|are|get|time|then|only|take|how|much|many|what|across|among|between|ka|ki|ke|ko|liye|mein|me|ke|hai|hain|se|kar|do|aur|का|की|के|को|में|और|है|हैं|लिए|कर|दो|से|तो|मुझे|कितने|कितना|समय)$/iu;
 function label(text:string){
   return words(text).find(w=>w.length>=2&&w.length<=36&&!stop.test(w)&&!amount.test(w)&&!split.test(w)&&
     !change.test(w)&&!total.test(w)&&!reserve.test(w))??'';
@@ -50,15 +51,16 @@ export function restoreAllocation(value:unknown,now=Date.now()):Allocation|undef
 // Admit only explicit quantities from this turn. The decoder assigns roles,
 // never amounts. Corrections replace one operand and keep the other sources.
 export function allocationPlan(input:string,stored?:Allocation):Plan|undefined{
-  const text=norm(input);
+  if(input.length>600)return;
+  const text=spokenQuantity(norm(input));
   if(text.length>600||unsafe.test(text)||outboundLimits(text)||quotedRequest(text)||
-      /[-+]\s*\d|[0-9][,:/][0-9]|%|[$€£]|\b(?:hours?|days?|seconds?|less|decrease|fewer|double|half|times)\b|घंट|सेकंड|घटा/iu.test(text))return;
+      /[-+]\s*\d|[0-9][,:/][0-9]|%|[$€£]|\b(?:hours?|days?|seconds?|less|decrease|fewer|double|half|times)\b|घंट|सेकंड|घटा|\b(?:ghant\w*|hrs?|hundred|thousand|million|lakh|hazaar|sau)\b|सौ|हज़?ार/iu.test(text))return;
   const prior=restoreAllocation(stored);
   const hits=[...text.matchAll(numeral)];
   if(!hits.length)return;
   const values=hits.map((m,i)=>{
     const start=m.index!,tail=text.slice(start+m[0].length,hits[i+1]?.index);
-    const marker=tail.match(/^\s*(minutes?|mins?|minat|मिनट|rupees?|rupay\w*|रुपये?|रुपए)(?![\p{L}\p{M}])/iu)?.[1]??
+    const marker=tail.match(/^\s*(?:(?:total|कुल|kul)\s+)?(minutes?|mins?|minat|मिनट|rupees?|rupay\w*|रुपये?|रुपए)(?![\p{L}\p{M}])/iu)?.[1]??
       text.slice(0,start).match(/(?:₹|\b(?:inr|rs\.?))\s*$/iu)?.[0];
     return {value:Number.isNaN(Number(m[0]))?1:Number(m[0]),unit:marker?unitOf(marker):undefined,tail,start};
   });
@@ -80,8 +82,19 @@ export function allocationPlan(input:string,stored?:Allocation):Plan|undefined{
     }
   }
   if(values.length>=2){
-    if(!unit||!split.test(text))return;
+    if(!unit)return;
+    // An implied division is only a candidate. It requires a positive
+    // semantic decision, even with one possible ordering of the operands.
+    // A compact ledger needs an explicit total, a named deduction and
+    // a counted group. Don't reinterpret three unrelated numbers.
+    const ledger=values.length===3&&total.test(text)&&!!values[0].unit&&
+      /[,;।]\s*[\p{L}\p{M}]+\s*$/u.test(text.slice(0,values[1].start))&&
+      /^\s*(?:and|aur|और)\s*$/iu.test(values[1].tail)&&!!label(values[2].tail);
+    const requiresProposal=!split.test(text)&&!ledger;
+    if(requiresProposal&&(values.length!==3||!/(?:[?？]|\b(?:left|remaining|rest|among|across|between|baaki|bacha\w*|kitn\w*)\b|कितन|बाकी|बच)/iu.test(text)))return;
     const fixed=values.map((value,i)=>{
+      if(ledger)return roles[i];
+      if(!value.unit&&/\b(?:among|across|between|amongst|over|into)\s*$/iu.test(text.slice(0,value.start)))return 'count';
       const left=text.slice(i?values[i-1].start+1:0,value.start).split(/[,;।.!?]/u).at(-1)??'';
       const context=left.split(/\s+/u).filter(Boolean).slice(-3).join(' ');
       const marker=value.tail.trim().replace(/^(?:minutes?|mins?|rupees?|minat|मिनट|रुपये?)\s*/iu,'').split(/[,;।.!?]/u)[0].trim().split(/\s+/u)[0];
@@ -91,7 +104,7 @@ export function allocationPlan(input:string,stored?:Allocation):Plan|undefined{
     const choices:Role[][]=[];
     if(values.length===3&&!values.some(v=>v.unit&&v.unit!==unit)){
       for(const c of [0,1,2]){
-        if(values[c].unit)continue;
+        if(values[c].unit||fixed.some((role,i)=>role==='count'&&i!==c))continue;
         for(const t of [0,1,2]){
           if(t===c)continue;
           const r=3-t-c;
@@ -100,12 +113,15 @@ export function allocationPlan(input:string,stored?:Allocation):Plan|undefined{
         }
       }
     }
-    return {text,values,unit,roles:choices,increment:false};
+    return {text,values,unit,roles:choices,increment:false,requiresProposal};
   }
   if(!prior)return;
   const item=refers(text,prior.item),purpose=refers(text,prior.purpose);
   if(!item&&!purpose&&!(change.test(text)&&(total.test(text)||reserve.test(text)||split.test(text))))return;
   if(!change.test(text)&&!reserve.test(text)&&!total.test(text)&&!unit&&text.length>60)return;
+  // A new question about the same noun is not an edit to the budget.
+  if(!change.test(text)&&!reserve.test(text)&&!total.test(text)&&
+      (/[?？]|\b(?:why|where|when|who|which|did|explain|read|summarize|describe|kyun|kaise)\b|क्यों|कैसे|कौन|पढ़/iu.test(text)))return;
   const hints=roleHints(text);
   const valid=unit===undefined||unit===prior.unit;
   return {text,values,prior,unit:prior.unit,roles:valid&&hints.length===1&&!(unit&&item)?[hints]:[],increment:add.test(text)};
@@ -117,7 +133,7 @@ export function allocationPrompt(plan:Plan){
   const context=prior&&{total:prior.total.value,reserved:prior.reserved.value,reservedFor:prior.purpose,
     count:prior.count.value,sharedBetween:prior.item,unit:prior.unit};
   const messages=[{role:'system' as const,content:[
-    'Infer the role of each NEW number in this multilingual equal division request. Never calculate.',
+    'Determine whether the speaker wants equal allocation of the remainder or a revision to that calculation. If unrelated, narrative or unequal, choose unclear. Otherwise identify each NEW number. Never calculate.',
     'total = starting amount, reserved = amount set aside, count = how many shares.',
     prior?'This is a follow-up. Match only newQuantities to existing roles in order, even if the language switched. Values being replaced are not new quantities.':
       'Return the roles in order of appearance. A currency sign denotes money, not a count.',
@@ -126,7 +142,7 @@ export function allocationPrompt(plan:Plan){
   return {messages,format:{type:'object',properties:{roles:{type:'string',enum:[...options,'unclear']}},required:['roles'],additionalProperties:false}};
 }
 export function applyAllocation(plan:Plan,selected?:string,now=Date.now()):AllocationFact|undefined{
-  const mapping=selected===undefined&&plan.roles.length===1?plan.roles[0]:plan.roles.find(row=>row.join(',')===selected);
+  const mapping=selected===undefined&&!plan.requiresProposal&&plan.roles.length===1?plan.roles[0]:plan.roles.find(row=>row.join(',')===selected);
   if(!mapping||plan.prior&&!restoreAllocation(plan.prior,now))return;
   const revision=(plan.prior?.revision??0)+1;
   const record:Allocation=plan.prior?{...plan.prior,revision,checked:now}:
@@ -140,7 +156,8 @@ export function applyAllocation(plan:Plan,selected?:string,now=Date.now()):Alloc
     if(plan.prior||role==='total')continue;
     const before=plan.text.slice(0,source.start).split(/[,;।.!?]/u).at(-1)??'';
     const after=source.tail.split(/[,;।.!?]/u)[0];
-    const named=label(after)||label(words(before).reverse().join(' '));
+    const following=after.split(/\s+(?:and|aur|और)\s+/iu)[0];
+    const named=label(following)||label(words(before).reverse().join(' '));
     if(role==='count')record.item=named;else record.purpose=named;
   }
   if(!restoreAllocation(record,now))return;

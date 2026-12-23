@@ -30,7 +30,9 @@ const sequenceCheck=bilingual||dialogue||continuation||transfer||evidence||accur
 const isolated=sequenceCheck||boundaryCheck||turnCheck||costCheck||focusCheck||process.env.ARMAN_TALK_REV==='decision-v3-meaning-isolated';
 const snapshot=process.env.ARMAN_FROZEN;
 if(isolated&&!/^D:[\\/]AV7-build[\\/]tmp[\\/]arman-frozen-[a-f0-9]+$/i.test(snapshot))throw Error('Use a frozen D snapshot');
-const prior=isolated?pathToFileURL(join(snapshot,'onDevice.ts')):undefined;
+const spanTrial=['spans','transfer','agreement','inflection','concord'].some(s=>process.env.ARMAN_TALK_REV==='decision-v3-outcome-'+s);
+if(spanTrial&&!/^D:[\\/]AV7-build[\\/]tmp[\\/]arman-frozen-[a-f0-9]+$/i.test(snapshot))throw Error('Use a frozen D snapshot');
+const prior=isolated||spanTrial?pathToFileURL(join(snapshot,'onDevice.ts')):undefined;
 const old=prior?await import(new URL('understanding.ts',prior)):undefined;
 const cases=scopedReads?[
   ['mixed',{kind:'summaryCount',scope:'reminders',count:36}],
@@ -326,12 +328,16 @@ async function generate({compiled,replyPrompt,checkedReply,meaningCheck,replyGra
   return {language,observation,disabled:off??null,text:text??null,elapsed,timely:elapsed<=8000,cold,requests,issue,stages};
 }
 // Separate outcome diagnostic. No paired quality claim.
-if(['decision-v3-outcome-probe','decision-v3-outcome-roles','decision-v3-outcome-delivery','decision-v3-outcome-units','decision-v3-outcome-paired'].includes(process.env.ARMAN_TALK_REV)){
+if(spanTrial||['decision-v3-outcome-probe','decision-v3-outcome-roles','decision-v3-outcome-delivery','decision-v3-outcome-units','decision-v3-outcome-paired'].includes(process.env.ARMAN_TALK_REV)){
   const {probeOutcomes}=await import('./probeOutcomes.mjs');
   const disabled=await probeOutcomes(null,async()=>({text:null}));
   const rows=await probeOutcomes(port,(language,data,cold)=>generate(current,language,data,cold));
   rows.forEach((row,index)=>{row.disabled={matches:disabled[index].matches,actual:disabled[index].actual,
-    actions:disabled[index].delegations,selected:disabled[index].selected};});
+    actions:disabled[index].delegations,selected:disabled[index].selected,outsideScope:disabled[index].outsideScope,error:disabled[index].error};});
+  if(spanTrial){
+    const frozen=await probeOutcomes(port,(lang,data)=>generate(baseline,lang,data,false),new URL('./',prior));
+    rows.forEach((row,i)=>{row.frozen=frozen[i];});
+  }
   process.stdout.write(JSON.stringify(rows));
 }else{
 // Regression-only mode for quick wording iteration. Never report this

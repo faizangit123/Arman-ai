@@ -53,7 +53,11 @@ export async function composeReply(data:Observation,language:string,signal:Abort
       if(executionClaim(draft.text)){issue='execution';mark('facts',issue);continue;}
       const accepted=checkedReply(data,draft.text,Date.now(),language);
       if(performance.now()>=until)return;
-      if(!accepted){issue='grounding';mark('facts',issue);continue;}
+      if(!accepted){
+        issue=data.kind!=='allocation'?'grounding':
+          /(?:\b(?:ka|ki|ke)\s+\d|\b(?:minutes?|rupees?)\s+(?:ke|ka|ki|lag\w*)\b|\b(?:milega|milegi|hoga|hogi|milta|milti)\b|मिलेगा|मिलेगी|होगा|होगी)/iu.test(signature)?'agreement':'recipient';
+        mark('facts',issue);continue;
+      }
       mark('facts');
       const verify=meaningCheck(data,accepted,language);
       if(!verify)return accepted;
@@ -101,7 +105,7 @@ export async function chooseReadPlan(text:string,request:ReturnType<typeof alloc
     const value=await engine.completion({messages:request.messages,enable_thinking:false,temperature:0,n_predict:40,
       response_format:{type:'json_schema',json_schema:{strict:true,schema:request.format}},stop:['<|im_end|>']});
     const decoded=JSON.parse(value.text),fields=request.format.properties;
-    if('decision' in fields)return decoded.decision==='independent'?'independent':'clarify';
+    if('decision' in fields)return fields.decision.enum.includes(decoded.decision)?String(decoded.decision):'clarify';
     return fields.roles.enum.includes(decoded.roles)?String(decoded.roles):'unclear';
   },'plan',route(text,'plan').lang,receipt,signal).catch(()=>undefined);
   if(signal.aborted||turn!==epoch)return;
@@ -381,6 +385,25 @@ export async function auditionAnswer(text:string,lang:Register,signal:AbortSigna
   }finally{isolated=false;candidate=undefined;}
 }
 let stopVoiceDecode:(()=>void)|undefined;
+// Start bundled file preparation during an authorized foreground listening
+// window. No model context, completion, receipt or trial is created here.
+// The real selection still calls modelPath(), which rechecks the file marker.
+let preparingBase=false,preparedBase=false;
+export async function prepareListeningFile(current:()=>boolean){
+  const eligible=()=>current()&&AppState.currentState==='active'&&!context&&!users&&!switching&&!qualification&&!testing;
+  if(preparingBase||preparedBase||!eligible())return;
+  preparingBase=true;
+  try{
+    const {d,mode}=await phoneState();
+    if(!eligible()||d.busy||stressed(d)||!Number.isFinite(d.free)||d.free<600*1024*1024||
+       d.available<=d.threshold+510||mode!=='base'&&(mode!=='auto'||d.installed.some(id=>id!=='base')))return;
+    // Native preparation is serialized with the first actual request.
+    // Cancellation discards the result, never a partly verified asset.
+    await native.modelPath();
+    if(eligible())preparedBase=true;
+  }catch{/* The requested turn performs its own checks and recovery. */}
+  finally{preparingBase=false;}
+}
 export function voiceInUse(active:boolean){
   // Only this foreground turn may cancel the current decoder. Never release
   // a shared context while native completion is unwinding.

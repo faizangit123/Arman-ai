@@ -1,6 +1,6 @@
 # Arman AI design review
 
-**[Model understanding and natural multitasking](../../docs/REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Review unsolicited English fallback, wrong units, incomplete privacy acknowledgements and stale playback as separate defects. Review partial progress on two independent reads, a failed source and an external handoff. Check the outcome label against the recorded operation before accepting a success state. Review one natural request that combines a permitted lookup with a prohibited action. Check that the latter opens no app or permission prompt.
+**[Reasoning, Hinglish and parallel work](../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Reject repeated fragments or a reply that switches speaker perspective even if the text validator accepted it. Review generated speech and captions together.
 
 Review [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md) with incomplete speech, a change of mind and a correction. Check that captions, tool progress and the character reflect the latest turn consistently.
 

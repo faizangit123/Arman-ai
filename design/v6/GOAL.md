@@ -1,6 +1,6 @@
 # Arman AI Android goal
 
-**[Model understanding and natural multitasking](../../docs/REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** The companion should acknowledge a privacy boundary while continuing a separate permitted request in the same language. The character should make listening, work in progress, partial results and confirmed completion distinguishable even with speech muted or motion reduced. The user should hear the corrected answer without repeating the conversation and know which work remains unresolved.
+**[Reasoning, Hinglish and parallel work](../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** A person should be able to speak casually in Hinglish and revise one request without cancelling unrelated work or repeating private details.
 
 The approved V6 character should support [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md) by listening through pauses, asking only for missing details and speaking the practical result without requiring a command menu.
 

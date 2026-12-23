@@ -85,6 +85,11 @@ test('semantic task boundaries count normalized characters and language follows 
   assert.equal(classify('सबसे सुंदर जगह','chat').lang,'hi');
 });
 
+test('English clauses override previous mixed language and Hindi keeps a compound column name',()=>{
+  for(const text of ['Change refreshments to forty minutes','Keep my files to yourself','Nobody should have my address','Avoid ringing anyone and keep my identity to yourself'])
+    assert.equal(classify(text,'plan',true,{previous:'mixed'}).lang,'en');
+  assert.equal(classify('किस महीने में Net Profit सबसे कम था?','plan',true,{previous:'mixed'}).lang,'hi');
+});
 test('the language of a full Hindi sentence survives one Latin label without consuming mixed turns',()=>{
   for(const text of ['इस महीने Returns का कुल कितना था?', 'मुझे Patna के लिए मौसम देखना है।',
                      'मेरी कितनी deliveries अभी बाकी हैं?']){

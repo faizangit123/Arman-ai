@@ -1,6 +1,6 @@
 # Android route and state map
 
-**[Model understanding and natural multitasking](../REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Track model proposal, validated branch, execution and confirmed outcome separately. An unresolved branch can ask a question while unrelated reads continue. Keep queued, active, partial, awaiting review, uncertain and confirmed states distinct on return from an external app or process restart. Track the revised fact and invalidate only dependent branches. Keep permission to read separate from permission to schedule, share or open another app.
+**[Reasoning, Hinglish and parallel work](../REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Follow each clause through interpretation, validation, execution and final delivery. Keep a traceable unresolved state for every unsupported handoff.
 
 Trace [natural conversation and implied requests](../NATURAL_CONVERSATION.md) through intent, authorized context, missing evidence, tool validation, execution and spoken result. A missed keyword must not prevent semantic planning. Guard against stale results and duplicate dispatch after plan reconciliation.
 

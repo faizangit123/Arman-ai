@@ -1,6 +1,6 @@
 # Android implementation plan
 
-**[Model understanding and natural multitasking](../../docs/REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Exercise natural compound speech without a list or punctuation. Inspect the individual branch states after a correction and one failed source. Integrate task status, voice and overlay recovery together. Check a mid-sentence correction and a delayed second source against the actual Android state. Exercise paraphrased multi-part requests through the shared planner. Verify the same dependencies and exclusions with the companion expanded and collapsed.
+**[Reasoning, Hinglish and parallel work](../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Carry a free-form multi-part request through approval, active work, partial success and correction. Include a timeout in one branch and test overlay return.
 
 Implement [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md) through the existing conversation, tool progress, correction and handoff surfaces. Keep secondary controls available without making taps necessary for routine authorized work.
 

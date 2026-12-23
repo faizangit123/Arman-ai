@@ -1,6 +1,6 @@
 # Voice journeys and missing design states
 
-**[Model understanding and natural multitasking](../REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Try an indirect privacy request, a Hinglish correction and a Hindi question containing a Latin label. Check naturalness and final meaning separately. Try a new mixed-language request with two independent reads. Correct one target, interrupt speech and verify that only the current results reach the next reply. Switch languages while revising a time budget, then ask for two independent lookups without using a list. Verify the response and each action separately.
+**[Reasoning, Hinglish and parallel work](../REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Try a casual Hinglish follow-up that changes an earlier fact, then switch to Hindi. Confirm the speaker perspective and corrected value survive interruption.
 
 Exercise [natural conversation and implied requests](../NATURAL_CONVERSATION.md) with an implied request, a brief correction and a refusal in the same conversation. Let the speaker switch language and refer to a prior result. Verify Arman stops speaking, keeps the right details and responds once.
 

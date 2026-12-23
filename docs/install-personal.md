@@ -1,6 +1,6 @@
 # Install Arman
 
-**[Model understanding and natural multitasking](REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Try a new spoken request with two harmless tasks, then change a value in another language. Verify the revised result and check that no unrelated permission is requested. After setup, try a new spoken request, correct one detail and ask what finished. Check the result against the source and repeat after restart with the PC off. Avoid purchases or messages as setup tests. Try a harmless spoken calculation, change two inputs in successive turns and check that the latest numbers are used. A read-only meeting query should never schedule preparation.
+**[Reasoning, Hinglish and parallel work](REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Try a short conversation with a correction and a language switch. Ask for one short answer, then check that the assistant remembers the updated subject and respects privacy.
 
 To check [natural conversation and implied requests](NATURAL_CONVERSATION.md), use your own wording after setting a destination and time. Ask whether to take an umbrella, then change the destination. Verify the answer uses the new location and that no reminder was created.
 

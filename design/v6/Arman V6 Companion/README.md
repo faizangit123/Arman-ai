@@ -1,6 +1,6 @@
 # Arman AI · V6 floating companion
 
-**[Model understanding and natural multitasking](../../../docs/REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Preserve the user's chosen language when a correction moves from the bubble back to the app. Stop the superseded voice turn. Return from another app with the active task selected. Keep unresolved payment or permission visible until there is a verified outcome. Preserve prohibitions when resuming from the bubble. Never reopen a cancelled destination or replay a superseded answer.
+**[Reasoning, Hinglish and parallel work](../../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** When a follow-up changes the subject, interrupt obsolete playback and preserve other active work. Keep protected fields out of the bubble.
 
 Support [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md) through compact follow-ups after handoff. Keep the current task and prevent stale results from replacing a corrected answer.
 

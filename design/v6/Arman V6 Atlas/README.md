@@ -1,6 +1,6 @@
 # Arman AI V6 · React Native design handoff
 
-**[Model understanding and natural multitasking](../../../docs/REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Map an indirect privacy request and a permitted lookup onto separate branches. Keep the denied branch out of confirmation and retry screens. Map queued, active, partial, waiting for access, uncertain and verified outcomes to the same task ID across the atlas. Include recovery after an interrupted write. Include a refused action beside an allowed read, a superseded answer and a single-branch retry in the state map.
+**[Reasoning, Hinglish and parallel work](../../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Show the difference between an unresolved clause, a blocked disclosure and a live result. Retain the verified branch when another needs clarification.
 
 Map [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md) to the existing conversation and clarification variants. Keep known details when asking for a missing location, time or target.
 

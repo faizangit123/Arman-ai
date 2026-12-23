@@ -1,6 +1,6 @@
 # V6 Android implementation notes
 
-**[Model understanding and natural multitasking](../../docs/REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Carry the validated branch identity, language and current fact revision through overlay return. A stale approval cannot authorize a revised action. Pass the active goal, revision and evidence state through app and overlay boundaries. Discard delayed results belonging to a superseded turn. Bind the task revision to its spoken clauses and partial-result controls. Test restart between a completed read and a failed lookup.
+**[Reasoning, Hinglish and parallel work](../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Drive the character, caption and pending task controls from the same validated turn. A rejected draft must never enter the history or overlay.
 
 For [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md), include the clarification, interruption, corrected task and grounded answer states. Preserve the same voice session across the main stage and floating companion.
 

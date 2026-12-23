@@ -1,6 +1,6 @@
 # Open-web research and automatic voice answers
 
-**[Model understanding and natural multitasking](REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Construct the public query from the validated public clause. Keep unrelated notes, phone numbers and excluded fields out of discovery, retrieval and retries. Track discovery, page retrieval, comparison, selected-source follow-up and refresh separately. Use live provider evidence for availability and transaction status. An opened page proves a handoff only. Validate each public clause separately. Strip private context by constructing a query from authorized public facts and refuse any prohibited disclosure before dispatch.
+**[Reasoning, Hinglish and parallel work](REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Require a standalone authorized public subject before dispatch. Reject any generated query containing information from an unrelated private request.
 
 Apply [natural conversation and implied requests](NATURAL_CONVERSATION.md) before query generation. A practical question can require a live check without naming search or weather. Send only necessary public terms. Avoid unnecessary lookups for quotes, translations, ordinary chat or explicit refusals.
 

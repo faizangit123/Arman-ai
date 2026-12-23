@@ -1,6 +1,6 @@
 # Android requirements and earlier V2 decisions
 
-**[Model understanding and natural multitasking](../REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Apply current V6 evidence and language standards to every retained journey, including tasks expressed without exact commands. Treat older screens as historical references. Evaluate migrated routes with the current V6 conversation, concurrency and evidence requirements. Carry forward the current rules for rejected actions, corrected arithmetic and independent task receipts into every retained journey.
+**[Reasoning, Hinglish and parallel work](../REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Apply current V6 conversation and task requirements to retained routes. Treat older demonstration sequences as regressions only.
 
 For [natural conversation and implied requests](../NATURAL_CONVERSATION.md), let people ask naturally without naming a command. Preserve the user’s language, context and privacy choices across Android entry points.
 

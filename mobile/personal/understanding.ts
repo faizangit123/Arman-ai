@@ -101,6 +101,23 @@ export function orientation(text:string,f:Focus){
   if(protectedInstruction.test(text)||privateTripClause(text))return 'direct';
   return f.publicResearch||f.listing||f.sheet||travel(f)?'context':'open';
 }
+// The model can offer access to a private source only with evidence
+// that the turn addresses that domain. These gates never initiate a read.
+function offerInScope(key:string,text:string){
+  if(!key.startsWith('suggest.'))return true;
+  if(discussionOnly(text)||outboundLimits(text))return false;
+  // A general request for personal assistance may offer choices for
+  // review. No access is granted without a separate, scoped decision.
+  if(/\b(?:help|assist|support|madad)\b|मदद|सहायता/iu.test(text)&&
+      /\b(?:me|my|i|meri|mera|mere|mujhe)\b|मेरी|मेरे|मुझे/iu.test(text))return true;
+  switch(key){
+    case 'suggest.day':return /\b(?:day|daily|morning|today|agenda|calendar|schedule|briefing|aaj|din|subah)\b|दिन|सुबह|आज|कैलेंडर|कार्यक्रम/iu.test(text);
+    case 'suggest.meeting':return /\b(?:meetings?|appointments?|conference|calendar|briefing|baithak)\b|बैठक|मीटिंग|मुलाकात/iu.test(text);
+    case 'suggest.inbox':return /\b(?:inbox|e?mails?|messages?|mailbox|correspondence)\b|संदेश|मेल|इनबॉक्स/iu.test(text);
+    case 'suggest.reminders':return /\b(?:reminders?|alerts?|to-?dos?|yaad)\b|याद|रिमाइंडर/iu.test(text);
+    default:return false;
+  }
+}
 function choices(f:Focus):Purpose[]{
   return (Object.keys(registry) as Purpose[]).filter(k=>
     (travel(f)||k!=='rain'&&k!=='revise')&&(f.sheet||k!=='max'&&k!=='min')&&(f.listing||k!=='delivered'));
@@ -110,7 +127,7 @@ export function modelQuestion(text:string,f:Focus,prior=false){
   const listing=gate==='listing';
   const scoped=listing||!prior&&gate==='context';
   const blocked=outboundLimits(text);
-  const options=choices(f).filter(key=>blocked?['chat','clarify'].includes(key):!scoped||['chat','clarify','rain','revise','delivered','max','min'].includes(key));
+  const options=choices(f).filter(key=>offerInScope(key,text)).filter(key=>blocked?['chat','clarify'].includes(key):!scoped||['chat','clarify','rain','revise','delivered','max','min'].includes(key));
   const available:Record<string,string>=Object.fromEntries(options.map(k=>[k,registry[k]]));
   if(scoped){
     available.chat='general knowledge, creative requests, explanations and discussion unrelated to this object';
@@ -529,6 +546,7 @@ export function interpret(text:string,f:Focus,p?:Decision):Checked{
       !!f.pending||!!f.trip?.waitingFor;
     return related?result('clarify','ambiguous reference',[],'','active item'):result('chat','no active reference');
   }
+  if(p&&!offerInScope(p.goal,text))return result('chat','no personal source requested');
   if(p&&['max','min','delivered','revise','rain'].includes(p.goal))return result('clarify','missing scope',[],'','reference');
   return result(p?.goal??'chat',p?'selected capability':'no proposal');
 }

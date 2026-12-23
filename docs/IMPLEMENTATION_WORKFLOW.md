@@ -1,6 +1,6 @@
 # Implementation batches and verification
 
-**[Model understanding and natural multitasking](REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Freeze expected outcomes before inference, run one GPU comparison at a time and continue independent implementation during loading. Preserve the failed and timed-out cases in the denominator. Work in connected batches across decision, tool, persistence and speech. Continue independent production work during long jobs. Record which revision was built and distinguish fresh inference from archived decisions before updating the checklist. Apply REAL-07 through REAL-12 in connected production changes. Reuse active inference jobs, flag resource contention and keep private logs on D. Check final effects before closing a requirement.
+**[Reasoning, Hinglish and parallel work](REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Implement across handler, execution and speech in a connected batch. Trace out-of-scope cases and compare independent utterances before claiming a gain. Do not repeat unchanged model runs.
 
 For [natural conversation and implied requests](NATURAL_CONVERSATION.md), fix the shared interpretation and execution path in one batch. Use focused examples to diagnose the failure, then evaluate held-out goals rather than expanding a phrase list.
 

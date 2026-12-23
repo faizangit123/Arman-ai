@@ -55,9 +55,10 @@ internal object FloatingControl {
         val rect=IntArray(2);view.getLocationOnScreen(rect)
         val right=rect[0]>dm.widthPixels/2
         val params=WindowManager.LayoutParams(
-            minOf(dm.widthPixels-dp(92),dp(202)).coerceAtLeast(dp(92)),
+            minOf((dm.widthPixels-dp(76)).coerceAtLeast(1),dp(246)),
             WindowManager.LayoutParams.WRAP_CONTENT,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,PixelFormat.TRANSLUCENT
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_SECURE,PixelFormat.TRANSLUCENT
         ).apply{
             gravity=Gravity.TOP or (if(right)Gravity.RIGHT else Gravity.LEFT)
             x=dp(63);y=(rect[1]-dp(27)).coerceIn(0,(dm.heightPixels-dp(125)).coerceAtLeast(0))
@@ -66,7 +67,19 @@ internal object FloatingControl {
             textSize=15f;setTextColor(0xff24211f.toInt());setPadding(dp(14),dp(10),dp(14),dp(10))
             background=GradientDrawable().apply{cornerRadius=dp(22).toFloat();setColor(0xfffffcf7.toInt());setStroke(dp(1),0xffe4d8c8.toInt())}
         }
-        bubble.text=words
+        // Keep the newest spoken words visible on narrow displays and at
+        // large font scales. Measure before positioning at the bottom edge.
+        bubble.maxLines=((dm.heightPixels-dp(32))/bubble.lineHeight.coerceAtLeast(1)).coerceIn(1,4)
+        bubble.ellipsize=android.text.TextUtils.TruncateAt.START
+        var start=0
+        val width=(params.width-bubble.paddingLeft-bubble.paddingRight).coerceAtLeast(1)
+        @Suppress("DEPRECATION")
+        val lines=android.text.StaticLayout(words,bubble.paint,width,android.text.Layout.Alignment.ALIGN_NORMAL,1f,0f,false)
+        if(lines.lineCount>bubble.maxLines)start=lines.getLineStart(lines.lineCount-bubble.maxLines)
+        bubble.text=words.substring(start)
+        bubble.measure(View.MeasureSpec.makeMeasureSpec(params.width,View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(dm.heightPixels,View.MeasureSpec.AT_MOST))
+        params.y=(rect[1]+(view.height-bubble.measuredHeight)/2).coerceIn(0,(dm.heightPixels-bubble.measuredHeight).coerceAtLeast(0))
         val wm=ctx.getSystemService(WindowManager::class.java)
         runCatching{
             if(old==null)wm.addView(bubble,params) else wm.updateViewLayout(bubble,params)

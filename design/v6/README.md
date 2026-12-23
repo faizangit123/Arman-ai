@@ -1,6 +1,6 @@
 # Arman AI · V6 design and implementation
 
-**[Model understanding and natural multitasking](../../docs/REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Use actual task and playback state to drive the approved V6 character during compound requests. Preserve the user's register across surfaces. Keep the approved visuals. Bind each result, source link and completion cue to the same verified task outcome used for speech. Keep partial results individually identifiable as a spoken correction arrives. Support this in all three languages.
+**[Reasoning, Hinglish and parallel work](../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Keep the approved visual system. Validate the companion against unfamiliar spoken requests, actual interruption and asynchronous results.
 
 Support [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md) through the approved voice-first layout. Show the interpreted result and any essential question. Keep internal planning details out of the normal conversation.
 

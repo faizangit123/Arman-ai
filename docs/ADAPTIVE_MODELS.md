@@ -1,6 +1,6 @@
 # Automatic free model selection on Android
 
-**[Model understanding and natural multitasking](REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Compare each model with the disabled path on unfamiliar language and record regressions by register. Qualify the actual engine on hardware after restart. Verify which candidate actually served speech after restart and under memory pressure. Track wrong targets, withheld answers and first useful audio per language before promoting a model. Evaluate fallback models against refusal handling, numerical corrections and conversation continuity. A faster answer that reverses an exclusion must fail qualification.
+**[Reasoning, Hinglish and parallel work](REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Compare free dialogue, role accuracy and recovery under memory pressure per serving model. Keep cold first audio separate from cached model-file preparation.
 
 Evaluate [natural conversation and implied requests](NATURAL_CONVERSATION.md) when ranking models. Measure raw goal and argument quality on unseen indirect requests, follow-ups, negation and code-switching. Separate model performance from rule-based recovery so a model never receives credit for a correction made entirely by the app.
 

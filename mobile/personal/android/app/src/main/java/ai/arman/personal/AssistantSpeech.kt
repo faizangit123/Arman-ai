@@ -30,7 +30,8 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
     private var generation = 0
     private var focusRequest: AudioFocusRequest? = null
     private var focusListener: AudioManager.OnAudioFocusChangeListener? = null
-    private data class Turn(val id:String,val text:String,val locale:String,val rate:Float,val answer:Promise,var started:Boolean=false)
+    private data class Turn(val id:String,val text:String,val locale:String,val rate:Float,val answer:Promise,var started:Boolean=false,
+        var lastRange:Int=0,var captionEnd:Int=0)
     private var active: Turn? = null
     private val deadline = Runnable {
         if(!ready)releaseEngine()
@@ -185,14 +186,38 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
             if(tts.speak(turn.text,TextToSpeech.QUEUE_FLUSH,null,turn.id)!=TextToSpeech.SUCCESS)finish("engineError",false)
         }catch(_:RuntimeException){finish("engineError",true)}
     }
+    // TTS offsets are UTF-16 positions. Advance to whole words, never
+    // split a Hindi grapheme or roll back when callbacks arrive late.
+    private fun showThrough(turn:Turn,offset:Int){
+        if(active!==turn || offset<=turn.captionEnd)return
+        var end=offset.coerceAtMost(turn.text.length)
+        while(end<turn.text.length&&!turn.text[end].isWhitespace())end++
+        turn.captionEnd=end
+        FloatingControl.caption(turn.text.take(end))
+    }
+    // Some offline voices omit range events. Estimate captions only.
+    // Never turn these ticks into audio pulses or qualification evidence.
+    private val captionTick=object:Runnable{
+        override fun run(){
+            val turn=active?:return
+            if(!turn.started||!turn.id.startsWith("overlay-")||turn.lastRange!=0)return
+            if(!FloatingControl.visible()){finish("stopped",true);return}
+            var next=turn.captionEnd
+            while(next<turn.text.length&&turn.text[next].isWhitespace())next++
+            if(next>=turn.text.length)return
+            showThrough(turn,next+1)
+            main.postDelayed(this,(380f/turn.rate.coerceIn(.6f,1.6f)).toLong())
+        }
+    }
     private val listener=object:UtteranceProgressListener(){
         override fun onStart(id:String){main.post {
             val turn=active?:return@post
-            if(turn.id!=id)return@post
+            if(turn.id!=id||turn.started)return@post
             if(id.startsWith("overlay-")){
                 if(!FloatingControl.visible()){finish("stopped",true);return@post}
                 FloatingControl.phase("Speaking")
-                FloatingControl.caption(turn.text.substringBefore(" "))
+                showThrough(turn,1)
+                main.postDelayed(captionTick,(380f/turn.rate.coerceIn(.6f,1.6f)).toLong())
             }
             startPath=runCatching { path(turn.locale,turn.rate) }.getOrNull()
             completedPath=null
@@ -203,8 +228,14 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         }}
         override fun onRangeStart(id:String,start:Int,end:Int,frame:Int){
             main.post{
-                if(active?.id==id){
-                    if(id.startsWith("overlay-"))FloatingControl.caption(active?.text?.take(end.coerceAtLeast(0)))
+                val turn=active?:return@post
+                if(turn.id==id&&turn.started&&start>=0&&end>start&&end<=turn.text.length&&end>turn.lastRange){
+                    turn.lastRange=end
+                    if(id.startsWith("overlay-")){
+                        main.removeCallbacks(captionTick)
+                        if(!FloatingControl.visible()){finish("stopped",true);return@post}
+                        showThrough(turn,end)
+                    }
                     SpeechPulse.last=android.os.SystemClock.uptimeMillis()
                     if(ctx.hasActiveReactInstance()){
                         ctx.emitDeviceEvent("ArmanSpeechBoundary",id)
@@ -225,7 +256,7 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         if(turn.started&&reason=="done"&&before!=null&&before==runCatching{path(turn.locale,turn.rate)}.getOrNull())
             completedPath=turn.id to before
         startPath=null
-        active=null;main.removeCallbacks(deadline)
+        active=null;main.removeCallbacks(deadline);main.removeCallbacks(captionTick)
         if(turn.id.startsWith("overlay-")){
             FloatingControl.phase("Idle")
             FloatingControl.caption(if(reason=="done")turn.text else null)

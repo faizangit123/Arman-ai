@@ -1,6 +1,6 @@
 # Private Android review build
 
-**[Model understanding and natural multitasking](../../docs/REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Identify the serving model separately from the bundled fallback. Record cold and warm timings, source revision and whether real playback was observed. Check each review edition for the production entry point and absence of simulated checkout or canned responses. Record the packaged engine separately from the one observed serving a turn. Label runs with the serving engine, build revision and competing GPU activity. Run real action checks through isolated ports before any device verification.
+**[Reasoning, Hinglish and parallel work](../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Record which engine served the first audible clause. Keep readiness, text acceptance, emulator packaging and real playback results separate.
 
 For [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md), identify the exact model, active route and build used for unseen requests. Verify local interpretation independently of live provider and microphone evidence.
 

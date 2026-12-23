@@ -2,6 +2,7 @@
 // No credentials, device API, provider or microphone are reachable here.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {withdrawReview,deniedChannel,deniedRecovery} from './withdrawReview.ts';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
@@ -11,7 +12,7 @@ import * as meaning from './understanding.ts';
 import {discussionOnly,excludedLookup,quotedRequest} from './meaning.ts';
 import {briefingFacts,briefingScope} from './briefingFacts.ts';
 import * as reads from './readTask.ts';
-import {mixedReads,compoundPrompt,answered,runGroup,groupProgress} from './researchGroup.ts';
+import {proposeReadSpans,mixedReads,compoundPrompt,answered,runGroup,groupProgress} from './researchGroup.ts';
 import {briefingField,readTools,briefingReads,requestedReads,explicitBriefing} from './devicePlan.ts';
 import {coordinate,missionExpired,restoreMission,reviseMission,missionCorrection} from './mission.ts';
 import {tripObservations} from './tripObservations.ts';
@@ -21,7 +22,7 @@ import {speechExpiry,remainingReply} from './replyDelivery.ts';
 
 const source=readFileSync(new URL('./App.tsx',import.meta.url),'utf8');
 const syntax=ts.createSourceFile('App.tsx',source,ts.ScriptTarget.Latest,true);
-const names=new Set(['saveExchange','inspectCalendar','meetingDetail','respectLimits','contactHandoff','submitReviewedAction','resumePhoneAction','runPhoneReads','checkpoint','calendarAccess','runResearchGroup','forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech']);
+const names=new Set(['saveExchange','inspectCalendar','meetingDetail','respectLimits','resumeDraft','contactHandoff','submitReviewedAction','resumePhoneAction','runPhoneReads','checkpoint','calendarAccess','runResearchGroup','forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech']);
 const handlers=[];
 function collect(node){
   if(ts.isFunctionDeclaration(node)&&names.has(node.name?.text))handlers.push(node.getText(syntax));
@@ -36,7 +37,7 @@ function conversation(){
   const noop=()=>{};
   const initial=reviseMission('Weather in Kochi tomorrow',undefined,undefined,'fixture','Pune',Date.now());
   const port={
-    ...quantities,conversationContext,independentCount,readTools,mixedReads,compoundPrompt,briefingField,groupRef:ref(null),allocationRef:ref(),chooseReadPlan:async()=>undefined,setPreviewRows:noop,
+    ...quantities,conversationContext,independentCount,readTools,proposeReadSpans,mixedReads,compoundPrompt,briefingField,groupRef:ref(null),allocationRef:ref(),chooseReadPlan:async()=>undefined,setPreviewRows:noop,
     ...meaning,discussionOnly,excludedLookup,quotedRequest,briefingReads,requestedReads,explicitBriefing,
     channelRun:ref(null),suggestedDevice:ref(null),proposedFact:ref(null),pendingReview:ref(null),eventReview:ref(null),eventDetails:ref(null),dictating:ref(false),
     reminderDraft:ref(null),blockedPhone:ref(null),awaitingContact:ref(null),checkingMessage:false,shownRoutine:ref(null),
@@ -51,7 +52,7 @@ function conversation(){
     resolveRegister:()=> 'en',presentMission:value=>{port.missionRef.current=value;},
     observation:{set current(value){answers.push(value);}},recentChat:ref([]),streamAnswer:noop,
     localChat:async()=>'',conversationWrites:{write:operation=>operation()},
-    SecureStore:{setItemAsync:async(_,raw)=>{saved.push(JSON.parse(raw));}},
+    withdrawReview,deniedChannel,deniedRecovery,draftWrite:ref(Promise.resolve()),SecureStore:{getItemAsync:async()=>null,setItemAsync:async(_,raw)=>{saved.push(JSON.parse(raw));}},
     inferMission:()=>assert.fail('a validated correction must not be reinterpreted'),
     forecastRain:async(city,day)=>{
       assert.equal(saved.at(-1).city,city);
@@ -890,11 +891,78 @@ test('negative constraints close every proposal and native port before an app re
   for(const quoted of ['Translate “do not call me”','What if somebody says never share my number?','“कॉल मत करना” का अनुवाद करो'])
     assert.equal(meaning.outboundLimits(quoted),undefined);
 });
+test('model mistakes cannot turn unrelated conversation into a private offer',()=>{
+  const focus={turn:1};
+  for(const text of ['Ek kahani sunao jisme nadi bolti hai','A verse for the moon','बादल कैसे बनते हैं?']){
+    const choices=meaning.modelQuestion(text,focus).format.properties.goal.enum;
+    for(const goal of ['suggest.day','suggest.inbox','suggest.meeting','suggest.reminders']){
+      assert.equal(choices.includes(goal),false);
+      assert.equal(meaning.interpret(text,focus,{goal,revision:meaning.reference(focus)}).goal,'chat');
+    }
+  }
+  assert.ok(meaning.modelQuestion('Help me organise my day',focus).format.properties.goal.enum.includes('suggest.day'));
+});
+test('positive confidentiality and call constraints invalidate hidden approvals in either order',async()=>{
+  for(const q of ["Please keep my number private, don't call anyone",
+    "No calls and my address should stay between you and me",
+    "Mera pata apne tak rakhna aur call mat karna",
+    "कॉल मत करना और मेरा नंबर गोपनीय रखना।"]){
+    const {port,answers}=conversation();
+    const disk=new Map([['communication.draft',JSON.stringify({request:{kind:'sms'}})],
+      ['phone.permission.action',JSON.stringify({action:{kind:'callReview'}})]]);
+    port.SecureStore={getItemAsync:async k=>disk.get(k),deleteItemAsync:async k=>disk.delete(k)};
+    const forbidden=()=>assert.fail('no contact, speech proposal, approval or launch');
+    port.decideTurn=port.interpretDeviceCall=port.presentReview=port.contactHandoff=forbidden;
+    port.phoneApps=port.PermissionsAndroid=new Proxy({},{get:forbidden});
+    port.draftFailure=()=>null;
+    await port.resolveQuestion(q);
+    assert.equal(answers.at(-1).state,'communication refused',q);
+    assert.equal(disk.size,0);
+    await port.resumeDraft();
+  }
+  assert.equal(meaning.outboundLimits('Check my private notes'),undefined);
+  assert.equal(meaning.outboundLimits('Translate “keep my number private”'),undefined);
+});
+test('a draft read racing withdrawal never reopens the older review',async()=>{
+  const {port}=conversation();
+  let restored=0,reads=0,resolveRead,started;
+  const began=new Promise(resolve=>{started=resolve;});
+  const raw=JSON.stringify({request:{kind:'whatsapp'},destination:{name:'synthetic'}});
+  const deleted=[];
+  port.SecureStore={
+    getItemAsync:async key=>{
+      if(key!=='communication.draft')return null;
+      if(reads++)return raw;
+      return new Promise(resolve=>{resolveRead=resolve;started();});
+    },
+    deleteItemAsync:async key=>deleted.push(key),
+  };
+  port.presentReview=()=>{restored++;};
+  port.draftFailure=()=>null;
+  const old=port.resumeDraft();
+  await began;
+  await port.resolveQuestion('Keep my contact information confidential');
+  resolveRead(raw);
+  await old;
+  assert.equal(restored,0);
+  assert.deepEqual(deleted,['communication.draft']);
+});
+test('storage failure cannot suppress the veto, restore the old draft or claim removal',async()=>{
+  const {port,answers}=conversation();
+  port.setStatus=()=>{};
+  port.SecureStore={getItemAsync:async()=>{throw Error('locked');}};
+  await port.resolveQuestion('Keep my address secret and avoid all calls');
+  assert.equal(answers.at(-1).state,'communication refused');
+  assert.equal(port.additional.current[0].state,'unverified');
+  await assert.rejects(port.resumeDraft(),/recovery unavailable/);
+});
 test('a veto permits only a separately requested local count and never a private preview',async()=>{
   for(const [q,wanted] of [
     ['Do not call anyone, but how many notes do I have?', 'notes'],
     ['Mera number share mat karna lekin mere kitne reminders hain?', 'reminders'],
     ['मेरे कितने नोट्स हैं लेकिन किसी को कॉल मत करना।','notes'],
+    ['Keep my number private and do not call, but count my notes','notes'],
+    ['Count my reminders but keep my address confidential','reminders'],
     ['Never call or count my notes',undefined],
     ['No calls, but tell the team how many notes I have',undefined],
     ['Do not share my contact details but count my notes about travel',undefined],
@@ -1016,6 +1084,32 @@ test('a natural mixed request is handled once with a read-only bounded plan',asy
     assert.equal(calls.length,1);
     assert.doesNotMatch(JSON.stringify(calls[0].group),/meeting|notes|बैठक|बजे/i);
   }
+});
+test('an inferred parallel split requires the selected validated span, even without punctuation',async()=>{
+  for(const [q,id] of [
+    ['Check my private notes while explaining why owls fly quietly','local-notes'],
+    ['While you check my notes explain how tides work','local-notes'],
+    ['Explain why glass cracks while checking my reminders','public-reminders'],
+    ['Mere notes dekho saath hi hawa kyun chalti hai','local-notes'],
+    ['मेरे नोट्स दिखाओ बारिश क्यों होती है','local-notes'],
+  ]){
+    const {port,calls}=conversation();
+    port.chooseReadPlan=async (_,p)=>{assert.ok(p.format.properties.decision.enum.includes(id),q);return id;};
+    port.decideTurn=()=>assert.fail(q);
+    port.runResearchGroup=async(group,phone)=>{calls.push({group,phone});return '';};
+    await port.resolveQuestion(q);
+    assert.equal(calls.length,1,q);
+    assert.deepEqual(calls[0].phone,[id.split('-')[1]]);
+    assert.doesNotMatch(JSON.stringify(calls[0].group),/private|while|notes|मेरे|reminders|saath|साथ/i);
+    for(const decision of [undefined,'clarify','local-inbox']){
+      port.chooseReadPlan=async()=>decision;
+      await port.resolveQuestion(q);
+      assert.equal(calls.length,1);
+    }
+  }
+  for(const q of ['Check my notes while explaining what they mean','मेरे नोट्स दिखाओ साथ ही इसका क्या अर्थ है',
+    'Check my notes then explain what that means','Read my reminders while searching for my password'])
+    assert.equal(proposeReadSpans(q),undefined,q);
 });
 test('a dependency warning cannot fall through to local or public execution',async()=>{
   const {port,answers}=conversation();

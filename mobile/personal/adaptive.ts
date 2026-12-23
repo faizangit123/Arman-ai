@@ -42,12 +42,13 @@ export function classify(text:string,task:Task='plan',voice=false,context:Langua
   const quantityEdit=/\d/u.test(normalized)&&modifiers.size>=2&&
     !/\b(?:what|why|which|the|with|please|from|would|could|for)\b/i.test(normalized);
   const mixed=romanFrame||quantityEdit||/\b(?:kal|aaj|mera|meri|mujhe|karna|karo|hain?|aur|ki|ka|kya|sirf|nahi|baarish|baad|batao|chahiye|bhi|yaad|ruko|liye|sabse|kitn\w*|kahan|kaun\w*|bata\w+|zara|sakte|sakogi|milega|mein|tha|thi|kab|kuch|dikha\w*|chalo|rakho)\b/i.test(normalized);
-  const english=/\b(?:what|when|why|which|where|please|would|could|does|should|might|will|the|your|their|this|that)\b/i.test(normalized);
-  // A lone Latin label (such as a person's name or a column heading)
-  // does not change the script of an otherwise Hindi sentence. Keep
-  // multiple Latin words and brief code-switches eligible for Hinglish.
+  const english=/\b(?:what|when|why|which|where|please|would|could|does|should|might|will|the|your|their|this|that)\b/i.test(normalized)||
+    tokens.length>=4&&/\b(?:my|myself|yourself|anyone|somebody|anybody|we|they|ours|i|to|from|with|instead|between)\b/i.test(normalized);
+  // Treat one contiguous column or proper name as a label inside a
+  // Hindi clause. Separate switches in short speech still count as mixed.
+  const labels=normalized.match(/[a-z]+(?:[ '’-][a-z]+)*/gi)??[];
   const embedded=devanagari&&latin&&!mixed&&!english&&
-    (normalized.match(/[a-z]+(?:['’-][a-z]+)*/gi)?.length??0)===1&&
+    labels.length===1&&tokens.length<=4&&
     (normalized.match(/[\p{Script=Devanagari}][\p{Script=Devanagari}\p{M}]*/gu)?.length??0)>=3;
   const lang:Register=devanagari?(latin&&!embedded?'mixed':'hi'):mixed||latin&&!english&&
     (/hinglish|mixed|(?:^|\s)hi(?:[-_ ]|$)/i.test(hints)||context.previous==='mixed')?'mixed':'en';

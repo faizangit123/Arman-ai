@@ -1,6 +1,6 @@
 # Arman AI
 
-**[Model understanding and natural multitasking](docs/REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** The current priorities are better model understanding, fluent Hinglish and safe concurrent work. In the last paired workstation trial the enabled and disabled paths both matched 9/9 structured outcomes. Only 4/9 replies passed timely wording checks, including 0/3 mixed replies. Android speech remains unverified.
+**[Reasoning, Hinglish and parallel work](docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** V6 development now focuses on unscripted multilingual conversation and independent work from one request. Qwen3 matched 15/15 structured targets in the Concord run and 10/15 in a separate check. Fallback coverage differs. Natural Hinglish, cold startup and PC-off Android speech remain open.
 
 **[Hinglish, memory and first response](docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** An earlier local workstation comparison accepted 10 of 12 warm replies, including two of four Hinglish replies. First-use delay, conversation continuity and physical Android speech remain open.
 

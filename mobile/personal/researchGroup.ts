@@ -1,3 +1,4 @@
+import {discussionOnly,excludedLookup} from './meaning.ts';
 import {briefingField,type ReadTool} from './devicePlan.ts';
 import {parallelReads,type ReadMetrics} from './parallelReads.ts';
 import {normalizeRequest} from './searchReview.ts';
@@ -65,6 +66,48 @@ export function mixedReads(input:string,mixed=false){
   const key=webTurn(questions[0]);
   if(key?.kind!=='lookup')return;
   return {phone:[...local],group:{rows:[{query:{...key.query,mixed:hi||key.query.mixed}}],selected:0} as ResearchGroup};
+}
+
+// Enumerate boundaries, not generated queries. Even when speech has no
+// punctuation, each proposal must account for every word in both spans.
+export function proposeReadSpans(input:string,mixed=false){
+  const text=normalizeRequest(input).replace(/[?।.!]+$/u,'');
+  // Explanatory framing can belong to a public span. Other mentions,
+  // hypothetical speech and exclusions remain ineligible for private reads.
+  if(excludedLookup(text)||discussionOnly(text.replace(/\bexplain why\b/giu,'explain'))||
+      /\b(?:avoid|skip|ignore|suppose|pretend|imagine)\b/iu.test(text))return;
+  if(text.length>560||!/[\s,]/u.test(text)||unsafe.test(text)||/["“”]|(?:\b(?:before|then|after|phir|based on|using|from those|according to|offline|private only|share|publish|edit|write|create)\b)|अगर|यदि|फिर|उसके बाद|के आधार|नहीं|मत |भेज|लिख|बनाओ|खोलो|सहेज/iu.test(text))return;
+  const local=/\b(?:notes|reminders?|agenda|meeting|calendar|commitments|preferences|time)\b|नोट्स|रिमाइंडर|बैठक|कैलेंडर|समय/iu;
+  const publicAsk=/\b(?:what|why|how|where|who|which|when|explain|describe|research|kaise|kyun|kyu|kya|kab|kaun)\b|क्यों|कैसे|क्या|कौन|कब/iu;
+  if(!local.test(text)||!publicAsk.test(text))return;
+  const strip=(s:string)=>s.trim().replace(/^[,;।?\s]+|[,;।?\s]+$/gu,'')
+    .replace(/^(?:(?:and|also|while|whilst|as|at the same time|in parallel|meanwhile|alongside|you|you're|can you|could you|please|aur|saath mein|saath hi|jab|tab|और|साथ ही|जब|तब|ज़रा)\s+)+/iu,'')
+    .replace(/^(?:checking|looking at|taking a look at|take a look at|look at|go through|reading|review|reviewing)\s+/iu,'check ')
+    .replace(/^explaining\s+/iu,'explain ').replace(/\s+(?:bhi|भी|as well|too|in parallel)$/iu,'');
+  const options=new Map<string,NonNullable<ReturnType<typeof mixedReads>>>();
+  for(const gap of text.matchAll(/[\s,;।?]+/gu)){
+    const left=strip(text.slice(0,gap.index)),right=strip(text.slice(gap.index!+gap[0].length));
+    for(const [device,topic,order] of [[left,right,'local'],[right,left,'public']]){
+      if(!local.test(device)||!publicAsk.test(topic)||local.test(topic)||dependent.test(topic)||
+          /(?:^|\s)(?:while|whilst|alongside|checking|meanwhile|also|saath|साथ|जब|तब|और|and|aur|दिखाओ|दिखा|पढ़ो|चेक|dikhao|dekho|padho|check|show|read)(?=\s|$)/iu.test(topic)||
+          /\b(?:same|above|related|mentioned|there|those|their|they|them|that|this|iske|unka|wahi|wahan)\b|वही|उसक|इसक|उसमें|इनक|वहाँ|उनक|यह|वो/iu.test(topic))continue;
+      const field=briefingField(device.replace(/\bprivate\s+(?=(?:saved )?notes\b)/iu,'').replace(/निजी\s+(?=नोट्स)/u,''));
+      if(!field||field==='inbox'||field==='whatsapp')continue;
+      const read=webTurn(topic);
+      if(read?.kind!=='lookup')continue;
+      const query={...read.query,mixed:mixed||read.query.mixed};
+      const key=order+'-'+field;
+      const previous=options.get(key);
+      if(previous&&previous.group.rows[0].query.terms!==query.terms)return;
+      options.set(key,{phone:[field],group:{rows:[{query}],selected:0}});
+    }
+  }
+  if(!options.size)return;
+  const choices=Array.from(options,([id,p])=>({id,local:p.phone[0],public:p.group.rows[0].query.terms}));
+  const messages=[{role:'system' as const,content:'Choose the ID covering both requested independent reads in order. local- means local first. public- means public first. Reject quoted, hypothetical, incomplete, dependent, private-derived topics or writes with clarify. /no_think'},
+    {role:'user' as const,content:JSON.stringify({request:text,choices})}];
+  const format={type:'object',properties:{decision:{type:'string',enum:[...options.keys(),'clarify']}},required:['decision'],additionalProperties:false};
+  return {request:{messages,format},select:(id?:string)=>id?options.get(id):undefined};
 }
 
 // The model can reject a mistaken decomposition but cannot invent a URL,

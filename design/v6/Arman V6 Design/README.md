@@ -1,6 +1,6 @@
 # Arman AI · V6 design handoff
 
-**[Model understanding and natural multitasking](../../../docs/REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Check long Hindi captions containing English worksheet labels and a corrected quantity at compact and large text sizes. Use the approved V6 layout for partial and unavailable results. Check long mixed-script captions, narrow screens and large text with multiple pending tasks. Check spoken corrections and long Hindi text with one verified branch and another awaiting access. Keep the retry associated with the unresolved branch.
+**[Reasoning, Hinglish and parallel work](../../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Review a short Hinglish correction and a longer Hindi caption at the smallest supported width. Check that the speaking character and task controls remain usable.
 
 For [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md), present a direct answer, brief uncertainty or a focused clarification. Keep tool details available without forcing the user to type a command.
 

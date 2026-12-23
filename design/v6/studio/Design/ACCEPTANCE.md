@@ -1,6 +1,6 @@
 # Android comparison and acceptance
 
-**[Model understanding and natural multitasking](../../../../docs/REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Reject a completion pose for an unverified branch. Check that a correction cancels old speech while valid independent progress remains visible. Fail review if a success pose precedes confirmation, a stale caption survives cancellation or reduced motion hides an unresolved action. Require the corrected metric, value and unit to agree across speech and display. Confirm forbidden branches never present a confirmation or success cue.
+**[Reasoning, Hinglish and parallel work](../../../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Check naturalness separately from routing. Verify the character never announces an invalidated action and that the answer preserves who did what.
 
 Review [natural conversation and implied requests](../../../../docs/NATURAL_CONVERSATION.md) on an interrupted follow-up. The prior spoken line and its animation must stop together while the revised request stays active.
 

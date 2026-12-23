@@ -8,7 +8,8 @@ import java.util.Locale
 
 internal val mailPackages = setOf("com.google.android.gm", "com.microsoft.office.outlook", "com.samsung.android.email.provider", "com.yahoo.mobile.client.android.mail", "com.fsck.k9", "net.thunderbird.android")
 
-class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaModule(ctx) {
+class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaModule(ctx),
+    com.facebook.react.bridge.LifecycleEventListener {
     override fun getName() = "ArmanApps"
     @ReactMethod fun takeVoiceTap(p:Promise){
         UiThreadUtil.runOnUiThread {
@@ -66,6 +67,7 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
         }
     }
     init {
+        ctx.addLifecycleEventListener(this)
         ctx.addActivityEventListener(shares)
         androidx.core.content.ContextCompat.registerReceiver(ctx,unlock,android.content.IntentFilter(Intent.ACTION_USER_PRESENT),
             androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
@@ -88,7 +90,14 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
             })
         } catch(e:Exception){p.reject("PRESENCE","Could not check whether now is a good time to greet you.",e)}
     }
+    // Returning to the same Activity within five seconds must not restore
+    // an unconsumed authorization from before a pause or screen lock.
+    override fun onHostPause(){grant.set(null)}
+    override fun onHostDestroy(){grant.set(null)}
+    override fun onHostResume(){}
     override fun invalidate() {
+        grant.set(null)
+        ctx.removeLifecycleEventListener(this)
         ctx.unregisterReceiver(unlock)
         ctx.removeActivityEventListener(shares)
         super.invalidate()
@@ -350,7 +359,10 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
         val owner:java.lang.ref.WeakReference<android.app.Activity>,val expires:Long)
     private val grant=java.util.concurrent.atomic.AtomicReference<Grant?>()
     private fun foreground()=ctx.currentActivity?.takeIf {
-        !it.isFinishing && !it.isDestroyed && ctx.lifecycleState==com.facebook.react.common.LifecycleState.RESUMED
+        !it.isFinishing && !it.isDestroyed &&
+            ctx.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceLocked==false &&
+            ctx.getSystemService(android.os.PowerManager::class.java)?.isInteractive==true &&
+            ctx.lifecycleState==com.facebook.react.common.LifecycleState.RESUMED
     }
     @ReactMethod fun reserveChannel(kind:String,number:String,body:String,p:Promise) {
         val owner=foreground()
@@ -369,6 +381,11 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
         val id=java.util.UUID.randomUUID().toString()
         val lease=Grant(id,kind,number,body,java.lang.ref.WeakReference(owner),android.os.SystemClock.elapsedRealtime()+5000)
         grant.set(lease)
+        if(foreground()!==owner){
+            grant.compareAndSet(lease,null)
+            p.reject("REVIEW","Communication review expired.")
+            return
+        }
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({grant.compareAndSet(lease,null)},5000)
         p.resolve(id)
     }

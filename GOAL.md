@@ -1,6 +1,6 @@
 # Arman AI | Voice-first Android assistant
 
-**[Model understanding and natural multitasking](docs/REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** The user can speak in their own words, change several details and switch languages without starting over. Measure what the on-device model adds on unfamiliar requests, including fluent Hinglish and safe concurrent work. A user can speak naturally, correct one of several requests and hear exactly what succeeded. Arman should finish authorized work independently, preserve task boundaries and distinguish verified outcomes, partial results and handoffs in the user's language. Success includes obeying explicit prohibitions, recomputing from corrected facts and explaining partial results naturally across language switches.
+**[Reasoning, Hinglish and parallel work](docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Arman should understand a request expressed in unfamiliar language, keep privacy boundaries intact, correct its understanding across turns and finish independent work together. Judge the actual answer in the user's language, including spoken Hinglish.
 
 **[Hinglish, memory and first response](docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Arman should answer naturally in the language the person uses, remember a corrected task, and deliver useful speech promptly from a cold phone. Measure Hinglish direction and speaker roles independently.
 

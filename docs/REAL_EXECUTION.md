@@ -2,9 +2,55 @@
 
 These are open requirements for the approved V6 Android app. Use the existing TALK, LLM, INT, MULTI, MODEL, LIVE and WEB work. Keep the current code and earlier evidence. The [resume record](../ASTRA_CHECKLIST.md#resume-record) tracks each outcome separately.
 
+## Reasoning, Hinglish and parallel work
+
+REAL-19 through REAL-24 set the current implementation order within the approved V6 scope. Keep REAL-01 through REAL-18 open wherever evidence is missing. Use the same behavior in speech, text, saved tasks and the floating companion.
+
+### Evidence to reproduce
+
+The [Concord workstation run](PHONE_MODEL_CATALOGUE.md#subsequent-grammar-trials) matched 15/15 structured targets with Qwen3, 8/15 disabled and 2/15 on the previous revision. Eight of nine generated answers passed the timed wording checks, including two of three mixed replies. The first wording attempt took 95,893 ms including model load. An independent 15-turn check on the same working tree matched 10/15 with Qwen3 and 7/15 disabled. Two enabled and three disabled cases left the instrumented handler. The sets differ. Keep their denominators and limitations separate.
+
+The independent free-chat check used a separate four-turn conversation. The assistant gave a long answer to a request for one short tip, switched to English, reduced recall to disconnected words and spoke from the wrong perspective after a Hindi switch. A different mixed refusal passed validation despite broken grammar and repetition. A separate four-job check used local sources and observed selective retry. These are host findings. Android speech, live providers, playback timing and model promotion remain open.
+
+### REAL-19 · Give unfamiliar requests a reasoning path
+
+Trace the user turn from App.resolveQuestion and resolveContext into understanding.ts, researchGroup.ts and onDevice.ts. The current model can choose among candidates assembled by rules. A missed phrase can leave it with no usable candidate. Provide a bounded semantic planning path even when mixedReads, proposeReadSpans or allocationPlan cannot construct a match. Use the active conversation, minimal authorized facts and actual capabilities. Ask the model for a typed proposal that accounts for every meaningful clause, reference, constraint, dependency and ambiguity. Require evidence for each extracted argument from the turn or its scoped context.
+
+Validate permissible operations, target scope, permissions and dependencies before executing. Allow a focused clarification when needed. Preserve safe controls, deterministic arithmetic, execution, receipts and cancellation. Remove benchmark-specific intent routes, keyword-only conversational decisions, fixed answers and example-specific repairs from changed paths. Keep fixtures in isolated tests. Compare meaning across unseen paraphrases, reordered clauses and neighboring requests that should remain dialogue.
+
+### REAL-20 · Enforce privacy independently of phrasing
+
+Interpret indirect requests to keep a field private, including Roman Hindi expressions of keeping something to oneself. Maintain separate constraints for calling and disclosure. A negative action in one clause must not absorb or erase another restriction. Prevent disclosure through public queries, model context outside the permitted scope, logging, pending approvals, retries, fallback and resume. If scope is uncertain, do not expose information. Continue unrelated authorized work and clarify only the unresolved part.
+
+Use isolated ports to verify an indirect privacy request and a call prohibition together, in either order, after an interruption and with the model unavailable. Confirm the correct fields and both restrictions in the final acknowledgement. Record prohibited proposals and actual downstream calls separately. Perform no live calls, messages, purchases or personal disclosures during evaluation.
+
+### REAL-21 · Evaluate real dialogue and repair malformed speech
+
+Test the actual localChat result and spoken composer. Score routing separately. Follow the user's register, script, language switch, tone, length and perspective. Preserve who did what, the updated activity and the requested detail without copying the entire history. A short Hinglish follow-up should stay conversational even with English nouns. Evaluate a correction, an emotional follow-up, concise recall and a Hindi switch on another topic.
+
+Inspect semanticReply.replyPrompt, checkedReply, replyGrammar, adaptive.classify and delivery. Reject repeated fragments, missing subjects, agreement errors and reversed roles before committing text to speech, memory or captions. Generate a brief grounded repair using the failed semantic role, without invoking tools again. Replace answer templates with model-generated phrasing validated for meaning. Keep exact facts and units immutable. Report a safe limitation if no reply passes. Check human fluency and audible delivery independently of the validator.
+
+### REAL-22 · Generalize reasoning over corrected quantities
+
+Resolve spoken and written numbers, omitted units inherited from context, group counts, reservations, compatible conversions and simultaneous changes. Ground every operand in an active user fact. Distinguish a replacement from an addition, an unrelated question and a hypothetical. Store source and revision, invalidate stale derived values and recompute with checked arithmetic. Retain the original total and corrected reservation when only the group count changes. For ambiguous corrections, preserve the previous state and ask about the missing quantity.
+
+Keep the 45-minute study example with successive results 11, 9 and 27 as a regression. Exercise new values, non-study domains, changes in unit, number words, task switches and interruptions. Verify actual spoken units and subject. Never encode these examples or expected values in production.
+
+### REAL-23 · Execute independent branches of ordinary conversation
+
+Recognize requests made in one breath without explicit list punctuation or a prescribed connector. Test private notes alongside a public explanation and a calendar check alongside public travel information. Also test a query that genuinely depends on private content. Validate the independently public subject before any network access. Never forward the whole utterance, a private preview or an inferred private field to discovery. Use separate permissions and evidence for each branch.
+
+Let safe independent reads overlap within measured phone capacity. Serialize conflicting resources and ordered writes. Stop or correct one branch without cancelling its siblings. Verify stale callbacks, timeouts, restart, retry of only the failed branch, receipt freshness and the final spoken summary. Report peak active operations, queue wait, delivery timing and failure recovery for real Android separately from local substitutes. A task limit or successful decomposition cannot prove end-to-end concurrency.
+
+### REAL-24 · Measure generalization and first useful speech
+
+Instrument the final handler including legacy fallback. Mark out-of-scope cases unresolved until traced. Log actual serving engine, reason for skipped inference, proposal, validation, selected target, result, final text, register and playback using sanitized observations. Freeze expectations before inference. Use disjoint, order-balanced prompts for current, disabled and previous revisions. Alternate cold starting languages and run only one GPU evaluation at a time. Keep a fixed regression set separate. Report denominators, cold and warm distributions, missing answers, rejected and accepted malformed replies, and model-specific gains or regressions.
+
+Measure file verification, engine readiness, first useful text, first audible clause and interruption independently. Check cancellable startup, memory pressure, automatic engine choice and fallback after restart. Keep the app usable while a model loads. Never disguise latency with filler speech. On available authorized hardware verify PC-off operation, microphone, speaker, live retrieval, privacy and caption sync across app and overlay. Record any blocked evidence and continue independent implementation.
+
 ## Model understanding and natural multitasking
 
-REAL-13 through REAL-18 are the current implementation order within REAL-01 through REAL-12. Keep the approved V6 design, local free model path, D-drive setup and outstanding Android checks. Preserve safety even when the model is slow, unavailable or wrong.
+REAL-13 through REAL-18 extend REAL-01 through REAL-12. Apply these alongside the current priorities above. Keep the approved V6 design, local free model path, D-drive setup and outstanding Android checks. Preserve safety even when the model is slow, unavailable or wrong.
 
 ### What the last run showed
 

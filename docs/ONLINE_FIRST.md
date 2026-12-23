@@ -1,6 +1,6 @@
 # Online-first research and real-time conversation
 
-**[Model understanding and natural multitasking](REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** A public lookup may overlap a private local read only when its subject is independently authorized. Report missing live evidence separately from local results. Mark changing information with retrieval time and verified scope. When a live source fails, say which result is missing while independent tasks continue. Preserve useful local operation during outages. Preserve a verified local result if discovery fails. Refresh only stale or unresolved online branches, and label their status before narrating the combined answer.
+**[Reasoning, Hinglish and parallel work](REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Keep the public subject separate from private clauses when requests overlap. A network timeout must leave verified local work and active conversation usable.
 
 Within [natural conversation and implied requests](NATURAL_CONVERSATION.md), infer whether the answer depends on fresh facts. Resolve location and time from authorized context, obtain the minimum relevant evidence and disclose stale data. Respect requests to avoid online checks.
 

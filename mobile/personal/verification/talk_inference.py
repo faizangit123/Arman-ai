@@ -10,6 +10,13 @@ import urllib.request
 import urllib.error
 
 
+def fingerprint():
+    import hashlib
+    source=Path(__file__).resolve().parent.parent
+    return {path.name:hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in sorted(source.glob('*.ts*')) if path.suffix in ('.ts','.tsx')}
+
+
 def run():
     root = Path(__file__).resolve().parents[3]
     scratch = Path(os.environ["TEMP"]).resolve() / "int-engine"
@@ -32,7 +39,7 @@ def run():
     live = os.environ["ARMAN_TALK_REV"] == "live"
     paired = os.environ["ARMAN_TALK_REV"].startswith("decision-")
     meaning=os.environ["ARMAN_TALK_REV"] in {"decision-v3-meaning","decision-v3-meaning-registers","decision-v3-meaning-context","decision-v3-meaning-scope","decision-v3-meaning-isolated","decision-v3-meaning-focus","decision-v3-meaning-cost","decision-v3-meaning-turns","decision-v3-meaning-boundary","decision-v3-meaning-sequence","decision-v3-meaning-accuracy","decision-v3-meaning-evidence","decision-v3-meaning-transfer","decision-v3-meaning-continuation","decision-v3-meaning-dialogue","decision-v3-meaning-bilingual","decision-v3-meaning-contrast","decision-v3-meaning-execution","decision-v3-meaning-scoped"}
-    outcomes=os.environ['ARMAN_TALK_REV'] in {'decision-v3-outcome-probe','decision-v3-outcome-roles','decision-v3-outcome-delivery','decision-v3-outcome-units','decision-v3-outcome-paired'}
+    outcomes=os.environ['ARMAN_TALK_REV'] in {'decision-v3-outcome-probe','decision-v3-outcome-roles','decision-v3-outcome-delivery','decision-v3-outcome-units','decision-v3-outcome-paired','decision-v3-outcome-spans','decision-v3-outcome-transfer','decision-v3-outcome-agreement','decision-v3-outcome-inflection','decision-v3-outcome-concord'}
     if outcomes and (scratch/'Qwen3-4B.log').exists() and not (scratch/'direct-results.json').exists():
         # Keep a terminated worker's evidence. Never overwrite a scored run
         # or launch another recovery automatically.
@@ -58,6 +65,7 @@ def run():
     client=urllib.request.build_opener(urllib.request.ProxyHandler({}))
     results=[]
     models=[("SmolLM2-360M",baseline,0)]
+    integrity_ms = {}
     if paired:
         import hashlib
         candidate = Path("D:/AV7-build/cache/arman-candidates/qwen2.5-0.5b-instruct-q4_k_m.gguf")
@@ -68,9 +76,12 @@ def run():
             models.append(("Qwen2.5-0.5B",candidate,0))
         if os.environ["ARMAN_TALK_REV"].startswith("decision-v3"):
             four=candidate.with_name("Qwen3-4B-Q4_K_M.gguf")
+            verifying=time.monotonic()
             with four.open("rb") as f:
                 if hashlib.file_digest(f,"sha256").hexdigest()!="7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5":
                     raise RuntimeError("4B digest mismatch")
+            integrity_ms['Qwen3-4B']=round((time.monotonic()-verifying)*1000)
+            print('Pinned Qwen3 integrity ms',integrity_ms['Qwen3-4B'],flush=True)
             models.insert(0,("Qwen3-4B",four,99))
     if os.environ.get('ARMAN_WORDING_PROBE') == '1':
         if not meaning or models[0][0] != 'Qwen3-4B':
@@ -85,6 +96,12 @@ def run():
         models = [entry for entry in models if entry[0] == "Qwen3-4B"]
     for name,model,layers in models:
         result={"model":name,"outputs":[]}
+        if name in integrity_ms:
+            # Hashing precedes the server and is not part of model load or
+            # the 8 s wording budget. Keep all three measurements separate.
+            result["integrity_ms"]=integrity_ms[name]
+        if outcomes:
+            result["source_sha256"]=fingerprint()
         results.append(result)
         with socket.socket() as sock:
             sock.bind(("127.0.0.1",0))
@@ -118,6 +135,7 @@ def run():
                 else:
                     raise TimeoutError("model startup")
                 result["load_ms"]=round((time.monotonic()-started)*1000)
+                print(name,'server ready ms',result['load_ms'],flush=True)
                 if meaning or roles or outcomes:
                     replay=Path(__file__).with_name('roleAudit.mjs' if roles else 'meaningAudit.mjs')
                     observed=subprocess.check_output(['node','--experimental-strip-types',str(replay),str(port),str(result["load_ms"])],
@@ -129,6 +147,10 @@ def run():
                             raise ValueError('Unmatched diagnostic controls')
                         result['exposed_controls'] = decoded['regressions']
                         decoded = decoded['results']
+                    if outcomes and result['source_sha256']!=fingerprint():
+                        result['error']='Compared source changed during inference'
+                        print(name,result['error'],flush=True)
+                        continue
                     result['outputs'] = decoded
                     print(name,len(result['outputs']),flush=True)
                 if live:

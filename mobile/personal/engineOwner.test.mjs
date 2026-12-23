@@ -71,6 +71,41 @@ function handset(simulate,clock=performance){
   };
   return {accesses,native,creating:p=>{creating=p;},state,storage,calls,device,resetProcess:()=>{running=0;},setProbe:v=>{ready=v;},hold:p=>{hold=p;}};
 }
+test('listening can prepare the bundled file once but cannot preload optional models, decode or qualify',async()=>{
+  const phone=handset(),api=phone.state();
+  const prepare=()=>api.prepareListeningFile(()=>true);
+  let checks=0;
+  phone.native.modelPath=async()=>{checks++;return 'base';};
+  await prepare();
+  phone.device.installed=[];
+  await api.prepareListeningFile(()=>false);
+  phone.device.free=250*1024*1024;
+  await prepare();
+  phone.device.free=2e9;phone.device.heat=3;
+  await prepare();
+  phone.device.heat=0;
+  phone.storage.set('engine.local.v1','four');
+  await prepare();
+  assert.equal(checks,0);
+  phone.storage.delete('engine.local.v1');
+  await Promise.all([prepare(),prepare()]);
+  await prepare();
+  assert.equal(checks,1);
+  assert.deepEqual(phone.calls,[]);
+  assert.equal(phone.storage.size,0);
+  await api.localChat('What are adjectives?',[],()=>{});
+  assert.equal(checks,2,'the serving path must revalidate the file');
+});
+test('closing the listening window during the resource sample skips file preparation',async()=>{
+  const phone=handset(),api=phone.state();
+  let current=true,checks=0;
+  phone.device.installed=[];
+  phone.native.modelStatus=async()=>{current=false;return phone.device;};
+  phone.native.modelPath=async()=>{checks++;return 'base';};
+  await api.prepareListeningFile(()=>current);
+  assert.equal(checks,0);
+  assert.deepEqual(phone.calls,[]);
+});
 test('free chat cannot speak or save unverified action or live lookup claims',async()=>{
   const drafts=['Your **flight** is booked.', 'Your payment went through.', 'I searched the web and found a deal.',
     'Aapki ticket confirm ho gayi hai.', 'आपकी टिकट बुक हो गई है।','Your WhatsApp message has been sent.'];

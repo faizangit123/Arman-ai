@@ -30,6 +30,26 @@ class OutcomeScoring(unittest.TestCase):
         with self.assertRaises(ValueError):
             score(trial)
 
+    def test_matched_comparison_requires_complete_pairs_and_separates_target_from_wording(self):
+        rows=[]
+        for i,lang in enumerate(['en','hi','mixed']*5):
+            value='communication refused' if i<3 else i if i<9 else 'dialogue'
+            trial=dict(language=lang, expected=value, actual=value, selected=lang, accepted=True,
+                       plans=0, delegations=0, generation=dict(text='fixture',timely=True,elapsed=500))
+            rows.append(dict(**trial,series='transfer',disabled=dict(actions=0),frozen=trial.copy()))
+        rows[0]['generation']['elapsed']=8120
+        rows[4]['selected']='mixed'
+        result=dict(model='Qwen3-4B',loader='buffered',outputs=rows)
+        summary=score(result,'transfer')
+        self.assertEqual(summary['counts']['wording_inputs'],9)
+        self.assertEqual(summary['comparison']['hi']['current']['targets'],5)
+        self.assertEqual(summary['comparison']['hi']['current']['timely'],2)
+        self.assertEqual(summary['comparison']['en']['current']['timely'],2)
+        self.assertEqual(summary['comparison']['hi']['frozen']['timely'],3)
+        self.assertNotIn('fixture',json.dumps(summary))
+        rows[-1]['frozen']['expected']='other'
+        self.assertRaises(ValueError,score,result,'transfer')
+
     def test_prior_runs_cannot_be_substituted_for_a_new_language_trial(self):
         rows = [dict(language=lang, selected=lang, series='paired', plans=0, delegations=0,
                      expected='communication refused' if i<3 else i,

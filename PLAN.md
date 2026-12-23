@@ -1,6 +1,6 @@
 # Android V6 delivery plan
 
-**[Model understanding and natural multitasking](docs/REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Begin with privacy constraints and shared model interpretation for unmatched requests. Carry the plan through checked quantities, conversational parallel reads and grounded multilingual speech. Compare matched unseen inputs and address cold latency before promoting a model.
+**[Reasoning, Hinglish and parallel work](docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Implement privacy scope and model planning beyond parser matches together. Carry the validated plan through concurrent execution, conversational corrections and grounded speech. Trace fallback outcomes and compare new turns in balanced order. Continue useful coding during builds and keep hardware evidence separate.
 
 **[Hinglish, memory and first response](docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Implement missing-field and speaker-role fixes alongside task memory and cold initialization. Extend the full request handler, compare new conversations and continue independent research, UI and overlay work during slow runs.
 

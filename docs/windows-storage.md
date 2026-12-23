@@ -1,6 +1,6 @@
 # Windows storage for Arman V6
 
-**[Model understanding and natural multitasking](REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Keep paired comparison inputs, cache state and timing logs on D. Check for active GPU jobs before loading weights and report cold startup separately from file verification. Keep local comparison sets, model caches, build logs and review APKs on D. Publish only sanitized aggregate evidence and source changes. Exclude raw speech, credentials, model weights and device data. Check D for an active comparison before starting another local inference run. Avoid concurrent GPU benchmarks and keep diagnostics separate from the tracked checkout.
+**[Reasoning, Hinglish and parallel work](REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Record D-drive verification, engine startup and first response timings independently. Keep model files, local comparison outputs, private prompts and recordings outside Git.
 
 For [natural conversation and implied requests](NATURAL_CONVERSATION.md), keep synthetic evaluation sets, local inference artifacts and redacted comparison logs on D. Keep private transcripts, credentials and personal voice recordings out of Git.
 

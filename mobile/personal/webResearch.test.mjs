@@ -34,6 +34,23 @@ test('personal and local commands stay out of discovery even in follow-up contex
     assert.equal(webTurn(item,last),undefined,item);
   }
 });
+test('an unanswered page cannot discard a verified sibling or update the report after timeout',async()=>{
+  let late,calls=0;
+  const report=await discover(query,async(kind,url)=>{
+    calls++;
+    if(kind!=='page')return links(one,two);
+    if(url===one)return a;
+    return new Promise(resolve=>{late=resolve;});
+  },signal(),undefined,120);
+  assert.equal(calls,3);
+  assert.deepEqual(report.items.map(it=>it.url),[one]);
+  assert.equal(report.items[0].checked,a.checked);
+  assert.ok(report.status.some(s=>s.includes('timed out')));
+  const snapshot=JSON.stringify(report);
+  late(b);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(JSON.stringify(report),snapshot);
+});
 test('only exact safe https destinations survive discovery and restore',async()=>{
   for(const url of ['http://example.org','https://x.local','https://example.org:80','https://foo.test@evil.org',
     'https://127.0.0.1/','https://example.org/logout','https://example.org/?id=token','https://example.org\\foo'])

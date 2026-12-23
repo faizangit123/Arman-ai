@@ -1,6 +1,6 @@
 # Screen and component specification
 
-**[Model understanding and natural multitasking](../../../../docs/REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Show verified and unresolved branches independently. A clarification about one branch must leave the others accessible. Keep the identity of each task stable as results arrive out of order. Show which source failed and make only that branch eligible for a safe retry. Attach pending, blocked and verified indicators to the relevant branch. Keep a refused action out of the retry list.
+**[Reasoning, Hinglish and parallel work](../../../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Show one active speaker and independently recoverable tasks. Preserve the user’s register for a clarification that concerns only one branch.
 
 For [natural conversation and implied requests](../../../../docs/NATURAL_CONVERSATION.md), reuse the same voice controls for a clarification, a correction and a completed answer. Distinguish an inferred check from a confirmed external effect.
 

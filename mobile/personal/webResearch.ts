@@ -1,3 +1,4 @@
+import {readWindow} from './readWindow.ts';
 import {normalizeRequest} from './searchReview.ts';
 import {deviceIntent} from './deviceIntent.ts';
 import {sourceAction,type SourceAction} from './research.ts';
@@ -11,7 +12,7 @@ export type WebRead=(kind:'mwmbl'|'wiby'|'page',value:string)=>Promise<{
 }>;
 type WebTurn={kind:'lookup';query:WebQuery}|SourceAction;
 const sensitive=/[@\\/:=_#&%<>]|[^\S ]|[\u0000-\u001f\u202a-\u202e\u2066-\u2069]|(?:\d[ ,.-]?){7,}|[a-z\d]{28,}|\w\.[a-z]{2,}|\b(?:i|me|my|mine|our|we|us here|you|your|personal|private|secret|address|home|nearby|location|identity|password|passcode|pin|otp|token|api key|passport|aadhaar|pan card|account|bank balance|upi|payment|credit card|login|contact|calendar|meeting|alarm|notification|remind|reminder|memo|note|folder|file|document|workbook|email|mail|whatsapp|message|inbox|call|send|reply|book it|buy|pay|delete|mera|meri|mere|mujhe|humara|apna|apni|tum|aap|bhejo)\b|मेर[ेीा]|मुझे|हमार|खाता|पासवर्ड|संदेश|कॉल|बैठक|पता|फ़ाइल/i;
-const protectedDetail=/\b(?:messages|emails|files|folders|meetings|alarms|reminders|contacts|notes|accounts|documents|payments|notifications|secrets|passwords|tokens|calls|appointments|chats|tasks|gallery|camera roll|device|birthday|contact number|remember|todo|clipboard|downloads|draft|invoices|orders|myself|mine|our|hamari|hamare|apne|privately|do not search|don['’]t search|without (?:the )?(?:web|internet)|offline only)\b|हमारे|हमारी|अपने|मेरी|कैलेंडर|रिमाइंडर/i;
+const protectedDetail=/\b(?:messages|emails|files|folders|meetings|alarms|reminders|contacts|notes|accounts|documents|payments|notifications|secrets|passwords|tokens|calls|appointments|chats|tasks|gallery|camera roll|device|birthday|contact number|remember|todo|clipboard|downloads|draft|invoices|orders|myself|mine|our|hamari|hamare|apne|privately|do not search|don['’]t search|without (?:the )?(?:web|internet)|offline only)\b|हमारे|हमारी|अपने|मेरी|कैलेंडर|रिमाइंडर|नोट्स|निजी|गोपनीय|अनुस्मारक|मीटिंग/i;
 const actionClause=/(?:\s+(?:and|also|aur|then|और|phir)\s+|[,;]\s*)(?:open|set|save|schedule|send|message|call|forward|share|book|submit|create|pay|buy|text|write|delete|download|upload|show|run|sign|launch|kholo|bhejo|likho|banao|भेजो|खोलो|लिखो|बनाओ)\b/i;
 export function permitted(text:string){
   return text.length>=2&&text.length<=150&&!sensitive.test(text)&&!protectedDetail.test(text)&&!actionClause.test(text)&&/[a-z\u0900-\u097f]/i.test(text);
@@ -181,7 +182,11 @@ function alternate(terms:string){
   if(hours)return [...hours.entity,hours.day,'opening hours'].join(' ');
   return main.length>3?main.slice(0,3).join(' '):terms+' facts';
 }
-export async function discover(query:WebQuery,read:WebRead,signal:AbortSignal,previous?:WebReport|null){
+export async function discover(query:WebQuery,fetch:WebRead,signal:AbortSignal,previous?:WebReport|null,budgetMs=24000){
+  // Leave time before the app's 30s stop for saving and presenting the
+  // sources already checked. A stalled sibling must never erase them.
+  const window=readWindow(signal,budgetMs);
+  const read:WebRead=(kind,value)=>window.admit(()=>fetch(kind,value));
   const keys=keywords(query.terms);
   const items:Evidence[]=[],status:string[]=[];
   const seen=new Set<string>(),sites=new Set<string>();
@@ -191,7 +196,7 @@ export async function discover(query:WebQuery,read:WebRead,signal:AbortSignal,pr
   const providers=[['mwmbl',query.terms],['wiby',query.terms],['mwmbl',alternate(query.terms)]] as const;
   let limit=7,quota=false;
   for(const [provider,q] of providers){
-    if(signal.aborted||items.length>=2||!limit||status.includes('offline'))break;
+    if(window.stopped()||items.length>=2||!limit||status.includes('offline'))break;
     if(!permitted(q)||provider==='mwmbl'&&quota)continue;
     let links:Candidate[];
     try{
@@ -225,6 +230,7 @@ export async function discover(query:WebQuery,read:WebRead,signal:AbortSignal,pr
       else if(items.length<3){sites.add(link.group);items.push(item);}
     }
   }
+  if(window.expired()&&!signal.aborted)status.push('Source deadline reached');
   const selected=before?.focusUrl??before?.items[before.selected]?.url;
   // Reordered provider results must not substitute a different source for
   // an explicit choice. A new topic drops the binding. No saved link is

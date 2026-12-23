@@ -78,6 +78,64 @@ test('paired edits are atomic, scoped and never overwrite a different operand',(
   assert.equal(update('Now printing ₹300 and only 6 teams',old,'count,reserved'),undefined);
   assert.equal(update('Now printing ₹300 and only 6 teams',old,'unclear'),undefined);
 });
+test('spoken edits preserve operand provenance across serialization and topic changes',()=>{
+  for(const input of ['Forty-five minutes total, twelve for a quiz, split what remains among three chapters',
+    '45 total minutes, quiz 12 and 3 chapters']){
+    const a=update(input);
+    assert.equal(a.each,11);
+    const b=update('Then quiz eighteen',restoreAllocation(JSON.parse(JSON.stringify(a.record))));
+    assert.equal(b.each,9);
+    const c=update('Then one chapter',b.record);
+    assert.equal(c.each,27);
+    assert.deepEqual([c.record.total.turn,c.record.reserved.turn,c.record.count.turn],[1,2,3]);
+    assert.equal(update('Who wrote chapter three?',c.record),undefined);
+    assert.equal(update('Now three hours for quiz',c.record),undefined);
+  }
+  const a=update('One hour and thirty minutes total, keep ten for rehearsal, divide the rest equally among four teams');
+  assert.equal(a.each,20);
+  assert.equal(update('Ab sirf do teams',a.record).each,40);
+  const b=update('दो घंटे कुल, तीस मिनट अभ्यास के लिए अलग रखो, बाकी तीन पाठ में बराबर बाँटो');
+  assert.equal(b.each,30);
+  assert.equal(update('अब अभ्यास के लिए पंद्रह मिनट',b.record).each,35);
+});
+test('implied allocation needs evidence from both interpretation and arithmetic',()=>{
+  const text='I have seventy minutes with ten minutes for introductions. What is left among five speakers?';
+  assert.equal(update(text),undefined);
+  assert.equal(update(text,undefined,'total,reserved,count').each,12);
+  assert.equal(update(text,undefined,'count,total,reserved'),undefined);
+  const fact=update('₹550 total, ₹50 for supplies, split equally across five classes');
+  assert.equal(checkedReply(fact,'Har hisse ko 100 rupees milega.',Date.now(),'mixed'),undefined);
+  assert.equal(checkedReply(fact,'Har hisse ko 100 rupees milenge.',Date.now(),'mixed'),'Har hisse ko 100 rupees milenge.');
+});
+test('allocation speech agrees with the head noun and the actual recipient',()=>{
+  const a=update('80 minutes total, reserve 20 minutes for rehearsal, split evenly among two performers');
+  const b=update('₹900 total, ₹100 for ink, divide the rest among four stalls');
+  for(const [fact,text,lang] of [[a,'Har performer ke liye 30 minutes lagte hai.','mixed'],
+    [b,'Har stall ke liye 200 rupees umeed hota hai.','mixed'],[b,'Har stall ke liye 200 rupees ke share hai.','mixed'],[b,'Stalls receive 200 rupees per item.','en'],
+    [a,'Each coordinator gets 30 minutes.','en'],[b,'हर हिस्से को 200 रुपये मिलेगा।','hi'],
+    [b,'हर हिस्से को 200 रुपये मिलेगा हैं।','hi'],[b,'हर हिस्से को 200 रुपये उम्मीद हैं।','hi']])
+    assert.equal(checkedReply(fact,text,Date.now(),lang),undefined,text);
+  for(const [fact,text,lang] of [[a,'प्रत्येक हिस्से के लिए 30 मिनट का समय मिलेगा।','hi'],
+    [b,'Har stall ko 200 rupees milenge.','mixed'],
+    [b,'हर हिस्से को 200 रुपये मिलेंगे।','hi'],[a,'Each performer gets 30 minutes.','en']])
+    assert.equal(checkedReply(fact,text,Date.now(),lang),text);
+});
+test('grammatical number binds whole verb forms and forbids fused endings in both scripts',()=>{
+  const a=update('110 minutes total, reserve 20 minutes for planning, split evenly among three teams');
+  const one=update('10 minutes total, reserve 5 minutes for planning, split evenly among five teams');
+  for(const [language,correct,bad,unit] of [
+    ['mixed','Har team ko 30 minutes milenge.','Har team ko 30 minutes keliyeienge.','Har team ko 1 minute milega.'],
+    ['hi','हर हिस्से को 30 मिनट मिलेंगे।','हर हिस्से को 30 मिनट मिलेगांगेंगे।','हर हिस्से को 1 मिनट मिलेगा।'],
+  ]){
+    const grammar=replyGrammar(a,language);
+    assert.doesNotMatch(grammar,/syllable|\[a-z\]/);
+    assert.match(grammar,/milenge|मिलेंगे/);
+    assert.equal(checkedReply(a,correct,Date.now(),language),correct);
+    assert.equal(checkedReply(a,bad,Date.now(),language),undefined);
+    assert.equal(checkedReply(one,unit,Date.now(),language),unit);
+    assert.equal(checkedReply(a,correct.replace('milenge','hain').replace('मिलेंगे','हैं'),Date.now(),language),undefined);
+  }
+});
 test('relative budget edits use exact hundredths and reject lossy rounding',()=>{
   const initial=update('₹1.50 total, ₹0.10 for ink, split the rest equally across 4 teams');
   assert.equal(update('Add ₹0.20 for ink',initial.record).each,0.30);

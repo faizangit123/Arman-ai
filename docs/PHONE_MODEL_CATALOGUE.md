@@ -1,6 +1,6 @@
 # Android model catalogue and decision record
 
-**[Model understanding and natural multitasking](REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** The paired operand trial tied the disabled arm and missed all three mixed wording deadlines or quality checks. Compare fresh conversational inputs and actual cold audio before model promotion. Keep the revision 22 fresh contrast run separate from revision 23 replay. Record candidate, actual serving engine, hardware, fallback reason, language and first audible response for the next phone qualification. The independent 8/12 handler result and 4/6 wording result came from a shared-GPU workstation experiment. Keep those figures separate from the execution comparison and Android qualification.
+**[Reasoning, Hinglish and parallel work](REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Use the Concord and independent checks as distinct diagnostic sets. Identify actual engine use, late answers and unevaluated fallbacks before promotion.
 
 ## Qwen3 4B Android artifact
 
@@ -360,3 +360,34 @@ Workstation outcome-paired used source prefixes 8693B59DC for App, D611336A9 for
 Both arms got nine of nine structured targets. Three vetoes made zero proposals and no delegations. Six model-proposed role assignments led to checked amounts. A separate rational arithmetic audit verified the numeric results, change revisions and retention of the other operands across both chains. The English, mixed and Hindi corrections returned 18, 20, 25 minutes and 130, 150, 145 rupees. These are tests of local division, not payments or rates.
 
 Eight of nine register choices matched. Timely app approvals were English 2/3, Hindi 2/3, mixed 0/3. Three of nine were clear on manual text review. One approved Hindi allocation used an awkward verb, and a Hindi correction with two embedded Latin labels selected mixed. The app withheld mixed possessive case errors, the ambiguous mixed refusal and the late English refusal. Prior and paired examples are disjoint. This does not establish an improvement over the disabled arm or qualify a model. The 8 s wording limit is distinct from the 3.2 s voice threshold. No physical audio or Android performance was measured.
+
+## REAL-18 · spoken quantities and mixed public reads
+
+Local work after 99cb7ec. Two distinct 15-turn synthetic sets ran sequentially against the pinned Qwen3 4B Q4_K_M on the workstation. Each set used the same inputs for current proposals, current code with planning disabled and the frozen 99cb7ec sources. Reproduce the aggregate audit on D with `python -B verification/score_outcomes.py --series spans` or `--series transfer` from mobile/personal. Preserve both original results. Future runs need new inputs and separate output paths.
+
+| Series | Target matches with proposals | Disabled | Frozen | Timely wording by English, Hindi, mixed | First wording including server load | Server load |
+| --- | --- | --- | --- | --- | --- | --- |
+| spans | 14/15 | 8/15 | 2/15 | 2/3, 1/3, 2/3 | 89,754 ms | 59,469 ms |
+| transfer | 14/15 | 8/15 | 2/15 | 2/3, 0/3, 1/3 | 158,847 ms | 127,703 ms |
+
+For each set the five targets per register matched 5, 5 and 4 times with proposals, 3, 3 and 2 disabled and 1, 1 and 0 frozen. Each set had three exclusions, six allocations, three paired local/public plans and three dialogue handoffs. The latter six were routing checks only. The isolated boundaries recorded exact public terms and local fields. No real source, private data, action, microphone, playback or receipt was connected. Out-of-scope fallbacks count as misses. The first harness stopped before the general decision. The second recorded a Roman Hindi fiction request misclassified as a day briefing. It timed out at 7,876 ms and did not dispatch. All six exclusion cases bypassed planning and closed ports in the current arms. The frozen code omitted the confidentiality constraint.
+
+In each set three splits and the implied budget needed proposals. Two further edits depended on that budget. Explicit division and its two edits tied disabled. The independent rational audit verified all six operand histories per set. This measures a narrow contribution with correlated follow-ups. The frozen arm ran warm after the current one. The second run overlapped APK packaging, and both timing reports exclude the preceding file digest. Neither comparison supports promotion or a phone speed estimate.
+
+On text review, spans had two clear replies, an imprecise English recipient and two awkward mixed approvals. Transfer had two clear English replies and an incorrectly accepted mixed expression of expectation. The remaining four and six wording attempts were withheld respectively. Hindi number agreement and mixed refusal scope were recurring failures. Later changes to the register, agreement checks, private suggestion scope and speech grammar have host regressions only. Keep a new matched language trial, physical Android qualification and audible interruption open.
+
+### Subsequent grammar trials
+
+Three more disjoint sets used the same 15-target design with the general decision instrumented. The pinned workstation model was Qwen3 4B Q4_K_M. Integrity, server-ready and first wording are separate clocks. First wording includes loading and excludes integrity. None is phone recognition or audio latency.
+
+| Set | Targets / disabled / 99cb7ec | Register | Timely wording en / hi / mixed | File check ms | Server ready ms | First wording ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| agreement | 15 / 8 / 3 | 14/15 | 2 / 0 / 0 | 39,531 | 74,047 | 105,713 |
+| inflection | 15 / 8 / 2 | 15/15 | 2 / 0 / 0 | 9,000 | 56,875 | 89,593 |
+| concord | 15 / 8 / 2 | 14/15 | 3 / 3 / 2 | 13,329 | 58,843 | 95,893 |
+
+Each current arm reached five target matches per language. Each disabled arm reached three English, three Hindi and two mixed. Each frozen arm reached one English and one Hindi. Agreement also matched one mixed veto. Ten, eleven and ten real structured proposals respectively had zero plan timeouts in the current arms. All three sets passed six independent arithmetic and revision checks. No current veto reached proposal or dispatch. The extra inflection proposal concerned a poem mentioning weather. It suggested a weather plan but the final handoff was dialogue. The earlier two trials withheld seven wording attempts each. Forcing endings without checking the preceding word admitted malformed combinations in the raw decoder. The validator rejected them.
+
+Concord used semanticReply 5f803d0e and probeOutcomes 888f76ff. The grammar and checker share whole inflections and distinguish recipients from budget statements. Six checked allocations and two acknowledgements passed both automatic checks and manual text review. Two Hindi answers used a generic share instead of repeating the group label. The malformed cold mixed privacy acknowledgement was withheld. A mixed fictional story selected English even though its final target was dialogue. The eight warm approvals took 284–1,208 ms for wording. The disabled control tests structured decisions only. The previous revision and disabled paths can exit into handlers outside the instrumented subset. Their unmatched cases are counted as misses here and cannot establish general failure rates.
+
+The checked-in scorer reports targets and timing only. Keep naturalness, authority, concurrent operations, provider receipts, speech and capture verification separate. Different cohorts and a fixed-order warm baseline prevent a causal estimate of the wording gain. A new review should include an order-balanced first-turn refusal, a switch to unfamiliar mixed conversation and real, authorized physical microphone and speaker evidence. No promotion follows from these host measurements.

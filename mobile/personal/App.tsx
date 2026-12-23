@@ -79,6 +79,7 @@ import {Toolkit,d,type Tab,type Tool} from './Dashboard';
 import {Action as Button, IconButton, Sheet, ink} from './AssistantUI';
 import {deviceIntent} from './deviceIntent';
 import {relationshipCommand,recipientRole,exactContactName} from './relationships';
+import {withdrawReview,deniedChannel,deniedRecovery} from './withdrawReview';
 import {communicationRequest,contactChoices,emailAddress,phoneNumber,reviewCommand,type Destination,type Handoff,type Review} from './communication';
 import {design} from './design';
 import {VoiceArt,useReducedMotion,type Phase} from './VoiceArt';
@@ -112,9 +113,9 @@ import {offerFacts,phoneClock,type Observation} from './semanticReply';
 import {independentCount} from './deviceCall';
 import {reviewedChannel} from './channelProof';
 import {allocationPlan,allocationPrompt,applyAllocation,restoreAllocation,type Allocation} from './allocation';
-import {compoundPrompt} from './researchGroup';
+import {proposeReadSpans,compoundPrompt} from './researchGroup';
 import {briefingField} from './devicePlan';
-import {chooseReadPlan,discardAudition,auditionActive,auditionRequested,auditionAnswer,bindSpeechPath,checkPlayback,currentPhone,qualifyNext,composeReply,type WordingTrace,decideTurn,observeUsefulSpeech,voiceInUse,inferMission,chooseGoalTools,interpretDeviceCall} from './onDevice';
+import {prepareListeningFile,chooseReadPlan,discardAudition,auditionActive,auditionRequested,auditionAnswer,bindSpeechPath,checkPlayback,currentPhone,qualifyNext,composeReply,type WordingTrace,decideTurn,observeUsefulSpeech,voiceInUse,inferMission,chooseGoalTools,interpretDeviceCall} from './onDevice';
 import {canInterpret,type DeviceCall} from './deviceCall';
 import {checklistReply} from './listDialogue';
 import * as Notifications from 'expo-notifications';
@@ -319,13 +320,20 @@ function Assistant({desk}:{desk?:TripDesk}) {
   const blockedPhone=useRef<BlockedAction|null>(null);
   const checkOnReturn=useRef(false);
   async function rememberBlocked(pending:BlockedAction|null){
-    if(pending){
+    const revision=handoffSequence.current;
+    const write=draftWrite.current=draftWrite.current.catch(()=>{}).then(async()=>{
+      if(!pending)return SecureStore.deleteItemAsync('phone.permission.action');
+      if(revision!==handoffSequence.current)return;
       await SecureStore.setItemAsync('phone.permission.action',JSON.stringify(pending));
       await Promise.all(['notification.read.resume','calendar.review.resume','contact.relationship.resume'].map(key=>SecureStore.deleteItemAsync(key)));
+      if(revision!==handoffSequence.current){
+        await SecureStore.deleteItemAsync('phone.permission.action');
+        return;
+      }
       setAccessGoal(null);setCalendarGoal('');setContactGoal('');
-    }
-    else await SecureStore.deleteItemAsync('phone.permission.action');
-    blockedPhone.current=pending;setPhonePending(pending);
+    });
+    await write;
+    if(write===draftWrite.current){blockedPhone.current=pending;setPhonePending(pending);}
   }
   const [gmailGoal,displayGmailGoal]=useState('');
   const [inboxReady,setInboxReady]=useState<string>();
@@ -719,7 +727,11 @@ function Assistant({desk}:{desk?:TripDesk}) {
       // the tool decoder and never pass it through a second executor.
       if(outboundLimits(question))return respectLimits(question);
       if(scope==='excluded'&&excludedLookup(question))return observed({kind:'failure',task:'online lookup',state:'lookup refused'});
-      if(scope==='excluded'&&quotedRequest(question)){
+      const mixed=turnLanguage.current==='en-IN-x-hinglish';
+      let combined=mixedReads(question,mixed);
+      const lookup=briefingField(question)==='nextMeeting';
+      const candidate=!combined&&!lookup?proposeReadSpans(question,mixed):undefined;
+      if(scope==='excluded'&&quotedRequest(question)&&!candidate){
         const register=resolveRegister(question);
         await selectTurnVoice(register);
         if(!same())return interruptedControl('Local interpretation');
@@ -732,15 +744,15 @@ function Assistant({desk}:{desk?:TripDesk}) {
         event.current={task:'Trip planning',outcome:'Paused'};
         return observed({kind:'status',task:'Trip planning',state:'paused'});
       }
-      const combined=mixedReads(question,turnLanguage.current==='en-IN-x-hinglish');
-      const lookup=briefingField(question)==='nextMeeting';
-      if(combined||lookup){
-        const decision=combined?await chooseReadPlan(question,compoundPrompt(question,combined),token.signal):undefined;
+      if(combined||lookup||candidate){
+        const request=combined?compoundPrompt(question,combined):candidate?.request;
+        const decision=request?await chooseReadPlan(question,request,token.signal):undefined;
+        if(candidate)combined=candidate.select(decision);
         if(!same())return interruptedControl('Read plan');
         await selectTurnVoice(resolveRegister(question));
         if(!same())return interruptedControl('Read plan');
-        if(!combined)return inspectCalendar(null,'summary');
-        if(decision==='clarify')return observed({kind:'clarification',field:'which checks can run independently'});
+        if(lookup&&!combined)return inspectCalendar(null,'summary');
+        if(!combined||decision==='clarify')return observed({kind:'clarification',field:'which checks can run independently'});
         if(groupRef.current?.rows.some(row=>!answered(row)))
           return observed({kind:'clarification',field:'whether to resume or clear unfinished research'});
         setPlanning(false);
@@ -1976,6 +1988,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
         return;
       }
       openRecognizer(window);
+      if(!monitor&&!listeningCheck.current&&mode.current==='talk'&&localSpeech.current)
+        void prepareListeningFile(allowed);
     }).catch(()=>{
       if(!allowed())return;
       endSession();setTab('Chat');showMicProblem('Voice input is unavailable. You can still type.');
@@ -2351,6 +2365,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
   useEffect(()=>{
     let active=true;
     (async()=>{
+      const restoringDraft=draftWrite.current;
       const [floating,checkpoint,consent,storedTask,preferred,storedRate,storedMute,persisted,stage,greeted,pendingAccess,calendarDraft,contactLink,savedPhone,storedReview,savedMotion,savedCity]=await Promise.all([
         phoneApps.mailPreviewsSupported?Promise.all([phoneApps.floating('check'),phoneApps.floating('expanded')]):null,
         conversationWrites.read(()=>SecureStore.getItemAsync('conversation.checkpoint')),
@@ -2397,9 +2412,12 @@ function Assistant({desk}:{desk?:TripDesk}) {
       const memory=session.proposedFact;
       if(memory?.fact&&memory.action&&currentMemory(await listFacts().catch(()=>[]),memory))proposedFact.current=memory;
       inbox.current=session.inbox??null;selectedEmail.current=session.selectedEmail??null;
-      whatsList.current=session.whatsapp??[];dictating.current=session.dictating??null;
+      whatsList.current=session.whatsapp??[];
       lastMessageSource.current=session.messageSource??null;selectedPreview.current=session.previewKey??'';
-      awaitingContact.current=session.recipient??null;choices.current=session.choices??[];
+      if(restoringDraft===draftWrite.current){
+        dictating.current=session.dictating??null;
+        awaitingContact.current=session.recipient??null;choices.current=session.choices??[];
+      }
       // A previous suggestion cannot authorize a new read after restart.
       offer(null);
       systemConsent.current=consent==='yes';setServiceAllowed(systemConsent.current);
@@ -2409,7 +2427,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
           currentTask.current=task;setReadTask(task);
         }catch{setSpeechIssue('Stored briefing unavailable · review sources before retrying');}
       }
-      if(storedReview){
+      if(storedReview&&restoringDraft===draftWrite.current&&!pendingReview.current){
         const restored=JSON.parse(storedReview) as Review;
         if(restored.request&&restored.destination){pendingReview.current=restored;setReview(restored);}
       }
@@ -2430,7 +2448,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(active && (pendingAccess==='whatsapp' || pendingAccess==='priority'))setAccessGoal(pendingAccess);
       if(active && calendarDraft)setCalendarGoal(calendarDraft);
       if(active && contactLink && relationshipCommand(contactLink)?.kind==='save')setContactGoal(contactLink);
-      if(savedPhone && active){
+      if(savedPhone && active&&restoringDraft===draftWrite.current){
         const pending:BlockedAction=JSON.parse(savedPhone);
         blockedPhone.current=pending;setPhonePending(pending);setTab('Chat');
         // Opening the camera, dialer or overlay after a cold start needs a fresh tap.
@@ -2947,8 +2965,10 @@ function Assistant({desk}:{desk?:TripDesk}) {
     return presentReview({...current,request:{...current.request,body}});
   }
   async function resumeDraft(){
+    const revision=handoffSequence.current,write=draftWrite.current;
+    await write;
     const saved=await SecureStore.getItemAsync('communication.draft');
-    if(!saved||pendingReview.current)return draftFailure();
+    if(!saved||pendingReview.current||revision!==handoffSequence.current||write!==draftWrite.current)return draftFailure();
     const stored=JSON.parse(saved) as Review;
     return presentReview(stored);
   }
@@ -4106,7 +4126,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     const revision=handoffSequence.current;
     const live=()=>revision===handoffSequence.current&&AppState.currentState==='active';
     // Supersede unsafe continuations synchronously, before speech setup or disk IO.
-    const matches=(kind:string)=>kind==='dial'||kind==='call'?limits.call:limits.sharing;
+    const matches=(kind:string)=>deniedChannel(kind,limits);
     if(suggestedDevice.current&&matches(suggestedDevice.current.call.kind))suggestedDevice.current=null;
     const review=pendingReview.current;
     const pending=blockedPhone.current;
@@ -4116,23 +4136,27 @@ function Assistant({desk}:{desk?:TripDesk}) {
     if(awaitingContact.current&&matches(awaitingContact.current.kind)){
       awaitingContact.current=null;choices.current=[];changed=true;
     }
-    const action=pending?.action;
-    if(action&&(action.kind==='recipient'&&matches(action.request.kind)||limits.call&&action.kind==='callReview'||
-        limits.sharing&&(action.kind==='smsReview'||action.kind==='latestReply'))){
+    // A review can be hidden without being discarded. Serialize revocation
+    // with saves and make any older restore ineligible before the first await.
+    const removal=draftWrite.current.catch(()=>{}).then(()=>withdrawReview(SecureStore,limits));
+    draftWrite.current=removal.then(ok=>{
+      if(!ok)throw Error('Communication recovery unavailable');
+    });
+    void draftWrite.current.catch(()=>setStatus('Draft removal could not be verified.'));
+    if(pending&&deniedRecovery(pending.action,limits)){
       blockedPhone.current=null;setPhonePending(null);checkOnReturn.current=false;
-      await rememberBlocked(null);changed=true;
+      changed=true;
     }
-    if(changed){
-      await draftWrite.current;
-      if(live())await persistConversation(journal.current,true);
-    }
+    const removed=await removal;
+    if(changed&&live())await persistConversation(journal.current,true);
     if(!live())return interruptedControl('Communication');
     await selectTurnVoice(resolveRegister(question));
     if(!live())return interruptedControl('Communication');
     const both=limits.call&&limits.sharing;
     const task=both?'Calls and information sharing':limits.call?'Calls':'Information sharing';
     const denial:Observation={kind:'failure',task,state:both?'communication refused':limits.call?'call refused':'sharing refused'};
-    event.current={task,outcome:'Excluded by user'};
+    event.current={task,outcome:removed?'Excluded by user':'Excluded · saved review removal unverified'};
+    if(!removed)additional.current.push({kind:'failure',task:'Saved communication review',state:'unverified'});
     // Never submit the remaining fragment to a planner with write access.
     // A local count must be explicitly separate from the exclusion. A
     // count can never fall through into contact lookup, content or sharing.

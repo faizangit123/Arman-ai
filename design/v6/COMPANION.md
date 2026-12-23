@@ -1,6 +1,6 @@
 # Arman AI · V6 floating companion
 
-**[Model understanding and natural multitasking](../../docs/REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** A stalled source may outlive the current utterance. Keep its last verified state separate while the user changes another task. Keep a single audio owner across overlay and app. Ignore stale task revisions after a correction and announce only the outcome the active provider returned. After a correction, stop obsolete audio before playing the recomputed result. Retain unaffected results without exposing another task’s content.
+**[Reasoning, Hinglish and parallel work](../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Preserve current task scope and register on return from another app. A partial answer may report only the completed branch.
 
 During [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md), resolve “that one” against the user's active selection. If multiple items fit, ask one short question. Keep the companion silent about private content until permitted.
 

@@ -1,8 +1,11 @@
+import {outboundLimits} from './deviceCall.ts';
+import {discussionOnly,quotedRequest} from './meaning.ts';
 import type {MailItem} from './mailProtocol';
 
 export type Handoff = {kind:'dial'|'call'|'sms'|'whatsapp'|'email'; recipient:string; body:string; draftOnly?:true;goalId?:string};
 
 export function communicationRequest(text:string):Handoff | undefined {
+  if(outboundLimits(text)||quotedRequest(text)||discussionOnly(text))return;
   const goal=text.trim().replace(/^(?:(?:hey )?arman[, ]+|please |can you |could you )+/i,'');
   const call=/^(call|dial)\s+(.+?)[?.!]*$/i.exec(goal);
   if(call)return {kind:call[1].toLowerCase()==='call'?'call':'dial',recipient:call[2].trim(),body:''};

@@ -98,7 +98,7 @@ export function recentClock(value?:string,checked?:number,now=Date.now()){
   const result=phoneClock(checked);
   return result.value===value?result:undefined;
 }
-export type RevisionIssue='execution'|'grounding'|'meaning'|'time'|'speaker'|'intent'|'focus'|'language'|'schema';
+export type RevisionIssue='execution'|'grounding'|'meaning'|'time'|'speaker'|'intent'|'focus'|'language'|'schema'|'agreement'|'recipient';
 export function replyPrompt(data:Observation,language:string,repair=false,
     issue?:RevisionIssue){
   const register=/mixed|hinglish/i.test(language)?'Hinglish in Latin script mixing Hindi and English':/^hi/i.test(language)?'Hindi in Devanagari':'English';
@@ -109,12 +109,12 @@ export function replyPrompt(data:Observation,language:string,repair=false,
   switch(data.kind){
     case 'allocation':{
       const unit=data.record.unit;
-      const minutes=unit==='minutes';
-      facts=hi?{'प्रत्येक हिस्से की मात्रा':data.each,इकाई:minutes?'मिनट':'रुपये'}:mixed?
-        {'har hisse ka amount':data.each,unit:minutes?'minutes':'rupees'}:{amountForEachShare:data.each,unit};
-      task=hi?'प्रत्येक हिस्से की मात्रा बताएं। एक पूरा वाक्य, कोई भूमिका नहीं। हर या प्रत्येक से शुरू करें। अंक और इकाई के बाद क्रिया रखें।':
-        mixed?'Har hisse ko kitna milta hai? Har se shuru karo. Roman Hindi mein poora vaakya likho. Unit ke baad Hindi ki kriya aur sahi vachan zaroori hain.':
-        'Explain how much each share receives. Use each as the subject and a present-tense verb before the digits. Keep the exact amount and unit. No other quantities.';
+      const subject=allocationNoun(data,language);
+      facts={quantity:data.each,unit,distribution:'equal',recipient:subject||null,
+        agreement:data.each===1?'singular':'plural'};
+      task=hi?'हर हिस्से को कितनी राशि या कितना समय मिलेगा, यह बताएं। अंक के साथ मिनट या रुपये लिखें। इकाई के ठीक बाद क्रिया रखें। एक से अधिक के साथ बहुवचन क्रिया का प्रयोग करें।':
+        mixed?'State the share for each recipient in conversational Roman Hindi. Begin with Har and the singular recipient noun. Use ko for a recipient or ke liye for a time budget. Use digits, the English unit and a Hindi verb agreeing with the quantity. Express an allocation, never time taken. Keep the verb directly after the unit.':
+        'Explain how much each item receives. Use each as the subject and a present-tense verb before the digits. Keep the exact amount and unit. No other quantities.';
       break;
     }
     case 'search':
@@ -169,10 +169,10 @@ export function replyPrompt(data:Observation,language:string,repair=false,
       if(data.state==='sharing refused'||data.state==='call refused'||data.state==='communication refused'){
         const denied=[...(data.state==='sharing refused'?[]:[hi?'कॉल':mixed?'call':'calling']),
           ...(data.state==='call refused'?[]:[hi?'जानकारी साझा करना':mixed?'information sharing':'sharing information'])];
-        facts=hi?{'अनुमति नहीं':denied}:mixed?{'permission nahi hai':denied}:{notPermitted:denied};
-        task=hi?'सभी प्रतिबंधित कामों के नाम से शुरू करें और सीधे बताएं कि इनकी अनुमति नहीं है। कोई तीसरा व्यक्ति, निर्देश या सवाल नहीं।':
-          mixed?'Name the restricted activities together as a single subject. Describe authorization using the English noun permission with one Roman Hindi negative predicate. Do not describe availability.':
-          'Acknowledge that every listed activity is currently not permitted. Name only those activities. No other details or past actions.';
+        facts={restrictedActivities:denied,authorized:false,concept:hi?'अनुमति':'permission'};
+        task=hi?'सूची के सभी कार्यों को एक साथ कर्ता बनाएं। उनकी अनुमति नहीं है। कोई व्यक्ति या सर्वनाम न जोड़ें।':
+          mixed?'Begin with the restricted activity names joined by aur. Use ki before the noun permission. Put the negative verb only once at the very end. No promises.':
+          'Acknowledge that every listed activity is currently not permitted. Start with the activities exactly as given, joined by and. Use a single negative permission predicate. No other details or past actions.';
         break;
       }
       facts={operation:data.task,limitation:data.state};
@@ -319,6 +319,8 @@ export function replyPrompt(data:Observation,language:string,repair=false,
     intent:'Request the value itself. Do not offer a service or ask for a definition.',
     focus:'Ask about this field alone and preserve the stated direction.',
     language:'Use the requested script and grammar throughout.',
+    agreement:'Avoid possessives before the number. Use dative case and a verb agreeing with the quantity.',
+    recipient:'Each share belongs to the stated group only. Preserve its noun or use a generic share, never the reserved purpose.',
     schema:'Use a short unambiguous question.',
   };
   const feedback=issue&&correction[issue]?correction[issue]:issue==='execution'?'No action was performed. Do not claim an outcome.':
@@ -328,6 +330,7 @@ export function replyPrompt(data:Observation,language:string,repair=false,
   if(hi){
     const retry=!repair?'':issue==='time'?' वर्तमान काल में सीधे प्रश्न पूछें। बीती घटना का संकेत न दें।':
       issue==='focus'||issue==='speaker'||issue==='intent'?' पाठक से सिर्फ माँगा गया विवरण पूछें। दिशा और भूमिका न बदलें।':
+      data.kind==='allocation'?' अंक के बाद दी गई इकाई और उससे मेल खाती बहुवचन क्रिया रखें। बीच में कोई संज्ञा न जोड़ें।':
       data.kind==='followup'?' उनसे जानकारी साझा करने के लिए पूछें। ईमेल आपका था।':
       data.kind==='clarification'?' आवश्यक जानकारी के सभी शब्दों से प्रश्न शुरू करें। दिशा स्पष्ट रखें।':
       data.kind==='summaryCount'?' वस्तु का नाम और अंक बिल्कुल वही रखें। किसी दूसरी वस्तु का ज़िक्र न करें।':
@@ -371,19 +374,36 @@ export function replyGrammar(data:Observation,language:string){
     // The amount and unit come only from the checked calculation. Keep
     // room on both sides for the model to express subject and predicate.
     if(hindi||/mixed|hinglish/i.test(language)){
-      const unit=hindi?(data.record.unit==='minutes'?'मिनट':'रुपये'):data.record.unit;
+      const unit=hindi?(data.record.unit==='minutes'?'मिनट':data.each===1?'रुपया':'रुपये'):
+        data.each===1?data.record.unit.slice(0,-1):data.record.unit;
       const quantity=JSON.stringify(' '+data.each+' '+unit+' ');
       // The subject must be a distributive, not a speaker or a total.
       // Constrain the role and numeric fact, leaving case and predicate
       // generation to the decoder. Bound each word to prevent fused text.
-      const subject=hindi?'("हर" | "प्रत्येक" | "प्रति" | "हरेक")':'("Har" | "Prati")';
-      return 'root ::= '+subject+' " " word (" " word){0,2} '+quantity+' word (" " word){0,2} '+
-        (hindi?'"।"\n'+devanagari:'"."\nword ::= [A-Za-z]{1,14}');
+      const noun=allocationNoun(data,language);
+      const names=hindi?['हिस्से']:['hisse','share','portion'];
+      if(noun)names.push(noun);
+      const subject=hindi?'("हर" | "प्रत्येक" | "हरेक")':'("Har" | "Prati")';
+      const relation=hindi?'(" के लिए" | " में")':'(" ke liye" | " mein")';
+      const dative=JSON.stringify(hindi?' को':' ko');
+      // Constrain lexical agreement using the same complete inflections
+      // as the checker. Suffix-only masks let the decoder fuse arbitrary
+      // words before a forced ending. No repair ever edits a generated verb.
+      const verbs=distributionVerbs(hindi,data.each);
+      const choices=(forms:string[])=>'('+forms.map(form=>JSON.stringify(form)).join(' | ')+')';
+      const predicate='('+choices(verbs.finite)+' | '+choices(verbs.participle)+' " " auxiliary | auxiliary)';
+      // The dative marks a recipient and requires a transfer verb. A
+      // locative budget can instead take a copula.
+      const receipt='('+JSON.stringify(verbs.finite[0])+' | '+JSON.stringify(verbs.participle[0])+' " " auxiliary)';
+      return 'root ::= '+subject+' " " '+choices(names)+' ('+relation+' amount '+predicate+
+        ' | '+dative+' amount '+receipt+')'+(hindi?' "।"':' "."')+'\namount ::= '+quantity+
+        '\nauxiliary ::= '+JSON.stringify(verbs.auxiliary);
     }
     return 'root ::= [A-Za-z] [a-zA-Z ]+ '+JSON.stringify(String(data.each))+' " " [a-zA-Z ]+ "."';
   }
   if(data.kind==='failure'&&['sharing refused','call refused','communication refused'].includes(data.state)){
     if(hindi)return 'root ::= word (" " word)+ "।"\n'+devanagari;
+    if(/mixed|hinglish/i.test(language))return 'root ::= word (" " word){1,12} " permission " word (" " word){0,3} "."\nword ::= [A-Za-z]{1,16}';
     return "root ::= [A-Za-z] [a-zA-Z ,\\x27]+ \".\"";
   }
   if(!['clarification','summaryCount','workbook','search','followup'].includes(data.kind)||
@@ -499,6 +519,22 @@ export function elicitsValue(field:string,question:string,known:string[]=[]){
     !/\b(?:meaning|means?|define|definition|explain|describe|signify|translate|matlab|arth|samjha\w*)\b|मतलब|परिभाषा|अर्थ|समझा|अनुवाद/iu.test(question)&&
     !/\b(?:should you|do i want|would i|i prefer|(?:kya\s+)?main\s+(?:aapko|tumhe)\b.*\b(?:bata\w*|de\s*du\w*)|i need you to ask|main chaht\w*)\b/iu.test(question);
 }
+// Morphological features are derived from the verified quantity, not
+// proposed totals. Both units supported by this tool are masculine in Hindi.
+function distributionVerbs(hindi:boolean,count:number){
+  const plural=count!==1;
+  const stems=hindi?['मिल','हो']:['mil','ho'];
+  const future=hindi?(plural?['ेंगे','ंगे']:['ेगा','गा']):(plural?['enge','nge']:['ega','ga']);
+  const habitual=hindi?(plural?'ते':'ता'):(plural?'te':'ta');
+  return {finite:stems.map((stem,i)=>stem+future[i]),participle:stems.map(stem=>stem+habitual),
+    auxiliary:hindi?(plural?'हैं':'है'):(plural?'hain':'hai')};
+}
+function allocationNoun(data:AllocationFact,language:string){
+  const label=data.record.item;
+  if(/^hi/i.test(language))return /^[\p{Script=Devanagari}\p{M}]+$/u.test(label)?label:'';
+  if(!/^[a-z]{2,28}$/iu.test(label))return '';
+  return label.replace(/ies$/u,'y').replace(/(ss|ch|sh|x|z)es$/u,'$1').replace(/(?<![siu])s$/u,'');
+}
 export function checkedReply(data:Observation,raw:string,now=Date.now(),language=''){
   if((data.kind==='summaryCount'||data.kind==='status')&&data.checked!==undefined&&
      (!Number.isSafeInteger(data.checked)||data.checked<=0||data.checked>now||now-data.checked>=900000))return;
@@ -533,11 +569,27 @@ export function checkedReply(data:Observation,raw:string,now=Date.now(),language
     const time=/\d\s*(?:minutes?\b|mins?\b|minat\b|मिनट)/iu.test(s);
     const cash=/(?:₹|inr|rs\.?)\s*\d|\d\s*(?:rupees?\b|rupay\w*|रुपये?|रुपए)/iu.test(s);
     if(time===cash||time!==(data.record.unit==='minutes')||time&&/₹|rupee|रुप/iu.test(s))return;
-    if(/^hi/i.test(language)&&(!/^(?:हर|हरेक|प्रत्येक|प्रति)\s+हिस्स[ेा]\s/u.test(s)||
+    const noun=allocationNoun(data,language);
+    const recipient=s.split(/\s+/u)[1];
+    if(/^hi/i.test(language)&&(!(recipient===noun||/^हिस्स[ेा]$/u.test(recipient))||
         !/(?:है|हैं|मिलेंगे|मिलेंगी|मिलेगा|मिलेगी|होगा|होंगे|होगी)[।.]?$/u.test(s)))return;
     if(/(?:^|\s)\p{M}|[\u094e-\u0963]|(?:\b(?:time|money|minutes?|rupees?|amount)\b|रुपये|मिनट).*(?:\b(?:another|plus|minus|extra|double|instead)\b|अतिरिक्त|दोगुन|घटा|जोड़)/iu.test(s))return;
-    if(/mixed|hinglish/i.test(language)&&(!/\b(?:hai|hain|milta|milti|milte|milega|milegi|milenge|hoga|honge|hogi)\b/i.test(s)||
-        !/^(?:har|prati)\s+(?:hiss[ae]|share|portion)\b/i.test(s)||/\b(?:ka|ki|ke)\s+\d/iu.test(s)))return;
+    if(/mixed|hinglish/i.test(language)&&(!/\b(?:hai|hain|milta|milti|milte|milega|milegi|milenge|milengi|hoga|honge|hogi|hongi)\b/i.test(s)||
+        !(recipient===noun||/^(?:hiss[ae]|share|portion)$/i.test(recipient))||/\b(?:ka|ki|ke)\s+\d/iu.test(s)))return;
+    // A singular head (e.g. a duration) governs its own verb. Without
+    // one, the quantified minutes or rupees govern agreement.
+    const duration=time&&/मिनट का समय (?:मिलेगा|होगा|है)[।.]?$/u.test(s);
+    if(!duration&&/^hi|mixed|hinglish/i.test(language)){
+      const verbs=distributionVerbs(/^hi/i.test(language),data.each);
+      const predicate=s.match(/(?:मिनट|रुपये|रुपया|रुपए|\bminutes?|\brupees?|\bminat|\brupay\w*)\s+([^।.!]+)[।.!]?$/iu)?.[1];
+      const valid=[verbs.auxiliary,...verbs.finite,...verbs.participle.map(part=>part+' '+verbs.auxiliary)];
+      if(!predicate||!valid.includes(predicate))return;
+      if(/\s(?:ko|को)\s+\d/u.test(s)&&predicate!==verbs.finite[0]&&predicate!==verbs.participle[0]+' '+verbs.auxiliary)return;
+    }
+    if(/^en(?!.*hinglish)/i.test(language)){
+      const role=s.match(/\b(?:each|per)\s+([\p{L}\p{M}]+)/iu)?.[1];
+      if(!role||![noun,'share','portion','part'].includes(role))return;
+    }
     if(/\b(?:paid|booked|spent|deducted|charged|reserved|saved|sent|already|yesterday|tomorrow|pehle|kal)\b|दिया|भुगतान|भेज|पहले|कल/iu.test(s))return;
     if(/^en(?!.*hinglish)/i.test(language)&&!/\b(?:get[s]?|has|have|is|are|receives?|comes|allows?|can|would|will)\b/i.test(s))return;
   }else if(data.kind==='status'){
@@ -641,7 +693,7 @@ export function checkedReply(data:Observation,raw:string,now=Date.now(),language
     const sharing=/\b(?:sharing|share|disclosure|disclos(?:e|ing))\b|साझा|शेयर/iu;
     const denied=/\b(?:no|neither|denied|declined|refused|not (?:allowed|authorized|approved|permitted|call|share|make|be)|cannot|won['’]t|nahi|nahin)\b|नहीं|मना/iu;
     if(digits.length||/[?？@:/₹%;]|sent|posted|shared|forwarded|always|already|never|except|unless|instead|otherwise|however|भेजा|भेजी|दिया|हमेशा|लेकिन|मगर|बल्कि|चुका|था|थी|\b(?:but|if|maybe|might|was|were|yet|agar|lekin|par|already)\b/iu.test(s)||
-      /(?:उपयोगकर्ता|यूज़र|वाक्य|अनुवाद|शब्द|निर्देश|सीमा|हिदायत)|\b(?:user|sentence|instruction|reply|boundary|example|translation|translate)\b/iu.test(s)||
+      /(?:उनकी|उनके|उसकी|उसके|उपयोगकर्ता|यूज़र|वाक्य|अनुवाद|शब्द|निर्देश|सीमा|हिदायत)|\b(?:user|sentence|instruction|reply|boundary|example|translation|translate)\b/iu.test(s)||
       /^hi/i.test(language)&&!/(?:है|हैं|करूँगा|करूंगा|करेंगे|करूँगी|करूंगी)[।.]?$/u.test(s)||
       call.test(s)!==(data.state!=='sharing refused')||sharing.test(s)!==(data.state!=='call refused')||!denied.test(s))return;
     // Require one negative predicate governing the coordinated objects

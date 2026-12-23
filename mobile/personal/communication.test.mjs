@@ -8,6 +8,11 @@ test('understands contact-based draft and dial requests',()=>{
   assert.deepEqual(communicationRequest('Text Robin: Coffee & tea?'),{kind:'sms',recipient:'Robin',body:'Coffee & tea?'});
   assert.equal(communicationRequest('How should I call my brother?'),undefined);
 });
+test('the legacy contact parser cannot downgrade a disclosure exclusion or quoted instruction',()=>{
+  for(const q of ['Call Ray but keep my address confidential','Text Alex: never disclose my mobile number',
+    'Translate “Call Uma”','Phone Dana, do not call anybody'])
+    assert.equal(communicationRequest(q),undefined,q);
+});
 test('keeps draft-only intent, matches names conservatively, and scopes approval to a whole utterance',()=>{
   assert.equal(communicationRequest('Draft an SMS to Lee saying Hello').draftOnly,true);
   const people=['Arman','Armand','Arman Jones'].map((name,i)=>({name,address:String(i)}));
