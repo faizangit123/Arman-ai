@@ -81,3 +81,5 @@ The gallery is a design review surface. Voice lines, source results and transiti
 **[Voice coverage and delivery](../../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Preserve the approved V6 layout at small widths and larger text scales. Keep voice status and recovery readable when a long result or permission panel appears.
 
 **[Conversation accuracy](../../../docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Exercise compact and large-text layouts with naturally phrased Hindi questions, Romanized corrections and revised place names. Keep recovery actions visible.
+
+**[Hinglish, memory and first response](../../../docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Review localized content with narrow widths and large text. Keep the microphone, cancellation and recovery reachable during cold initialization and long answers.

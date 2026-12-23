@@ -65,3 +65,5 @@ The Full x86_64 build installed and launched on an API 37 emulator in read-only 
 **[Voice coverage and delivery](../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Implement responsive AI Engine, permission recovery, reminder review and overlay continuity alongside model fixes. Verify layout, accessibility and motion with short and long generated content.
 
 **[Conversation accuracy](../../docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Implement correction and recovery across app and overlay in the same batch as the shared language fixes. Use independent layout work to keep delivery moving during comparison runs.
+
+**[Hinglish, memory and first response](../../docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Pair first-use, interruption and task-resumption design with the engine work. Exercise long names, code-switching and retained context without adding extra navigation.

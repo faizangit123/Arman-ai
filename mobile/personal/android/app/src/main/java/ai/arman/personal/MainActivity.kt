@@ -47,8 +47,26 @@ class MainActivity : ReactActivity() {
 
   private fun sizePanel() {
     val dm = resources.displayMetrics
-    window.setLayout((dm.widthPixels * .94).toInt(), (dm.heightPixels * .72).toInt())
+    val bounds = if (Build.VERSION.SDK_INT >= 30) windowManager.currentWindowMetrics.bounds else null
+    val width = bounds?.width() ?: dm.widthPixels
+    val height = bounds?.height() ?: dm.heightPixels
+    val targetWidth = minOf((width * .94).toInt(), (620 * dm.density).toInt())
+    val targetHeight = (height * (if (height < 480 * dm.density) .94 else .78)).toInt()
+    window.setLayout(targetWidth.coerceAtLeast(1), targetHeight.coerceAtLeast(1))
     window.setGravity(android.view.Gravity.CENTER)
+  }
+
+  // Expansion is a foreground resize. Recreating the React root would stop
+  // the microphone, interrupt the current answer and lose transient reviews.
+  fun expandPanel(): Boolean {
+    if (!compact || !FloatingControl.running() || isFinishing || isDestroyed || !hasWindowFocus()) return false
+    val fill = android.view.WindowManager.LayoutParams.MATCH_PARENT
+    window.setLayout(fill, fill)
+    compact = false
+    intent.removeExtra("floating-panel")
+    intent.putExtra("resume-conversation", true)
+    window.decorView.requestApplyInsets()
+    return true
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {

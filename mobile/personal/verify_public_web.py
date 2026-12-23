@@ -1,13 +1,14 @@
 """Typed public read only on a disposable, connected Arman emulator.
 
 Choose a fresh, non-sensitive non-news subject with ARMAN_TEST_SUBJECT.
-The optional second turn exercises a new lookup on the same topic.
+ARMAN_TEST_REFINEMENT can narrow the same topic with a public aspect
+before an optional refresh and correction. No microphone is exercised.
 """
 import os
 import re
 import time
 from datetime import datetime, timezone
-from verification.android_evidence import WebObservation, bounds, labels_of, swipe
+from verification.android_evidence import WebObservation, bounds, labels_of, swipe, typed_timing
 
 from verify_actions import enter, wait_foreground
 from verify_meeting import (
@@ -25,8 +26,7 @@ def observe_timing():
             time.sleep(1)
             continue
         labels = labels_of(tree, package)
-        timing = next((s for s in labels if s.startswith("From request acceptance · Typed ·")
-                       and "Audio not measured." in s), None)
+        timing = typed_timing(labels)
         if timing:
             print(timing, flush=True)
             return
@@ -49,9 +49,9 @@ def observe_timing():
     raise AssertionError("Typed timing panel not observed. Keep playback timing open.")
 
 
-def observe(subject, requested, previous=None):
+def observe(subject, requested, previous=None, refinement=""):
     deadline = time.monotonic() + 240
-    evidence = WebObservation(subject, previous or {}, requested=requested)
+    evidence = WebObservation(subject, previous or {}, requested=requested, refinement=refinement)
     earlier = True
     reversals = 0
     while time.monotonic() < deadline:
@@ -97,6 +97,12 @@ def check():
     if correction:
         assert correction != subject and re.fullmatch(r"[a-z ]{3,55}", correction)
         assert subject not in correction and correction not in subject
+    refinement = os.getenv("ARMAN_TEST_REFINEMENT", "").lower()
+    if refinement:
+        if (not re.fullmatch(r"[a-z]{3,20}(?: [a-z]{3,20}){0,2}", refinement)
+                or set(refinement.split()).intersection(subject.split())
+                or re.search(r"\b(?:personal|private|mail|contact|address|home|our|your|account|password|phone|send|pay|open|buy|book|call|text|file|messages|bank|orders|delete|search|save|change|check)\b", refinement)):
+            raise ValueError("Use a distinct public, non-personal aspect for the follow-up")
     reconnect = os.getenv("ARMAN_TEST_RECONNECT") == "1"
     assert shell("settings", "get", "global", "airplane_mode_on") == ("1" if reconnect else "0")
     install_release()
@@ -122,10 +128,16 @@ def check():
     wait_foreground(package)
     if os.getenv("ARMAN_TEST_TIMING") == "1":
         observe_timing()
+    if refinement:
+        requested = datetime.now(timezone.utc)
+        enter(("Aur " if os.getenv("ARMAN_TEST_MIXED") else "What about ") + refinement, chunk_size=1)
+        first = observe(subject, requested, first, refinement)
+        wait_foreground(package)
+        print("Newly checked attributed answer to a typed follow-up", flush=True)
     if os.getenv("ARMAN_TEST_REFRESH") == "1":
         requested = datetime.now(timezone.utc)
         enter("Check again", chunk_size=1)
-        first = observe(subject, requested, first)
+        first = observe(subject, requested, first, refinement)
         wait_foreground(package)
         print("New checks for both linked sources", flush=True)
     if correction:

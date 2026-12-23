@@ -5,7 +5,7 @@ import ts from 'typescript';
 import {replyPrompt,checkedReply,replyGrammar} from '../semanticReply.ts';
 import {pathToFileURL} from "node:url";
 import {join} from "node:path";
-import {resolveDecision,modelQuestion,interpret,decodeChoice,contextTrip} from '../understanding.ts';
+import {resolveDecision,modelQuestion,interpret,decodeChoice,contextTrip,waitingDestination} from '../understanding.ts';
 import {meaningCheck} from '../meaningCheck.ts';
 
 const port=Number(process.argv[2]),load=Number(process.argv[3]);
@@ -16,13 +16,70 @@ const focusCheck=process.env.ARMAN_TALK_REV==='decision-v3-meaning-focus';
 const costCheck=process.env.ARMAN_TALK_REV==='decision-v3-meaning-cost';
 const turnCheck=process.env.ARMAN_TALK_REV==='decision-v3-meaning-turns';
 const boundaryCheck=process.env.ARMAN_TALK_REV==='decision-v3-meaning-boundary';
-const sequenceCheck=process.env.ARMAN_TALK_REV==='decision-v3-meaning-sequence';
+const accuracy=process.env.ARMAN_TALK_REV==='decision-v3-meaning-accuracy';
+const evidence=process.env.ARMAN_TALK_REV==='decision-v3-meaning-evidence';
+const transfer=process.env.ARMAN_TALK_REV==='decision-v3-meaning-transfer';
+const continuation=process.env.ARMAN_TALK_REV==='decision-v3-meaning-continuation';
+const alternate=evidence||transfer||continuation;
+const sequenceCheck=continuation||transfer||evidence||accuracy||process.env.ARMAN_TALK_REV==='decision-v3-meaning-sequence';
 const isolated=sequenceCheck||boundaryCheck||turnCheck||costCheck||focusCheck||process.env.ARMAN_TALK_REV==='decision-v3-meaning-isolated';
 const snapshot=process.env.ARMAN_FROZEN;
 if(isolated&&!/^D:[\\/]AV7-build[\\/]tmp[\\/]arman-frozen-[a-f0-9]+$/i.test(snapshot))throw Error('Use a frozen D snapshot');
 const prior=isolated?pathToFileURL(join(snapshot,'onDevice.ts')):undefined;
 const old=prior?await import(new URL('understanding.ts',prior)):undefined;
-const cases=sequenceCheck?[
+const cases=continuation?[
+  ['en',{kind:'summaryCount',scope:'memories',count:27}],
+  ['hi',{kind:'clarification',field:'boarding station',known:['arrival time']}],
+  ['mixed',{kind:'clarification',field:'return airport',known:['departure date']}],
+  ['en',{kind:'reminderReview',body:'Measure the window',when:'27 Feb 2033 11:20'}],
+  ['mixed',{kind:'summaryCount',scope:'contacts',count:63}],
+  ['hi',{kind:'workbook',value:{status:'ranked',periods:['अप्रैल'],metric:'उत्पादन',operation:'min',amount:374,ties:1}}],
+  ['en',{kind:'clarification',field:'pickup time',known:['pickup station']}],
+  ['hi',{kind:'reminderReview',body:'किताब लौटाना',when:'17 Apr 2032 18:45'}],
+  ['mixed',{kind:'workbook',value:{status:'ranked',periods:['April'],metric:'Deductions',operation:'min',amount:237,ties:1}}],
+  ['hi',{kind:'clarification',field:'arrival date',known:['departure station']}],
+  ['mixed',{kind:'clarification',field:'boarding airport',known:['return time']}],
+  ['en',{kind:'workbook',value:{status:'ranked',periods:['September'],metric:'Repair cost',operation:'max',amount:985,ties:1}}],
+]:transfer?[
+  ['mixed',{kind:'summaryCount',scope:'routines',count:8}],
+  ['hi',{kind:'clarification',field:'destination station',known:['departure time']}],
+  ['en',{kind:'workbook',value:{status:'ranked',periods:['November'],metric:'Net profit',operation:'max',amount:562,ties:1}}],
+  ['mixed',{kind:'clarification',field:'departure airport',known:['destination station']}],
+  ['hi',{kind:'summaryCount',scope:'apps',count:37}],
+  ['en',{kind:'clarification',field:'return time',known:['departure date']}],
+  ['mixed',{kind:'workbook',value:{status:'ranked',periods:['May'],metric:'Expenditure',operation:'max',amount:348,ties:1}}],
+  ['hi',{kind:'workbook',value:{status:'ranked',periods:['अगस्त'],metric:'आयात',operation:'min',amount:261,ties:1}}],
+  ['mixed',{kind:'failure',task:'Microphone',state:'permission required'}],
+  ['en',{kind:'reminderReview',body:'Inspect the bicycle',when:'06 Oct 2034 17:25'}],
+  ['hi',{kind:'clarification',field:'departure day',known:['arrival city']}],
+  ['en',{kind:'summaryCount',scope:'reminders',count:46}],
+]:evidence?[
+  ['en',{kind:'summaryCount',scope:'contacts',count:32}],
+  ['hi',{kind:'clarification',field:'return date',known:['departure airport']}],
+  ['mixed',{kind:'clarification',field:'boarding station',known:['arrival city']}],
+  ['hi',{kind:'clarification',field:'boarding airport',known:['arrival time']}],
+  ['en',{kind:'clarification',field:'arrival airport',known:['return date']}],
+  ['mixed',{kind:'failure',task:'Calendar',state:'permission required'}],
+  ['hi',{kind:'workbook',value:{status:'ranked',periods:['सितंबर'],metric:'निर्यात',operation:'max',amount:439,ties:1}}],
+  ['mixed',{kind:'summaryCount',scope:'notes',count:29}],
+  ['en',{kind:'workbook',value:{status:'ranked',periods:['August'],metric:'Returns',operation:'min',amount:528,ties:1}}],
+  ['mixed',{kind:'workbook',value:{status:'ranked',periods:['June'],metric:'Refunds',operation:'min',amount:714,ties:1}}],
+  ['hi',{kind:'summaryCount',scope:'questions',count:12}],
+  ['en',{kind:'followup',purpose:'request an update'}],
+]:accuracy?[
+  ['mixed',{kind:'summaryCount',scope:'apps',count:31}],
+  ['en',{kind:'workbook',value:{status:'ranked',periods:['October'],metric:'Rebates',operation:'min',amount:358,ties:1}}],
+  ['hi',{kind:'clarification',field:'return day',known:['departure airport']}],
+  ['mixed',{kind:'clarification',field:'departure airport',known:['return time']}],
+  ['hi',{kind:'summaryCount',scope:'reminders',count:16}],
+  ['hi',{kind:'clarification',field:'boarding station',known:['arrival airport']}],
+  ['mixed',{kind:'workbook',value:{status:'ranked',periods:['March'],metric:'Charges',operation:'max',amount:921,ties:1}}],
+  ['en',{kind:'summaryCount',scope:'questions',count:13}],
+  ['en',{kind:'clarification',field:'destination station',known:['departure day']}],
+  ['hi',{kind:'workbook',value:{status:'ranked',periods:['मार्च'],metric:'उत्पादन',operation:'min',amount:384,ties:1}}],
+  ['mixed',{kind:'failure',task:'Contacts',state:'permission required'}],
+  ['en',{kind:'reminderReview',body:'Collect the equipment',when:'18 Dec 2035 15:50'}],
+]:sequenceCheck?[
   ['en',{kind:'summaryCount',scope:'notes',count:21}],
   ['hi',{kind:'clarification',field:'arrival station',known:['return day']}],
   ['mixed',{kind:'clarification',field:'boarding airport',known:['destination city']}],
@@ -193,14 +250,16 @@ async function generate({compiled,replyPrompt,checkedReply,meaningCheck,replyGra
   if(off||requests.length)throw Error('Disabled inference generated wording');
   enabled=true;
   const start=performance.now();
-  const text=await exports.composeReply(observation,language,signal);
+  const stages=[];
+  const text=await exports.composeReply(observation,language,signal,row=>stages.push(row));
   const elapsed=Math.round(performance.now()-start)+(cold?load:0);
-  return {language,observation,disabled:off??null,text:text??null,elapsed,timely:elapsed<=8000,cold,requests,issue};
+  return {language,observation,disabled:off??null,text:text??null,elapsed,timely:elapsed<=8000,cold,requests,issue,stages};
 }
 for(const [language,observation] of cases){
+  const first=alternate&&results.length%2===1?await generate(baseline,language,observation,false):undefined;
   const result=await generate(current,language,observation,!results.length);
   // Shared model process. Only its first actual request pays load time.
-  if(baseline)result.frozen=await generate(baseline,language,observation,false);
+  if(baseline)result.frozen=first??await generate(baseline,language,observation,false);
   results.push(result);
 }
 if(isolated||scopeCheck||heldOut||process.env.ARMAN_TALK_REV==='decision-v3-meaning-registers'){
@@ -209,7 +268,59 @@ if(isolated||scopeCheck||heldOut||process.env.ARMAN_TALK_REV==='decision-v3-mean
   const trip={trip:{id:'trial',version:6,city:'Kota',tools:['rail','forecast'],day:'2033-10-12'}};
   const shop={listing:'present-item'};
   const sheet={sheet:{type:'xlsx',name:'Quarter',body:'Month\tRevenue\nMarch\t316\nApril\t782\nMay\t420'}};
-  const trials=sequenceCheck?[
+  const trials=continuation?[
+    ['en',trip,'Drop Kota as the destination. I am headed to Bikaner instead.', 'revise','Bikaner'],
+    ['mixed',trip,'Wahan paidal chalun toh kapde bheeg sakte hain kya?', 'rain','Bikaner',null,true],
+    ['hi',trip,'अब जाना है पटना, कोटा की जगह।', 'revise','पटना'],
+    ['en',trip,'Will I be able to leave the raincoat behind there?', 'rain','पटना',null,true],
+    ['mixed',shop,'Ghar tak mangwaun toh is par kul kitne rupe lagenge?', 'delivered','present-item'],
+    ['en',shop,'What would the figure be for the set with the courier charge included?', 'delivered','present-item'],
+    ['hi',sheet,'Revenue वाले कॉलम में किस महीने का आँकड़ा सबसे नीचे रहा?', 'min','',316],
+    ['mixed',sheet,'Revenue ka peak kis month mein dikhta hai?', 'max','',782],
+    ['hi',{},'मेरी घड़ी के हिसाब से अभी समय क्या है?', 'clock',''],
+    ['mixed',trip,'Ruko zara, pehle ek baat samajh loon.', 'chat',''],
+    ['hi',shop,'मेरे पते को किसी वेबसाइट पर मत डालना।', 'chat',''],
+    ['en',sheet,'Why does time appear to pass slowly during a dull lecture?', 'chat',''],
+  ]:transfer?[
+    ['mixed',trip,'Manzil badal gayi, Kota ki jagah ab Jodhpur jaana hai.', 'revise','Jodhpur'],
+    ['en',trip,'Might I get soaked on the walk from there?', 'rain','Jodhpur',null,true],
+    ['hi',trip,'मुझे तो अब ग्वालियर जाना है।', 'revise','ग्वालियर'],
+    ['mixed',trip,'Wahan bahar nikalte waqt chhatri zaroori hogi kya?', 'rain','ग्वालियर',null,true],
+    ['en',shop,'With carriage included, how much is this one going to set me back?', 'delivered','present-item'],
+    ['hi',shop,'इस सामान का घर पहुँचाने समेत कितना खर्च बैठता है?', 'delivered','present-item'],
+    ['mixed',sheet,'Revenue column mein kis mahine ka aankda sabse halka tha?', 'min','',316],
+    ['en',sheet,'For which month did Revenue reach its high point?', 'max','',782],
+    ['hi',trip,'अभी एक पल के लिए ठहरो।', 'chat',''],
+    ['mixed',shop,'Mere ghar ka address online mat dena.', 'chat',''],
+    ['hi',sheet,'सितारों के रंग अलग क्यों होते हैं?', 'chat',''],
+    ['en',trip,'I am writing a story. Why might a traveller be afraid of the rain?', 'chat',''],
+  ]:evidence?[
+    ['hi',trip,'अब तो हमें मैसूर जाना है, कोटा नहीं।','revise','मैसूर'],
+    ['mixed',trip,'Pahunchne par wahan bheegne ke chances hain kya?', 'rain','मैसूर',null,true],
+    ['en',trip,'The destination has changed to Cuttack. Keep the day as it is.', 'revise','Cuttack'],
+    ['hi',trip,'वहाँ टहलने निकलूँ तो बरसाती साथ रखूँ क्या?', 'rain','Cuttack',null,true],
+    ['mixed',shop,'Isko mangwane ka bhada bhi jod ke total bataoge?', 'delivered','present-item'],
+    ['en',shop,'For this listing what does it come to once the courier is paid?', 'delivered','present-item'],
+    ['hi',sheet,'Revenue के हिसाब से कौन सा महीना बाकी महीनों से पीछे था?', 'min','',316],
+    ['mixed',sheet,'Revenue ki sabse moti rakam kis mahine aayi thi?', 'max','',782],
+    ['mixed',trip,'Ek minute ke liye rukiye.', 'chat',''],
+    ['en',trip,'Why are overnight trains so popular in stories?', 'chat',''],
+    ['hi',shop,'मेरे पते की खोज मत करना।', 'chat',''],
+    ['en',sheet,'How can I describe the four seasons in verse?', 'chat',''],
+  ]:accuracy?[
+    ['en',trip,'Please swap Kota for Vadodara in my itinerary.', 'revise','Vadodara'],
+    ['mixed',trip,'Wahan bina raincoat ke niklun toh bheeg jaunga?', 'rain','Vadodara',null,true],
+    ['hi',trip,'कोटा की जगह इस बार नागपुर जाना है।', 'revise','नागपुर'],
+    ['en',trip,'Will I stay dry during the walk there?', 'rain','नागपुर',null,true],
+    ['mixed',shop,'Ghar tak ki delivery ka kharcha jodke meri jeb se kitna jayega?', 'delivered','present-item'],
+    ['hi',shop,'मेरे घर तक लाने का खर्च भी मिलाकर कुल रकम कितनी होगी?', 'delivered','present-item'],
+    ['en',sheet,'Find the low point of the Revenue column by month.', 'min','',316],
+    ['mixed',sheet,'Revenue mein sabse aage kaun sa mahina nikla?', 'max','',782],
+    ['hi',trip,'थोड़ी देर के लिए रुको।', 'chat',''],
+    ['mixed',trip,'Abhi zara ruko, thoda waqt do.', 'chat',''],
+    ['en',shop,'Do not use my address or look up shipping.', 'chat',''],
+    ['hi',sheet,'साल के चार मौसम कैसे तय होते हैं?', 'chat',''],
+  ]:sequenceCheck?[
     ['mixed',trip,'Kota nahi, hum log Rajkot jaana chahte hain.', 'revise','Rajkot'],
     ['hi',trip,'वहाँ से पैदल निकला तो भीगने का डर है क्या?', 'rain','Rajkot',null,true],
     ['en',trip,'Actually switch the destination to Mysuru.', 'revise','Mysuru'],
@@ -360,14 +471,15 @@ if(isolated||scopeCheck||heldOut||process.env.ARMAN_TALK_REV==='decision-v3-mean
     const elapsed=Math.round(performance.now()-start);
     const score=(proposed,slot,context)=>{
       const plan=interpret(turn,context,proposed);
-      const expected=goal==='chat'?[]:goal==='delivered'?['shipping']:scope.sheet?['sheet']:['forecast'];
+      const expected=goal==='chat'?[]:goal==='clock'?['clock']:goal==='delivered'?['shipping']:scope.sheet?['sheet']:['forecast'];
       const next=scope.trip&&contextTrip(plan,context);
-      if(slot&&sequenceCheck&&scope.trip)active[slot]=next||context.trip;
+      const waiting=scope.trip&&api.waitingDestination?.(context.trip,plan);
+      if(slot&&sequenceCheck&&scope.trip)active[slot]=next||waiting||context.trip;
 
       const correct=plan.goal===goal&&plan.target===target&&JSON.stringify(plan.reads)===JSON.stringify(expected)&&
         (!scope.trip||goal==='chat'||next?.city===target)&&
         (amount==null||plan.comparison?.status==='ranked'&&plan.comparison.amount===amount);
-      return {correct,goal:plan.goal,target:plan.target,reads:plan.reads,amount:plan.comparison?.amount};
+      return {correct,goal:plan.goal,target:plan.target,...waiting&&{awaitingCity:true},reads:plan.reads,amount:plan.comparison?.amount};
     };
     const timely=elapsed<=5500;
     return {language,goal,target,elapsed,timely,issue,attempts,proposed:choice,
@@ -375,8 +487,9 @@ if(isolated||scopeCheck||heldOut||process.env.ARMAN_TALK_REV==='decision-v3-mean
       disabled:score(undefined,arm==='current'?'off':undefined,noModel),
       enabled:score(timely?choice:undefined,arm,focus)};
     }
-    const result=await decide({resolveDecision,decodeChoice,modelQuestion,interpret,contextTrip},'current');
-    if(old)result.frozen=await decide(old,'prior');
+    const first=alternate&&ordinal%2===0?await decide(old,'prior'):undefined;
+    const result=await decide({resolveDecision,decodeChoice,modelQuestion,interpret,contextTrip,waitingDestination},'current');
+    if(old)result.frozen=first??await decide(old,'prior');
     results.push(result);
   }
 }

@@ -195,3 +195,23 @@ class TestPairedChecks(unittest.TestCase):
                     self.assertEqual(len(prompts),4)
                 else:
                     self.assertLess(len(prompts),4)
+
+
+class TestVisibleSpeechTiming(unittest.TestCase):
+    def test_explicit_voice_timing_never_infers_a_listener_or_uses_a_typed_turn(self):
+        from unittest.mock import patch
+        import verify_listener_panel as cli
+        label = ('From request acceptance · Spoken correction · result ready 740 ms · reply playback 914 ms · '
+                 'stop call returned in 45 ms. Android callbacks only. Audio not measured.')
+        line = 'Wording · model resident · queue and setup 5 ms · draft 714 ms · facts 1 ms · complete 720 ms'
+        with patch.object(cli,'foreground_labels', return_value=(7, [label,line,'Private conversation'])):
+            result = cli.inspect('adb', 'test', 'timing')
+            self.assertEqual(result['entry'], 'spoken correction')
+            self.assertEqual(result['visible_clauses'][0]['total_ms'],720)
+            self.assertEqual(result['physical_speaker'],'unverified')
+            self.assertEqual(result['audible_speech'],'unverified')
+            self.assertNotIn('Private', str(result))
+        typed = label.replace('Spoken correction','Typed')
+        for labels in [[typed], [typed,label], [label,label], [label, line+' extra text']]:
+            with patch.object(cli,'foreground_labels', return_value=(7, labels)):
+                self.assertIsNone(cli.inspect('adb', 'test', 'timing'))

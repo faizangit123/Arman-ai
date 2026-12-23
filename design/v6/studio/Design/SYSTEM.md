@@ -77,3 +77,5 @@ Clarify ambiguous people and times. Keep temporary conversation text out of dura
 **[Voice coverage and delivery](../../../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Define shared accessible states for a missing detail, pending review, verified result, muted output and failed voice delivery. Preserve consistent behavior across the app and overlay.
 
 **[Conversation accuracy](../../../../docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Keep listening, clarification, pause, pending action, confirmed result and unavailable speech distinguishable through labels and accessible state, including on narrow screens.
+
+**[Hinglish, memory and first response](../../../../docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Distinguish engine preparation, a missing value, clarification, resumption and unavailable speech in the accessible state model. Expose a single current task.

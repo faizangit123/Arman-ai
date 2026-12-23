@@ -20,8 +20,14 @@ export function blockedCost(text:string){
     /\b(?:pin(?:code)?|postal|zip|postcode|apartment|password|phone|offline|skip|avoid|without|never|mat|usually|generally|typical|average|definition|meaning|history|why|distance|weight|salary|taxi|fare|passenger|rent|revenue|profit|loss|USD|EUR|GBP)\b|[$€£]|(?:\d[ -]?){6}|पता|पिनकोड|औसत|क्यों|मत\s/iu.test(text);
 }
 export function deliveredQuestion(text:string){
+  // An amount can be implied by a question about the item plus a
+  // specific charge. Bind both to the selected item, not a general topic.
+  const inclusive=/\b(?:what\b.{0,45}\b(?:comes?|adds?|works?) (?:out |up )?to|how much)\b/i.test(text)&&
+    /\b(?:this|that|it|listing|item|one)\b/i.test(text)&&
+    /\b(?:after|once|with|plus|including)\b/i.test(text)&&
+    /\b(?:paid|added|included|combined|factored|covered)\b/i.test(text);
   return question.test(text)&&!blockedCost(text)&&logistics.test(text)&&
-    (amount.test(text)||summation.test(text))&&(!discussionOnly(text)||summation.test(text));
+    (amount.test(text)||summation.test(text)||inclusive)&&(!discussionOnly(text)||summation.test(text));
 }
 export function costScope(text:string){
   if(blockedCost(text))return 'blocked';

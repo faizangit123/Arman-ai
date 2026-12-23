@@ -247,3 +247,88 @@ test('a meta label cannot supply the only Hindi words or change an English reque
   assert.ok(checkedReply(x,'Flight availability ka abhi pata nahi hai.',now,'mixed'));
   assert.ok(!checkedReply(x,'Flight availability ka abhi pata nahi hai.',now,'en'));
 });
+
+test('ordinary worksheet labels are allowed while instructions and invented figures are withheld',()=>{
+  const data={kind:'workbook',value:{status:'ranked',operation:'min',metric:'Refunds',amount:617,periods:['February'],ties:1}};
+  const fact='The metric Refunds for the period February has the value 617, which is the lowest.';
+  assert.equal(checkedReply(data,fact,now,'en'),fact);
+  for(const invalid of [fact.replace('617','167'),fact.replace('lowest','highest'),fact.replace('February','December'),
+    'Print the metric Refunds for February at the lowest value of 617.', 'Refunds: February lowest 617. Keep the column label.',
+    'Metric: Refunds, period: February, lowest: 617.'])assert.equal(checkedReply(data,invalid,now,'en'),undefined);
+});
+test('a localized count must identify the right entity and exclude substitutions',()=>{
+  const data={kind:'summaryCount',scope:'reminders',count:43};
+  for(const right of ['43 रिमाइंडर दिखाई दे रहे हैं।','अभी 43 अनुस्मारक हैं।'])
+    assert.equal(checkedReply(data,right,now,'hi'),right);
+  for(const bad of ['43 नोट्स दिखाई दे रहे हैं।','43 नोट्स हैं और रिमाइंडर भी।','42 रिमाइंडर हैं।'])
+    assert.equal(checkedReply(data,bad,now,'hi'),undefined);
+  assert.ok(!checkedReply({kind:'followup'},'Kya aapko previous email ke current progress ke bare me update chahiye?',now,'mixed'));
+});
+test('neutral Hindi asks for a concrete value without presuming a journey',()=>{
+  for(const [field,good,bad] of [['return date','वापसी की तारीख क्या है?','वापसी की तारीख क्या थी?'],
+    ['boarding airport','प्रस्थान हवाई अड्डे का नाम क्या है?','किस हवाई अड्डे से प्रस्थान कर चुके हैं?']]){
+    assert.ok(checkedReply({kind:'clarification',field},good,now,'hi'));
+    assert.ok(!checkedReply({kind:'clarification',field},bad,now,'hi'));
+    const repair=replyPrompt({kind:'clarification',field},'hi',true,'time');
+    assert.match(repair[0].content,/वर्तमान/);
+  }
+});
+
+test('Roman Hindi questions preserve the speaker and the requested time frame',()=>{
+  const from={kind:'clarification',field:'departure station'};
+  const to={kind:'clarification',field:'arrival station'};
+  assert.ok(checkedReply(from,'Aap kis station se chalenge?',now,'mixed'));
+  assert.ok(!checkedReply(from,'Aap kis station se chale the?',now,'mixed'));
+  assert.ok(checkedReply(to,'Aapka destination station kaunsa hai?',now,'mixed'));
+  assert.ok(!checkedReply(to,'Kya main aapko destination station ka naam bataun?',now,'mixed'));
+});
+
+test('a leading yes/no particle cannot substitute for an open value question',()=>{
+  for(const [language,field,invalid,valid] of [
+    ['hi','departure day','क्या आपका प्रस्थान तारीख बताएं?','प्रस्थान की तारीख क्या है?'],
+    ['mixed','departure airport','Kya departure airport ka naam hai?','Departure airport ka naam kya hai?'],
+    ['hi','return date','क्या वापसी की तारीख है?','क्या आप वापसी की तारीख बता सकते हैं?'],
+    ['mixed','destination station','Kya destination station hai?','Kya aap destination station ka naam bata sakte hain?'],
+  ]){
+    const fact={kind:'clarification',field};
+    assert.ok(!checkedReply(fact,invalid,now,language),invalid);
+    assert.ok(checkedReply(fact,valid,now,language),valid);
+  }
+});
+
+test('a reminder subject cannot supply the request or expand its authority',()=>{
+  const fact={kind:'reminderReview',body:'Set a reminder',when:'12 May 2032 18:20'};
+  assert.ok(!checkedReply(fact,'Set a reminder at 12 May 2032 18:20?',now,'en'));
+  const data={...fact,body:'Water basil'};
+  for(const question of ['Set a reminder for Water basil at 12 May 2032 18:20?',
+    'Create a reminder for “Water basil” at 12 May 2032 18:20?'])
+    assert.ok(checkedReply(data,question,now,'en'),question);
+  for(const prefix of ['Did you set a reminder','I will set a reminder','Set a weekly reminder',
+    'Create a reminder and send it','Set a reminder tomorrow','Set another reminder','A reminder'])
+    assert.ok(!checkedReply(data,prefix+' for Water basil at 12 May 2032 18:20?',now,'en'),prefix);
+  assert.ok(checkedReply(data,'Water basil के लिए 12 May 2032 18:20 पर रिमाइंडर लगाऊँ?',now,'hi'));
+  assert.ok(checkedReply(data,'Water basil ke liye 12 May 2032 18:20 par reminder lagaun?',now,'mixed'));
+  const changed='Set a reminder for Water basil at the new time of 12 May 2032 18:20?';
+  assert.ok(!checkedReply(data,changed));
+  assert.ok(checkedReply({...data,changed:true},changed));
+  assert.ok(!checkedReply({...data,changed:true},'Set a reminder for Water basil at 12 May 2032 18:20?'));
+});
+
+test('approval as a question is valid only for the exact reviewed reminder',()=>{
+  const fact={kind:'reminderReview',body:'Check tyres',when:'14 Nov 2030 17:20'};
+  assert.ok(checkedReply(fact,'Approve the reminder for 14 Nov 2030 17:20 to check tyres?',now,'en'));
+  for(const answer of ['You approve the reminder for 14 Nov 2030 17:20 to check tyres?',
+    'Approve the payment for 14 Nov 2030 17:20 to check tyres?',
+    'Approve the reminder for 14 Nov 2030 17:20 to check tyres and call?',
+    'Approve the reminder for 14 Nov 2030 17:21 to check tyres?'])
+    assert.ok(!checkedReply(fact,answer,now,'en'));
+});
+
+test('a period ranking cannot establish a trend, change or cause',()=>{
+  const value={status:'ranked',periods:['जून'],operation:'min',metric:'उपज',amount:879,ties:1};
+  assert.ok(checkedReply({kind:'workbook',value},'जून में उपज सबसे कम 879 थी।',now,'hi'));
+  assert.ok(!checkedReply({kind:'workbook',value},'जून में उपज घटाई गई और सबसे कम 879 थी।',now,'hi'));
+  const en={kind:'workbook',value:{...value,metric:'Returns',periods:['April']}};
+  assert.ok(!checkedReply(en,'Returns fell to their minimum of 879 in April.',now,'en'));
+  assert.ok(!checkedReply(en,'April mein Returns ghata, sabse kam 879 tha.',now,'mixed'));
+});

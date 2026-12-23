@@ -49,3 +49,5 @@ Keep the functional requirements of the historical desktop plan, including revie
 **[Voice coverage and delivery](../ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Use the same model eligibility, meaning checks and voice recovery in the app and floating companion. Verify short, ordinary and document requests on each surface.
 
 **[Conversation accuracy](../NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Share corrected task context, clarification and reply delivery across mobile surfaces. Preserve the distinction between requested information, an approval and a verified result.
+
+**[Hinglish, memory and first response](../NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Use one conversational state across foreground and overlay. Keep the first screen responsive while the engine prepares and offer an accessible recovery path for an unavailable voice.

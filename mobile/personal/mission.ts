@@ -1,5 +1,5 @@
 import {AmbiguousWeatherCity,choosePlace,placeLabel,validPlace,type PlaceChoice} from './placeChoice.ts';
-import {explicitRevision,correctedPlace,placeCandidates} from './understanding.ts';
+import {explicitRevision,correctedPlace,placeCandidates,pauseTripRead} from './understanding.ts';
 import {interpretNeed,withdrawReminder} from './meaning.ts';
 import {tools,type Selection,type Tool} from './conversationPlan.ts';
 import {cityName,localDate} from './searchReview.ts';
@@ -17,7 +17,7 @@ export type Mission={findings?:Finding[];id:string;version:number;city:string;fr
   meeting?:Meeting;meetingAt?:number;forecast?:Rain;clock?:string;alarm?:Alarm;engine:string;messages:string[]};
 export type MissionControl={kind:'refresh'}|{kind:'choose';id:number};
 export function controlledMission(prior:Mission|undefined,control:MissionControl):Mission{
-  if(!prior)throw Error('Missing plan');
+  if(!prior||prior.waitingFor==='city'&&!prior.city)throw Error('Missing plan');
   const matches=control.kind==='choose'?prior.locations?.filter(p=>p.id===control.id&&validPlace(p,prior.city)):undefined;
   if(control.kind==='choose'&&matches?.length!==1)throw Error('Expired selection');
   // Keep exactly the authorized tools and any prior receipt. Recheck availability.
@@ -76,7 +76,7 @@ const placeReply=(s:string,row?:Mission)=>(row?.waitingFor==='city'||row?.waitin
 const declineAlarm=(s:string)=>/(?:no|without|skip|cancel|don't|do not|never|not)\s+(?:need to |set |an? |the |any |my |to |send )*(?:alert|remind|nudge|notif)|(?:remind|alert|yaad|याद|रिमाइंडर).{0,26}(?:mat |nahi|मत|नहीं)/i.test(s);
 export function missionTurn(text:string,prior?:Mission,proposal?:Selection){
   const q=clean(text);
-  if(!q||q.length>550||privateTripClause(q.replace(/\bremind me\b/gi,'reminder'))||/\b(?:book|send|message|charge|purchase|transfer|buy|save|whatsapp)\b/i.test(q))return false;
+  if(!q||q.length>550||prior&&pauseTripRead(text)||privateTripClause(q.replace(/\bremind me\b/gi,'reminder'))||/\b(?:book|send|message|charge|purchase|transfer|buy|save|whatsapp)\b/i.test(q))return false;
   const meaning=interpretNeed(text,!!prior,proposal);
   if(meaning.prohibited)return false;
   if(meaning.dependencies.length||prior?.tools.includes('umbrella')&&meaning.readOnly)return true;
@@ -121,7 +121,7 @@ export function reviseMission(text:string,old:Mission|undefined,selection:Select
   const location=locationReply(q,old);
   const reply=placeReply(q,old);
   const previous=old&&(scoped||location||reply||fix||ordinal.test(q)||relative.test(q)||resume.test(q)||reminderTime(q)&&old.tools.includes('umbrella')||/^(?:from |departing from |leaving from |मैं .+ से|.+ se chalna)/i.test(q))?old:undefined;
-  const replacement=fix?explicitRevision(q,old)||extract(q,/(?:nahi|nahin|नहीं|instead|actually|i meant|rather)[, ]+([\p{L}\p{M}]+(?: (?!aur\b|and\b|only\b|sirf\b|की |और |सिर्फ )[\p{L}\p{M}]+)?)(?=[., ]|$)/iu):'';
+  const replacement=fix?explicitRevision(q,old):'';
   const origin=extract(q,/(?:^|\s)(?:departing |leaving )?from ([\p{L}\p{M}]+(?: (?!to\b|after\b|and\b|tomorrow\b)[\p{L}\p{M}]+)?)/iu)||
     extract(q,/(?:^|\s)([\p{L}\p{M}]+) (?:se chalna|से निकलना)/iu);
   const target=extract(q,/(?:^|\s)(?:to|in|for|near|around|towards|visiting|reach|into) ((?:New|North|South|East|West|Greater|Navi|Old|Los|San|Santa|Port|Lake|St[.]) [\p{L}\p{M}'’-]+)(?=[.,?! ]|$)/iu)||
@@ -140,7 +140,7 @@ export function reviseMission(text:string,old:Mission|undefined,selection:Select
   const pendingPlace=scoped&&/(?:\b(?:in|near|around|towards|reach|visiting|into|ab)\s+(?!the\b|that\b|a\b)|[\p{L}\p{M}]+ (?:जाना|में )|अब )/iu.test(q);
   const spans=old&&scoped?placeCandidates(q,old.city):[];
   const revisedPlace=old&&scoped?explicitRevision(q,old)||(spans.length===1?spans[0]:''):'';
-  const city=reply&&previous?.waitingFor==='city'?place(q):carryOnly?previous.city:correctionTarget||replacement||revisedPlace||direct||
+  const city=reply&&previous?.waitingFor==='city'?place(q):carryOnly?previous.city:replacement||correctionTarget||revisedPlace||direct||
     (modelCity!==origin?modelCity:'')||(!pendingPlace?previous?.city:'')||'';
   const from=reply&&previous?.waitingFor==='departure'?place(q):origin||previous?.from||place(departure);
   const later=/day after tomorrow|\bparso[n]?\b|परसों/i.test(q);
@@ -348,6 +348,9 @@ export async function coordinate(request:string,prior:Mission|undefined,departur
   if(flight)findings.push(flight);
   const at=job.clock?Date.parse(job.day+'T'+job.clock+':00'):NaN;
   const changed=!!job.alarm&&(job.alarm.city!==job.city||job.alarm.at!==at||!has('umbrella'));
+  // Changing the destination cannot move an already scheduled alert.
+  // Surface that limitation even on the verified prepared read path.
+  if(job.alarm&&prepared&&job.alarm.city!==job.city)findings.push('reminder.unchanged');
   if(job.alarm&&!prepared){
     const alarm=job.alarm;
     try{

@@ -82,3 +82,5 @@ For each check record the revision or local build identifier, route, evidence ty
 **[Voice coverage and delivery](ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Use the phone network for live information while keeping eligible language decisions local. Verify cited facts, freshness, missing access and partial results before speaking. Distinguish interrupted playback from failed retrieval and keep completed reads available for follow-up.
 
 **[Conversation accuracy](NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Confirm the current destination and intent before any dependent network request. Suppress stale results after a correction, and keep private or unrelated turns out of public queries.
+
+**[Hinglish, memory and first response](NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Keep local conversation responsive while connectivity changes. Revalidate the corrected subject before a live lookup and ignore late responses for superseded subjects.

@@ -6,6 +6,8 @@ import time
 import xml.etree.ElementTree as ET
 from verify_actions import enter, wait_foreground
 from verify_meeting_reminder import enter_keyboard_path
+from verification.panel_evidence import displayed_clock, focused_panel
+from verify_meeting import read_test_screen
 from verify_meeting import adb, apk, device, find, install_release, package, reduced_motion, reset_activity, shell, tap
 
 
@@ -51,6 +53,24 @@ def notification_action(label):
     time.sleep(.8)  # Let the shade close before opening the next action.
 
 
+def current_window():
+    token = focused_panel(shell("dumpsys", "window", "windows"), package)
+    if not token:
+        raise AssertionError("Expected the foreground Arman activity.")
+    return token
+
+
+def clock_answer(question, compact, previous=None):
+    for _ in range(10):
+        tree = read_test_screen()
+        if tree is not None:
+            stamp = displayed_clock(tree, package, question, compact)
+            if stamp and (not previous or stamp == previous):
+                return stamp
+        time.sleep(.45)
+    raise AssertionError("The expected test turn and time were not visible in the same chat.")
+
+
 def check():
     install_release()
     shell("pm","grant",package,"android.permission.POST_NOTIFICATIONS")
@@ -74,11 +94,12 @@ def check():
         assert abs(x-left)>200,((left,top,right,bottom),(x,y,r,b))
         shell("input","tap",str((x+r)//2),str((y+b)//2))
         find("Minimize assistant")
-        enter("what time is it", chunk_size=1)
-        for _ in range(20):
-            shell("uiautomator","dump","/sdcard/arman-meeting-ui.xml")
-            if re.search(r'\b\d{1,2}:\d{2}:\d{2}',shell("cat","/sdcard/arman-meeting-ui.xml")):break
-        else:raise AssertionError("Time response missing from compact chat.")
+        question = "what time is it"
+        token = current_window()
+        enter(question, chunk_size=1)
+        stamp = clock_answer(question, True)
+        if current_window() != token:
+            raise AssertionError("Window changed before expansion.")
         # The app can expand into full screen and the edge control can reopen
         # the same conversation. Verify the new compact window before minimizing.
         folder = Path(apk).parent / "screenshots"
@@ -86,10 +107,14 @@ def check():
         (folder / "06-floating.png").write_bytes(subprocess.check_output([adb, "-s", device, "exec-out", "screencap", "-p"]))
         tap("Expand assistant window")
         wait_foreground(package)
+        clock_answer(question, False, stamp)
+        if current_window() != token:
+            raise AssertionError("Expansion replaced the foreground window.")
         shell("input","keyevent","KEYCODE_HOME")
         x,y,r,b=wait_orb()
         shell("input","tap",str((x+r)//2),str((y+b)//2))
         find("Minimize assistant")
+        clock_answer(question, True, stamp)
         tap("Minimize assistant")
         wait_orb()
         notification_action("Hide")
@@ -98,7 +123,7 @@ def check():
         assert abs(wait_orb()[0]-x)<4
         notification_action("Quit")
         wait_orb(False)
-        print("Verified a draggable orb, compact chat, minimize, hide, restore at the saved edge and quit.",flush=True)
+        print("Observed a typed turn across same-window expansion and compact return, plus drag, minimize, hide, edge restore and quit. Audio unverified.",flush=True)
     finally:
         shell("cmd","statusbar","collapse")
         shell("am","force-stop",package)

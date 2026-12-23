@@ -78,3 +78,5 @@ The Full x86_64 build installed and launched on an API 37 emulator in read-only 
 **[Voice coverage and delivery](../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** When the user opens another app, carry the current request and verified result into the overlay. Cancel obsolete speech, keep one playback owner and show an accessible recovery state if delivery fails.
 
 **[Conversation accuracy](../../docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** On a correction, stop stale speech and dismiss obsolete captions. Keep the confirmed task revision across overlay changes. A pause leaves the companion available without initiating a lookup.
+
+**[Hinglish, memory and first response](../../docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Preserve the active task when entering another app. Hide private details on sensitive surfaces. Cancel stale speech and resume only the current revision.

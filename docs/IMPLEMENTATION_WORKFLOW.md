@@ -45,3 +45,5 @@ Read mandatory startup material once per recovery. Within that session, use the 
 **[Voice coverage and delivery](ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Track the source revision and changed files for every build. Use waiting time for independent production work. Reconcile stale artifacts once, record narrow blockers and move immediately to another open V6 item. Keep one checklist across fixes and feature delivery.
 
 **[Conversation accuracy](NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Save the source and evaluation revision, language split, missed deadlines, erroneous decisions and next concrete edit. Run comparable checks on changed paths and continue independent V6 implementation during model loads.
+
+**[Hinglish, memory and first response](NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Record the production revision and sample before running a matched comparison. Keep cold probes separate from warm turns and continue independent implementation during builds. Check whether the source changed before using an artifact.

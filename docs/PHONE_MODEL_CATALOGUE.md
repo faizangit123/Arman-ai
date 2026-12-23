@@ -207,3 +207,47 @@ Manual review found an instruction echo among the five cost passes and two valid
 The D-only diagnostic directories use the prefix tmp/int-engine/talk-decision-v3-meaning- and suffixes cost, turns-1798018987233029900 and boundary. Use verification/score_meaning.py with the paired direct-results.json. Keep these cases as regressions. Retest on disjoint conversations after changing interpretation or wording. Physical device and live provider evidence remain open.
 
 **[Conversation accuracy](NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Use the December 23 matched comparison to guide model decisions. Separate loaded-model latency, cold startup, semantic correctness and listener evidence. Keep Qwen3 4B provisional while corrected-context and reply failures remain open.
+
+### TALK-07 through TALK-12 workstation diagnostics
+
+The D checkout started from 7da527c. Both local 2048-token llama-server engines used synthetic questions with thinking disabled. The pinned Qwen3 4B ran on CUDA and the bundled SmolLM2 360M ran on CPU. These measurements cannot qualify either engine on Android. Each set has 12 wording cases and 12 separate routing cases. Only the current arm paid the first cold load. The frozen arm used the same resident process. The word counts below include withheld and late outputs in the denominator.
+
+| Set and order | Qwen3 timely wording, current vs frozen | Routing, current vs frozen vs disabled | Bundled current wording and routing |
+| --- | --- | --- | --- |
+| accuracy, current first | 6 vs 7 | 11 vs 12 vs 5 | 1 and 7 |
+| evidence, alternating after cold start | 7 vs 5 | 10 vs 10 vs 6 | 1 and 5 |
+
+The accuracy run lost one late weather decision. Qwen3 classified three neutral present questions as past. The bundled engine proposed a delay as a city, now a regression control. In evidence, Qwen3 retained both corrected destinations in the next forecast decision. Both arms missed an implied shipping total and reversed one Roman Hindi worksheet ranking. A proposed phone action on a refused lookup was blocked. No real reads or external effects were attempted.
+
+Evidence had 2 English, 2 Hindi and 3 mixed automated wording passes. Manual review found awkward Hindi export wording and a terse mixed ranking, two omitted directions, a valid Hindi question incorrectly called past and a valid update request incorrectly attributed to its writer. Warm wording was 7/11 vs 4/11. Current cold latency was 52,906 ms load plus 30,429 ms first request. Earlier accuracy cold latency was 83,449 ms. These sets are now exposed, with no repeatable advantage demonstrated. Reproduce summaries with verification/score_meaning.py using the D-only talk-decision-v3-meaning-accuracy and talk-decision-v3-meaning-evidence directories.
+
+The role diagnostic in verification/roleAudit.mjs uses eight fixed positive and eight negative questions. It evaluates the grounding and model assessment separately from generation. Passing those examples is insufficient for selecting an engine. Profile revision 15 requires the semantic assessment during phone clarification trials.
+
+On the same role diagnostic, reviewer revisions one and two each accepted 3/8 valid questions. The current version uses measured script and sentence endings as evidence and accepted 7/8 (English 3/3, Hindi 2/3 and Roman Hindi 2/2). The model still confused a future return question with offering assistance. All three pipelines rejected every negative control. The final assessor alone would have allowed three wrong controls, so retain the independent role and grounding checks. The current first assessment took 31,778 ms after a 93,344 ms process startup. Do not count that correct classification as timely. Run verification/score_roles.py on the three D-only role-check logs for the error split.
+
+### Transfer comparison and stricter review
+
+In the separate synthetic transfer run, revision 15 on Qwen3 passed 11/12 timely automated wording checks (4 English, 4 Hindi, 3 mixed). Frozen 7da527c passed 6/12. The matching warm subset was 11/11 versus 5/11 with alternating order. The first mixed response missed the deadline with 53,032 ms startup plus 30,597 ms. Warm median was 568 ms and p95 was 1,675 ms. No wording repair ran. The model proposed 8/12 expected goals and 9/12 expected registers. Validated routing tied at 11/12, disabled 6/12. Both enabled arms preserved both corrected destinations. The selected-item cost question hit the direct action gate. Bundled SmolLM2 reached 1/12 wording and 8/12 routing. Local evidence is in talk-decision-v3-meaning-transfer. None of these numbers qualifies a phone.
+
+Manual review caught two ambiguous questions, terse worksheet prose and an awkward permission request. Revision 16 changes the localized prompt and guards, item scope and reminder approval. Offline replay through checkedReply held back the two ambiguous replies and retained 9/11 previously timely texts. This does not measure the revised model's generation or latency. Use disjoint inputs for the next comparison. Keep role, factual, register, listener and latency checks separate.
+
+### Revision 17 workstation protocol
+
+The continuation comparison uses matching observations, model-disabled decisions, the 7da527c snapshot and the current local profile. The initial request pays startup. Later requests alternate current and frozen order. The English, Hindi and mixed groups each contain four wording cases and four decisions. Synthetic ports are the only route to task execution in this diagnostic.
+
+For archived synthetic runs, pass direct-results.json to verification/score_meaning.py. Run verification/recheck_wording.mjs with Node type stripping to identify earlier accepted answers the current validation would withhold. The latter uses each final draft's own earlier assessment, if required. Never use it to claim a successful repair, improved speed or language quality. For the continuation fixture, set ARMAN_CONTINUATION_LOG to that file before running contextDispatch.test.mjs. The handler check preserves the original model responses and exercises the current app with isolated services. A return to a downstream handler is counted as unhandled. Do not count a simulated call, an unhandled request or a clock read as verified live discovery.
+
+| Continuation fixture | Timely wording | Validated routes | Both trip turns right |
+| --- | --- | --- | --- |
+| Qwen3 4B, revision 17 | 8/12 | 10/12 | 1/2 |
+| Qwen3 4B, frozen 7da527c | 6/12 | 8/12 | 1/2 |
+| SmolLM2, revision 17 | 1/12 | 5/12 | 0/2 |
+| Disabled | No generation | 4/12 | 0/2 |
+
+Qwen3 passed 2 English, 3 Hindi and 3 mixed automated wording checks. The corresponding route counts were 3, 3 and 4. The warm wording comparison was 8/11 versus 5/11. Startup took 55,015 ms plus 30,789 ms for first inference. Warm median was 1,201 ms and p95 was 1,884 ms. There were five repairs, two recoveries and one duplicate. The raw proposals matched 9 goals and 10 registers. An unrelated device proposal was excluded. The two trip pairs and handler replay use separate simulated states for each arm.
+
+Manual review found a Hindi ranking that invented a change in output, a terse mixed ranking, awkward date wording and a valid English reminder request lost to grounding. A malformed Hindi reminder and a mixed confirmation question were withheld. Revision 18 rejected the unsupported trend and retained seven previously accepted replies. The newly accepted approval form was exercised separately as a regression. Current handler replay of the same Qwen3 decisions improved from 9/12 to 11/12 after binding the revised destination to the right clause, with no wrong city arguments observed. This does not retroactively improve the original inference score. No evidence of repeatable general gains or Android performance yet.
+
+A follow-up diagnostic isolated the bundled exception to a missing second planning inference for the clock case. The replay does not fabricate that inference. All three arms exited the shared resolver for the unrelated discussion case. The downstream handling of that question remains unverified. The passive Android web diagnostic keeps status codes separate from eligible links, passage review and audible delivery.
+
+**[Hinglish, memory and first response](NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Revision 18 improved warm wording on the independent comparison but Hinglish remained at 2/4. Track startup, first inference and actual engine per phone separately. A warm desktop score cannot qualify a candidate.

@@ -61,3 +61,5 @@ The existing verify_design.py and verify_motion.py target earlier labels, naviga
 **[Voice coverage and delivery](../ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Exercise plan, chat, short and document turns in all three language modes. Check speech intent, correct facts, single delivery, interruption and continuity after process restart. Record missing physical checks explicitly.
 
 **[Conversation accuracy](../NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Pair valid clarifications with near misses in all three languages. Test corrected targets, ambiguous values, pauses, late results, conversational wording, interruptions and intentional silence.
+
+**[Hinglish, memory and first response](../NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Exercise code-switching, missing arrival details, a sender asking for progress and an unrelated question after a document. Verify the actual reply, target and audio timing.

@@ -17,7 +17,7 @@ const compiled=ts.transpileModule(readFileSync(new URL('./onDevice.ts',import.me
   compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS},
 }).outputText;
 
-function handset(simulate){
+function handset(simulate,clock=performance){
   const storage=new Map(),calls=[],device={
     available:6100,total:8192,low:false,threshold:400,heat:0,saver:false,free:8e9,battery:67,charging:false,
     cores:8,abi:'arm64-v8a',sdk:35,classKey:'test',installed:['four','small'],blocked:[],partial:'',busy:false,
@@ -63,7 +63,7 @@ function handset(simulate){
   };
   const state=()=>{
     const api={};
-    runInNewContext(compiled,{exports:api,require:name=>ports[name]??{},clearTimeout,AbortController,performance,
+    runInNewContext(compiled,{exports:api,require:name=>ports[name]??{},clearTimeout,AbortController,performance:clock,
       setTimeout:(fn,ms)=>setTimeout(fn,ms).unref()});
     return api;
   };
@@ -300,8 +300,8 @@ test('failed role check repairs wording once and cannot call a tool',async()=>{
   let calls=0;
   const phone=handset(params=>{
     calls++;
-    return params.response_format?JSON.stringify({intent:'supply_information',focus:'exact',source:calls===2?'writer':'reader',language:'en',time:'planned'}):
-      'Which airport are you flying from?';
+    return params.response_format?JSON.stringify({intent:'supply_information',focus:'exact',source:calls===2?'writer':'reader',language:'English',time:'future'}):
+      calls===1?'Which airport is your departure airport?':'Which airport are you flying from?';
   });
   const api=phone.state();
   const reply=await api.composeReply({kind:'clarification',field:'departure airport'},'en',new AbortController().signal);
@@ -430,4 +430,101 @@ test('mail ranking is local and interruptible with no playback review or paired 
   assert.equal(await api.rankMail(request,lines.join(' '),controller.signal),undefined);
   assert.deepEqual(phone.calls,['load base','invoke base']);
   assert.ok(!api.currentPhone().review);
+});
+
+test('cancelled queued work cannot initialize an engine and an identical repair is not assessed twice',async()=>{
+  let assessments=0;
+  const phone=handset(params=>{
+    if(params.response_format){assessments++;return '{}';}
+    return 'Which airport are you departing from?';
+  });
+  const api=phone.state(),cancelled=new AbortController();
+  const fact={kind:'clarification',field:'departure airport'};
+  const pending=api.composeReply(fact,'en',cancelled.signal);
+  cancelled.abort();
+  assert.equal(await pending,undefined);
+  assert.deepEqual(phone.calls,[]);
+  for(let i=1;i<=2;i++){
+    const stages=[];
+    assert.equal(await api.composeReply(fact,'en',new AbortController().signal,e=>stages.push(e)),undefined);
+    assert.equal(assessments,i);
+    assert.equal(stages.filter(e=>e.stage==='duplicate').length,1);
+    assert.equal(stages.at(-1).stage,'withheld');
+    assert.ok(Number.isFinite(stages[0].loadMs));
+    if(i===2)assert.equal(stages[0].loadMs,0);
+  }
+  assert.equal(phone.calls.filter(c=>c.startsWith('load')).length,1);
+});
+
+test('matching words alone cannot qualify a clarification without its meaning review',async()=>{
+  const phone=handset(),segment={task:'chat',lang:'en'};
+  async function trial(semantic){
+    return qualification.compareOnPhone(phone.device,'four',segment,async(id,request)=>{
+      const text=request.fact?.kind==='clarification'?
+        request.fact.field==='appointment date'?'What is the appointment date?':'Which station are you departing from?':'';
+      return {id,text,semantic,ms:245,rate:12,load:130,peak:700,timeout:false};
+    },new AbortController().signal,()=>false,()=>{});
+  }
+  assert.equal((await trial(undefined)).passed,0);
+  assert.equal((await trial(false)).passed,0);
+  assert.equal((await trial(true)).passed,2);
+});
+test('source wording uses the document segment and never inherits generic chat qualification',async()=>{
+  const phone=handset(()=>''),api=phone.state();
+  const fact={kind:'source',site:'example.org',url:'https://example.org/s',checked:Date.now(),passage:'A source passage.'};
+  await api.composeReply(fact,'en',new AbortController().signal);
+  assert.equal(api.currentPhone().answerTrace.routed,'document');
+});
+
+test('cancelling pending and active decisions returns before native work drains without stopping another turn',async()=>{
+  const phone=handset(()=>JSON.stringify({goal:'chat',target:'',register:'en'}));
+  const api=phone.state();
+  let finish;
+  phone.hold(new Promise(resolve=>{finish=resolve;}));
+  const first=new AbortController(),second=new AbortController();
+  const focus={turn:1,language:'en'};
+  const active=api.decideTurn('Explain wind',focus,first.signal);
+  const promptly=work=>Promise.race([work,new Promise(resolve=>setTimeout(resolve,300,'still pending').unref())]);
+  try{
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.deepEqual(phone.calls,['load base','invoke base']);
+    const queued=api.interpretDeviceCall('Open music',second.signal);
+    second.abort();
+    assert.equal(await promptly(queued),undefined);
+    assert.deepEqual(phone.calls,['load base','invoke base']);
+    first.abort();
+    assert.equal(await promptly(active),undefined);
+    assert.deepEqual(phone.calls,['load base','invoke base','stop base']);
+  }finally{finish();}
+  await api.decideTurn('Different topic',{...focus,turn:2},new AbortController().signal);
+  assert.deepEqual(phone.calls,['load base','invoke base','stop base','invoke base']);
+});
+
+test('a late draft cannot append diagnostics after interruption or start a repair',async()=>{
+  const phone=handset(()=>'Unsupported result');
+  const session=phone.state(),request=new AbortController(),steps=[];
+  let finish;
+  phone.hold(new Promise(resolve=>{finish=resolve;}));
+  const answer=session.composeReply({kind:'clarification',field:'return date'},'hi',request.signal,
+    e=>steps.push(e.stage));
+  await new Promise(resolve=>setImmediate(resolve));
+  request.abort();
+  finish();
+  assert.equal(await answer,undefined);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(steps,['inference','interrupted']);
+  assert.deepEqual(phone.calls,['load base','invoke base','stop base']);
+});
+
+test('a slow first decision cannot use a delayed timer to launch an independent second pass',async()=>{
+  let elapsed=0;
+  const phone=handset(()=>{
+    elapsed=5600;
+    return JSON.stringify({goal:'independent',target:'',register:'en'});
+  },{now:()=>elapsed});
+  const session=phone.state();
+  const result=await session.decideTurn('A new topic',{turn:12,listing:'earlier'},new AbortController().signal);
+  assert.equal(result,undefined);
+  assert.deepEqual(phone.calls,['load base','invoke base']);
+  assert.equal(session.currentPhone().decisionTrace.completed,undefined);
 });

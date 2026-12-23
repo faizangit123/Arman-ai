@@ -62,3 +62,5 @@ Voice quality depends on the installed Android recognizer and audio route. Mail 
 **[Voice coverage and delivery](../ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Trace microphone, overlay, app return, notification and permission callbacks into the same task revision and voice outcome. Revalidate pending approval and restore the receipt safely after recreation.
 
 **[Conversation accuracy](../NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Bind microphone, overlay, notification and Android-return events to the current conversation revision. Discard late answers and do not rerun an approved action on return.
+
+**[Hinglish, memory and first response](../NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Carry task revision and the pending field through recreation, overlay return and interruption. Ignore stale callbacks. Prevent an old approval from executing after the user switches accounts.

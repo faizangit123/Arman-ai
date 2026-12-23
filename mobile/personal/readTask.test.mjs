@@ -33,3 +33,14 @@ test('Hindi and Hinglish voice preserve names and wording through pauses, follow
   assert.equal(spokenIntent('Robin ko WhatsApp bhejo ki Lunch 2 बजे!'),'Send a WhatsApp to Robin saying Lunch 2 बजे!');
   assert.equal(voiceTurn('talk','सुनना बंद करो।').kind,'end');
 });
+
+test('resuming a briefing keeps its checked clock distinct from a live reading',async()=>{
+  const {readLabel}=await import('./readTask.ts');
+  const task=newReadTask(['clock','reminders']);
+  task.results.clock='12:22:17';
+  assert.match(readLabel(task,'clock'),/Earlier reading/);
+  task.clockAt=Date.now()-120000;
+  const saved=JSON.parse(JSON.stringify(task));
+  assert.match(readLabel(saved,'clock'),/Local time · .*\d/);
+  assert.equal(readLabel(saved,'reminders'),'Scheduled reminders');
+});

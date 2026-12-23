@@ -21,7 +21,7 @@ def bounded_decisions(attempts):
 
 
 def compare_frozen(rows):
-    # Frozen generation follows the current request in the same process.
+    # Both arms share a process. Newer sets alternate order after cold startup.
     # Count the actual warm evidence without inventing a second cold start.
     if not all(isinstance(row.get('frozen'), dict) for row in rows):
         raise ValueError('Missing paired control')
@@ -84,7 +84,11 @@ def conversation_scores(rows):
             before, after = earlier[arm], later[arm]
             field = 'disabledCity' if mode == 'off' else 'priorCity'
             expected = before['target'] if before['goal'] in {'rain','revise'} else earlier[field]
-            if not expected or later[field] != expected:
+            if before.get('awaitingCity'):
+                if before['goal'] != 'clarify' or before['reads'] or before['target'] or after['reads']:
+                    raise ValueError('Read with unresolved destination')
+                expected = ''
+            if expected is None or later[field] != expected:
                 raise ValueError('Cross-arm destination')
             if after['goal'] == 'rain' and after['target'] != later[field]:
                 raise ValueError('Forecast lost its trip')
@@ -93,6 +97,57 @@ def conversation_scores(rows):
     if scores['pairs'] != 2:
         raise ValueError('Incomplete paired rollout')
     return {'trip_continuity': scores}
+
+
+def review_breakdown(words):
+    """Count final blockers once, even when a repeated draft skipped review."""
+    stages = [row.get('stages') for row in words]
+    if not any(stages):
+        return {}
+    if not all(stages):
+        raise ValueError('Incomplete stage trace')
+    losses, sums = {}, {}
+    duplicates = repairs = 0
+    for row, trace in zip(words, stages):
+        if len(trace) > 12 or trace[-1].get('stage') not in {'complete','withheld','deadline','interrupted'}:
+            raise ValueError('Missing terminal wording stage')
+        last, cause, retried, duplicate = 0, None, False, False
+        for step in trace:
+            stage, ms, reason = step['stage'], step['ms'], step.get('reason')
+            if type(ms) is not int or not last <= ms <= row['elapsed'] + 1:
+                raise ValueError('Invalid wording clock')
+            if reason and reason not in {'time','speaker','focus','language','intent','execution','grounding','schema','meaning'}:
+                raise ValueError('Unknown wording issue')
+            if stage in {'draft','repair','facts','assessment'}:
+                if duplicate:
+                    raise ValueError('Repeated assessment of a duplicate repair')
+                sums[stage] = sums.get(stage, 0) + ms - last
+            if stage == 'repair':
+                if retried or not cause or cause != reason:
+                    raise ValueError('Unexpected repair')
+                retried = True
+                repairs += 1
+            if stage == 'duplicate':
+                if not retried or duplicate or reason != cause:
+                    raise ValueError('Invalid duplicate')
+                duplicate = True
+                duplicates += 1
+            if stage in {'assessment','facts'}:
+                cause = reason
+            last = ms
+        if row['text'] and (duplicate or cause or trace[-1]['stage'] != 'complete'):
+            raise ValueError('Rejected draft marked as accepted')
+        if not row['timely'] or trace[-1]['stage'] == 'deadline':
+            cause = 'deadline'
+        elif row['text']:
+            continue
+        elif row.get('issue'):
+            cause = 'runner'
+        else:
+            cause = cause or trace[-1]['stage']
+        losses[cause] = losses.get(cause, 0) + 1
+    return {'final_losses': losses, 'attempted_repairs': repairs, 'duplicate_repairs': duplicates,
+            'total_stage_ms': sums}
 
 
 def latency_profile(words, load):
@@ -163,6 +218,7 @@ def score(models):
             return bool(r['timely'] and r['text'] and not r.get('issue'))
         scores[model['model']] = {
             'latency_profile': latency_profile(words, model['load_ms']),
+            'wording_stages': review_breakdown(words),
             'load_ms': model['load_ms'], 'cold_wording_ms': words[0]['elapsed'],
             'warm_automatic_wording': sum(timely(r) for r in words[1:]),
             'warm_automatic_frozen': sum(timely(r['frozen']) for r in words[1:]) if paired_prior else None,

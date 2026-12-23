@@ -321,8 +321,7 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
                     "start"->{FloatingControl.start(ctx);p.resolve(true)}
                     "stop"->{FloatingControl.stop(ctx);p.resolve(true)}
                     "expanded"->p.resolve(ctx.currentActivity?.intent?.getBooleanExtra("resume-conversation",false)==true)
-                    "expand"->p.resolve(launch(Intent(ctx,MainActivity::class.java)
-                        .putExtra("resume-conversation",true).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)))
+                    "expand"->p.resolve((ctx.currentActivity as? MainActivity)?.expandPanel()==true)
                     "minimize"->p.resolve(ctx.currentActivity?.moveTaskToBack(true)==true)
                     else->error("Unknown floating assistant control.")
                 }

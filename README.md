@@ -1,5 +1,7 @@
 # Arman AI
 
+**[Hinglish, memory and first response](docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** The latest local workstation comparison accepted 10 of 12 warm replies, including two of four Hinglish replies. First-use delay, conversation continuity and physical Android speech remain open.
+
 **[Conversation accuracy](docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Correct routing and timely natural replies remain open. On a matched workstation sample, local wording improved from 5 to 6 of 12 while routing fell from 7 to 6. Android speech still needs hardware evidence.
 
 **[Voice coverage and delivery](docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** The current Android builds bundle SmolLM2. Qwen3 4B is an optional local candidate. Physical Android voice selection, coverage of short and document turns, and consistently correct generated speech remain open. The checklist distinguishes simulated tests from device proof.

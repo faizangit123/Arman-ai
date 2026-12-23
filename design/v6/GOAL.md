@@ -54,3 +54,5 @@ Accept the journey after English and Hinglish trials on a microphone-equipped de
 **[Voice coverage and delivery](../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Keep the assistant voice-first through short commands, natural conversation and extended document tasks. The same approved V6 companion should reflect real listening, thinking, speaking and recovery states.
 
 **[Conversation accuracy](../../docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Deliver a voice-first V6 experience where corrections change the intended task and ordinary pauses leave it intact. Keep the approved visuals and let natural speech lead.
+
+**[Hinglish, memory and first response](../../docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Let people switch between English, Hindi and Hinglish, correct a detail and resume a task without repeating it. Keep the companion responsive from launch.

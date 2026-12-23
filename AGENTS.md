@@ -2,7 +2,7 @@
 
 ## Active implementation batch
 
-On startup, resume and compaction prioritize [TALK-07 through TALK-12](docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory) within MODEL-14 through MODEL-19. Start from the current checklist. Fix incorrect validation, loss of context and unintended routing in the shared production path. Diagnose cold latency separately. Require matched evidence before claiming improved intelligence. Retain all remaining V6 work and continue independent implementation while builds and comparisons run.
+On startup, resume and compaction start with [TALK-13 through TALK-18](docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response) alongside the existing V6 checklist. Implement the shared language, task memory and model startup changes together. Confirm each result against the active task, language and evidence. Extend the handler checks through App.resolveQuestion and continue independent V6 work during builds. Keep TALK-07 through TALK-12, MODEL-14 through MODEL-19 and outstanding phone checks active. Use the latest next action in ASTRA_CHECKLIST.md.
 
 ## Natural conversation and implied requests
 

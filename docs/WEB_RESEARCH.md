@@ -74,3 +74,5 @@ For each supported regular Android edition, record build, route, device, query c
 **[Voice coverage and delivery](ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Route short follow-ups and long source questions through the corresponding measured model path. Preserve query intent, source dates, conflicting evidence and uncertainty in spoken answers. Check browser handoff and return without duplicate execution or lost speech.
 
 **[Conversation accuracy](NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Resolve the current item or trip before reading sources. A request to pause must not trigger discovery. Recheck claims, dates and attribution after a topic change or corrected query.
+
+**[Hinglish, memory and first response](NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Follow the confirmed item or destination into public research. When the user changes topics, do not send private conversation context or repeat earlier queries. Read current sources before speaking a comparison.

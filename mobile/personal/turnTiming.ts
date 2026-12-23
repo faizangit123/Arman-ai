@@ -2,12 +2,40 @@
 // destinations, persistent identifiers or wall-clock timestamps.
 export type InputPath='Typed'|'Speech result'|'Partial speech result'|'Spoken correction'|'Control';
 export type SpeechPoint='progress'|'result'|'reply'|'completed'|'stopRequested'|'stopReturned'|'failed';
-export type TurnSample={input:InputPath;points:Partial<Record<SpeechPoint,number>>};
+import type {WordingTrace} from './onDevice';
+export type TurnSample={input:InputPath;points:Partial<Record<SpeechPoint,number>>;wording?:string[]};
+
+// Durations for a single generated clause. Never retain a draft, prompt,
+// transcript, observation, destination or raw exception in the timing card.
+export function generationTiming(entries:readonly WordingTrace[]){
+  let last=0;
+  const details:string[]=[];
+  for(const e of entries){
+    if(!Number.isSafeInteger(e.ms)||e.ms<last)continue;
+    if(e.stage==='inference'&&e.loadMs!==undefined&&e.loadMs>=0&&e.loadMs<=e.ms-last){
+      details.push(e.loadMs?'load and probe '+e.loadMs+' ms':'model resident');
+      last+=e.loadMs;
+    }
+    const label=e.stage==='inference'?'queue and setup':e.stage;
+    const total=['complete','withheld','deadline','interrupted'].includes(e.stage);
+    details.push(label+(e.reason?' ('+e.reason+')':'')+' '+(total?e.ms:e.ms-last)+' ms');
+    last=e.ms;
+  }
+  return details.join(' · ');
+}
 
 export function turnTiming(input:InputPath,clock:()=>number=()=>performance.now()){
   const start=clock();
   const points:TurnSample['points']={};
-  const snapshot=():TurnSample=>({input,points:{...points}});
+  let wording:string[]=[];
+  const snapshot=():TurnSample=>({input,points:{...points},...(wording.length?{wording:wording.slice()}:{})});
+  function record(entries:readonly WordingTrace[]){
+    if(points.stopRequested!==undefined||points.completed!==undefined||points.failed!==undefined)return;
+    const line=generationTiming(entries);
+    if(!line)return;
+    wording=[...wording.slice(-5),line];
+    return snapshot();
+  }
   function mark(point:SpeechPoint){
     if(points[point]!==undefined)return;
     if(points.stopRequested!==undefined&&point!=='stopReturned')return;
@@ -19,7 +47,7 @@ export function turnTiming(input:InputPath,clock:()=>number=()=>performance.now(
     points[point]=Math.round(elapsed);
     return snapshot();
   }
-  return {mark,snapshot};
+  return {mark,snapshot,record};
 }
 
 export function describeTiming({input,points:p}:TurnSample){

@@ -60,3 +60,5 @@ Sources in the private archive include `Reference/DECISIONS.md`, `V7_STATUS.md`,
 **[Voice coverage and delivery](../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Review the first useful spoken phrase, caption timing, interruption, readable fallback and return to the correct task in compact and expanded layouts. Check English, Hindi and Hinglish.
 
 **[Conversation accuracy](../../docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Compare the requested meaning, visible result and heard words. Reject language drift, wrong-role questions, stale targets and speech implying an unverified result.
+
+**[Hinglish, memory and first response](../../docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Check that the listener can answer a clarification without guessing who is asking. Verify natural phrasing, corrected destinations and responsive first use on compact screens.

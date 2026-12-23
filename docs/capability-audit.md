@@ -118,3 +118,5 @@ The isolated worksheet trial now measures decision and response model use separa
 **[Voice coverage and delivery](ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Track each route from intent to verified effect and voice delivery. Audit reminder approval, permissions, memory, name changes, navigation, travel, web handoff and email or WhatsApp summaries. Record remaining scripted replies and unexpected silence independently of tool success.
 
 **[Conversation accuracy](NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Track false acceptance, false rejection, lost context and wrong-target reads per route. Include withheld replies and distinguish deliberate mute from delivery failure. Audit app and overlay separately.
+
+**[Hinglish, memory and first response](NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Audit direction, speaker, task scope, follow-up target, time to useful audio, rejected wording and recovery for each language. Include unsupported and silent outcomes in the totals.

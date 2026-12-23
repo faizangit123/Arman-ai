@@ -1,5 +1,7 @@
 # Arman AI | Voice-first Android assistant
 
+**[Hinglish, memory and first response](docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Arman should answer naturally in the language the person uses, remember a corrected task, and deliver useful speech promptly from a cold phone. Measure Hinglish direction and speaker roles independently.
+
 **[Conversation accuracy](docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Success requires a natural answer that preserves intended meaning, language and corrected context across turns. Require matched gains on unseen tasks without extra actions or stale targets.
 
 **[Voice coverage and delivery](docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** A user can speak a short follow-up, a normal request or a long document question in English, Hindi or Hinglish and hear a correct, timely response from the best qualified local model. Require evidence for the actual task, spoken outcome and handset. Continue every unfinished V6 journey in parallel with repairs.

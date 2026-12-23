@@ -1,6 +1,6 @@
 // The model chooses a scoped interpretation. All executable arguments come
 // from the current turn or the versioned app context, never a generated URL.
-import {discussionOnly,excludedLookup} from './meaning.ts';
+import {discussionOnly,excludedLookup,quotedRequest} from './meaning.ts';
 import {privateTripClause} from './tripLanguage.ts';
 import {cityName} from './searchReview.ts';
 import {actions} from './deviceCall.ts';
@@ -10,7 +10,7 @@ import {costScope,deliveredBudget,deliveredQuestion,namedMetric,workbookQuestion
 import type {Creation} from './companionLogic.ts';
 import type {Mission} from './mission.ts';
 
-export type Focus={trip?:Mission;listing?:string;sheet?:Creation;turn:number;language?:string;pending?:string};
+export type Focus={publicResearch?:boolean;trip?:Mission;listing?:string;sheet?:Creation;turn:number;language?:string;pending?:string};
 export const purposes={
   chat:'ordinary dialogue, discussion or unrelated request',
   clarify:'a necessary reference or comparison is ambiguous',
@@ -22,6 +22,7 @@ export const purposes={
   research:'public information requiring current evidence or independent sources',
   compare:'new product comparison, price, stock or offer query',
   journey:'new travel, weather, schedule or combined plan',
+  clock:'read the current local time on this phone only, never an event, destination, date or time zone conversion',
   capabilities:'available assistance, tools and limitations',
   'suggest.day':'offer a personal daily briefing for review',
   'suggest.meeting':'offer to prepare a briefing for the next meeting',
@@ -38,45 +39,82 @@ const relations=['general','request'] as const;
 export type Decision={independent?:boolean;relation?:typeof relations[number];goal:Purpose;target:string;revision:string;register?:'en'|'hi'|'mixed'};
 export type Checked={goal:Purpose;reason:string;reference:string;original:string;target:string;
   cost?:{budget?:number;askBudget:boolean};constraints:string[];missing?:string;reads:string[];comparison?:Comparison};
-export const version='local-choice-8';
+export const version='local-choice-12';
 export function reference(f:Focus){
-  return [version,f.turn,f.trip?.id,f.trip?.version,f.listing,f.sheet?.type,f.sheet?.name,f.sheet?.body.length].join('|');
+  return [f.publicResearch?version+'-public':version,f.turn,f.trip?.id,f.trip?.version,f.trip?.city,f.trip?.day,f.trip?.waitingFor,f.trip?.state,f.listing,f.sheet?.type,f.sheet?.name,f.sheet?.body.length].join('|');
 }
 const travel=(f:Focus)=>!!f.trip?.tools.some(t=>t==='rail'||t==='flight'||t==='forecast');
 const protectedInstruction=/\b(?:send|post|buy|book|pay|approve|save|edit|add|change cell|delete|charge|transfer|share|call|cancel|remind|set|order|grant|open|launch|start|download)\b|भेज|खरीद|भुगतान|डिलीट|लगा दो|सेव करो/i;
 const refused=/\b(?:skip|ignore|without|never|avoid|do not|don't|don’t|stop|mat)\b|मत |नहीं करना/i;
+// A word shared by an item description, a price question and a control
+// is never sufficient authority for a control. This narrow path permits only
+// a grounded shipping read for the current listing after a model decision.
+function listingQuestion(text:string,f:Focus){
+  if(!f.listing||!deliveredQuestion(text)||!protectedInstruction.test(text))return false;
+  // Limit the exception to noun positions or a cost question with an
+  // indirect object and a final particle. Any remaining imperative wins.
+  const nominal=text.replace(/\b(?:this|that|each|the|a|one)\s+set\b/gi,' ')
+    .replace(/\b(?:shipping|delivery|courier|freight|transport|postage|service)\s+charge\b/gi,' ');
+  const rest=/\bhow much\b.{0,55}\b(?:this|that|it|one|item)\b/i.test(nominal)
+    ?nominal.replace(/\bset\s+(?:me|us|them)\s+(?:back|behind)\s*[?.!]*$/i,' '):nominal;
+  return !protectedInstruction.test(rest)&&!privateTripClause(text)&&
+    !/\b(?:alarm|timer|event|reminders?|notification|settings?|volume|mode|calendar|routine|clock|address|contacts?|recipient|default|password|pin|access)\b|अलार्म|रिमाइंडर/iu.test(text);
+}
+// The model decides whether the user wants the handset clock. Time
+// references alone never authorize substituting that clock for an event,
+// a conversion, another place or an instruction containing a time.
+function clockScope(text:string){
+  if(discussionOnly(text)&&!/\b(?:now|current|local|phone|device|abhi)\b|अभी|स्थानीय|फ़ोन/iu.test(text))return false;
+  return !quotedRequest(text)&&!privateTripClause(text)&&
+    /\b(?:clock|time|waqt|vakt|samay|baj[ae]\w*)\b|बज[ेा]|समय|वक़?्त|घड़ी/iu.test(text)&&
+    !/[\d"“”]|\b(?:in|at|for|until|since|before|after|from|there|zone|utc|gmt|difference|meeting|appointment|train|flight|arrival|departure|travel|reminder|alarm|calendar|event|starts?|ends?|tomorrow|yesterday|duration|aur|and|then|kab|kal|wahan|kaise|mein|me)\b|बैठक|उड़ान|मीटिंग|ट्रेन|अलार्म|कब|कल|वहाँ|वहां|में|और|पहले|बाद/iu.test(text.replace(/\b(?:tell|show|give)\s+me\b/gi,' '));
+}
 export function orientation(text:string,f:Focus){
-  if(!text.trim()||text.length>500||discussionOnly(text)&&!(f.listing&&deliveredQuestion(text))||excludedLookup(text)||refused.test(text))return 'excluded';
+  if(!text.trim()||text.length>500||discussionOnly(text)&&!clockScope(text)&&!(f.listing&&deliveredQuestion(text))||excludedLookup(text)||refused.test(text))return 'excluded';
+  if(listingQuestion(text,f))return 'listing';
   if(protectedInstruction.test(text)||privateTripClause(text))return 'direct';
-  return f.listing||f.sheet||travel(f)?'context':'open';
+  return f.publicResearch||f.listing||f.sheet||travel(f)?'context':'open';
 }
 function choices(f:Focus):Purpose[]{
   return (Object.keys(registry) as Purpose[]).filter(k=>
     (travel(f)||k!=='rain'&&k!=='revise')&&(f.sheet||k!=='max'&&k!=='min')&&(f.listing||k!=='delivered'));
 }
 export function modelQuestion(text:string,f:Focus,prior=false){
-  const scoped=!prior&&orientation(text,f)==='context';
+  const gate=orientation(text,f);
+  const listing=gate==='listing';
+  const scoped=listing||!prior&&gate==='context';
   const options=choices(f).filter(key=>!scoped||['chat','clarify','rain','revise','delivered','max','min'].includes(key));
   const available:Record<string,string>=Object.fromEntries(options.map(k=>[k,registry[k]]));
   if(scoped){
     available.chat='general knowledge, creative requests, explanations and discussion unrelated to this object';
+    if(f.publicResearch)available.research='continue or correct the public topic, compare sources or request a fresh independent public check';
     available.independent='only a NEW explicit instruction to perform an unrelated action or live search';
     if(available.rain)available.rain='the existing trip forecast including rain exposure and clothing needs. Leave target empty. Never change the place with this goal';
     if(available.revise)available.revise='the traveler gives a replacement destination';
     if(available.delivered)available.delivered='the price to receive this item, including any transport charges or buyer budget check';
   }
+  if(clockScope(text)&&!listing)available.clock=registry.clock;
+  else delete available.clock;
+  if(listing){
+    for(const key of Object.keys(available))if(!['chat','clarify','delivered'].includes(key))delete available[key];
+  }
   // Give the decoder a closed set of properly bounded spans, not a text box
   // where it can invent entities or copy the system instruction.
-  const candidates=f.trip&&(scoped||prior)?placeCandidates(text,f.trip.city):[];
-  const facts=[travel(f)?'Current trip to '+f.trip!.city+' on '+f.trip!.day:'',
+  const candidates=!listing&&f.trip&&(scoped||prior)?placeCandidates(text,f.trip.city):[];
+  if(!listing&&f.trip?.waitingFor==='city'){
+    const offered=requestedCity(text,f.trip);
+    if(offered&&!candidates.includes(offered))candidates.push(offered);
+  }
+  const facts=listing?['Selected item with public seller pages']:[travel(f)?'Current trip to '+f.trip!.city+' on '+f.trip!.day:'',
+    f.publicResearch?'An active public research thread. No private details can enter it.':'',
     f.listing?'Selected item with public seller pages':'',f.sheet?'Active numeric worksheet in app memory':''].filter(Boolean);
-  const scope=scoped?' Prefer chat for general knowledge. Infer practical needs from the active context. Use independent only for an explicitly requested unrelated action.':'';
+  const scope=listing?' Choose chat for discussion, clarify for ambiguity.':scoped?' Prefer chat for general knowledge. Infer practical needs from the active context. Use independent only for an explicitly requested unrelated action.':'';
   const language=prior?'':' Infer the reply language from the current speaker, not from the JSON keys. Use mixed for Roman Hindi or Hinglish, hi for Hindi in Devanagari even with English labels, en for English. Treat the supplied language as a hint for ambiguous follow-ups.';
   const prompt=scoped?[
     {role:'system',content:['Choose the goal of the last user message. You can understand Hindi, Roman Hindi and English.',
-      ...facts.map((fact,index)=>index===0&&travel(f)?'Active itinerary for an existing destination and date':fact),
+      ...facts.map((fact,index)=>!listing&&index===0&&travel(f)?f.trip?.waitingFor==='city'?'The trip needs a destination. A place name answers this question as revise.':'Active itinerary for an existing destination and date':fact),
       ...Object.entries(available).map(([key,meaning])=>key+' = '+meaning),
-      'target is blank except for a replacement destination. Choose goal first.'+scope+language+
+      (listing?'Leave target blank.':'target is blank except for a replacement destination. Choose goal first.')+scope+language+
       ' Romanized Hindi uses Latin letters even when all words are Hindi. The register describes the user sentence only. /no_think'].join('\n')},
     {role:'user',content:text},
   ]:undefined;
@@ -130,7 +168,7 @@ export function decodeChoice(raw:string,f:Focus):Decision|undefined{
 
 const trimPlace=(value:string)=>value.trim().replace(/^(?:today|tomorrow|kal|aaj|ab|आज|कल|अब)\s+/i,'')
   .replace(/\s+(?:today|tomorrow|kal|aaj|hai|है|आज|कल)$/i,'');
-const locative=/(?:\b(?:to|in|near|towards|for|via|destination|instead|actually|meant|ab|instead of|nahi)\b|अब|नहीं|जगह|की जगह|गंतव्य)[ ,:]+$/iu;
+const locative=/(?:\b(?:to|in|near|towards|for|via|destination|instead|actually|meant|ab|instead of|nahi|make it|jagah|badle)\b|अब|नहीं|जगह|की जगह|के बजाय|के बदले|गंतव्य)[ ,:]+$/iu;
 const suffix=/^\s+(?:में|का |की |जाना|है|के लिए|mein\b|jana\b|jaana\b|ki\b|ka\b|ke liye\b|hai\b)/iu;
 export function correctedPlace(text:string,raw:string,old:string){
   const value=cityName(trimPlace(raw));
@@ -148,12 +186,17 @@ export function correctedPlace(text:string,raw:string,old:string){
   // authorize sending that token to a public place service.
   // A bare preposition can start a purpose, a time or a conditional
   // clause in Roman Hindi. Do not expose such fragments to a place lookup.
-  const discourse=/(?:\\b(?:actually|nahi|nahin|instead|meant)\\b|नहीं)[ ,:]+$/iu.test(before);
-  if(discourse&&after.trim()&&!suffix.test(after)&&!/^\\s*(?:[,.!?।]|instead\\b|please\\b)/iu.test(after))return '';
+  const discourse=/(?:\b(?:actually|nahi|nahin|instead|meant)\b|नहीं)[ ,:–—-]+$/iu.test(before);
+  if(discourse&&!after.trim()&&!/^\p{Lu}|\p{Script=Devanagari}/u.test(value)&&!/\bmeant\s+$/iu.test(before))return '';
+  if(discourse&&after.trim()&&!suffix.test(after)&&!/^\s*(?:[,.!?।]|instead\b|please\b|for (?:the )?(?:trip|weekend)\b)/iu.test(after))return '';
+  const replacing=old&&before.toLowerCase().includes(old.toLowerCase())&&
+    /(?:\b(?:with|to|not|now|rather|instead|ab|jagah|badle)\b|की जगह|के बजाय|बदले|अब)[ ,:–—-]+$/iu.test(before);
+  const standalone=after.trim().replace(/[.!?।]+$/,'')===''&&
+    /(?:\b(?:destination|meant|instead|actually|rather|make it|switch to|go with)\b|गंतव्य|बदले)[ ,:–—-]+$/iu.test(before);
   const weak=/\b(?:to|in|near|for)\s+$/i.test(before);
   const change=/\b(?:change\w*|switch\w*|destination|meant|instead|rather|going|travel\w*|headed|trip)\b/i.test(before);
   if(weak&&!change&&!/^\p{Lu}/u.test(value)&&!suffix.test(after))return '';
-  if(!locative.test(before)&&!(suffix.test(after)&&/^(?:\s*(?:जाना|jana\b|jaana\b|के लिए|की ट्रेन|की फ्लाइट))/iu.test(after)))return '';
+  if(!replacing&&!standalone&&!locative.test(before)&&!(suffix.test(after)&&/^(?:\s*(?:जाना|jana\b|jaana\b|के लिए|की ट्रेन|की फ्लाइट))/iu.test(after)))return '';
   // A standalone topic followed by a postposition is not a correction.
   // Require an independent destination relation, or ask instead.
   if(!locative.test(before)&&/^\s+(?:में|mein\b)/iu.test(after)&&!before.trim())return '';
@@ -164,9 +207,24 @@ export function correctedPlace(text:string,raw:string,old:string){
   if(/(?:^|\s)(?:for|to|in|at) $/i.test(before)&&/^(?:a|an|the|that|this|what|how|have|be|do|leave|visit|go|see|myself|it|me)$/i.test(value))return '';
   return text.slice(start,start+value.length);
 }
+// In Hindi and Roman Hindi the destination can follow the inflected
+// motion verb. Bind the entire new complement before a replacement clause.
+// This is candidate evidence for a model revision only. Never promote a
+// token following an interjection or silently reuse the excluded place.
+function postposedDestination(text:string,old:string){
+  if(!old||privateTripClause(text)||quotedRequest(text)||/[?？]/u.test(text))return '';
+  const clause=/(?:^|\s)(?:जा(?:ना\s+है[ं]?|ए[ँं]ग[ेी]|ऊ[ँं]ग[ाी])|ja+na\s+hai|ja+(?:yenge|unga|ungi))\s+([\p{L}\p{M}'’-]+(?:\s+[\p{L}\p{M}'’-]+){0,2})\s*[,;–—]\s*([\p{L}\p{M}'’-]+(?:\s+[\p{L}\p{M}'’-]+){0,2})\s+(?:की जगह|के बदले|के बजाय|नहीं|ki jagah|ke badle|ke bajaye|nahin?)[.!।]*$/iu.exec(text.trim());
+  if(!clause||/(?:^|\s)(?:or|and|ya|aur|not|if|kahan|kyun|या|और|क्यों|कहाँ|कहां|नहीं|अगर|तो|कोई|कहीं|फिर|वहीं|वहां|वहाँ|अभी|बाद|घर|आज|कल)(?=\s|$)/iu.test(clause[1]))return '';
+  const [name,excluded]=[clause[1],clause[2]].map(s=>s.trim());
+  if(name.toLowerCase()===excluded.toLowerCase()||!name.split(/\s+/u).every(word=>/^(?:\p{Script=Devanagari}|\p{Lu})/u.test(word)))return '';
+  const span=correctedPlace('destination '+name,name,old);
+  return span===name?name:'';
+}
 export function placeCandidates(text:string,old:string){
   const parts=[...text.matchAll(/[\p{L}\p{M}][\p{L}\p{M}'’-]*/gu)];
   const candidates=new Set<string>();
+  const postposed=postposedDestination(text,old);
+  if(postposed)candidates.add(postposed);
   for(const [i,m] of parts.entries()){
     for(let n=Math.min(parts.length-i,3);n>0;n--){
       const last=parts[i+n-1];
@@ -197,42 +255,115 @@ export function explicitRevision(text:string,prior?:Mission){
   if(!prior)return '';
   const q=text.trim().replace(/[.!?।]+$/,'');
   const match=/(?:\b(?:actually|instead|meant|nahi|nahin|rather|changed? (?:it |the destination )?to|switch(?:ed)? to)\b|नहीं|की जगह|अब)[, ]+(?:(?:ab|अब)[, ]+)?([\p{L}\p{M}]+(?: (?!aur\b|sirf\b|not\b|and\b|instead\b|के |की |में |नहीं|और )[\p{L}\p{M}]+)?)/iu.exec(q);
-  if(!match)return '';
+  const replacement=prior.city&&q.toLowerCase().includes(prior.city.toLowerCase())&&
+    /(?:\b(?:instead|rather|replace|switch|swap|change|nahi|nahin|jagah|badle|not)\b|की जगह|के बजाय|के बदले|नहीं|बदल)/iu.test(q);
+  const explicit=/(?:\b(?:destination|make it|going to|headed to|switch to|change to)\b|गंतव्य|जाना है|के बजाय|के बदले|की जगह)/iu.test(q);
+  if(!match&&!replacement&&!explicit)return '';
   const directed=directedPlaces(q,prior.city);
   if(directed.length===1)return directed[0];
   if(directed.length>1)return '';
   const spans=placeCandidates(q,prior.city);
-  return spans.find(value=>match[1]===value||match[1].startsWith(value+' '))??'';
+  if(spans.length!==1)return '';
+  const value=spans[0];
+  const i=q.toLowerCase().indexOf(value.toLowerCase());
+  const before=q.slice(0,i),after=q.slice(i+value.length);
+  // Discourse markers by themselves are not destination evidence. A
+  // standalone correction needs a complete name, not the head of a clause.
+  const end=/^\s*(?:(?:instead|please|now|this time|for (?:the )?(?:trip|weekend))|[,.]?\s*not\s+[\p{L}\p{M} -]+)?$/iu.test(after)||/^[,.!।]\s+(?:and|aur|only|sirf|और|सिर्फ)\s+/iu.test(after)||
+    /^[,.!।]\s+[^,.!।]{1,64}\s+(?:only|sirf|सिर्फ)$/iu.test(after);
+  const directedChange=/(?:\b(?:meant|destination|make it|switch to|change to|going to|headed to|jagah|badle)\b|के बजाय|की जगह|गंतव्य)[ ,:–—-]+$/iu.test(before);
+  const completeName=value.split(/\s+/).every(word=>/^\p{Lu}/u.test(word)||/^\p{Script=Devanagari}/u.test(word));
+  if(end&&(directedChange||replacement&&completeName||match&&completeName&&match[1]===value))return value;
+  if(/(?:^|\s)(?:ab|अब)\s+$/iu.test(before)&&/^\s+(?:में|mein\b)/iu.test(after))return value;
+  return '';
 }
+export function waitingDestination(prior:Mission,decision:Checked):Mission|undefined{
+  if(decision.goal!=='clarify'||decision.missing!=='destination'||decision.reads.length)return;
+  const tools=prior.tools.filter(k=>k!=='umbrella');
+  return {...prior,version:prior.version+1,state:'waiting',waitingFor:'city',city:'',
+    forecast:undefined,location:undefined,locations:undefined,findings:[],messages:[],advice:tools.includes('forecast'),
+    tools,focus:tools.filter(k=>k!=='agenda'),clock:undefined};
+}
+// Pause is a control, not authority to delete a stored task or to run
+// another one. Keep this separate from the user's location vocabulary.
+export function pauseTripRead(text:string){
+  if(discussionOnly(text)||/[?？]/.test(text))return false;
+  const command=text.trim().replace(/^(?:(?:actually|please|hey|arman|abhi|zara|अभी|ज़रा)[\s,:–—-]+)+/iu,'');
+  // A delay may precede the imperative, especially in Hindi. A time span
+  // modifying a pause does not provide a destination to a place service.
+  const delayed=/^(?:(?:थोड़ी|कुछ|एक|दो|चंद|\d+)\s+(?:देर|पल|क्षण|सेकंड|मिनट)(?:\s+के लिए)?|(?:thod[ai]|kuch|ek|do|\d+)\s+(?:der|pal|waqt|seconds?|minutes?)(?:\s+ke liye)?)\s+(?:रुक(?:ो|िए|िये)|ठहरो|ruko|rukiye|wait|pause)[.!। ]*$/iu;
+  if(delayed.test(command))return true;
+  return /^(?:(?:hold on|pause|wait|stop|ruk[oa]|rukiye)(?:\s|[,.!]|$)|रुको|ठहर|(?:forget|leave|park|put aside)\s+(?:my |the |that |this )?(?:trip|journey|plan|it)(?:\s|[,.!]|$))/iu.test(command)&&
+    !/(?:\b(?:instead|switch|rather|meant|jaana|travel to|change to)\b|जाना|की जगह)/iu.test(command)&&
+    !/(?:\b(?:nahi|nahin|not)\b|नहीं)[ ,:–—-]+\p{L}/iu.test(command);
+}
+function requestedCity(text:string,trip:Mission){
+  if(trip.city||trip.waitingFor!=='city'||privateTripClause(text))return '';
+  const value=text.trim().replace(/[.!।]+$/,'');
+  if(/(?:^|\s)(?:who|which|when|what|why|where|how|please|ok|thank|thanks|kya|kaise|kaun|kyun|कौन|कहाँ|क्या|कैसे|क्यों|कब|धन्यवाद)(?:\s|$)/iu.test(value))return '';
+  if(!/^(?:\p{Lu}[\p{L}\p{M}’'-]+|\p{Script=Devanagari}[\p{L}\p{M}]+)(?: (?:\p{Lu}|\p{Script=Devanagari})[\p{L}\p{M}’'-]+){0,2}$/u.test(value))return '';
+  return correctedPlace('destination '+value,value,'');
+}
+
 export function interpret(text:string,f:Focus,p?:Decision):Checked{
   const ref=reference(f);
   const result=(goal:Purpose,reason:string,reads:string[]=[],target='',missing?:string,comparison?:Comparison):Checked=>
     ({goal,reason,reference:ref,original:text,target,missing,reads,comparison,constraints:['read only',...(f.trip?.day?[f.trip.day]:[])]});
   const route=orientation(text,f);
+  if(f.trip&&route!=='direct'&&pauseTripRead(text))return result('chat','trip paused');
   if(route==='excluded'||route==='direct')return result('chat',route);
   if(p&&p.revision!==ref)return result('chat','stale scope');
+  function delivered(listing:string,reason:string):Checked{
+    const budget=deliveredBudget(text);
+    return {...result('delivered',reason,['shipping'],listing),
+      cost:{budget:budget?.ceiling,askBudget:!!budget&&budget.ceiling===undefined}};
+  }
+  if(route==='listing'){
+    if(p?.goal!=='delivered'||p.relation==='general'||p.independent||p.target||!f.listing)
+      return result('clarify','unresolved item cost',[],'','item price and delivery');
+    return delivered(f.listing,'model confirmed listing question');
+  }
+  // A disagreement about a bound replacement is not permission to keep
+  // querying the previous destination or to hand this turn to a new tool.
+  const revision=explicitRevision(text,f.trip);
+  const redirect=!!f.trip&&!!f.trip.city&&text.toLowerCase().includes(f.trip.city.toLowerCase())&&
+    /(?:\b(?:swap|replace|instead of|switch from|rather than|ki jagah|ke badle)\b|की जगह|के बजाय|के बदले)/iu.test(text);
+  if(redirect&&(!revision&&p?.goal!=='revise'||p&&(p.independent||p.relation==='general'||!['revise','rain','journey','plan.forecast'].includes(p.goal))))
+    return result('clarify','destination not resolved',[],'','destination');
   if(p?.relation==='general')return result('chat','general conversation');
   if(p?.independent){
     if(['rain','revise','min','max','delivered'].includes(p.goal))return result('chat','invalid independent target');
     const fresh=interpret(text,{turn:f.turn,language:f.language},{...p,independent:false,revision:reference({turn:f.turn})});
     return {...fresh,reference:ref};
   }
-  const revision=explicitRevision(text,f.trip);
-  if(f.trip&&(!p||p.goal==='revise'||p.goal==='rain')&&
+  if(p?.goal==='clock'){
+    if(!clockScope(text)||p.target)return result('chat','unverified time scope');
+    return result('clock','device time',['clock']);
+  }
+  const supplied=f.trip&&(!p||p.goal==='revise'||p.goal==='clarify')?requestedCity(text,f.trip):'';
+  if(f.trip?.waitingFor==='city'&&!revision&&!supplied&&
+      (!p||['rain','revise','plan.forecast','journey','clarify'].includes(p.goal)))
+    return result('clarify','destination still required',[],'','destination');
+  if(f.trip&&(revision||!p||p.goal==='revise'||p.goal==='rain')&&
     (directedPlaces(text,f.trip.city).length>1||
      /(?:\bor\b|\bya\b|या)\s+/iu.test(text)&&placeCandidates(text,f.trip.city).length>0&&
        (p?.goal==='revise'||!!revision)))return result('clarify','multiple possible destinations',[],'','destination');
   // A forecast request does not grant permission to retarget the trip.
   // A destination must be an explicit revision or a validated revise decision.
-  const proposed=p?.goal==='revise'&&f.trip?correctedPlace(text,p.target,f.trip.city):'';
-  const target=revision||proposed;
+  const delayed=p?.goal==='revise'&&f.trip?postposedDestination(text,f.trip.city):'';
+  if(delayed&&(p?.target&&p.target!==delayed||placeCandidates(text,f.trip!.city).some(x=>x!==delayed)))
+    return result('clarify','conflicting replacement',[],'','destination');
+  const proposed=delayed||(p?.goal==='revise'&&f.trip?correctedPlace(text,p.target,f.trip.city):'');
+  const target=revision||supplied||proposed;
+  if(f.trip&&p?.goal==='revise'&&proposed&&revision&&proposed!==revision)
+    return result('clarify','conflicting corrections',[],'','destination');
   if(p?.goal==='rain'&&p.target&&p.target!==f.trip?.city&&p.target!==revision)
     return result('clarify','conflicting place in forecast',[],'','destination');
   if(p?.goal==='revise'&&!target||p?.goal==='rain'&&!target&&
       (p.target&&p.target!==f.trip?.city||placeCandidates(text,f.trip?.city??'').length))
     return result('clarify','unresolved correction',[],'','destination');
   const stated=!!f.trip&&/(?:\b(?:instead|actually|meant|switch|changed|destination|nahi)\b|की जगह|नहीं|गंतव्य)/i.test(text);
-  if(target&&f.trip&&(!p||p.goal==='revise'||p.goal==='rain'||p.goal==='journey'||p.goal==='plan.forecast')){
+  if(target&&f.trip&&(!p||supplied||p.goal==='revise'||p.goal==='rain'||p.goal==='journey'||p.goal==='plan.forecast')){
     const forecast=f.trip.tools.includes('forecast')||p?.goal==='rain';
     return result('revise',revision?'explicit correction':'grounded model correction',forecast?['forecast']:[],target);
   }
@@ -252,17 +383,20 @@ export function interpret(text:string,f:Focus,p?:Decision):Checked{
     const evidence=costScope(text);
     if((!p&&budget||p?.goal==='delivered')&&(evidence==='delivery'||evidence==='amount')){
       if(f.sheet&&evidence==='amount'&&scopedSheet)return result('clarify','ambiguous object',[],'','item or worksheet');
-      const plan=result('delivered',budget?'stated cost':'current item',['shipping'],f.listing);
-      return {...plan,cost:{budget:budget?.ceiling,askBudget:!!budget&&budget.ceiling===undefined}};
+      return delivered(f.listing,budget?'stated cost':'current item');
     }
     if(p?.goal==='delivered')return result('chat','unverified cost scope');
   }
   if(p?.goal==='rain'&&travel(f)){
-    if(stated&&!target)return result('clarify','unresolved correction',[],'','destination');
+    if(!f.trip?.city||f.trip.waitingFor==='location')return result('clarify','unresolved location',[],'','location');
+    if(stated&&!target&&/(?:\b(?:destination|meant|switch|changed)\b|की जगह|गंतव्य)/iu.test(text))
+      return result('clarify','unresolved correction',[],'','destination');
     if(p.target&&p.target.toLowerCase()!==f.trip!.city.toLowerCase()&&text.toLowerCase().includes(p.target.toLowerCase()))
       return result('clarify','unresolved place',[],'','city');
     return result('rain','active trip',['forecast'],f.trip!.city);
   }
+  if(f.trip&&!p&&stated&&/(?:\b(?:destination|meant|switch|change\w* to)\b|की जगह|गंतव्य)/iu.test(text))
+    return result('clarify','unresolved correction',[],'','destination');
   if(p?.goal==='clarify'){
     const related=!!revision||stated||!!f.sheet&&!!scopedSheet||!!f.listing&&['delivery','amount'].includes(costScope(text))||
       !!f.pending||!!f.trip?.waitingFor;

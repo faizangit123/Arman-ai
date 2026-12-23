@@ -245,3 +245,53 @@ Report correct routing and actual reads separately from timely verified wording.
 | Fresh matched set, local source after 546e08c | 6/12 | 6/12 | 4/12 |
 
 Only the last two rows compare the same fresh cases. They used a shared warmed Qwen3 4B process, current first. The local replies passed 3/4 English, 1/4 Hindi and 2/4 Hinglish automated checks. The separate cold probe missed its budget at about 101 seconds including model load. The new trip corrections failed to carry Ujjain and Indore reliably into the next weather turn. A spreadsheet route also exceeded the deadline. The small sample and mixed results leave general improvement unproven. None of these rows measures audible Android speech.
+
+## Hinglish, memory and first response
+
+TALK-13 through TALK-18 refine the earlier conversation and phone work. Use the examples below for regression. Keep the next evaluation disjoint from known examples and never embed answers or test phrases in production.
+
+### TALK-13 · Preserve meaning when languages change
+
+Start in semanticReply.ts, meaningCheck.ts and onDevice.ts. Give the generator a clear purpose, speaker, listener, direction, known facts and missing field. Ask for the arrival station when the departure station is known. In an email follow-up the recipient should supply progress to the sender. A question asking whether the recipient wants an update reverses those roles. Ask the listener for exactly the missing detail. Keep draft approval and sending separate.
+
+Respect the current turn and conversation preference across Romanized Hindi, Devanagari, English and code-switching. Use recognizer locale as a hint. Allow varied spellings, inflections, polite forms and word order. Inspect the generation constraints and validator together for rejected names, punctuation or mixed scripts. Keep facts intact when transliterating. A repair must target the failed meaning or role within the existing deadline. Do not retry the action or accept a repeated bad draft. Record generation, rejection, repair and final delivery separately.
+
+### TALK-14 · Make spoken answers sound conversational
+
+A listener should immediately understand the answer, unit, comparison and remaining action. Speak a concise complete thought before optional details. Preserve the number and the entity it counts. A static maximum is neither an increase nor a difference. The workbook answer must state the metric, period, amount and comparison in a natural order. Avoid schema terms, instruction echoes, literal translation, clipped word lists, unnecessary preambles and invented details. Accept natural alternatives to the exact vocabulary of a fixture.
+
+Review actual generated output for meaning, fluency and tone independently of automated acceptance. Compare aligned playback and captions for a correction, an interruption and a return from another app. Never use the mascot or a successful validator result as evidence of intelligible speech.
+
+### TALK-15 · Keep the right task in memory
+
+Trace candidate extraction, resolveDecision, explicitRevision, waitingDestination, contextTrip and App.resolveContext. Track the confirmed destination, date, selected item, pending field, allowed reads and revision per task. A correction to Indore in Hindi should replace Kota before the next English weather question. Check the same interaction with other cities, languages and word orders. Preserve a working Ujjain correction and the pause fixes. Treat a clear correction, two possible cities, a negated city, a pause and an unrelated question differently.
+
+Invalidate obsolete in-flight reads and speech when the target changes. If the replacement is uncertain ask for one missing value. Do not query the previous city while a correction is unresolved. Preserve the scoped clarification across a safe app return. Support pause, topic change and explicit resumption without leaking another task's data. Keep temporary context separate from user-approved durable memory. Respect private mode, account switches, expiry, deletion and revocation. A restored task cannot restore authorization to repeat a side effect.
+
+### TALK-16 · Follow the full request path
+
+Extend contextDispatch.test.mjs beyond resolveContext through App.resolveQuestion, including general discussion, an incorrect planning proposal without scheduling evidence, missing inference, correction after timeout and stale results. An active workbook must not turn a general database question into a request for a worksheet field. Confirm the final answer or clarification, actual tool arguments, reads, approval state and delivery. Protect authorized multi-source requests while preventing unrelated reads. A proposal rejected by the first resolver must not become an action through a second handler. Keep simulated ports separate from connected provider evidence.
+
+### TALK-17 · Reduce cold startup
+
+Follow [the phone startup procedure](ADAPTIVE_MODELS.md#cold-start-and-first-useful-speech). Optimize the measured slowest stages and preserve safe fallback. Expose real readiness and let the user interrupt. A loading animation, acknowledgement or cached greeting cannot count as the first useful answer. Measure a cold process, a resident follow-up and a reload under pressure separately.
+
+### TALK-18 · Verify the complete conversation
+
+Freeze the source, model identity and expected goals before tuning. Use matched current, previous and model-disabled comparisons with independent conversation state for each arm. Alternate the order for warm tests and measure cold starts separately. Include unfamiliar words, names, code-switches, ambiguous directions, a changed destination, unrelated topics and explicit exclusions. Score intended meaning, response naturalness, clarification accuracy, correct tool arguments, paired follow-ups, false acceptances, false rejections, latency, silence and unintended actions by language. Report both raw counts and denominators. Preserve failures in the results. Replay can diagnose a handler change, but requires fresh inference to establish a model result. Keep working on other V6 items while slow trials run.
+
+### Matched workstation checkpoint
+
+The independent December 23 Qwen3 4B comparison used twelve warm reply cases and twelve routing cases per code version, with a separate cold probe. It included known failures and new prompts. The two revisions took turns going first. The result measures the PC language path only.
+
+| Measure | Published 7da527c | Local revision 18 |
+| --- | ---: | ---: |
+| Timely accepted replies | 5/12 | 10/12 |
+| English | 2/4 | 4/4 |
+| Hindi | 1/4 | 4/4 |
+| Hinglish | 2/4 | 2/4 |
+| Correct routing | 7/12 | 9/12 |
+| Routing with model disabled | 4/12 | 5/12 |
+| Warm median across all reply attempts | 916 ms | 546 ms |
+
+Both Hinglish misses involved roles or direction. The arrival-station prompt produced an origin or past-arrival question. The email follow-up offered an update or asked whether the reader knew about one. Some accepted rankings still sounded fragmented or ambiguous. The Hindi correction to Indore and its follow-up failed. The unrelated spreadsheet discussion triggered a clarification. The separate cold probe took 86,549 ms, including 55,422 ms for model loading. This is a small diagnostic sample. The original 2/12 set, the 8/12 continuation run and the 11/12 simulated handler replay are different measurements.

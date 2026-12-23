@@ -246,3 +246,5 @@ On Windows, keys saved through Connect Gemini or the setup command use Windows D
 **[Voice coverage and delivery](ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** For physical verification choose a supported ARM64 phone, retain Automatic mode, check the installed candidate and opt into foreground listening checks. Confirm the model that actually ran after restart with the PC off. Repeat across short questions, chat and document work before reporting coverage.
 
 **[Conversation accuracy](NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** On a compatible physical phone, verify a destination correction, a follow-up using the corrected city, a pause and a topic switch. Check what was actually spoken with the workstation off in each supported language.
+
+**[Hinglish, memory and first response](NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** On a compatible ARM64 handset, record first use after process death, a warm correction, an overlay return and a reload after pressure. Verify actual speech with the PC off before marking these checks complete.

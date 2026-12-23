@@ -207,3 +207,115 @@ test('a directed destination wins over introductory words even after inference t
     assert.deepEqual(interpret(input,focus,choice('revise','Chennai')).reads,[],input);
   }
 });
+
+import {waitingDestination} from './understanding.ts';
+import {restoreMission} from './mission.ts';
+test('an interruption is not a corrected place with or without a proposal',()=>{
+  for(const q of ['Actually, forget the trip for a minute','Actually, hold on for just a second','Actually pause for a moment','Zara ruko']){
+    for(const p of [undefined,choice('revise',q.split(' ')[1]),choice('rain')]){
+      const response=interpret(q,focus,p);
+      assert.equal(response.reason,'trip paused',q);
+      assert.deepEqual(response.reads,[]);
+      assert.equal(contextTrip(response,focus),undefined);
+    }
+  }
+});
+test('unresolved revisions survive restore without reusing the previous city or repeating an alarm',()=>{
+  const plan=interpret('Switch to Ujjain or switch to Indore',focus,choice('revise','Ujjain'));
+  const blocked=waitingDestination(trip,plan);
+  assert.equal(blocked.city,'');
+  assert.equal(blocked.day,trip.day);
+  const active={turn:7,trip:restoreMission(JSON.stringify(blocked),now)};
+  assert.ok(active.trip);
+  for(const p of [choice('rain','',active),undefined])
+    assert.deepEqual(interpret('Do I need rain gear there?',active,p).reads,[]);
+  const answer=interpret('Ujjain',active);
+  const revised=contextTrip(answer,active);
+  assert.equal(revised.city,'Ujjain');
+  assert.equal(revised.day,trip.day);
+  const stale=choice('rain','',active);
+  const next={turn:8,trip:revised};
+  assert.equal(interpret('Will I get wet there?',next,stale).reads.length,0);
+  assert.equal(interpret('Will I get wet there?',next,choice('rain','',next)).target,'Ujjain');
+});
+test('replacement relationships survive Hindi, Hinglish and English corrections with no supplied target',()=>{
+  for(const [q,city] of [['Instead of Kochi, make it Ujjain','Ujjain'],['कोच्चि के बजाय इंदौर','इंदौर'],
+      ['Kochi ki jagah ab Vadodara','Vadodara'],['Switch from Kochi to Hubballi','Hubballi']]){
+    for(const p of [undefined,choice('revise')]){
+      const next=contextTrip(interpret(q,focus,p),focus);
+      assert.equal(next?.city,city,q);
+      const state={trip:next,turn:12};
+      assert.equal(interpret('Will I need a rain jacket there?',state,choice('rain','',state)).target,city);
+    }
+  }
+});
+
+test('time spans before pause instructions cannot become public location queries',()=>{
+  for(const q of ['दो मिनट के लिए रुकिए।','Ek pal ke liye ruko','थोड़ी देर के लिए रुको।']){
+    for(const p of [undefined,choice('revise',q.split(' ')[1]),choice('rain')]){
+      assert.equal(interpret(q,focus,p).reason,'trip paused',q);
+    }
+  }
+});
+test('disputed replacement must clear a stale destination without authorizing new capabilities',()=>{
+  for(const p of [choice('chat'),choice('research'),{...choice('journey'),independent:true}]){
+    const plan=interpret('Instead of Kochi, make it Shimla',focus,p);
+    assert.equal(plan.missing,'destination');
+    assert.deepEqual(plan.reads,[]);
+    const waiting=waitingDestination({...trip,tools:['rail']},plan);
+    assert.deepEqual(waiting.focus,['rail']);
+    const state={trip:waiting,turn:13};
+    for(const q of ['What Is This','क्या हुआ','Thank You']){
+      assert.deepEqual(interpret(q,state).reads,[]);
+      assert.equal(interpret(q,state).target,'');
+    }
+    assert.equal(contextTrip(interpret('Puducherry',state),state)?.city,'Puducherry');
+  }
+});
+
+test('implicit inclusive amounts require an item, transport and an actual computation',()=>{
+  const listing={turn:2,listing:'offer-7'};
+  for(const text of ['For this listing what does it come to once the courier is paid?',
+    'How much for it after postage is factored in?']){
+    assert.deepEqual(interpret(text,listing,choice('delivered','',listing)).reads,['shipping']);
+  }
+  for(const text of ['Who gets paid after the courier arrives?', 'Why is postage added to this item?',
+    'What is the history of this delivery method?', 'What should I pay with my credit card?']){
+    assert.deepEqual(interpret(text,listing,choice('delivered','',listing)).reads,[]);
+  }
+});
+
+test('public follow-ups are model-visible without injecting source text and cannot cross threads',()=>{
+  const current={turn:9,publicResearch:true};
+  const question='What about how long it lasts?';
+  const options=modelQuestion(question,current);
+  assert.ok(options.format.properties.goal.enum.includes('research'));
+  assert.match(options.messages[0].content,/public research thread/);
+  const proposal=choice('research','',current);
+  assert.equal(interpret(question,current,proposal).goal,'research');
+  assert.equal(interpret(question,{turn:9},proposal).reason,'stale scope');
+  assert.equal(interpret('Do not look up my private email',current,proposal).goal,'chat');
+});
+
+test('a shared control word in an item question can only authorize the selected cost read',()=>{
+  const f={listing:'offer-1',turn:12};
+  for(const q of ['With carriage included, how much is this one going to set me back?',
+    'What is the total for this set of spoons with postage?']){
+    assert.equal(orientation(q,f),'listing');
+    assert.deepEqual(modelQuestion(q,f).format.properties.goal.enum.sort(),['chat','clarify','delivered']);
+    assert.deepEqual(interpret(q,f).reads,[]);
+    assert.deepEqual(interpret(q,f,choice('delivered','',f)).reads,['shipping']);
+    assert.deepEqual(interpret(q,f,choice('compare','',f)).reads,[]);
+    assert.deepEqual(interpret(q,f,{...choice('delivered','',f),independent:true}).reads,[]);
+  }
+  const limited='Is the total for this set with the delivery charge under ₹450?';
+  assert.equal(interpret(limited,f,choice('delivered','',f)).cost.budget,450);
+  const request=modelQuestion(limited,{...f,publicResearch:true,trip:{tools:['flight'],waitingFor:'city'}});
+  assert.deepEqual(request.format.properties.target.enum,['']);
+  assert.doesNotMatch(request.messages[0].content,/itinerary|public research|replacement destination/i);
+  for(const q of ['What is the total with delivery, set my preference?', 'What is the shipping cost if you charge this card?',
+    'What is the total with delivery charge and set my alerts?', 'Set a shipping budget, what is the total?', 'Can you set an alarm for delivery costs?',
+    'What is the shipping cost and set this as default?', 'What is the total with my address set as home?']){
+    assert.deepEqual(interpret(q,f,choice('delivered','',f)).reads,[],q);
+  }
+});

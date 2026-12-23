@@ -107,3 +107,5 @@ python3 Source/verify.py
 **[Voice coverage and delivery](../../../../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** The character follows actual playback, attention and interruption events. Avoid embedding conversational lines in poses or animation assets. Keep listening and fallback states distinct.
 
 **[Conversation accuracy](../../../../../docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Keep dialogue out of the character assets. Bind gaze and speaking cues to current turn ownership and playback, and release them on interruption.
+
+**[Hinglish, memory and first response](../../../../../docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Keep character assets independent of generated dialogue. Use current playback and active-turn events to control motion. Never loop a speaking pose while weights load.

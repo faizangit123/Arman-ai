@@ -86,3 +86,5 @@ Android, full-edition, provider and desktop capabilities have different prerequi
 **[Voice coverage and delivery](../../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Drive speech and captions from validated content. Demonstrate a spoken clarification, a correction and a long document answer, including interrupted and unavailable speech.
 
 **[Conversation accuracy](../../../docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Check whether a spoken question elicits the right missing detail. Review language, tone, direction and short follow-ups as well as caption alignment.
+
+**[Hinglish, memory and first response](../../../docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Evaluate realistic multilingual clarification and follow-up lengths. Keep the current speaker, listener and missing field clear in audio and captions.

@@ -8,25 +8,29 @@ import argparse
 import re
 import subprocess
 import xml.etree.ElementTree as ET
-from verification.android_evidence import labels_of
+from verification.android_evidence import labels_of, voice_timing
+from verification.panel_evidence import focused_panel, visible_reading
 from verification.engine_evidence import MatchedCallbacks, AutomaticSnapshot, MODELS, RestartObservation, inspect_panel
 
 PACKAGE = 'ai.arman.personal'
 
 
-def foreground_labels(adb, serial):
+def foreground_labels(adb, serial, panel=False):
     def read(*cmd):
         return subprocess.check_output([adb, '-s', serial, 'exec-out', *cmd],
                                        stderr=subprocess.DEVNULL, timeout=20)
 
     def foreground():
         windows = read('dumpsys', 'window', 'windows').decode(errors='replace')
+        if panel:
+            return focused_panel(windows, PACKAGE)
         focus = [line for line in windows.splitlines() if 'mCurrentFocus=Window{' in line]
         return len(focus) == 1 and re.search(r'\bai\.arman\.personal/', focus[0])
 
     if serial.startswith('emulator-') or read('getprop', 'ro.kernel.qemu').strip() == b'1':
         raise ValueError
-    if read('getprop', 'ro.product.cpu.abi').strip() != b'arm64-v8a' or not foreground():
+    focus = foreground()
+    if read('getprop', 'ro.product.cpu.abi').strip() != b'arm64-v8a' or not focus:
         raise ValueError
     def process():
         pid = read('pidof', PACKAGE).strip()
@@ -36,17 +40,46 @@ def foreground_labels(adb, serial):
 
     start_pid = process()
     data = read('uiautomator', 'dump', '/dev/tty')
-    if not foreground() or process() != start_pid:
+    end_focus = foreground()
+    if not end_focus or (panel and end_focus != focus) or process() != start_pid:
         raise ValueError
     start, end = data.find(b'<hierarchy'), data.find(b'</hierarchy>')
     if start < 0 or end <= start:
         raise ValueError
     tree = ET.fromstring(data[start:end + len(b'</hierarchy>')])
-    return start_pid, labels_of(tree, PACKAGE)
+    labels = labels_of(tree, PACKAGE)
+    return (start_pid, focus, labels) if panel else (start_pid, labels)
+
+
+def panel_continuity(adb, serial, register, prompt=input):
+    # Only fixed, non-personal test questions. Nothing is entered on the phone.
+    questions = {'en':'what time is it', 'mixed':'abhi kitne baje hain', 'hi':'अभी कितने बजे हैं'}
+    if register not in questions:
+        raise ValueError
+    initial = None
+    for index, compact in enumerate((True, False, True)):
+        if not index:
+            prompt('Show a new compact clock answer for “'+questions[register]+'” and press Enter. ')
+        elif compact:
+            prompt('Return to the compact window with the same turn visible and press Enter. ')
+        else:
+            prompt('Expand the assistant with the same turn visible and press Enter. ')
+        pid, token, labels = foreground_labels(adb, serial, panel=True)
+        reading = visible_reading(labels, questions[register], compact)
+        if not reading:
+            return None
+        if not initial:
+            initial = pid, token, reading
+        elif pid != initial[0] or index == 1 and token != initial[1] or reading != initial[2]:
+            return None
+    return dict(register=register, same_window_on_expansion=True, same_visible_clock_after_return=True,
+                input_modality='unverified', reexecution='unverified', physical_audio='unverified')
 
 
 def inspect(adb, serial, view='pending', task=None):
     start_pid, labels = foreground_labels(adb, serial)
+    if view == 'timing':
+        return voice_timing(labels)
     if view == 'restart':
         return AutomaticSnapshot.parse(labels, start_pid, task)
     return inspect_panel(labels, view, task)
@@ -122,7 +155,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('serial', help='Explicitly authorized test-device serial')
     parser.add_argument('--adb', default='adb')
-    parser.add_argument('--view', choices=('pending','history','routes','restart','pair','journey'), default='pending')
+    parser.add_argument('--view', choices=('pending','history','routes','restart','pair','timing','journey','handoff'), default='pending')
     parser.add_argument('--task', choices=('short','chat','document'))
     parser.add_argument('--engine', choices=sorted(MODELS - {'SmolLM2 360M'}), default='Qwen3 4B')
     parser.add_argument('--register', choices=('en', 'hi', 'mixed'))
@@ -131,8 +164,11 @@ if __name__ == '__main__':
         parser.error('This view requires a task and register.')
     try:
         check = {'pair':paired_callbacks, 'restart':restart, 'journey':journey}.get(args.view)
-        result = (check(args.adb, args.serial, args.task, args.engine, args.register)
-                  if check else inspect(args.adb, args.serial, args.view, args.task))
+        if args.view == 'handoff':
+            result = panel_continuity(args.adb, args.serial, args.register or 'en')
+        else:
+            result = (check(args.adb, args.serial, args.task, args.engine, args.register)
+                      if check else inspect(args.adb, args.serial, args.view, args.task))
     except (OSError, EOFError, ValueError, ET.ParseError, subprocess.SubprocessError):
         raise SystemExit('No eligible foreground ARM64 test panel could be observed.') from None
     if not result:

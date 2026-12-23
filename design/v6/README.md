@@ -46,3 +46,5 @@ The repository's [ownership terms](../../README.md#ownership-and-distribution) a
 **[Voice coverage and delivery](../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Keep the approved V6 visual system throughout model selection, spoken clarifications, interruptions and recovery. Use actual runtime events to drive the companion.
 
 **[Conversation accuracy](../../docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Keep the approved V6 visual system. Reflect updated context and grounded speech across compact, expanded and floating states.
+
+**[Hinglish, memory and first response](../../docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Preserve the approved V6 artwork and layout during initialization, language changes and recovery. Keep captions and the companion tied to the live turn.

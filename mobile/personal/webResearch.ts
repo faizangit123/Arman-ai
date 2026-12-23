@@ -16,7 +16,7 @@ const actionClause=/(?:\s+(?:and|also|aur|then|और|phir)\s+|[,;]\s*)(?:open|s
 export function permitted(text:string){
   return text.length>=2&&text.length<=150&&!sensitive.test(text)&&!protectedDetail.test(text)&&!actionClause.test(text)&&/[a-z\u0900-\u097f]/i.test(text);
 }
-export function webTurn(input:string,last?:WebReport|null):WebTurn|undefined{
+export function webTurn(input:string,last?:WebReport|null,checking=false):WebTurn|undefined{
   if(/(?:\b(?:hai|hain)|है|हैं)\s+(?:aur|और|and)\s+.{1,100}(?:\b(?:kya|kyun|kaise|kab|kaun)\b|क्या|कौन|कब|कैसे)/i.test(input))return;
   // Invalid groups must never fall back to sending the whole utterance to a provider.
   if (/[;?\n।]\s*\S/.test(input)||/\s(?:and(?: also)?|also|aur|और)\s+(?:who|what|how|where|why|when|which|tell me about|research|look up|explain|compare|kya|kaise|kab|kaun)\s/i.test(input))return;
@@ -32,7 +32,7 @@ export function webTurn(input:string,last?:WebReport|null):WebTurn|undefined{
   }
   if(deviceIntent(q)||/^(?:what time is it|what day is it|what is the time|where is it|where is that|how much is it)(?: now| today)?$/.test(q)||/\b(?:wikipedia|offline|flights?|trains?|tickets?|local only|no internet|without internet|turn off|stop|cancel|hold on)\b/.test(q)||
     /^(?:what(?:'s| is) (?:the )?(?:time|date|day)(?: now| today| is it)?|where is (?:it|that)|who (?:am i|are you)|how are you|what can you do|open |set |create |save |edit |write |play )$/.test(q))return;
-  const corrected=!!last&&/^(?:actually|instead|i meant|nahi|नहीं)[ ,]+/.test(q);
+  const corrected=(!!last||checking)&&/^(?:actually|instead|i meant|nahi|नहीं)[ ,]+/.test(q);
   const follow=!!last&&/^(?:and |aur |what about |how about |what if |और )|\b(?:it|its|these|them|those|iska|uska|inki|unki)\b|इसका|उसका/.test(q);
   const mixed=/[\u0900-\u097f]|\b(?:kya|kaise|kaisi|kaun|kab|kitna|kitne|kyun|kyu|hai|hain|batao|aur|dekho)\b/.test(q);
   if(!corrected&&!(follow&&/^(?:and |aur |what about |how about |what if |और )/.test(q))&&!/^(?:what|what's|who|which|when|where|why|how|is|are|can|does|do|did|will|define|explain|compare|verify|research|tell me about|look up|search for|check whether)\s|\b(?:kya|kaisa|kaisi|kaise|kaun|kab|kitna|kitne|kyun|kyu|batao|dekho)\b|क्या|कैस|कौन|कब|कितन|क्यों|बताओ|देखो/.test(q))return;
@@ -62,12 +62,12 @@ export function webInterruption(input:string,playing:string,previous:WebReport|n
   if(!q||echo.includes(clean(q)))return;
   if(/^(?:stop|cancel|stop (?:checking|searching|research)|cancel (?:the )?(?:search|research)|ruk jao|band karo|रुक जाओ)$/i.test(q))return 'stop';
   const correction=/^(?:actually|i meant|instead|nahi|नहीं)[ ,]+(.+)/i.exec(q);
-  const request=correction?'Research '+correction[1]:q;
+  const request=correction?correction[1]:q;
   if(correction&&echo.includes(clean(correction[1])))return;
   if(!correction&&!/^(?:what|who|how|why|where|which|when|aur|and what|check again|phir se|क्या|कौन|कैसे)(?:\s|$)/i.test(q))return;
   if(/\b(?:yes|confirm|approve|order|purchase|open|launch|sign|haan|kar do|kholo|start|schedule|write|save|make|create|execute)\b/i.test(request))return;
-  const turn=webTurn(request,previous);
-  if(turn&&turn.kind!=='open')return request;
+  const turn=webTurn(input,previous,true);
+  if(turn&&turn.kind!=='open')return input.trim();
 }
 
 export function publicLink(value:unknown){

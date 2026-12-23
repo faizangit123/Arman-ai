@@ -33,7 +33,7 @@ const ref=current=>({current});
 function recovery(){
   const facts=[],calls=[];
   const port={
-    reviewedReminder,sameReminder,event:ref({}),reminderDraft:ref(null),blockedPhone:ref(null),
+    reviewedReminder,sameReminder,matchesReview,draftObservation,silenceReply:ref(false),event:ref({}),reminderDraft:ref(null),blockedPhone:ref(null),
     handoffSequence:ref(1),AppState:{currentState:'active'},setTab(){},temporary:true,
     observed:data=>{facts.push(data);return '';},
     hasPhoneAccess:async()=>true,rememberBlocked:async value=>{port.blockedPhone.current=value;},
@@ -528,5 +528,29 @@ test('email alert preview reads never turn into a browser launch or a spoken pri
     assert.doesNotMatch(JSON.stringify(facts),/Private/);
     assert.equal(facts[0].kind,fault==='ok'?'summaryCount':fault==='unsupported'?'status':'failure');
     if(fault!=='ok')assert.equal(port.rows,undefined);
+  }
+});
+
+test('permission recovery requires storage equality and live identity and never submits',async()=>{
+  for(const outcome of ['same','storage changed','draft replaced','speech stopped','background']){
+    const {port,calls,facts}=recovery();
+    const draft={request:{kind:'sms',recipient:'Fixture',body:'Text'},destination:{name:'Fixture',address:'+123456789'},subject:''};
+    const pending=port.blockedPhone.current={access:'SMS',action:{kind:'smsReview'}};
+    port.pendingReview.current=draft;
+    port.draftWrite=ref(Promise.resolve());
+    port.phoneApps.directSmsSupported=true;
+    port.SecureStore.getItemAsync=async key=>{
+      assert.equal(key,'communication.draft');
+      if(outcome==='draft replaced')port.pendingReview.current={...draft};
+      if(outcome==='speech stopped')port.silenceReply.current=true;
+      if(outcome==='background')port.AppState.currentState='background';
+      return JSON.stringify(outcome==='storage changed'?{...draft,subject:'edited'}:draft);
+    };
+    await port.resumePhoneAction(pending);
+    assert.equal(facts.at(-1).kind,outcome==='same'?'draft':'failure',outcome);
+    if(outcome==='same')assert.equal(facts.at(-1).stage,'review');
+    await port.resumePhoneAction(pending);
+    assert.equal(facts.at(-1).kind,'failure');
+    assert.deepEqual(calls,[]);
   }
 });

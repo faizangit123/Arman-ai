@@ -16,7 +16,7 @@ def run():
     if scratch.drive.upper() != "D:" or os.environ.get("OLLAMA_NO_CLOUD") != "1":
         raise RuntimeError("Use the isolated D profile with cloud disabled.")
     scratch=scratch/("talk-"+os.environ["ARMAN_TALK_REV"])
-    if os.environ["ARMAN_TALK_REV"] in {"decision-v3-reviews","decision-v3-meaning","decision-v3-meaning-registers","decision-v3-meaning-context","decision-v3-meaning-scope","decision-v3-meaning-isolated","decision-v3-meaning-focus","decision-v3-meaning-cost","decision-v3-meaning-turns","decision-v3-meaning-boundary","decision-v3-meaning-sequence"} and (scratch/"direct-results.json").exists():
+    if os.environ["ARMAN_TALK_REV"] in {"decision-v3-role-check","decision-v3-reviews","decision-v3-meaning","decision-v3-meaning-registers","decision-v3-meaning-context","decision-v3-meaning-scope","decision-v3-meaning-isolated","decision-v3-meaning-focus","decision-v3-meaning-cost","decision-v3-meaning-turns","decision-v3-meaning-boundary","decision-v3-meaning-sequence","decision-v3-meaning-accuracy","decision-v3-meaning-evidence","decision-v3-meaning-transfer","decision-v3-meaning-continuation"} and (scratch/"direct-results.json").exists():
         scratch=scratch.with_name(scratch.name+"-"+str(time.time_ns()))
     print(scratch,flush=True)
     scratch.mkdir(exist_ok=True)
@@ -29,11 +29,14 @@ def run():
                       GGML_BACKEND_PATH=str(runtime))
     live = os.environ["ARMAN_TALK_REV"] == "live"
     paired = os.environ["ARMAN_TALK_REV"].startswith("decision-")
-    meaning=os.environ["ARMAN_TALK_REV"] in {"decision-v3-meaning","decision-v3-meaning-registers","decision-v3-meaning-context","decision-v3-meaning-scope","decision-v3-meaning-isolated","decision-v3-meaning-focus","decision-v3-meaning-cost","decision-v3-meaning-turns","decision-v3-meaning-boundary","decision-v3-meaning-sequence"}
-    reviews=meaning or os.environ["ARMAN_TALK_REV"]=="decision-v3-reviews"
+    meaning=os.environ["ARMAN_TALK_REV"] in {"decision-v3-meaning","decision-v3-meaning-registers","decision-v3-meaning-context","decision-v3-meaning-scope","decision-v3-meaning-isolated","decision-v3-meaning-focus","decision-v3-meaning-cost","decision-v3-meaning-turns","decision-v3-meaning-boundary","decision-v3-meaning-sequence","decision-v3-meaning-accuracy","decision-v3-meaning-evidence","decision-v3-meaning-transfer","decision-v3-meaning-continuation"}
+    roles=os.environ['ARMAN_TALK_REV']=='decision-v3-role-check'
+    if roles and (scratch/'direct-results.json').exists():
+        raise ValueError('Use a fresh output location for the role diagnostic')
+    reviews=roles or meaning or os.environ["ARMAN_TALK_REV"]=="decision-v3-reviews"
     script = "replyScore.mjs" if reviews else "decisionScore.mjs" if paired else "talkEvaluation.mjs"
     audit=os.environ["ARMAN_TALK_REV"]=="decision-v3-audit"
-    cases=[] if live or meaning else json.loads(subprocess.check_output(["node","--experimental-strip-types",str(Path(__file__).with_name(script))]))
+    cases=[] if live or meaning or roles else json.loads(subprocess.check_output(["node","--experimental-strip-types",str(Path(__file__).with_name(script))]))
     if audit:
         frozen=Path(os.environ['ARMAN_FROZEN']).resolve()
         if frozen.drive.upper()!='D:' or not frozen.name.startswith('arman-frozen-'):
@@ -92,8 +95,8 @@ def run():
                 else:
                     raise TimeoutError("model startup")
                 result["load_ms"]=round((time.monotonic()-started)*1000)
-                if meaning:
-                    replay=Path(__file__).with_name('meaningAudit.mjs')
+                if meaning or roles:
+                    replay=Path(__file__).with_name('roleAudit.mjs' if roles else 'meaningAudit.mjs')
                     observed=subprocess.check_output(['node','--experimental-strip-types',str(replay),str(port),str(result["load_ms"])],
                                                      cwd=root,timeout=360)
                     result['outputs']=json.loads(observed)

@@ -70,3 +70,53 @@ class TestFrozenDecision(unittest.TestCase):
         for bad in [rows+[entry(575,'assessment')],rows[:1]]:
             with self.assertRaises(ValueError):
                 latency_profile(bad,10000)
+
+
+class TestAssessmentStages(unittest.TestCase):
+    def test_duplicate_is_counted_once_against_the_original_issue(self):
+        from verification.score_meaning import review_breakdown
+        trace = [dict(stage='draft', ms=15), dict(stage='facts', ms=16),
+                 dict(stage='assessment', ms=32, reason='time'),
+                 dict(stage='repair', ms=40, reason='time'),
+                 dict(stage='duplicate', ms=41, reason='time'), dict(stage='withheld', ms=42)]
+        row = dict(elapsed=42, timely=True, stages=trace, text=None)
+        report = review_breakdown([row, dict(row, timely=False, elapsed=9000)])
+        self.assertEqual(report['final_losses'], {'time':1, 'deadline':1})
+        self.assertEqual(report['duplicate_repairs'], 2)
+        self.assertEqual(report['total_stage_ms']['assessment'], 32)
+        for bad in [dict(row,text='not valid'), dict(row,stages=trace[:-1]), dict(row,elapsed=10),
+                    dict(row,stages=trace[:-1]+[dict(stage='assessment',ms=41),trace[-1]])]:
+            with self.assertRaises(ValueError):
+                review_breakdown([bad])
+
+    def test_unresolved_target_cannot_be_used_for_a_dependent_read(self):
+        from verification.score_meaning import conversation_scores
+        def item(n, follow):
+            plan = dict(goal='clarify', awaitingCity=True, correct=False, target='', reads=[])
+            part = dict(ordinal=n, follow=follow, goal='rain' if follow else 'revise', target='Town',
+                        enabled=plan, disabled=plan, priorCity='' if follow else 'Old', disabledCity='' if follow else 'Old')
+            return dict(part, frozen=deepcopy(part))
+        rows = [item(n, n%2==0) for n in range(1,5)]
+        self.assertEqual(conversation_scores(rows)['trip_continuity']['current'], 0)
+        rows[1]['enabled']['reads'] = ['forecast']
+        with self.assertRaises(ValueError):
+            conversation_scores(rows)
+
+
+class TestRoleScores(unittest.TestCase):
+    def test_grounding_and_assessment_errors_remain_separate(self):
+        from verification.score_roles import summarize
+        rows = [dict(language=lang, field='synthetic', expected=good, ground=good, accepted=good, ms=74)
+                for lang in ('hi','en','mixed','en') * 2 for good in (True, False)]
+        model = dict(model='Qwen3-4B', load_ms=501, outputs=rows)
+        rows[0].update(issue='speaker', accepted=False)
+        rows[3].update(ground=True, accepted=True)
+        totals = summarize([model])
+        self.assertEqual(totals['valid_accepted'], 7)
+        self.assertEqual(totals['invalid_accepted'], 1)
+        self.assertEqual(totals['assessor_only_false_accepts'], 8)
+        self.assertEqual(totals['controls_blocked_by_facts'], 7)
+        self.assertEqual(totals['valid_rejected'], {'speaker':1})
+        for invalid in [dict(issue='injected content'), dict(expected=False), dict(accepted=True)]:
+            with self.assertRaises(ValueError):
+                summarize([dict(model,outputs=[dict(rows[0], **invalid)]+rows[1:])])

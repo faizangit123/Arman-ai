@@ -52,3 +52,5 @@ The newest interactive design is Arman V6 Companion.html. The companion code is 
 **[Voice coverage and delivery](../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Bind design states to actual recognition, inference, speech and tool receipts. Mark synthetic demonstrations and pending hardware coverage explicitly. Continue independent design integration while device access is pending.
 
 **[Conversation accuracy](../../docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Connect clarification, pause, correction and resumption to live task state. Share only the verified utterance with captions and mascot animation.
+
+**[Hinglish, memory and first response](../../docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Bind startup and recovery components to actual readiness, language and task state. Ensure a waiting state never implies the model is listening, speaking or finished.

@@ -58,3 +58,5 @@ Some old paths in the user profile are compatibility junctions. Check `Get-Item 
 **[Voice coverage and delivery](ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Keep model files, standalone probe results, build logs and Android caches on D. Record only redacted measurements and source references in the checklist. A D-drive model download supplies workstation evidence only.
 
 **[Conversation accuracy](NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Store frozen comparisons, warm and cold timings and synthetic evaluation logs on D. Keep private recordings, model weights and generated test artifacts outside Git. Record only redacted results and reproducible fixture descriptions.
+
+**[Hinglish, memory and first response](NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Keep timing traces, model caches and diagnostic snapshots on D. Preserve redacted aggregate timings in Git. Separate workstation model load time from Android speech latency.

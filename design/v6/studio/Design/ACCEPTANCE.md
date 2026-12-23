@@ -48,3 +48,5 @@ Use the first command for broad placement. The default 5 dp heuristic is a revie
 **[Voice coverage and delivery](../../../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Check legible Hindi and Hinglish captions, compact screens and large text during speech, permission return and interruption. Reject duplicate playback and false completion states.
 
 **[Conversation accuracy](../../../../docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Check Hindi and Hinglish line wrapping, short corrections and interrupted playback. A revised value must replace stale content without showing a false completion.
+
+**[Hinglish, memory and first response](../../../../docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Verify first-use controls before the first model result. Check correction, cancellation, language switching and resumption on narrow screens and at large text scales.

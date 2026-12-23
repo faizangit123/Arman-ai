@@ -74,3 +74,5 @@ The Full x86_64 build installed and launched on an API 37 emulator in read-only 
 **[Voice coverage and delivery](../../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Keep the floating companion attached to the active voice turn. Synchronize heard words, gaze and captions, discard superseded output and preserve the receipt on return.
 
 **[Conversation accuracy](../../../docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Let the user pause, correct and return by voice. Preserve the current task through app switches and stop superseded narration immediately.
+
+**[Hinglish, memory and first response](../../../docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Reflect a corrected subject in the floating companion. Keep earlier turns out of the new captions and release obsolete playback when the user interrupts.

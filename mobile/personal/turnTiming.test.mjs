@@ -44,3 +44,26 @@ test('muted and unavailable turns cannot generate a playback time',()=>{
     assert.doesNotMatch(describeTiming(timing.snapshot()),/reply playback|playback complete/);
   }
 });
+
+test('per-clause setup, rejection and repair durations use separate clocks and ignore late results',()=>{
+  const turn=turnTiming('Spoken correction',()=>0);
+  const original=turn.record([{stage:'inference',ms:130},{stage:'draft',ms:650,text:'secret'},
+    {stage:'assessment',ms:850,reason:'role'},{stage:'repair',ms:1300},{stage:'complete',ms:1500}]);
+  assert.deepEqual(original.wording,['queue and setup 130 ms · draft 520 ms · assessment (role) 200 ms · repair 450 ms · complete 1500 ms']);
+  for(let i=0;i<8;i++)turn.record([{stage:'deadline',ms:8000}]);
+  assert.equal(turn.snapshot().wording.length,6);
+  assert.equal(original.wording.length,1);
+  turn.mark('stopRequested');
+  assert.equal(turn.record([{stage:'complete',ms:42}]),undefined);
+  assert.doesNotMatch(JSON.stringify(original),/secret/);
+});
+
+test('cold setup is counted once and a warm reply does not inherit the load',()=>{
+  const turn=turnTiming('Speech result',()=>0);
+  turn.record([{stage:'inference',ms:800,loadMs:720},{stage:'draft',ms:1020}]);
+  turn.record([{stage:'inference',ms:15,loadMs:0},{stage:'draft',ms:120}]);
+  assert.deepEqual(turn.snapshot().wording,[
+    'load and probe 720 ms · queue and setup 80 ms · draft 220 ms',
+    'model resident · queue and setup 15 ms · draft 105 ms',
+  ]);
+});

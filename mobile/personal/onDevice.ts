@@ -14,45 +14,60 @@ import {actions as deviceActions,groundedCall} from './deviceCall';
 
 import type {RankRequest} from './mailReading';
 import {meaningCheck} from './meaningCheck';
-import {checkedReply,replyPrompt,replyGrammar,type Observation} from './semanticReply';
+import {checkedReply,replyPrompt,replyGrammar,type Observation,type RevisionIssue} from './semanticReply';
 import {resolveDecision,interpret,type Focus} from './understanding';
 import {planningInstruction,planningPrompt,planSchema,parseSelection,type Tool} from './conversationPlan';
 
-export async function composeReply(data:Observation,language:string,signal:AbortSignal){
+export type WordingTrace={stage:'inference'|'draft'|'repair'|'facts'|'assessment'|'duplicate'|'complete'|'withheld'|'deadline'|'interrupted';ms:number;loadMs?:number;reason?:RevisionIssue};
+export async function composeReply(data:Observation,language:string,signal:AbortSignal,trace?:(entry:WordingTrace)=>void){
   const turn=epoch;
   const live=()=>turn===epoch&&!signal.aborted&&AppState.currentState==='active';
   if(!live())return;
   const quick=data.kind==='progress';
-  const until=performance.now()+(quick?1700:8000);
-  const register: Register=/hinglish|mixed/i.test(language)?'mixed':/^hi/i.test(language)?'hi':'en';
+  const start=performance.now(),until=start+(quick?1700:8000);
   const receipt:Completion={};
+  let closed=false;
+  const mark=(stage:WordingTrace['stage'],reason?:RevisionIssue)=>!closed&&trace?.({stage,ms:Math.round(performance.now()-start),reason,
+    ...(stage==='inference'&&receipt.loadMs!==undefined?{loadMs:receipt.loadMs}:{})});
+  const register: Register=/hinglish|mixed/i.test(language)?'mixed':/^hi/i.test(language)?'hi':'en';
   const result=await timedDecision(data.kind==='source'?data.passage:'',quick?1700:8000,async model=>{
     if(!live())return;
-    const stop=()=>{void model.stopCompletion().catch(()=>{});};
-    signal.addEventListener('abort',stop);
-    try{
-      let issue:'execution'|'grounding'|'meaning'|undefined;
-      const compact=['clarification','followup','summaryCount','progress','workbook','status'].includes(data.kind);
-      for(let attempt=0;attempt<(quick?1:2)&&live()&&performance.now()<until;attempt++){
-        const grammar=replyGrammar(data,language);
-        const draft=await model.completion({messages:replyPrompt(data,language,attempt>0,issue),...(grammar?{grammar}:{}),
-          n_predict:quick?32:data.kind==='source'?200:compact?72:108,temperature:attempt?0.25:0.1,
-          enable_thinking:false,stop:['<|im_end|>','<|im_start|>']});
-        if(!live())return;
-        if(executionClaim(draft.text)){issue='execution';continue;}
-        const accepted=checkedReply(data,draft.text,Date.now(),language);
-        if(performance.now()>=until)return;
-        if(!accepted){issue='grounding';continue;}
-        const verify=meaningCheck(data,accepted,language);
-        if(!verify)return accepted;
-        const assessment=await model.completion({messages:verify.messages,temperature:0,n_predict:78,
-          response_format:{type:'json_schema',json_schema:{strict:true,schema:verify.schema}},
-          enable_thinking:false,stop:['<|im_end|>','<|im_start|>']});
-        if(live()&&performance.now()<until&&verify.accepts(assessment.text))return accepted;
-        issue='meaning';
-      }
-    }finally{signal.removeEventListener('abort',stop);}
-  },'chat',register,receipt).catch(()=>undefined);
+    mark('inference');
+    let issue:RevisionIssue|undefined,previous='';
+    let reviewMs=0;
+    const compact=['clarification','followup','summaryCount','progress','workbook','status'].includes(data.kind);
+    for(let attempt=0;attempt<(quick?1:2)&&live()&&performance.now()<until;attempt++){
+      // Never repeat an assessment on an identical attempt. Reserve
+      // the last measured review duration before spending another decode.
+      if(attempt&&performance.now()+reviewMs>=until)break;
+      const grammar=replyGrammar(data,language);
+      const draft=await model.completion({messages:replyPrompt(data,language,attempt>0,issue),...(grammar?{grammar}:{}),
+        n_predict:quick?32:data.kind==='source'?200:compact?72:108,temperature:attempt?0.25:0.1,
+        enable_thinking:false,stop:['<|im_end|>','<|im_start|>']});
+      if(!live())return;
+      mark(attempt?'repair':'draft',issue);
+      const signature=draft.text.normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();
+      if(attempt&&previous===signature){mark('duplicate',issue);break;}
+      previous=signature;
+      if(executionClaim(draft.text)){issue='execution';mark('facts',issue);continue;}
+      const accepted=checkedReply(data,draft.text,Date.now(),language);
+      if(performance.now()>=until)return;
+      if(!accepted){issue='grounding';mark('facts',issue);continue;}
+      mark('facts');
+      const verify=meaningCheck(data,accepted,language);
+      if(!verify)return accepted;
+      const assessing=performance.now();
+      const assessment=await model.completion({messages:verify.messages,temperature:0,n_predict:78,
+        response_format:{type:'json_schema',json_schema:{strict:true,schema:verify.schema}},
+        enable_thinking:false,stop:['<|im_end|>','<|im_start|>']});
+      reviewMs=performance.now()-assessing;
+      issue=verify.rejection(assessment.text);
+      mark('assessment',issue);
+      if(live()&&performance.now()<until&&!issue)return accepted;
+    }
+  },data.kind==='source'?'document':'chat',register,receipt,signal).catch(()=>undefined);
+  mark(!live()?'interrupted':performance.now()>=until?'deadline':result?'complete':'withheld');
+  closed=true;
   if(live()&&receipt.use&&data.kind!=='progress'){
     if(result)used(receipt);
     lastAnswer=[model(receipt.use.id)[1],receipt.use.task,register,result?'validated':'withheld'].join(' · ');
@@ -71,34 +86,28 @@ export async function rankMail(request:RankRequest,body:string,signal:AbortSigna
     if(!current())return;
     const counts=await Promise.all(request.messages.map(async row=>(await engine.tokenize(row.content)).tokens.length));
     if(!current()||performance.now()>=deadline||counts.reduce((sum,n)=>sum+n,0)+96>(limits?.ctx??1024))return;
-    const stop=()=>void engine.stopCompletion().catch(()=>{});
-    signal.addEventListener('abort',stop);
-    try{
-      const result=await engine.completion({messages:request.messages,n_predict:38,temperature:0,enable_thinking:false,
-        response_format:{type:'json_schema',json_schema:{strict:true,schema:request.format}},stop:['<|im_end|>']});
-      return result.text;
-    }finally{signal.removeEventListener('abort',stop);}
-  },'document',route(body,'document').lang);
+    const result=await engine.completion({messages:request.messages,n_predict:38,temperature:0,enable_thinking:false,
+      response_format:{type:'json_schema',json_schema:{strict:true,schema:request.format}},stop:['<|im_end|>']});
+    return result.text;
+  },'document',route(body,'document').lang,undefined,signal);
   return current()&&performance.now()<deadline?value:undefined;
 }
 
 export async function decideTurn(text:string,focus:Focus,signal:AbortSignal){
-  const live=()=>!signal.aborted&&turn===epoch&&AppState.currentState==='active';
-  const turn=epoch;
+  const turn=epoch,until=performance.now()+5500;
+  // A late independent classification must not enqueue a second decode
+  // after the caller has resumed, even if the native stop callback lags.
+  const live=()=>!signal.aborted&&turn===epoch&&AppState.currentState==='active'&&performance.now()<until;
   const need=route(text,'plan'),receipt:Completion={};
   const value=await timedDecision(text,5500,async engine=>{
     if(signal.aborted||turn!==epoch)return;
-    const stop=()=>{void engine.stopCompletion().catch(()=>{});};
-    signal.addEventListener('abort',stop);
-    try{
-      return await resolveDecision(text,focus,async({messages,format})=>{
-        const result=await engine.completion({messages,enable_thinking:false,temperature:0,n_predict:64,
-          response_format:{type:'json_schema',json_schema:{strict:true,schema:format}},stop:['<|im_end|>']});
-        return result.text;
-      },live);
-    }finally{signal.removeEventListener('abort',stop);}
-  },'plan',need.lang,receipt).catch(()=>undefined);
-  if(value&&turn===epoch&&receipt.use&&!signal.aborted){
+    return await resolveDecision(text,focus,async({messages,format})=>{
+      const result=await engine.completion({messages,enable_thinking:false,temperature:0,n_predict:64,
+        response_format:{type:'json_schema',json_schema:{strict:true,schema:format}},stop:['<|im_end|>']});
+      return result.text;
+    },live);
+  },'plan',need.lang,receipt,signal).catch(()=>undefined);
+  if(value&&live()&&receipt.use){
     lastDecision=[model(receipt.use.id)[1],need.task,need.lang].join(' · ');
     used(receipt);
     return value;
@@ -112,29 +121,25 @@ export async function inferMission(text:string,active:Tool[],signal:AbortSignal)
   const turn=epoch;
   const result=await timedDecision(text,7000,async model=>{
     if(signal.aborted)return;
-    const stop=()=>{void model.stopCompletion().catch(()=>{});};
-    signal.addEventListener('abort',stop);
-    try{
-      return await model.completion({
-        enable_thinking:false,messages:[{role:'system',content:planningInstruction},{role:'user',content:prompt}],
-        response_format:{type:'json_schema',json_schema:{strict:true,schema:planSchema}},
-        n_predict:156,temperature:0,stop:['<|im_end|>'],
-      });
-    }finally{signal.removeEventListener('abort',stop);}
-  },'plan',undefined,receipt).catch(()=>undefined);
+    return await model.completion({
+      enable_thinking:false,messages:[{role:'system',content:planningInstruction},{role:'user',content:prompt}],
+      response_format:{type:'json_schema',json_schema:{strict:true,schema:planSchema}},
+      n_predict:156,temperature:0,stop:['<|im_end|>'],
+    });
+  },'plan',undefined,receipt,signal).catch(()=>undefined);
   const selection=result&&turn===epoch&&!signal.aborted?parseSelection(result.text):undefined;
   if(selection)used(receipt);
   return {selection,rate:result?.timings?.predicted_per_second??0,engine:selection&&receipt.use?'Phone · '+model(receipt.use.id)[1]:'Local rules · model unavailable or invalid'};
 }
 
-export async function interpretDeviceCall(request:string){
+export async function interpretDeviceCall(request:string,signal?:AbortSignal){
   try{
     const result=await timedDecision(request,7000,model=>model.completion({
       enable_thinking:false,messages:[{role:'system',content:'Select the requested Android action. Use none for discussion. Copy target and message body exactly from user words. For a note, target is its text. For calls/apps, body is empty. Never add a name or message.'},{role:'user',content:request}],
       response_format:{type:'json_schema',json_schema:{strict:true,schema:{type:'object',properties:{tool:{type:'string',enum:Object.keys(deviceActions)},target:{type:'string'},body:{type:'string'}},required:['tool','target','body'],additionalProperties:false}}},
       temperature:0,n_predict:110,
-    }));
-    return result?groundedCall(result.text,request):undefined;
+    }),'plan',undefined,undefined,signal);
+    return result&&!signal?.aborted?groundedCall(result.text,request):undefined;
   }catch{return;}
 }
 
@@ -196,17 +201,36 @@ let idle:ReturnType<typeof setTimeout>|undefined;
 let watching:NativeEventSubscription|undefined;
 let releasing:Promise<void>=Promise.resolve();
 let inferenceQueue:Promise<unknown>=Promise.resolve();
-async function timedDecision<T>(request:string,budget:number,work:(model:LlamaContext)=>Promise<T>,task:Task="plan",register?:Register,receipt?:Completion):Promise<T|undefined>{
+async function timedDecision<T>(request:string,budget:number,work:(model:LlamaContext)=>Promise<T>,task:Task="plan",register?:Register,receipt?:Completion,signal?:AbortSignal):Promise<T|undefined>{
+  if(signal?.aborted)return;
+  const until=performance.now()+budget;
   let expired=false,active:LlamaContext|undefined,timer:ReturnType<typeof setTimeout>|undefined;
-  const deadline=new Promise<undefined>(resolve=>{timer=setTimeout(()=>{
-    expired=true;if(active)void active.stopCompletion().catch(()=>{});resolve(undefined);
-  },budget);});
+  const cancelled=()=>expired||signal?.aborted===true||performance.now()>=until;
+  let stop!:()=>void;
+  const deadline=new Promise<undefined>(resolve=>{
+    stop=()=>{
+      if(expired)return;
+      expired=true;
+      // A queued turn never owns the active decoder of another turn.
+      if(active)void active.stopCompletion().catch(()=>{});
+      resolve(undefined);
+    };
+    timer=setTimeout(stop,budget);
+    signal?.addEventListener('abort',stop);
+  });
   const inference=useModel(async model=>{
-    if(expired)return undefined;
+    if(cancelled())return undefined;
     active=model;
     try{return await work(model);}finally{active=undefined;}
-  },{...route(request,task),...(register?{task,lang:register}:{})},()=>expired,receipt);
-  try{return await Promise.race([inference,deadline]);}finally{clearTimeout(timer);}
+  },{...route(request,task),...(register?{task,lang:register}:{})},cancelled,receipt);
+  try{
+    const result=await Promise.race([inference,deadline]);
+    // A delayed JS timer cannot give a slow native completion extra time.
+    return cancelled()?undefined:result;
+  }finally{
+    clearTimeout(timer);
+    signal?.removeEventListener('abort',stop);
+  }
 }
 function evictWhenIdle(){
   clearTimeout(idle);
@@ -345,7 +369,7 @@ export function requestAudition(task:AnswerTask='chat'){
 export function discardAudition(){auditionUntil=0;review=undefined;}
 // Bind evidence inside the serialized invocation, before another queued
 // request can replace the resident context or the active profile.
-type Completion={use?:InferenceUse;epoch?:number};
+type Completion={use?:InferenceUse;epoch?:number;loadMs?:number};
 function used(receipt:Completion){
   if(voice&&receipt.epoch===epoch&&receipt.use)sampled.push(receipt.use);
 }
@@ -502,7 +526,7 @@ export async function qualifyNext(signal:AbortSignal,manual=false,progress?:(val
             if(!pending()||state.mode!==mode||!manual&&!state.d.charging||state.d.busy||state.d.blocked.includes(id)||
               !state.d.installed.includes(id)||!admissible(id,state.d)||until>Date.now())throw Error('Qualification paused');
             const need:Need={...segment,voice:false,length:0};
-            const runtime=await ownContext(need,engine);
+            const runtime=await ownContext(need,engine,()=>!pending());
             if(!pending()||loaded!==engine||limits?.ctx!==2048)throw Error('Qualification paused');
             const before=await native.samplePhone();
             if(!pending()||before.heat<0||before.heat>=2)throw Error('Qualification paused');
@@ -513,13 +537,28 @@ export async function qualifyNext(signal:AbortSignal,manual=false,progress?:(val
             job.signal.addEventListener('abort',stop);
             try{
               const output=await runtime.completion({messages:request.messages,n_predict:request.tokens,
+                ...(request.grammar?{grammar:request.grammar}:{}),
                 temperature:request.format?0:0.1,enable_thinking:false,stop:['<|im_end|>','<|im_start|>'],
                 ...(request.format?{response_format:{type:'json_schema' as const,json_schema:{strict:true,schema:request.format}}}:{})})
                 .catch(error=>{if(!timeout)throw error;return undefined;});
+              // All comparison arms face the same assessment and the same
+              // overall deadline. An unreviewed question cannot qualify a model.
+              let semantic:boolean|undefined;
+              if(request.fact&&output?.text&&!timeout&&pending()&&!executionClaim(output.text)&&
+                   checkedReply(request.fact,output.text,Date.now(),segment.lang)){
+                const verifier=meaningCheck(request.fact,output.text.trim(),segment.lang);
+                if(verifier){
+                  const judged=await runtime.completion({messages:verifier.messages,n_predict:78,temperature:0,
+                    enable_thinking:false,stop:['<|im_end|>','<|im_start|>'],
+                    response_format:{type:'json_schema',json_schema:{strict:true,schema:verifier.schema}}})
+                    .catch(error=>{if(!timeout)throw error;return undefined;});
+                  semantic=!!judged&&!timeout&&verifier.accepts(judged.text);
+                }
+              }
               const ms=Date.now()-start;
               const after=await native.samplePhone();
               if(!pending()||loaded!==engine||after.heat<0||after.heat>=2)throw Error('Qualification paused');
-              return {id:engine,text:output?.text??'',timeout,ms,rate:output?.timings?.predicted_per_second??0,
+              return {id:engine,text:output?.text??'',semantic,timeout,ms,rate:output?.timings?.predicted_per_second??0,
                 load:loadMs,peak:Math.max(before.pssMiB,after.pssMiB),
                 charge:before.charge&&after.charge&&before.charge>=after.charge?before.charge-after.charge:undefined};
             }finally{clearTimeout(timer);job.signal.removeEventListener('abort',stop);}
@@ -585,9 +624,13 @@ async function startModel(pick:Pick){
     throw error;
   }
 }
-async function ownContext(need:Need,manual?:Mode){
+async function ownContext(need:Need,manual?:Mode,cancelled=()=>false,receipt?:Completion){
+  const check=()=>{if(cancelled())throw Error('Interrupted');};
+  check();
   const {d,mode}=await phoneState();
+  check();
   const rows=(manual??mode)==='auto'?await profiles(d,need):[];
+  check();
   // A time-limited, listener-requested test can use only text-qualified
   // segments. No persistent setting changes and no model download.
   const trial=testing&&isolated&&need.voice&&!manual&&mode==='auto'&&candidate!==undefined;
@@ -610,14 +653,22 @@ async function ownContext(need:Need,manual?:Mode){
   }
   if(manual&&manual!=='auto'&&manual!==choice.id)throw Error(choice.reason);
   if(!context||loaded!==choice.id||limits?.ctx!==choice.ctx||limits?.threads!==choice.threads){
+    check();
     await releaseCurrent();
+    check();
+    const setup=performance.now();
     try{context=Promise.resolve(await startModel(choice));}
     catch(error){
+      check();
       if(choice.id==='base'||manual||isolated)throw error;
       runtimeNote='Optional engine failed its probe. Using the bundled model.';
       context=Promise.resolve(await startModel({...choice,id:'base'}));
     }
-  }else limits=choice;
+    if(receipt)receipt.loadMs=Math.round(performance.now()-setup);
+  }else{
+    if(receipt)receipt.loadMs=0;
+    limits=choice;
+  }
   useKey=loaded?identity(d,loaded,choice.ctx):'';
   return context;
 }
@@ -653,10 +704,13 @@ async function useModel<T>(work:(model:LlamaContext)=>Promise<T>,need:Need=class
   try{
     const turn=epoch;
     const invocation=inferenceQueue.then(async()=>{
-      if(cancelled())throw Error('Interrupted');
+      const stale=()=>cancelled()||need.voice&&turn!==epoch;
+      if(stale())throw Error('Interrupted');
       await releasing;
+      if(stale())throw Error('Interrupted');
       watching??=AppState.addEventListener('change',evictWhenIdle);
-      const instance=await ownContext(need).catch(error=>{
+      const instance=await ownContext(need,undefined,stale,receipt).catch(error=>{
+        if(stale())throw error;
         const trace=need.task==='plan'?decisionTrace:answerTrace;
         if(trace&&!trace.completed)trace.reason+=' · Load unavailable';
         throw error;

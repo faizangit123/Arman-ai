@@ -145,6 +145,8 @@ class TestEvidence(unittest.TestCase):
             # Freeze request time only. Real monitoring never changes the clock.
             one = [v.replace(SECOND,FIRST) for v in frame()]
             two = [v.replace(FIRST,refreshed).replace(SECOND,refreshed) for v in frame()]
+            two[1] = (f'first.example reports, Rain shadows. Checked {refreshed[11:16]} UTC. '
+                      f'second.example reports, Rain shadows. Checked {refreshed[11:16]} UTC.')
             card = lambda at: ['scope unverified', 'first.example · '+at, 'second.example · '+at]
             with (patch.object(cli,'datetime') as clock, patch.object(cli,'foreground_labels',
                   side_effect=[(51,one+card(FIRST)), (pid,stale), (51,two+card(refreshed))]+[(51,[])]*7)):
@@ -175,3 +177,108 @@ class TestEvidence(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestTurnTiming(unittest.TestCase):
+    def test_typed_callbacks_are_never_audio_proof(self):
+        from verification.android_evidence import typed_timing
+        label = ('From request acceptance · Typed · result ready 2250 ms · reply playback 2600 ms · '
+                 'playback complete 4300 ms. Android callbacks only. Audio not measured.')
+        line = ('Wording · load and probe 85 ms · queue and setup 12 ms · draft 210 ms · facts 1 ms · '
+                'assessment (speaker) 300 ms · repair (speaker) 123 ms · facts 0 ms · assessment 411 ms · complete 1145 ms')
+        result = typed_timing([label, line, 'Private screen text'])
+        self.assertEqual(result['audible_speech'], 'unverified')
+        self.assertNotIn('Private', str(result))
+        self.assertEqual(result['visible_clauses'][0]['total_ms'], 1145)
+        for bad in [label.replace('Typed', 'Speech result'), label.replace('2600', '9900'),
+                    label.replace('result ready', 'result ready secret')]:
+            self.assertIsNone(typed_timing([bad]))
+        for bad in [line.replace('1145', '714'), line.replace('speaker','private data'),
+                    line.replace('repair (speaker)', 'repair (focus)'), line.replace('facts 0 ms','duplicate 0 ms')]:
+            self.assertIsNone(typed_timing([label, bad]))
+
+    def test_withheld_deadline_and_duplicate_are_kept_as_losses(self):
+        from verification.android_evidence import wording_metrics
+        self.assertEqual(wording_metrics('Wording · deadline 8000 ms')['outcome'], 'deadline')
+        duplicate = ('Wording · model resident · queue and setup 10 ms · draft 80 ms · facts (grounding) 1 ms · '
+                     'repair (grounding) 40 ms · duplicate (grounding) 0 ms · withheld 131 ms')
+        self.assertEqual(wording_metrics(duplicate)['outcome'], 'withheld')
+        self.assertIsNone(wording_metrics(duplicate.replace('withheld', 'complete')))
+
+
+class TestFollowUpEvidence(unittest.TestCase):
+    def test_refinement_requires_new_checks_and_an_answer_with_the_new_scope(self):
+        item = WebObservation('rain shadows', refinement='formation')
+        labels = frame()
+        self.assertEqual(item.see(labels), 'different')
+        labels[0] += ' formation'
+        item.see(labels)
+        self.assertFalse(item.ready())
+        labels[1] = labels[1].replace('occur', 'formation occurs')
+        item.see(labels)
+        self.assertTrue(item.ready())
+        self.assertTrue(item.report()['refined_topic'])
+        self.assertNotIn('formation', str(item.report()))
+        previous = WebObservation('rain shadows', item.coverage(), refinement='formation')
+        previous.see(labels)
+        self.assertFalse(previous.ready())
+
+    def test_a_new_lookup_or_topic_invalidates_unfinished_cards(self):
+        for interruption in ('Web sources · other topic', 'Stop checking sources', 'Finding public sources'):
+            evidence = WebObservation('rain shadows')
+            evidence.see(frame()[:6])
+            evidence.see([interruption])
+            evidence.see(frame()[6:])
+            self.assertFalse(evidence.ready())
+            evidence.see(frame())
+            self.assertTrue(evidence.ready())
+
+    def test_two_independent_phone_checks_with_new_aspect_and_fresh_minutes(self):
+        from unittest.mock import patch
+        import verify_phone_research as cli
+        one = [v.replace(SECOND,FIRST) for v in frame()]
+        card = lambda stamp: ['scope unverified', 'first.example · '+stamp, 'second.example · '+stamp]
+        for missing in ('aspect','clock','process','topic',None):
+            two = [v.replace(FIRST, SECOND) for v in frame()]
+            two[0] += ' formation'
+            topic = 'Rain shadows' if missing!='topic' else 'Rain shadowside'
+            aspect = '' if missing=='aspect' else 'formation'
+            minute = '' if missing=='clock' else 'Checked '+SECOND[11:16]+' UTC.'
+            two[1] = (f'first.example reports, {topic} {aspect}. {minute} '
+                      f'second.example reports, {topic} {aspect}. {minute}')
+            with (patch.object(cli,'datetime') as clock, patch.object(cli,'foreground_labels',
+                  side_effect=[(55,one+card(FIRST)), (56 if missing=='process' else 55,two+card(SECOND))]+[(55,[])]*7)):
+                clock.now.return_value=NOW-timedelta(seconds=4)
+                result = cli.sequence('adb','fixture','rain shadows',prompt=lambda _:None,refinement='formation')
+            if missing:
+                self.assertIsNone(result,missing)
+            else:
+                self.assertTrue(result['contextual_followup'])
+                self.assertTrue(result['matched_answer_times'])
+                self.assertEqual(result['audible_speech'],'unverified')
+                self.assertNotIn('formation',str(result))
+
+    def test_devanagari_marks_stay_in_their_own_word(self):
+        from verification.android_evidence import public_words
+        self.assertTrue(public_words('पानी', 'साफ पानी।'))
+        self.assertFalse(public_words('पान', 'साफ पानी।'))
+
+    def test_discovery_status_retains_denials_and_zero_counts_without_claiming_access(self):
+        row = WebObservation('rain shadows')
+        labels = frame()[:-1]
+        labels.append('mwmbl · quota reached\nwiby · 0 eligible links\nmwmbl · payment required')
+        labels.append('Other content wiby · 7 eligible links')
+        labels.append('wiby · sign-in required for private-test')
+        row.see(labels)
+        self.assertFalse(row.ready())
+        report = row.report()
+        self.assertNotIn('private-test',str(report))
+        self.assertEqual(report['providers'],[])
+        self.assertEqual(report['discovery_status']['mwmbl'],['quota reached','payment required'])
+        row.see(['wiby · 5 eligible links']*2)
+        self.assertTrue(row.ready())
+        self.assertEqual(row.report()['providers'],['wiby'])
+        self.assertEqual(row.report()['discovery_status']['wiby'],['0 eligible links','5 eligible links'])
+        self.assertEqual(report['discovery_status']['wiby'],['0 eligible links'])
+        row.see(['Web sources · other matter'])
+        self.assertEqual(row.report()['discovery_status'],{})

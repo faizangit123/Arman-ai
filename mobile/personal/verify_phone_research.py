@@ -20,8 +20,9 @@ def public_topic(subject):
     return value
 
 
-def observe(adb, serial, subject, prompt=input, previous=None, timed=False, process=None):
-    evidence = WebObservation(public_topic(subject), previous or {}, datetime.now(timezone.utc))
+def observe(adb, serial, subject, prompt=input, previous=None, timed=False, process=None, refinement=''):
+    evidence = WebObservation(public_topic(subject), previous or {}, datetime.now(timezone.utc),
+                              refinement=public_topic(refinement) if refinement else '')
     pid = process[0] if process else None
     for step in range(8):
         prompt('Show the new answer and its comparison card. Press Enter. ' if step == 0 else
@@ -35,26 +36,39 @@ def observe(adb, serial, subject, prompt=input, previous=None, timed=False, proc
         state = evidence.see(labels)
         if state != 'observed' or evidence.unavailable:
             return None
-        if evidence.comparison() and (not timed or evidence.timed_comparison()):
+        # A follow-up and a refresh may retain both publishers. Require
+        # time-bound attribution to avoid borrowing the previous answer.
+        if evidence.comparison() and (not (timed or previous) or evidence.timed_comparison()):
             return evidence.report(entry='foreground Android, input modality unknown')
     return None
 
 
-def sequence(adb, serial, subject, correction=None, refresh=False, recovery=False, timed=False, prompt=input):
+def sequence(adb, serial, subject, correction=None, refresh=False, recovery=False, timed=False,
+             prompt=input, refinement=None):
     # Retain no serial, labels, questions, PID or excerpts in the report.
     subject = public_topic(subject)
     if correction is not None:
         correction = public_topic(correction)
         if subject in correction or correction in subject:
             raise ValueError
+    if refinement is not None:
+        refinement = public_topic(refinement)
+        if (set(subject.split()) & set(refinement.split()) or
+                correction and (refinement in correction or correction in refinement)):
+            raise ValueError
     chain = []
     before = observe(adb, serial, subject, prompt, timed=timed, process=chain)
     if not before:
         return None
+    if refinement:
+        prompt('Press Enter before asking about one additional aspect of this public topic. ')
+        before = observe(adb, serial, subject, prompt, before['matched_checks'], timed, chain, refinement)
+        if not before or not before['refined_topic']:
+            return None
     if recovery:
         prompt('After a disconnected refresh, show the earlier results warning and original cards. Press Enter. ')
         pid, labels = foreground_labels(adb, serial)
-        old = WebObservation(subject)
+        old = WebObservation(subject, refinement=refinement or '')
         if (pid != chain[0] or old.see(labels) != 'observed' or not old.marker or not old.unavailable or
                 not any('offline' in label.casefold() for label in labels) or
                 not old.checked or any(before['matched_checks'].get(host) != when for host, when in old.checked.items())):
@@ -63,7 +77,7 @@ def sequence(adb, serial, subject, correction=None, refresh=False, recovery=Fals
     if refresh or recovery:
         if not recovery:
             prompt('Press Enter when ready to start a fresh check on the phone. ')
-        before = observe(adb, serial, subject, prompt, before['matched_checks'], timed, chain)
+        before = observe(adb, serial, subject, prompt, before['matched_checks'], timed, chain, refinement or '')
         if not before:
             return None
     if correction:
@@ -72,7 +86,8 @@ def sequence(adb, serial, subject, correction=None, refresh=False, recovery=Fals
         if not before:
             return None
     return dict(before, refreshed=bool(refresh or recovery), prior_offline_warning=bool(recovery),
-                corrected=bool(correction), network_transitions='unverified', action_count='unverified')
+                corrected=bool(correction), contextual_followup=bool(refinement),
+                network_transitions='unverified', action_count='unverified')
 
 
 if __name__ == '__main__':
@@ -81,6 +96,7 @@ if __name__ == '__main__':
     parser.add_argument('subject', help='Non-sensitive public test topic as shown in the card')
     parser.add_argument('--adb', default='adb')
     parser.add_argument('--refresh', action='store_true')
+    parser.add_argument('--refinement', help='Distinct public aspect of the same topic, with fresh attributed times')
     parser.add_argument('--correction', help='Distinct second non-sensitive public topic')
     parser.add_argument('--recovery', action='store_true',
                         help='Observe offline warning, original check time and fresh cards after connectivity returns')
@@ -89,7 +105,7 @@ if __name__ == '__main__':
     options = parser.parse_args()
     try:
         result = sequence(options.adb, options.serial, options.subject, options.correction, options.refresh,
-                          options.recovery, options.timed_answer)
+                          options.recovery, options.timed_answer, refinement=options.refinement)
     except (OSError, ValueError, EOFError, ET.ParseError, subprocess.SubprocessError):
         result = None
     if not result:

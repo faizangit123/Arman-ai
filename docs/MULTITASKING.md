@@ -50,3 +50,5 @@ This is an implementation assignment for the V6 Codex session. The GitHub update
 **[Voice coverage and delivery](ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Bind each result to its task, revision and voice turn. Serialize audible output, preserve independent progress and cancel stale speech when interrupted. A language repair must never resubmit a tool action or merge unrelated receipts.
 
 **[Conversation accuracy](NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Give each task its own versioned conversational state. Corrections invalidate only dependent reads and playback. A delayed result from one task must never replace another task’s destination, question or approval.
+
+**[Hinglish, memory and first response](NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Bind late model output, reads and audio to the task and its current revision. Starting a new topic must not erase a paused task or reuse its approvals. Share compatible startup work without mixing conversation state.

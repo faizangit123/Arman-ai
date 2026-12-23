@@ -31,3 +31,5 @@ The colors and textures in the gallery are reference material. Production builds
 **[Voice coverage and delivery](../../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Review responsive surfaces with generated content and long localized captions. Preserve the approved mascot, motion and accessible alternatives while the underlying task changes.
 
 **[Conversation accuracy](../../../docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Preview true multilingual lengths and corrections across the approved boards. Keep visual mockups separate from proof of on-device comprehension and speech.
+
+**[Hinglish, memory and first response](../../../docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Review component behavior with realistic Hindi and Hinglish lengths, interruption and a new task arriving during startup. Keep demonstrations separate from device timings.

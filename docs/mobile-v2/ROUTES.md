@@ -134,3 +134,5 @@ Explicit Wikipedia lookups use App.tsx → researchTopic → research.ts publicL
 **[Voice coverage and delivery](../ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Extend the execution map with requested task, actual model, language, structured outcome, approval revision, playback and fallback reason. Start with reminder review and permission return, then cover handoffs, inbox and memory.
 
 **[Conversation accuracy](../NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Record the prior and corrected target, actual reads, confirmed facts and next focus for each multi-turn path. Verify a pause produces no unintended forecast or external action.
+
+**[Hinglish, memory and first response](../NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Follow each route through resolveQuestion to final read arguments, verified result and voice. Trace general discussion and ambiguous requests even when resolveContext returns no decision.

@@ -82,9 +82,14 @@ test('offline and quota preserve original time without asserting a new check',as
 });
 test('foreground research interruptions accept corrections without a second search command',async()=>{
   const last=await pair();
-  assert.equal(webInterruption('Actually monsoon winds','',null),'Research monsoon winds');
-  assert.equal(webInterruption('Nahi, solar wind','',last),'Research solar wind');
+  assert.equal(webInterruption('Actually monsoon winds','',null),'Actually monsoon winds');
+  assert.equal(webInterruption('Nahi, solar wind','',last),'Nahi, solar wind');
   assert.equal(webInterruption('Aur battery kaisi hai','',last),'Aur battery kaisi hai');
+  const original='I meant photosynthesis, please.';
+  assert.equal(webInterruption(original,'',last),original);
+  assert.equal(webTurn(original,last).query.terms,'photosynthesis');
+  assert.equal(webInterruption('Instead, my private account details','',last),undefined);
+  assert.equal(webInterruption('Actually, open the previous page','',last),undefined);
   assert.equal(webInterruption('Stop checking','',last),'stop');
   assert.equal(webInterruption('What is climate','What is climate change?',last),undefined);
   for(const phrase of ['Actually send my location','open that page','confirm','Actually launch Maps','Actually book it'])

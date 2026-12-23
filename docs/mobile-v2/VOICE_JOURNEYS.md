@@ -94,3 +94,5 @@ Keep paid services off by default. Support configured local inference and genuin
 **[Voice coverage and delivery](../ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Verify a short correction, a longer follow-up and a document question without losing conversational context. Repeat with changed audio route, denied permission and interruption. Check that a missing detail is requested in the intended language.
 
 **[Conversation accuracy](../NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Ask for a missing date, correct a destination, refer back to it indirectly, pause, ask about another topic and resume. Vary language and syntax. Check meaning, cadence and the absence of duplicate speech.
+
+**[Hinglish, memory and first response](../NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Test an English request corrected in Hindi, a Hinglish follow-up, a topic change and explicit resumption. Verify consent, one audible response and no stale city or private data in a public query.

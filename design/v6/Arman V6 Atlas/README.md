@@ -82,3 +82,5 @@ The gallery was checked in a local browser with 51 assertions covering represent
 **[Voice coverage and delivery](../../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Annotate every voice journey with pending, partial, approved, interrupted and recovered states. Reuse the approved visual language across short and document tasks.
 
 **[Conversation accuracy](../../../docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Map correction, clarification, pause, return and failed speech to the active task. Show only the latest target in the foreground journey and overlay.
+
+**[Hinglish, memory and first response](../../../docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Mark pending, corrected, paused, loading and resumed states on the relevant journeys. Check that only the current subject reaches a result screen.

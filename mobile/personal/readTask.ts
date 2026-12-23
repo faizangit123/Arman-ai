@@ -1,7 +1,15 @@
 import {parallelReads} from './parallelReads.ts';
 import {readTools,type ReadTool} from './devicePlan.ts';
 
-export type ReadTask={steps:ReadTool[];results:Partial<Record<ReadTool,string>>;errors:Partial<Record<ReadTool,string>>;cancelled:boolean;meeting?:string};
+export type ReadTask={steps:ReadTool[];results:Partial<Record<ReadTool,string>>;errors:Partial<Record<ReadTool,string>>;cancelled:boolean;meeting?:string;clockAt?:number};
+// Keep historical clock readings distinguishable from a live answer in
+// the briefing, after a restart and when explicitly saved to a note.
+export function readLabel(task:ReadTask,tool:ReadTool){
+  if(tool!=='clock'||!task.results.clock)return readTools[tool];
+  const at=task.clockAt;
+  return readTools.clock+' · '+(at&&Number.isSafeInteger(at)&&at>0&&at<=Date.now()?
+    new Date(at).toLocaleString('en-IN'):'Earlier reading');
+}
 export function newReadTask(steps:ReadTool[],pairedWithResearch=false):ReadTask{
   if(steps.length<(pairedWithResearch?1:2) || steps.length>Object.keys(readTools).length || new Set(steps).size!==steps.length ||
     !steps.every(step=>Object.prototype.hasOwnProperty.call(readTools,step)))throw Error('Invalid phone task.');

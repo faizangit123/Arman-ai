@@ -17,7 +17,8 @@ export type Observation=
   |{kind:'setup';stage:string}
   |{kind:'clarification';field:string;known?:string[]}
   |{kind:'reminderReview';body:string;when:string;changed?:boolean}
-  |{kind:'detail';field:'time'|'meeting start'|'meeting location'|'meeting agenda';value:string}
+  |{kind:'detail';field:'time';value:string;checked:number}
+  |{kind:'detail';field:'meeting start'|'meeting location'|'meeting agenda';value:string}
   |{kind:'meetingBatch';stage:'review'|'verified';minutes:number;count:number}
   |{kind:'memory';stage:'add'|'replace'|'remove'|'retained'|'stored'|'removed';id?:number}
   |{kind:'fileCopy';name:string;folder:string;receipt:string}
@@ -65,8 +66,37 @@ export function offerFacts(current:ProductReview|undefined,prior:ProductReview|u
 }
 const sourceTime=(at:number)=>Number.isSafeInteger(at)&&at>0&&at<8640000000000000?
   new Date(at).toISOString().slice(11,16)+' UTC':'';
+// Only localized nouns, never complete responses. A visible count must
+// refer to one category even if the model also copies the expected label.
+type CountScope=Extract<Observation,{kind:'summaryCount'}>['scope'];
+const countNames:Record<CountScope,string[]>={
+  notes:['नोट्स','नोट','note'],reminders:['रिमाइंडर','रिमाइंडर्स','अनुस्मारक','reminder'],
+  contacts:['संपर्क','सम्पर्क','कॉन्टैक्ट्स','contact'],apps:['ऐप','ऐप्स','एप्लिकेशन','app'],
+  questions:['सवाल','प्रश्न','question','sawal'],routines:['रूटीन','दिनचर्या','routine'],
+  inbox:['इनबॉक्स'],WhatsApp:['व्हाट्सऐप','वॉट्सऐप'],notifications:['सूचनाएँ','सूचनाएं','सूचना','नोटिफिकेशन','notification'],
+  memories:['यादें','मेमोरी','memory'],items:['आइटम','वस्तुएँ','item','entries','entry'],messages:['संदेश','मैसेज','message'],
+};
+function countedEntity(scope:CountScope,has:(noun:string)=>boolean){
+  const mentioned=(key:CountScope)=>has(key)||countNames[key].some(has);
+  if(!mentioned(scope))return false;
+  return !(Object.keys(countNames) as CountScope[]).some(key=>key!==scope&&key!=='items'&&
+    !(key==='messages'&&['WhatsApp','notifications','inbox'].includes(scope))&&mentioned(key));
+}
+// Device-local and independent of network time. Carry a single reading
+// through the proposal, grounded output, captions and playback boundary.
+export function phoneClock(checked=Date.now()){
+  const date=new Date(checked);
+  const value=[date.getHours(),date.getMinutes(),date.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');
+  return {kind:'detail',field:'time',value,checked} as const;
+}
+export function recentClock(value?:string,checked?:number,now=Date.now()){
+  if(!checked||!Number.isSafeInteger(checked)||checked>now||now-checked>=30000)return;
+  const result=phoneClock(checked);
+  return result.value===value?result:undefined;
+}
+export type RevisionIssue='execution'|'grounding'|'meaning'|'time'|'speaker'|'intent'|'focus'|'language'|'schema';
 export function replyPrompt(data:Observation,language:string,repair=false,
-    issue?:'execution'|'grounding'|'meaning'){
+    issue?:RevisionIssue){
   const register=/mixed|hinglish/i.test(language)?'Hinglish in Latin script mixing Hindi and English':/^hi/i.test(language)?'Hindi in Devanagari':'English';
   const hi=/^hi(?:-|$)/i.test(language)&&!/hinglish/i.test(language);
   const mixed=/mixed|hinglish/i.test(language);
@@ -123,6 +153,10 @@ export function replyPrompt(data:Observation,language:string,repair=false,
     case 'progress':task='Describe only this ongoing activity in present progressive, without a result.';break;
     case 'failure':
       facts={operation:data.task,limitation:data.state};
+      if(mixed&&data.state==='permission required'){
+        facts={operation:data.task,access:'permission',status:'abhi zaroori'};
+        task='Roman Hindi mein batao ki kis kaam ke liye permission chahiye. Operation ka naam bilkul wahi rakho. Access milne ya kaam hone ka daava mat karo.';break;
+      }
       if(hi&&data.state==='permission required'){
         facts={कार्य:data.task,स्थिति:'अनुमति आवश्यक'};
         task='कार्य का नाम और आवश्यक अनुमति बताएं। अनुमति मिल जाने का दावा न करें।';break;
@@ -136,18 +170,30 @@ export function replyPrompt(data:Observation,language:string,repair=false,
       if(hi||mixed){
         const target=field&&(hi?field.hi:field.mixed);
         const directionName=hi?role?.hi:role?.mixed;
-        facts={field:[directionName,target??data.field].filter(Boolean).join(' '),role:directionName,
-          purpose:role?undefined:data.field};
-        task=hi?'यात्रा या काम की योजना के लिए उपयोगकर्ता से नीचे दी हुई जानकारी पूछें। नाम और दिशा प्रश्न में रखें। सिर्फ एक सीधा सवाल लिखें।':
-          'Ask the traveller directly for the missing information. Use the direction and the noun from the input together in your question. No explanations.';
+        const connector=field?.type==='calendar date'?(hi?'की':'ki'):field?.type==='clock time'?(hi?'का':'ka'):undefined;
+        const label=[directionName,directionName&&connector,target??data.field].filter(Boolean).join(' ');
+        facts=hi?{आवश्यक_जानकारी:label,role:directionName,उद्देश्य:role?undefined:data.field}:
+          {required:label,role:directionName,purpose:role?undefined:data.field};
+        task=hi?'दिए हुए पूरे विवरण को एक स्वाभाविक प्रश्न में बदलें। पहले दिशा सहित पूरा विवरण रखें, फिर प्रश्नवाचक शब्द रखें। हाँ या नहीं वाला प्रश्न न पूछें।':
+          'Ask one open question in Roman Hindi. Use the complete required noun phrase with its direction before the question word. Do not open with a yes/no particle. The person can respond with one name or value. Never ask for a definition or confirmation.';
         break;
       }
       task='Ask the user for one concrete value they can provide to continue the task. The user knows the answer. Keep the question time-neutral or prospective. Ask directly which value to use, with its purpose. Do not request a definition, explanation, confirmation or an already known field. End with one question mark.';break;
     }
     case 'reminderReview':
       facts={proposedAlert:data.when,subject:data.body,changed:data.changed};
-      task='Ask whether to set a reminder for this subject at the proposed time. Include the subject and timestamp verbatim. No completion claim. End with one question mark.';break;
+      task=hi?'इस एक रिमाइंडर के लिए अनुमति माँगें। विषय और समय ज्यों का त्यों रखें। कोई काम होने का दावा न करें। अंत में एक प्रश्न चिह्न लगाएँ।':
+        'Request approval for one proposed reminder. Use a brief yes or no question with the reminder action, exact subject and exact timestamp. No first person declaration, alternative, recurrence or completion claim. End with one question mark.';
+      if(hi)task+=' रिमाइंडर लगाने का स्पष्ट अनुमति प्रश्न ज़रूरी है। तारीख का मूल रूप रखें, महीने का अनुवाद न करें।';
+      if(data.changed)task+=hi?' बदले हुए समय का स्पष्ट उल्लेख करें।':' Mention that the proposed time has changed.';
+      break;
     case 'detail':
+      if(data.field==='time'){
+        facts=hi?{स्थानीय_समय:data.value}:{deviceClock:data.value};
+        task=hi?'फ़ोन का स्थानीय समय एक छोटे वाक्य में बताएं। अंक और कोलन ज्यों के त्यों रखें।':
+          'State the local clock reading in one short sentence. Copy the 24-hour value with seconds exactly. No other time, place, date or zone.';
+        break;
+      }
       facts={field:data.field,value:data.value};
       task='Tell the user the requested value. Preserve the field and value verbatim with only a short spoken connector. No additions or instructions.';break;
     case 'meetingBatch':
@@ -230,18 +276,32 @@ export function replyPrompt(data:Observation,language:string,repair=false,
   if(data.kind==='workbook'&&data.value.status==='ranked'&&hi){
     const v=data.value;
     facts={स्तंभ:v.metric,अवधि:v.periods,अंक:v.amount,तुलना:v.operation==='min'?'सबसे कम':'सबसे अधिक'};
-    task='तालिका का नतीजा एक छोटे वाक्य में बताएं। स्तंभ, अवधि, तुलना और अंक ज्यों के त्यों रखें। राशि की मुद्रा अज्ञात है। कोई इकाई या मुद्रा न लिखें।';
+    task='तालिका का नतीजा एक छोटे पूरे वाक्य में बताएं। स्तंभ का नाम केवल एक बार लिखें। अवधि, तुलना और अंक ज्यों के त्यों रखें। केवल स्थिर तुलना करें। बदलाव, बढ़त, गिरावट, इकाई या मुद्रा न जोड़ें।';
   }
   if(data.kind==='summaryCount'&&data.priority===undefined&&data.important===undefined&&(hi||mixed)){
-    facts={items:data.scope,count:data.count};
-    task=hi?'कितने '+data.scope+' दिखाई दे रहे हैं? एक छोटे वाक्य में जवाब दें। '+data.scope+' का अनुवाद न करें। अंकों का प्रयोग करें।':
-      'Kitne '+data.scope+' dikh rahe hain? Answer in conversational Hindi with digits and the exact noun '+data.scope+'. Use a Hindi verb.';
+    const noun=hi?countNames[data.scope][0]:data.scope;
+    facts=hi?{वस्तु:noun,संख्या:data.count}:{items:noun,count:data.count};
+    task=hi?'दी गई संख्या और वस्तु का नाम ज्यों का त्यों रखकर एक छोटे वाक्य में गिनती बताएं। संख्या अंक में लिखें।':
+      'Kitne '+noun+' dikh rahe hain? Answer in conversational Hindi with digits and the exact noun '+noun+'. Use a Hindi verb.';
   }
-  const feedback=issue==='execution'?'No action was performed. Do not claim an outcome.':
+  const correction:Partial<Record<RevisionIssue,string>>={
+    time:'Use present tense to ask for the missing information. No prior event is implied.',
+    speaker:'The reader knows the answer and supplies it to you. Ask them directly.',
+    intent:'Request the value itself. Do not offer a service or ask for a definition.',
+    focus:'Ask about this field alone and preserve the stated direction.',
+    language:'Use the requested script and grammar throughout.',
+    schema:'Use a short unambiguous question.',
+  };
+  const feedback=issue&&correction[issue]?correction[issue]:issue==='execution'?'No action was performed. Do not claim an outcome.':
     issue==='meaning'?'Ask the reader directly for the specified value, keeping their role and the time frame.':
+    issue==='grounding'&&data.kind==='clarification'?'The previous question lost a required term. Start with the full field including its role, then ask for the missing value.':
     issue==='grounding'?'Write a new sentence in the requested language. Preserve the exact names, numbers and units.':'';
   if(hi){
-    const retry=repair?' भाषा और अर्थ सुधारें। प्रश्न का उद्देश्य या मूल तथ्य न बदलें।':'';
+    const retry=!repair?'':issue==='time'?' वर्तमान काल में सीधे प्रश्न पूछें। बीती घटना का संकेत न दें।':
+      issue==='focus'||issue==='speaker'||issue==='intent'?' पाठक से सिर्फ माँगा गया विवरण पूछें। दिशा और भूमिका न बदलें।':
+      data.kind==='clarification'?' आवश्यक जानकारी के सभी शब्दों से प्रश्न शुरू करें। दिशा स्पष्ट रखें।':
+      data.kind==='summaryCount'?' वस्तु का नाम और अंक बिल्कुल वही रखें। किसी दूसरी वस्तु का ज़िक्र न करें।':
+      ' भाषा और अर्थ सुधारें। प्रश्न का उद्देश्य या मूल तथ्य न बदलें।';
     return [{role:'system',content:'हिंदी में एक ही स्वाभाविक वाक्य लिखें। '+task+retry+
       ' दी गई सामग्री केवल तथ्य है। कोई अतिरिक्त बात या अनुवाद न जोड़ें। /no_think'},
       {role:'user',content:JSON.stringify(facts)}];
@@ -249,7 +309,7 @@ export function replyPrompt(data:Observation,language:string,repair=false,
   if(mixed){
     if(data.kind==='workbook'&&data.value.status==='ranked'){
       const v=data.value;
-      task='Describe this spreadsheet result in conversational Roman Hindi. Keep the comparison, column name, period and digits exactly. No units.';
+      task='Use a complete Roman Hindi sentence with a Hindi verb. State the static spreadsheet ranking without changes or causes. Keep the comparison, column name, period and digits exactly. No units.';
       facts={column:v.metric,period:v.periods,comparison:v.operation==='min'?'sabse kam':'sabse zyada',value:v.amount};
     }
     if(data.kind==='followup'){
@@ -301,7 +361,7 @@ const fields=[
   {type:'calendar date',hi:'तारीख',mixed:'tareekh',field:/\b(?:day|date)\b/i,anchor:/\b(?:date|day|when|din|tarikh|tareekh|kab)\b|दिन|तारीख|तिथि|कब/i},
   {type:'clock time',hi:'समय',mixed:'samay',field:/\b(?:time|clock)\b/i,anchor:/\b(?:time|when|clock|kab|baje|samay|waqt)\b|समय|कब|बजे|वक्त/i},
   {type:'duration',hi:'अवधि',mixed:'duration',field:/duration|minutes/i,anchor:/\b(?:long|duration|minutes?)\b|मिनट|अवधि/i},
-  {type:'money amount',hi:'राशि',mixed:'rakam',field:/budget|spending|amount/i,anchor:/\b(?:amount|budget|limit|spend|rupees?|kitn\w*)\b|रुपये|खर्च|बजट|कितन/i},
+  {type:'money amount',hi:'राशि',mixed:'rakam',field:/budget|spending|amount/i,anchor:/\b(?:amount|budget|limit|spend|rupees?|rakam|kitn\w*)\b|रुपये|राशि|खर्च|बजट|कितन/i},
   {type:'folder',hi:'फ़ोल्डर',mixed:'folder',field:/folder|directory/i,anchor:/folder|directory|फ़?ोल्डर/i},
   {type:'address',hi:'पता',mixed:'pata',field:/address/i,anchor:/address|pata|पता|पते/i},
   {type:'message',hi:'संदेश',mixed:'message',field:/reply text|reminder text/i,anchor:/wording|reply|message|say|text|लिख|जवाब|संदेश|बोल/i},
@@ -311,8 +371,8 @@ const fields=[
 ];
 const fieldContract=(field:string)=>fields.find(x=>x.field.test(field));
 const direction=[
-  {name:'origin',hi:'प्रस्थान',mixed:'shuruaat',field:/pickup|departure|origin|boarding|starting/i,role:/\b(?:pick(?:ing)?\s*up|depart\w*|from|origin|start\w*|boarding|se|chad\w*)\b|से|प्रस्थान|चढ़|पिकअप/i},
-  {name:'destination',hi:'गंतव्य',mixed:'manzil',field:/arrival|drop|destination|delivery/i,role:/\b(?:arriv\w*|drop\w*|destination|delivery|reach|utarn\w*)\b|गंतव्य|उतर|पहुंच/i},
+  {name:'origin',hi:'प्रस्थान',mixed:'departure',field:/pickup|departure|origin|boarding|starting/i,role:/\b(?:pick(?:ing)?\s*up|depart\w*|from|origin|start\w*|boarding|se|chad\w*|shuru\w*)\b|(?:^|\s)से(?=\s|[?？])|प्रस्थान|चढ़|पिकअप/i},
+  {name:'destination',hi:'गंतव्य',mixed:'destination',field:/arrival|drop|destination|delivery/i,role:/\b(?:arriv\w*|drop\w*|destination|delivery|reach|manzil|utarn\w*)\b|गंतव्य|उतर|पहुंच/i},
   {name:'return',hi:'वापसी',mixed:'wapasi',field:/return/i,role:/\b(?:return\w*|back|wap\w*|vaap\w*)\b|वापस|वापसी/i},
 ];
 export function elicitsValue(field:string,question:string,known:string[]=[]){
@@ -322,6 +382,17 @@ export function elicitsValue(field:string,question:string,known:string[]=[]){
   const requestsValue=/\b(?:what|where|when|which|who|whom|how|specify|provide|tell|share|choose|kya|k[ao]un\w*|kis\w*|kab|kaha\w*|kitn\w*|bata\w*)\b|क्या|किस|कौन|कब|कहाँ|कहां|कितन|बताइ|बताए/iu;
   if(!/^[^?？!]+[?？]$/.test(question)||!requestsValue.test(question))return false;
   if(value&&!value.anchor.test(question))return false;
+  // Initial Hindi kya often marks a yes/no question. A field name
+  // followed by a copula then asks for confirmation, not a value. A
+  // reader-directed polite request or a second interrogative can supply it.
+  const polar=/^(?:क्या|kya)\s+(.+)/iu.exec(question.trim());
+  if(polar&&value){
+    const rest=polar[1];
+    const open=/^(?:है(?=\s)|हैं(?=\s)|hai\b|hain\b)|\b(?:kis\w*|kaun\w*|kab|kahaan?|kitn\w*)\b|किस|कौन|कब|कहाँ|कितन/iu.test(rest);
+    const request=/(?:^|\s)(?:aap|आप|तुम|tum)(?=\s)/iu.test(rest)&&
+      /\b(?:bata\w*|share|de\s+sakt\w*)\b|बता|साझा|दे\s+सकत/iu.test(rest);
+    if(!open&&!request)return false;
+  }
   if(!value&&!field.split(/\s+/).some(w=>w.length>=3&&question.toLowerCase().includes(w.toLowerCase()))&&!/\p{Script=Devanagari}/u.test(question))return false;
   if(value?.type!=='folder'&&direction.some(d=>d.field.test(field)&&!d.role.test(question)))return false;
   if(known.some(k=>{
@@ -334,9 +405,9 @@ export function elicitsValue(field:string,question:string,known:string[]=[]){
   }))return false;
   // An explanation or a question about the assistant's preferences does
   // not provide a value usable by the current tool.
-  return !/\b(?:did|was|were|had|yesterday|tha|thi|thein)\b|(?:^|\s)(?:था|थी|थे)(?=\s|[?？])/iu.test(question)&&
+  return !/\b(?:did|was|were|had|yesterday|tha|thi|thein|(?:aaye|gaye|chale|pahunche|laut\w*)\s+the|already|completed|arrived|departed|returned)\b|(?:^|\s)(?:था|थी|थे|लौटे|लौटी|गए|गयी|गया|चुके|चुकी|पहुँचे|पहुंचे)(?=\s|[?？])/iu.test(question)&&
     !/\b(?:meaning|means?|define|definition|explain|describe|signify|translate|matlab|arth|samjha\w*)\b|मतलब|परिभाषा|अर्थ|समझा|अनुवाद/iu.test(question)&&
-    !/\b(?:should you|do i want|would i|i prefer|i need you to ask|main chaht\w*)\b/iu.test(question);
+    !/\b(?:should you|do i want|would i|i prefer|(?:kya\s+)?main\s+(?:aapko|tumhe)\b.*\b(?:bata\w*|de\s*du\w*)|i need you to ask|main chaht\w*)\b/iu.test(question);
 }
 export function checkedReply(data:Observation,raw:string,now=Date.now(),language=''){
   const text=raw.trim(),s=lower(text);
@@ -389,10 +460,26 @@ export function checkedReply(data:Observation,raw:string,now=Date.now(),language
     if(!elicitsValue(data.field,text,data.known)||digits.length)return;
   }else if(data.kind==='reminderReview'){
     if(!has(data.body)||!hasTime(data.when)||!matches(data.body,data.when)||!/[?？]$/.test(s))return;
-    // Separate an inert quoted subject from the approval it accompanies.
+    // The subject and time are inert. Neither can supply the approval
+    // language, claim a change to the schedule or extend the action.
+    if(!data.body.trim()||!data.when.trim()||!(/^[^?？!]+[?？]$/u.test(s)))return;
     const quoted=['"'+lower(data.body)+'"','“'+lower(data.body)+'”'].find(x=>s.includes(x));
-    const request=quoted?s.replace(quoted,''):s;
+    const request=s.replace(quoted??lower(data.body),' ').replace(lower(data.when),' ');
+    const changed=/\b(?:changed|revised|new time|badal\w*|naya samay)\b|बदल|नए समय|नया समय/iu.test(request);
+    if(changed!==!!data.changed)return;
+    // An explicit approval question can be the action itself. It must
+    // still name the reminder outside its subject and match its time.
+    if(/\b(?:and|also|or|plus|charge|payment|transfer|forward|message|email|purchase|share|order|book|open|grant)\b|और|भुगतान|भेज|खरीद|अनुमति दें/iu.test(request))return;
+    if(!/^(?:(?:please|can you|would you|will you|do you) )?approve (?:the |this |a )?reminder\b/iu.test(request.trim())&&
+       !/\b(?:set|create|remind|schedule|add|karu[nm]?|lagau[nm]?|rakhu[nm]?|banaun|karein|chaht\w*)\b|करूँ|करूं|करें|लगाऊँ|लगाऊं|रखूँ|बनाऊँ|चाहते|चाहती/iu.test(request))return;
+    if(/\b(?:did|was|were|have i|i will|i can|i already|you set|you create|created|sent|tomorrow|today|yesterday|weekly|monthly|instead|again|also|another|or|ya|bhi|nahi|mat|kal|aaj|roz|dobara|send|call|pay|buy|delete)\b|रोज़|कल |आज |फिर |या फिर|भेज|भुगतान|कॉल|हटा/iu.test(request))return;
     if(!/remind|yaad|याद|रिमाइंडर/i.test(request)||/\b(?:every|repeat|cancel|already|daily|never|not)\b|रोज|नहीं|पहले से/i.test(request))return;
+  }else if(data.kind==='detail'&&data.field==='time'){
+    if(!recentClock(data.value,data.checked,now)||!has(data.value)||!matches(data.value))return;
+    const surrounding=s.replace(data.value,' ');
+    // Local connectors may vary. No additional place, day, tense,
+    // conversion, question or claim about a different device.
+    if(!/^(?:[\s.,।]|(?:it['’]s|it|is|the|local|current|right|now|time|on|your|phone|device|clock|reads|shows|abhi|samay|waqt|baje|baj|rahe|hai|hain|ka|par|aapke|mein|अभी|स्थानीय|समय|घड़ी|फ़ोन|फोन|पर|आपके|का|में|बज|रहे|बजे|है|हैं)(?=$|[\s.,।]))+$/iu.test(surrounding))return;
   }else if(data.kind==='detail'){
     if(!data.value||data.value.length>220||!has(data.value)||!has(data.field)||!matches(data.value)||
       /[?？\r\n]/.test(text)||!/^(?:\s|[.,।:–—-]|\b(?:the|is|your|at|on|aapka|ka|hai)\b|है|का|आपका)*$/iu.test(s.replace(lower(data.value),'').replace(data.field,'')))return;
@@ -419,7 +506,7 @@ export function checkedReply(data:Observation,raw:string,now=Date.now(),language
     if(!has(data.name)||!matches(data.name)||/[?？]|\b(?:contact|account|not|never|call you now|phone)\b|नहीं/i.test(s))return;
   }else if(data.kind==='summaryCount'){
     if(/\b(?:scope|subset|schema|variable|field|json)\b|(?:^|\s)(?:count|label)\s*:/iu.test(s))return;
-    if(!has(data.scope)||!Number.isSafeInteger(data.count)||data.count<0||!matches(data.count,...data.important===undefined?[]:[data.important])||
+    if(!countedEntity(data.scope,has)||!Number.isSafeInteger(data.count)||data.count<0||!matches(data.count,...data.important===undefined?[]:[data.important])||
       data.important!==undefined&&(data.important>data.count||data.important<0||!/\bimportant\b|महत्वपूर्ण|ज़रूरी/i.test(s))||
       /\b(?:send|reply|call|received|none|no|not|never)\b|नहीं|[?%₹]/i.test(s))return;
     if(data.priority!==undefined){
@@ -511,10 +598,17 @@ export function checkedReply(data:Observation,raw:string,now=Date.now(),language
       /(?:\b(?:no|not|never|failed|unable|cancel|nahi|tomorrow)\b|नहीं)/i.test(s))return;
   }else if(data.kind==='workbook'&&data.value.status==='ranked'){
     const v=data.value;
-    if(/\b(?:verbatim|metric|period|json|column name|phrase|translate|digits?|label|bolo|likho|batao|jodo)\b|लिखें|बताएं|जोड़ें/i.test(s.replace(lower(v.metric),''))||
+    const prose=s.replace(lower(v.metric),'');
+    const instruction=/\b(?:copy|say|keep|preserve|translate|return|repeat|print|mention|use|include|write|output|report|describe|give|respond)\s+(?:(?:the|this|a|only|exact|original|same|following)\s+)*(?:metric|period|column|value|amount|number|phrase|digits?|label|comparison|result|sentence|name)\b|\b(?:metric|period|column|label|value)\s*[:=]|\b(?:bolo|likho|batao|jodo)\b|लिखें|बताएं|जोड़ें/iu;
+    const foreignPeriod=/\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\b|जनवरी|फ़?रवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|अक्टूबर|नवंबर|दिसंबर/iu;
+    const outside=v.periods.reduce((line,label)=>line.replace(lower(label),''),prose);
+    // An extremum does not establish a trend, a cause or a change to
+    // the sheet. Inspect only prose left after binding the labels.
+    const changeClaim=/\b(?:rose|fell|dropped|grew|shr[aou]nk|changed|reduced|raised|increase[ds]?|decrease[ds]?|declined|because|caused|edited|badha|badhi|ghata|ghati|ghataya|badhaya)\b|(?:^|\s)(?:घट|बढ़|बढ|बदल|गिर|सुधर|किया|कर दी|कारण)[\p{L}\p{M}]*/iu;
+    if(changeClaim.test(outside)||foreignPeriod.test(outside)||instruction.test(prose)||
       /[?？!]|[.।]\s+\p{L}/u.test(s))return;
     if(!has(v.metric)||v.periods.some(p=>!has(p))||v.ties>v.periods.length||!matches(...v.periods,v.amount)||
-      minimum.test(s)!==(v.operation==='min')||maximum.test(s)!==(v.operation==='max')||
+      minimum.test(prose)!==(v.operation==='min')||maximum.test(prose)!==(v.operation==='max')||
       /₹|%|\b(?:not|never|rupees?|inr|rs|mm|kg|rupaye)\b|नहीं|रुप[एय]|रू[प०]|किलो|प्रतिशत/.test(s))return;
   }else if(data.kind==='plan'&&data.rain){
     const r=data.rain;

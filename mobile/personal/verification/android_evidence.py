@@ -60,6 +60,13 @@ def labels_of(tree, package):
             for key in ("text", "content-desc") if (label := node.get(key, "")).strip()]
 
 
+def public_words(words, label):
+    # Include combining marks when bounding Hindi words. A prefix of a
+    # longer topic cannot substantiate a corrected or refined question.
+    return bool(re.search(r'(?<![\w\u0900-\u0963])' + re.escape(words) +
+                          r'(?![\w\u0900-\u0963])', label, re.I))
+
+
 def publisher(host):
     suffix = 3 if re.search(r"\.(?:co|com|org|net|ac|gov|edu)\.[a-z]{2}$", host) else 2
     return ".".join(host.lower().split(".")[-suffix:])
@@ -82,13 +89,14 @@ class WebObservation:
     subject: str
     previous: dict[str, str] = field(default_factory=dict)
     requested: datetime | None = None
+    refinement: str = ""
     providers: set[str] = field(default_factory=set)
+    provider_status: dict[str, list[str]] = field(default_factory=dict)
     marker: bool = False
     unavailable: bool = False
     citations: set[str] = field(default_factory=set)
     checked: dict[str, str] = field(default_factory=dict)
     linked: set[str] = field(default_factory=set)
-    timing: str | None = None
     answer_minutes: dict[str, str] = field(default_factory=dict)
     observed_order: dict[int, str] = field(default_factory=dict)
     last_page: tuple = ()
@@ -136,10 +144,14 @@ class WebObservation:
     def see(self, labels):
         visible = "\n".join(labels)
         current = "web sources · " + self.subject
+        if self.refinement:
+            current += ' ' + self.refinement
         if "Stop checking sources" in visible or "Finding public sources" in visible:
+            self.discard()
             return "checking"
         headings = {label.casefold() for label in labels if label.startswith('Web sources · ')}
         if headings and headings != {current}:
+            self.discard()
             return "different"
         self.marker |= current in headings
         self.link_comparison(labels)
@@ -149,11 +161,12 @@ class WebObservation:
         # Treat an attribution as one answer, never pool single-source replies.
         for label in labels:
             named = {site.lower() for pattern in (QUOTE, LEADING_SOURCE) for site in pattern.findall(label)}
-            if self.subject in label.lower() and len(named) >= 2:
+            # A refinement must be visible in the same attributed answer.
+            # A stale prior answer on the transcript is never sufficient.
+            aligned = all(public_words(word, label) for word in self.refinement.split())
+            if aligned and public_words(self.subject, label) and len(named) >= 2:
                 self.citations = named
                 self.answer_minutes = attributed_minutes(label)
-            if label.startswith("From request acceptance · Typed ·") and "Audio not measured." in label:
-                self.timing = label
         # A clipped heading might be absent. A checked label immediately above
         # a validated URL still binds to that URL, never to another scroll page.
         stamp = host = None
@@ -182,12 +195,37 @@ class WebObservation:
                 host = stamp = None
             if label.startswith("Open source "):
                 host = stamp = None
-            self.providers.update(re.findall(r"\b(mwmbl|wiby) · [1-9]\d* eligible links", label))
+            # Provider counts measure discovery only. Preserve negative
+            # results even if another provider succeeded for this subject.
+            # Ignore raw site failures, URLs and arbitrary chat fragments.
+            for line in label.splitlines():
+                status = re.fullmatch(
+                    r'(mwmbl|wiby) · (0 eligible links|[1-9]\d{0,4} eligible links|quota reached|sign-in required|'
+                    r'access denied|payment required|timed out|offline|network unavailable|redirect declined|unavailable)',
+                    line)
+                if status:
+                    provider, result = status.groups()
+                    seen = self.provider_status.setdefault(provider, [])
+                    if result not in seen:
+                        seen.append(result)
+                    if result[0] in '123456789':
+                        self.providers.add(provider)
         # Use a process-local comparison only. Do not retain screen contents.
         page = (hash(tuple(labels)), len(labels))
         self.repeated = self.repeated + 1 if page == self.last_page else 0
         self.last_page = page
         return "observed"
+
+    def discard(self):
+        # Never pool visible fragments across interrupted requests.
+        self.marker = self.unavailable = False
+        self.pair = None
+        self.provider_status.clear()
+        self.last_page = ()
+        self.repeated = 0
+        for group in (self.citations, self.answer_minutes, self.providers, self.checked,
+                      self.linked, self.observed_order):
+            group.clear()
 
     def coverage(self):
         prior = max(self.previous.values(), default="")
@@ -205,7 +243,97 @@ class WebObservation:
 
     def report(self, entry="typed Android"):
         return {"providers": sorted(self.providers), "source_cards": len(self.observed_order),
+                "discovery_status": {key: list(values) for key, values in self.provider_status.items()},
+                "refined_topic": bool(self.refinement and self.marker),
                 "matched_checks": self.coverage(), "topic": self.marker,
                 "unavailable": self.unavailable, "entry": entry, "comparison_card": self.comparison(),
                 "matched_answer_times": bool(self.timed_comparison()),
                 "automatic_playback": "unverified", "audible_speech": "unverified"}
+
+
+# Read only the app's generated timing labels. Reject arbitrary UI text even
+# when it has the same prefix. These numbers never serve as listener evidence.
+_REASONS = 'execution|grounding|meaning|time|speaker|intent|focus|language|schema'
+_WORDING = re.compile(
+    r'(load and probe|queue and setup|draft|repair|assessment|facts|duplicate|complete|withheld|deadline|interrupted)'
+    r'(?: \((' + _REASONS + r')\))? ([0-9]{1,8}) ms')
+_CALLBACK = re.compile(
+    r'(progress playback|result ready|reply playback|playback complete|playback issue|stop call returned in)'
+    r' ([0-9]{1,8}) ms')
+
+
+def wording_metrics(label):
+    if not label.startswith('Wording · ') or len(label) > 768:
+        return None
+    parts = label.split(' · ')[1:]
+    if not parts or len(parts) > 14:
+        return None
+    stages, elapsed, previous = [], 0, ''
+    transitions = {
+        '': {'load and probe', 'model resident', 'queue and setup'},
+        'load and probe': {'queue and setup'}, 'model resident': {'queue and setup'},
+        'queue and setup': {'draft'}, 'draft': {'facts'},
+        'facts': {'assessment', 'repair'}, 'assessment': {'repair'},
+        'repair': {'facts', 'duplicate'}, 'duplicate': set(),
+    }
+    for index, token in enumerate(parts):
+        if token == 'model resident':
+            name, reason, ms = token, None, 0
+        else:
+            match = _WORDING.fullmatch(token)
+            if not match:
+                return None
+            name, reason, ms = match[1], match[2], int(match[3])
+        if name in ('complete', 'withheld', 'deadline', 'interrupted'):
+            if reason or index != len(parts)-1 or elapsed > ms:
+                return None
+            if name == 'complete' and (previous not in ('facts', 'assessment') or stages[-1][2]):
+                return None
+            return dict(stages=stages, outcome=name, total_ms=ms)
+        if name not in transitions[previous] or name == 'repair' and any(s[0] == 'repair' for s in stages):
+            return None
+        if name == 'repair' and (not reason or stages[-1][2] != reason):
+            return None
+        if reason and name not in ('assessment', 'facts', 'repair', 'duplicate'):
+            return None
+        previous = name
+        elapsed += ms
+        stages.append((name, ms, reason))
+    return None
+
+
+def typed_timing(labels):
+    return _turn_timing(labels, ('Typed',))
+
+
+def voice_timing(labels):
+    # The input label identifies a recognition callback, not a human speaker.
+    return _turn_timing(labels, ('Speech result', 'Partial speech result', 'Spoken correction'))
+
+
+def _turn_timing(labels, accepted):
+    suffix = '. Android callbacks only. Audio not measured.'
+    samples = [label for label in labels if label.startswith('From request acceptance · ')]
+    if len(samples) != 1 or not samples[0].endswith(suffix):
+        return None
+    fields = samples[0][:-len(suffix)].split(' · ')
+    if len(fields) < 3 or fields[1] not in accepted:
+        return None
+    times = {}
+    for token in fields[2:]:
+        if token == 'stop requested':
+            times[token] = True
+            continue
+        m = _CALLBACK.fullmatch(token)
+        if not m or m[1] in times:
+            return None
+        times[m[1]] = int(m[2])
+    if 'playback complete' in times and ('reply playback' not in times or
+            times['reply playback'] > times['playback complete'] or
+            any(key in times for key in ('playback issue', 'stop requested', 'stop call returned in'))):
+        return None
+    clauses = [wording_metrics(label) for label in labels if label.startswith('Wording · ')]
+    if len(clauses) > 6 or None in clauses:
+        return None
+    return dict(entry=fields[1].lower(), callbacks_ms=times, visible_clauses=clauses,
+                audible_speech='unverified', physical_speaker='unverified')

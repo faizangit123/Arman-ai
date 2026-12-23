@@ -208,3 +208,5 @@ python -B mobile/personal/verify_meeting_lookup_access.py adb emulator-5568 desi
 **[Voice coverage and delivery](../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Record source revision, edition, ABI and bundled model for each artifact. Verify actual inference and voice separately on hardware. Work on independent routes during builds and reconcile any source drift.
 
 **[Conversation accuracy](../../docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Record the tested revision, cold and warm startup evidence, task continuity and physical speech separately from package checks. Recheck any module changed after bundling.
+
+**[Hinglish, memory and first response](../../docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Record app launch and model readiness separately from artifact build success. Label simulated handler replay and physical voice verification distinctly.
