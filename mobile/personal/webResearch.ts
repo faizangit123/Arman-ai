@@ -5,7 +5,7 @@ import {compareSchedule,scheduleIntent,scheduleLine} from './hoursEvidence.ts';
 
 export type WebQuery={terms:string;mixed:boolean;definition?:boolean};
 export type Evidence={site:string;url:string;title:string;passage:string;published?:string;checked:number};
-export type WebReport={query:WebQuery;items:Evidence[];selected:number;status:string[];cached?:boolean};
+export type WebReport={query:WebQuery;items:Evidence[];selected:number;status:string[];cached?:boolean;focusUrl?:string};
 export type WebRead=(kind:'mwmbl'|'wiby'|'page',value:string)=>Promise<{
   checked:number;json?:string;title?:string;published?:string;lines?:string[];
 }>;
@@ -24,6 +24,8 @@ export function webTurn(input:string,last?:WebReport|null,checking=false):WebTur
   if(last){
     if(/^(?:check again|refresh(?: sources| results)?|try again|phir se (?:check karo|dekho)|दोबारा देखो)$/.test(q))
       return {kind:'lookup',query:last.query};
+    if(last.focusUrl&&last.items[last.selected]?.url!==last.focusUrl&&
+        /\b(?:that|there|it|this|selected|same|iska|uska|wahi)\b|उसका|इसका|वही/iu.test(q))return {kind:'read',index:-1};
     if(/^(?:which (?:site|source|website) said that|where did you (?:read|find|get) that|kis site ne kaha)$/.test(q))
       return {kind:'read',index:last.selected};
     if(/^(?:compare with (?:the )?second (?:one|source)|compare both)$/.test(q))return {kind:'compare'};
@@ -223,7 +225,14 @@ export async function discover(query:WebQuery,read:WebRead,signal:AbortSignal,pr
       else if(items.length<3){sites.add(link.group);items.push(item);}
     }
   }
-  const selected=before?.items[before.selected]?.url;
+  const selected=before?.focusUrl??before?.items[before.selected]?.url;
+  // Reordered provider results must not substitute a different source for
+  // an explicit choice. A new topic drops the binding. No saved link is
+  // fetched outside the ordinary discovery and page access checks.
+  if(before?.focusUrl){
+    report.focusUrl=before.focusUrl;
+    if(!items.some(it=>it.url===before.focusUrl))status.push('Selected source unavailable');
+  }
   report.selected=Math.max(0,items.findIndex(it=>it.url===selected));
   if(!items.length&&before?.items.length)return {...before,status,cached:true};
   return report;
@@ -251,7 +260,7 @@ export function independentPage(report:WebReport,selected:Evidence){
   });
 }
 export function pageComparison(report:WebReport,index=report.selected,now=Date.now()){
-  if(staleWeb(report,now))return;
+  if(staleWeb(report,now)||report.focusUrl&&report.items[index]?.url!==report.focusUrl)return;
   const a=report.items[index],b=a&&independentPage(report,a);
   if(!a||!b)return;
   const left=measurement(a.passage),right=measurement(b.passage);
@@ -289,6 +298,8 @@ export function restoreWeb(value:any):WebReport|null{
   if(!value||typeof value.query?.terms!=='string'||!permitted(value.query.terms)||typeof value.query.mixed!=='boolean'||
     !Array.isArray(value.items)||value.items.length>4||!Number.isInteger(value.selected)||value.selected<0||
     value.selected>=Math.max(1,value.items.length)||!Array.isArray(value.status)||value.status.some((v:unknown)=>typeof v!=='string'))return null;
+  if(value.focusUrl!==undefined&&(typeof value.focusUrl!=='string'||publicLink(value.focusUrl)?.url!==value.focusUrl||
+     value.items.some((item:Evidence,i:number)=>item?.url===value.focusUrl&&value.selected!==i)))return null;
   for(const row of value.items){
     const link=publicLink(row?.url);
     if(!link||link.url!==row.url||link.site!==row.site||typeof row.title!=='string'||typeof row.passage!=='string'||

@@ -16,7 +16,7 @@ def run():
     if scratch.drive.upper() != "D:" or os.environ.get("OLLAMA_NO_CLOUD") != "1":
         raise RuntimeError("Use the isolated D profile with cloud disabled.")
     scratch=scratch/("talk-"+os.environ["ARMAN_TALK_REV"])
-    if os.environ["ARMAN_TALK_REV"] in {"decision-v3-role-check","decision-v3-reviews","decision-v3-meaning","decision-v3-meaning-registers","decision-v3-meaning-context","decision-v3-meaning-scope","decision-v3-meaning-isolated","decision-v3-meaning-focus","decision-v3-meaning-cost","decision-v3-meaning-turns","decision-v3-meaning-boundary","decision-v3-meaning-sequence","decision-v3-meaning-accuracy","decision-v3-meaning-evidence","decision-v3-meaning-transfer","decision-v3-meaning-continuation","decision-v3-meaning-dialogue","decision-v3-meaning-bilingual","decision-v3-meaning-contrast","decision-v3-meaning-execution"} and (scratch/"direct-results.json").exists():
+    if os.environ["ARMAN_TALK_REV"] in {"decision-v3-role-check","decision-v3-reviews","decision-v3-meaning","decision-v3-meaning-registers","decision-v3-meaning-context","decision-v3-meaning-scope","decision-v3-meaning-isolated","decision-v3-meaning-focus","decision-v3-meaning-cost","decision-v3-meaning-turns","decision-v3-meaning-boundary","decision-v3-meaning-sequence","decision-v3-meaning-accuracy","decision-v3-meaning-evidence","decision-v3-meaning-transfer","decision-v3-meaning-continuation","decision-v3-meaning-dialogue","decision-v3-meaning-bilingual","decision-v3-meaning-contrast","decision-v3-meaning-execution","decision-v3-meaning-scoped"} and (scratch/"direct-results.json").exists():
         scratch=scratch.with_name(scratch.name+"-"+str(time.time_ns()))
     if os.environ.get('ARMAN_WORDING_PROBE') == '1':
         scratch=scratch.with_name('wording-regression-'+str(time.time_ns()))
@@ -31,14 +31,23 @@ def run():
                       GGML_BACKEND_PATH=str(runtime))
     live = os.environ["ARMAN_TALK_REV"] == "live"
     paired = os.environ["ARMAN_TALK_REV"].startswith("decision-")
-    meaning=os.environ["ARMAN_TALK_REV"] in {"decision-v3-meaning","decision-v3-meaning-registers","decision-v3-meaning-context","decision-v3-meaning-scope","decision-v3-meaning-isolated","decision-v3-meaning-focus","decision-v3-meaning-cost","decision-v3-meaning-turns","decision-v3-meaning-boundary","decision-v3-meaning-sequence","decision-v3-meaning-accuracy","decision-v3-meaning-evidence","decision-v3-meaning-transfer","decision-v3-meaning-continuation","decision-v3-meaning-dialogue","decision-v3-meaning-bilingual","decision-v3-meaning-contrast","decision-v3-meaning-execution"}
+    meaning=os.environ["ARMAN_TALK_REV"] in {"decision-v3-meaning","decision-v3-meaning-registers","decision-v3-meaning-context","decision-v3-meaning-scope","decision-v3-meaning-isolated","decision-v3-meaning-focus","decision-v3-meaning-cost","decision-v3-meaning-turns","decision-v3-meaning-boundary","decision-v3-meaning-sequence","decision-v3-meaning-accuracy","decision-v3-meaning-evidence","decision-v3-meaning-transfer","decision-v3-meaning-continuation","decision-v3-meaning-dialogue","decision-v3-meaning-bilingual","decision-v3-meaning-contrast","decision-v3-meaning-execution","decision-v3-meaning-scoped"}
+    outcomes=os.environ['ARMAN_TALK_REV'] in {'decision-v3-outcome-probe','decision-v3-outcome-roles','decision-v3-outcome-delivery','decision-v3-outcome-units','decision-v3-outcome-paired'}
+    if outcomes and (scratch/'Qwen3-4B.log').exists() and not (scratch/'direct-results.json').exists():
+        # Keep a terminated worker's evidence. Never overwrite a scored run
+        # or launch another recovery automatically.
+        if os.environ.get('ARMAN_INTERRUPTED_PROBE') != '1' or (scratch/'interrupted.log').exists():
+            raise ValueError('Check the unfinished outcome probe')
+        shutil.copyfile(scratch/'Qwen3-4B.log', scratch/'interrupted.log')
+    if outcomes and (scratch/'direct-results.json').exists():
+        raise ValueError('Use a fresh outcome fixture')
     roles=os.environ['ARMAN_TALK_REV']=='decision-v3-role-check'
     if roles and (scratch/'direct-results.json').exists():
         raise ValueError('Use a fresh output location for the role diagnostic')
-    reviews=roles or meaning or os.environ["ARMAN_TALK_REV"]=="decision-v3-reviews"
+    reviews=outcomes or roles or meaning or os.environ["ARMAN_TALK_REV"]=="decision-v3-reviews"
     script = "replyScore.mjs" if reviews else "decisionScore.mjs" if paired else "talkEvaluation.mjs"
     audit=os.environ["ARMAN_TALK_REV"]=="decision-v3-audit"
-    cases=[] if live or meaning or roles else json.loads(subprocess.check_output(["node","--experimental-strip-types",str(Path(__file__).with_name(script))]))
+    cases=[] if live or outcomes or meaning or roles else json.loads(subprocess.check_output(["node","--experimental-strip-types",str(Path(__file__).with_name(script))]))
     if audit:
         frozen=Path(os.environ['ARMAN_FROZEN']).resolve()
         if frozen.drive.upper()!='D:' or not frozen.name.startswith('arman-frozen-'):
@@ -69,6 +78,11 @@ def run():
         models = models[:1]
     if (audit or reviews) and not meaning:
         models=models[:1]
+    # One explicit workstation-only recovery for a failed mapped load.
+    # Keep the same inference and grading budgets and a separate artifact.
+    buffered = meaning and os.getenv("ARMAN_QWEN_BUFFERED_RETRY") == "1"
+    if buffered:
+        models = [entry for entry in models if entry[0] == "Qwen3-4B"]
     for name,model,layers in models:
         result={"model":name,"outputs":[]}
         results.append(result)
@@ -80,6 +94,9 @@ def run():
             command=[runtime/"llama-server.exe","--offline","--no-webui","--host","127.0.0.1","--port",str(port),
                 "-m",model,"-c","2048" if paired else "1536","-t","4","-np","1","-ngl",str(layers),
                 "--chat-template-kwargs",'{"enable_thinking":false}']
+            if outcomes or buffered or (name=="Qwen3-4B" and os.environ["ARMAN_TALK_REV"]=="decision-v3-meaning-scoped"):
+                command.extend(["--load-mode","none"])
+                result["loader"]="buffered"
             if not layers:
                 command.extend(["--device","none"])
             env=os.environ.copy()
@@ -101,7 +118,7 @@ def run():
                 else:
                     raise TimeoutError("model startup")
                 result["load_ms"]=round((time.monotonic()-started)*1000)
-                if meaning or roles:
+                if meaning or roles or outcomes:
                     replay=Path(__file__).with_name('roleAudit.mjs' if roles else 'meaningAudit.mjs')
                     observed=subprocess.check_output(['node','--experimental-strip-types',str(replay),str(port),str(result["load_ms"])],
                                                      cwd=root,timeout=360)
@@ -135,6 +152,8 @@ def run():
                 result["error"]=str(error)[:120]
                 print(name,result["error"],flush=True)
             finally:
+                if 'load_ms' not in result:
+                    result["failed_load_ms"]=round((time.monotonic()-started)*1000)
                 if process.poll() is None:
                     process.terminate()
                     process.wait(timeout=12)

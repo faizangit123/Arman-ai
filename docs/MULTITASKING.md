@@ -1,6 +1,6 @@
 # Many tasks in one voice conversation
 
-**[Real conversation and verified execution](REAL_EXECUTION.md)** Report saved capacity, queued work and observed simultaneous operations separately. Verify mixed local and web reads, a blocked shared source, ordered writes and scoped cancellation through the Android entry point. Recognize equivalent compound goals in conversational English, Hindi and Hinglish. Keep a permitted read independent of a prohibited action and preserve valid partial results through recovery.
+**[Model understanding and natural multitasking](REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Plan natural clauses joined by words such as “while” and their Hindi equivalents. Verify independence, prevent private query leakage and preserve valid results when another branch changes. Report saved capacity, queued work and observed simultaneous operations separately. Verify mixed local and web reads, a blocked shared source, ordered writes and scoped cancellation through the Android entry point. Recognize equivalent compound goals in conversational English, Hindi and Hinglish. Keep a permitted read independent of a prohibited action and preserve valid partial results through recovery.
 
 For [natural conversation and implied requests](NATURAL_CONVERSATION.md), connect each inferred dependency to its parent goal. Resolve follow-ups against the correct active task, clarify conflicting references and cancel only work invalidated by a correction.
 

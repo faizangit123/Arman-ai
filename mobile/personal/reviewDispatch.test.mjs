@@ -19,7 +19,7 @@ import {sameMeetingReview} from './meetingAlerts.ts';
 import {staleWeb,pageComparison} from './webResearch.ts';
 const names=['exportSchedule','emailAlertPreview','readMailboxItem','cancelScheduled','alertSetting','routineReview','routineDecision','checkMeetingReceipt','cite','evidence','followWeb','groupCommand','reviewMeetingCommand','reviewMeetingPermission','queueMemory','reviewMemoryAction','removeRelationship',
   'interruptedControl','checkInbox','connectAccount','showInbox','searchControl','chooseRecipient','decideSuggestion','memoryDecision','whatsappSelection','followSource','researchTopic','reminderProposal','reminderProblem','reminderControl','processReminder','resumePhoneAction',
-  'loadWhatsApp','loadAlerts','latestReply','reviewCalendar','calendarIssue','calendarObservation','submitReviewedAction','submitReview',
+  'loadWhatsApp','loadAlerts','latestReply','reviewCalendar','calendarIssue','calendarObservation','dispatchChannel','submitReviewedAction','submitReview',
   'draftFailure','reviewFact','channel','readDraft','presentReview','followUpReview','dismissDraft'];
 const handlers=[];
 function collect(node){
@@ -159,9 +159,11 @@ test('a pending draft or disabled WhatsApp source prevents reading a fresh recip
   assert.deepEqual(calls,['whatsapp']);
   assert.doesNotMatch(JSON.stringify(facts),/Private|Secret|Draft text/);
 });
+import {reviewedChannel} from './channelProof.ts';
 function harness(){
   const calls=[],facts=[];
   const port={
+    AbortController,reviewedChannel,channelRun:ref(null),silenceReply:ref(false),
     calendarGate,matchesReview,draftObservation,isThreadReply,maySubmit,followUpTarget,sameFollowUp,
     accountKey:account=>account.id,selectedMailbox:async()=>({id:'one'}),
     event:ref({}),eventReview:ref(null),pendingReview:ref(null),draftWrite:ref(Promise.resolve()),journal:ref([]),
@@ -174,7 +176,9 @@ function harness(){
     permissionOpen:ref(false),PermissionsAndroid:{PERMISSIONS:{SEND_SMS:'sms',CALL_PHONE:'call'},check:async()=>true},
     phoneApps:{
       directSmsSupported:true,
-      sendSms:async(...args)=>{calls.push(args);return 'fixture';},
+      reserveChannel:async()=> 'fixture-id',revokeChannel:()=>{},
+      sendSms:async(number,body,id)=>{assert.equal(id,'fixture-id');calls.push([number,body]);
+        return {kind:'directSms',id,stage:'submitted',checked:Date.now()};},
       saveEvent:async(...args)=>{calls.push(args);return {state:'inserted'};},
     },
   };
@@ -552,5 +556,38 @@ test('permission recovery requires storage equality and live identity and never 
     await port.resumePhoneAction(pending);
     assert.equal(facts.at(-1).kind,'failure');
     assert.deepEqual(calls,[]);
+  }
+});
+
+test('notification replies require the reviewed snapshot and a matching Android submission receipt',async()=>{
+  for(const fault of ['none','draft','recipient','key','unsupported','string','late','wrong','wrong stage','cancelled']){
+    const {port,submitReview,facts}=harness();
+    const key='f'.repeat(64),name='Fixture: recipient',body='synthetic';
+    const draft={request:{kind:'whatsapp',recipient:fault==='recipient'?'another':name,body,draftOnly:fault==='draft'},
+      destination:{name,address:name},notificationKey:fault==='key'?'':key,subject:''};
+    port.pendingReview.current=draft;
+    const attempts=[];
+    port.phoneApps.mailPreviewsSupported=fault!=='unsupported';
+    port.phoneApps.notificationAction=()=>assert.fail('unguarded reply');
+    port.phoneApps.communicate=async(kind,address,wording,id)=>{
+      attempts.push([kind,address,wording]);
+      if(fault==='string')return 'generic response';
+      if(fault==='late')port.handoffSequence.current++;
+      if(fault==='cancelled')port.channelRun.current.abort();
+      return {kind,id:fault==='wrong'?'unbound':id,checked:Date.now(),stage:fault==='wrong stage'?'handoff':'submitted'};
+    };
+    if(fault==='none'){
+      await submitReview(draft);
+      assert.equal(port.event.current.outcome,'Reply submitted');
+      assert.equal(port.observation.current.stage,'Android submission');
+    }else{
+      await assert.rejects(submitReview(draft));
+      assert.equal(port.observation.current,undefined);
+      assert.notEqual(port.event.current.outcome,'Reply submitted');
+    }
+    await submitReview(draft);
+    assert.equal(facts.at(-1).kind,'failure');
+    assert.equal(facts.at(-1).state,'unverified');
+    assert.deepEqual(attempts,['draft','recipient','key','unsupported'].includes(fault)?[]:[['notificationReply',key+':'+name,body]]);
   }
 });

@@ -58,7 +58,20 @@ export function checkedReadPlan(raw:string,allowed:ReadTool[]):ReadTool[]{
 // Only normalize complete, explicit read requests. Leave dictated messages,
 // filtered mailbox requests, ordering constraints and writes with their own routes.
 export function briefingField(field:string):ReadTool|undefined{
-    const name=field.trim().toLowerCase().replace(/^(?:what(?: is|'s) (?:the )?|what time is it$)/,m=>m.endsWith('it')?'time':'').replace(/^(?:show|check|read|tell me|batao|dikhao|dekho) /,'')
+    // Only remove courtesy and request framing at clause boundaries.
+    // Each remaining noun phrase must match one bounded read in full.
+    const source=field.trim().toLowerCase().replace(/[.!?।]+$/u,'')
+      .replace(/^(?:(?:also|please|could you|would you|can you|kindly|zara|please|mujhe|ज़रा|कृपया|मुझे|साथ ही)\s+)+/iu,'')
+      .replace(/^(?:tell me |show me |check |read (?:out )?|list |give me |let me know )/iu,'')
+      .replace(/^(?:when (?:is|does)|what time (?:is|does)(?! it\b)|what(?:'s| is) on) (?:the |my )?/iu,'')
+      .replace(/\s+(?:please|start|starts|scheduled for|bhi|bhi bata do|bhi dikhao|bhi bata dena|kab hai|kitne baje hai|कब है|कितने बजे है|(?:भी )?(?:बताओ|बता दो|दिखाओ|दिखा दो|पढ़ो|पढ़ दो|चेक करो))$/iu,'')
+      .replace(/^(?:मेरी|मेरा|मेरे)\s+/u,'');
+    if(/^(?:अगली|agli|next) (?:मीटिंग|बैठक|meeting|appointment)$/iu.test(source))return 'nextMeeting';
+    if(/^(?:अभी )?(?:कितने बजे हैं?|क्या समय है|का समय|टाइम|समय|time)$|^abhi (?:kitne baje hain?|kya (?:time|waqt) hai)$/iu.test(source))return 'clock';
+    if(/^(?:सहेजे हुए |सेव किए हुए )?(?:नोट्स|नोट)$/u.test(source))return 'notes';
+    if(/^(?:रिमाइंडर|रिमाइंडर्स|अनुस्मारक)$/u.test(source))return 'reminders';
+    if(/^(?:आज|कल) (?:का |की )?(?:कैलेंडर|शेड्यूल|कार्यक्रम)$/u.test(source))return source.startsWith('आज')?'todayAgenda':'tomorrowAgenda';
+    const name=source.replace(/^(?:what(?: is|'s) (?:the )?|what time is it$)/,m=>m.endsWith('it')?'time':'').replace(/^(?:show|check|read|tell me|batao|dikhao|dekho) /,'')
       .replace(/^(?:mera|mere|meri|my|the) /,'').replace(/ (?:batao|dikhao|dekho|padho|check karo|bata do|bhi batao)$/,'');
     return /^(?:aaj ka (?:calendar|schedule|agenda)|today['’]s (?:calendar|schedule|agenda))$/.test(name)?'todayAgenda':
       /^(?:kal ka (?:calendar|schedule|agenda)|tomorrow['’]s (?:calendar|schedule|agenda))$/.test(name)?'tomorrowAgenda':

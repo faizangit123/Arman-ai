@@ -53,3 +53,34 @@ class PanelEvidence(unittest.TestCase):
                 self.assertEqual(result['physical_audio'],'unverified')
                 for private in (q,'12:21','abc','33'):
                     self.assertNotIn(private,str(result))
+
+
+class AllocationHistory(unittest.TestCase):
+    def test_three_scoped_turns_require_correct_revision_and_changed_process(self):
+        from verification.panel_evidence import allocation_sequence
+
+        def replay(processes=(11,11,12), change=None):
+            prompts=[]
+            def prompt(text):
+                if '“' in text:
+                    prompts.append(text.split('“')[1].split('”')[0])
+            def screen():
+                i=len(prompts)-1
+                labels = [prompts[-1], 'Arman','Allocation','Arithmetic checked',
+                          ['Each share gets 21 minutes.', 'Har hisse mein 18 minutes hain.',
+                           'हर हिस्से को २४ मिनट मिलेंगे।'][i],
+                          ['(96 − 12) ÷ 4 = 21 minutes', '(96 − 24) ÷ 4 = 18 minutes',
+                           '(96 − 24) ÷ 3 = 24 minutes'][i]]
+                if i==2 and change:
+                    labels[change[0]]=change[1]
+                return processes[i],labels
+            return allocation_sequence(screen,prompt)
+        result=replay()
+        self.assertEqual(result['checked_formulas'],3)
+        self.assertEqual(result['speech'],'unverified')
+        self.assertNotIn('minutes',str(result))
+        self.assertIsNone(replay((11,11,11)))
+        self.assertIsNone(replay((11,12,13)))
+        for change in [(1,'Task details'),(4,'Each share is 24 minutes.'),(4,'हर हिस्से को १८ मिनट मिलेंगे।'),
+                       (5,'(96 − 24) ÷ 4 = 18 minutes'),(3,'Partial result')]:
+            self.assertIsNone(replay(change=change))

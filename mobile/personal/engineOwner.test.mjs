@@ -654,3 +654,22 @@ test('decision attribution stays attached to the completing decoder through a la
   assert.equal(next?.serving,'base');
   assert.equal(first.serving,'four');
 });
+
+test('a pressured automatic path skips protected comparison records without bypassing thermal checks',async()=>{
+  const phone=handset(),api=phone.state();
+  phone.device.heat=4;
+  await api.inferMission('Forecast tomorrow?',[],new AbortController().signal);
+  assert.deepEqual(phone.calls,[]);
+  assert.ok(!phone.accesses.some(k=>k.includes('profile')||k.includes('listening')));
+  phone.device.heat=0;
+  await api.inferMission('Forecast tomorrow?',[],new AbortController().signal);
+  assert.deepEqual(phone.calls,['load base','invoke base']);
+  assert.ok(!phone.accesses.some(k=>k.includes('profile')||k.includes('listening')));
+});
+test('a cold refusal bypasses both device inference and unrelated local model loading',async()=>{
+  const phone=handset(),api=phone.state();
+  for(const text of ['ना किसी को फोन करना, ना मेरा पता बताना','Never dial the office','Kisi ko call mat karo']){
+    assert.equal(await api.interpretDeviceCall(text,new AbortController().signal),undefined);
+  }
+  assert.deepEqual(phone.calls,[]);
+});

@@ -364,3 +364,42 @@ def _turn_timing(labels, accepted):
         return None
     return dict(entry=fields[1].lower(), callbacks_ms=times, visible_clauses=clauses,
                 audible_speech='unverified', physical_speaker='unverified')
+
+
+_READ_SAMPLE = re.compile(
+    r'Last (phone|web) check · (\d{1,3}) started · peak (\d) · longest wait '
+    r'(\d{1,8}(?:[.]\d{1,16})?) ms · (\d{1,8}(?:[.]\d{1,16})?) (ms|s) elapsed')
+
+
+def read_metrics(labels):
+    """Parse phone and web worker counters, never infer cross-queue overlap.
+
+    No chat, source, URL, message, contact or profile is captured. A worker
+    can time out, fail or be cancelled, so it is not a successful read.
+    """
+    records = {}
+    for label in labels:
+        if not label.startswith(('Last phone check · ', 'Last web check · ')):
+            continue
+        matched = _READ_SAMPLE.fullmatch(label)
+        if not matched:
+            return None
+        lane, count, peak, queued, elapsed, unit = matched.groups()
+        count, peak = int(count), int(peak)
+        if count > (100 if lane == 'web' else 10) or peak > min(3, count) or bool(peak) != bool(count):
+            return None
+        if (lane == 'web') != (unit == 's'):
+            return None
+        duration = float(elapsed) * (1000 if unit == 's' else 1)
+        # Web UI rounds seconds to one decimal place. Never overstate precision.
+        resolution = 100 if unit == 's' else 1
+        if float(queued) > duration + resolution/2:
+            return None
+        record = dict(started=count, peak_workers=peak, last_start_ms=round(float(queued)),
+                      elapsed_ms=round(duration), display_resolution_ms=resolution)
+        if lane in records and records[lane] != record:
+            return None
+        records[lane] = record
+    if not records:
+        return None
+    return dict(queues=records, cross_queue_overlap='unverified', completed_reads='unverified')

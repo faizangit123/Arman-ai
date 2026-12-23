@@ -340,12 +340,65 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
                 "previews"->MailPreview.messages(false)
                 "target"->MailPreview.replyTarget()
                   "whatsapp"->MailPreview.whatsAppPreviews()
-                "reply"->MailPreview.reply(id,body)
                 else->error("Unknown notification action.")
             })
         } catch(e:Exception){p.reject("ALERT",e.message ?: "The notification action is unavailable.",e)}
     }
-    @ReactMethod fun communicate(kind:String,number:String,body:String,p:Promise) {
+    // An approval is one-use, bound to the exact foreground activity,
+    // destination and contents. Never persist an unconsumed grant.
+    private data class Grant(val id:String,val kind:String,val number:String,val body:String,
+        val owner:java.lang.ref.WeakReference<android.app.Activity>,val expires:Long)
+    private val grant=java.util.concurrent.atomic.AtomicReference<Grant?>()
+    private fun foreground()=ctx.currentActivity?.takeIf {
+        !it.isFinishing && !it.isDestroyed && ctx.lifecycleState==com.facebook.react.common.LifecycleState.RESUMED
+    }
+    @ReactMethod fun reserveChannel(kind:String,number:String,body:String,p:Promise) {
+        val owner=foreground()
+        val validTarget=if(kind=="notificationReply") {
+            BuildConfig.FLAVOR=="full" && body.isNotBlank() && number.length in 66..465 &&
+                number[64]==':' && number.substring(0,64).matches(Regex("[a-f0-9]{64}")) &&
+                number.substring(65).isNotBlank()
+        } else number.matches(Regex("[+]?[0-9]{6,15}"))
+        if(owner==null || kind !in setOf("dial","call","sms","whatsapp","directSms","notificationReply") ||
+            !validTarget || body.length>4000 ||
+            (kind in setOf("call","dial") && body.isNotEmpty()) ||
+            (kind=="directSms" && (body.isBlank() || BuildConfig.FLAVOR!="full"))) {
+            p.reject("REVIEW","Return to the foreground and review the destination.")
+            return
+        }
+        val id=java.util.UUID.randomUUID().toString()
+        val lease=Grant(id,kind,number,body,java.lang.ref.WeakReference(owner),android.os.SystemClock.elapsedRealtime()+5000)
+        grant.set(lease)
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({grant.compareAndSet(lease,null)},5000)
+        p.resolve(id)
+    }
+    @ReactMethod fun revokeChannel(id:String) {
+        val active=grant.get() ?: return
+        if(active.id==id)grant.compareAndSet(active,null)
+    }
+    private fun consumeChannel(id:String,kind:String,number:String,body:String):Boolean {
+        val active=grant.get() ?: return false
+        val owner=foreground() ?: return false
+        return active.id==id && active.owner.get()===owner && active.kind==kind && active.number==number &&
+            active.body==body && android.os.SystemClock.elapsedRealtime()<active.expires && grant.compareAndSet(active,null)
+    }
+    private fun channelReceipt(id:String,kind:String,stage:String)=Arguments.createMap().apply {
+        putString("id",id);putString("kind",kind);putString("stage",stage)
+        putDouble("checked",System.currentTimeMillis().toDouble())
+    }
+    @ReactMethod fun communicate(kind:String,number:String,body:String,id:String,p:Promise) {
+        if(kind=="notificationReply"){
+            try{
+                check(BuildConfig.FLAVOR=="full")
+                MailPreview.reply(number.substringBefore(':'),number.substringAfter(':'),body){
+                    consumeChannel(id,kind,number,body)
+                }
+                p.resolve(channelReceipt(id,kind,"submitted"))
+            }catch(_:Exception){
+                p.reject("REPLY","Reply unconfirmed. Check the original conversation before trying again.")
+            }
+            return
+        }
         if(!number.matches(Regex("[+]?[0-9]{6,15}")) || body.length>4000) {
             p.reject("CONTACT","Choose a valid phone number and a message under 4,001 characters.")
             return
@@ -357,14 +410,18 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
             "whatsapp" -> link("https://wa.me/"+number.removePrefix("+")+"?text="+Uri.encode(body)).setPackage("com.whatsapp")
             else -> { p.reject("CHANNEL","Unsupported communication channel."); return }
         }
-        if(!launch(intent)) {p.reject("HANDOFF","Android could not start the requested "+kind+" action."); return}
-        p.resolve(if(kind=="call") "Requested a call to "+number+" through Android."
-                  else if(kind=="dial") "Opened the dialer for "+number+". Tap Call when ready."
-                  else "Opened a "+(if(kind=="sms") "text message" else "WhatsApp")+" draft for "+number+". Review it and tap Send in the app.")
+        UiThreadUtil.runOnUiThread {
+            if(!consumeChannel(id,kind,number,body)){
+                p.reject("REVIEW","Communication review expired.")
+            }else if(!launch(intent)){
+                p.reject("HANDOFF","Android could not start the requested action.")
+            }else p.resolve(channelReceipt(id,kind,if(kind=="call") "requested" else "handoff"))
+        }
     }
-    @ReactMethod fun sendSms(number:String,body:String,p:Promise) {
+    @ReactMethod fun sendSms(number:String,body:String,id:String,p:Promise) {
         if(BuildConfig.FLAVOR != "full"){p.reject("UNAVAILABLE","Use the SMS composer in this edition.");return}
-        ApprovedSms.send(ctx,number,body,p)
+        ApprovedSms.send(ctx,number,body,p,{consumeChannel(id,"directSms",number,body)},
+            {channelReceipt(id,"directSms","submitted")})
     }
     private fun attachmentInfo(uri:Uri):Pair<Int,String> {
         require(uri.scheme=="content"){"Choose a file with Android’s document picker."}

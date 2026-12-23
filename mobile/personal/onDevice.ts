@@ -1,3 +1,4 @@
+import type {allocationPrompt} from './allocation';
 import {AppState,NativeModules,type NativeEventSubscription} from 'react-native';
 import {audition,gradeAudio,restoreAudio,textOnly,type InferenceUse,type Audition} from './audioEvidence';
 import type {TurnSample} from './turnTiming';
@@ -15,7 +16,7 @@ import {actions as deviceActions,groundedCall} from './deviceCall';
 import type {RankRequest} from './mailReading';
 import {meaningCheck} from './meaningCheck';
 import {checkedReply,replyPrompt,replyGrammar,type Observation,type RevisionIssue} from './semanticReply';
-import {resolveDecision,interpret,type Focus} from './understanding';
+import {resolveDecision,interpret,outboundLimits,type Focus} from './understanding';
 import {planningInstruction,planningPrompt,planSchema,parseSelection,type Tool} from './conversationPlan';
 
 export type WordingTrace={stage:'inference'|'draft'|'repair'|'facts'|'assessment'|'duplicate'|'complete'|'withheld'|'deadline'|'interrupted';ms:number;loadMs?:number;reason?:RevisionIssue};
@@ -35,7 +36,7 @@ export async function composeReply(data:Observation,language:string,signal:Abort
     mark('inference');
     let issue:RevisionIssue|undefined,previous='';
     let reviewMs=0;
-    const compact=['clarification','followup','summaryCount','progress','workbook','status'].includes(data.kind);
+    const compact=['clarification','followup','summaryCount','progress','workbook','status','allocation','failure'].includes(data.kind);
     for(let attempt=0;attempt<(quick?1:2)&&live()&&performance.now()<until;attempt++){
       // Never repeat an assessment on an identical attempt. Reserve
       // the last measured review duration before spending another decode.
@@ -93,6 +94,20 @@ export async function rankMail(request:RankRequest,body:string,signal:AbortSigna
   return current()&&performance.now()<deadline?value:undefined;
 }
 
+export async function chooseReadPlan(text:string,request:ReturnType<typeof allocationPrompt>|ReturnType<typeof import('./researchGroup').compoundPrompt>,signal:AbortSignal){
+  if(signal.aborted||outboundLimits(text))return;
+  const receipt:Completion={},turn=epoch;
+  const result=await timedDecision(text,4500,async engine=>{
+    const value=await engine.completion({messages:request.messages,enable_thinking:false,temperature:0,n_predict:40,
+      response_format:{type:'json_schema',json_schema:{strict:true,schema:request.format}},stop:['<|im_end|>']});
+    const decoded=JSON.parse(value.text),fields=request.format.properties;
+    if('decision' in fields)return decoded.decision==='independent'?'independent':'clarify';
+    return fields.roles.enum.includes(decoded.roles)?String(decoded.roles):'unclear';
+  },'plan',route(text,'plan').lang,receipt,signal).catch(()=>undefined);
+  if(signal.aborted||turn!==epoch)return;
+  if(result&&receipt.use)used(receipt);
+  return result;
+}
 export async function decideTurn(text:string,focus:Focus,signal:AbortSignal){
   const turn=epoch,until=performance.now()+5500;
   // A late independent classification must not enqueue a second decode
@@ -135,6 +150,7 @@ export async function inferMission(text:string,active:Tool[],signal:AbortSignal)
 }
 
 export async function interpretDeviceCall(request:string,signal?:AbortSignal){
+  if(signal?.aborted||outboundLimits(request))return;
   try{
     const result=await timedDecision(request,7000,model=>model.completion({
       enable_thinking:false,messages:[{role:'system',content:'Select the requested Android action. Use none for discussion. Copy target and message body exactly from user words. For a note, target is its text. For calls/apps, body is empty. Never add a name or message.'},{role:'user',content:request}],
@@ -149,6 +165,7 @@ export async function chooseGoalTools(goal:string):Promise<{selection:Selection;
   const catalog=Object.entries(labels).map(([id,name])=>id+' = '+name).join('\n');
   const instruction='Select tool calls in dependency order. Return {"calls":[{"tool":"identifier","match":""}]}. For a named contact or topic copy the exact search words into match. Otherwise leave match empty. Use only relevant tools. Do not supply tool results.\n'+catalog;
   const empty:Selection={tools:[],queries:[],operations:[]};
+  if(outboundLimits(goal))return {selection:empty,origin:'Excluded'};
   // Personal tool selection is local. Chat preferences never authorize goal uploads.
   try{
     const result=await timedDecision(goal,explicitSources(goal).length?6500:18000,model=>model.completion({
@@ -280,7 +297,7 @@ export function resolveRegister(text:string,suggested?:Register):Register{
   const actual=route(text,'plan').lang;
   // A decoder defaulting every turn to English must not override a known
   // Hindi script or a Roman Hindi turn recognized in the current session.
-  const clearEnglish=/\b(?:why|which|where|does|would|should|could|will|what|how)\b/i.test(text)&&
+  const clearEnglish=/\b(?:why|which|where|does|would|should|could|might|will|what|how)\b/i.test(text)&&
     /\b(?:the|it|you|they|we|someone|somebody|there|that|this|a|an|to|with|about|for)\b/i.test(text);
   const value=actual==='hi'||actual==='mixed'||clearEnglish?actual:
     suggested==='hi'&&!/\p{Script=Devanagari}/u.test(text)?'mixed':suggested??actual;
@@ -654,6 +671,7 @@ async function startModel(pick:Pick,cancelled=()=>false,sample?:LoadSample){
        (id!=='base'&&stressed(pressure)))throw new PreparationPaused('Phone resources changed');
     const verifyAt=performance.now();
     if(id!=='base'){
+      if(verifyAt-before>18000)throw new PreparationPaused('Model startup exceeded the local limit');
       // No user data. A process death before the success marker quarantines this file.
       const probe=await instance.completion({messages:[{role:'user',content:'Return JSON with the field ready set to true. /no_think'}],
         n_predict:26,temperature:0,enable_thinking:false,response_format:{type:'json_schema',json_schema:{strict:true,
@@ -678,11 +696,16 @@ async function startModel(pick:Pick,cancelled=()=>false,sample?:LoadSample){
 async function ownContext(need:Need,manual?:Mode,cancelled=()=>false,receipt?:Completion,sample?:LoadSample,
     snapshot?:Awaited<ReturnType<typeof phoneState>>){
   const selecting=performance.now();
-  const check=()=>{if(cancelled())throw Error('Interrupted');};
+  const check=()=>{if(cancelled()||AppState.currentState!=='active')throw Error('Interrupted');};
   check();
   const {d,mode}=snapshot??await phoneState();
   check();
-  const rows=(manual??mode)==='auto'?await profiles(d,need,need.voice):[];
+  // Avoid encrypted profile fan-out on a path that can only serve the
+  // bundled model. The selector still owns pressure and manual policy.
+  const now=Date.now();
+  const canCompare=(manual??mode)==='auto'&&!stressed(d)&&!d.low&&d.available>d.threshold+160&&
+    d.heat<4&&now>=(manual?0:until)&&need.length<=4096&&(!need.voice||!!path);
+  const rows=canCompare?await profiles(d,need,need.voice&&!isolated):[];
   check();
   // A time-limited, listener-requested test can use only text-qualified
   // segments. No persistent setting changes and no model download.
@@ -768,7 +791,7 @@ async function useModel<T>(work:(model:LlamaContext)=>Promise<T>,need:Need=class
   try{
     const turn=epoch;
     const invocation=inferenceQueue.then(async()=>{
-      const stale=()=>cancelled()||need.voice&&turn!==epoch;
+      const stale=()=>cancelled()||AppState.currentState!=='active'||need.voice&&turn!==epoch;
       if(stale())throw Error('Interrupted');
       await releasing;
       if(stale())throw Error('Interrupted');

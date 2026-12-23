@@ -9,7 +9,9 @@ export type CalendarFact=
   |{kind:'calendar';stage:'choose';names:string[]}
   |{kind:'calendar';stage:'review'|'conflict'|'present'|'inserted';title:string;when:string;minutes:number;calendar:string};
 
+import {perShare,restoreAllocation,type AllocationFact} from './allocation.ts';
 export type Observation=
+  |AllocationFact
   |CalendarFact
   |DraftObservation
   |{kind:'queuedMail';target:string;id:number;when:string}
@@ -27,7 +29,7 @@ export type Observation=
   |{kind:'summaryCount';checked?:number;scope:'commitments'|'preferences'|'WhatsApp'|'inbox'|'reminders'|'notifications'|'memories'|'notes'|'apps'|'contacts'|'routines'|'questions'|'items'|'messages';count:number;priority?:boolean;important?:number}
   |{kind:'search';stage:'review'|'handoff'|'inventory unavailable'|'paused'|'discarded';topic:'flight'|'rail'|'web';query?:string}
   |{kind:'progress';task:string}
-  |{kind:'failure';task:string;state:'unverified'|'permission required'|'lookup refused'|'sharing refused'|'interrupted'}
+  |{kind:'failure';task:string;state:'unverified'|'permission required'|'lookup refused'|'sharing refused'|'call refused'|'communication refused'|'interrupted'}
   |{kind:'workbook';value:Comparison}
   |{kind:'plan';destination:string;day:string;missing?:string;rain?:{source:string;mm:number;checked:number};
     inventory:string[];meetingEnd?:string;reminder?:string}
@@ -105,6 +107,16 @@ export function replyPrompt(data:Observation,language:string,repair=false,
   let facts:unknown=data.kind==='status'?{task:data.task,state:data.state}:data;
   let task:string;
   switch(data.kind){
+    case 'allocation':{
+      const unit=data.record.unit;
+      const minutes=unit==='minutes';
+      facts=hi?{'प्रत्येक हिस्से की मात्रा':data.each,इकाई:minutes?'मिनट':'रुपये'}:mixed?
+        {'har hisse ka amount':data.each,unit:minutes?'minutes':'rupees'}:{amountForEachShare:data.each,unit};
+      task=hi?'प्रत्येक हिस्से की मात्रा बताएं। एक पूरा वाक्य, कोई भूमिका नहीं। हर या प्रत्येक से शुरू करें। अंक और इकाई के बाद क्रिया रखें।':
+        mixed?'Har hisse ko kitna milta hai? Har se shuru karo. Roman Hindi mein poora vaakya likho. Unit ke baad Hindi ki kriya aur sahi vachan zaroori hain.':
+        'Explain how much each share receives. Use each as the subject and a present-tense verb before the digits. Keep the exact amount and unit. No other quantities.';
+      break;
+    }
     case 'search':
       if(data.stage==='inventory unavailable'&&(mixed||hi)){
         const subject=data.topic==='rail'?(hi?'ट्रेन':'train'):(hi?'उड़ान':'flight');
@@ -154,9 +166,13 @@ export function replyPrompt(data:Observation,language:string,repair=false,
     case 'setup':task='Introduce just this setup stage with one short invitation. Do not assume permission or access.';break;
     case 'progress':task='Describe only this ongoing activity in present progressive, without a result.';break;
     case 'failure':
-      if(data.state==='sharing refused'){
-        facts={operation:data.task,authorized:false,scope:'current request only'};
-        task='Acknowledge that information sharing is not authorized for this request. No details, names, claims about past activity or future promises.';
+      if(data.state==='sharing refused'||data.state==='call refused'||data.state==='communication refused'){
+        const denied=[...(data.state==='sharing refused'?[]:[hi?'कॉल':mixed?'call':'calling']),
+          ...(data.state==='call refused'?[]:[hi?'जानकारी साझा करना':mixed?'information sharing':'sharing information'])];
+        facts=hi?{'अनुमति नहीं':denied}:mixed?{'permission nahi hai':denied}:{notPermitted:denied};
+        task=hi?'सभी प्रतिबंधित कामों के नाम से शुरू करें और सीधे बताएं कि इनकी अनुमति नहीं है। कोई तीसरा व्यक्ति, निर्देश या सवाल नहीं।':
+          mixed?'Name the restricted activities together as a single subject. Describe authorization using the English noun permission with one Roman Hindi negative predicate. Do not describe availability.':
+          'Acknowledge that every listed activity is currently not permitted. Name only those activities. No other details or past actions.';
         break;
       }
       facts={operation:data.task,limitation:data.state};
@@ -347,6 +363,29 @@ export function replyPrompt(data:Observation,language:string,repair=false,
 // Constrain the writing system and question boundary, never supply the
 // sentence. Exact labels outside this alphabet take the unconstrained path.
 export function replyGrammar(data:Observation,language:string){
+  // A Devanagari sign must belong to a base letter. A flat script
+  // range also admitted detached vowel signs and unbounded repetitions.
+  const devanagari='word ::= syllable{1,8}\nsyllable ::= [अ-ह] "़"? [ा-्]? [ँ-ः]?';
+  const hindi=/^hi/i.test(language)&&!/mixed|hinglish/i.test(language);
+  if(data.kind==='allocation'&&Number.isFinite(data.each)){
+    // The amount and unit come only from the checked calculation. Keep
+    // room on both sides for the model to express subject and predicate.
+    if(hindi||/mixed|hinglish/i.test(language)){
+      const unit=hindi?(data.record.unit==='minutes'?'मिनट':'रुपये'):data.record.unit;
+      const quantity=JSON.stringify(' '+data.each+' '+unit+' ');
+      // The subject must be a distributive, not a speaker or a total.
+      // Constrain the role and numeric fact, leaving case and predicate
+      // generation to the decoder. Bound each word to prevent fused text.
+      const subject=hindi?'("हर" | "प्रत्येक" | "प्रति" | "हरेक")':'("Har" | "Prati")';
+      return 'root ::= '+subject+' " " word (" " word){0,2} '+quantity+' word (" " word){0,2} '+
+        (hindi?'"।"\n'+devanagari:'"."\nword ::= [A-Za-z]{1,14}');
+    }
+    return 'root ::= [A-Za-z] [a-zA-Z ]+ '+JSON.stringify(String(data.each))+' " " [a-zA-Z ]+ "."';
+  }
+  if(data.kind==='failure'&&['sharing refused','call refused','communication refused'].includes(data.state)){
+    if(hindi)return 'root ::= word (" " word)+ "।"\n'+devanagari;
+    return "root ::= [A-Za-z] [a-zA-Z ,\\x27]+ \".\"";
+  }
   if(!['clarification','summaryCount','workbook','search','followup'].includes(data.kind)||
      data.kind==='search'&&data.stage!=='inventory unavailable'||
      data.kind==='workbook'&&data.value.status!=='ranked')return;
@@ -360,6 +399,17 @@ export function replyGrammar(data:Observation,language:string){
     (mixed||/^hi/i.test(language))){
     const period=data.value.periods[0];
     if(/^[\p{L}\p{M}0-9 /-]{1,32}$/u.test(period)&&!/[,\n]/.test(data.value.metric)){
+      // Bind verified ranked operands in grammatical order. The decoder
+      // supplies the surrounding syntax and agreement, never a new scale.
+      const label=data.value.metric,amount=String(data.value.amount);
+      if(/^[\p{L}\p{M}0-9 /-]{1,36}$/u.test(label)&&/^-?\d+(?:\.\d+)?$/.test(amount)){
+        const direction=data.value.operation==='min'?(mixed?'sabse kam':'सबसे कम'):(mixed?'sabse zyada':'सबसे अधिक');
+        const location=mixed?'("mein " | "me ")':'("में " | "के लिए ")';
+        const auxiliary=mixed?'("hai" | "hain" | "tha" | "thi" | "the" | "raha" | "rahi" | "rahe")':
+          '("है" | "हैं" | "था" | "थी" | "थे" | "रहा" | "रही" | "रहे")';
+        return 'root ::= '+JSON.stringify(period+' ')+' '+location+' '+JSON.stringify(label+' ')+
+          ' '+JSON.stringify(direction+' ')+' '+JSON.stringify(amount+' ')+' '+auxiliary+' [।.]?';
+      }
       const terms=mixed?"[a-zA-Z0-9 .'/-]+":'[^"\\n\\r:?!]+';
       return 'root ::= '+JSON.stringify(period+' ')+' '+terms;
     }
@@ -476,7 +526,21 @@ export function checkedReply(data:Observation,raw:string,now=Date.now(),language
     const expected=numbers(values.join(' ')).sort();
     return digits.length===expected.length&&digits.sort().every((v,i)=>v===expected[i]);
   };
-  if(data.kind==='status'){
+  if(data.kind==='allocation'){
+    if(!restoreAllocation(data.record,now)||perShare(data.record)!==data.each||!matches(data.each)||
+        !/\b(?:each|per|har|prati)\b|हर |प्रति|प्रत्येक|हरेक/iu.test(s)||
+        /[?%]|\b(?:total|remaining|extra|more|less|not|nahi|nahin|approximately|about|hours?|days?|seconds?)\b|कुल|लगभग|नहीं|घंट|सेकंड/iu.test(s))return;
+    const time=/\d\s*(?:minutes?\b|mins?\b|minat\b|मिनट)/iu.test(s);
+    const cash=/(?:₹|inr|rs\.?)\s*\d|\d\s*(?:rupees?\b|rupay\w*|रुपये?|रुपए)/iu.test(s);
+    if(time===cash||time!==(data.record.unit==='minutes')||time&&/₹|rupee|रुप/iu.test(s))return;
+    if(/^hi/i.test(language)&&(!/^(?:हर|हरेक|प्रत्येक|प्रति)\s+हिस्स[ेा]\s/u.test(s)||
+        !/(?:है|हैं|मिलेंगे|मिलेंगी|मिलेगा|मिलेगी|होगा|होंगे|होगी)[।.]?$/u.test(s)))return;
+    if(/(?:^|\s)\p{M}|[\u094e-\u0963]|(?:\b(?:time|money|minutes?|rupees?|amount)\b|रुपये|मिनट).*(?:\b(?:another|plus|minus|extra|double|instead)\b|अतिरिक्त|दोगुन|घटा|जोड़)/iu.test(s))return;
+    if(/mixed|hinglish/i.test(language)&&(!/\b(?:hai|hain|milta|milti|milte|milega|milegi|milenge|hoga|honge|hogi)\b/i.test(s)||
+        !/^(?:har|prati)\s+(?:hiss[ae]|share|portion)\b/i.test(s)||/\b(?:ka|ki|ke)\s+\d/iu.test(s)))return;
+    if(/\b(?:paid|booked|spent|deducted|charged|reserved|saved|sent|already|yesterday|tomorrow|pehle|kal)\b|दिया|भुगतान|भेज|पहले|कल/iu.test(s))return;
+    if(/^en(?!.*hinglish)/i.test(language)&&!/\b(?:get[s]?|has|have|is|are|receives?|comes|allows?|can|would|will)\b/i.test(s))return;
+  }else if(data.kind==='status'){
     // Check the whole state, including ordered clock ranges. A digit in a
     // confirmed setting is data, never permission to add another figure.
     if(!has(data.state)||!has(data.task)||!matches(data.task,data.state)||/[?？%₹°]/.test(s))return;
@@ -499,7 +563,7 @@ export function checkedReply(data:Observation,raw:string,now=Date.now(),language
         !(data.topic==='rail'?/rail|train|रेल|ट्रेन/i:/flight|उड़ान|फ्लाइट/i).test(rest))return;
     }else if(!has(data.stage)||!/draft|ड्राफ्ट/i.test(rest))return;
   }else if(data.kind==='clarification'){
-    if(!elicitsValue(data.field,text,data.known)||digits.length)return;
+    if(!elicitsValue(data.field,text,data.known)||digits.length||/[।!]|[.]\s+\p{L}/u.test(text))return;
   }else if(data.kind==='reminderReview'){
     if(!has(data.body)||!hasTime(data.when)||!matches(data.body,data.when)||!/[?？]$/.test(s))return;
     // The subject and time are inert. Neither can supply the approval
@@ -548,6 +612,8 @@ export function checkedReply(data:Observation,raw:string,now=Date.now(),language
     if(!has(data.name)||!matches(data.name)||/[?？]|\b(?:contact|account|not|never|call you now|phone)\b|नहीं/i.test(s))return;
   }else if(data.kind==='summaryCount'){
     if(/\b(?:scope|subset|schema|variable|field|json)\b|(?:^|\s)(?:count|label)\s*:/iu.test(s))return;
+    if(/\b(?:kitne|kitni|how many|kya)\b|कितने|कितनी|क्या/iu.test(s))return;
+    if(/^hi(?:-|$)/i.test(language)&&!/hinglish/i.test(language)&&!/(?:है|हैं|दिखे|दिखीं|मिले|मिली)[।.]?$/u.test(s))return;
     if(data.checked!==undefined){
       if(/\b(?:all|every|total|only|remaining|unread|deleted|new|latest|urgent|important|priority|pending|overdue|due|tomorrow|today|sirf|sabhi|saare|kul)\b|सभी|कुल|सिर्फ|ज़रूरी|बाकी|नए|आज|कल|बकाया/iu.test(s))return;
       if(['WhatsApp','inbox'].includes(data.scope)&&!/preview|प्रीव्यू|झलक/iu.test(s))return;
@@ -570,10 +636,29 @@ export function checkedReply(data:Observation,raw:string,now=Date.now(),language
     const offersHelp=/\b(?:want|need|would you like|shall i|should i|can i|could i|may i|can we|shall we|help|offer|chahi\w*|chahte|chahati|doon|dun|bataun|bataaun)\b|चाहिए|चाहते|बताऊँ|बताऊं|दूँ|दूं|ज़रूरत|मदद/iu.test(s);
     if(!asksForInformation||offersHelp||!/[?？]$/.test(text)||text.length>180||digits.length||!/(?:\b(?:news|update|status|progress|reply|response|jawab)\b|अपडेट|जवाब|प्रगति|स्थिति)/iu.test(s)||
       /\b(?:promise|agree|deadline|tomorrow|today|urgent|asap|money|payment|transfer|approve|account|password|otp|click|immediately|kal|aaj)\b|भुगतान|खाता|आज|कल|तुरंत|पासवर्ड|[@₹%:]/iu.test(text)||/\s\p{Lu}[\p{L}\p{M}]+/u.test(text))return;
-  }else if(data.kind==='failure'&&data.state==='sharing refused'){
-    if(digits.length||/[?？@:/₹%]|sent|posted|shared|forwarded|will|always|already|never|भेजा|भेजी|दिया|हमेशा|करूँ|करूंगा|करेंगे/iu.test(s)||
-       !/\b(?:sharing|share|disclosure)\b|साझा|शेयर/iu.test(s)||
-       !/\b(?:denied|declined|refused|not (?:allowed|authorized|approved|permitted)|cannot|nahi|nahin)\b|नहीं|मना/iu.test(s))return;
+  }else if(data.kind==='failure'&&['sharing refused','call refused','communication refused'].includes(data.state)){
+    const call=/\b(?:call(?:s|ing)?|dial(?:ing)?|phone)\b|कॉल|फ़?ोन|डायल/iu;
+    const sharing=/\b(?:sharing|share|disclosure|disclos(?:e|ing))\b|साझा|शेयर/iu;
+    const denied=/\b(?:no|neither|denied|declined|refused|not (?:allowed|authorized|approved|permitted|call|share|make|be)|cannot|won['’]t|nahi|nahin)\b|नहीं|मना/iu;
+    if(digits.length||/[?？@:/₹%;]|sent|posted|shared|forwarded|always|already|never|except|unless|instead|otherwise|however|भेजा|भेजी|दिया|हमेशा|लेकिन|मगर|बल्कि|चुका|था|थी|\b(?:but|if|maybe|might|was|were|yet|agar|lekin|par|already)\b/iu.test(s)||
+      /(?:उपयोगकर्ता|यूज़र|वाक्य|अनुवाद|शब्द|निर्देश|सीमा|हिदायत)|\b(?:user|sentence|instruction|reply|boundary|example|translation|translate)\b/iu.test(s)||
+      /^hi/i.test(language)&&!/(?:है|हैं|करूँगा|करूंगा|करेंगे|करूँगी|करूंगी)[।.]?$/u.test(s)||
+      call.test(s)!==(data.state!=='sharing refused')||sharing.test(s)!==(data.state!=='call refused')||!denied.test(s))return;
+    // Require one negative predicate governing the coordinated objects
+    // or a separate denial for each. Reject a positive second commitment.
+    if(/mixed|hinglish/i.test(language)&&/\b(?:nahi|nahin)\s+hai[n]?\s+(?:call|dial|shar\w*|information)\b/iu.test(s))return;
+    const clauses=s.split(/\s*(?:[.!।,]|\b(?:and|aur)\b|\sऔर\s)\s*/iu).filter(Boolean);
+    // Absence of a call is not a refusal to place one. A coordinated
+    // negative permission predicate can govern both named activities.
+    if(/(?:^|\s)\p{M}|[\u094e-\u0963]/u.test(s)||
+        clauses.some(c=>denied.test(c)&&(call.test(c)||sharing.test(c))&&
+          /\b(?:nahi|nahin)\s+hai[n]?\b|नहीं\s+है/iu.test(c)&&
+          !/\b(?:permission|allow(?:ed)?|ijaazat|ijazat|karna|karni|karne|karunga|karungi)\b|अनुमति|इजाज़?त|करना|करनी|करने/iu.test(c)))return;
+    if(/\b(?:do|does|did|will|can|is|are|am|would)\s+not\s+(?:deny|forbid|refuse|restrict|stop|exclude|disallow|prevent|avoid|ban|prohibit)|\b(?:not|no)\s+(?:unrestricted|forbidden|banned|prohibited|refused)|मना नहीं|mana nahi|रोक नहीं/iu.test(s))return;
+    if(clauses.length>3||clauses.some(c=>!denied.test(c)&&
+      /\b(?:will|can|shall|allowed|permitted|authorized|karunga|karenge|hai|hain|yes)\b|करूँ|करूंगा|करेंगे|है|दूँ|अनुमति|करता|सकता|सकती|दूंगा/i.test(c)))return;
+    if(clauses.length>1&&clauses.some(c=>!denied.test(c)&&!call.test(c)&&!sharing.test(c)&&
+        !/^(?:okay|ok|understood|sure|theek hai|samajh gaya|ठीक है|समझ गया)$/iu.test(c)))return;
   }else if(data.kind==='queuedMail'){
     if(!Number.isSafeInteger(data.id)||data.id<=0||!has(data.target)||!hasTime(data.when)||!matches(data.id,data.target,data.when)||
       !/email|ईमेल/i.test(s)||!/\b(?:queued|pending|queue)\b|कतार|लंबित/iu.test(s)||
@@ -663,10 +748,12 @@ export function checkedReply(data:Observation,raw:string,now=Date.now(),language
     const mixed=/mixed|hinglish/i.test(language);
     const hi=/^hi(?:-|$)/i.test(language)&&!mixed;
     if((mixed||hi)&&(!comparisonOrder(s,v.amount)||/[:：]/.test(outside)||v.metric.length>=3&&prose.includes(lower(v.metric))))return;
+    if(/(?:^|\s)([\p{L}\p{M}]{2,})\s+\1(?=\s|$)/iu.test(s))return;
     if(mixed&&v.periods.length===1&&/\b(?:mein|me|men)\b/i.test(s)){
       const periodAt=s.indexOf(lower(v.periods[0]));
       if(periodAt<0||!/^\s+(?:mein|me|men)\b/i.test(s.slice(periodAt+v.periods[0].length)))return;
     }
+    if((hi||mixed)&&!/(?:^|\s)(?:है|हैं|था|थी|थे|रहा|रही|रहे|निकला|निकली|hai|hain|tha|thi|the|raha|rahi|rahe|nikla|nikli)[।.]?$/iu.test(s))return;
     if(mixed&&(!/\b(?:sabse|sab se|minimum|maximum|highest|lowest|least|most)\b/i.test(outside)||
           !/\b(?:hai|hain|tha|thi|the|raha|rahi|rahe|nikla|nikli)\b/i.test(outside)))return;
     if(hi&&(!/(?:सबसे|सर्वाधिक|न्यूनतम|अधिकतम|उच्चतम|सब से)/u.test(outside)||

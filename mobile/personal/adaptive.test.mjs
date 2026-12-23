@@ -93,3 +93,10 @@ test('the language of a full Hindi sentence survives one Latin label without con
   for(const mixed of ['Flight कब?', 'किस दिन flight और train दोनों हैं?', 'What समय जाना सही होगा?', 'Kal wahan baarish hogi?'])
     assert.equal(classify(mixed,'plan',true,{recognizer:'en-IN'}).lang,'mixed');
 });
+
+test('a short numeric correction needs independent Roman Hindi cues',()=>{
+  for(const text of ['Ab bas 4 rounds','Phir keval 6 sessions','Abhi 8 tak'])
+    assert.equal(classify(text,'plan',true,{recognizer:'en-IN',previous:'hi'}).lang,'mixed',text);
+  for(const text of ['Group AB 4','Please use 6 units for AB','What is a bas relief in 2 lines?'])
+    assert.equal(classify(text,'plan',true,{recognizer:'en-IN',previous:'hi'}).lang,'en',text);
+});

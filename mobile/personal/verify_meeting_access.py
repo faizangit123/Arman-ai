@@ -2,9 +2,11 @@
 import re
 from contextlib import contextmanager
 from verify_actions import enter, wait_foreground
+from verification.android_evidence import labels_of
+from verification.read_evidence import meeting_answer, read_only_calendar
 from verify_meeting_reminder import enter_keyboard_path
 from verify_meeting import (account, calendar_uri, content, find, install_release, package,
-                            provider, reduced_motion, reset_activity, shell, stamp, tap)
+                            provider, read_test_screen, reduced_motion, reset_activity, shell, stamp, tap)
 
 
 @contextmanager
@@ -33,7 +35,14 @@ def check(lookup=False):
         for perm in ("WRITE_CALENDAR", "READ_CALENDAR"):
             shell("pm", "revoke", package, "android.permission." + perm)
             shell("pm", "clear-permission-flags", package, "android.permission." + perm, "user-set", "user-fixed")
-        shell("pm", "grant", package, "android.permission.POST_NOTIFICATIONS")
+        if lookup:
+            # A read-only lookup must work without notification access. An
+            # unexpected system prompt blocks this journey and must fail it.
+            shell("pm", "revoke", package, "android.permission.POST_NOTIFICATIONS")
+            shell("pm", "clear-permission-flags", package, "android.permission.POST_NOTIFICATIONS",
+                  "user-set", "user-fixed")
+        else:
+            shell("pm", "grant", package, "android.permission.POST_NOTIFICATIONS")
         reset_activity()
         enter_keyboard_path()
         request = "Meri next meeting kab hai" if lookup else "Get me ready for my next meeting"
@@ -50,15 +59,21 @@ def check(lookup=False):
         # forward leaves Settings visible. Back returns as a phone user would.
         shell("input", "keyevent", "KEYCODE_BACK")
         wait_foreground(package)
-        expected = "Permission check starts " if lookup else "I’ll check your calendar and notify you"
+        expected = "Event verified" if lookup else "Brief queued"
         find(expected, scroll=True)
         enter("aur woh kahan hai", chunk_size=1)
-        find("It’s at " + room + ".", scroll=True, exact_text=True)
-        print("Calendar access resumed", request, "and returned the fixture’s exact room.")
+        # A summary preview can contain the room before the follow-up.
+        # Require a new response carrying the location, never fixed wording.
+        find(room, scroll=True)
+        frame = read_test_screen()
+        if frame is None or not meeting_answer(labels_of(frame, package), "aur woh kahan hai", room, lookup):
+            raise AssertionError("No grounded room answer after the follow-up")
+        print("Calendar access resumed and a follow-up answer included the fixture room.")
         if lookup:
-            enter("check my meeting reminders", chunk_size=1)
-            find("I found no upcoming meeting reminder", scroll=True)
-            print("Restoring Calendar access did not create a reminder.")
+            permissions = shell("dumpsys", "package", package)
+            if not read_only_calendar(permissions):
+                raise AssertionError("No unambiguous read-only Calendar grant")
+            print("No notification or calendar write grant observed. Job and sound evidence remain separate.")
 
 
 if __name__ == "__main__":

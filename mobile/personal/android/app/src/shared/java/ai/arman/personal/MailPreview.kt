@@ -11,5 +11,5 @@ internal object MailPreview {
     fun messages(priorityOnly:Boolean=true):String = error("Share selected message text with Arman in this edition.")
     fun replyTarget():String = error("Notification replies require the full edition and an active WhatsApp alert.")
     fun automatic(action:String,name:String,body:String):String=error("Automatic replies require the full edition.")
-    fun reply(id:String,body:String):String = error("Notification replies require the full edition.")
+    fun reply(id:String,name:String,body:String,consume:()->Boolean):Unit = error("Notification replies require the full edition.")
 }

@@ -15,7 +15,7 @@ import java.util.UUID
 
 internal object ApprovedSms {
     @Suppress("DEPRECATION")
-    fun send(context: Context, number: String, body: String, promise: Promise) {
+    fun send(context: Context, number: String, body: String, promise: Promise, approve: () -> Boolean, receipt: () -> Any) {
         if (!number.matches(Regex("[+]?[0-9]{6,15}")) || body.isBlank() || body.length > 4000) {
             promise.reject("SMS_INPUT", "Review the number and message before sending.")
             return
@@ -38,12 +38,16 @@ internal object ApprovedSms {
             override fun onReceive(ctx: Context, intent: Intent) {
                 if (intent.action != action || !registered) return
                 close()
-                if (resultCode == Activity.RESULT_OK) promise.resolve("Android confirmed the SMS was sent. Delivery to the recipient is unconfirmed.")
+                if (resultCode == Activity.RESULT_OK) promise.resolve(receipt())
                 else promise.reject("SMS_FAILED", "Android reported a sending failure (code " + resultCode + "). Check your SIM and signal.")
             }
         }
         handler.post {
             try {
+                if(!approve()){
+                    promise.reject("REVIEW", "Message approval expired.")
+                    return@post
+                }
                 val sms = SmsManager.getDefault()
                 if (sms.divideMessage(body).size != 1) {
                     promise.reject("SMS_LENGTH", "This text needs multiple SMS segments. Shorten it or open a draft in Messages.")

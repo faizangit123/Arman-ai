@@ -15,7 +15,16 @@ const logistics=/\b(?:transport(?:ation)?|carriage|dispatch|shipping|courier|pos
 const amount=/\b(?:amount|figure|cost|expense|total|price|fee|charge\w*|bill|pocket|wallet|rupees?|paise|daam|kharch\w*|jeb|rakam|kitn\w*|budget)\b|₹|रुपये|कुल|रकम|दाम|खर्च|कितन|बजट/iu;
 const summation=/\b(?:including|included|combined|added|total|altogether|overall|sum|plus|final|jod\w*|mila\w*|poora)\b|कुल|मिलाकर|जोड़/iu;
 const budgetScope=/\b(?:budget|limit|afford|ceiling|under|below|within|maximum)\b|बजट|सीमा|अंदर/iu;
+// Distinguish an interrogative price predicate from a payment instruction.
+// Preserve the original text for authorization. Only classify a single
+// first-person conditional about the selected item with an explicit charge.
+export function hypotheticalPrice(text:string){
+  if(!logistics.test(text)||!/\b(?:this|that|it|one|item|listing)\b/i.test(text)||
+    /[;:\n]|\b(?:if|then|and|also|or|please|now|card|account|bank|upi|cash|checkout|payment|authorize|proceed|recipient|to|him|her|them)\b|\?.+\p{L}/iu.test(text))return text;
+  return text.replace(/\b(?:what|how much)\s+(?:would|will|might)\s+(?:i|we)\s+(?:(?:actually|ultimately|finally|have to|end up)\s+)?pay(?:ing)?\b/i,'amount');
+}
 export function blockedCost(text:string){
+  text=hypotheticalPrice(text);
   return excludedLookup(text)||quotedRequest(text)||privateTripClause(text)||commitment.test(text)||
     /\b(?:pin(?:code)?|postal|zip|postcode|apartment|password|phone|offline|skip|avoid|without|never|mat|usually|generally|typical|average|definition|meaning|history|why|distance|weight|salary|taxi|fare|passenger|rent|revenue|profit|loss|USD|EUR|GBP)\b|[$€£]|(?:\d[ -]?){6}|पता|पिनकोड|औसत|क्यों|मत\s/iu.test(text);
 }
@@ -27,7 +36,7 @@ export function deliveredQuestion(text:string){
     /\b(?:after|once|with|plus|including)\b/i.test(text)&&
     /\b(?:paid|added|included|combined|factored|covered)\b/i.test(text);
   return question.test(text)&&!blockedCost(text)&&logistics.test(text)&&
-    (amount.test(text)||summation.test(text)||inclusive)&&(!discussionOnly(text)||summation.test(text));
+    (amount.test(hypotheticalPrice(text))||summation.test(text)||inclusive)&&(!discussionOnly(text)||summation.test(text));
 }
 export function costScope(text:string){
   if(blockedCost(text))return 'blocked';

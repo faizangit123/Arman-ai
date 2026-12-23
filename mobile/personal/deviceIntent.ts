@@ -1,7 +1,9 @@
+import {outboundLimits} from './deviceCall.ts';
 export type DeviceGoal = {kind:'youtube'|'web'|'maps'|'inbox'|'mail'|'calendar'|'app'|'store'|'scheduleWorkbook'|'news'|'unsupported'; value:string};
 
 /** Recognize requests to hand work to an Android app before generating chat text. */
 export function deviceIntent(text:string): DeviceGoal | undefined {
+  if(outboundLimits(text))return;
   const phrase=text.trim().replace(/[.!?]+$/,'').replace(/^(?:(?:hey arman|please|can you|could you|would you)[, ]+)+/i,'').trim();
   const listing=/^(?:(?:open|launch|go to) (?:the )?(?:google )?play store (?:and then|and|then) )?(?:install|download|get) (?:the )?(?:microsoft )?excel(?: app)?(?: (?:on|from) (?:the )?(?:google )?play store)?$/i;
   if(listing.test(phrase))return {kind:'store',value:'com.microsoft.office.excel'};

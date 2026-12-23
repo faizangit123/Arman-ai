@@ -2,10 +2,35 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from verify_review_editions import current_modules
+import io
+import zipfile
+
+from verify_review_editions import check_native, current_modules
 
 
 class ReviewSources(unittest.TestCase):
+    def test_signed_dex_must_match_the_same_edition_and_channel_bridge(self):
+        def apk(entries):
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, 'w') as payload:
+                for name, body in entries.items():
+                    payload.writestr(name, body)
+            buf.seek(0)
+            return buf
+
+        bridge = b'dex\nreserveChannel\0revokeChannel\0notificationReply\0communicate\0'
+        pair = {'classes.dex': bridge, 'classes2.dex': b'dex\nother'}
+        with zipfile.ZipFile(apk(pair)) as signed:
+            check_native('fixture', signed, apk(pair))
+            for entries in [{}, {'classes.dex': bridge}, {**pair, 'classes2.dex': b'dex\nstale'},
+                            {**pair, 'assets/alt.dex': bridge}]:
+                with self.assertRaises(AssertionError):
+                    check_native('fixture', signed, apk(entries))
+        for bad in (b'dex\nother', bridge.replace(b'reserveChannel', b'old'), bridge[4:]):
+            with zipfile.ZipFile(apk({'classes.dex': bad})) as signed:
+                with self.assertRaises(AssertionError):
+                    check_native('fixture', signed, apk({'classes.dex': bad}))
+
     def test_only_the_real_entry_and_unique_current_modules_count(self):
         with tempfile.TemporaryDirectory() as work:
             path = Path(work)

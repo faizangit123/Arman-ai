@@ -1,6 +1,6 @@
 # Android V2 acceptance checks
 
-**[Real conversation and verified execution](../REAL_EXECUTION.md)** For carried-forward routes, test a missing result and a late reply after cancellation. Verify the normal V6 app never treats either as completion. Check refusal with no side effects, correction after restart, mixed-language phrasing and a failed second source on each migrated flow.
+**[Model understanding and natural multitasking](../REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Check indirect privacy phrasing and an allowed read in the same turn. Verify speech, persisted state and zero prohibited effects. For carried-forward routes, test a missing result and a late reply after cancellation. Verify the normal V6 app never treats either as completion. Check refusal with no side effects, correction after restart, mixed-language phrasing and a failed second source on each migrated flow.
 
 Verify [natural conversation and implied requests](../NATURAL_CONVERSATION.md) with unseen speech, changed context and matched negative cases. Capture which tools actually ran, which effects were withheld and what the user heard. Keep typed results separate from real audio evidence.
 

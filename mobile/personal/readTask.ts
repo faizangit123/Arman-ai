@@ -1,11 +1,18 @@
-import {parallelReads} from './parallelReads.ts';
+import {parallelReads,type ReadMetrics} from './parallelReads.ts';
 import {readTools,type ReadTool} from './devicePlan.ts';
 
-export type ReadReceipt={tool:ReadTool;task:string;revision:number;checked:number;count:number};
-export type ReadResult={tool:ReadTool;checked:number;count:number;preview:string};
+export type ReadReceipt={tool:ReadTool;task:string;revision:number;checked:number;count:number;account?:string};
+export type ReadResult={tool:ReadTool;checked:number;count:number;preview:string;account?:string};
 export type ReadTask={scope?:string;revision?:number;receipts?:Partial<Record<ReadTool,ReadReceipt>>;steps:ReadTool[];results:Partial<Record<ReadTool,string>>;errors:Partial<Record<ReadTool,string>>;cancelled:boolean;meeting?:string;clockAt?:number};
 let sequence=0;
-export function beginBriefing(task:ReadTask){
+export function beginBriefing(task:ReadTask,now=Date.now()){
+  // Only an explicit retry can refresh old observations. Never convert an
+  // archived answer to a fresh read by advancing the task revision.
+  if(task.scope)for(const step of task.steps){
+    const entry=receiptFor(task,step,now);
+    if(!entry||now-entry.checked<(step==='clock'?30000:900000))continue;
+    dropReceipt(task,step);
+  }
   if(!task.scope)task.scope=Date.now().toString(36)+'-'+(++sequence).toString(36);
   task.revision=(task.revision??0)+1;
   task.receipts??={};
@@ -23,6 +30,12 @@ export function receiptFor(task:ReadTask,tool:ReadTool,now=Date.now()){
     if(task.clockAt!==entry.checked||entry.count!==1||task.results.clock!==value)return;
   }
   return entry;
+}
+export function dropReceipt(task:ReadTask,step:ReadTool){
+  delete task.receipts?.[step];
+  delete task.results[step];
+  if(step==='clock')delete task.clockAt;
+  task.errors[step]='Refresh required';
 }
 export function verifiedReads(task:ReadTask){
   return task.steps.filter(tool=>!!receiptFor(task,tool));
@@ -68,11 +81,11 @@ export function taskPending(task:ReadTask){
 }
 export async function executeReads(task:ReadTask,options:{
   save:(task:ReadTask)=>Promise<void>;cancelled:()=>boolean;
-  only?:ReadTool;workers?:number;
+  only?:ReadTool;workers?:number;signal?:AbortSignal;measured?:(summary:ReadMetrics)=>void;
   read:(step:ReadTool)=>Promise<string|ReadResult>;progress:(step:ReadTool,index:number)=>void;
 }){
   const {scope,revision}=task;
-  const stopped=()=>task.cancelled||options.cancelled()||scope!==task.scope||revision!==task.revision;
+  const stopped=()=>task.cancelled||!!options.signal?.aborted||options.cancelled()||scope!==task.scope||revision!==task.revision;
   restoreReads(task);
   const jobs=task.steps.filter(step=>(!options.only||options.only===step)&&(!task.scope?task.results[step]===undefined:!receiptFor(task,step)));
   // The model can order sources, but cannot add tools or authorize writes.
@@ -88,21 +101,29 @@ export async function executeReads(task:ReadTask,options:{
     saves=saves.then(()=>stopped()?undefined:options.save(snapshot));
     return saves;
   };
+  // Android can keep a read pending after the foreground turn is gone.
+  // Release the scheduler while the adapter's revision guard suppresses late UI.
+  let release!:()=>void;
+  const abort=new Promise<null>(resolve=>{release=()=>resolve(null);});
+  options.signal?.addEventListener('abort',release);
+  try{
   await parallelReads(jobs,{
-    workers:options.workers??3,stopped,lane:step=>lanes[step],
+    workers:options.workers??3,stopped,lane:step=>lanes[step],measured:options.measured,
     run:async step=>{
       options.progress(step,task.steps.indexOf(step));
       if(stopped())return;
       try{
         const start=Date.now();
-        const response=await options.read(step);
+        const response=await Promise.race([options.read(step),abort]);
         if(stopped())return;
+        if(response==null)throw Error('Missing source receipt.');
         const result=typeof response==='string'?response:response.preview;
         if(scope){
           if(typeof response==='string'||response.tool!==step||!revision||!task.receipts||
             !Number.isSafeInteger(response.count)||response.count<0||!Number.isSafeInteger(response.checked)||
             response.checked<start||response.checked>Date.now()||!hasContent(result))throw Error('Missing source receipt.');
-          task.receipts[step]={task:scope,revision,tool:step,count:response.count,checked:response.checked};
+          task.receipts[step]={task:scope,revision,tool:step,count:response.count,checked:response.checked,
+            ...(step==='inbox'&&response.account?{account:response.account}:{})};
           if(step==='clock')task.clockAt=response.checked;
         }
         if(!hasContent(result))throw Error('No result received.');
@@ -121,6 +142,7 @@ export async function executeReads(task:ReadTask,options:{
       await save();
     }
   });
-  if(scope===task.scope&&revision===task.revision&&options.cancelled()){task.cancelled=true;await options.save(task);}
+  }finally{options.signal?.removeEventListener('abort',release);}
+  if(scope===task.scope&&revision===task.revision&&(options.cancelled()||options.signal?.aborted)){task.cancelled=true;await options.save(task);}
   return task;
 }

@@ -36,8 +36,13 @@ export function classify(text:string,task:Task='plan',voice=false,context:Langua
   const tokens=normalized.toLowerCase().match(/[a-z]+/g)??[];
   const inflected=tokens.some(t=>/^(?:[a-z]{2,}(?:enge|ungi|ega|egi|iye|aiye|oge|unga)|kar|karna|karo|kare|chal|de|lo|do)$/u.test(t));
   const romanFrame=inflected&&tokens.some(t=>/^(?:hum|aap|tum|mai[n]?|apni|usse|isko|udhar|idhar|mera|aaj|abhi|mujhko|yahan|wahan|ke|ko|par|se|mat|bhi)$/u.test(t));
-  const mixed=romanFrame||/\b(?:kal|aaj|mera|meri|mujhe|karna|karo|hain?|aur|ki|ka|kya|sirf|nahi|baarish|baad|batao|chahiye|bhi|yaad|ruko|liye|sabse|kitn\w*|kahan|kaun\w*|bata\w+|zara|sakte|sakogi|milega|mein|tha|thi|kab|kuch|dikha\w*|chalo|rakho)\b/i.test(normalized);
-  const english=/\b(?:what|when|why|which|where|please|would|could|does|should|the|your|their|this|that)\b/i.test(normalized);
+  // A short numeric edit can omit the verb. Use independent temporal,
+  // limiting and case particles, never a noun or a single abbreviation.
+  const modifiers=new Set(tokens.filter(t=>/^(?:ab|abhi|bas|keval|phir|dobara|itne|utne|tak|bajay|badle|pehle|baaki|baad|yahi|jagah|wale|wali|toh)$/u.test(t)));
+  const quantityEdit=/\d/u.test(normalized)&&modifiers.size>=2&&
+    !/\b(?:what|why|which|the|with|please|from|would|could|for)\b/i.test(normalized);
+  const mixed=romanFrame||quantityEdit||/\b(?:kal|aaj|mera|meri|mujhe|karna|karo|hain?|aur|ki|ka|kya|sirf|nahi|baarish|baad|batao|chahiye|bhi|yaad|ruko|liye|sabse|kitn\w*|kahan|kaun\w*|bata\w+|zara|sakte|sakogi|milega|mein|tha|thi|kab|kuch|dikha\w*|chalo|rakho)\b/i.test(normalized);
+  const english=/\b(?:what|when|why|which|where|please|would|could|does|should|might|will|the|your|their|this|that)\b/i.test(normalized);
   // A lone Latin label (such as a person's name or a column heading)
   // does not change the script of an otherwise Hindi sentence. Keep
   // multiple Latin words and brief code-switches eligible for Hinglish.

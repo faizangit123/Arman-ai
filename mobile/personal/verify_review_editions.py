@@ -42,9 +42,38 @@ def current_modules(mapping, directory, required):
     return found
 
 
+def native_payload(archive):
+    """Fingerprint actual compiled Android application code, independent of Metro."""
+    entries = [item for item in archive.infolist() if item.filename.lower().endswith('.dex')]
+    if not entries or len({item.filename for item in entries}) != len(entries):
+        raise AssertionError('Missing or duplicate Android bytecode')
+    required = {b'reserveChannel', b'revokeChannel', b'notificationReply', b'communicate'}
+    signatures = {}
+    for entry in entries:
+        if not re.fullmatch(r'classes(?:[2-9]|[1-9][0-9]+)?\.dex', entry.filename):
+            raise AssertionError('Unknown Android bytecode location')
+        data = archive.read(entry)
+        if not data.startswith(b'dex\n'):
+            raise AssertionError('Invalid Android bytecode')
+        signatures[entry.filename] = hashlib.sha256(data).digest()
+        required = {key for key in required if key + b'\0' not in data}
+    if required:
+        raise AssertionError('Missing native communication contract')
+    return signatures
+
+
+def check_native(edition, archive, unsigned):
+    with zipfile.ZipFile(unsigned) as reference:
+        if native_payload(reference) != native_payload(archive):
+            raise AssertionError('Signed Android bytecode differs from Gradle for ' + edition)
+    print(edition, 'signed DEX matches Gradle and contains the communication bridge markers')
+
+
 def check_bundle(edition, archive):
     directory = Path(__file__).resolve().parent
     generated = directory / "android/app/build/generated"
+    unsigned = generated.parent / 'outputs/apk' / edition / 'release' / ('app-' + edition + '-release-unsigned.apk')
+    check_native(edition, archive, unsigned)
     variant = "createBundle" + edition.capitalize() + "ReleaseJsAndAssets"
     bundle = generated / "assets" / variant / "index.android.bundle"
     if archive.read("assets/index.android.bundle") != bundle.read_bytes():
@@ -52,7 +81,7 @@ def check_bundle(edition, archive):
     path = generated / "sourcemaps/react" / (edition + "Release") / "index.android.bundle.map"
     required = set("""
         App.tsx calendarRequest.ts EventComposer.tsx dialogue.ts draftReview.ts communication.ts
-        mission.ts tripObservations.ts briefingFacts.ts readTask.ts spokenForm.ts understanding.ts semanticReply.ts adaptive.ts qualification.ts PhoneTrialPanel.tsx
+        mission.ts channelProof.ts conversationEvidence.ts allocation.ts allocationChange.ts tripObservations.ts briefingFacts.ts readTask.ts spokenForm.ts understanding.ts semanticReply.ts adaptive.ts qualification.ts PhoneTrialPanel.tsx
         PhoneModelPanel.tsx onDevice.ts contextFacts.ts productReview.ts phoneTrial.ts presence.ts
         assistant.ts turnTiming.ts goalPlan.ts marketplace.ts conversationPlan.ts webResearch.ts
         liveResearch.ts meaning.ts deviceCall.ts companionTurn.ts goalRunner.ts forecastRain.ts
@@ -110,5 +139,5 @@ def check(current=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--current-sources", action="store_true",
-                        help="Compare the APK to local Gradle assets and all top-level Metro TypeScript sources")
+                        help="Compare the APK to Gradle bytecode, local assets and all top-level Metro TypeScript sources")
     check(parser.parse_args().current_sources)

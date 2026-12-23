@@ -1,6 +1,6 @@
 # Screen and component specification
 
-**[Real conversation and verified execution](../../../../docs/REAL_EXECUTION.md)** Keep the identity of each task stable as results arrive out of order. Show which source failed and make only that branch eligible for a safe retry. Attach pending, blocked and verified indicators to the relevant branch. Keep a refused action out of the retry list.
+**[Model understanding and natural multitasking](../../../../docs/REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Show verified and unresolved branches independently. A clarification about one branch must leave the others accessible. Keep the identity of each task stable as results arrive out of order. Show which source failed and make only that branch eligible for a safe retry. Attach pending, blocked and verified indicators to the relevant branch. Keep a refused action out of the retry list.
 
 For [natural conversation and implied requests](../../../../docs/NATURAL_CONVERSATION.md), reuse the same voice controls for a clarification, a correction and a completed answer. Distinguish an inferred check from a confirmed external effect.
 

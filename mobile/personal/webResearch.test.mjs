@@ -185,3 +185,20 @@ test('near-duplicate numbers and exclusions survive discovery and preserve compa
     assert.equal(pageComparison({...report,items:[first,row('b.alpha.example',other.passage)]}),undefined);
   }
 });
+
+test('selected source stays bound across ranking churn, missing pages and recovery',async()=>{
+  const first=await pair();
+  const chosen={...first,selected:1,focusUrl:two};
+  const reordered=await discover(query,async(kind,url)=>kind==='page'?url===one?a:b:links(two,one),signal(),chosen);
+  assert.equal(reordered.items[reordered.selected].url,two);
+  const lost=await discover(query,async kind=>kind==='page'?a:links(one),signal(),chosen);
+  assert.equal(lost.focusUrl,two);
+  assert.equal(lost.items.length,1);
+  assert.equal(pageComparison(lost),undefined);
+  assert.deepEqual(webTurn('Open that page',lost),{kind:'read',index:-1});
+  assert.equal(restoreWeb({...lost,focusUrl:'file:///invalid'}),null);
+  const fixed=await discover(query,async(kind,url)=>kind==='page'?url===one?a:b:links(one,two),signal(),restoreWeb(lost));
+  assert.equal(fixed.items[fixed.selected].url,two);
+  const changed=await discover({terms:'planetary ice',mixed:false},async()=>links(),signal(),fixed);
+  assert.equal(changed.focusUrl,undefined);
+});

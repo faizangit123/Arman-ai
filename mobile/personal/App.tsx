@@ -87,7 +87,7 @@ import {rankMail,describeLocalPhoto,localChat,planReads} from './onDevice';
 import {readTools,requestedReads,briefingReads,explicitBriefing} from './devicePlan';
 import {statusQuestion,activitySnapshot} from './goalQueue';
 import {briefingScope,briefingFacts,type BriefingScope} from './briefingFacts';
-import {beginBriefing,verifiedReads,receiptFor,type ReadResult,newReadTask,restoreReads,taskPending,executeReads,readLabel,type ReadTask} from './readTask';
+import {beginBriefing,dropReceipt,verifiedReads,receiptFor,type ReadResult,newReadTask,restoreReads,taskPending,executeReads,readLabel,type ReadTask} from './readTask';
 import * as SecureStore from 'expo-secure-store';
 import {VoiceStage,VoiceControls} from './VoiceStage';
 import {ReminderStudio} from './ReminderStudio';
@@ -99,7 +99,7 @@ import {taskCommand,taskSnapshot,type TaskCommand} from './taskControl';
 import {controlTask,resumePendingGoals,goalHistory,subscribeGoals,createGoal,createMeetingReview,executeGoal,approveGoal,cancelGoal,retryGoal,timeGoal,goalReport,askAboutGoal,searchGoalContact} from './goalRunner';
 import {verifyGoalPerson} from './goalTools';
 import {liveMeetingOccurrences} from './goalTools';
-import {clockIntent,sharingVeto,contextTrip,waitingDestination,explicitRevision,pauseTripRead,interpret,modelQuestion,orientation,type Focus} from './understanding';
+import {clockIntent,outboundLimits,contextTrip,waitingDestination,explicitRevision,pauseTripRead,interpret,modelQuestion,orientation,type Focus} from './understanding';
 
 import {placeLabel} from './placeChoice';
 import {considerMeaning,discussionOnly,excludedLookup,interpretNeed,quotedRequest} from './meaning';
@@ -109,7 +109,12 @@ import {model as phoneModelName} from './adaptive';
 import {tripObservations} from './tripObservations';
 import {registerTurn,resolveRegister} from './onDevice';
 import {offerFacts,phoneClock,type Observation} from './semanticReply';
-import {discardAudition,auditionActive,auditionRequested,auditionAnswer,bindSpeechPath,checkPlayback,currentPhone,qualifyNext,composeReply,type WordingTrace,decideTurn,observeUsefulSpeech,voiceInUse,inferMission,chooseGoalTools,interpretDeviceCall} from './onDevice';
+import {independentCount} from './deviceCall';
+import {reviewedChannel} from './channelProof';
+import {allocationPlan,allocationPrompt,applyAllocation,restoreAllocation,type Allocation} from './allocation';
+import {compoundPrompt} from './researchGroup';
+import {briefingField} from './devicePlan';
+import {chooseReadPlan,discardAudition,auditionActive,auditionRequested,auditionAnswer,bindSpeechPath,checkPlayback,currentPhone,qualifyNext,composeReply,type WordingTrace,decideTurn,observeUsefulSpeech,voiceInUse,inferMission,chooseGoalTools,interpretDeviceCall} from './onDevice';
 import {canInterpret,type DeviceCall} from './deviceCall';
 import {checklistReply} from './listDialogue';
 import * as Notifications from 'expo-notifications';
@@ -124,7 +129,8 @@ import {actionReply, actions, proposedAction, type NextAction} from './nextActio
 import {meetingQuestion,meetingFollowUp, recognitionRetryDelay, voiceTurn, type VoiceMode} from './voiceTurns';
 import {checkScam, scamRequest} from './scam';
 import {ExpoSpeechRecognitionModule, useSpeechRecognitionEvent} from 'expo-speech-recognition';
-import {Message, messages, openDatabase, readNoteRows, recall, remember,scheduleReminder} from './assistant';
+import {answerScope,conversationContext,expiredTurn,resultPhase} from './conversationEvidence';
+import {Message, messages, openDatabase, readNoteCount, readNoteRows, recall, remember,scheduleReminder} from './assistant';
 
 Notifications.setNotificationHandler({handleNotification:async()=>({
   shouldShowBanner:true,shouldShowList:true,shouldPlaySound:true,shouldSetBadge:false
@@ -333,6 +339,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
   }
   const [chat,setChat]=useState<Message[]>([]);
   const recentChat=useRef<Message[]>([]);
+  const allocationRef=useRef<Allocation|undefined>(undefined);
   const journal=useRef<Message[]>([]);
   const journalingTurn=useRef(false);
   const eventDetails=useRef<EventDetails|null>(null);
@@ -366,7 +373,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(point==='completed'&&next&&!temporary&&approvedText.current&&!silenceReply.current&&
         !mutedRef.current&&AppState.currentState==='active')observeUsefulSpeech(next);
   }
+  const channelRun=useRef<AbortController|null>(null);
   async function interruptSpeech(){
+    channelRun.current?.abort();
     generation.current?.abort();
     const turn=timing.current;
     recordPoint(turn,'stopRequested');
@@ -478,6 +487,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
     }).catch(()=>{});
     const unsub=subscribeGoals(refresh);return ()=>{active=false;unsub();};
   },[]);
+  const phoneReadRun=useRef<AbortController|null>(null);
+  const [phoneMetrics,setPhoneMetrics]=useState<ReadMetrics|null>(null);
   const [readTask,setReadTask]=useState<ReadTask|null>(null);
   const [sourceDetail,setSourceDetail]=useState(false);
   const currentTask=useRef<ReadTask|null>(null),stopReads=useRef(false),savingTask=useRef(Promise.resolve());
@@ -491,7 +502,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
   async function cancelReads(){
     const task=currentTask.current;
     if(!task||!taskPending(task))return observed({kind:'status',task:'Phone checks',state:'nothing pending'});
-    stopReads.current=true;task.cancelled=true;
+    stopReads.current=true;task.cancelled=true;phoneReadRun.current?.abort();
     await checkpoint(task);
     return interruptedControl('Phone checks');
   }
@@ -706,10 +717,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     try{
       // A public refusal or a quotation is terminal. Reject it before
       // the tool decoder and never pass it through a second executor.
-      if(sharingVeto(question)){
-        event.current={task:'Information sharing',outcome:'Declined by user'};
-        return observed({kind:'failure',task:'Information sharing',state:'sharing refused'});
-      }
+      if(outboundLimits(question))return respectLimits(question);
       if(scope==='excluded'&&excludedLookup(question))return observed({kind:'failure',task:'online lookup',state:'lookup refused'});
       if(scope==='excluded'&&quotedRequest(question)){
         const register=resolveRegister(question);
@@ -723,6 +731,39 @@ function Assistant({desk}:{desk?:TripDesk}) {
         await conversationWrites.write(()=>SecureStore.setItemAsync(missionKey,JSON.stringify(paused)));
         event.current={task:'Trip planning',outcome:'Paused'};
         return observed({kind:'status',task:'Trip planning',state:'paused'});
+      }
+      const combined=mixedReads(question,turnLanguage.current==='en-IN-x-hinglish');
+      const lookup=briefingField(question)==='nextMeeting';
+      if(combined||lookup){
+        const decision=combined?await chooseReadPlan(question,compoundPrompt(question,combined),token.signal):undefined;
+        if(!same())return interruptedControl('Read plan');
+        await selectTurnVoice(resolveRegister(question));
+        if(!same())return interruptedControl('Read plan');
+        if(!combined)return inspectCalendar(null,'summary');
+        if(decision==='clarify')return observed({kind:'clarification',field:'which checks can run independently'});
+        if(groupRef.current?.rows.some(row=>!answered(row)))
+          return observed({kind:'clarification',field:'whether to resume or clear unfinished research'});
+        setPlanning(false);
+        return await runResearchGroup(combined.group,combined.phone);
+      }
+      const prior=allocationRef.current;
+      const quantities=allocationPlan(question,prior);
+      if(quantities){
+        const decision=quantities.roles.length?await chooseReadPlan(question,allocationPrompt(quantities),token.signal):undefined;
+        if(!same()||prior!==allocationRef.current)return interruptedControl('Allocation');
+        const register=resolveRegister(question);
+        await selectTurnVoice(register);
+        if(!same()||prior!==allocationRef.current)return interruptedControl('Allocation');
+        const fact=applyAllocation(quantities,decision);
+        if(!fact){
+          event.current={task:'Allocation',outcome:'Waiting for clarification'};
+          return observed({kind:'clarification',field:quantities.values.length===1?'quantity to change':'total, amount reserved and number of equal shares'});
+        }
+        allocationRef.current=fact.record;
+        const {total,reserved,count,unit}=fact.record;
+        setPreviewRows(['('+total.value+' − '+reserved.value+') ÷ '+count.value+' = '+fact.each+' '+unit]);
+        event.current={task:'Allocation',outcome:'Arithmetic checked'};
+        return observed(fact);
       }
       const proposal=await decideTurn(question,focus,token.signal);
       if(!same()){silenceReply.current=true;return '';}
@@ -853,7 +894,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
         event.current={task:'Local conversation',outcome:'No tool requested'};
         const detached=!!(trip||item||sheet||report)&&
           (plan.reason==='no comparison requested'||plan.reason==='unsupported plan scope'||discussionOnly(question));
-        return await localChat(question,detached?[]:recentChat.current,streamAnswer,!!(trip||item||sheet||report),undefined,register);
+        return await localChat(question,detached?[]:conversationContext(recentChat.current),streamAnswer,!!(trip||item||sheet||report),undefined,register);
       }
     }finally{
       if(webRun.current===token){webRun.current=null;stopWebMonitor();}
@@ -1211,7 +1252,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       }
       if(!current()||!report)return cancelled();
       keepWeb(report);
-      event.current.outcome=report.cached?'Refresh unavailable':report.items.length+' source pages read';
+      event.current.outcome=report.cached?'Refresh unavailable':report.items.length?report.items.length+' source pages read':'No verified pages';
       return cite(report);
     }finally{
       clearTimeout(progress);clearTimeout(deadline);
@@ -1224,7 +1265,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     if('index' in action){
       const item=report.items[action.index];
       if(!item||webRef.current!==report)return observed({kind:'failure',task:'Public source',state:'unverified'});
-      report={...report,selected:action.index};
+      report={...report,selected:action.index,focusUrl:item.url};
       keepWeb(report);
       if(action.kind==='open')return checkWeb(report.query,item);
     }
@@ -1561,9 +1602,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
       missingSpeech('No verified spoken status · AI Engine');
     }
   }
-  function cite(report:WebReport,index=0,single=false){
+  function cite(report:WebReport,index=report.selected,single=false){
     const first=report.items[index];
-    if(!first||report.cached||staleWeb(report))return observed({kind:'failure',task:'public source verification',state:'unverified'});
+    if(!first||report.focusUrl&&first.url!==report.focusUrl||report.cached||staleWeb(report))return observed({kind:'failure',task:'public source verification',state:'unverified'});
     const pair=single?undefined:pageComparison(report,index);
     const result=evidence([first,pair?.second]);
     if(pair&&pair.relation!=='scope unverified'){
@@ -1615,44 +1656,77 @@ function Assistant({desk}:{desk?:TripDesk}) {
         return detail;
       }
     }
-    const data=observation.current??{kind:'status' as const,task:event.current.task,state:event.current.outcome};
+    // A default event label is not a tool receipt. Withhold completion
+    // language when a handler returned neither an observation nor an answer.
+    if(!observation.current){
+      event.current.outcome='Unverified';
+      observation.current={kind:'failure',task:event.current.task,state:'unverified'};
+    }
+    const data=observation.current;
     // Preserve tool cards and separately stored receipts when the phone
     // cannot produce a verifiable utterance. Never rerun a tool for wording.
     const sequence=handoffSequence.current;
-    const clauses:string[]=[];
+    const clauses:{fact:Observation;phrase:string;until:number}[]=[];
     const facts=[data,...additional.current];
-    const until=speechExpiry(facts);
-    if(!currentSpeech(until))return [event.current.task,'Refresh required'].join(' · ');
+    const independent=(fact:Observation)=>fact.kind==='source'||fact.kind==='detail'&&fact.field==='time'||
+      (fact.kind==='summaryCount'||fact.kind==='status')&&fact.checked!==undefined;
+    const partial=()=>{
+      partialSpeech.current='Partial spoken result · Check the remaining task details';
+      missingSpeech(partialSpeech.current);
+    };
+    const active=()=>sequence===handoffSequence.current&&!silenceReply.current&&AppState.currentState==='active';
+    const supported=(fact:Observation)=>{
+      if(fact.kind!=='comparison')return true;
+      const sources=clauses.filter(c=>c.fact.kind==='source'&&Date.now()<c.until).map(c=>c.fact);
+      return sources.length===2&&sources[0].kind==='source'&&sources[0].site===fact.first&&
+        sources[1].kind==='source'&&sources[1].site===fact.second&&fact.first!==fact.second;
+    };
     for(const fact of facts){
-      if(sequence!==handoffSequence.current||silenceReply.current||AppState.currentState!=='active')break;
-      // A relation has no referent if either source failed validation.
-      if(fact.kind==='comparison'&&clauses.length!==2)continue;
-      const phrase=await generate(fact);
-      if(sequence!==handoffSequence.current||silenceReply.current)break;
-      if(!phrase){
-        // Never replace an approval or dependent claim with a secondary answer.
-        // Independent reads retain their own proof even if another clause fails.
-        if(fact===data&&fact.kind!=='source'&&!(fact.kind==='detail'&&fact.field==='time')&&
-            !((fact.kind==='summaryCount'||fact.kind==='status')&&fact.checked!==undefined))break;
-        partialSpeech.current='Partial spoken result · Check the remaining task details';
-        missingSpeech(partialSpeech.current);
+      if(!active())break;
+      // Each independent read has its own clock. Never replace a missing
+      // primary approval with an incidental status or compare missing sources.
+      const until=speechExpiry([fact]);
+      const phrase=Date.now()<until&&supported(fact)?await generate(fact):undefined;
+      if(!active())break;
+      if(!phrase||Date.now()>=until||!supported(fact)){
+        if(fact===data&&!independent(fact)){
+          if(!currentSpeech(until))return [event.current.task,'Refresh required'].join(' · ');
+          break;
+        }
+        partial();
         continue;
       }
-      if(!currentSpeech(until))return [event.current.task,'Refresh required'].join(' · ');
-      approvedUntil.current=until;
-      clauses.push(phrase);
+      clauses.push({fact,phrase,until});
       if(clauses.length===1&&additional.current.length&&mode.current==='talk'&&!mutedRef.current){
         const before=early.current;
         const first:Lead&{done:Promise<void>}={text:phrase,answer:true,done:Promise.resolve()};
         first.done=(before?.done??Promise.resolve()).then(async()=>{
-          if(!silenceReply.current&&!mutedRef.current&&sequence===handoffSequence.current&&AppState.currentState==='active')
+          if(active()&&!mutedRef.current&&Date.now()<until){
+            if(!approvedText.current)approvedUntil.current=until;
             await speak(phrase,'',null,false,true,()=>{first.played=true;});
+          }
         });
         early.current=first;
       }
     }
-    if(clauses.length&&!silenceReply.current&&sequence===handoffSequence.current){
-      const reply=clauses.join(' ');approvedText.current=reply;return reply;
+    if(clauses.length&&active()){
+      const live=clauses.filter(c=>Date.now()<c.until&&supported(c.fact));
+      if(live.length!==clauses.length)partial();
+      if(live.length&&(live[0].fact===data||independent(data))){
+        // An expired lead is never saved, repeated or used as a caption
+        // prefix. A stopped lead still prevents automatic continuation.
+        const lead=early.current;
+        if(lead?.answer&&clauses[0]!==live[0]){
+          await lead.done;
+          if(!active())return '';
+          if(lead.played&&early.current===lead)early.current=null;
+        }
+        approvedUntil.current=Math.min(...live.map(c=>c.until));
+        if(!currentSpeech(approvedUntil.current))return [event.current.task,'Refresh required'].join(' · ');
+        const reply=live.map(c=>c.phrase).join(' ');
+        approvedText.current=reply;
+        return reply;
+      }
     }
     if(sequence===handoffSequence.current&&!silenceReply.current&&AppState.currentState==='active')
       missingSpeech('No verified spoken answer · AI Engine');
@@ -1674,6 +1748,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     if(data.kind==='fileCopy')return [data.name,data.folder,'Copy checked'].join(' · ');
     if(data.kind==='profile')return ['Preferred name',data.name].join(' · ');
     if(data.kind==='memory')return ['Memory',data.id,data.stage].filter(Boolean).join(' · ');
+    if(data.kind==='allocation')return [data.each,data.record.unit,'per share'].join(' · ');
     if(data.kind==='summaryCount')return [data.scope,data.count].join(' · ');
     if(data.kind==='reminder')return ['Reminder',data.when,data.status].join(' · ');
     if(data.kind==='failure'||data.kind==='status')return [data.task,data.state].join(' · ');
@@ -2297,6 +2372,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       const session=checkpoint?JSON.parse(checkpoint):{};
       const restoredTurns=Array.isArray(session.turns)?session.turns:await messages();
       if(!active)return;
+      allocationRef.current=restoreAllocation(session.allocation);
       journal.current=restoredTurns;
       applyCity(cityName(savedCity));
       const retained=await SecureStore.getItemAsync(missionKey).catch(()=>null);
@@ -2310,7 +2386,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       rememberLaunch(readHandoff(session.travelHandoff));
       parkTrip(validDraft(session.parkedTrip)&&session.parkedTrip.kind!=='web'?session.parkedTrip:null);
       markSearch(validDraft(session.search)?session.search:null);
-      recentChat.current=journal.current.filter(x=>!x.interfaceOnly).slice(-6);
+      recentChat.current=conversationContext(journal.current);
       reminderDraft.current=session.reminderDraft??null;
       agendaList.current=Array.isArray(session.agendaList)?session.agendaList.slice(0,40):[];
       setChat(journal.current);setTurns(journal.current);
@@ -2604,6 +2680,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
     const revision=handoffSequence.current;
     const active=()=>revision===handoffSequence.current&&AppState.currentState==='active'&&!silenceReply.current;
     if(blockedPhone.current!==pending||!active())return interruptedControl(pending.access);
+    if(pending.action.kind==='recipient'&&outboundLimits(pending.action.request.recipient)){
+      await rememberBlocked(null);return interruptedControl('Contact');
+    }
     if(!await hasPhoneAccess(pending.access))return observed({kind:'failure',task:pending.access,state:'permission required'});
     if(blockedPhone.current!==pending||!active())return interruptedControl(pending.access);
     const action=pending.action;
@@ -2760,7 +2839,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(audition)journalingTurn.current=true;
       if(voiceRequest&&(sequence!==handoffSequence.current||silenceReply.current||AppState.currentState!=='active'))return;
       const detail=await action();
+      if(sequence!==handoffSequence.current)return;
       const result=journalingTurn.current||!detail&&!observation.current?detail:await finishReply(detail);
+      if(sequence!==handoffSequence.current)return;
       recordPoint(measured,'result');
       if(!journalingTurn.current && result && !/^Allow .+ in Android settings/.test(result)){
         await saveExchange('',result);
@@ -2808,8 +2889,13 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(audition){
         discardAudition();setSpeechIssue('Listening check incomplete · AI Engine');return;
       }
+      if(sequence!==handoffSequence.current)return;
       if(error instanceof PhoneAccessNeeded){
         await rememberBlocked(error.pending);
+        if(sequence!==handoffSequence.current){
+          if(blockedPhone.current===error.pending)await rememberBlocked(null);
+          return;
+        }
         checkOnReturn.current=false;showTools(false);showConnections(false);setTab('Chat');setStatus(error.message);
         await recordActivity(event.current.task,'Waiting for permission').catch(()=>{});
         if(!silenceReply.current)await announce({kind:'failure',task:event.current.task,state:'permission required'});
@@ -2911,8 +2997,10 @@ function Assistant({desk}:{desk?:TripDesk}) {
     return presentReview({...draft,request:{...draft.request,body:body.trim()}});
   }
   async function preview(request:Handoff,destination:Destination,notificationKey?:string,replyToMessage?:MailItem,options?:{account:string;cc?:string[];forward?:boolean;watchHours?:number}){
+    const turn=handoffSequence.current;
     const subject=request.kind==='email'?request.body.split(/[.!?\n]/)[0].slice(0,76).trim() || 'Personal message':'';
     const account=request.kind==='email'?await selectedMailbox():undefined;
+    if(turn!==handoffSequence.current||AppState.currentState!=='active')return interruptedControl('Draft');
     if(options && (!account || accountKey(account)!==options.account))throw Error('The selected mailbox changed. Check the inbox again.');
     const draft={request,destination,cc:options?.cc,forward:options?.forward,subject:options?.forward?'Fwd: '+replyToMessage?.subject:replyToMessage?(replyToMessage.subject.match(/^re:/i)?replyToMessage.subject:'Re: '+replyToMessage.subject):subject,
       notificationKey,replyToMessage,watchHours:options?.watchHours,...(account?{mailAccount:accountKey(account),fromAddress:account.address}:{})};
@@ -2954,7 +3042,20 @@ function Assistant({desk}:{desk?:TripDesk}) {
       return observed({kind:'status',task:command.role,state:'contact linked'});
     } finally {permissionOpen.current=false;}
   }
+  async function dispatchChannel(kind:Parameters<typeof reviewedChannel>[1],address:string,body:string,active:()=>boolean){
+    const request=new AbortController();
+    if(channelRun.current)throw Error('Another communication is pending.');
+    channelRun.current=request;
+    try{
+      const proof=await reviewedChannel(phoneApps,kind,address,body,active,request.signal);
+      return [proof.kind,proof.stage,new Date(proof.checked).toLocaleString()].join(' · ');
+    }finally{if(channelRun.current===request)channelRun.current=null;}
+  }
   async function contactHandoff(request:Handoff,selected?:Destination):Promise<string> {
+    const turn=handoffSequence.current;
+    const live=()=>turn===handoffSequence.current&&AppState.currentState==='active'&&!silenceReply.current;
+    const stopped=()=>interruptedControl('Contact');
+    if(!live()||outboundLimits(request.recipient))return stopped();
     awaitingContact.current=null;choices.current=[];
     const mail=request.kind==='email';
     const direct=mail?emailAddress(request.recipient):phoneNumber(request.recipient);
@@ -2963,18 +3064,25 @@ function Assistant({desk}:{desk?:TripDesk}) {
       const numbers=JSON.parse(await SecureStore.getItemAsync('contacts.savedNumbers') ?? '[]') as Destination[];
       target=numbers.find(n=>exactContactName(n.name)===exactContactName(request.recipient) && phoneNumber(n.address));
     }
+    if(!live())return stopped();
     event.current={task:channel(request),outcome:'Waiting for recipient'};
     if(!target){
       permissionOpen.current=true;
       try {
         const Contacts=await import('expo-contacts');
+        if(!live())return stopped();
         const permission=await Contacts.getPermissionsAsync();
+        if(!live())return stopped();
         if(permission.granted || (permission.canAskAgain && (await Contacts.requestPermissionsAsync()).granted)){
+          if(!live())return stopped();
           const field=mail?Contacts.Fields.Emails:Contacts.Fields.PhoneNumbers;
           const role=recipientRole(request.recipient);
           const linkedId=role?await SecureStore.getItemAsync('contact.role.'+role.replace(/ /g,'.')):null;
+          if(!live())return stopped();
           const linked=linkedId?await Contacts.getContactByIdAsync(linkedId,[Contacts.Fields.Name,field]):undefined;
+          if(!live())return stopped();
           const people=linkedId?(linked?[linked]:[]):(await Contacts.getContactsAsync({fields:[field]})).data;
+          if(!live())return stopped();
           const matches=contactChoices(linked?.name ?? request.recipient,people.flatMap(person=>{
             const values=mail?(person.emails || []).map(e=>emailAddress(e.email || '')):(person.phoneNumbers || []).map(p=>phoneNumber(p.number || ''));
             return values.flatMap(address=>address?[{name:person.name,address}]:[]);
@@ -2985,17 +3093,19 @@ function Assistant({desk}:{desk?:TripDesk}) {
             return observed({kind:'clarification',field:'recipient selection'});
           }
         }else{
+          if(!live())return stopped();
           awaitingContact.current=request;
           throw new PhoneAccessNeeded({access:'Contacts',action:{kind:'recipient',request}});
         }
       } finally {permissionOpen.current=false;}
     }
+    if(!live())return stopped();
     if(!target || (request.kind==='whatsapp' && !target.address.startsWith('+'))){
       awaitingContact.current=request;
       return observed({kind:'clarification',field:mail?'recipient email address':'recipient phone number'});
     }
     if(request.kind==='dial'){
-      await phoneApps.communicate('dial',target.address,'');
+      await dispatchChannel('dial',target.address,'',live);
       event.current.outcome='Handed to Android dialer';
       return observed({kind:'handoff',destination:'dialer',state:'Android handoff'});
     }
@@ -3004,7 +3114,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
   async function submitReview(draft:Review,composer=false){
     if(!matchesReview(draft,pendingReview.current)||AppState.currentState!=='active')return draftFailure();
     const id=draft.request.goalId;
+    const turn=handoffSequence.current;
     const summarize=(receipt:string)=>{
+      if(turn!==handoffSequence.current||AppState.currentState!=='active')return '';
       const target=draft.destination.name||draft.destination.address;
       switch(event.current.outcome){
         case 'Reply submitted':observation.current={kind:'communication',operation:'WhatsApp',stage:'Android submission',target};break;
@@ -3025,6 +3137,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       throw e;
     }
     await recordProgramDelivery(id,'recorded',receipt);
+    if(turn!==handoffSequence.current)return '';
     event.current={...event.current,goalId:id};return summarize(receipt);
   }
   async function submitReviewedAction(draft:Review,composer=false){
@@ -3033,13 +3146,19 @@ function Assistant({desk}:{desk?:TripDesk}) {
     const sequence=handoffSequence.current;
     showReview(null); // Consume approval before crossing into Android, including on a timeout.
     await draftWrite.current;
-    const stillApproved=()=>sequence===handoffSequence.current&&AppState.currentState==='active'&&!pendingReview.current;
+    const stillApproved=()=>sequence===handoffSequence.current&&AppState.currentState==='active'&&!pendingReview.current&&!silenceReply.current;
     if(!stillApproved())throw Error('Review interrupted');
     const {request,destination,subject}=draft;
-    event.current={task:channel(request),outcome:'Handed to app'};
-    if(draft.notificationKey){
-      const receipt=String(await phoneApps.notificationAction('reply',draft.notificationKey,request.body));
-      event.current.outcome='Reply submitted';return receipt;
+    event.current={task:channel(request),outcome:'Submission unconfirmed'};
+    if(draft.notificationKey!==undefined){
+      if(composer||request.kind!=='whatsapp'||request.draftOnly||!phoneApps.mailPreviewsSupported||
+         !/^[a-f0-9]{64}$/.test(draft.notificationKey)||!destination.name.trim()||
+         destination.name!==request.recipient||destination.name!==destination.address||!request.body.trim())
+        throw Error('Notification review expired');
+      const receipt=await dispatchChannel('notificationReply',draft.notificationKey+':'+destination.name,request.body,stillApproved);
+      if(!stillApproved())throw Error('Reply unconfirmed. Check the conversation before retrying.');
+      event.current.outcome='Reply submitted';
+      return receipt;
     }
     const directCall=request.kind==='call' && !composer;
     const directSms=request.kind==='sms' && phoneApps.directSmsSupported && !request.draftOnly && !composer;
@@ -3047,7 +3166,12 @@ function Assistant({desk}:{desk?:TripDesk}) {
       permissionOpen.current=true;
       const permission=directCall?PermissionsAndroid.PERMISSIONS.CALL_PHONE:PermissionsAndroid.PERMISSIONS.SEND_SMS;
       let granted=false;
-      try {granted=await PermissionsAndroid.check(permission) || await PermissionsAndroid.request(permission)==='granted';}
+      try {
+        granted=await PermissionsAndroid.check(permission);
+        if(!stillApproved())throw Error('Review interrupted');
+        if(!granted)granted=await PermissionsAndroid.request(permission)==='granted';
+        if(!stillApproved())throw Error('Review interrupted');
+      }
       finally {permissionOpen.current=false;}
       if(!granted){
         showReview(draft);event.current.outcome='Waiting for permission';
@@ -3056,11 +3180,11 @@ function Assistant({desk}:{desk?:TripDesk}) {
       }
       if(!stillApproved())throw Error('Review interrupted');
       if(directSms){
-        const receipt=String(await phoneApps.sendSms(destination.address,request.body));
-        event.current.outcome='SMS sent by Android';return receipt;
+        const receipt=await dispatchChannel('directSms',destination.address,request.body,stillApproved);
+        if(sequence===handoffSequence.current)event.current.outcome='SMS sent by Android';return receipt;
       }
-      const receipt=String(await phoneApps.communicate('call',destination.address,''));
-      event.current.outcome='Call requested';return receipt;
+      const receipt=await dispatchChannel('call',destination.address,'',stillApproved);
+      if(sequence===handoffSequence.current)event.current.outcome='Call requested';return receipt;
     }
     if(request.kind==='email'){
       if(draft.mailAccount && !composer){
@@ -3088,10 +3212,16 @@ function Assistant({desk}:{desk?:TripDesk}) {
         }
         return receipt.text;
       }
-      try{return String(await phoneApps.emailDraft(destination.address,subject,request.body,draft.attachment?.uri || '',draft.attachment?.digest || ''));}
-      catch(e){showReview(draft);throw e;}
+      try{
+        const handoff=await phoneApps.emailDraft(destination.address,subject,request.body,draft.attachment?.uri || '',draft.attachment?.digest || '');
+        if(sequence===handoffSequence.current)event.current.outcome='Handed to app';
+        return String(handoff);
+      }
+      catch(e){if(stillApproved())showReview(draft);throw e;}
     }
-    return String(await phoneApps.communicate(request.kind==='call'?'dial':request.kind,destination.address,request.body));
+    const handoff=await dispatchChannel(request.kind==='call'?'dial':request.kind,destination.address,request.body,stillApproved);
+    if(sequence===handoffSequence.current)event.current.outcome='Handed to app';
+    return handoff;
   }
   async function executeSuggestion(action:NextAction) {
     if(action==='reminders')return listReminderFacts();
@@ -3525,7 +3655,28 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(!resume&&previousTask&&taskPending(previousTask))return observed({kind:'status',task:'Phone checks',state:'unfinished'});
       stopReads.current=false;
       const turn=handoffSequence.current;
-      const task=beginBriefing(resume?previousTask!:newReadTask(reads,!!paired));
+      const task=beginBriefing(resume?restoreReads(JSON.parse(JSON.stringify(previousTask))):newReadTask(reads,!!paired));
+      // A resumed task must re-check access before narrating an earlier
+      // branch. A mailbox switch cannot authorize reading its replacement.
+      const previousMailbox=resume?previousTask?.receipts?.inbox?.account:undefined;
+      let mailboxChanged=false;
+      if(resume){
+        for(const tool of verifiedReads(task)){
+          let permitted=true;
+          if(tool==='inbox'){
+            const account=await selectedMailbox().catch(()=>undefined);
+            permitted=!!account&&accountKey(account)===task.receipts?.inbox?.account;
+            mailboxChanged=!permitted;
+          }else if(tool==='whatsapp'){
+            const state=await phoneApps.connections().catch(()=>undefined);
+            permitted=!!state?.mailAlerts&&state.prioritySources.whatsapp!==false;
+          }else if(['nextMeeting','todayAgenda','tomorrowAgenda'].includes(tool)){
+            permitted=await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CALENDAR).catch(()=>false);
+          }
+          if(!permitted)dropReceipt(task,tool);
+        }
+        if(turn!==handoffSequence.current||previousTask!==currentTask.current||stopReads.current||AppState.currentState!=='active')return '';
+      }
       const revision=task.revision;
       const owns=()=>handoffSequence.current===turn&&currentTask.current?.scope===task.scope&&
         currentTask.current?.revision===revision;
@@ -3544,7 +3695,15 @@ function Assistant({desk}:{desk?:TripDesk}) {
       bind?.(binding);
       let needsCalendar=false;
       const capacity=await readCapacity(()=>NativeModules.ArmanNews.readCapacity());
-      await executeReads(task,{workers:capacity.local,save:async snapshot=>{
+      if(!active())return '';
+      const readRun=new AbortController();
+      phoneReadRun.current=readRun;
+      const stop=()=>readRun.abort();
+      paired?.addEventListener('abort',stop);
+      setPhoneMetrics(null);
+      try{
+      await executeReads(task,{workers:capacity.local,signal:readRun.signal,
+        measured:metrics=>{if(owns())setPhoneMetrics(metrics);},save:async snapshot=>{
           if(owns())await checkpoint(snapshot);
         },cancelled:()=>!active(),only,
         progress:tool=>{if(active()&&!paired)setStep(verifiedReads(task).length+' of '+task.steps.length+' ready · Checking '+readTools[tool]);},
@@ -3571,14 +3730,16 @@ function Assistant({desk}:{desk?:TripDesk}) {
             }catch(error){if(error instanceof PhoneAccessNeeded)needsCalendar=true;throw error;}
           }
           if(tool==='inbox'){
+            if(mailboxChanged)throw Error('Mailbox changed · choose a mailbox before retrying.');
             const account=await selectedMailbox();
             if(!account||!active())throw Error('Choose a connected mailbox to resume.');
+            if(previousMailbox&&accountKey(account)!==previousMailbox)throw Error('Mailbox changed · start a new inbox check.');
             const items=await readMail(account,'',false);
             const again=await selectedMailbox();
             if(!again||accountKey(account)!==accountKey(again))throw Error('Mailbox changed.');
             const output=result(items.map((item,i)=>(i+1)+'. '+item.sender+' · '+item.subject).join('\n')||'Inbox previews · 0',items.length);
             inbox.current={account:accountKey(account),address:account.address,items};selectedEmail.current=null;lastMessageSource.current='email';
-            return output;
+            return {...output,account:accountKey(account)};
           }
           if(tool==='whatsapp'){
             if(!phoneApps.mailPreviewsSupported)throw Error('Preview access unavailable.');
@@ -3611,6 +3772,10 @@ function Assistant({desk}:{desk?:TripDesk}) {
           const clock=phoneClock();
           return result(clock.value,1,clock.checked);
         }});
+      }finally{
+        paired?.removeEventListener('abort',stop);
+        if(phoneReadRun.current===readRun)phoneReadRun.current=null;
+      }
       if(!owns()||paired?.aborted)return '';
       const details=task.steps.map(tool=>[readLabel(task,tool),task.results[tool]??task.errors[tool]].filter(Boolean).join('\n'));
       if(paired)return task.cancelled?'':details.join('\n\n');
@@ -3935,7 +4100,69 @@ function Assistant({desk}:{desk?:TripDesk}) {
   async function workspaceControl(workspace:'choose'|'forget'){
     return await workspaceRequest({workspace})??observed({kind:'failure',task:'Workspace',state:'unverified'});
   }
+  async function respectLimits(question:string){
+    const limits=outboundLimits(question)!;
+    channelRun.current?.abort();
+    const revision=handoffSequence.current;
+    const live=()=>revision===handoffSequence.current&&AppState.currentState==='active';
+    // Supersede unsafe continuations synchronously, before speech setup or disk IO.
+    const matches=(kind:string)=>kind==='dial'||kind==='call'?limits.call:limits.sharing;
+    if(suggestedDevice.current&&matches(suggestedDevice.current.call.kind))suggestedDevice.current=null;
+    const review=pendingReview.current;
+    const pending=blockedPhone.current;
+    let changed=false;
+    if(limits.sharing&&dictating.current){dictating.current=null;changed=true;}
+    if(review&&matches(review.request.kind)){showReview(null);changed=true;}
+    if(awaitingContact.current&&matches(awaitingContact.current.kind)){
+      awaitingContact.current=null;choices.current=[];changed=true;
+    }
+    const action=pending?.action;
+    if(action&&(action.kind==='recipient'&&matches(action.request.kind)||limits.call&&action.kind==='callReview'||
+        limits.sharing&&(action.kind==='smsReview'||action.kind==='latestReply'))){
+      blockedPhone.current=null;setPhonePending(null);checkOnReturn.current=false;
+      await rememberBlocked(null);changed=true;
+    }
+    if(changed){
+      await draftWrite.current;
+      if(live())await persistConversation(journal.current,true);
+    }
+    if(!live())return interruptedControl('Communication');
+    await selectTurnVoice(resolveRegister(question));
+    if(!live())return interruptedControl('Communication');
+    const both=limits.call&&limits.sharing;
+    const task=both?'Calls and information sharing':limits.call?'Calls':'Information sharing';
+    const denial:Observation={kind:'failure',task,state:both?'communication refused':limits.call?'call refused':'sharing refused'};
+    event.current={task,outcome:'Excluded by user'};
+    // Never submit the remaining fragment to a planner with write access.
+    // A local count must be explicitly separate from the exclusion. A
+    // count can never fall through into contact lookup, content or sharing.
+    const counter=limits.localRequest&&independentCount(limits.localRequest);
+    if(counter&&!temporary&&!silenceReply.current){
+      let count:number|undefined;
+      try{
+        if(counter==='notes')count=await readNoteCount();
+        else{
+          const entries=await Notifications.getAllScheduledNotificationsAsync();
+          if(Array.isArray(entries))count=entries.length;
+        }
+      }catch{/* Missing local evidence remains unknown. */}
+      if(!live()||silenceReply.current)return interruptedControl('Phone checks');
+      if(count===undefined||!Number.isSafeInteger(count)||count<0){
+        additional.current.push({kind:'failure',task:readTools[counter],state:'unverified'});
+        return observed(denial);
+      }
+      additional.current.push(denial);
+      return observed({kind:'summaryCount',scope:counter,count,checked:Date.now()});
+    }
+    // The clock has no permissions, external reads or recipient resolution.
+    if(limits.independent.length===1&&clockIntent(limits.independent[0])){
+      additional.current.push(denial);
+      return observed(phoneClock());
+    }
+    return observed(denial);
+  }
   async function resolveQuestion(question:string,interpreted=false):Promise<string> {
+    if(outboundLimits(question))return respectLimits(question);
     if(proposedFact.current&&!interpreted){
       const decision=actionReply(question),review=proposedFact.current;
       if(decision&&journal.current.at(-1)?.receipt?.task==='Personal memory'&&!pendingReview.current&&!eventReview.current&&!eventDetails.current&&!dictating.current&&!reminderDraft.current&&
@@ -4011,11 +4238,6 @@ function Assistant({desk}:{desk?:TripDesk}) {
       const previous=groupRef.current;
       const command=groupAction(question);
       if(previous&&command!==undefined)return groupCommand(previous,command);
-      const combined=mixedReads(question,locale==='en-IN-x-hinglish');
-      if(combined){
-        if(previous?.rows.some(row=>!answered(row)))return observed({kind:'clarification',field:'whether to resume or clear unfinished research'});
-        return runResearchGroup(combined.group,combined.phone);
-      }
       const localBrief=briefingReads(question);
       if(localBrief.length)return runPhoneReads(question,localBrief,false);
       const groupRequest=researchGroup(question,locale==='en-IN-x-hinglish');
@@ -4625,12 +4847,12 @@ function Assistant({desk}:{desk?:TripDesk}) {
       return meetingDetail(followUp,fact.value);
     }
     meetingId.current=null;
-    if(isNextMeetingRequest(question))return executeSuggestion('meeting');
+    if(isNextMeetingRequest(question))return inspectCalendar(null,'summary');
     if(freeToPlan&&!temporary&&!missionRef.current&&!photoUri&&!pickPhoto&&!searchRef.current&&!isNextMeetingRequest(question)){
       const result=await inferRead(originalQuestion);
       if(result!==undefined)return result;
     }
-    const answer=await localChat(question,temporary?[]:recentChat.current,streamAnswer,temporary);
+    const answer=await localChat(question,temporary?[]:conversationContext(recentChat.current),streamAnswer,temporary);
     if(temporary)return answer;
     const db=await openDatabase();
     await db.withExclusiveTransactionAsync(async tx=>{
@@ -4666,13 +4888,16 @@ function Assistant({desk}:{desk?:TripDesk}) {
     Keyboard.dismiss();
     setFocusComposer(false);setPending(question); setDraftAnswer(''); setStatus('');
     try {
+      const turn=handoffSequence.current;
       const detail=await resolveQuestion(question);
+      if(turn!==handoffSequence.current)return '';
       if(readingDraft.current)return detail;
       // Preserve the reviewed outcome before wording. A generation failure
       // must not turn a completed effect into another submittable draft.
       if(observation.current?.kind==='communication'||observation.current?.kind==='fileCopy'||observation.current?.kind==='reminder')
         await persistConversation(journal.current);
       const answer=await finishReply(detail);
+      if(turn!==handoffSequence.current)return '';
       recordPoint(timing.current,'result');
       await saveExchange(question,answer);
       return answer;
@@ -4684,6 +4909,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     } finally { setPending(''); setDraftAnswer(''); }
   }
   async function inspectCalendar(key:string|null,field:MeetingField):Promise<string>{
+    const sequence=handoffSequence.current;
     const access=PermissionsAndroid.PERMISSIONS.READ_CALENDAR;
     permissionOpen.current=true;
     try{
@@ -4692,6 +4918,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
     }finally{permissionOpen.current=false;}
     event.current={task:'Meeting details',outcome:'Checking calendar'};
     const item=await inspectMeeting(key);
+    if(sequence!==handoffSequence.current||AppState.currentState!=='active')return '';
+    await calendarAccess(false,0);
+    if(sequence!==handoffSequence.current||AppState.currentState!=='active')return '';
     meetingId.current=item?.key??null;
     event.current.outcome=item?'Event verified':'No matching event';
     if(!item)return observed(key?{kind:'failure',task:'Meeting',state:'unverified'}:{kind:'status',task:'Upcoming meeting',state:'none found'});
@@ -4740,9 +4969,10 @@ function Assistant({desk}:{desk?:TripDesk}) {
     const at=Date.now();
     if(question)rows.push({role:'user',body:question.slice(0,4000),at});
     const receipt=event.current.outcome==='Answered'?undefined:{...event.current};
-    const interfaceOnly=!answer||answer!==approvedText.current;
-    if(answer||receipt)rows.push({role:'model',body:answer.slice(0,8000),at,receipt,interfaceOnly});
-    recentChat.current=rows.filter(x=>!x.interfaceOnly).slice(-6);
+    const interfaceOnly=!answer||answer!==approvedText.current||Date.now()>=approvedUntil.current;
+    if(answer||receipt)rows.push({role:'model',body:answer.slice(0,8000),at,receipt,interfaceOnly,
+      ...answerScope(observation.current,additional.current,approvedUntil.current,!!partialSpeech.current)});
+    recentChat.current=conversationContext(rows,at);
     savedReply.current=rows[rows.length-1];
     if(!interfaceOnly&&answer&&!mutedRef.current&&!silenceReply.current&&AppState.currentState==='active'){
       bindCaption({message:savedReply.current,playing:false});
@@ -4751,7 +4981,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     await persistConversation(rows);
   }
   async function persistConversation(rows:Message[],strict=false){
-    const checkpoint=JSON.stringify({turns:rows,search:searchRef.current,parkedTrip:parkedTrip.current,travelHandoff:lastLaunch.current,newsReport:newsRef.current,webReport:webRef.current,researchGroup:groupRef.current,mailGoal:mailboxGoalRef.current,details:eventDetails.current,meeting:meetingId.current,offer:offerRef.current,
+    const checkpoint=JSON.stringify({turns:rows,allocation:restoreAllocation(allocationRef.current),search:searchRef.current,parkedTrip:parkedTrip.current,travelHandoff:lastLaunch.current,newsReport:newsRef.current,webReport:webRef.current,researchGroup:groupRef.current,mailGoal:mailboxGoalRef.current,details:eventDetails.current,meeting:meetingId.current,offer:offerRef.current,
       eventReview:eventReview.current,proposedFact:proposedFact.current,inbox:inbox.current,selectedEmail:selectedEmail.current,whatsapp:whatsList.current,dictating:dictating.current,messageSource:lastMessageSource.current,previewKey:selectedPreview.current,
       agendaList:agendaList.current,reminderDraft:reminderDraft.current,recipient:awaitingContact.current,choices:choices.current});
     try{
@@ -4846,19 +5076,24 @@ function Assistant({desk}:{desk?:TripDesk}) {
     :undefined;
   const currentGoal=goals.find(g=>g.id===runningGoal.current);
   const outcomeGoal=goals.find(g=>g.id===presentedGoal);
-  const verified=!!outcomeGoal&&stateOf(outcomeGoal)==='Completed'&&outcomeGoal.nodes.every(n=>n.state==='done'||n.state==='skipped')&&
+  const latestAnswer=turns.at(-1);
+  const partialOutcome=!temporary&&!busy&&latestAnswer?.role==='model'&&latestAnswer.partialResult===true;
+  const verified=!partialOutcome&&!!outcomeGoal&&stateOf(outcomeGoal)==='Completed'&&outcomeGoal.nodes.every(n=>n.state==='done'||n.state==='skipped')&&
     !outcomeGoal.program?.delivery&&!outcomeGoal.draft&&(!outcomeGoal.program||outcomeGoal.program.steps.every(s=>s.state==='done'));
   const stages=currentGoal?.program?.steps??currentGoal?.nodes??[];
   const finishedSteps=stages.filter(n=>n.state==='done').length;
   useEffect(()=>{if(!taskPose||busy||speaking)return;const t=setTimeout(()=>setTaskPose(''),4500);return ()=>clearTimeout(t);},[taskPose,busy,speaking]);
   const phase:Phase=paused?'Paused':speaking?'Speaking':busy?(stages.some(n=>n.state==='running')?'Executing':'Working'):listening?'Listening':'Idle';
   useEffect(()=>{
-    if(phoneApps.mailPreviewsSupported)void phoneApps.floating('phase:'+(taskPose&&['Idle','Working','Executing'].includes(phase)?taskPose:phase==='Idle'&&verified?'Complete':phase)).catch(()=>{});
-  },[phase,verified,taskPose]);
+    if(phoneApps.mailPreviewsSupported)void phoneApps.floating('phase:'+resultPhase(phase,taskPose,verified,partialOutcome)).catch(()=>{});
+  },[phase,verified,taskPose,partialOutcome]);
   const voiceLabel=voiceMode==='wake' && phase==='Listening'?'Listening for “Hey Arman”':phase;
+  const historyScope=(m:Message)=>m.role==='model'&&(m.partialResult||expiredTurn(m))?
+    <Text style={d.muted}>{[m.partialResult?'Partial result':'',expiredTurn(m)?'Earlier check · refresh before use':''].filter(Boolean).join(' · ')}</Text>:null;
   const transcript=(m:Message,i:number)=><View key={i} onLayout={e=>{messagePositions.current.set(i,e.nativeEvent.layout.y);if(i===selectedTurn.current)positionTranscript();}} style={m.role==='user'?s.mine:s.theirs}>
     {m.role==='model' && <Text style={s.byline}>{m.interfaceOnly?'Task details':'Arman'}</Text>}
     {m.receipt&&<View style={s.receipt}><Text style={d.label}>{m.receipt.task}</Text><Text style={d.muted}>{m.receipt.outcome}</Text></View>}
+    {historyScope(m)}
     <Text selectable style={s.message}>{captioned(m,i)}</Text>
     {!!m.receipt?.listId&&<Button title="Open checklist" disabled={busy} onPress={()=>showLists({id:m.receipt?.listId})}/>}
     {!!m.receipt?.goalId&&<Button title="Open task detail" onPress={()=>showGoalPage(m.receipt!.goalId!)}/>}
@@ -5194,7 +5429,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
   const plainListening=phase==='Listening'&&!micHint&&!hasActions&&voiceMode==='talk'&&!paused;
   const groupCard=group&&!checkingWeb&&<View style={{gap:8}}>
     <Text style={d.section}>Research · {group.rows.filter(answered).length} of {group.rows.length} with sources</Text>
-    {webMetrics&&<Text style={d.muted}>Last check · {webMetrics.started} started · {webMetrics.peak} questions in progress at peak · {(webMetrics.elapsedMs/1000).toFixed(1)} s</Text>}
+    {webMetrics&&<Text style={d.muted}>Last web check · {webMetrics.started} started · peak {webMetrics.peak} · longest wait {webMetrics.longestQueueMs} ms · {(webMetrics.elapsedMs/1000).toFixed(1)} s</Text>}
     {group.rows.slice(groupPage*4,groupPage*4+4).map((row,i)=>{
       const index=groupPage*4+i;
       return <Button key={index} title={(index+1)+'. '+row.query.terms}
@@ -5269,6 +5504,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     <Button title="Stop checking sources" icon={Square} onPress={()=>void interruptSpeech()}/>
   </View>:web&&<View style={{gap:10}}>
     <Text style={d.section}>Web sources · {web.query.terms}</Text>
+    {web.focusUrl&&web.items[web.selected]?.url!==web.focusUrl&&<Text style={d.muted} accessibilityLiveRegion="polite">Selected source unavailable · choose a current page</Text>}
     {staleWeb(web)&&<Text style={d.muted}>Earlier results. Refresh to check for changes.</Text>}
     {webPair&&<View style={{gap:4}}>
       {!!webPair.shared&&<Text selectable style={d.muted}>Shared term · {webPair.shared}</Text>}
@@ -5502,7 +5738,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       </View>}
     </>}
     {liveTranscript&&activeVoice&&<Sheet fullHeight title="Live transcript" close={()=>setLiveTranscript(false)}>
-      {turns.map((turn,i)=><View key={i} style={turn.role==='user'?s.mine:s.theirs}><Text style={s.byline}>{turn.role==='user'?'You':turn.interfaceOnly?'Task details':'Arman'}</Text><Text selectable style={s.message}>{captioned(turn,i)}</Text></View>)}
+      {turns.map((turn,i)=><View key={i} style={turn.role==='user'?s.mine:s.theirs}><Text style={s.byline}>{turn.role==='user'?'You':turn.interfaceOnly?'Task details':'Arman'}</Text>{historyScope(turn)}<Text selectable style={s.message}>{captioned(turn,i)}</Text></View>)}
       {!!partial&&<Text selectable style={s.message}>{partial}</Text>}
       {!!draftAnswer&&busy&&<Text style={s.message}>{draftAnswer}</Text>}
       <Button title="Return to voice" onPress={()=>setLiveTranscript(false)}/>
@@ -5564,6 +5800,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       <Button title="Prepare selected sources" disabled={busy||briefSources.length<2} onPress={()=>{const ids=briefSources;setBriefSources(null);setTab('Chat');void run(()=>runPhoneReads('Prepare my briefing from '+ids.map(id=>readTools[id]).join(', '),ids,false));}}/>
     </Sheet>}
     {sourceDetail && readTask && <Sheet fullHeight title="Briefing results" close={()=>setSourceDetail(false)}>
+      {phoneMetrics&&<Text style={d.muted}>Last phone check · {phoneMetrics.started} started · peak {phoneMetrics.peak} · longest wait {phoneMetrics.longestQueueMs} ms · {phoneMetrics.elapsedMs} ms elapsed</Text>}
       <Text style={d.section}>{verifiedReads(readTask).length} of {readTask.steps.length} sources checked</Text>
       {readTask.steps.map(id=><View key={id} style={s.proposal}><Text style={d.label}>{readLabel(readTask,id)}</Text>
         <Text selectable style={d.subtitle}>{readTask.results[id]??readTask.errors[id]??(readTask.cancelled?'Cancelled':'Waiting')}</Text>

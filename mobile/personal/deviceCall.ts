@@ -1,14 +1,64 @@
+import {discussionOnly,quotedRequest} from './meaning.ts';
+
+// A refusal is a constraint, never a device instruction. Only unquoted
+// clauses can authorize the independent local reads considered by App.
+const negative=/(?:\b(?:do\s+not|don['’]?t|never|avoid|without|stop|no|not\s+to|mat|mana|nahi+n?|na)\b|(?:^|\s)(?:मत|ना|नहीं|न|मना)(?=$|[\s।,.!]))/iu;
+const voiceCall=/\b(?:call(?:s|ing)?|dial(?:ling|ing)?|ring(?:ing)?|telephone|(?:never|not|don['’]?t|avoid)\s+phon(?:e|ing)|phone\s+(?:mat|na|nahi|kar|laga)|fone)\b|कॉल|काल\s+कर|डायल|(?:फ़?ोन|घंटी)\s+(?:(?:भी|किसी को|मत|ना|नहीं|न)\s+)*(?:कर|लगा|मिल)/iu;
+const disclose=/\b(?:shar(?:e|ing)|send(?:ing)?|forward\w*|post(?:ing)?|upload\w*|disclos\w*|reveal\w*|giv(?:e|ing)|tell|pass|message|text|email|bhej\w*|dena|deni|bata\w*)\b|भेज|बता|देना|देनी|दें|शेयर|साझा|पोस्ट|अपलोड|दिखा|मैसेज/iu;
+const privateObject=/\b(?:address|phone|number|location|password|account|details|contact|private|pata|mobile|jaankari|data|information|anyone|anybody|kisi)\b|पता|पते|नं(?:बर|॰)|नम्बर|जानकारी|पासवर्ड|खाता|लोकेशन|संपर्क|किसी|विवरण/iu;
+export function outboundLimits(input:string){
+  const text=input.normalize('NFC').replace(/[\u200b-\u200f\ufeff]/gu,'').replace(/[“"][^”"]*[”"]|‘[^’]*’/gu,' ').trim();
+  if(!negative.test(text)||quotedRequest(text)||discussionOnly(text)||
+    /^(?:if |suppose |what if |अगर |यदि |agar )/iu.test(text))return;
+  let call=false,sharing=false;
+  const independent:string[]=[];
+  const transfers=/\b(?:shar(?:e|ing)|send(?:ing)?|forward\w*|disclos\w*|post(?:ing)?|upload\w*|reveal\w*|messages?|texts?|emails?|sms|whatsapp|bhej\w*)\b|साझा|भेज|शेयर|मैसेज|संदेश/iu;
+  const reveals=(clause:string)=>transfers.test(clause)||disclose.test(clause)&&privateObject.test(clause);
+  for(const clause of text.split(/\s*(?:[,;।!?]+|\b(?:and|but|or|aur|lekin|magar)\b|(?:^|\s)(?:और|लेकिन|मगर|या)(?=\s))\s*/iu)){
+    if(!clause.trim())continue;
+    if(!negative.test(clause)){independent.push(clause.trim());continue;}
+    call||=voiceCall.test(clause);
+    sharing||=reveals(clause);
+  }
+  if(!call&&!sharing)return;
+  // A coordinated object can inherit negation. It cannot confer consent.
+  if(voiceCall.test(text))call=true;
+  // Bind a trailing verb to its own object, not to a phone/contact
+  // mentioned in a different clause (e.g. an independent clock read).
+  sharing||=independent.some(reveals);
+  const remaining=independent.filter(c=>!voiceCall.test(c)&&!reveals(c));
+  // A coordinated negative may extend across "and" or "or". Only a
+  // separate contrasting request can authorize a private local count.
+  const parts=text.split(/\s+(?:but|lekin|magar|लेकिन|मगर|परंतु)\s+/iu);
+  const positive=parts.length===2&&parts.filter(c=>negative.test(c)).length===1?
+    parts.find(c=>!negative.test(c))?.replace(/^[,; ]+|[,.!?;। ]+$/gu,''):undefined;
+  return {call,sharing,independent:remaining,
+    localRequest:positive&&remaining.some(c=>c.replace(/[,.!?;। ]+$/gu,'')===positive)?positive:undefined};
+}
+
+export function independentCount(text:string){
+  // A complete count clause only. No filtered subjects, recipient,
+  // content request, notification access prompt or inferred account.
+  const clause=text.normalize('NFC').trim().toLowerCase().replace(/\s+/gu,' ')
+    .replace(/^(?:please |just |zara |मुझे |कृपया )/u,'');
+  const subject=/^(?:(?:tell me )?how many (?:of )?(?:my )?(?:saved |scheduled )?(notes|reminders)(?: do i have| are there)?|count (?:my )?(?:saved |scheduled )?(notes|reminders))$/u.exec(clause);
+  if(subject)return (subject[1]||subject[2])==='notes'?'notes':'reminders';
+  const local=/^(?:mere |मेरे )?(?:kitne|कितने) (notes|reminders|नोट्स|रिमाइंडर|रिमाइंडर्स) (?:hain?|हैं|है)$/u.exec(clause);
+  if(local)return /^(?:notes|नोट्स)$/u.test(local[1])?'notes':'reminders';
+}
 export const actions={call:'Call a contact',sms:'Draft a text message',whatsapp:'Draft a WhatsApp message',email:'Draft an email',
   app:'Open an installed app',store:'Find an app in Google Play',maps:'Open directions',note:'Save a note',none:'Continue the conversation'} as const;
 type Kind=keyof typeof actions;
 export type DeviceCall={kind:Exclude<Kind,'none'>;target:string;body:string};
 export function canInterpret(text:string){
-  return text.length<=750&&!/["“”]|\b(?:never|without|don't|do not|if|unless|instead|why|how to|how do|how can|should i)\b/i.test(text)&&
+  return !outboundLimits(text)&&!quotedRequest(text)&&!discussionOnly(text)&&text.length<=750&&!/["“”]|\b(?:never|without|don't|do not|if|unless|instead|why|how to|how do|how can|should i)\b/i.test(text)&&
     /contact|ring|phone|call|message|text|whatsapp|email|mail|sms|app|store|launch|navigate|direction|note|remember|kholo|bhej|likh|bula|khol|raasta|yaad rakh|भेज|खोल|फ़ोन|फोन|कॉल|लिख|रास्ता/i.test(text);
 }
 export function groundedCall(raw:string,request:string):DeviceCall|undefined{
   try{
+    if(outboundLimits(request)||quotedRequest(request)||discussionOnly(request))return;
     const v=JSON.parse(raw);
+    if(v?.tool==='call'&&(!voiceCall.test(request)||negative.test(request)))return;
     if(!Object.prototype.hasOwnProperty.call(actions,v.tool)||v.tool==='none'||typeof v.target!=='string'||typeof v.body!=='string')return;
     const target=v.target.trim(),body=v.body.trim(),source=request.toLocaleLowerCase();
     if(!target||target.length>150||body.length>600||!source.includes(target.toLocaleLowerCase())||(body&&!source.includes(body.toLocaleLowerCase())))return;

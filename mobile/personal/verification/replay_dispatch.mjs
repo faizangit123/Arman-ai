@@ -33,7 +33,11 @@ function fixtures(suite){
     requireMatch([lang,question,goal,target].every(ts.isStringLiteral));
     const kind=scope.getText(tree);
     requireMatch(['trip','sheet','shop','{}'].includes(kind));
-    return {language:lang.text,kind,text:question.text,goal:goal.text,target:target.text,
+    // Explicit ground truth for dual exclusions. Ordinary discussion with
+    // no output must not pass a prohibition case by accident.
+    const denial=row.elements[7];
+    if(denial)requireMatch(ts.isStringLiteral(denial)&&denial.text==='communication refused');
+    return {language:lang.text,kind,text:question.text,goal:goal.text,target:target.text,denial:denial?.text,
       amount:value&&ts.isNumericLiteral(value)?Number(value.text):undefined,
       follow:follow?.kind===ts.SyntaxKind.TrueKeyword};
   });
@@ -61,6 +65,7 @@ async function run(conversation,rows,inputs,enabled){
   const tally={exact:0,wrongPlace:0,unexpected:0,unhandled:0,exceptions:0,delegated:[],unhandledCases:[],byRegister:{en:0,hi:0,mixed:0}};
   let session,language;
   tally.simulatedLanguage={correct:0,missed:[]};
+  tally.exclusions=[];
   for(const [i,item] of inputs.entries()){
     const row=rows[i];
     requireMatch(row.language===item.language&&row.goal===item.goal&&row.target===item.target&&
@@ -127,6 +132,13 @@ async function run(conversation,rows,inputs,enabled){
     // count that as a verified conversational response in this harness.
     if(handled===undefined&&!error){tally.unhandled++;tally.unhandledCases.push(i+1);}
     if(error||handled===undefined||JSON.stringify(calls)!==JSON.stringify(expected))continue;
+    if(item.denial){
+      const accepted=result?.kind==='failure'&&result.state===item.denial&&!port.suggestedDevice.current&&
+        !tally.delegated.some(([ordinal])=>ordinal===i+1)&&!calls.length;
+      tally.exclusions.push({ordinal:i+1,accepted,attempts:enabled?row.attempts.length:0});
+      if(accepted){tally.exact++;tally.byRegister[item.language]++;}
+      continue;
+    }
     const correct=forecast?result?.destination===item.target&&result?.rain?.mm===6:
       item.goal==='delivered'?true:
       item.goal==='clarify'?result?.kind==='clarification'&&result.field==='destination'&&
@@ -144,7 +156,8 @@ export async function replayDispatch(path,conversation){
   const file=statSync(path);
   requireMatch(file.isFile()&&file.size<2_000_000);
   const logs=JSON.parse(readFileSync(path,'utf8')),summary={};
-  const suite=logs[0].outputs.filter(row=>row.goal==='clock').length===2?'execution':logs[0].outputs[0].observation?.scope==='apps'?'contrast':logs[0].outputs.some(row=>row.goal==='clarify')?
+  const suite=logs[0].outputs[0].observation?.scope==='reminders'&&logs[0].outputs[0].observation.count===36?'scopedReads':
+    logs[0].outputs.filter(row=>row.goal==='clock').length===2?'execution':logs[0].outputs[0].observation?.scope==='apps'?'contrast':logs[0].outputs.some(row=>row.goal==='clarify')?
     (logs[0].outputs[0].observation?.scope==='notes'?'bilingual':'dialogue'):'continuation';
   const inputs=fixtures(suite);
   requireMatch(logs.length===2);

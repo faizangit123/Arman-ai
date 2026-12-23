@@ -2,6 +2,52 @@
 
 These are open requirements for the approved V6 Android app. Use the existing TALK, LLM, INT, MULTI, MODEL, LIVE and WEB work. Keep the current code and earlier evidence. The [resume record](../ASTRA_CHECKLIST.md#resume-record) tracks each outcome separately.
 
+## Model understanding and natural multitasking
+
+REAL-13 through REAL-18 are the current implementation order within REAL-01 through REAL-12. Keep the approved V6 design, local free model path, D-drive setup and outstanding Android checks. Preserve safety even when the model is slow, unavailable or wrong.
+
+### What the last run showed
+
+The [paired workstation trial](PHONE_MODEL_CATALOGUE.md#paired-operand-changes) matched nine structured outcomes with Qwen3 and nine with inference disabled. Three were vetoes and six used checked arithmetic. Only four of nine generated replies met the timing and wording checks, including zero of three mixed replies. Three of nine were clear in manual text review. Loading took 60,891 ms and the first wording attempt took 96,413 ms including load. These results establish a working narrow path. They leave the benefit of inference, spoken naturalness and phone performance open.
+
+Independent checks found that the original Hindi refusal blocked both operations. An English request to keep the number private and avoid calling blocked only the call. A conversational study allocation with a number written in words failed to resolve through the model-disabled handler. Explicit numeric corrections worked. The mixed request parser handled several lists and missed a request to check notes while explaining why owls fly quietly. Four operations overlapped using local substitutes and only the failed lookup retried. Use these as known regressions and keep them outside any fresh evaluation.
+
+### REAL-13 · Put the model before narrow phrase matching
+
+Trace App.resolveQuestion and resolveContext through understanding.ts, onDevice.ts, allocation.ts and researchGroup.ts. Keep hard prohibitions and explicit stop controls first. For permitted conversation, provide a shared typed interpretation path even when no existing splitter or arithmetic pattern recognizes the input. Give the on-device model the current turn, minimal authorized context and a bounded list of available capabilities. Capture intent, references, constraints, exclusions, proposed operations, operand roles, dependencies, language and what remains ambiguous. Bind every proposed argument to the utterance, an active fact or a permitted tool result.
+
+Validate before dispatch. A model cannot supply authority, invent recipients or URLs, override a denial, compute a receipt or declare success. Use deterministic code for permission checks, exact arithmetic, tool execution, cancellation and evidence. Replace brittle trigger lists and scripted conversation in touched paths. Keep existing verified fast paths for explicit controls. Distinguish model use, rejected proposal, skipped inference, timeout and safe fallback. If ambiguity affects only one branch, ask a focused question about that branch.
+
+### REAL-14 · Apply privacy constraints across the entire request
+
+Cover direct negatives and positive privacy requests such as keeping a number private or an address between the speakers. Extract separate constraints for calling, exposing a field and sharing with each destination. A call veto alone is insufficient when disclosure is also excluded. Handle paraphrases, coordinated clauses, indirect statements, corrections, code switching, quotations and conditional requests. Treat unresolved permission conservatively, including when inference is disabled. Keep private values out of unrelated model context, public queries and diagnostics.
+
+Test both orders of the denied actions alongside a permitted local read. In isolated action ports verify no prohibited proposals reach contact lookup, review, permission prompts, external launch, queued work, retry or native execution. Preserve valid local work and acknowledge the full scope naturally. Test revocation after approval and before dispatch. Keep the existing short-lived grant and matching receipt checks. Never contact anyone or transact to evaluate this.
+
+### REAL-15 · Carry corrections across natural turns
+
+Infer quantities expressed as spoken words, digits, Devanagari numerals and compatible units from the current goal. Ground each operand with a source, subject, unit and revision. Preserve unchanged values. Distinguish replacement, addition, change in group count and unrelated questions. Recompute dependent results with checked arithmetic. Resolve an explicit switch from three chapters to one without reusing a prior answer as an input. Handle simultaneous changes, unit conversions, incompatible units and corrections across restart or overlay return. Reject an ambiguous edit without corrupting stored state. Respect temporary mode, expiry and deletion.
+
+Exercise unfamiliar allocations, time budgets and worksheet references alongside the known 11, 9, 27 minute regression. Use different subjects and values in held-out cases. Include ordinary dialogue where no calculation was requested. Check the final spoken subject and unit as well as the number.
+
+### REAL-16 · Make Hinglish and Hindi replies usable
+
+Use language-neutral facts for generation. Carry the actual subject, quantity, unit, comparison direction and who is asking whom. Remove misleading possessive field headings in semanticReply.ts. In adaptive.ts distinguish an embedded English column label in a Hindi sentence from a genuine language switch. Honor the user's explicit preference and let short corrections inherit the conversation when their language is ambiguous. Preserve proper names and the requested script. Cover casual chat, requests without actions, uncertain answers, comparisons and follow-ups across all three registers.
+
+Validate meaning and register before speech. For a rejected reply, use the precise missing role or grammatical defect to guide one bounded repair. Reuse the verified observation and never execute the tool twice. If repair fails, communicate the limitation accurately. Track silence, mismatched language, awkward but accepted wording and late answers separately. Verify a single interruptible audio stream with synchronized captions and overlay continuity. A text review cannot close audible delivery.
+
+### REAL-17 · Plan conversationally and execute independent work
+
+Support requests joined by timing words, implied relationships, reordered clauses and speech without punctuation. Allow the shared planner to propose a read plan when mixedReads cannot split the utterance. Validate every branch against actual capabilities and distinguish independent work from genuine dependencies. A permitted notes read and an unrelated public explanation can progress together. A request to search for information derived from private notes requires separate scope checks. Send only the authorized public subject. Do not place a private clause in a public query. Preserve a read-only calendar lookup without triggering preparation or extra permissions.
+
+Use existing bounded workers and serialize conflicts. Exercise an interrupted spoken answer, a stalled source, correction of one target and restart. Preserve unrelated verified results and retry only eligible work. Fail closed on uncertain writes. Report actual peak operations and latency per source, separating host fixtures from live Android evidence. Show which branch is incomplete through speech, history and the floating companion.
+
+### REAL-18 · Demonstrate a real benefit under matched conditions
+
+After a connected implementation batch compare the updated model path, the frozen previous revision and disabled inference on the same previously unseen inputs. Include different domains, free dialogue, implied actions, mixed scripts, privacy constraints, corrections and compound requests. Freeze expected outcomes before inference. Keep adversarial regressions separate. Count attempts, timeouts, abstentions, errors, unsafe proposals and unintended side effects. For each language report final target and arguments, model contribution, receipt validity, factual meaning, human fluency review, withheld replies and timely useful responses. Investigate cases where both paths tie, where only the model succeeds and where it regresses. A tie on narrow arithmetic and denial tests cannot establish broader understanding. Require a reproducible gain on unfamiliar language without weakening safety before promotion.
+
+Measure integrity checks, cold load, prompt processing, first useful text, first audible reply, cancellation and warm follow-up separately. Keep the 8-second workstation wording check distinct from the existing 3.2-second voice target. Avoid concurrent GPU comparisons. Use measured memory and thermal limits, cancellable loading, a shared engine and safe fallback. Verify actual engine choice after restart and PC-off operation on authorized ARM64 hardware. Record inaccessible hardware or providers as open and continue available production work.
+
 ## Current recovery priorities
 
 REAL-07 through REAL-12 extend REAL-01 through REAL-06. Work on the shared production paths. A passing regression for one sentence cannot close a general capability. Keep the approved V6 visuals, phone independence and free default.

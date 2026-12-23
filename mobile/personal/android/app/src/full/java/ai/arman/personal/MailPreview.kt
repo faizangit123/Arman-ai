@@ -321,12 +321,13 @@ internal object MailPreview {
         runCatching{receipt(service,result.detail)}
     }
 
-    fun reply(id:String,body:String):String{
-        require(body.isNotBlank() && body.length<=4000)
-        val s=active().firstOrNull { it.packageName in whatsapp && key(it)==id } ?: error("The notification changed. Review the latest conversation again.")
-        return send(s,body)
+    fun reply(id:String,name:String,body:String,consume:()->Boolean){
+        require(name.isNotBlank() && body.isNotBlank() && body.length<=4000)
+        val s=active().singleOrNull { it.packageName in whatsapp && key(it)==id && title(it)==name }
+            ?: error("The notification changed. Review the latest conversation again.")
+        send(s,body,consume)
     }
-    private fun send(s:StatusBarNotification,body:String):String{
+    private fun send(s:StatusBarNotification,body:String,consume:(()->Boolean)?=null):String{
         val action=replyAction(s) ?: error("WhatsApp no longer offers a reply action.")
         check(action.actionIntent.creatorPackage==s.packageName){"Review the latest WhatsApp notification again."}
         val inputs=action.remoteInputs.filter { it.allowFreeFormInput }.toTypedArray()
@@ -334,6 +335,13 @@ internal object MailPreview {
         RemoteInput.addResultsToIntent(inputs,intent,Bundle().apply { putCharSequence(inputs.first().resultKey,body) })
         val service=checkNotNull(MailAlerts.connected)
         check(!privateScreen(service)){"Unlock your phone and review the message again."}
+        if(consume!=null){
+            // The displayed snapshot and its remote action must still be
+            // current at the final dispatch boundary. No retry on failure.
+            val current=active().singleOrNull{it.packageName==s.packageName && key(it)==key(s)}
+            check(current!=null && replyAction(current)?.actionIntent==action.actionIntent)
+            check(service===MailAlerts.connected && !privateScreen(service) && consume())
+        }
         action.actionIntent.send(service,0,intent)
         return OneReply.Outcome.SUBMITTED.detail
     }

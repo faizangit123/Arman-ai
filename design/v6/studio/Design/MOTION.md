@@ -1,6 +1,6 @@
 # Motion, rig and physical direction
 
-**[Real conversation and verified execution](../../../../docs/REAL_EXECUTION.md)** Use playback events for speech motion and the verified operation state for completion. Return to listening on interruption and suppress late animation callbacks. Cancel obsolete speaking poses on a revised turn. A failure in a second branch must leave the first branch’s true outcome visible.
+**[Model understanding and natural multitasking](../../../../docs/REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Drive mouth motion from actual playback. Cancel stale callbacks when a corrected quantity or a change of language replaces a queued clause. Use playback events for speech motion and the verified operation state for completion. Return to listening on interruption and suppress late animation callbacks. Cancel obsolete speaking poses on a revised turn. A failure in a second branch must leave the first branch’s true outcome visible.
 
 During [natural conversation and implied requests](../../../../docs/NATURAL_CONVERSATION.md), allow a natural pause before ending the turn. Drive motion from recognition and playback events so a hesitant speaker is not interrupted by an early response.
 

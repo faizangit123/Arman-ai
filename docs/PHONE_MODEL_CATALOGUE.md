@@ -1,6 +1,6 @@
 # Android model catalogue and decision record
 
-**[Real conversation and verified execution](REAL_EXECUTION.md)** Keep the revision 22 fresh contrast run separate from revision 23 replay. Record candidate, actual serving engine, hardware, fallback reason, language and first audible response for the next phone qualification. The independent 8/12 handler result and 4/6 wording result came from a shared-GPU workstation experiment. Keep those figures separate from the execution comparison and Android qualification.
+**[Model understanding and natural multitasking](REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** The paired operand trial tied the disabled arm and missed all three mixed wording deadlines or quality checks. Compare fresh conversational inputs and actual cold audio before model promotion. Keep the revision 22 fresh contrast run separate from revision 23 replay. Record candidate, actual serving engine, hardware, fallback reason, language and first audible response for the next phone qualification. The independent 8/12 handler result and 4/6 wording result came from a shared-GPU workstation experiment. Keep those figures separate from the execution comparison and Android qualification.
 
 ## Qwen3 4B Android artifact
 
@@ -303,3 +303,60 @@ Disabled proposals reached 3/12 decisions. The first Qwen3 attempt took 148,691 
 The decoder selected a subject pronoun instead of a city. Two simulated forecast calls used it. In revision 23, subject and modifier checks apply to candidates and the resulting plan, including restored and prepared targets. The same archive through App.resolveQuestion reached 11/12 Qwen3, 5/12 bundled and 4/12 disabled, with zero unexpected or wrong-place calls. The Hindi clock proposal was rejected and its ultimate reply remains open. The first Roman Hindi turn was classified as English in the simulated recognizer path. These are regression outcomes only. A new run must establish model quality after the changes.
 
 The separate synthetic weather transport tests execute the real two-stage adapter. They check the committed destination at geocoding, rejection of old coordinates, recovery on a later explicit request and interruption before a second read. No live availability, Android voice or physical network transition was measured.
+
+## Current exclusions and allocation work on 0b2a70e
+
+Local workstation evidence only. Neither runner used microphone input or Android synthesis. No tool performed an external action. The disjoint synthetic sets each had 12 routing and 12 wording rows. The model-disabled comparison shares the current validator. Each warm comparison excludes the first shared process request. Decisions have a 5.5 s budget and wording an 8 s budget.
+
+| Set and arm | Validated decisions | Timely wording | Warm wording |
+| --- | --- | --- | --- |
+| Execution Qwen3 4B | 8/12 | 6/12 | 6/11 |
+| Execution frozen 3704c31, same model | 8/12 | 7/12 | 6/11 |
+| Execution disabled | 8/12 | no generation | no generation |
+| Execution bundled | 9/12 | 2/12 | 1/11 |
+| Scoped Qwen3 4B | 8/12 | 10/12 | 10/11 |
+| Scoped frozen 0b2a70e, same model | 6/12 | 9/12 | 8/11 |
+| Scoped disabled | 5/12 | no generation | no generation |
+| Scoped bundled | 5/12 | 1/12 | 1/11 |
+
+The execution run's mapped Qwen startup failed at the 420 s limit during overlapping GPU work. The Qwen-only recovery used buffered loading on the pinned file, with 52,922 ms to load and 83,688 ms through first wording. The separately completed bundled arm was reused. The Qwen arm followed the initial veto edits. These results cannot isolate loader speed or establish a repeatable gain. Execution failed a Devanagari destination change, its forecast, a clock clarification and a hypothetical item amount. The two English, two Hindi and two mixed acceptances included a terse airport question and a verbose English ranking. Analysis of this set informed the next changes.
+
+The scoped run had no other local model process at launch. Source prefixes were e2e7b59, 5f7d3e1, b257853 and ce35fbb for understanding, reply, on-device runtime and fixture respectively. Qwen loaded in 52,891 ms, with 84,263 ms to first wording including load. The model lost one corrected destination and its follow-up, misinterpreted a pause, and its valid minimum proposal was dropped. Automated wording was 4/4 English, 4/4 Hindi and 2/4 Hinglish. In a separate text review, 7/12 were useful complete answers. This includes an understandable but awkward mixed airport request and a verbose English ranking. Three automated passes included a Hindi count fragment, a duplicated postposition or a redundant preamble. The missed pickup question and cold first count remained withheld. These are text judgments only.
+
+The initial scoped App replay scored 7/12 Qwen, 4/12 bundled and 3/12 disabled. After production fixes the same scorer recorded 11/12, 6/12 and 5/12. The old scorer only recognized single refusals. Requiring the actual joint refusal state, no device proposal, no delegation and zero calls for the joint exclusion adds one to each arm. The harness recorded zero inference attempts there. This is archived replay with synthetic ports. The original inference counts above remain unchanged. Both sets are now regression-only. Require a new matched set and physical voice proof before promotion.
+
+
+### Allocation and refusal outcomes on 0b2a70e
+
+Two workstation diagnostics called the TypeScript app handlers with synthetic text and isolated action ports. The pinned local Qwen3 4B used the buffered loader, with no simultaneous model process observed. They measure role selection, checked arithmetic and wording separately. Disabled inference means no proposed role or generated answer. There was no microphone or audio output.
+
+| Diagnostic | Qwen target | Disabled target | Timely wording before human review |
+| --- | --- | --- | --- |
+| First nine turns | 5/9 | 9/9 | 0/9 for the requested outcomes |
+| Eight new model inputs | 8/8 | 8/8 | 6/8 |
+| Coordinated veto used during preflight | 1/1 | 1/1 | 0/1 |
+| Original nine after changes | 9/9 | 9/9 | 6/9 |
+
+The first run loaded in 87,984 ms, with 119,953 ms to first wording including load. Three vetoes performed no calls or delegations. Two ambiguous role predictions broke the count and subsequent budget sequence, with two later turns stopped by the isolated fallback. A Hindi clarification passed wording after an incorrect abstention. It did not answer the calculation.
+
+The next run supplied the actual prior operands and compatible mappings. Source SHA-256 prefixes were 4711691E4 for allocation, 496BD1EFE for semanticReply, 0F3A2AF33 for onDevice and 39E705C8D for App. It loaded in 53,016 ms, with 83,340 ms to first wording. No delegate was invoked. All target observations tied the disabled arm. Timely text included an irrelevant Hindi statement, an indirect refusal and a truncated clause. Some Roman Hindi verb agreement remained awkward. A missing playback ref in the test harness interrupted final approval after the generated texts had been measured. This invalidates fresh end-to-end approvals. The test harness was fixed separately. Regrading the same saved timely texts under tighter subject and completeness checks with verification/replayOutcomes.mjs gave 4/8, 0/1 and 5/9 final approvals. The replay did not generate replacement answers. No mobile model qualification follows from these diagnostics.
+
+### Follow-up on actual reply approval
+
+The nine fresh delivery inputs used the repaired app harness, source prefixes 34B8AC436 for App, 4711691E4 for allocation, E0AF618BE for semanticReply, 0F3A2AF33 for onDevice and 6A2667C34 for the fixture. The pinned workstation model loaded in 89,312 ms, and the first wording attempt took 123,923 ms including model load. These exclude D-drive integrity checks that overlapped APK packaging. No other model worker was observed. Model startup followed packaging.
+
+All nine structured targets matched on both arms. The six allocation turns made six role proposals. Three prohibitions produced no planner or external delegations. All nine registers matched. The app approved 3/3 English, 0/3 Hindi and 1/3 mixed replies within the 8 s wording budget. Manual text review found three usable answers. The mixed acknowledgement described absence instead of a clear refusal. The Hindi cold attempt omitted sharing, two Hindi replies contained detached vowel signs and two mixed allocation replies omitted the predicate. These examples informed a stricter authorization check and script-aware decoding. They are now regression-only. Timing excludes recognition, audio and listener review. These diagnostics do not qualify any phone engine.
+
+### Unit placement and corrections
+
+The first units process (reply B2009EC8B, fixture F38A17C35) ended on the first request after a 59.276 s server load. It produced no scores. The one recovery reused recently read weights. Model loading took 2,563 ms and first wording took 27,362 ms including loading, excluding file checks. This is cache-affected workstation evidence. The incomplete attempt remains a failure separately.
+
+Nine of nine recovered targets matched with or without Qwen. Six operand proposals and zero plans or delegations for three vetoes were recorded. Register choice was 8/9. Five passed the joint scope, register and timing checks (English 2/3, Hindi 1/3, mixed 2/3). Three were clear in text review. The two accepted mixed outputs used awkward permission wording and a mismatched case marker. The English cold refusal missed budget, two Hindi calculations produced unrelated or malformed text and one numeric Hinglish correction got an English reply. No acoustic signal was assessed. These are regression cases. The next change restricts the distributive subject, validates case and uses short-turn grammatical cues independently of recognizer hints.
+
+### Paired operand changes
+
+Workstation outcome-paired used source prefixes 8693B59DC for App, D611336A9 for allocation, 788CDC597 for allocationChange, CEE5E81AD for semanticReply and 060CEB9B0 for the fixture. The model process exited before packaging. No other inference worker was observed. Evaluation used synthetic inputs with no native effects. Loading took 60,891 ms, and the first wording attempt took 96,413 ms including load. There were no plan timeouts or handler errors.
+
+Both arms got nine of nine structured targets. Three vetoes made zero proposals and no delegations. Six model-proposed role assignments led to checked amounts. A separate rational arithmetic audit verified the numeric results, change revisions and retention of the other operands across both chains. The English, mixed and Hindi corrections returned 18, 20, 25 minutes and 130, 150, 145 rupees. These are tests of local division, not payments or rates.
+
+Eight of nine register choices matched. Timely app approvals were English 2/3, Hindi 2/3, mixed 0/3. Three of nine were clear on manual text review. One approved Hindi allocation used an awkward verb, and a Hindi correction with two embedded Latin labels selected mixed. The app withheld mixed possessive case errors, the ambiguous mixed refusal and the late English refusal. Prior and paired examples are disjoint. This does not establish an improvement over the disabled arm or qualify a model. The 8 s wording limit is distinct from the 3.2 s voice threshold. No physical audio or Android performance was measured.

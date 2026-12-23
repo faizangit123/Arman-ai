@@ -393,3 +393,13 @@ test('reject a first-person auxiliary on a second-person follow-up before review
   assert.equal(checkedReply({kind:'followup',purpose:'request an update'},
     'Kya aap mujhe mere email ka update de sakti hoon?',Date.now(),'mixed'),undefined);
 });
+
+test('a bare count, a duplicated relation or commentary preceding a question is not a complete spoken answer',()=>{
+  const count={kind:'summaryCount',scope:'notes',count:9};
+  assert.equal(checkedReply(count,'9 नोट्स।',Date.now(),'hi'),undefined);
+  assert.equal(checkedReply(count,'9 नोट्स हैं।',Date.now(),'hi'),'9 नोट्स हैं।');
+  const rank={kind:'workbook',value:{status:'ranked',periods:['April'],metric:'Visits',operation:'max',amount:987,ties:1}};
+  assert.equal(checkedReply(rank,'April mein mein Visits sabse zyada 987 the.',Date.now(),'mixed'),undefined);
+  const ask={kind:'clarification',field:'return date'};
+  assert.equal(checkedReply(ask,'यात्रा आवश्यक है। वापसी की तारीख क्या है?',Date.now(),'hi'),undefined);
+});

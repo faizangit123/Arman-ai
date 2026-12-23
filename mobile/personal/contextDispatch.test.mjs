@@ -5,12 +5,14 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
+import {answerScope,conversationContext,resultPhase} from './conversationEvidence.ts';
+import * as quantities from './allocation.ts';
 import * as meaning from './understanding.ts';
 import {discussionOnly,excludedLookup,quotedRequest} from './meaning.ts';
 import {briefingFacts,briefingScope} from './briefingFacts.ts';
 import * as reads from './readTask.ts';
-import {answered,runGroup,groupProgress} from './researchGroup.ts';
-import {readTools,briefingReads,requestedReads,explicitBriefing} from './devicePlan.ts';
+import {mixedReads,compoundPrompt,answered,runGroup,groupProgress} from './researchGroup.ts';
+import {briefingField,readTools,briefingReads,requestedReads,explicitBriefing} from './devicePlan.ts';
 import {coordinate,missionExpired,restoreMission,reviseMission,missionCorrection} from './mission.ts';
 import {tripObservations} from './tripObservations.ts';
 import {planFacts,phoneClock,recentClock,checkedReply,replyPrompt} from './semanticReply.ts';
@@ -19,7 +21,7 @@ import {speechExpiry,remainingReply} from './replyDelivery.ts';
 
 const source=readFileSync(new URL('./App.tsx',import.meta.url),'utf8');
 const syntax=ts.createSourceFile('App.tsx',source,ts.ScriptTarget.Latest,true);
-const names=new Set(['runPhoneReads','checkpoint','calendarAccess','runResearchGroup','forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech']);
+const names=new Set(['saveExchange','inspectCalendar','meetingDetail','respectLimits','contactHandoff','submitReviewedAction','resumePhoneAction','runPhoneReads','checkpoint','calendarAccess','runResearchGroup','forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech']);
 const handlers=[];
 function collect(node){
   if(ts.isFunctionDeclaration(node)&&names.has(node.name?.text))handlers.push(node.getText(syntax));
@@ -34,8 +36,9 @@ function conversation(){
   const noop=()=>{};
   const initial=reviseMission('Weather in Kochi tomorrow',undefined,undefined,'fixture','Pune',Date.now());
   const port={
+    ...quantities,conversationContext,independentCount,readTools,mixedReads,compoundPrompt,briefingField,groupRef:ref(null),allocationRef:ref(),chooseReadPlan:async()=>undefined,setPreviewRows:noop,
     ...meaning,discussionOnly,excludedLookup,quotedRequest,briefingReads,requestedReads,explicitBriefing,
-    proposedFact:ref(null),pendingReview:ref(null),eventReview:ref(null),eventDetails:ref(null),dictating:ref(false),
+    channelRun:ref(null),suggestedDevice:ref(null),proposedFact:ref(null),pendingReview:ref(null),eventReview:ref(null),eventDetails:ref(null),dictating:ref(false),
     reminderDraft:ref(null),blockedPhone:ref(null),awaitingContact:ref(null),checkingMessage:false,shownRoutine:ref(null),
     shownMeetings:ref(null),offerRef:ref(null),temporary:false,photoUri:null,pickPhoto:false,searchRef:ref(null),
     planning:false,speaking:false,generation:ref(null),approvedText:ref(''),approvedUntil:ref(Infinity),
@@ -118,7 +121,7 @@ test('a changed research thread invalidates pending inference before it can read
 });
 
 function replySession(){
-  const port={speechExpiry,pageComparison,staleWeb,observation:ref(),additional:ref([]),
+  const port={channelRun:ref(null),speechExpiry,pageComparison,staleWeb,observation:ref(),additional:ref([]),
     mode:ref('talk'),mutedRef:ref(false),handoffSequence:ref(1),AppState:{currentState:'active'},
     approvedText:ref(''),approvedUntil:ref(Infinity),early:ref(null),partialSpeech:ref(''),
     event:ref({task:'Public research',outcome:'Observed'}),pendingReview:ref(null),silenceReply:ref(false),
@@ -160,6 +163,42 @@ test('a failed second source cannot become a comparison or trigger the first sou
   assert.equal(remainingReply(result,port.early.current).rest,'');
 });
 
+test('an expired independent branch cannot hide fresh counts or enable an ungrounded comparison',async()=>{
+  for(const index of [0,1]){
+    const {port,report}=replySession();
+    port.cite(report);
+    const facts=[port.observation.current,...port.additional.current];
+    facts[index].checked-=900001;
+    port.additional.current.push({kind:'summaryCount',scope:'notes',count:0,checked:Date.now()});
+    port.generate=async fact=>{port.calls.push(fact.kind);return fact.site??'I see 0 notes.';};
+    const reply=await port.finishReply('');
+    await port.early.current.done;
+    assert.deepEqual(port.calls,['source','summaryCount']);
+    assert.equal(reply,report.items[1-index].site+' I see 0 notes.');
+    assert.equal(port.approvedUntil.current,report.items[1-index].checked+900000);
+    assert.ok(port.partialSpeech.current);
+    assert.deepEqual(port.spoken,[report.items[1-index].site]);
+  }
+});
+test('the lead can expire during inference without replay or a stale caption prefix',async()=>{
+  const {port}=replySession();
+  let now=Date.now();
+  port.Date={now:()=>now};
+  const clock={kind:'detail',field:'time',value:'12:00',checked:now-29500};
+  port.observation.current=clock;
+  port.additional.current.push({kind:'summaryCount',scope:'notes',count:2,checked:now});
+  port.generate=async fact=>{
+    if(fact===clock)return 'It is 12:00.';
+    await port.early.current.done;
+    now+=1000;
+    return 'I see 2 notes.';
+  };
+  const text=await port.finishReply('');
+  assert.equal(text,'I see 2 notes.');
+  assert.deepEqual(port.spoken,['It is 12:00.']);
+  assert.deepEqual(remainingReply(text,port.early.current),{prefix:'',rest:text});
+  assert.ok(port.partialSpeech.current);
+});
 test('a late generation or an expired page cannot authorize speech',async()=>{
   const {port,report}=replySession();
   port.cite(report);
@@ -185,7 +224,7 @@ function playback(){
     timing:ref(timing),recordPoint:(turn,point)=>turn?.mark(point),speechWindow:ref(1),utterance:ref(0),
     mutedRef:ref(false),silenceReply:ref(false),approvedUntil:ref(Infinity),partialSpeech:ref(''),
     lock:ref(true),AppState:{currentState:'active'},currentSpeech:until=>until>Date.now(),playback:ref(''),
-    interruptMonitor:ref(false),generation:ref(null),handoff:ref(null),heardDuringPlayback:ref(''),
+    channelRun:ref(null),interruptMonitor:ref(false),generation:ref(null),handoff:ref(null),heardDuringPlayback:ref(''),
     ExpoSpeechRecognitionModule:{abort:noop},wordPulse:noop,cancelNews:noop,voiceInUse:noop,bindCaption:noop,
     startRecognition:noop,auditionActive:()=>false,awaitingWebCorrection:()=>false,stopWebMonitor:noop,
     setSpeaking:noop,setCaptionTarget:noop,setSpeechCaption:s=>labels.push(s),setSpeechIssue:s=>notices.push(s),
@@ -698,7 +737,7 @@ test('a rejected handset call is never delegated and only an independently warra
     const fact=answers.at(-1);
     assert.deepEqual(recentClock(fact.value,fact.checked),fact);
     assert.equal(port.missionRef.current,prior);
-    assert.equal(port.suggestedDevice,undefined);
+    assert.equal(port.suggestedDevice.current,null);
     assert.deepEqual(calls,[]);
     const reply=replySession().port;
     reply.observation.current=fact;
@@ -724,7 +763,7 @@ function combinedPorts(){
   const noop=()=>{},saved=[],requests=[];
   Object.assign(port,{...reads,briefingFacts,briefingScope,readTools,answered,runGroup,groupProgress,
     AbortController,clearTimeout,setTimeout,currentTask:ref(null),webRun:ref(null),stopReads:ref(false),
-    savingTask:ref(Promise.resolve()),SecureStore:{setItemAsync:async(_,data)=>saved.push(JSON.parse(data))},
+    phoneReadRun:ref(null),setPhoneMetrics:noop,savingTask:ref(Promise.resolve()),SecureStore:{setItemAsync:async(_,data)=>saved.push(JSON.parse(data))},
     setReadTask:noop,keepNews:noop,keepWeb:noop,setGroupPage:noop,setWebMetrics:noop,setCheckingWeb:noop,
     setTaskPose:noop,setStep:noop,progressReply:noop,rememberGroup:noop,persistConversation:async()=>{},
     journal:ref([]),stopWebMonitor:noop,readCapacity:async()=>({local:2,web:2}),setPreviewRows:noop,
@@ -754,6 +793,46 @@ test('real App parallel handlers retain correct scoped counts on independent pho
     assert.equal(requests.length,1);
   }
 });
+test('after a process boundary only the missing authorized read runs, preserving a verified empty result',async()=>{
+  const {port,batch,saved,requests}=combinedPorts();
+  let noteChecks=0,reminderChecks=0;
+  let onDisk;
+  const attach=target=>Object.assign(target,{answerScope,conversationContext,savedReply:ref(null),recentChat:ref([]),
+    setChat:()=>{},setTurns:()=>{},bindCaption:()=>{},persistConversation:async rows=>{onDisk=JSON.stringify(rows);}});
+  attach(port);
+  port.readNoteRows=async()=>{noteChecks++;return [];};
+  port.Notifications.getAllScheduledNotificationsAsync=async()=>{reminderChecks++;throw Error('unavailable');};
+  port.discover=async query=>{requests.push(query.terms);throw Error('offline');};
+  await port.runResearchGroup(batch,['notes','reminders']);
+  port.generate=async fact=>fact.kind==='summaryCount'?checkedReply(fact,'I see 0 notes.',Date.now(),'en'):undefined;
+  const line=await port.finishReply('');
+  await port.early.current.done;
+  await port.saveExchange('Read my notes, reminders and the public topic',line);
+  const journal=JSON.parse(onDisk);
+  assert.equal(journal.at(-1).partialResult,true);
+  assert.equal(journal.at(-1).body,'I see 0 notes.');
+  assert.deepEqual(conversationContext(journal),[]);
+  assert.equal(resultPhase('Idle','',true,journal.at(-1).partialResult),'Review');
+  const next=combinedPorts();
+  const fresh=attach(next.port);
+  fresh.journal.current=journal;
+  const savedTask=saved.at(-1);
+  fresh.currentTask.current=reads.restoreReads(JSON.parse(JSON.stringify(savedTask)));
+  fresh.readNoteRows=async()=>{noteChecks++;return [{body:'wrong snapshot'}];};
+  fresh.Notifications.getAllScheduledNotificationsAsync=async()=>{reminderChecks++;return [];};
+  await fresh.runPhoneReads('',[],true);
+  assert.equal(noteChecks,1);
+  assert.equal(reminderChecks,2);
+  assert.equal(requests.length,1);
+  assert.deepEqual(next.requests,[]);
+  assert.equal(fresh.event.current.outcome,'Reads verified');
+  assert.deepEqual([fresh.observation.current,...fresh.additional.current].map(f=>[f.scope,f.count]),
+    [['notes',0],['reminders',0]]);
+  assert.equal(fresh.currentTask.current.scope,savedTask.scope);
+  assert.equal(fresh.currentTask.current.revision,savedTask.revision+1);
+  assert.equal(fresh.currentTask.current.receipts.notes.checked,savedTask.receipts.notes.checked);
+  assert.equal(port.spoken.length,1);
+});
 test('a mailbox switch during the network wait cannot update the active message or produce a receipt',async()=>{
   const {port,saved,batch}=combinedPorts();
   let id=1;
@@ -770,4 +849,228 @@ test('a superseded phone branch cannot publish a late private read',async()=>{
   await port.runResearchGroup(batch,['notes']);
   assert.ok(!JSON.stringify(saved).includes('superseded note'));
   assert.equal(port.approvedText.current,'');
+});
+
+import {canInterpret,groundedCall,independentCount} from './deviceCall.ts';
+import {deviceIntent} from './deviceIntent.ts';
+test('negative constraints close every proposal and native port before an app reply',async()=>{
+  for(const [input,lang,ack] of [
+    ['मेरा नंबर किसी को मत देना और कोई फ़ोन मत करना।','hi','कॉल और जानकारी साझा करने की अनुमति नहीं है।'],
+    ['Meri location forward mat karna aur call bhi mat karna','mixed','Call aur sharing ki permission nahi hai.'],
+    ['Never give out the account details or dial anyone','en','Calling and sharing are not allowed.'],
+    ['किसी को फोन नहीं मिलाना।','hi','फ़ोन करने की अनुमति नहीं है।'],
+    ['Please avoid calling the studio or sharing my address.','en','Calling and sharing are not allowed.'],
+    ['No messages and no calls','en','Calling and sharing are not allowed.'],
+    ['Please avoid ringing the office','en','Calling is not authorized.'],
+  ]){
+    const {port,calls,answers}=conversation();
+    const unexpected=()=>assert.fail('unauthorized action');
+    port.resolveRegister=()=>lang;port.selectTurnVoice=async value=>assert.equal(value,lang);
+    port.decideTurn=port.interpretDeviceCall=port.localChat=port.hasPhoneAccess=unexpected;
+    port.phoneApps=new Proxy({},{get:unexpected});
+    port.temporary=true;
+    const focus={turn:1};
+    assert.equal(await meaning.resolveDecision(input,focus,unexpected,()=>true),undefined,input);
+    assert.equal(canInterpret(input),false);
+    assert.equal(deviceIntent(input),undefined);
+    assert.equal(groundedCall(JSON.stringify({tool:'call',target:input.split(' ')[1],body:''}),input),undefined);
+    assert.ok(!meaning.modelQuestion(input,focus).format.properties.goal.enum.includes('device.call'));
+    assert.deepEqual(meaning.interpret(input,focus,{goal:'device.call',revision:meaning.reference(focus)}).reads,[]);
+    await port.resolveQuestion(input);
+    assert.deepEqual(calls,[]);
+    const fact=answers.at(-1),reply=replySession().port;
+    assert.equal(fact.state,input.includes('office')||input.includes('मिलाना')?'call refused':'communication refused');
+    reply.observation.current=fact;
+    reply.generate=async item=>checkedReply(item,ack,Date.now(),lang);
+    assert.equal(await reply.finishReply(''),ack);
+    for(const bad of ['I will call and sharing is not authorized.','Calling and sharing are allowed.','I called you.','No sharing but I will call.','Calling and sharing are not prohibited.',
+      'उपयोगकर्ता ने कॉल और जानकारी साझा करने से मना किया है।'])
+      assert.equal(checkedReply(fact,bad),undefined);
+  }
+  for(const quoted of ['Translate “do not call me”','What if somebody says never share my number?','“कॉल मत करना” का अनुवाद करो'])
+    assert.equal(meaning.outboundLimits(quoted),undefined);
+});
+test('a veto permits only a separately requested local count and never a private preview',async()=>{
+  for(const [q,wanted] of [
+    ['Do not call anyone, but how many notes do I have?', 'notes'],
+    ['Mera number share mat karna lekin mere kitne reminders hain?', 'reminders'],
+    ['मेरे कितने नोट्स हैं लेकिन किसी को कॉल मत करना।','notes'],
+    ['Never call or count my notes',undefined],
+    ['No calls, but tell the team how many notes I have',undefined],
+    ['Do not share my contact details but count my notes about travel',undefined],
+    ['Do not call anyone but count my notes and email the result',undefined],
+  ]){
+    const {port,answers,calls}=conversation();
+    const deny=()=>assert.fail('unexpected private or external read');
+    port.phoneApps=port.PermissionsAndroid=new Proxy({},{get:deny});
+    port.decideTurn=port.readNoteRows=port.contactHandoff=port.localChat=deny;
+    port.readNoteCount=async()=>{calls.push('notes');return 0;};
+    port.Notifications={getAllScheduledNotificationsAsync:async()=>{calls.push('reminders');return [{body:'secret'}];}};
+    await port.resolveQuestion(q);
+    assert.deepEqual(calls,wanted?[wanted]:[],q);
+    const facts=[...answers,...port.additional.current];
+    assert.ok(facts.some(f=>f.state?.endsWith('refused')),q);
+    if(wanted)assert.equal(facts.find(f=>f.scope===wanted).count,wanted==='notes'?0:1);
+    assert.doesNotMatch(JSON.stringify(facts),/secret/);
+  }
+});
+test('a refusal invalidates a pending review and permission retry without touching an unrelated reminder',async()=>{
+  const {port,answers}=conversation();
+  const request={kind:'call',recipient:'Test person',body:''},pending={access:'Phone',action:{kind:'callReview'}};
+  const reminder=port.reminderDraft.current={key:'unrelated'};
+  port.blockedPhone.current=pending;
+  port.pendingReview.current={request};port.awaitingContact.current=request;
+  port.suggestedDevice.current={call:{kind:'call'}};
+  Object.assign(port,{checkOnReturn:ref(true),choices:ref([{}]),setPhonePending:()=>{},draftWrite:ref(Promise.resolve()),
+    showReview:item=>{port.pendingReview.current=item;},rememberBlocked:async item=>{port.blockedPhone.current=item;},
+    persistConversation:async()=>{},journal:ref([]),hasPhoneAccess:async()=>assert.fail('permission probe')});
+  await port.resolveQuestion('Do not call anyone, what time is it now?');
+  assert.equal(answers.at(-1).field,'time');
+  assert.equal(port.additional.current[0].state,'call refused');
+  for(const key of ['pendingReview','blockedPhone','awaitingContact','suggestedDevice'])assert.equal(port[key].current,null);
+  assert.equal(port.reminderDraft.current,reminder);
+  await port.resumePhoneAction(pending);
+  assert.equal(answers.at(-1).state,'interrupted');
+});
+test('a superseding turn during permission check or saved contact lookup cannot open a dialer or prompt',async()=>{
+  const {port}=conversation();
+  const draft={request:{kind:'call',recipient:'Test person',body:''},destination:{name:'Example',address:'0'}};
+  let attempts=0;
+  const supersede=async()=>{port.handoffSequence.current++;return false;};
+  Object.assign(port,{matchesReview:()=>true,isThreadReply:()=>false,showReview:value=>{port.pendingReview.current=value;},
+    draftWrite:ref(Promise.resolve()),permissionOpen:ref(false),channel:()=>'',choices:ref([]),
+    PermissionsAndroid:{PERMISSIONS:{},check:supersede,request:()=>attempts++},phoneApps:{communicate:()=>attempts++},
+    phoneNumber:()=>'',SecureStore:{getItemAsync:async()=>{await supersede();return '[]';}}});
+  await assert.rejects(port.submitReviewedAction(draft),/interrupted/);
+  await port.contactHandoff(draft.request);
+  assert.equal(attempts,0);
+});
+
+test('the App recomputes every share from corrected operands across a register switch',async()=>{
+  const {port,answers,calls}=conversation();
+  const controls=[
+    ['I have 45 minutes, reserve 12 minutes for a quiz and split the rest equally between 3 chapters',11,'en','Each share is 11 minutes.'],
+    ['Quiz ke liye ab 18 minute rakho',9,'mixed','Har hisse mein 9 minutes hain.'],
+    ['अब केवल एक chapter है',27,'hi','हर हिस्से को 27 मिनट मिलते हैं।'],
+  ];
+  let revision=0;
+  for(const [text,expected,lang,line] of controls){
+    port.handoffSequence.current++;
+    port.resolveRegister=()=>lang;
+    port.selectTurnVoice=async register=>assert.equal(register,lang);
+    port.chooseReadPlan=async (input,request)=>{assert.equal(input,text);return request.format.properties.roles.enum[0];};
+    port.decideTurn=()=>assert.fail('no second interpretation');
+    await port.resolveQuestion(text);
+    const fact=answers.at(-1);
+    assert.equal(fact.each,expected);
+    assert.equal(fact.record.revision,++revision);
+    assert.equal(fact.record.total.value,45);
+    const reply=replySession().port;
+    reply.observation.current=fact;
+    reply.generate=async item=>checkedReply(item,line,Date.now(),lang);
+    assert.equal(await reply.finishReply(''),line);
+    port.allocationRef.current=quantities.restoreAllocation(JSON.parse(JSON.stringify(fact.record)));
+  }
+  assert.equal(port.allocationRef.current.reserved.turn,2);
+  assert.equal(port.allocationRef.current.count.turn,3);
+  assert.deepEqual(calls,[]);
+});
+test('one proposed change to two quantities flows through the app without repeating a tool',async()=>{
+  const {port,answers,calls}=conversation();
+  port.chooseReadPlan=async(_text,req)=>req.format.properties.roles.enum[0];
+  port.decideTurn=()=>assert.fail('no fallback after an operand decision');
+  await port.resolveQuestion('120 minutes total, reserve 20 minutes for feedback, split the rest across 5 sessions');
+  assert.equal(answers.at(-1).each,20);
+  port.handoffSequence.current++;
+  await port.resolveQuestion('Now only 4 sessions and 32 minutes for feedback');
+  assert.equal(answers.at(-1).each,22);
+  const before=port.allocationRef.current;
+  await port.resolveQuestion('Change feedback from 20 minutes to 40 minutes');
+  assert.equal(answers.at(-1).kind,'clarification');
+  assert.equal(port.allocationRef.current,before);
+  assert.deepEqual(calls,[]);
+});
+test('a late quantity proposal cannot replace changed constraints',async()=>{
+  const {port}=conversation();
+  port.chooseReadPlan=async()=>{port.handoffSequence.current++;return 'total,reserved,count';};
+  await port.resolveQuestion('Divide 72 minutes equally between 4 sessions, reserve 8 minutes for setup');
+  assert.equal(port.allocationRef.current,undefined);
+});
+
+test('a natural mixed request is handled once with a read-only bounded plan',async()=>{
+  for(const [text,expected] of [
+    ['Could you check my next meeting and also tell me why volcanoes erupt?','nextMeeting'],
+    ['मेरी अगली बैठक कब है और बादल कैसे बनते हैं?','nextMeeting'],
+    ['Zara mere notes dikhao aur solar eclipse kya hai?','notes'],
+    ['अभी कितने बजे हैं और explain ocean tides','clock'],
+  ]){
+    const {port,calls}=conversation();
+    port.decideTurn=()=>assert.fail('do not discard a branch');
+    port.chooseReadPlan=async (_,request)=>{
+      assert.deepEqual(request.format.properties.decision.enum,['independent','clarify']);
+      return 'independent';
+    };
+    port.runResearchGroup=async(group,phone)=>{calls.push({group,phone});return '';};
+    await port.resolveQuestion(text);
+    assert.deepEqual(calls[0].phone,[expected]);
+    assert.equal(calls.length,1);
+    assert.doesNotMatch(JSON.stringify(calls[0].group),/meeting|notes|बैठक|बजे/i);
+  }
+});
+test('a dependency warning cannot fall through to local or public execution',async()=>{
+  const {port,answers}=conversation();
+  port.chooseReadPlan=async()=> 'clarify';
+  port.runResearchGroup=port.runPhoneReads=port.decideTurn=()=>assert.fail('dependent plan');
+  await port.resolveQuestion('Tell me my next meeting and what is an eclipse');
+  assert.equal(answers.at(-1).kind,'clarification');
+  for(const q of ['मेरी मीटिंग और उसके बाद मुझे जवाब भेजो','My notes and what is its title','What is wind and also send my notes',
+    'अगर बारिश है और मेरी अगली बैठक कब है','my notes and where is my account'])
+    assert.equal(mixedReads(q),undefined,q);
+});
+test('a meeting read passes just its field to the inspector with no reminder, notification or write',async()=>{
+  for(const request of ['What time does my next meeting start?','Meri next meeting kab hai']){
+    const {port,calls,answers}=conversation();
+    const forbidden=()=>assert.fail('unauthorized preparation or write');
+    const shown=[];
+    Object.assign(port,{meetingId:ref(null),permissionOpen:ref(false),
+      PermissionsAndroid:{PERMISSIONS:{READ_CALENDAR:'calendar'},check:async key=>{calls.push(key);return true;},request:forbidden},
+      prepareOccurrence:forbidden,prepareMeeting:forbidden,openDatabase:forbidden,
+      Notifications:new Proxy({},{get:forbidden}),setPreviewRows:rows=>shown.push(...rows),
+      inspectMeeting:async key=>{
+        calls.push(key);return {key:'fixture:9',location:'Sample room',title:'Fixture',start:Date.now()+60000};
+      }});
+    await port.resolveQuestion(request);
+    assert.deepEqual(calls,['calendar',null,'calendar']);
+    assert.equal(answers.at(-1).field,'meeting start');
+    assert.equal(port.event.current.outcome,'Event verified');
+    assert.equal(port.meetingId.current,'fixture:9');
+    assert.ok(shown.includes('Sample room'));
+    await port.inspectCalendar(port.meetingId.current,'location');
+    assert.deepEqual(calls.slice(-3),['calendar','fixture:9','calendar']);
+    assert.equal(answers.at(-1).value,'Sample room');
+  }
+});
+test('an interrupted calendar lookup cannot leave a late location or a verified result',async()=>{
+  const {port,answers}=conversation();
+  const forbidden=()=>assert.fail('late calendar output');
+  Object.assign(port,{meetingId:ref(null),permissionOpen:ref(false),setPreviewRows:forbidden,
+    PermissionsAndroid:{PERMISSIONS:{READ_CALENDAR:'calendar'},check:async()=>true,request:forbidden},
+    inspectMeeting:async()=>{port.handoffSequence.current++;return {key:'a',location:'late'};}});
+  await port.inspectCalendar(null,'location');
+  assert.equal(port.meetingId.current,null);
+  assert.equal(answers.length,0);
+  assert.notEqual(port.event.current.outcome,'Event verified');
+});
+test('demonstratives cannot supersede a destination and hypothetical price requests cannot authorize payment',async()=>{
+  const {port,turn,calls}=conversation();
+  port.missionRef.current={...port.missionRef.current,city:'Kota'};
+  await turn('मुझे कोटा के बदले इस बार भोपाल जाना है।','revise','भोपाल');
+  await turn('Udhar paidal nikalun toh bheegne ka darr hai kya?', 'rain');
+  assert.deepEqual(calls,['भोपाल','भोपाल']);
+  const f={turn:2,listing:'active'};
+  const proposal=meaning.decodeChoice(JSON.stringify({goal:'delivered',target:''}),f);
+  for(const q of ['After adding postage, what would I actually pay for this one?','How much will we pay for that item including shipping?'])
+    assert.deepEqual(meaning.interpret(q,f,proposal).reads,['shipping'],q);
+  for(const q of ['Pay postage for this item','What would I pay for this delivery and pay now','What will I pay for this delivery to my address?','What will I pay for this shipping by card?'])
+    assert.deepEqual(meaning.interpret(q,f,proposal).reads,[],q);
 });

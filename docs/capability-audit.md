@@ -1,6 +1,6 @@
 # Arman capability summary
 
-**[Real conversation and verified execution](REAL_EXECUTION.md)** For each advertised capability record its normal entry point, real dependency, evidence type, verified outcome and remaining restriction. Distinguish unconnected providers and simulated regressions from demonstrated execution. Audit proposed violations, actual effects, ignored clauses, wrong-language replies and incorrect recalculation independently. Record the exact branch left pending after a failure.
+**[Model understanding and natural multitasking](REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Show where model inference changes a decision on unfamiliar wording. Count ignored clauses, accidental sharing, wrong register, withheld speech and provider failures separately. For each advertised capability record its normal entry point, real dependency, evidence type, verified outcome and remaining restriction. Distinguish unconnected providers and simulated regressions from demonstrated execution. Audit proposed violations, actual effects, ignored clauses, wrong-language replies and incorrect recalculation independently. Record the exact branch left pending after a failure.
 
 For [natural conversation and implied requests](NATURAL_CONVERSATION.md), record implied reads recovered, unintended calls, clarification quality and verified effects. Separate model inference, validation, simulated evidence and observed device behavior. Multiple phrasings of one task count as one capability.
 

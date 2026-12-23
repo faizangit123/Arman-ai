@@ -23,7 +23,7 @@ export function openDatabase() {
   })().catch(error => { database = undefined; throw error; });
 }
 
-export type Message = {interfaceOnly?:boolean;role: 'user' | 'model'; body: string; at?:number; receipt?:{task:string;outcome:string;listId?:number;goalId?:string;deskKey?:string;routineId?:number;proposal?:import('./deviceCall').DeviceCall}};
+export type Message = {partialResult?:boolean;validUntil?:number;interfaceOnly?:boolean;role: 'user' | 'model'; body: string; at?:number; receipt?:{task:string;outcome:string;listId?:number;goalId?:string;deskKey?:string;routineId?:number;proposal?:import('./deviceCall').DeviceCall}};
 export async function messages(): Promise<Message[]> {
   const db = await openDatabase();
   return db.getAllAsync('SELECT role,body FROM (SELECT * FROM chat ORDER BY id DESC LIMIT 60) ORDER BY id');
@@ -36,6 +36,12 @@ export async function remember(body: string) {
   await db.runAsync('INSERT OR IGNORE INTO memory(body) VALUES (?)', text);
   if (!await db.getFirstAsync('SELECT id FROM memory WHERE body=?', text)) throw Error('Could not verify the saved note.');
   return 'Saved in your phone memory.';
+}
+export async function readNoteCount(){
+  const db=await openDatabase();
+  const result=await db.getFirstAsync<{count:number}>('SELECT COUNT(*) AS count FROM memory');
+  if(!result||!Number.isSafeInteger(result.count)||result.count<0)throw Error('No note count receipt');
+  return result.count;
 }
 export async function readNoteRows() {
   const db = await openDatabase();

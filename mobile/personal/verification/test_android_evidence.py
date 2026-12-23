@@ -164,6 +164,13 @@ class TestEvidence(unittest.TestCase):
         self.assertIsNone(run(51,warning,FIRST))
         report=run(51,warning,SECOND)
         self.assertTrue(report['prior_offline_warning'])
+        start, warning, refreshed = report['stages']
+        self.assertEqual(start['matched_checks']['first.example'],FIRST)
+        self.assertEqual(warning['matched_checks'],{})
+        self.assertFalse(warning['comparison_card'])
+        self.assertEqual(refreshed['matched_checks']['first.example'],SECOND)
+        self.assertNotIn('rain shadows',str(report['stages']).lower())
+        self.assertNotIn('https:',str(report['stages']))
         self.assertEqual(report['network_transitions'],'unverified')
         self.assertNotIn('rain shadows',str(report))
         with self.assertRaises(ValueError):
@@ -311,3 +318,25 @@ class RecoveryEvidenceTest(unittest.TestCase):
         self.assertFalse(row.prior_offline([warning,'offline discussion'],prior))
         self.assertTrue(row.prior_offline([warning,'mwmbl · offline\noffline'],prior))
         self.assertFalse(row.prior_offline([warning,'offline'],dict(prior,**{'second.example':FIRST})))
+
+
+class ReadMetricsTest(unittest.TestCase):
+    def test_independent_worker_counters_exclude_private_ui_and_do_not_add_peaks(self):
+        from verification.android_evidence import read_metrics
+        web = 'Last web check · 35 started · peak 3 · longest wait 321.5 ms · 0.3 s elapsed'
+        phone = 'Last phone check · 2 started · peak 1 · longest wait 1.44 ms · 30.22 ms elapsed'
+        result = read_metrics(['private fixture', web, phone, phone])
+        self.assertEqual(result['queues']['phone']['started'], 2)
+        self.assertEqual(result['queues']['web']['display_resolution_ms'], 100)
+        self.assertEqual(result['cross_queue_overlap'], 'unverified')
+        self.assertEqual(result['completed_reads'], 'unverified')
+        self.assertNotIn('private', str(result))
+
+    def test_invalid_queue_bounds_and_mismatched_frames_fail_closed(self):
+        from verification.android_evidence import read_metrics
+        web = 'Last web check · 2 started · peak 2 · longest wait 306 ms · 0.4 s elapsed'
+        for invalid in [web.replace('peak 2','peak 3'), web.replace('306','700'),
+                        web.replace('0.4 s','0.4 ms'), web.replace('306','NaN'),
+                        web.replace('2 started','101 started')]:
+            self.assertIsNone(read_metrics([invalid]))
+        self.assertIsNone(read_metrics([web, web.replace('306','305')]))

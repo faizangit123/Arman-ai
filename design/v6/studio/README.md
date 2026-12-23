@@ -1,6 +1,6 @@
 # V6 character production files
 
-**[Real conversation and verified execution](../../../docs/REAL_EXECUTION.md)** Preview motion with delayed, interrupted and partial responses. Keep studio playback fixtures out of the production assistant. Preview transitions from interrupted speech to a corrected answer and from a partial result to a successful retry. Label those previews as studio-only.
+**[Model understanding and natural multitasking](../../../docs/REAL_EXECUTION.md#model-understanding-and-natural-multitasking)** Include interrupted multilingual speech and a delayed second source in studio review. Keep previews separate from measured runtime behavior. Preview motion with delayed, interrupted and partial responses. Keep studio playback fixtures out of the production assistant. Preview transitions from interrupted speech to a corrected answer and from a partial result to a successful retry. Label those previews as studio-only.
 
 For [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md), connect the approved character to listening, clarification, waiting and actual speech events. Keep the rig unchanged.
 

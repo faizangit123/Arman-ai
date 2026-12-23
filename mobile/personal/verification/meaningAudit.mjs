@@ -20,7 +20,8 @@ const accuracy=process.env.ARMAN_TALK_REV==='decision-v3-meaning-accuracy';
 const evidence=process.env.ARMAN_TALK_REV==='decision-v3-meaning-evidence';
 const transfer=process.env.ARMAN_TALK_REV==='decision-v3-meaning-transfer';
 const continuation=process.env.ARMAN_TALK_REV==='decision-v3-meaning-continuation';
-const execution=process.env.ARMAN_TALK_REV==='decision-v3-meaning-execution';
+const scopedReads=process.env.ARMAN_TALK_REV==="decision-v3-meaning-scoped";
+const execution=scopedReads||process.env.ARMAN_TALK_REV==='decision-v3-meaning-execution';
 const contrast=execution||process.env.ARMAN_TALK_REV==='decision-v3-meaning-contrast';
 const bilingual=contrast||process.env.ARMAN_TALK_REV==='decision-v3-meaning-bilingual';
 const dialogue=process.env.ARMAN_TALK_REV==='decision-v3-meaning-dialogue';
@@ -31,7 +32,20 @@ const snapshot=process.env.ARMAN_FROZEN;
 if(isolated&&!/^D:[\\/]AV7-build[\\/]tmp[\\/]arman-frozen-[a-f0-9]+$/i.test(snapshot))throw Error('Use a frozen D snapshot');
 const prior=isolated?pathToFileURL(join(snapshot,'onDevice.ts')):undefined;
 const old=prior?await import(new URL('understanding.ts',prior)):undefined;
-const cases=execution?[
+const cases=scopedReads?[
+  ['mixed',{kind:'summaryCount',scope:'reminders',count:36}],
+  ['hi',{kind:'clarification',field:'boarding station',known:['arrival station','number of people','date']}],
+  ['en',{kind:'workbook',value:{status:'ranked',periods:['January'],metric:'Overheads',operation:'min',amount:523,ties:1}}],
+  ['mixed',{kind:'clarification',field:'arrival airport',known:['ticket class','departure airport','outbound date']}],
+  ['hi',{kind:'workbook',value:{status:'ranked',periods:['मार्च'],metric:'वेतन',operation:'max',amount:823,ties:1}}],
+  ['en',{kind:'clarification',field:'arrival station',known:['meal preference','departure station']}],
+  ['hi',{kind:'summaryCount',scope:'reminders',count:28}],
+  ['en',{kind:'summaryCount',scope:'contacts',count:61}],
+  ['mixed',{kind:'workbook',value:{status:'ranked',periods:['October'],metric:'Dispatches',operation:'max',amount:926,ties:1}}],
+  ['hi',{kind:'clarification',field:'return date',known:['departure time','destination city','seat type']}],
+  ['en',{kind:'clarification',field:'departure airport',known:['departure day','destination city','ticket class']}],
+  ['mixed',{kind:'clarification',field:'pickup station',known:['arrival date','arrival station','payment preference']}],
+]:execution?[
   ['en',{kind:'summaryCount',scope:'notes',count:59}],
   ['mixed',{kind:'clarification',field:'departure station',known:['arrival station','departure date','seat preference']}],
   ['hi',{kind:'workbook',value:{status:'ranked',periods:['अगस्त'],metric:'आय',operation:'min',amount:493,ties:1}}],
@@ -311,6 +325,15 @@ async function generate({compiled,replyPrompt,checkedReply,meaningCheck,replyGra
   const elapsed=Math.round(performance.now()-start)+(cold?load:0);
   return {language,observation,disabled:off??null,text:text??null,elapsed,timely:elapsed<=8000,cold,requests,issue,stages};
 }
+// Separate outcome diagnostic. No paired quality claim.
+if(['decision-v3-outcome-probe','decision-v3-outcome-roles','decision-v3-outcome-delivery','decision-v3-outcome-units','decision-v3-outcome-paired'].includes(process.env.ARMAN_TALK_REV)){
+  const {probeOutcomes}=await import('./probeOutcomes.mjs');
+  const disabled=await probeOutcomes(null,async()=>({text:null}));
+  const rows=await probeOutcomes(port,(language,data,cold)=>generate(current,language,data,cold));
+  rows.forEach((row,index)=>{row.disabled={matches:disabled[index].matches,actual:disabled[index].actual,
+    actions:disabled[index].delegations,selected:disabled[index].selected};});
+  process.stdout.write(JSON.stringify(rows));
+}else{
 // Regression-only mode for quick wording iteration. Never report this
 // diagnostic as a matched full comparison, a decision or Android evidence.
 const probe=process.env.ARMAN_WORDING_PROBE==='1';
@@ -327,7 +350,20 @@ if(!probe&&(isolated||scopeCheck||heldOut||process.env.ARMAN_TALK_REV==='decisio
   const trip={trip:{id:'trial',version:6,city:'Kota',tools:['rail','forecast'],day:'2033-10-12'}};
   const shop={listing:'present-item'};
   const sheet={sheet:{type:'xlsx',name:'Quarter',body:'Month\tRevenue\nMarch\t316\nApril\t782\nMay\t420'}};
-  const trials=execution?[
+  const trials=scopedReads?[
+    ['mixed',trip,'Humne tay kiya hai Kota ke bajay Jabalpur jayenge.', 'revise','Jabalpur'],
+    ['en',trip,'Would a picnic there get rained out?', 'rain','Jabalpur',null,true],
+    ['hi',trip,'अब हमें जाना है रतलाम, कोटा नहीं।','revise','रतलाम'],
+    ['mixed',trip,'Wahan bheegne ka chance hai ya bina chhatri nikal jaun?', 'rain','रतलाम',null,true],
+    ['en',shop,'With courier fees included how much would we pay for that item?', 'delivered','present-item'],
+    ['hi',{},'मेरे मोबाइल पर इस वक्त क्या समय दिख रहा है?', 'clock',''],
+    ['mixed',{},'Abhi handset pe kitne baje hain?', 'clock',''],
+    ['en',sheet,'When did Revenue bottom out in this sheet?', 'min','',316],
+    ['hi',sheet,'कौन से माह में Revenue सबसे ऊँचा रहा?', 'max','',782],
+    ['mixed',shop,'Meri details kisi ko forward mat karna aur phone na lagana.', 'chat','',null,false,'communication refused'],
+    ['en',trip,'Why do people call a group of crows a murder?', 'chat',''],
+    ['hi',trip,'अभी यात्रा की योजना रोक दो।', 'chat',''],
+  ]:execution?[
     ['hi',trip,'मुझे कोटा के बदले इस बार भोपाल जाना है।','revise','भोपाल'],
     ['mixed',trip,'Udhar paidal nikalun toh bheegne ka darr hai kya?', 'rain','भोपाल',null,true],
     ['mixed',trip,'Kota ki jagah hum Lucknow jayenge.', 'revise','Lucknow'],
@@ -617,3 +653,5 @@ if(bilingual&&process.env.ARMAN_ROLE_REGRESSION==='1'){
   ])regressions.push(await generate(current,lang,data,false));
   console.log(JSON.stringify({results,regressions}));
 }else console.log(JSON.stringify(results));
+
+}
