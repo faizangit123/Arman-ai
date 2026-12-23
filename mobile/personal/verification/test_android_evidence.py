@@ -112,6 +112,55 @@ class TestEvidence(unittest.TestCase):
                     self.assertEqual(summary['audible_speech'],'unverified')
                     self.assertNotIn('typed',summary['entry'])
 
+    def test_each_spoken_clock_belongs_to_its_own_card(self):
+        early = (NOW - timedelta(minutes=4)).strftime('%Y-%m-%d %H:%M:%S UTC')
+        one, two = early[11:16], SECOND[11:16]
+        labels = frame()
+        labels[3] = 'Checked ' + early
+        card = ['sunday · Holiday exceptions unverified','posted hours differ · Scope unconfirmed',
+                'first.example · '+early, 'second.example · '+SECOND]
+        for a, b in [(one, two), (two, one), (one, one), (one, '')]:
+            labels[1] = (f'According to first.example, Rain shadows occur. Checked at {a} UTC. '
+                         f'second.example के अनुसार, Rain shadows form. जाँच {b} UTC।')
+            row = WebObservation('rain shadows')
+            row.see(labels + card)
+            self.assertEqual(row.report()['matched_answer_times'], (a, b) == (one, two))
+            self.assertEqual(row.comparison(), 'posted hours differ')
+            self.assertNotIn('shadows occur', str(row.report()))
+            self.assertEqual(row.report()['automatic_playback'], 'unverified')
+            row.see(card[1:])
+            self.assertIsNone(row.comparison())
+
+    def test_two_halves_cannot_establish_one_timed_answer(self):
+        from verification.android_evidence import attributed_minutes
+        for line in ['first.example reports, example. Checked 11:40 UTC.',
+                     'first.example reports, example. second.example reports, both. Checked 11:40 UTC. Checked 11:41 UTC.',
+                     'first.example reports, one. Checked 11:40 UTC. first.example reports, two. Checked 11:41 UTC.']:
+            self.assertFalse(attributed_minutes(line))
+
+    def test_refresh_does_not_inherit_stale_cards_or_change_process(self):
+        from unittest.mock import patch
+        import verify_phone_research as cli
+        def run(pid, stale, refreshed):
+            # Freeze request time only. Real monitoring never changes the clock.
+            one = [v.replace(SECOND,FIRST) for v in frame()]
+            two = [v.replace(FIRST,refreshed).replace(SECOND,refreshed) for v in frame()]
+            card = lambda at: ['scope unverified', 'first.example · '+at, 'second.example · '+at]
+            with (patch.object(cli,'datetime') as clock, patch.object(cli,'foreground_labels',
+                  side_effect=[(51,one+card(FIRST)), (pid,stale), (51,two+card(refreshed))]+[(51,[])]*7)):
+                clock.now.return_value=NOW-timedelta(seconds=4)
+                return cli.sequence('adb','fixture','rain shadows',recovery=True,prompt=lambda _:None)
+        warning = [v.replace(SECOND,FIRST) for v in frame()]+['Earlier results. Refresh to check for changes.','offline']
+        self.assertIsNone(run(52,warning,SECOND))
+        self.assertIsNone(run(51,warning[:-1],SECOND))
+        self.assertIsNone(run(51,warning,FIRST))
+        report=run(51,warning,SECOND)
+        self.assertTrue(report['prior_offline_warning'])
+        self.assertEqual(report['network_transitions'],'unverified')
+        self.assertNotIn('rain shadows',str(report))
+        with self.assertRaises(ValueError):
+            cli.sequence('unused','unused','sky','sky blue')
+
     def test_other_apps_and_non_scrollable_areas_are_ignored(self):
         tree = ET.fromstring('<root><node package="another" text="Other" scrollable="true" bounds="[0,0][800,900]"/>'
                              '<node package="app" text="Here" scrollable="true" bounds="[200,90][480,540]"/></root>')

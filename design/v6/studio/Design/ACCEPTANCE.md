@@ -46,3 +46,5 @@ python compare_pixels.py /private/expected.png /private/android.png --report /pr
 Use the first command for broad placement. The default 5 dp heuristic is a review alert. It does not represent pixel identity. Use a matched approved capture for the second command. Resolve disagreements between measured visual fidelity, accessibility and platform requirements explicitly. No browser or physical Android visual sign-off is recorded in this package.
 
 **[Voice coverage and delivery](../../../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Check legible Hindi and Hinglish captions, compact screens and large text during speech, permission return and interruption. Reject duplicate playback and false completion states.
+
+**[Conversation accuracy](../../../../docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Check Hindi and Hinglish line wrapping, short corrections and interrupted playback. A revised value must replace stale content without showing a false completion.

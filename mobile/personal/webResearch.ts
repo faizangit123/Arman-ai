@@ -2,7 +2,6 @@ import {normalizeRequest} from './searchReview.ts';
 import {deviceIntent} from './deviceIntent.ts';
 import {sourceAction,type SourceAction} from './research.ts';
 import {compareSchedule,scheduleIntent,scheduleLine} from './hoursEvidence.ts';
-import {checkedTime} from './liveResearch.ts';
 
 export type WebQuery={terms:string;mixed:boolean;definition?:boolean};
 export type Evidence={site:string;url:string;title:string;passage:string;published?:string;checked:number};
@@ -257,30 +256,18 @@ export function pageComparison(report:WebReport,index=report.selected,now=Date.n
   if(!a||!b)return;
   const left=measurement(a.passage),right=measurement(b.passage);
   const years=(text:string)=>text.match(/\b(?:19|20)\d{2}\b/g)?.join(',')??'';
+  const request=scheduleIntent(keywords(report.query.terms));
+  const schedule=request&&compareSchedule(a.passage,b.passage,request.day);
+  const shared=sharedSubject(a,b,report.query.terms);
+  const currentUnverified=!!request||/\b(?:price|today|latest|current|now|hours|open|close|availability|shipping|discount|offer|stock|best|under)\b/i.test(report.query.terms);
   const relation=negation(a.passage)!==negation(b.passage)?'polarity differs':
     a.published&&b.published&&a.published.slice(0,10)!==b.published.slice(0,10)?'publication dates differ':
     years(a.passage)!==years(b.passage)?'years differ':
-    !left||!right?'scope unverified':
+    schedule?schedule.relation:!left||!right?'scope unverified':
     left.unit!==right.unit?'units differ':left.value===right.value?'same figure':'figures differ';
-  return {relation,first:a,second:b,left:left?.raw,right:right?.raw} as const;
+  return {relation,first:a,second:b,left:left?.raw,right:right?.raw,shared,schedule,currentUnverified} as const;
 }
-function comparison(a:Evidence,b:Evidence,terms:string,mixed:boolean){
-  if(negation(a.passage)!==negation(b.passage))
-    return mixed?'Ek source mein inkaar ya exception hai. Dono ki shartein check karo.':
-      'One passage includes a negative or exception. Check what it applies to.';
-  const left=measurement(a.passage),right=measurement(b.passage);
-  if(left&&right){
-    if(left.unit!==right.unit)return mixed?'Units ya currency alag hain. Seedha comparison nahi kar sakta.':
-      'The units or currencies differ. These numbers aren’t directly comparable.';
-    const years=(text:string)=>text.match(/\b(?:19|20)\d{2}\b/g)?.join(',')??'';
-    if(years(a.passage)!==years(b.passage))return mixed?'Saal match nahi ho rahe.':'The years don’t match across these passages.';
-    if(left.value!==right.value){
-      const figures=left.raw+(mixed?' aur ':' versus ')+right.raw+'. ';
-      return figures+(mixed?'Dono ke liye ek hi shartein confirm nahi hui.':'I couldn’t verify that the same conditions apply.');
-    }
-    return mixed?'Dono mein '+left.raw+' hai. Shartein alag ho sakti hain.':
-      'Both mention '+left.raw+'. Conditions may differ.';
-  }
+function sharedSubject(a:Evidence,b:Evidence,terms:string){
   const common=keywords(a.passage).filter(k=>k.length>=4&&!hits(terms,[k])&&hits(b.passage,[k])&&
     !/^(?:that|this|which|these|have|their|they|also|when|than|into|more|most|been|some|other|such|where|only|both|there|were|about|occur|occurs|happen|happens|means|refers|takes|place|called|often|sometimes|usually|through|during|between|because|across|defined|known|including|around|over|many|while)$/.test(k));
   // Prefer an actual shared phrase over joining two unrelated keywords.
@@ -291,38 +278,12 @@ function comparison(a:Evidence,b:Evidence,terms:string,mixed:boolean){
       if(!common.includes(span[0])||!common.includes(span[n-1]))continue;
       const phrase=span.join(' ');
       if(second.includes(' '+phrase+' ')&&a.passage.toLowerCase().includes(phrase)&&b.passage.toLowerCase().includes(phrase))
-        return mixed?'Dono mein “'+phrase+'” ka zikr hai.':'Both mention “'+phrase+'”.';
+        return phrase;
     }
   }
   // Prefer the exact topic word over a stem-only overlap like change/changes.
   const shared=common.filter(k=>words(b.passage).includes(k)).sort((x,y)=>y.length-x.length).find(k=>!/\d/.test(k)&&!/(?:ed|es|ing)$/.test(k));
-  if(shared)return mixed?'Dono mein '+shared+' ka zikr hai.':'Both discuss '+shared+'.';
-  return mixed?'Dono ka exact match confirm nahi hua.':'I couldn’t confirm the same details in both passages.';
-}
-export function webAnswer(report:WebReport,action?:SourceAction){
-  const {items,query:{mixed,terms},status}=report;
-  const a=action?.kind==='compare'?items[report.selected]??items[0]:items[0];
-  const b=a&&independentPage(report,a);
-  const quote=(item:Evidence)=>item.site+(mixed?' ke mutabik, ':' reports, ')+item.passage;
-  if(!a){
-    const why=status.find(s=>/offline|quota|timed out|denied|network|sign-in|payment/.test(s))||'No matching readable pages';
-    return (mixed?'Jawab verify nahi hua. ':'I couldn’t verify an answer. ')+why+'.';
-  }
-  if(staleWeb(report))return (mixed?'Purana result. ':'Earlier results only. ')+
-    (report.cached?'Refresh failed. '+(status.find(s=>/offline|quota|timed out|denied|network|sign-in|payment/.test(s))||'No readable matches')+'. ':'')+
-    'Last checked '+checkedTime(a.checked)+'.';
-  if(action?.kind==='list')return items.map((it,i)=>(i+1)+'. '+it.site).join('. ')+'.';
-  if(action?.kind==='read'&&items[action.index])return quote(items[action.index])+' Checked '+checkedTime(items[action.index].checked)+'.';
-  const limit=/\b(?:price|today|latest|current|now|hours|open|close|availability|shipping|discount|offer|stock|best|under)\b/.test(terms)?
-    (mixed?'Abhi ki details confirm nahi hui.':'Current conditions are unconfirmed.'):'';
-  const hours=scheduleIntent(keywords(terms));
-  const finding=hours?(!b?(mixed?'Sirf ek source mila. ':'Only one matching source. '):'')+
-    compareSchedule(a.passage,b?.passage,mixed):
-    b?comparison(a,b,terms,mixed):(mixed?'Sirf ek source mila.':'Only one matching source.');
-  const dates=b&&a.published&&b.published&&a.published.slice(0,10)!==b.published.slice(0,10)&&limit?
-    (mixed?'Publication dates alag hain.':'The publication dates differ.'):'';
-  return [limit,finding,dates,quote(a),b?quote(b):''].filter(Boolean).join(' ');
-
+  return shared;
 }
 export function restoreWeb(value:any):WebReport|null{
   if(!value||typeof value.query?.terms!=='string'||!permitted(value.query.terms)||typeof value.query.mixed!=='boolean'||

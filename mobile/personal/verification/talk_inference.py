@@ -16,7 +16,7 @@ def run():
     if scratch.drive.upper() != "D:" or os.environ.get("OLLAMA_NO_CLOUD") != "1":
         raise RuntimeError("Use the isolated D profile with cloud disabled.")
     scratch=scratch/("talk-"+os.environ["ARMAN_TALK_REV"])
-    if os.environ["ARMAN_TALK_REV"] in {"decision-v3-reviews","decision-v3-meaning","decision-v3-meaning-registers","decision-v3-meaning-context","decision-v3-meaning-scope","decision-v3-meaning-isolated","decision-v3-meaning-focus","decision-v3-meaning-cost"} and (scratch/"direct-results.json").exists():
+    if os.environ["ARMAN_TALK_REV"] in {"decision-v3-reviews","decision-v3-meaning","decision-v3-meaning-registers","decision-v3-meaning-context","decision-v3-meaning-scope","decision-v3-meaning-isolated","decision-v3-meaning-focus","decision-v3-meaning-cost","decision-v3-meaning-turns","decision-v3-meaning-boundary","decision-v3-meaning-sequence"} and (scratch/"direct-results.json").exists():
         scratch=scratch.with_name(scratch.name+"-"+str(time.time_ns()))
     print(scratch,flush=True)
     scratch.mkdir(exist_ok=True)
@@ -29,7 +29,7 @@ def run():
                       GGML_BACKEND_PATH=str(runtime))
     live = os.environ["ARMAN_TALK_REV"] == "live"
     paired = os.environ["ARMAN_TALK_REV"].startswith("decision-")
-    meaning=os.environ["ARMAN_TALK_REV"] in {"decision-v3-meaning","decision-v3-meaning-registers","decision-v3-meaning-context","decision-v3-meaning-scope","decision-v3-meaning-isolated","decision-v3-meaning-focus","decision-v3-meaning-cost"}
+    meaning=os.environ["ARMAN_TALK_REV"] in {"decision-v3-meaning","decision-v3-meaning-registers","decision-v3-meaning-context","decision-v3-meaning-scope","decision-v3-meaning-isolated","decision-v3-meaning-focus","decision-v3-meaning-cost","decision-v3-meaning-turns","decision-v3-meaning-boundary","decision-v3-meaning-sequence"}
     reviews=meaning or os.environ["ARMAN_TALK_REV"]=="decision-v3-reviews"
     script = "replyScore.mjs" if reviews else "decisionScore.mjs" if paired else "talkEvaluation.mjs"
     audit=os.environ["ARMAN_TALK_REV"]=="decision-v3-audit"

@@ -63,3 +63,5 @@ Remaining work
 The Full x86_64 build installed and launched on an API 37 emulator in read-only mode. Using typed input with the overlay permission enabled for the test profile, “Open Clock” opened Android Clock. The 147-pixel Arman overlay appeared on the right. Dragging moved it to the left edge and tapping reopened compact Arman. No microphone, linked account, real checkout or outgoing message was used. TypeScript, build, signature and simulated bridge checks passed. Physical-device audio, Office round trips and the live integration cases above remain open.
 
 **[Voice coverage and delivery](../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Implement responsive AI Engine, permission recovery, reminder review and overlay continuity alongside model fixes. Verify layout, accessibility and motion with short and long generated content.
+
+**[Conversation accuracy](../../docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Implement correction and recovery across app and overlay in the same batch as the shared language fixes. Use independent layout work to keep delivery moving during comparison runs.

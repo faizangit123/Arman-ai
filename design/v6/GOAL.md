@@ -52,3 +52,5 @@ Ask where to put new work. Offer to create a folder, save revisions separately a
 Accept the journey after English and Hinglish trials on a microphone-equipped device, including muted speech, denied access, a duplicate filename, an interrupted save, an unavailable provider and an expired reply. The scripted V6 Companion preview records the design intent.
 
 **[Voice coverage and delivery](../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Keep the assistant voice-first through short commands, natural conversation and extended document tasks. The same approved V6 companion should reflect real listening, thinking, speaking and recovery states.
+
+**[Conversation accuracy](../../docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Deliver a voice-first V6 experience where corrections change the intended task and ordinary pauses leave it intact. Keep the approved visuals and let natural speech lead.

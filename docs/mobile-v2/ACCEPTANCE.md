@@ -59,3 +59,5 @@ The existing verify_design.py and verify_motion.py target earlier labels, naviga
 - Save a preference, correct it by voice, relaunch, forget it and verify derived lookups no longer return it. Verify temporary sessions leave no chat or fact history after restart. Review request payloads and logs using synthetic data. Distinguish on-device storage from information sent to enabled providers.
 
 **[Voice coverage and delivery](../ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Exercise plan, chat, short and document turns in all three language modes. Check speech intent, correct facts, single delivery, interruption and continuity after process restart. Record missing physical checks explicitly.
+
+**[Conversation accuracy](../NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Pair valid clarifications with near misses in all three languages. Test corrected targets, ambiguous values, pauses, late results, conversational wording, interruptions and intentional silence.

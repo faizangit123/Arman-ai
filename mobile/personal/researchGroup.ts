@@ -1,7 +1,7 @@
 import {briefingField,type ReadTool} from './devicePlan.ts';
 import {parallelReads,type ReadMetrics} from './parallelReads.ts';
 import {normalizeRequest} from './searchReview.ts';
-import {webTurn,restoreWeb,webAnswer,staleWeb,type WebQuery,type WebReport} from './webResearch.ts';
+import {webTurn,restoreWeb,staleWeb,type WebQuery,type WebReport} from './webResearch.ts';
 
 export type ResearchItem={query:WebQuery;report?:WebReport};
 export type ResearchGroup={rows:ResearchItem[];selected:number};
@@ -89,22 +89,11 @@ export function restoreGroup(raw:unknown):ResearchGroup|null{
 export function answered(row:ResearchItem){
   return !!row.report?.items.length&&!staleWeb(row.report);
 }
-export function describeGroup(group:ResearchGroup,stopped=false){
-  const ready=group.rows.filter(answered).length,total=group.rows.length;
-  const remaining=total-ready;
-  const hi=group.rows[0].query.mixed;
-  const summary=(stopped?(hi?'Rok diya. ':'Stopped. '):'')+
-    (hi?total+' mein se '+ready+' sawaalon ke sources mile.': 'I found sources for '+ready+' of '+total+' questions.')+
-    (remaining?' '+remaining+(hi?' abhi baaki hain.':' still need checking.'):'');
-  const details=group.rows.map(({query,report},i)=>
-    (i+1)+'. '+query.terms+' — '+(report?webAnswer(report):'Not checked yet.'));
-  const first=group.rows.findIndex(answered);
-  const concise=total>3||details.join(' ').length>900;
-  const tip=concise?(hi?' Baaki jawab ke liye sawaal ka number chuno.':' Say “read question two” or choose a question.'):'';
-  const retry=remaining?' Say “resume research” to retry the unfinished questions.':'';
-  const speech=concise?(first>=0?details[first]:''):details.join(' ');
-  return {summary,body:[summary,...details.slice(0,6),tip+retry].filter(Boolean).join('\n\n'),
-    speech:[summary,speech,tip+retry].filter(Boolean).join(' ')};
+export function groupProgress(group:ResearchGroup){
+  const ready=group.rows.filter(answered),total=group.rows.length;
+  const selected=group.rows[group.selected];
+  return {ready:ready.length,total,remaining:total-ready.length,
+    current:selected&&ready.includes(selected)?selected:ready[0]};
 }
 
 export async function runGroup(group:ResearchGroup,options:{

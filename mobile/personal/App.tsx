@@ -9,7 +9,8 @@ import {travelPause,travelResume,type Trip} from './searchReview';
 import {SearchReview,FarePanel} from './SearchReviewCard';
 import {normalizeRequest,wantsSearch,safeForVoiceSearch,spokenQuery,searchUrl} from './searchReview';
 import {readCapacity,type ReadMetrics} from './parallelReads';
-import {mixedReads,researchGroup,runGroup,groupAction,restoreGroup,answered,type ResearchGroup} from './researchGroup';
+import {mixedReads,researchGroup,runGroup,groupAction,restoreGroup,groupProgress,answered,type ResearchGroup} from './researchGroup';
+import {priceRows,priceDetail,sellerFindings,type PriceRows} from './offerPresentation';
 import {shoppingIntent,reviewTurn,listingDetail,type ProductReview} from './productReview';
 import {permitted as publicTerms,webInterruption,webTurn,discover,readEvidence,publicLink,keywords,restoreWeb,staleWeb,pageComparison,type WebQuery,type WebRead,type Evidence,type WebReport} from './webResearch';
 import {buildReport,briefing,checkedTime,liveQuery,recent,restoreReport,type NewsQuery,type NewsReport,type Article} from './liveResearch';
@@ -63,7 +64,8 @@ import {calendarRequest,eventFromFields,localStart,preparationSlot,validDraft as
   type CalendarAction,type CalendarDraft,type CalendarReview} from './calendarRequest';
 import React, {useEffect, useRef, useState} from 'react';
 import {Animated,AppState,FlatList,BackHandler, DeviceEventEmitter, Keyboard, Linking, NativeModules, PermissionsAndroid, Platform, Pressable,ScrollView, StyleSheet, Text, TextInput, View, StatusBar} from 'react-native';
-import {remainingReply,mayReadStatus,type Lead} from './replyDelivery';
+import {androidHandoff} from './androidHandoff';
+import {remainingReply,mayReadStatus,speechExpiry,replyLocale,type Lead} from './replyDelivery';
 import {sourceColumns} from './viewport';
 import {useAssistantWindow} from './useAssistantWindow';
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
@@ -83,7 +85,7 @@ import {VoiceArt,useReducedMotion,type Phase} from './VoiceArt';
 import {readSelection} from './mailReading';
 import {rankMail,describeLocalPhoto,localChat,planReads} from './onDevice';
 import {readTools,requestedReads,briefingReads} from './devicePlan';
-import {statusQuestion,statusReply} from './goalQueue';
+import {statusQuestion,activitySnapshot} from './goalQueue';
 import {newReadTask,taskPending,executeReads,type ReadTask} from './readTask';
 import * as SecureStore from 'expo-secure-store';
 import {VoiceStage,VoiceControls} from './VoiceStage';
@@ -92,7 +94,7 @@ import {MessageCheck} from './MessageCheck';
 import {ChecklistScreen} from './ChecklistScreen';
 import {GoalCenter,GoalProgress} from './GoalCenter';
 import {goalCandidate,labels,stateOf,type Goal} from './goalPlan';
-import {taskCommand} from './taskControl';
+import {taskCommand,taskSnapshot,type TaskCommand} from './taskControl';
 import {controlTask,resumePendingGoals,goalHistory,subscribeGoals,createGoal,createMeetingReview,executeGoal,approveGoal,cancelGoal,retryGoal,timeGoal,goalReport,askAboutGoal,searchGoalContact} from './goalRunner';
 import {verifyGoalPerson} from './goalTools';
 import {liveMeetingOccurrences} from './goalTools';
@@ -665,14 +667,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
         const choices=(state.launchers as AppEntry[]).filter(x=>x.name.toLowerCase()===target.toLowerCase());
         if(sequence!==handoffSequence.current||AppState.currentState!=='active')return '';
         if(choices.length!==1){setConnectionSection('apps');showConnections(true);return observed({kind:'clarification',field:'installed app'});}
-        await phoneApps.execute('launcher',choices[0].component);
-        event.current={task:target,outcome:'Android handoff'};
-        return observed({kind:'handoff',destination:target,state:'Android handoff'});
+        return launchIntent('launcher',choices[0].component,choices[0].name);
       }
-      if(kind==='store'||kind==='maps'){
-        await phoneApps.execute(kind,target);
-        return observed({kind:'handoff',destination:target,state:'Android handoff'});
-      }
+      if(kind==='store'||kind==='maps')return launchIntent(kind,target);
       if(kind==='note')return remember(target);
       return contactHandoff({kind,recipient:target,body,draftOnly:true});
     });
@@ -699,7 +696,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
         return;
       }
       const register=resolveRegister(question,proposal?.register);
-      turnLanguage.current=register;
+      await selectTurnVoice(register);
+      if(!same())return interruptedControl('Local interpretation');
       const plan=interpret(question,focus,proposal);
       // Only a validated capability or a direct instruction independently
       // checked by the device decoder may reach the Android review.
@@ -779,7 +777,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     event.current={task:'Travel and weather plan',outcome:'Understanding'};
     try{
       const proposal=await inferMission(question,context?.tools??[],request.signal);
-      if(request.signal.aborted||AppState.currentState!=='active')return 'Stopped before checking sources.';
+      if(request.signal.aborted||AppState.currentState!=='active')return interruptedControl('Travel and weather plan');
       if(interpretNeed(question,!!context,proposal.selection).dependencies.length&&missionTurn(question,context,proposal.selection))
         return await runMission(question,proposal,context);
     }finally{
@@ -860,7 +858,11 @@ function Assistant({desk}:{desk?:TripDesk}) {
   const [products,setProducts]=useState<ProductReview>();
   const productRef=useRef<ProductReview|undefined>(undefined);
   const pendingProduct=useRef<ProductReview|undefined>(undefined);
-  function keepProducts(value?:ProductReview){productRef.current=value;setProducts(value);}
+  const [priceSummary,showPrices]=useState<PriceRows>();
+  function keepProducts(value?:ProductReview){
+    if(productRef.current!==value)showPrices(undefined);
+    productRef.current=value;setProducts(value);
+  }
   const webRun=useRef<AbortController|null>(null);
   const [group,setGroup]=useState<ResearchGroup|null>(null);
   const groupRef=useRef<ResearchGroup|null>(null);
@@ -920,15 +922,14 @@ function Assistant({desk}:{desk?:TripDesk}) {
       });
       const phoneResult=await local;
       if(!current())return interruptedControl('Research');
-      const ready=batch.rows.filter(answered);
-      const selected=batch.rows[batch.selected]&&answered(batch.rows[batch.selected])?batch.rows[batch.selected]:ready[0];
+      const {ready,total,remaining,current:selected}=groupProgress(batch);
       keepWeb(selected?.report??null);
       setGroupPage(Math.floor(Math.max(0,batch.rows.indexOf(selected))/4));
-      event.current={task:'Research questions',outcome:ready.length+' / '+batch.rows.length+' with current sources'};
+      event.current={task:'Research questions',outcome:ready+' / '+total+' with current sources'};
       if(phoneResult)setPreviewRows([phoneResult]);
       if(!selected?.report)return observed({kind:'failure',task:'Public sources',state:'unverified'});
       const result=cite(selected.report);
-      if(ready.length<batch.rows.length)additional.current.push({kind:'failure',task:'Remaining questions',state:'unverified'});
+      if(remaining)additional.current.push({kind:'failure',task:'Remaining questions',state:'unverified'});
       if(phone.length){
         const task=currentTask.current;
         additional.current.push(!task||task.cancelled||taskPending(task)?
@@ -1014,18 +1015,28 @@ function Assistant({desk}:{desk?:TripDesk}) {
         return observed({kind:'failure',task:'seller prices',state:timedOut?'unverified':'interrupted'});
       }
       keepProducts(result.review);
-      event.current.outcome=result.opened?'Store handoff only':
-        result.review?result.review.rows.filter(r=>r.listing).length+' listed prices verified':'No active comparison';
+      if(intent.kind==='shipping')showPrices(priceRows(result,intent.budget));
+      if(result.state==='cleared'){
+        event.current.outcome='Cleared';
+        return observed({kind:'status',task:'Offer comparison',state:'cleared'});
+      }
+      if(result.opened){
+        const destination=intent.kind==='select'?prior?.rows[intent.index]?.site:intent.kind==='search'?intent.site:undefined;
+        event.current.outcome='Store handoff only';
+        return observed(destination?{kind:'handoff',destination,state:'Android handoff'}:
+          {kind:'failure',task:'Store handoff',state:'unverified'});
+      }
+      event.current.outcome=result.review?result.review.rows.filter(r=>r.listing).length+' listed prices verified':'No active comparison';
       if(result.state==='variant required'||result.state==='choice required'||result.state==='listing required')
         return observed({kind:'clarification',field:result.state});
       if(result.state==='recheck required'||result.state==='expired'||result.state==='launch failed'||result.state==='stopped')
         return observed({kind:'failure',task:result.state,state:'unverified'});
       if(result.review?.awaitingBudget)additional.current.push({kind:'clarification',field:'spending limit in rupees'});
       const facts=offerFacts(result.review,prior,!!result.opened,Date.now(),intent.kind==='shipping'?intent.budget:undefined);
-      if(facts.kind==='offers'&&facts.state==='refreshed'){
-        const first=facts.offers.find(row=>row.subtotalINR!==undefined);
-        const second=facts.offers.find(row=>row.subtotalINR!==undefined&&row.site!==first?.site);
-        if(second)additional.current.unshift({...facts,offers:[second]});
+      if(facts.kind==='offers'){
+        const [first,...others]=sellerFindings(facts);
+        additional.current.unshift(...others);
+        return observed(first);
       }
       return observed(facts);
     }finally{
@@ -1392,6 +1403,24 @@ function Assistant({desk}:{desk?:TripDesk}) {
   const generation=useRef<AbortController|null>(null);
   const turnLanguage=useRef(locale);
   const approvedText=useRef(''),readingDraft=useRef(false);
+  const approvedUntil=useRef(Infinity);
+  const playbackRegister=useRef('');
+  const recognitionDelay=useRef(-1);
+  async function selectTurnVoice(register:string){
+    const before=replyLocale(locale,turnLanguage.current);
+    turnLanguage.current=register;
+    playbackRegister.current=register;
+    const selected=replyLocale(locale,register);
+    if(selected!==before&&mode.current!=='off'&&localSpeech.current)
+      await bindSpeechPath(selected,speechRate,true,recognitionDelay.current,recognitionLocale.current);
+  }
+  const partialSpeech=useRef('');
+  function currentSpeech(until:number){
+    if(Date.now()<until)return true;
+    approvedText.current='';
+    setSpeechIssue('Source check expired · Refresh the results before listening');
+    return false;
+  }
   const observation=useRef<Observation|undefined>(undefined);
   async function generate(data:Observation){
     const seq=handoffSequence.current;
@@ -1413,7 +1442,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
     if(mutedRef.current||AppState.currentState!=='active')return;
     const text=await generate(data);
     if(text&&!mutedRef.current&&!silenceReply.current){
-      approvedText.current=text;setStatus(text);await speak(text,'',null,false,true);
+      playbackRegister.current=lock.current?turnLanguage.current:locale;
+      approvedUntil.current=speechExpiry([data]);approvedText.current=text;setStatus(text);await speak(text,'',null,false,true);
     }else if(!mutedRef.current&&!silenceReply.current&&AppState.currentState==='active'){
       missingSpeech('No verified spoken status · AI Engine');
     }
@@ -1437,7 +1467,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
   const additional=useRef<Observation[]>([]);
   function evidence(items:(Article|Evidence|undefined)[]){
     const facts:Observation[]=items.flatMap(item=>item?[{kind:'source' as const,site:'site' in item?item.site:item.source,
-      passage:'passage' in item?item.passage:item.title,checked:item.checked,url:item.url}]:[]);
+      passage:'passage' in item?item.passage:item.title,checked:item.checked,url:item.url,includeTime:true}]:[]);
     additional.current=facts.slice(1);
     return observed(facts[0]);
   }
@@ -1477,7 +1507,10 @@ function Assistant({desk}:{desk?:TripDesk}) {
     // cannot produce a verifiable utterance. Never rerun a tool for wording.
     const sequence=handoffSequence.current;
     const clauses:string[]=[];
-    for(const fact of [data,...additional.current]){
+    const facts=[data,...additional.current];
+    const until=speechExpiry(facts);
+    if(!currentSpeech(until))return [event.current.task,'Refresh required'].join(' · ');
+    for(const fact of facts){
       if(sequence!==handoffSequence.current||silenceReply.current||AppState.currentState!=='active')break;
       // A relation has no referent if either source failed validation.
       if(fact.kind==='comparison'&&clauses.length!==2)break;
@@ -1487,9 +1520,12 @@ function Assistant({desk}:{desk?:TripDesk}) {
         // A secondary success cannot replace a failed primary question or
         // approval. Keep every receipt in its own interface.
         if(fact===data)break;
-        missingSpeech('Partial spoken result · Check the remaining task details');
+        partialSpeech.current='Partial spoken result · Check the remaining task details';
+        missingSpeech(partialSpeech.current);
         continue;
       }
+      if(!currentSpeech(until))return [event.current.task,'Refresh required'].join(' · ');
+      approvedUntil.current=until;
       clauses.push(phrase);
       if(clauses.length===1&&additional.current.length&&mode.current==='talk'&&!mutedRef.current){
         const before=early.current;
@@ -1533,12 +1569,17 @@ function Assistant({desk}:{desk?:TripDesk}) {
   }
   function repeatVerified(){
     if(!mayReadStatus(status,approvedText.current,mutedRef.current,lock.current)||speaking||auditionActive())return;
+    if(!currentSpeech(approvedUntil.current))return;
     const message=savedReply.current;
     void speak(status,'',message?.body===status&&!message.interfaceOnly?message:null,false,false,undefined,true);
   }
   const early=useRef<(Lead&{done:Promise<void>})|null>(null);
   async function speak(text:string,prefix="",reply?:Message|null,progress=false,streaming=false,delivered?:()=>void,replay=false):Promise<void>{
     if(!text.trim()||mutedRef.current||AppState.currentState!=='active')return;
+    const bound=replay||!!reply||streaming;
+    const until=bound?approvedUntil.current:Infinity;
+    const register=bound?playbackRegister.current:lock.current?turnLanguage.current:locale;
+    if(!currentSpeech(until))return;
     const measured=!replay&&(progress||reply||streaming)?timing.current:null;
     let finished=false;
     if(reply)bindCaption({message:reply,playing:true});
@@ -1546,7 +1587,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     setCaptionTarget((prefix+text).trim());setSpeechCaption(prefix.trim());
     let previousWords=prefix;
 
-    setSpeechIssue('');
+    setSpeechIssue(partialSpeech.current);
     await voiceOutput.stop().catch(()=>{});
     if(id!==utterance.current)return;
     let part=0;
@@ -1554,6 +1595,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       for(const chunk of speechChunks(text)){
         finished=false;
         if(id!==utterance.current||mutedRef.current||AppState.currentState!=='active')break;
+        if(!currentSpeech(until))break;
         async function play(language:string){
           const key=id+'-'+(++part);
           const captions=captionPlayback(chunk);
@@ -1587,9 +1629,14 @@ function Assistant({desk}:{desk?:TripDesk}) {
             return outcome;
           }finally{clearInterval(fallback);sub.remove();word.remove();range.remove();}
         }
-        const outcome=await play(spokenLocale(locale,chunk));
+        const voiceLocale=replyLocale(locale,register,chunk);
+        const outcome=await play(voiceLocale);
 
-        if(id!==utterance.current||outcome==='background')break;
+        if(id!==utterance.current)break;
+        if(outcome==='background'){
+          if(!mutedRef.current&&!silenceReply.current)setSpeechIssue('Playback paused in background · Return to the reply to listen');
+          break;
+        }
         if(outcome==='stopped'){
           if(!mutedRef.current&&!silenceReply.current)setSpeechIssue('Playback interrupted · Read reply aloud');
           break;
@@ -1598,7 +1645,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
         if(finished)previousWords+=chunk+' ';
         if(outcome!=='done'){
           setSpeechIssue(outcome==='languageUnavailable'?
-            'No installed offline voice for '+spokenLocale(locale,chunk)+'. Open speech settings, install a matching voice, then tap Read reply aloud.':
+            'No installed offline voice for '+voiceLocale+'. Open speech settings, install a matching voice, then tap Read reply aloud.':
             outcome==='focusDenied'||outcome==='focusLost'?'Android gave audio to another app. Tap Read reply aloud to retry.':'Android speech stopped before the reply finished. Check the installed voice or tap Read reply aloud.');
           break;
         }
@@ -2143,7 +2190,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       rememberLaunch(readHandoff(session.travelHandoff));
       parkTrip(validDraft(session.parkedTrip)&&session.parkedTrip.kind!=='web'?session.parkedTrip:null);
       markSearch(validDraft(session.search)?session.search:null);
-      recentChat.current=journal.current.slice(-6);
+      recentChat.current=journal.current.filter(x=>!x.interfaceOnly).slice(-6);
       reminderDraft.current=session.reminderDraft??null;
       agendaList.current=Array.isArray(session.agendaList)?session.agendaList.slice(0,40):[];
       setChat(journal.current);setTurns(journal.current);
@@ -2558,12 +2605,14 @@ function Assistant({desk}:{desk?:TripDesk}) {
     generation.current?.abort();
     journalingTurn.current=false;savedReply.current=null;bindCaption(null);
     const sequence=++handoffSequence.current;
-    turnLanguage.current=locale;
+    turnLanguage.current=locale;playbackRegister.current=locale;
     readingDraft.current=false;observation.current=undefined;additional.current=[];approvedText.current='';suggestedDevice.current=null;
     setTaskPose('');
     const voiceRequest=mode.current!=='off';voiceInUse(voiceRequest);
     const audition=auditionActive();
     const recognized=speechEndedAt.current?Math.round(performance.now()-speechEndedAt.current):-1;
+    recognitionDelay.current=recognized;
+    partialSpeech.current='';approvedUntil.current=Infinity;
     setSpeechIssue('');setPreviewRows([]);early.current=null;silenceReply.current=false;
     handoff.current=null;
     lock.current=true;
@@ -3117,6 +3166,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     }
     const route=/^(?:please )?(?:navigate to|directions to|take me to|route to) (.{1,200})[.!?]*$/i.exec(question);
     if(route){
+      const revision=handoffSequence.current;
       const label=route[1].replace(/^(?:my |the )/i,'').replace(/[.!?]+$/,'').trim();
       let destination=label;
       if(/^(?:home|work|office|school)$/i.test(label)){
@@ -3124,8 +3174,10 @@ function Assistant({desk}:{desk?:TripDesk}) {
         if(!place){event.current={task:'Navigation',outcome:'Waiting for destination'};return observed({kind:'clarification',field:label+' address'});}
         destination=place.value;
       }
+      if(!destination||revision!==handoffSequence.current||AppState.currentState!=='active'||silenceReply.current)
+        return interruptedControl('Navigation');
       await phoneApps.openWebsite('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(destination));
-      event.current={task:'Navigation',outcome:'Android handoff'};return observed({kind:'handoff',destination,state:'Android handoff'});
+      event.current={task:'Navigation',outcome:'Android handoff'};return observed({kind:'handoff',destination:'Google Maps',state:'Android handoff'});
     }
   }
   async function whatsappSelection(ref:WhatsPreview|undefined,reply:boolean,body?:string){
@@ -3406,6 +3458,14 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(task.results.clock)return observed({kind:'detail',field:'time',value:task.results.clock});
       return observed({kind:'status',task:'Phone checks',state:'results available'});
   }
+  function controlFact(result:Awaited<ReturnType<typeof controlTask>>,action:TaskCommand['action']):Observation{
+    if(!result.id)return {kind:'clarification',field:'task number'};
+    if(!result.goal||result.issue)return {kind:'failure',task:'Task control',state:'unverified'};
+    const snap=taskSnapshot(result.goal);
+    const state=action==='normal'||action==='prioritize'?snap.priority+' priority':
+      action==='limit'&&snap.deadline?'time limit '+snap.deadline:action==='unlimit'&&!snap.deadline?'no time limit':snap.state;
+    return {kind:'status',task:snap.task,state};
+  }
   function reportGoal(g:Goal){
     presentGoal(g.id);
     event.current={task:'Personal goal',outcome:stateOf(g),goalId:g.id};
@@ -3427,7 +3487,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
         return observed({kind:'failure',task:'Meeting reminders',state:'unverified'});
     }
     setPreviewRows([goalReport(g)]);
-    return observed({kind:'status',task:'Personal goal',state:stateOf(g)});
+    const {task,state}=taskSnapshot(g);
+    return observed({kind:'status',task,state});
   }
   async function reviewMeetingPermission(shown:Goal){
     const sequence=handoffSequence.current;
@@ -3558,8 +3619,12 @@ function Assistant({desk}:{desk?:TripDesk}) {
   }
   async function openProgramReview(goal:Goal){
     const step=goal.program?.steps.find(s=>s.instruction.tool==='review'&&s.state==='done');
-    if(goal.cancelled||!step||step.instruction.tool!=='review'||goal.program?.delivery?.state!=='review')return goal.program?.delivery?.detail??'There is no prepared communication in this task.';
-    if(pendingReview.current||awaitingContact.current)return 'Finish the open recipient review first.';
+    if(goal.cancelled||!step||step.instruction.tool!=='review'||goal.program?.delivery?.state!=='review'){
+      const detail=goal.program?.delivery?.detail;
+      if(detail)setPreviewRows([detail]);
+      return observed({kind:'failure',task:'Prepared communication',state:'unverified'});
+    }
+    if(pendingReview.current||awaitingContact.current)return observed({kind:'clarification',field:'open recipient review'});
     const response=await contactHandoff({...step.instruction.request,body:step.output??'',goalId:goal.id});
     event.current={...event.current,goalId:goal.id};return response;
   }
@@ -3672,12 +3737,14 @@ function Assistant({desk}:{desk?:TripDesk}) {
     return observed({kind:'status',task:'Suggestion',state:'dismissed'});
   }
   async function requestFare(trip:Trip,action:TripAction,approval?:Journey){
-    if(!desk)return 'No travel provider is connected.';
+    if(!desk)return searchFact(trip,'inventory unavailable');
     const answer=await desk.run(trip,action,approval,()=>AppState.currentState==='active'&&
       (action==='status'||searchRef.current===trip));
     const result=desk.snapshot();
     event.current={task:'Sandbox trip',outcome:result?.phase==='attempt'?'Sandbox · '+result.result.state:'Sandbox review'};
-    return answer;
+    setPreviewRows([answer]);
+    // Sandbox states must never authorize checkout or imply live inventory.
+    return searchFact(trip,'inventory unavailable');
   }
   async function workspaceRequest(input:Parameters<typeof companionTurn>[1]){
       const revision=handoffSequence.current;
@@ -3753,21 +3820,27 @@ function Assistant({desk}:{desk?:TripDesk}) {
         const result=await controlTask(control);
         if(result.id)presentGoal(result.id);
         event.current={task:'Task management',outcome:result.id?'Task status available':'Choose a task'};
-        return result.message;
+        if(result.id)setPreviewRows([result.message]);
+        return observed(controlFact(result,control.action));
       }
       const statusLanguage=statusQuestion(question);
       if(statusLanguage){
         const task=currentTask.current;
         const remaining=task&&!task.cancelled?task.steps.filter(id=>task.results[id]===undefined).length:0;
         const waiting=groupRef.current?.rows.filter(row=>!answered(row)).length??0;
-        return statusReply(await goalHistory(),statusLanguage==='hi'||locale==='en-IN-x-hinglish',remaining,waiting);
+        const snapshot=activitySnapshot(await goalHistory(),remaining,waiting);
+        setPreviewRows(snapshot.details);
+        event.current={task:'Task status',outcome:'Queue checked'};
+        if(remaining)additional.current.push({kind:'status',task:'Pending phone checks',state:String(remaining)});
+        if(waiting)additional.current.push({kind:'status',task:'Pending research questions',state:String(waiting)});
+        return observed({kind:'status',task:'Pending goals',state:String(snapshot.pending)});
       }
       const previous=groupRef.current;
       const command=groupAction(question);
       if(previous&&command!==undefined)return groupCommand(previous,command);
       const combined=mixedReads(question,locale==='en-IN-x-hinglish');
       if(combined){
-        if(previous?.rows.some(row=>!answered(row)))return 'Resume or clear your unfinished research first.';
+        if(previous?.rows.some(row=>!answered(row)))return observed({kind:'clarification',field:'whether to resume or clear unfinished research'});
         return runResearchGroup(combined.group,combined.phone);
       }
       const localBrief=briefingReads(question);
@@ -3775,7 +3848,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       const groupRequest=researchGroup(question,locale==='en-IN-x-hinglish');
       if(groupRequest){
         if(previous?.rows.some(row=>!answered(row)))
-          return 'There are unfinished questions. Say “resume research” or “clear research group” first.';
+          return observed({kind:'clarification',field:'whether to resume or clear unfinished research'});
         return runResearchGroup(groupRequest);
       }
     }
@@ -3829,7 +3902,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
         }
         if(desk?.snapshot()?.phase==='review'&&/^(yes|no|haan|nahi|go ahead|confirm)$/i.test(phrase)){
           if(/^(no|nahi)$/i.test(phrase))return requestFare(active,'decline');
-          return 'Use the checkout button with the exact total to approve this sandbox order.';
+          return observed({kind:'status',task:'Sandbox checkout',state:'button review required'});
         }
       }
       if(!active&&!temporary&&!photoUri&&!pickPhoto){
@@ -3870,7 +3943,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     // A card action belongs to the visible draft even if an older goal also has an approval.
     if(!dictating.current&&!checkingMessage&&reminderDraft.current&&/^(?:confirm reminder|cancel reminder)[.!?]*$/i.test(question.trim())){
       const action=reminderTurn(question,reminderDraft.current);
-      return action?processReminder(action):'Finish choosing your reminder time first.';
+      return action?processReminder(action):observed({kind:'clarification',field:'reminder time'});
     }
     const previous=offerRef.current;
     offer(null);
@@ -4030,9 +4103,12 @@ function Assistant({desk}:{desk?:TripDesk}) {
         const reference=g.program&&g.reviewedPlan?programReference(originalQuestion,g.program):undefined;
         if(reference){
           event.current={task:'Follow-up on phone results',outcome:'Retrieved saved evidence',goalId:g.id};
-          if(reference.issue)return reference.issue;
+          if(reference.issue){
+            setPreviewRows([reference.issue]);
+            return observed({kind:'clarification',field:'saved result number'});
+          }
           if(reference.draft){
-            if(reference.draft.body.length>4000)return 'That result is too long for one draft. Choose a shorter result.';
+            if(reference.draft.body.length>4000)return observed({kind:'clarification',field:'shorter draft content'});
             return contactHandoff(reference.draft);
           }
           if(reference.text&&reference.save){
@@ -4041,7 +4117,10 @@ function Assistant({desk}:{desk?:TripDesk}) {
             event.current.outcome='Storage verified';
             return observed({kind:'status',task:'Note',state:'stored locally'});
           }
-          if(reference.text)return reference.text;
+          if(reference.text){
+            setPreviewRows([reference.text]);
+            return observed({kind:'summaryCount',scope:'items',count:1});
+          }
         }
         if(g.meetingAlerts&&/^(?:refresh|recheck|update) (?:the )?changed meetings[.!?]*$/i.test(question.trim()))return reportGoal(await refreshChangedMeetings(g.id));
         if(g.program&&/^(?:open|review|read) (?:the |my )?(?:prepared message|prepared call|recipient review|draft)[.!?]*$/i.test(question))return openProgramReview(g);
@@ -4063,7 +4142,12 @@ function Assistant({desk}:{desk?:TripDesk}) {
         if(/^(?:read (?:it|my plan)|what did you find|show (?:the |my )?results)$/.test(cmd))return reportGoal(g);
         if(/^(?:which|what|when|where|kya|kaun|kab|kahan|क्या|कब|कौन|कहाँ)\b/i.test(cmd)&&/this (?:goal|plan|brief)|from (?:that|the) brief|which (?:item|one|meeting|task)|what (?:comes first|is most important)|isme|inmein|इनमें/i.test(cmd)){
           event.current={task:'Personal goal follow-up',outcome:'Retrieved saved evidence',goalId:g.id};
-          return askAboutGoal(g,originalQuestion);
+          const turn=handoffSequence.current;
+          const lines=await askAboutGoal(g,originalQuestion);
+          if(turn!==handoffSequence.current||AppState.currentState!=='active')return interruptedControl('Personal goal');
+          if(!lines.length)return observed({kind:'failure',task:'Saved evidence',state:'unverified'});
+          setPreviewRows(lines);
+          return observed({kind:'summaryCount',scope:'items',count:lines.length});
         }
         if(!g.reviewedPlan&&/^(?:start this plan|approve plan|yes|haan)$/.test(cmd))return reportGoal(await approveGoal(g.id));
         if(g.nodes.some(n=>n.tool==='remind'&&n.state==='review')){
@@ -4099,7 +4183,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     if(listWhats)return loadWhatsApp(listWhats.important);
     if(accessGoal && /^open (?:android |notification )?settings[.!?]*$/i.test(question))return previewSettings();
     if((accessGoal || gmailGoal) && /^(?:cancel|never mind|skip)[.!?]*$/i.test(question)){
-      await SecureStore.deleteItemAsync('notification.read.resume');setAccessGoal(null);setGmailGoal('');return 'Okay, I’ve cancelled that request.';
+      await SecureStore.deleteItemAsync('notification.read.resume');setAccessGoal(null);setGmailGoal('');return observed({kind:'status',task:'Notification review',state:'dismissed'});
     }
     if(calendarGoal && /^(?:cancel|never mind)[.!?]*$/i.test(question)){
       await clearCalendarResume();return calendarIssue('interrupted');
@@ -4350,9 +4434,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(goal.kind==='inbox')return emailAlertPreview();
       const task=goal.kind==='app'?'Open app':'Android '+goal.kind;
       event.current={task,outcome:'Opening'};
-      const response=await phoneApps.execute(goal.kind,goal.value);
-      event.current.outcome='Android handoff';
-      return observed({kind:'handoff',destination:goal.kind==='mail'?String(response):goal.value||goal.kind,state:'Android handoff'});
+      return launchIntent(goal.kind,goal.value);
     }
     if(/^(?:list|show|check|read)(?: me)? (?:my |the )?(?:upcoming |scheduled )?reminders[?.!]*$/i.test(question)){
       return listReminderFacts();
@@ -4391,6 +4473,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
     followTranscript(true);
     journalingTurn.current=true;
     const register=registerTurn(question,locale);
+    const revision=handoffSequence.current;
+    await selectTurnVoice(register);
+    if(revision!==handoffSequence.current||silenceReply.current||AppState.currentState!=='active')return '';
     if(auditionActive()){
       const token=new AbortController();
       generation.current=token;
@@ -4404,7 +4489,6 @@ function Assistant({desk}:{desk?:TripDesk}) {
         return text;
       }finally{if(generation.current===token)generation.current=null;}
     }
-    turnLanguage.current=register;
     setResearch(null);
     if(mode.current==='off'||compact)setTab('Chat');
     Keyboard.dismiss();
@@ -4642,8 +4726,31 @@ function Assistant({desk}:{desk?:TripDesk}) {
         return changeRelationship(link,contactGoal);
       })}/></>}
   </>;
-  function launchFromLibrary(kind:'launcher'|'store',name:string){
-    setConnectionSection(null);showConnections(false);setTab('Chat');void run(()=>phoneApps.execute(kind,name));
+  async function launchIntent(kind:string,target:string,name?:string){
+    if(AppState.currentState!=='active'||silenceReply.current)return interruptedControl('Android handoff');
+    event.current={task:'Android handoff',outcome:'Requested'};
+    try{
+      const fact=await androidHandoff(phoneApps,kind,target,name);
+      event.current={task:fact.destination,outcome:fact.state};
+      return observed(fact);
+    }catch{
+      event.current.outcome='Unverified';
+      return observed({kind:'failure',task:'Android handoff',state:'unverified'});
+    }
+  }
+  function launchFromLibrary(kind:'launcher'|'store',target:string){
+    const chosen=available?.launchers.find(a=>a.component===target);
+    if(lock.current)return;
+    setConnectionSection(null);showConnections(false);setTab('Chat');
+    void run(async()=>{
+      if(kind==='store')return launchIntent(kind,target);
+      const sequence=handoffSequence.current;
+      const state=await phoneApps.connections();
+      const matches=(state.launchers as AppEntry[]).filter(a=>a.component===target&&a.name===chosen?.name);
+      if(sequence!==handoffSequence.current||!chosen||matches.length!==1)
+        return observed({kind:'failure',task:'Installed app',state:'unverified'});
+      return launchIntent(kind,target,chosen.name);
+    });
   }
   function cancelScheduled(id:string,label:string){void run(async()=>{
       const task='Reminder cancellation',sequence=handoffSequence.current;
@@ -4886,8 +4993,13 @@ function Assistant({desk}:{desk?:TripDesk}) {
   };
   const camera=()=>{if(activeVoice||speaking)endSession();openTool('Photo input');};
   const sessionTitle=paused?'Microphone paused':voiceLabel==='Working'?'Thinking':phase==='Idle'?'Starting microphone…':voiceLabel;
-  const hasActions=!!(research||group||products||planning||mission||web||checkingWeb||news||checkingFeeds||search||readControls||reviewCard||memoryCard||currentReminder||calendar||(awaitingContact.current&&choices.current.length)||
+  const hasActions=!!(speechIssue||research||group||products||planning||mission||web||checkingWeb||news||checkingFeeds||search||readControls||reviewCard||memoryCard||currentReminder||calendar||(awaitingContact.current&&choices.current.length)||
     phonePending||inboxReady||gmailGoal||accessGoal||calendarGoal||contactGoal||offerSystem||(busy&&currentGoal)||(!busy&&outcomeGoal));
+  const voiceRecovery=!!speechIssue && !muted && <View style={d.page}><Text accessibilityLiveRegion="polite" style={d.muted}>{speechIssue}</Text>
+      {mayReadStatus(status,approvedText.current,muted,busy)&&!speaking&&
+        <Button title="Read verified reply" onPress={repeatVerified}/>}
+      <Button title="AI Engine" onPress={()=>openTool('AI Engine')}/>
+      <Button title="Open speech settings" onPress={()=>void Linking.sendIntent('com.android.settings.TTS_SETTINGS').catch(()=>Linking.openSettings())}/></View>;
   const sessionCopy=captionTarget?speechCaption:captionBinding?step:phase==='Listening'?partial||micHint:step||draftAnswer||status||pending||'';
   const plainListening=phase==='Listening'&&!micHint&&!hasActions&&voiceMode==='talk'&&!paused;
   const groupCard=group&&!checkingWeb&&<View style={{gap:8}}>
@@ -4946,6 +5058,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     {products.rows.map((row,index)=><View key={row.url} style={{gap:5}}>
       <Text style={d.section}>{index+1}. {row.site}{row.listing?' · '+row.listing.name:''}</Text>
       <Text style={d.muted}>{listingDetail(row)}</Text>
+      {priceSummary&&<Text style={d.label} selectable>{priceDetail(priceSummary,products,index,Date.now())}</Text>}
       <Text style={d.muted} selectable>{row.url}</Text>
       <Button title={row.listing?'Recheck and open listing':row.reason==='approved merchant access unavailable'?'Open store page · price unverified':'Recheck listing'} disabled={busy}
         onPress={()=>void run(()=>checkOffers({kind:'select',index}))}/>
@@ -4965,6 +5078,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
     <Text style={d.section}>Web sources · {web.query.terms}</Text>
     {staleWeb(web)&&<Text style={d.muted}>Earlier results. Refresh to check for changes.</Text>}
     {webPair&&<View style={{gap:4}}>
+      {!!webPair.shared&&<Text selectable style={d.muted}>Shared term · {webPair.shared}</Text>}
+      {webPair.currentUnverified&&<Text style={d.muted}>Current conditions unverified</Text>}
+      {webPair.schedule&&<Text style={d.muted}>{webPair.schedule.day} · Holiday exceptions unverified</Text>}
       <Text style={d.label} accessibilityLiveRegion="polite">{webPair.relation}{webPair.relation==='scope unverified'?'':' · Scope unconfirmed'}</Text>
       {[webPair.first,webPair.second].map((row,i)=><Text selectable key={row.url} style={d.muted}>
         {[row.site,i===0?webPair.left:webPair.right,checkedTime(row.checked)].filter(Boolean).join(' · ')}
@@ -5051,11 +5167,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
           return answer;
         });
       }}/>}
-    {!!speechIssue && !muted && <View style={d.page}><Text accessibilityLiveRegion="polite" style={d.muted}>{speechIssue}</Text>
-      {mayReadStatus(status,approvedText.current,muted,busy)&&!speaking&&
-        <Button title="Read verified reply" onPress={repeatVerified}/>}
-      <Button title="AI Engine" onPress={()=>openTool('AI Engine')}/>
-      <Button title="Open speech settings" onPress={()=>void Linking.sendIntent('com.android.settings.TTS_SETTINGS').catch(()=>Linking.openSettings())}/></View>}
+    {!activeVoice&&voiceRecovery}
     {!!micProblem&&!activeVoice&&!typing&&!approval&&(home||tab==='Chat')&&<Sheet title="Microphone unavailable" close={()=>showMicProblem('')}>
       <VoiceArt size={125} phase="Paused"/>
       <Text style={s.voiceCopy}>{micProblem}</Text>
@@ -5082,6 +5194,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       {!!partial&&!busy&&!accepted.current&&voiceMode==='talk'&&<Pressable accessibilityRole="button" style={iv.linkBox} onPress={()=>submitSpeech(partial,true)}><Text style={iv.link}>Use these words</Text></Pressable>}
       {speaking&&interruptMonitor.current&&<Text style={iv.copy}>Say “hold on” to pause, or “Arman” followed by your next request.</Text>}
       {hasActions&&<View style={iv.panel}>
+        {voiceRecovery}
         {busy&&currentGoal&&<GoalProgress goal={currentGoal} open={()=>showGoalPage(currentGoal.id)}/>}
         {!busy&&outcomeGoal&&<Pressable accessibilityRole="button" style={s.outcome} onPress={()=>showGoalPage(outcomeGoal.id)}><Text style={d.link}>{stateOf(outcomeGoal)} · Inspect steps</Text></Pressable>}
         {search&&<View style={{gap:8}}>
@@ -5111,6 +5224,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       {!busy&&outcomeGoal&&<Pressable accessibilityRole="button" style={s.outcome} onPress={()=>showGoalPage(outcomeGoal.id)}><Text style={d.link}>{stateOf(outcomeGoal)} · Inspect steps</Text></Pressable>}
       <View style={s.voiceReply}><Text selectable accessibilityLiveRegion="polite" style={s.voiceCopy}>{sessionCopy}</Text>{readControls}{selection}{reviewCard}</View>
       {(turns.length>0||!!draftAnswer)&&<Pressable accessibilityRole="button" accessibilityLabel="Read conversation transcript" style={{minHeight:48,justifyContent:'center'}} onPress={()=>setLiveTranscript(true)}><Text style={d.link}>Transcript</Text></Pressable>}
+      {voiceRecovery}{missionCard}{productCard}{groupCard}{webCard}{researchCard}{liveCard}
       {accessControls}{!!micHint && <Text style={s.voiceCopy}>{micHint}</Text>}
       {!!partial && !busy && !accepted.current && voiceMode==='talk' && <Button title="Use these words" onPress={()=>submitSpeech(partial,true)}/>}
       {offerSystem && <Button title="Try system speech" onPress={()=>void listen(false,true)}/>}
@@ -5207,7 +5321,10 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(!updated)throw Error((await Notifications.getPermissionsAsync()).granted?'Review your selection again to confirm.':'Notification permission required.');
       shownMeetings.current=null;
       showGoalPage(null);setTab('Chat');void run(async()=>reportGoal(updated));
-    }} meetingMap={async place=>String(await phoneApps.execute('maps',place))} search={async(g,name)=>{
+    }} meetingMap={async place=>{
+      const fact=await androidHandoff(phoneApps,'maps',place);
+      return [fact.destination,fact.state].join(' · ');
+    }} search={async(g,name)=>{
       const granted=await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.READ_CONTACTS);
       if(granted==='never_ask_again'){await Linking.openSettings();return;}
       if(granted!=='granted')throw Error('Android contacts access is still off.');
@@ -5218,7 +5335,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(op==='pause'||op==='resume'||op==='limit'||op==='unlimit'||op==='prioritize'||op==='normal'){
         const response=await controlTask({id:g.id,action:op,minutes:op==='limit'?5:undefined,hi:locale==='en-IN-x-hinglish'});
         if(response.issue||!response.id)throw Error(response.message);
-        if(!mutedRef.current&&!busy&&mode.current==='talk')void announce({kind:'status',task:'Tasks',state:response.message});
+        if(!mutedRef.current&&!busy&&mode.current==='talk')void announce(controlFact(response,op));
         return;
       }
       if(op==='book'&&g.slot){showGoalPage(null);setTab('Chat');const at=g.slot;void run(()=>prepareCalendar(preparationSlot(at)));return;}

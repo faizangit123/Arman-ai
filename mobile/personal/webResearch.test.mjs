@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {webInterruption,webTurn,discover,webAnswer,publicLink,restoreWeb,staleWeb} from './webResearch.ts';
+import {webInterruption,webTurn,discover,publicLink,restoreWeb,staleWeb} from './webResearch.ts';
 
 const query=webTurn('What is thermal inertia?').query;
 const page=(passage)=>({title:'Thermal inertia',lines:[passage],checked:Date.now(),published:'2025-03-01'});
@@ -52,9 +52,10 @@ test('page passages alone support findings, retain dates and deduplicate publish
   assert.equal(reads,2);
   assert.equal(report.items.length,2);
   assert.equal(report.items[0].published,a.published);
-  assert.match(webAnswer(report),/Both discuss temperature/);
-  assert.doesNotMatch(webAnswer(report),/snippet|https/);
-  assert.match(webAnswer(report,{kind:'read',index:0}),/UTC/);
+  const {shared,first,second}=pageComparison(report);
+  assert.equal(shared,'temperature');
+  assert.doesNotMatch(first.passage+second.passage,/snippet|https/);
+  assert.equal(first.checked,a.checked);
 });
 test('weak pages trigger another provider and refined terms without relying on snippets or page commands',async()=>{
   const calls=[];
@@ -66,8 +67,8 @@ test('weak pages trigger another provider and refined terms without relying on s
   },signal());
   assert.ok(calls.some(([kind,value])=>kind==='mwmbl'&&value!==query.terms));
   assert.equal(report.items.length,1);
-  assert.match(webAnswer(report),/Only one/);
-  assert.doesNotMatch(webAnswer(report),/Ignore|zero|snippet/);
+  assert.equal(pageComparison(report),undefined);
+  assert.doesNotMatch(report.items[0].passage,/Ignore|zero|snippet/);
 });
 test('offline and quota preserve original time without asserting a new check',async()=>{
   const old=await pair();
@@ -75,7 +76,8 @@ test('offline and quota preserve original time without asserting a new check',as
     const report=await discover(query,async()=>{throw {code};},signal(),old);
     assert.ok(staleWeb(report));
     assert.equal(report.items[0].checked,old.items[0].checked);
-    assert.match(webAnswer(report),/Refresh failed/);
+    assert.equal(report.cached,true);
+    assert.equal(pageComparison(report),undefined);
   }
 });
 test('foreground research interruptions accept corrections without a second search command',async()=>{
@@ -99,7 +101,7 @@ test('a definition needs a self-contained answer, not a passing reference or an 
     const result=await discover(query,async(kind,url)=>kind==='page'?url===one?invalid:actual:links(one,two),signal());
     assert.equal(result.items.length,1);
     assert.equal(result.items[0].passage,a.lines[0]);
-    assert.doesNotMatch(webAnswer(result),/2199|event|festival|\\[ 24 \\]/);
+    assert.doesNotMatch(result.items[0].passage,/2199|event|festival|\\[ 24 \\]/);
   }
 });
 
@@ -116,16 +118,16 @@ test('distinguish different percentages, units, years and negative conditions wi
   const answer=(left,right)=>{
     report.items[0].passage=left;
     report.items[1].passage=right;
-    return webAnswer(report);
+    return pageComparison(report);
   };
-  assert.match(answer('The rate rose by 4.5%.','The rate rose by 5 percent.'),/^4.5% versus 5 percent/);
-  assert.match(answer('The rate rose by 4%.','The rate rose by 4.0 percent.'),/^Both mention 4%/);
-  assert.match(answer('The trip takes 15 hours.','The trip is 150 km.'),/units or currencies differ/);
-  assert.match(answer('A ticket costs ₹350.','The ticket is USD 20.'),/currencies differ/);
-  assert.match(answer('Coverage reached 98% in 2023.','Coverage reached 95% in 2021.'),/years don’t match/);
-  assert.match(answer('The fare includes baggage.','The fare does not include baggage.'),/negative or exception/);
-  assert.doesNotMatch(answer('The routes take 4 hours or 6 hours.','It takes 8 hours.'),/versus/);
-  assert.match(answer('Samples show a change in temperature over time.','A change in temperature affects pressure.'),/Both mention “change in temperature”/);
+  assert.equal(answer('The rate rose by 4.5%.','The rate rose by 5 percent.').relation,'figures differ');
+  assert.equal(answer('The rate rose by 4%.','The rate rose by 4.0 percent.').relation,'same figure');
+  assert.equal(answer('The trip takes 15 hours.','The trip is 150 km.').relation,'units differ');
+  assert.equal(answer('A ticket costs ₹350.','The ticket is USD 20.').relation,'units differ');
+  assert.equal(answer('Coverage reached 98% in 2023.','Coverage reached 95% in 2021.').relation,'years differ');
+  assert.equal(answer('The fare includes baggage.','The fare does not include baggage.').relation,'polarity differs');
+  assert.equal(answer('The routes take 4 hours or 6 hours.','It takes 8 hours.').relation,'scope unverified');
+  assert.equal(answer('Samples show a change in temperature over time.','A change in temperature affects pressure.').shared,'change in temperature');
 });
 
 test('compare retains the selected publisher and flags uncertainty before time-sensitive claims',async()=>{
@@ -133,15 +135,13 @@ test('compare retains the selected publisher and flags uncertainty before time-s
   report.items.push({...report.items[0],site:'third.example',url:'https://third.example/report',published:'2024-01-02',passage:'Thermal inertia is measured by tracking heat storage in rocks.'});
   report.selected=2;
   report.query={...report.query,terms:'current thermal inertia'};
-  const result=webAnswer(report,{kind:'compare'});
-  assert.match(result,/^Current conditions are unconfirmed/);
-  assert.match(result,/publication dates differ/);
-  assert.ok(result.indexOf('third.example reports')<result.indexOf('study.ac.uk reports'));
-  assert.doesNotMatch(result,/newsite.edu/);
+  const result=pageComparison(report);
+  assert.ok(result.currentUnverified);
+  assert.equal(result.relation,'publication dates differ');
+  assert.deepEqual([result.first.site,result.second.site],['third.example','study.ac.uk']);
   report.items[2].passage=report.items[0].passage;
-  const mirrored=webAnswer(report,{kind:'compare'});
-  assert.match(mirrored,/third.example reports.*newsite.edu reports/);
-  assert.doesNotMatch(mirrored,/study.ac.uk reports/);
+  const mirrored=pageComparison(report);
+  assert.deepEqual([mirrored.first.site,mirrored.second.site],['third.example','newsite.edu']);
 });
 
 test('short hours rows require the right weekday, venue and a supported closing time',async()=>{
@@ -151,9 +151,12 @@ test('short hours rows require the right weekday, venue and a supported closing 
     url===one?h('Harbor Museum Pune',['Saturday 8 AM to 10 PM','Sunday 9 AM','Sun 10:00–17:00']):
       h('Pune Harbor Museum hours',['Sunday closed']),signal());
   assert.equal(report.items.length,2);
-  assert.match(webAnswer(report),/hours don’t match exactly/);
-  assert.match(webAnswer(report),/holiday exceptions/);
-  assert.doesNotMatch(webAnswer(report),/Saturday|Sunday 9 AM/);
+  const {schedule,relation}=pageComparison(report);
+  assert.equal(relation,'posted hours differ');
+  assert.equal(schedule.exceptions,'unverified');
+  assert.equal(schedule.day,'sunday');
+  assert.deepEqual(schedule.first.times,['10:00','17:00']);
+  assert.equal(schedule.second.closed,true);
   const follow=webTurn('What about Monday?',report);
   assert.match(follow.query.terms,/harbor museum.*monday/);
   assert.doesNotMatch(follow.query.terms,/sunday/);

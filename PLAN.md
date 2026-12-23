@@ -1,5 +1,7 @@
 # Android V6 delivery plan
 
+**[Conversation accuracy](docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** First fix mistaken reply rejections and false destination changes together. Then compare matched multilingual conversations and optimize cold latency. Continue independent UI, tools, research and overlay work while evaluations run.
+
 **[Voice coverage and delivery](docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** In one connected batch repair task classification and evidence reload, strengthen meaning checks, migrate reminder and permission continuations, and close missing speech paths. Overlap builds with independent overlay, responsive layout, live research and tool work. Verify each milestone against the current source and proceed to the next open item.
 
 ## Conversation and execution milestone

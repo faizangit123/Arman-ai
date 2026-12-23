@@ -65,7 +65,8 @@ def observe(subject, requested, previous=None):
             time.sleep(1.5)
             continue
         # Only the redacted provider and timestamp summary may leave the capture.
-        if evidence.ready() and (os.getenv('ARMAN_TEST_COMPARISON') != '1' or evidence.comparison()):
+        if (evidence.ready() and (os.getenv('ARMAN_TEST_COMPARISON') != '1' or evidence.comparison())
+                and (os.getenv('ARMAN_TEST_TIMED_ANSWER') != '1' or evidence.timed_comparison())):
             print(evidence.report(), flush=True)
             print("Two independently linked attributions. Check passage relevance separately.", flush=True)
             return evidence.coverage()

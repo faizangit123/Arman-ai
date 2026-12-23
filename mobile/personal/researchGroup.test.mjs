@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parallelReads} from './parallelReads.ts';
-import {researchGroup,groupAction,restoreGroup,describeGroup,runGroup} from './researchGroup.ts';
+import {researchGroup,groupAction,restoreGroup,groupProgress,runGroup} from './researchGroup.ts';
 import {executeReads,newReadTask} from './readTask.ts';
 
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
@@ -47,7 +47,8 @@ test('100 questions, 3 live workers, stable ordering, 100 streamed updates, evid
   assert.deepEqual(events,Array.from({length:100},(_,i)=>i+1));
   assert.deepEqual(restoreGroup(JSON.parse(saved)),group);
   assert.equal(group.rows[99].report.query.terms,'planet 100');
-  assert.match(describeGroup(group).summary,/100 of 100/);
+  assert.equal(groupProgress(group).ready,100);
+  assert.equal(groupProgress(group).remaining,0);
 });
 test('faster results arrive first, failed questions retry without repeating successful ones',async()=>{
   const group=researchGroup(queries(3)),first=gate(),seen=[];
@@ -59,7 +60,8 @@ test('faster results arrive first, failed questions retry without repeating succ
   await tick();
   assert.equal(seen[0].rows[0].report,undefined);
   first.release();await work;
-  assert.match(describeGroup(group).summary,/2 of 3/);
+  assert.equal(groupProgress(group).ready,2);
+  assert.equal(groupProgress(group).remaining,1);
   const calls=[];
   await runGroup(group,{...base(),fetch:async q=>{calls.push(q.terms);return report(q);}});
   assert.deepEqual(calls,['planet 2']);

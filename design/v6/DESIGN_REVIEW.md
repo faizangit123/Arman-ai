@@ -58,3 +58,5 @@ Start at 412 × 892 dp. Check the Home body near (206, 437) with a 210 × 234 dp
 Sources in the private archive include `Reference/DECISIONS.md`, `V7_STATUS.md`, `Design/SYSTEM.md`, `Design/MOTION.md`, `Design/ANDROID_MATRIX.csv` and `V7_DEVICE_CHECKS.csv`. The GitHub snapshots inside the archive predate approval.
 
 **[Voice coverage and delivery](../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Review the first useful spoken phrase, caption timing, interruption, readable fallback and return to the correct task in compact and expanded layouts. Check English, Hindi and Hinglish.
+
+**[Conversation accuracy](../../docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Compare the requested meaning, visible result and heard words. Reject language drift, wrong-role questions, stale targets and speech implying an unverified result.

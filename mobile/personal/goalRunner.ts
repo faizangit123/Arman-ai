@@ -1,3 +1,4 @@
+import {androidHandoff} from './androidHandoff';
 import * as SecureStore from 'expo-secure-store';
 import {AppRegistry,AppState,NativeModules,PermissionsAndroid} from 'react-native';
 import {remember} from './assistant';
@@ -91,7 +92,8 @@ async function runProgram(initial:Goal,interactive:boolean){
         result='Prepared '+op.request.kind+' for '+op.request.recipient+'. Open the recipient review to continue.';
       }else{
         if(AppState.currentState!=='active')throw Error('Resume this task in Arman to open the app.');
-        result=String(await NativeModules.ArmanApps.execute(op.kind,op.target));
+        const fact=await androidHandoff(NativeModules.ArmanApps,op.kind,op.target);
+        result=[fact.destination,fact.state].join(' · ');
       }
       await change(id,c=>{
         Object.assign(c.program!.steps[i],{state:'done',result:result.slice(0,4000),output:output||undefined});
@@ -218,12 +220,12 @@ export async function searchGoalContact(id:string,name:string){
 export async function askAboutGoal(g:Goal,question:string){
   const evidence=g.nodes.filter(n=>!n.needs.length&&n.state==='done').flatMap(n=>
     n.text.split('\n').filter(Boolean).slice(0,8).map(line=>labels[n.tool]+' · '+line));
-  if(!evidence.length)return 'No verified observations are available for this goal yet.';
+  if(!evidence.length)return [];
   const terms=question.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>2);
   const score=(s:string)=>terms.reduce((n,w)=>n+Number(s.toLocaleLowerCase().includes(w)),0);
   const candidates=evidence.sort((a,b)=>score(b)-score(a)).slice(0,12);
   const ids=await selectEvidence(question,candidates);
-  return 'From this goal’s checked sources:\n'+ids.map(i=>candidates[i]).join('\n');
+  return [...new Set(ids)].filter(i=>Number.isInteger(i)&&i>=0&&i<candidates.length).map(i=>candidates[i]);
 }
 export function timeGoal(id:string,at:number){return change(id,g=>{
   if(g.cancelled||!Number.isFinite(at)||at<=Date.now()||g.nodes.find(n=>n.tool==='remind')?.state!=='review')throw Error('Choose a future time for a pending reminder.');
@@ -378,10 +380,10 @@ export function resumePendingGoals(){return scheduleRecovery();}
 
 export async function controlTask(command:TaskCommand){
   const goal=targetGoal(await goalHistory(),command);
-  if(!goal)return {message:command.hi?'Activity mein task number check karo.':'Choose the exact task number in Activity. I couldn’t identify a single task.'};
+  if(!goal)return {issue:true,message:'Task selection required',id:undefined,goal:undefined};
   const issue=canControl(goal,command.action);
-  if(issue)return {id:goal.id,message:issue,issue:true};
-  if(command.action==='status')return {id:goal.id,message:taskStatus(goal,command.hi)};
+  if(issue)return {id:goal.id,message:issue,issue:true,goal:undefined};
+  if(command.action==='status')return {id:goal.id,goal,issue:false,message:taskStatus(goal)};
   const updated=await change(goal.id,row=>applyControl(row,command));
   if(command.action==='resume'){
     const old=flights.get(updated.id);
@@ -390,10 +392,7 @@ export async function controlTask(command:TaskCommand){
     void worker.armGoals().catch(()=>{});
     void Promise.resolve(old).catch(()=>{}).then(()=>scheduleRecovery(updated.id)).catch(()=>{});
   }
-  const note=command.action==='cancel'?(command.hi?' Pehle ke actions badle nahi.':' Previous actions remain unchanged.'):
-    command.action==='prioritize'?(command.hi?' Agli baar isko pehle dekhoonga.':' Priority applies to the next queue pass.'):
-    command.action==='pause'?(command.hi?' Purana result save nahi hoga.':' Any read already in progress will be discarded.'):'';
-  return {id:updated.id,message:taskStatus(updated,command.hi)+note};
+  return {id:updated.id,goal:updated,issue:false,message:taskStatus(updated)};
 }
 
 AppRegistry.registerHeadlessTask('ArmanGoalWork',()=>async({token}:{token:string})=>{

@@ -38,17 +38,19 @@ export function readOnlyGoal(goal:Goal){
   return !goal.program&&!goal.meetingAlerts&&!goal.draft&&goal.nodes.every(n=>
     Object.prototype.hasOwnProperty.call(sources,n.tool)||n.tool==='slot'||n.tool==='brief');
 }
-export function taskStatus(goal:Goal,hi=false){
+export function taskSnapshot(goal:Goal){
   const done=goal.nodes.filter(n=>n.state==='done').length;
   const state=stateOf(goal);
-  const status=state==='In progress'?(goal.nodes.some(n=>n.state==='running')?'Running':'Queued'):state;
-  const limit=goal.deadline&&!taskOnHold(goal)&&status!=='Cancelled'&&!status.startsWith('Completed')?
-    (hi?' Samay seema ':' Time limit ')+new Date(goal.deadline).toLocaleString()+'.':'';
-  const hindiStatus:Record<string,string>={Running:'Kaam chal raha hai',Queued:'Line mein hai',Paused:'Ruka hua hai',
-    'Time limit reached':'Samay khatam ho gaya',Cancelled:'Cancel ho gaya',Completed:'Poora ho gaya',
-    'Needs attention':'Ek step mein dikkat hai','Review proposed sources':'Sources ki permission chahiye'};
-  return taskLabel(goal)+'. '+(hi?hindiStatus[status]??status:status)+'. '+(hi?goal.nodes.length+' mein se '+done+' steps poore hue.':
-    done+' of '+goal.nodes.length+' steps complete.')+limit;
+  const status=state==='In progress'?(goal.nodes.some(n=>n.state==='running')?'Running':'Queued'):
+    state==='Cancelled'?'Stopped':state==='Completed'?'Finished':state==='Completed with omissions'?'Finished with omissions':state;
+  const deadline=goal.deadline&&!taskOnHold(goal)&&!goal.cancelled&&!state.startsWith('Completed')?
+    new Date(goal.deadline).toLocaleString():undefined;
+  return {task:goal.number?'Task '+goal.number:'Saved task',state:status,done,total:goal.nodes.length,
+    priority:goal.priority??'normal',deadline};
+}
+export function taskStatus(goal:Goal){
+  const {state,done,total,deadline}=taskSnapshot(goal);
+  return [taskLabel(goal),state,done+' / '+total+' steps',deadline&&'Limit · '+deadline].filter(Boolean).join(' · ');
 }
 export function canControl(goal:Goal,action:TaskCommand['action'],now=Date.now()){
   if(action==='status')return;

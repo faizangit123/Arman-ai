@@ -188,3 +188,22 @@ The next local-choice-5 comparison used another 12 new routing cases and 12 obse
 | Missed wording deadline | 1 | 0 |
 
 Qwen3 resolved both practical weather questions and both city changes. Two unrelated questions became clarification requests. The English postage proposal was dropped. The mixed shopping request went to chat. Developer review found the English duration question usable. The mixed ranking preserved its label, month, value and direction but sounded awkward. No accepted Hindi wording. No observed invented effects in either accepted text. Frozen responses ran warm after each corresponding new request. No actions were executed and there was no Android listener. A tie with the frozen router and inconsistent performance across languages leave the quality gate open. These examples are now regression inputs.
+
+## Delivered cost and spoken meaning trials
+
+Local Windows CPU for the bundled engine and CUDA for hash-checked Qwen3 4B Q4_K_M, thinking disabled. Each row below used 12 unseen context follow-ups and 12 different observations, four per language group. The requests describe synthetic trips, seller selections and workbooks. There were no live tools, microphone, TTS, device measurements or listener confirmations. A fresh runner loads each engine for the first current example. The frozen arm runs after each current example in the same process. Only positions 2–12 give comparable warm timings. The first request includes model startup and initial decoding. Wording disabled produced no answer. Scores are counts, not percentages.
+
+| Qwen3 4B set | Routes current / frozen / disabled | Wording current / frozen | Warm paired wording out of 11 | English / Hindi / Hinglish current | Load / first total |
+| --- | --- | --- | --- | --- | --- |
+| focus, earlier evidence | 8 / 8 / 5 | 2 / 1 | 2 / 1 | 1 / 0 / 1 | 54.9 / 84.5 s |
+| cost, local-choice-6 | 12 / 11 / 5 | 5 / 7 | 5 / 6 | 2 / 2 / 1 | 57.5 / 89.7 s |
+| turns, voice revision 10 | 10 / 10 / 5 | 7 / 7 | 7 / 7 | 3 / 3 / 1 | 54.9 / 84.7 s |
+| boundary, voice revision 11 | 11 / 11 / 4 | 5 / 6 | 5 / 6 | 2 / 2 / 1 | 56.8 / 89.6 s |
+
+The cost frozen arm used local-choice-5. The turns and boundary frozen arms used the same 546e08c decision and reply baseline. The bundled engine scored 5 routes and one timely reply on each of cost and turns. Qwen3 first response latency alone adds 30–33 seconds to the workstation cold load. Timely acceptance is an automatic text metric. It cannot establish net benefit across different question sets. No model qualifies on this evidence.
+
+Manual review found an instruction echo among the five cost passes and two valid English requests rejected by the independent intent check. Of the seven turns passes, one used a language label to mask an English answer. Two Hindi outputs preserved facts with awkward wording. An implied weather request misrouted to a noun in Roman Hindi. Boundary rejected both omitted-direction questions and missed a correct English inflection. It retained the comparison values but the mixed ranking was terse and the Hindi phrasing repetitive. One correct replacement city was decoded in 7.9 seconds, after the 5.5 second limit. Both the fallback and frozen route chose the wrong span. No such result should be sent to a live service.
+
+The D-only diagnostic directories use the prefix tmp/int-engine/talk-decision-v3-meaning- and suffixes cost, turns-1798018987233029900 and boundary. Use verification/score_meaning.py with the paired direct-results.json. Keep these cases as regressions. Retest on disjoint conversations after changing interpretation or wording. Physical device and live provider evidence remain open.
+
+**[Conversation accuracy](NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Use the December 23 matched comparison to guide model decisions. Separate loaded-model latency, cold startup, semantic correctness and listener evidence. Keep Qwen3 4B provisional while corrected-context and reply failures remain open.

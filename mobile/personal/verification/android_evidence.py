@@ -12,6 +12,27 @@ QUOTE = re.compile(
 LEADING_SOURCE = re.compile(r"\baccording to\s+([a-z0-9.-]+\.[a-z]{2,}),\s+(?=\S)", re.I)
 
 
+ANSWER_CHECK = re.compile(
+    r'(?:\b(?:checked(?: at)?|check time|jaanch|check kiya(?: gaya)?)\b|ज[ा]ं?च(?: का समय)?|जाँच(?: का समय)?)'
+    r'\s*[:–-]?\s*([01]\d:[0-5]\d|2[0-3]:[0-5]\d) UTC(?!\w)', re.I)
+
+
+def attributed_minutes(label):
+    # One displayed reply only. Never retain quotes, query text or full URLs.
+    matches = sorted([*QUOTE.finditer(label), *LEADING_SOURCE.finditer(label)], key=lambda match: match.start())
+    if len(matches) != 2 or len(ANSWER_CHECK.findall(label)) != 2:
+        return {}
+    result = {}
+    for pos, match in enumerate(matches):
+        host = match.group(1).lower()
+        end = matches[pos+1].start() if pos+1 < len(matches) else len(label)
+        clocks = ANSWER_CHECK.findall(label[match.end():end])
+        if len(clocks) != 1 or host in result:
+            return {}
+        result[host] = clocks[0]
+    return result
+
+
 def bounds(node):
     value = node.get("bounds", "")
     if re.fullmatch(r"\[\d+,\d+\]\[\d+,\d+\]", value):
@@ -68,6 +89,7 @@ class WebObservation:
     checked: dict[str, str] = field(default_factory=dict)
     linked: set[str] = field(default_factory=set)
     timing: str | None = None
+    answer_minutes: dict[str, str] = field(default_factory=dict)
     observed_order: dict[int, str] = field(default_factory=dict)
     last_page: tuple = ()
     repeated: int = 0
@@ -84,14 +106,25 @@ class WebObservation:
             return relation
         return None
 
+    def timed_comparison(self):
+        relation = self.comparison()
+        if not relation or not self.pair:
+            return None
+        expected = {host: when[11:16] for host, when in self.pair[1]}
+        return relation if expected == self.answer_minutes else None
+
     def link_comparison(self, labels):
         # Only retain public site names, UTC checks and the bounded label.
         # Never stitch two halves of a comparison from different screens.
         for i, label in enumerate(labels):
             relation = re.fullmatch(
-                r'(figures differ|units differ|years differ|publication dates differ|polarity differs|same figure)'
+                r'(figures differ|units differ|years differ|publication dates differ|polarity differs|same figure|same posted hours|posted hours differ)'
                 r' · Scope unconfirmed|scope unverified', label)
             if not relation:
+                continue
+            if 'hours' in (relation[1] or '') and (not i or not re.fullmatch(
+                    r'(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday) · Holiday exceptions unverified', labels[i-1])):
+                self.pair = None
                 continue
             cards = []
             for row in labels[i+1:i+3]:
@@ -118,6 +151,7 @@ class WebObservation:
             named = {site.lower() for pattern in (QUOTE, LEADING_SOURCE) for site in pattern.findall(label)}
             if self.subject in label.lower() and len(named) >= 2:
                 self.citations = named
+                self.answer_minutes = attributed_minutes(label)
             if label.startswith("From request acceptance · Typed ·") and "Audio not measured." in label:
                 self.timing = label
         # A clipped heading might be absent. A checked label immediately above
@@ -173,4 +207,5 @@ class WebObservation:
         return {"providers": sorted(self.providers), "source_cards": len(self.observed_order),
                 "matched_checks": self.coverage(), "topic": self.marker,
                 "unavailable": self.unavailable, "entry": entry, "comparison_card": self.comparison(),
+                "matched_answer_times": bool(self.timed_comparison()),
                 "automatic_playback": "unverified", "audible_speech": "unverified"}

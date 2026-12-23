@@ -56,3 +56,5 @@ Run only missing setup steps or repeat them after relevant lockfile changes. Use
 Some old paths in the user profile are compatibility junctions. Check `Get-Item -Force` and its `Target` before changing anything. Deleting files through a junction deletes the live D data. Never run recursive cleanup through these paths. Keep ADB trust files, signing keys, logins and unrelated Windows data in their original private locations. The app's Android sandbox lives inside the emulator disk or on a physical device.
 
 **[Voice coverage and delivery](ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Keep model files, standalone probe results, build logs and Android caches on D. Record only redacted measurements and source references in the checklist. A D-drive model download supplies workstation evidence only.
+
+**[Conversation accuracy](NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Store frozen comparisons, warm and cold timings and synthetic evaluation logs on D. Keep private recordings, model weights and generated test artifacts outside Git. Record only redacted results and reproducible fixture descriptions.

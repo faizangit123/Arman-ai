@@ -244,3 +244,5 @@ To repeat the live provider checks from the source checkout, use the configured 
 On Windows, keys saved through Connect Gemini or the setup command use Windows Data Protection for the current Windows user. Existing manually configured environment keys remain readable. Keep the zero-paid lock enabled for local inference. For an attendance sheet with Date, Employee and Status columns, try **In Attendance.csv, count distinct employees marked Absent in December 2026**.
 
 **[Voice coverage and delivery](ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** For physical verification choose a supported ARM64 phone, retain Automatic mode, check the installed candidate and opt into foreground listening checks. Confirm the model that actually ran after restart with the PC off. Repeat across short questions, chat and document work before reporting coverage.
+
+**[Conversation accuracy](NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** On a compatible physical phone, verify a destination correction, a follow-up using the corrected city, a pause and a topic switch. Check what was actually spoken with the workstation off in each supported language.

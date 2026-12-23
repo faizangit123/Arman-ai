@@ -48,3 +48,5 @@ This is an implementation assignment for the V6 Codex session. The GitHub update
 4. For the scale milestone, start 100 varied tasks with delayed providers, duplicated callbacks, denied permissions and an app restart. Collect per-task outcomes, peak active counts, queue time, memory and response latency. Test simulated load separately from approved live integrations. Never load-test public sites.
 
 **[Voice coverage and delivery](ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Bind each result to its task, revision and voice turn. Serialize audible output, preserve independent progress and cancel stale speech when interrupted. A language repair must never resubmit a tool action or merge unrelated receipts.
+
+**[Conversation accuracy](NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Give each task its own versioned conversational state. Corrections invalidate only dependent reads and playback. A delayed result from one task must never replace another task’s destination, question or approval.

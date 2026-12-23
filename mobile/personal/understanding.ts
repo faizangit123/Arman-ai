@@ -38,7 +38,7 @@ const relations=['general','request'] as const;
 export type Decision={independent?:boolean;relation?:typeof relations[number];goal:Purpose;target:string;revision:string;register?:'en'|'hi'|'mixed'};
 export type Checked={goal:Purpose;reason:string;reference:string;original:string;target:string;
   cost?:{budget?:number;askBudget:boolean};constraints:string[];missing?:string;reads:string[];comparison?:Comparison};
-export const version='local-choice-6';
+export const version='local-choice-8';
 export function reference(f:Focus){
   return [version,f.turn,f.trip?.id,f.trip?.version,f.listing,f.sheet?.type,f.sheet?.name,f.sheet?.body.length].join('|');
 }
@@ -61,7 +61,7 @@ export function modelQuestion(text:string,f:Focus,prior=false){
   if(scoped){
     available.chat='general knowledge, creative requests, explanations and discussion unrelated to this object';
     available.independent='only a NEW explicit instruction to perform an unrelated action or live search';
-    if(available.rain)available.rain='trip forecast, including whether the traveler will get wet or need rain protection';
+    if(available.rain)available.rain='the existing trip forecast including rain exposure and clothing needs. Leave target empty. Never change the place with this goal';
     if(available.revise)available.revise='the traveler gives a replacement destination';
     if(available.delivered)available.delivered='the price to receive this item, including any transport charges or buyer budget check';
   }
@@ -114,7 +114,7 @@ export function boundedChoice(raw:string,request:ReturnType<typeof modelQuestion
     const {goal,target}=request.format.properties;
     if(!value||!goal.enum.includes(value.goal)||!target.enum.includes(value.target)||
       !['en','hi','mixed'].includes(value.register)||Object.keys(value).length!==3)return;
-    if(value.target&&!['revise','rain'].includes(value.goal))return;
+    if(value.target&&!['rain','revise'].includes(value.goal))return;
     return {goal:value.goal as string};
 }
 
@@ -139,10 +139,20 @@ export function correctedPlace(text:string,raw:string,old:string){
   const start=text.toLowerCase().indexOf(value.toLowerCase());
   if(start<0)return '';
   const before=text.slice(0,start),after=text.slice(start+value.length);
+  // A discourse marker may introduce an instruction rather than a place.
+  // Bare action heads and pronouns are never candidate location spans.
+  if(/^(?:change|switch|move|go|travel|use|make|check|look|find|tell|take|show|plan|give|see|try|let|i|we|you|he|she|they|my|your|it|this|that|instead|destination|city|route|trip|want|need|think|mean|meant|please|karna|karo|jana|jaana|मुझे|हम|मैं|बदलो|चलो|जाना)$/iu.test(value))return '';
   if(/[\p{L}\p{M}]$/u.test(before)||/^[\p{L}\p{M}]/u.test(after)||
     /(?:not|except|instead of|from|skip|avoid)\s+$/i.test(before)||/^\s+(?:nahi|nahin|नहीं|से |se\s)/i.test(after))return '';
   // A postposition can describe a topic or venue. It cannot on its own
   // authorize sending that token to a public place service.
+  // A bare preposition can start a purpose, a time or a conditional
+  // clause in Roman Hindi. Do not expose such fragments to a place lookup.
+  const discourse=/(?:\\b(?:actually|nahi|nahin|instead|meant)\\b|नहीं)[ ,:]+$/iu.test(before);
+  if(discourse&&after.trim()&&!suffix.test(after)&&!/^\\s*(?:[,.!?।]|instead\\b|please\\b)/iu.test(after))return '';
+  const weak=/\b(?:to|in|near|for)\s+$/i.test(before);
+  const change=/\b(?:change\w*|switch\w*|destination|meant|instead|rather|going|travel\w*|headed|trip)\b/i.test(before);
+  if(weak&&!change&&!/^\p{Lu}/u.test(value)&&!suffix.test(after))return '';
   if(!locative.test(before)&&!(suffix.test(after)&&/^(?:\s*(?:जाना|jana\b|jaana\b|के लिए|की ट्रेन|की फ्लाइट))/iu.test(after)))return '';
   // A standalone topic followed by a postposition is not a correction.
   // Require an independent destination relation, or ask instead.
@@ -171,11 +181,26 @@ export function placeCandidates(text:string,old:string){
   }
   return [...candidates];
 }
+// Bind a travel verb to its immediately preceding destination, not to
+// the first token after a correction marker. A list needs clarification.
+function directedPlaces(text:string,old:string){
+  const spans=placeCandidates(text,old);
+  return spans.filter(place=>{
+    const start=text.toLowerCase().indexOf(place.toLowerCase());
+    const after=text.slice(start+place.length);
+    const before=text.slice(0,start);
+    return /^\s+(?:जा(?:ना|ऊँ|एँ)|ja+a?na\b|की ट्रेन|की फ्लाइट)/iu.test(after)||
+      /(?:\b(?:switch(?:ed)?|change(?:d)?|travel(?:ling)?|going|destination)\s+(?:it\s+)?to|\bmeant)\s+$/iu.test(before);
+  });
+}
 export function explicitRevision(text:string,prior?:Mission){
   if(!prior)return '';
   const q=text.trim().replace(/[.!?।]+$/,'');
   const match=/(?:\b(?:actually|instead|meant|nahi|nahin|rather|changed? (?:it |the destination )?to|switch(?:ed)? to)\b|नहीं|की जगह|अब)[, ]+(?:(?:ab|अब)[, ]+)?([\p{L}\p{M}]+(?: (?!aur\b|sirf\b|not\b|and\b|instead\b|के |की |में |नहीं|और )[\p{L}\p{M}]+)?)/iu.exec(q);
   if(!match)return '';
+  const directed=directedPlaces(q,prior.city);
+  if(directed.length===1)return directed[0];
+  if(directed.length>1)return '';
   const spans=placeCandidates(q,prior.city);
   return spans.find(value=>match[1]===value||match[1].startsWith(value+' '))??'';
 }
@@ -193,8 +218,16 @@ export function interpret(text:string,f:Focus,p?:Decision):Checked{
     return {...fresh,reference:ref};
   }
   const revision=explicitRevision(text,f.trip);
-  const proposed=(p?.goal==='rain'||p?.goal==='revise')&&f.trip?correctedPlace(text,p.target,f.trip.city):'';
+  if(f.trip&&(!p||p.goal==='revise'||p.goal==='rain')&&
+    (directedPlaces(text,f.trip.city).length>1||
+     /(?:\bor\b|\bya\b|या)\s+/iu.test(text)&&placeCandidates(text,f.trip.city).length>0&&
+       (p?.goal==='revise'||!!revision)))return result('clarify','multiple possible destinations',[],'','destination');
+  // A forecast request does not grant permission to retarget the trip.
+  // A destination must be an explicit revision or a validated revise decision.
+  const proposed=p?.goal==='revise'&&f.trip?correctedPlace(text,p.target,f.trip.city):'';
   const target=revision||proposed;
+  if(p?.goal==='rain'&&p.target&&p.target!==f.trip?.city&&p.target!==revision)
+    return result('clarify','conflicting place in forecast',[],'','destination');
   if(p?.goal==='revise'&&!target||p?.goal==='rain'&&!target&&
       (p.target&&p.target!==f.trip?.city||placeCandidates(text,f.trip?.city??'').length))
     return result('clarify','unresolved correction',[],'','destination');

@@ -171,3 +171,27 @@ class TestPairedChecks(unittest.TestCase):
                 with patch.object(cli, 'inspect', return_value=warm) as read:
                     self.assertIsNone(cli.paired_callbacks('adb', 'unused', task, engine, lang, self.fail))
                     self.assertEqual(read.call_count, 1)
+
+    def test_combined_diagnostic_requires_matching_callbacks_and_restart_in_order(self):
+        from unittest.mock import patch
+        import verify_listener_panel as cli
+        make = TestAutomaticRestart.panel
+        saved = make(8)
+        reloaded = make(9)
+        answer = make(9, selection='Qwen3 4B')
+        cold = ListeningPanel('Qwen3 4B','hi','short','Model load',3170,210,945,1450,220,4500)
+        warm = ListeningPanel('Qwen3 4B','hi','short','Resident model',812,115,205,300,90,3120)
+        for pid, history, fresh, expected in [(8,saved,reloaded,True),(9,saved,reloaded,False),
+                (8,make(7),reloaded,False),(8,saved,saved,False),(8,saved,answer,False),
+                (8,saved,make(9,change=('3170 ms','3090 ms')),False)]:
+            prompts = []
+            with (patch.object(cli,'foreground_labels',side_effect=[(8,[]),(pid,[])]),
+                  patch.object(cli,'inspect_panel',side_effect=[cold,warm]),
+                  patch.object(cli,'inspect',side_effect=[history,fresh,answer])):
+                result = cli.journey('adb','unused','short','Qwen3 4B','hi',prompts.append)
+                self.assertEqual(bool(result),expected)
+                if expected:
+                    self.assertEqual(result.disposition,'matching engine labels')
+                    self.assertEqual(len(prompts),4)
+                else:
+                    self.assertLess(len(prompts),4)

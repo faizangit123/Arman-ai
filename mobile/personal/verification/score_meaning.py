@@ -10,6 +10,16 @@ from pathlib import Path
 REGISTERS = ('en', 'hi', 'mixed')
 
 
+def bounded_decisions(attempts):
+    if len(attempts) <= 1:
+        return True
+    if len(attempts) != 2:
+        return False
+    first = json.loads(attempts[0])
+    return isinstance(first, dict) and set(first) == {'goal', 'register', 'target'} and (
+        first['goal'] == 'independent' and first['target'] == '' and first['register'] in REGISTERS)
+
+
 def compare_frozen(rows):
     # Frozen generation follows the current request in the same process.
     # Count the actual warm evidence without inventing a second cold start.
@@ -33,7 +43,7 @@ def compare_frozen(rows):
                 raise ValueError('Invalid frozen generation')
             summary['frozen_timely_wording'] += bool(prior['text'] and prior['timely'] and not prior.get('issue'))
             continue
-        if len(row['attempts']) > 2 or len(prior['attempts']) > 1:
+        if not bounded_decisions(row['attempts']) or not bounded_decisions(prior['attempts']):
             raise ValueError('Exceeded inference budget')
         if not prior['timely'] and prior['enabled'] != prior['disabled']:
             raise ValueError('Late frozen output')
@@ -48,6 +58,77 @@ def compare_frozen(rows):
         goal = (row.get('proposed') or {}).get('goal', '')
         summary['unrelated_device_proposals'] += row['goal'] == 'chat' and goal.startswith('device.')
     return summary
+
+
+def conversation_scores(rows):
+    # A follow-up can only use the target produced in its own arm. It
+    # cannot borrow a correct city from the other model or the expected key.
+    if not any('ordinal' in row or 'follow' in row for row in rows):
+        return {}
+    scores = {'pairs': 0, 'current': 0, 'frozen': 0, 'off': 0}
+    for i, row in enumerate(rows):
+        prior = row['frozen']
+        if (row['ordinal'] != i + 1 or prior['ordinal'] != row['ordinal'] or
+                type(row['follow']) is not bool or prior['follow'] is not row['follow']):
+            raise ValueError('Broken turn order')
+        if not row['follow']:
+            continue
+        if not i or rows[i-1]['goal'] != 'revise' or row['goal'] != 'rain' or rows[i-1]['target'] != row['target']:
+            raise ValueError('Unmatched trip follow-up')
+        scores['pairs'] += 1
+        for mode in ('current', 'frozen', 'off'):
+            earlier, later = rows[i-1], row
+            if mode == 'frozen':
+                earlier, later = earlier['frozen'], prior
+            arm = 'disabled' if mode == 'off' else 'enabled'
+            before, after = earlier[arm], later[arm]
+            field = 'disabledCity' if mode == 'off' else 'priorCity'
+            expected = before['target'] if before['goal'] in {'rain','revise'} else earlier[field]
+            if not expected or later[field] != expected:
+                raise ValueError('Cross-arm destination')
+            if after['goal'] == 'rain' and after['target'] != later[field]:
+                raise ValueError('Forecast lost its trip')
+            scores[mode] += bool(before['correct'] and after['correct'] and before['target'] ==
+                                 after['target'] == row['target'] and after['reads'] == ['forecast'])
+    if scores['pairs'] != 2:
+        raise ValueError('Incomplete paired rollout')
+    return {'trip_continuity': scores}
+
+
+def latency_profile(words, load):
+    # Nearest-rank percentiles. Include rejected generations in the latency
+    # distribution so invalid or silent responses cannot make it look fast.
+    if type(load) is not int or load < 0 or load > words[0]['elapsed']:
+        raise ValueError('Bad load timing')
+    warm = sorted(w['elapsed'] for w in words[1:])
+    if not warm:
+        raise ValueError('No warm measurements')
+    reply = {'load_ms': load, 'first_request_ms': words[0]['elapsed'] - load,
+             'warm_median_ms': warm[(len(warm)-1)//2],
+             'warm_p95_ms': warm[(95*len(warm)+99)//100-1],
+             'deadline_misses': 0, 'generation_errors': 0, 'no_draft': 0, 'review_withheld': 0,
+             'unaccepted_draft': 0, 'accepted': 0}
+    for row in words:
+        steps = row['requests']
+        previous = None
+        for step in steps:
+            if step['kind'] not in {'draft','assessment'} or (step['kind']=='assessment' and previous!='draft'):
+                raise ValueError('Unbound assessment')
+            previous = step['kind']
+        if not row['timely']:
+            issue = 'deadline_misses'
+        elif row.get('issue'):
+            issue = 'generation_errors'
+        elif row['text']:
+            issue = 'accepted'
+        elif not steps:
+            issue = 'no_draft'
+        elif previous == 'assessment':
+            issue = 'review_withheld'
+        else:
+            issue = 'unaccepted_draft'
+        reply[issue] += 1
+    return reply
 
 
 def score(models):
@@ -81,7 +162,10 @@ def score(models):
         def timely(r):
             return bool(r['timely'] and r['text'] and not r.get('issue'))
         scores[model['model']] = {
+            'latency_profile': latency_profile(words, model['load_ms']),
             'load_ms': model['load_ms'], 'cold_wording_ms': words[0]['elapsed'],
+            'warm_automatic_wording': sum(timely(r) for r in words[1:]),
+            'warm_automatic_frozen': sum(timely(r['frozen']) for r in words[1:]) if paired_prior else None,
             'wording_over_budget': sum(not r['timely'] for r in words),
             'automatic_wording': sum(timely(r) for r in words),
             'accepted_after_repair': sum(timely(r) and sum(q['kind']=='draft' for q in r['requests']) == 2 for r in words),
@@ -101,6 +185,7 @@ def score(models):
         }
         if paired_prior:
             scores[model['model']].update(compare_frozen(words + routes))
+            scores[model['model']].update(conversation_scores(routes))
     return scores
 
 

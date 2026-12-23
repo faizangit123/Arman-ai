@@ -75,3 +75,5 @@ For the meeting journey interrupt a spoken answer with “Where is it?” and re
 Clarify ambiguous people and times. Keep temporary conversation text out of durable history, logs and fact stores. A provider request must show the minimum data and obtain required consent. An OS or provider panel must be invoked through its actual interface. Do not draw credential, biometric or payment forms.
 
 **[Voice coverage and delivery](../../../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Define shared accessible states for a missing detail, pending review, verified result, muted output and failed voice delivery. Preserve consistent behavior across the app and overlay.
+
+**[Conversation accuracy](../../../../docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Keep listening, clarification, pause, pending action, confirmed result and unavailable speech distinguishable through labels and accessible state, including on narrow screens.

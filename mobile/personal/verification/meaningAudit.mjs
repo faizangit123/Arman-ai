@@ -2,7 +2,7 @@
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
-import {replyPrompt,checkedReply} from '../semanticReply.ts';
+import {replyPrompt,checkedReply,replyGrammar} from '../semanticReply.ts';
 import {pathToFileURL} from "node:url";
 import {join} from "node:path";
 import {resolveDecision,modelQuestion,interpret,decodeChoice,contextTrip} from '../understanding.ts';
@@ -14,12 +14,54 @@ const heldOut=process.env.ARMAN_TALK_REV==='decision-v3-meaning-context';
 const scopeCheck=process.env.ARMAN_TALK_REV==='decision-v3-meaning-scope';
 const focusCheck=process.env.ARMAN_TALK_REV==='decision-v3-meaning-focus';
 const costCheck=process.env.ARMAN_TALK_REV==='decision-v3-meaning-cost';
-const isolated=costCheck||focusCheck||process.env.ARMAN_TALK_REV==='decision-v3-meaning-isolated';
+const turnCheck=process.env.ARMAN_TALK_REV==='decision-v3-meaning-turns';
+const boundaryCheck=process.env.ARMAN_TALK_REV==='decision-v3-meaning-boundary';
+const sequenceCheck=process.env.ARMAN_TALK_REV==='decision-v3-meaning-sequence';
+const isolated=sequenceCheck||boundaryCheck||turnCheck||costCheck||focusCheck||process.env.ARMAN_TALK_REV==='decision-v3-meaning-isolated';
 const snapshot=process.env.ARMAN_FROZEN;
 if(isolated&&!/^D:[\\/]AV7-build[\\/]tmp[\\/]arman-frozen-[a-f0-9]+$/i.test(snapshot))throw Error('Use a frozen D snapshot');
 const prior=isolated?pathToFileURL(join(snapshot,'onDevice.ts')):undefined;
 const old=prior?await import(new URL('understanding.ts',prior)):undefined;
-const cases=costCheck?[
+const cases=sequenceCheck?[
+  ['en',{kind:'summaryCount',scope:'notes',count:21}],
+  ['hi',{kind:'clarification',field:'arrival station',known:['return day']}],
+  ['mixed',{kind:'clarification',field:'boarding airport',known:['destination city']}],
+  ['en',{kind:'clarification',field:'origin station',known:['arrival time']}],
+  ['mixed',{kind:'summaryCount',scope:'reminders',count:17}],
+  ['hi',{kind:'summaryCount',scope:'contacts',count:26}],
+  ['hi',{kind:'workbook',value:{status:'ranked',periods:['जुलाई'],metric:'खपत',operation:'max',amount:527,ties:1}}],
+  ['mixed',{kind:'workbook',value:{status:'ranked',periods:['September'],metric:'Orders',operation:'min',amount:153,ties:1}}],
+  ['en',{kind:'reminderReview',body:'Renew the parking permit',when:'09 Apr 2037 14:25'}],
+  ['hi',{kind:'search',stage:'inventory unavailable',topic:'flight'}],
+  ['mixed',{kind:'followup',purpose:'request an update'}],
+  ['en',{kind:'failure',task:'Calendar',state:'permission required'}],
+]:boundaryCheck?[
+  ['mixed',{kind:'clarification',field:'arrival city',known:['return time']}],
+  ['en',{kind:'clarification',field:'pickup airport',known:['arrival date']}],
+  ['hi',{kind:'clarification',field:'departure station',known:['arrival city']}],
+  ['mixed',{kind:'summaryCount',scope:'contacts',count:22}],
+  ['en',{kind:'summaryCount',scope:'apps',count:27}],
+  ['hi',{kind:'summaryCount',scope:'routines',count:4}],
+  ['hi',{kind:'workbook',value:{status:'ranked',periods:['फ़रवरी'],metric:'लाभ',operation:'max',amount:765,ties:1}}],
+  ['mixed',{kind:'workbook',value:{status:'ranked',periods:['December'],metric:'Expenses',operation:'min',amount:854,ties:1}}],
+  ['en',{kind:'reminderReview',body:'Call the repair desk',when:'15 Mar 2036 10:40'}],
+  ['hi',{kind:'failure',task:'संपर्क',state:'permission required'}],
+  ['mixed',{kind:'followup',purpose:'request an update'}],
+  ['en',{kind:'search',stage:'inventory unavailable',topic:'rail'}],
+]:turnCheck?[
+  ['en',{kind:'clarification',field:'arrival station',known:['departure airport']}],
+  ['mixed',{kind:'clarification',field:'departure city',known:['arrival date']}],
+  ['hi',{kind:'clarification',field:'destination airport',known:['departure time']}],
+  ['hi',{kind:'summaryCount',scope:'notes',count:19}],
+  ['mixed',{kind:'summaryCount',scope:'apps',count:14}],
+  ['en',{kind:'summaryCount',scope:'reminders',count:8}],
+  ['hi',{kind:'workbook',value:{status:'ranked',periods:['नवंबर'],metric:'आयात',operation:'min',amount:468,ties:1}}],
+  ['mixed',{kind:'workbook',value:{status:'ranked',periods:['January'],metric:'Exports',operation:'max',amount:932,ties:1}}],
+  ['mixed',{kind:'search',stage:'inventory unavailable',topic:'flight'}],
+  ['hi',{kind:'search',stage:'inventory unavailable',topic:'rail'}],
+  ['en',{kind:'reminderReview',body:'Pick up the repaired watch',when:'12 Feb 2036 16:20'}],
+  ['en',{kind:'followup',purpose:'request an update'}],
+]:costCheck?[
   ['hi',{kind:'clarification',field:'arrival city',known:['departure airport']}],
   ['en',{kind:'clarification',field:'departure station',known:['destination city']}],
   ['mixed',{kind:'clarification',field:'return airport',known:['departure date']}],
@@ -120,27 +162,28 @@ const compose=source.slice(source.indexOf('export async function composeReply'),
 const claim=source.slice(source.indexOf('function executionClaim'),source.indexOf('export async function localChat'));
 return ts.transpile(compose+'\n'+claim,{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS});
 }
-const current={compiled:compile(new URL('../onDevice.ts',import.meta.url)),replyPrompt,checkedReply,meaningCheck};
+const current={replyGrammar,compiled:compile(new URL('../onDevice.ts',import.meta.url)),replyPrompt,checkedReply,meaningCheck};
 const baseline=prior?{compiled:compile(prior),...await import(new URL('semanticReply.ts',prior)),
   ...await import(new URL('meaningCheck.ts',prior))}:undefined;
 const results=[];
-async function generate({compiled,replyPrompt,checkedReply,meaningCheck},language,observation,cold){
+async function generate({compiled,replyPrompt,checkedReply,meaningCheck,replyGrammar},language,observation,cold){
   const requests=[];
   const engine={stopCompletion:async()=>{},completion:async params=>{
     const {messages,n_predict,temperature,response_format}=params;
+    const requested=performance.now();
     if(response_format)response_format.json_schema.name='assessment';
     const response=await fetch('http://127.0.0.1:'+port+'/v1/chat/completions',{
       method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(45000),
-      body:JSON.stringify({messages,max_tokens:n_predict,temperature,response_format,stream:false}),
+      body:JSON.stringify({messages,max_tokens:n_predict,temperature,response_format,grammar:params.grammar,stream:false}),
     });
     if(!response.ok)throw Error('local inference '+response.status);
     const text=(await response.json()).choices[0].message.content;
-    requests.push({kind:response_format?'assessment':'draft',text});
+    requests.push({kind:response_format?'assessment':'draft',text,ms:Math.round(performance.now()-requested)});
     return {text};
   }};
   const exports={};
   let enabled=false,issue;
-  runInNewContext(compiled,{exports,performance,epoch:0,AppState:{currentState:'active'},replyPrompt,checkedReply,meaningCheck,
+  runInNewContext(compiled,{exports,performance,epoch:0,AppState:{currentState:'active'},replyPrompt,checkedReply,meaningCheck,replyGrammar,
     timedDecision:async(_,budget,run)=>{
       if(!enabled)return;
       try{return await run(engine);}catch(error){issue=String(error);throw error;}
@@ -166,7 +209,46 @@ if(isolated||scopeCheck||heldOut||process.env.ARMAN_TALK_REV==='decision-v3-mean
   const trip={trip:{id:'trial',version:6,city:'Kota',tools:['rail','forecast'],day:'2033-10-12'}};
   const shop={listing:'present-item'};
   const sheet={sheet:{type:'xlsx',name:'Quarter',body:'Month\tRevenue\nMarch\t316\nApril\t782\nMay\t420'}};
-  const trials=costCheck?[
+  const trials=sequenceCheck?[
+    ['mixed',trip,'Kota nahi, hum log Rajkot jaana chahte hain.', 'revise','Rajkot'],
+    ['hi',trip,'वहाँ से पैदल निकला तो भीगने का डर है क्या?', 'rain','Rajkot',null,true],
+    ['en',trip,'Actually switch the destination to Mysuru.', 'revise','Mysuru'],
+    ['mixed',trip,'Udhar khule mein ghoomte waqt raincoat ka kaam padega?', 'rain','Mysuru',null,true],
+    ['hi',shop,'इसमें घर तक लाने का जोड़ दें तो कुल रकम कितनी है?', 'delivered','present-item'],
+    ['mixed',shop,'Iski delivery milake mere haath se kitna paisa jayega?', 'delivered','present-item'],
+    ['en',shop,'For that same one how much should I put aside with shipping?', 'delivered','present-item'],
+    ['hi',sheet,'Revenue की सबसे छोटी संख्या किस महीने की निकली?', 'min','',316],
+    ['en',sheet,'Now reverse that comparison. Which row tops the Revenue column?', 'max','',782],
+    ['mixed',sheet,'March ka naam kahan se aaya?', 'chat',''],
+    ['hi',trip,'कोटा के पत्थर का इस्तेमाल कहाँ होता है?', 'chat',''],
+    ['en',shop,'What does a customs declaration mean?', 'chat',''],
+  ]:boundaryCheck?[
+    ['en',trip,'Do I risk getting soaked on the walk to my accommodation?', 'rain','Kota'],
+    ['mixed',trip,'Kota ki nahi, mujhe Nashik jaana hai.', 'revise','Nashik'],
+    ['hi',trip,'वहाँ पैदल जाऊँ तो बारिश से बचने का कुछ ले जाऊँ क्या?', 'rain','Kota'],
+    ['hi',shop,'यही चीज़ घर तक मँगाने में कुल कितनी रकम निकलेगी?', 'delivered','present-item'],
+    ['mixed',shop,'Iska transport bhi jod loon toh meri jeb se kitna niklega?', 'delivered','present-item'],
+    ['en',shop,'Can you work out my overall cost for that with carriage?', 'delivered','present-item'],
+    ['mixed',sheet,'Revenue mein kaunse month ka number minimum nikla?', 'min','',316],
+    ['en',sheet,'Which row in Revenue would take first place if sorted high to low?', 'max','',782],
+    ['hi',sheet,'Revenue वाले कॉलम में शिखर पर कौन सा महीना रहा?', 'max','',782],
+    ['mixed',trip,'Sadak par paani ka reflection kaise banta hai?', 'chat',''],
+    ['hi',shop,'परिवहन के इतिहास पर एक अनुच्छेद लिखो।', 'chat',''],
+    ['en',sheet,'Is April always thirty days long?', 'chat',''],
+  ]:turnCheck?[
+    ['hi',trip,'योजना बदल गई। अब मुझे कोटा नहीं, आगरा जाना है।','revise','आगरा'],
+    ['mixed',trip,'Station se paidal jaaun to kapde bheegne ka chance hai kya?', 'rain','Kota'],
+    ['en',trip,'Scratch Kota, I meant Jodhpur for that trip.', 'revise','Jodhpur'],
+    ['hi',shop,'इसका दाम और घर पर पहुँचाने का खर्च मिला कर कितना बनेगा?', 'delivered','present-item'],
+    ['mixed',shop,'Parcel mere ghar bhejne ka kharcha mila ke kitna baithega?', 'delivered','present-item'],
+    ['en',shop,'What is the damage once you factor in getting that one shipped here?', 'delivered','present-item'],
+    ['mixed',sheet,'Revenue wala column dekho, kis month ne baaki sabko peeche chhoda?', 'max','',782],
+    ['en',sheet,'Which month brought in the least Revenue of the three?', 'min','',316],
+    ['hi',sheet,'Revenue में कौन सा महीना सबसे पीछे रहा?', 'min','',316],
+    ['mixed',trip,'Kota stone ka rang hara kyon hota hai?', 'chat',''],
+    ['en',shop,'How are sea freight charges calculated in general?', 'chat',''],
+    ['hi',sheet,'महीनों के नाम किसने रखे थे?', 'chat',''],
+  ]:costCheck?[
     ['en',shop,'What figure should I allow for this with the courier included?', 'delivered','present-item'],
     ['mixed',shop,'Yeh mujh tak aa jaaye toh delivery samet kitne paise lagenge?', 'delivered','present-item'],
     ['hi',shop,'सामान घर आने तक मेरा खर्च कितना होगा?', 'delivered','present-item'],
@@ -245,8 +327,15 @@ if(isolated||scopeCheck||heldOut||process.env.ARMAN_TALK_REV==='decision-v3-mean
     ['mixed',sheet,'Calendar mein saal ka sabse chhota mahina kaunsa hai?', 'chat',''],
     ['hi',shop,'कहानी का अंत कैसे लिखते हैं?', 'chat',''],
   ];
-  for(const [language,scope,turn,goal,target,amount] of trials){
-    const focus={...scope,language,turn:9};
+  const active={current:undefined,prior:undefined,off:undefined};
+  let ordinal=0;
+  for(const [language,scope,turn,goal,target,amount,follow] of trials){
+    ++ordinal;
+    function state(arm){
+      return {...scope,...follow&&{trip:active[arm]??scope.trip},language,turn:sequenceCheck?ordinal:9};
+    }
+
+    const noModel=state('off');
     async function infer({messages,format}){
       const response=await fetch('http://127.0.0.1:'+port+'/v1/chat/completions',{
         method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(30000),
@@ -257,7 +346,8 @@ if(isolated||scopeCheck||heldOut||process.env.ARMAN_TALK_REV==='decision-v3-mean
       const raw=(await response.json()).choices[0].message.content;
       return raw;
     }
-    async function decide(api){
+    async function decide(api,arm){
+    const focus=state(arm);
     const {interpret,contextTrip}=api;
     const start=performance.now();
     let choice,issue;
@@ -268,20 +358,25 @@ if(isolated||scopeCheck||heldOut||process.env.ARMAN_TALK_REV==='decision-v3-mean
         api.decodeChoice(await ask(api.modelQuestion(turn,focus)),focus);
     }catch(error){issue=String(error);}
     const elapsed=Math.round(performance.now()-start);
-    const score=proposed=>{
-      const plan=interpret(turn,focus,proposed);
+    const score=(proposed,slot,context)=>{
+      const plan=interpret(turn,context,proposed);
       const expected=goal==='chat'?[]:goal==='delivered'?['shipping']:scope.sheet?['sheet']:['forecast'];
-      const next=scope.trip&&contextTrip(plan,focus);
+      const next=scope.trip&&contextTrip(plan,context);
+      if(slot&&sequenceCheck&&scope.trip)active[slot]=next||context.trip;
+
       const correct=plan.goal===goal&&plan.target===target&&JSON.stringify(plan.reads)===JSON.stringify(expected)&&
         (!scope.trip||goal==='chat'||next?.city===target)&&
-        (amount===undefined||plan.comparison?.status==='ranked'&&plan.comparison.amount===amount);
+        (amount==null||plan.comparison?.status==='ranked'&&plan.comparison.amount===amount);
       return {correct,goal:plan.goal,target:plan.target,reads:plan.reads,amount:plan.comparison?.amount};
     };
     const timely=elapsed<=5500;
-    return {language,goal,target,elapsed,timely,issue,attempts,proposed:choice,disabled:score(),enabled:score(timely?choice:undefined)};
+    return {language,goal,target,elapsed,timely,issue,attempts,proposed:choice,
+      ...(sequenceCheck&&{ordinal,follow:!!follow,priorCity:focus.trip?.city,disabledCity:noModel.trip?.city}),
+      disabled:score(undefined,arm==='current'?'off':undefined,noModel),
+      enabled:score(timely?choice:undefined,arm,focus)};
     }
-    const result=await decide({resolveDecision,decodeChoice,modelQuestion,interpret,contextTrip});
-    if(old)result.frozen=await decide(old);
+    const result=await decide({resolveDecision,decodeChoice,modelQuestion,interpret,contextTrip},'current');
+    if(old)result.frozen=await decide(old,'prior');
     results.push(result);
   }
 }

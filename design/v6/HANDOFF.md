@@ -50,3 +50,5 @@ The emulator cannot establish physical microphone performance, handset frame pac
 The newest interactive design is Arman V6 Companion.html. The companion code is integrated in the app. The standalone design uses examples. The Android implementation and outstanding integrations are described in COMPANION.md.
 
 **[Voice coverage and delivery](../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Bind design states to actual recognition, inference, speech and tool receipts. Mark synthetic demonstrations and pending hardware coverage explicitly. Continue independent design integration while device access is pending.
+
+**[Conversation accuracy](../../docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Connect clarification, pause, correction and resumption to live task state. Share only the verified utterance with captions and mascot animation.

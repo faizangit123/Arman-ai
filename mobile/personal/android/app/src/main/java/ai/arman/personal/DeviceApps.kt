@@ -485,12 +485,15 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
 
     @ReactMethod fun execute(kind:String,value:String,p:Promise) {
         try {
-            val result=when(kind) {
+            // Crossing the Activity boundary proves only that startActivity
+            // accepted the intent. The destination cannot attest an outcome.
+            check(ctx.lifecycleState==com.facebook.react.common.LifecycleState.RESUMED && ctx.currentActivity!=null)
+            val destination=when(kind) {
                 "launcher" -> {
                     val target=android.content.ComponentName.unflattenFromString(value)
                     val exact=apps().firstOrNull{it.activityInfo.packageName==target?.packageName && it.activityInfo.name==target.className}
                         ?: throw IllegalStateException("That app is no longer available. Refresh the installed apps.")
-                    if(launch(launcher().setComponent(target)))"Opened "+exact.loadLabel(pm)+"."
+                    if(launch(launcher().setComponent(target)))exact.loadLabel(pm).toString()
                     else throw IllegalStateException("Android could not launch this app.")
                 }
                 "app" -> {
@@ -500,7 +503,7 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
                         matches.size>1 -> throw IllegalStateException("More than one installed app is named “$value”. Open it from your launcher to choose.")
                         else -> {
                             val info=matches.first().activityInfo
-                            if(launch(launcher().setClassName(info.packageName,info.name))) "Opened $value." else throw IllegalStateException("Android couldn’t open $value.")
+                            if(launch(launcher().setClassName(info.packageName,info.name))) value else throw IllegalStateException("Android couldn’t open $value.")
                         }
                     }
                 }
@@ -511,11 +514,11 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
                     val market=if(excel)"market://details?id=$query" else "market://search?q=$query&c=apps"
                     val web=if(excel)"https://play.google.com/store/apps/details?id=$query" else "https://play.google.com/store/search?q=$query&c=apps"
                     if(launch(link(market).setPackage("com.android.vending")) || launch(link(web)))
-                        if(excel)"Opened the Microsoft Excel listing. Choose Install in Google Play." else "Opened Google Play results for $value. Choose the app and review Install."
+                        "Google Play"
                     else throw IllegalStateException("Android couldn’t open Google Play or a browser.")
                 }
-                "calendar" -> if(launch(category(Intent.CATEGORY_APP_CALENDAR)) || launch(knownApp("com.google.android.calendar"))) "Opened your calendar app."
-                    else if(launch(link("https://calendar.google.com/"))) "Opened Google Calendar in your browser." else throw IllegalStateException("Install a calendar app or browser to open your calendar.")
+                "calendar" -> if(launch(category(Intent.CATEGORY_APP_CALENDAR)) || launch(knownApp("com.google.android.calendar"))) "Calendar"
+                    else if(launch(link("https://calendar.google.com/"))) "Google Calendar" else throw IllegalStateException("Install a calendar app or browser to open your calendar.")
                 "mail" -> {
                     val opened=launch(category(Intent.CATEGORY_APP_EMAIL)) || mailPackages.any { launch(knownApp(it)) }
                     if(opened) "Mail app" else if(launch(link("https://mail.google.com/"))) "Gmail browser"
@@ -531,11 +534,16 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
                     val preferred=when(kind){"youtube"->"com.google.android.youtube";"maps"->"com.google.android.apps.maps";else->null}
                     val opened=(preferred!=null && launch(link(url).setPackage(preferred))) || launch(link(url))
                     val name=when(kind){"youtube"->"YouTube";"maps"->"Maps";else->"Google"}
-                    if(!opened) throw IllegalStateException("Android couldn’t open $name. Install its app or a browser.") else if(value.isEmpty()) "Opened $name." else "Opened $name search for “$value”."
+                    if(!opened) throw IllegalStateException("Android handoff unavailable") else name
                 }
                 else -> throw IllegalArgumentException("Unknown Android action")
             }
-            p.resolve(result)
+            p.resolve(Arguments.createMap().apply {
+                putString("kind",kind)
+                putString("target",value)
+                putString("destination",destination)
+                putString("stage","handoff")
+            })
         } catch(e:IllegalStateException){p.reject("ACTION",e.message,e)}
         catch(e:Exception){p.reject("ACTION","Android could not complete this request.",e)}
     }

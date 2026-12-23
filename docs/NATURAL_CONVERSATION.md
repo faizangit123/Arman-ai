@@ -189,3 +189,59 @@ The December 2026 audit used eight new synthetic observations with the pinned Qw
 | Reminder receipt | Passed | Preserve the verified time and completion state |
 
 Use these as regression cases only. Hold out fresh domains and languages for subsequent evaluation. Include unsupported claims, swapped roles, inverted intent, equivalent dates, incorrect units and corrections during speech. Score the final validated words and actual audible outcome independently. See [MODEL-14 through MODEL-19](ADAPTIVE_MODELS.md#voice-coverage-and-delivery).
+
+## Reply accuracy and conversation memory
+
+TALK-07 through TALK-12 refine MODEL-14 through MODEL-19. Work on the shared implementation before broadening the script or model catalogue. The existing Qwen3 4B checkpoint is the reference for diagnosing the failures. Compare alternatives on identical inputs only after isolating the failing layer. Keep all phone-specific release criteria.
+
+### TALK-07 · Recover correct answers without accepting wrong ones
+
+Trace the observation, draft, fact check, meaning assessment, language, time budget and final delivery. Distinguish a wrong draft from a mistaken rejection. Capture reason codes and timings without recording real private content. Reproduce these pairs with synthetic data.
+
+| Observed failure | Required distinction |
+| --- | --- |
+| A return-date question and a boarding-airport question in Hindi were each classified as past twice | A neutral request for missing information can concern a future trip. Reject an assertion of a completed journey. Verify the direction, tense and who is expected to supply the value. |
+| Correct February refund minimum of 617 was rejected | Accept a faithful statement of the metric, direction, amount and period. Reject an instruction echo, an invented amount or a reversed ranking. Ordinary words like “metric” and “period” can appear in legitimate prose. |
+| A summary changed 43 reminders into 43 notes | Bind the noun and count to the same observation. Permit faithful translations and inflections. Keep a wrong entity blocked even when its number matches. |
+| A follow-up asked whether the user wanted an update | Preserve the intended speaker and recipient. The draft must ask the recipient for progress. A question about offering help changes the request. |
+
+Review meaningCheck.ts, semanticReply.ts and onDevice.ts together. Calibrate how the verifier interprets neutral time and missing fields. Make one bounded repair address the actual error instead of resubmitting the same wording without useful feedback. Verify meaning again. Never turn a missing assessment, invalid schema or timeout into an automatic pass. Keep deadlines, permission gates and receipt checks. Repair wording only, never rerun the action.
+
+### TALK-08 · Preserve and correct conversational context
+
+Keep the active task, confirmed entities, dates, pending question and revision scoped to the current conversation. Resolve references such as there and that one using the last valid evidence. Carry an unambiguous correction into the next read and invalidate older in-flight results. A correction that fails to resolve must not silently use the old destination. Confirm only the missing detail before a dependent lookup. Treat a pause, cancellation, general question and topic change as distinct intents. Preserve a resumable task without exposing its private context to unrelated searches.
+
+Exercise understanding.ts, contextFacts.ts, App.tsx resolveContext and the overlay with a changed city followed by an implicit weather question, an interrupted task, a new subject and a return to the previous topic. Vary word order, punctuation, scripts and code-switching. Test with valid, missing, stale and conflicting model proposals. Check the actual target, reads and next-turn context, including after process recreation where persistence is appropriate.
+
+### TALK-09 · Remove brittle conversation rules
+
+Audit the doubled escapes in the correction checks in understanding.ts as well as explicitRevision, correctedPlace, directedPlaces and interpret. In a trip context the model-off path interpreted “Actually, forget the trip for a minute” and “Actually, hold on for just a second” as new cities. Neither may change the trip or request a forecast. Test genuine revisions and multiple possible destinations alongside those negative cases. Ground a new place in the whole utterance and active intent. Never solve this with a list of forbidden city names.
+
+Use a shared semantic decision to interpret unfamiliar requests. Replace conversational regex overrides and blanket word prohibitions with evidence about the requested action, entities, roles and meaning. Keep deterministic enforcement for privacy, factual constraints, consent, explicit controls, stale state, tool authorization and verified effects. A message, payment, reservation or document change requires the existing evidence for that action. Model fluency grants no authority.
+
+### TALK-10 · Speak naturally across languages
+
+Make short clarifications, implied requests, multi-turn corrections, counts, comparisons and failures sound natural in English, Hindi and Hinglish. Respect the user's current language and preference, including Romanized Hindi and mid-turn switching. Preserve names, units, times and numbers, request only missing information and avoid prompt fragments, schema labels, stiff literal translations and generic offers to help. Do not force English nouns when a faithful local equivalent exists. Keep genuine requested verbatim readback distinct from generated replies.
+
+Trace each approved utterance through replyDelivery.ts, the main app and the floating companion. Deliver one coherent spoken result with aligned captions and interruption handling. Preserve the receipt and indicate recovery when no safe reply is available. An intentionally muted turn and an unintentional silent completion have different outcomes.
+
+### TALK-11 · Measure response time and diagnose losses
+
+Record model load, first inference, draft, validation, repair, first useful audible phrase and completion separately. Compare cold and already-loaded runs independently. Include misses and withheld answers in denominators. Trace memory pressure, context size, unnecessary inference work, repeated identical repairs and deadline exhaustion before changing models. Optimize within device limits and the existing budgets. Avoid hidden warm-up credit, relaxing validation, lengthening timeouts to pass, or speaking text before it is safe. A desktop timing result cannot establish on-device responsiveness.
+
+### TALK-12 · Demonstrate generalization
+
+Freeze the current source and evaluator before editing. Keep the original focus cases for regression and run fresh disjoint multilingual turns with expected facts, roles, authorized reads and follow-up state specified in advance. Include unrelated questions, ambiguity, corrections, privacy exclusions and natural paraphrases. Replay the same contexts on the prior revision, current revision and model-disabled paths with comparable settings. Alternate order or report shared-process bias. Record model identity, runtime, source version and language split. Keep each arm's own conversation history across turns.
+
+Report correct routing and actual reads separately from timely verified wording. Independently review naturalness, false rejection, false acceptance, stale target use, silence, timeouts and unnecessary actions. A fluent but wrong answer fails. Require repeatable gains on unseen cases without a safety or routing regression before claiming improvement. Reopen regressions and continue implementation. Preserve separate physical ARM64, PC-off Qwen3, microphone, audible playback, overlay and live-provider verification.
+
+### December 23 workstation evidence
+
+| Synthetic comparison | Timely wording | Correct routing | Model-disabled routing |
+| --- | --- | --- | --- |
+| Original focus set | 2/12 | 8/12 | 5/12 |
+| Later sequence set | 7/12 | 11/12 | 5/12 |
+| Fresh matched set, published 546e08c | 5/12 | 7/12 | 4/12 |
+| Fresh matched set, local source after 546e08c | 6/12 | 6/12 | 4/12 |
+
+Only the last two rows compare the same fresh cases. They used a shared warmed Qwen3 4B process, current first. The local replies passed 3/4 English, 1/4 Hindi and 2/4 Hinglish automated checks. The separate cold probe missed its budget at about 101 seconds including model load. The new trip corrections failed to carry Ujjain and Indore reliably into the next weather turn. A spreadsheet route also exceeded the deadline. The small sample and mixed results leave general improvement unproven. None of these rows measures audible Android speech.

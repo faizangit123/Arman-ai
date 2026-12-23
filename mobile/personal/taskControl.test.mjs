@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {taskCommand,taskStatus,targetGoal,applyControl,canControl,mayCommitRead} from './taskControl.ts';
-import {goalQueue,recoveryQueue,resumeGoals,statusReply} from './goalQueue.ts';
+import {goalQueue,recoveryQueue,resumeGoals,taskCounts} from './goalQueue.ts';
 const make=(n,tool='notes')=>({id:'saved-'+n,created:n,request:'private phrase',number:n,reviewedPlan:true,
   nodes:[{tool,needs:[],attempts:0,state:'queued',text:'private result'}]});
 
@@ -48,8 +48,8 @@ test('status distinguishes current work and previous outcomes without reading pr
   rows[0].nodes[0].state='running';
   rows[2].nodes[0].state='done';
   rows[3].cancelled=true;
-  assert.equal(statusReply(rows,false,0,0),'1 goal running, 1 goal queued, 1 completed, 1 cancelled.');
-  assert.doesNotMatch(taskStatus(rows[0])+statusReply(rows,true,0,0),/private/);
+  assert.deepEqual(taskCounts(rows,0,0),{running:1,queued:1,paused:0,review:0,blocked:0,phoneLeft:0,questionsLeft:0,finished:1,partial:0,stopped:1});
+  assert.doesNotMatch(taskStatus(rows[0])+JSON.stringify(taskCounts(rows,0,0)),/private/);
 });
 
 test('English and Hinglish limits are opt-in, survive restart and fence late reads',async()=>{
@@ -70,7 +70,7 @@ test('English and Hinglish limits are opt-in, survive restart and fence late rea
   const ran=[];
   await resumeGoals([expired],async id=>ran.push(id));
   assert.deepEqual(ran,[]);
-  assert.match(taskStatus(expired,true),/Samay khatam/);
+  assert.match(taskStatus(expired),/Time limit reached/);
   applyControl(expired,taskCommand('Remove time limit for task two'));
   assert.equal(expired.paused,true);
   applyControl(expired,taskCommand('Kaam do phir se karo'));
@@ -84,7 +84,7 @@ test('paused task keeps verified steps, rejects stale results and respects write
   g.nodes[0].state='done';
   g.nodes.push({tool:'brief',needs:['notes'],state:'running'});
   applyControl(g,taskCommand('pause task one'));
-  assert.match(statusReply([g],false,0,0),/on hold/);
+  assert.equal(taskCounts([g],0,0).paused,1);
   assert.equal(mayCommitRead(g,0),false);
   applyControl(g,{id:g.id,action:'resume'});
   assert.deepEqual(g.nodes.map(n=>n.state),['done','queued']);

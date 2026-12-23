@@ -18,12 +18,11 @@ export function scheduleLine(line:string){
   if(!closed&&!times.length)return;
   return {day:on[0],closed,times};
 }
-export function compareSchedule(a:string,b:string|undefined,hi:boolean){
-  const left=scheduleLine(a),right=b?scheduleLine(b):undefined;
-  const caution=hi?'Holiday aur special timings confirm nahi hue.':'Check local dates and holiday exceptions.';
-  if(!left||!right||left.day!==right.day)return caution;
-  const same=left.closed===right.closed&&left.times.length===right.times.length&&
-    left.times.every((t,i)=>t.replace(/[.\s]/g,'').toLowerCase()===right.times[i].replace(/[.\s]/g,'').toLowerCase());
-  return (same?(hi?'Dono mein wahi schedule dikha. ':'Both list the same clock times or closure. '):
-    (hi?'Dono listings match nahi hui. ':'The posted hours don’t match exactly. '))+caution;
+export function compareSchedule(a:string,b:string,day:string){
+  const first=scheduleLine(a),second=scheduleLine(b);
+  if(!first||!second||first.day!==day||second.day!==day)return;
+  const normalize=(t:string)=>t.replace(/[.\s]/g,'').toLowerCase();
+  const same=first.closed===second.closed&&first.times.length===second.times.length&&
+    first.times.every((t,i)=>normalize(t)===normalize(second.times[i]));
+  return {day,first,second,relation:same?'same posted hours':'posted hours differ',exceptions:'unverified'} as const;
 }

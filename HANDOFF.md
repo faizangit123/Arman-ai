@@ -1,10 +1,14 @@
 # Android V6 implementation handoff
 
-**[Voice coverage and delivery](docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Resume the selector and semantic checks alongside reminder review and permission recovery. Prioritize the missing short and document evidence paths and wrong-purpose clarifications. Preserve verified calendar and communication work. The implementation checkpoint below predates the independent audit. Use the current checklist for the next action.
+**[Conversation accuracy](docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Start with the paired Hindi and spreadsheet rejection cases and the trip correction fallback. The earlier build notes below are historical. Recover the current checkpoint from ASTRA_CHECKLIST.md and carry forward every outstanding device check.
 
-## Current Android review batch
+## December 23 implementation checkpoint
 
-Work from 2e041d9 with the current changes and untracked modules intact. The [focused comparison](docs/PHONE_MODEL_CATALOGUE.md#focus-trial-on-the-workstation) reached 8/12 validated Qwen3 4B routes, 8/12 frozen, 5/12 disabled and 3/12 bundled. Only two Qwen3 replies passed on time. Do not promote a candidate on these workstation results. Profile revision 8 requires new phone measurements.
+Both review builds completed. See [current evidence and next action](ASTRA_CHECKLIST.md#resume-record). No physical Android result is claimed. Resume the current branch with TALK-07 through TALK-12 alongside the remaining V6 work.
+
+## Earlier Android review batch
+
+This earlier batch used 2e041d9 and the then-local modules. The [focused comparison](docs/PHONE_MODEL_CATALOGUE.md#focus-trial-on-the-workstation) reached 8/12 validated Qwen3 4B routes, 8/12 frozen, 5/12 disabled and 3/12 bundled. Only two Qwen3 replies passed on time. Do not promote a candidate on these workstation results. Profile revision 8 requires new phone measurements.
 
 The verified local x86_64 Full B5B83D5CDFA6 and Shared F0F2302761D4 review packages contain 130 matched production modules each. TypeScript, 366 host tests and 21 Python checks passed. There was no ADB device. Actual native execution, microphone input, physical speech, standalone Qwen3 and live providers remain open.
 

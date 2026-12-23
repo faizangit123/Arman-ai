@@ -71,6 +71,31 @@ def paired_callbacks(adb, serial, task, engine, register, prompt=input):
     return MatchedCallbacks.compare(*samples, history)
 
 
+def journey(adb, serial, task, engine, register, prompt=input):
+    # Derive both checks from one contiguous set of foreground observations.
+    # No saved panel can fill in a missing model load or resident callback.
+    if task not in {'short','chat','document'} or register not in {'hi','mixed','en'} or engine not in MODELS - {'SmolLM2 360M'}:
+        raise ValueError
+    process = None
+    samples = []
+    for stage in ('Model load', 'Resident model'):
+        current, labels = foreground_labels(adb, serial)
+        if process is not None and current != process:
+            return None
+        process = current
+        sample = inspect_panel(labels, 'pending', task)
+        if (not sample or sample.load != stage or sample.engine != engine or sample.language != register
+                or sample.first_callback > 3200):
+            return None
+        samples.append(sample)
+        prompt('After your own review, show the matching resident check and press Enter. ' if len(samples) == 1 else
+               'After your own review, show the matching Automatic history and press Enter. ')
+    saved = inspect(adb, serial, 'restart', task)
+    if not saved or saved.process != process or not MatchedCallbacks.compare(*samples, saved):
+        return None
+    return after_restart(adb, serial, task, engine, register, saved, prompt)
+
+
 def restart(adb, serial, task, engine, register, prompt=input):
     # Keep continuity in a single console session. Do not record the serial,
     # run a force-stop, select a model, activate audio or approve a review.
@@ -80,6 +105,10 @@ def restart(adb, serial, task, engine, register, prompt=input):
     if not before or not any(h.engine == engine and h.register == register and
                              h.status == 'Both reviews recorded' for h in before.history):
         return None
+    return after_restart(adb, serial, task, engine, register, before, prompt)
+
+
+def after_restart(adb, serial, task, engine, register, before, prompt):
     prompt('After restarting the app, show the same history before a new request. Press Enter. ')
     reloaded = inspect(adb, serial, 'restart', task)
     if not reloaded or reloaded.process == before.process or reloaded.routes or reloaded.history != before.history:
@@ -93,17 +122,17 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('serial', help='Explicitly authorized test-device serial')
     parser.add_argument('--adb', default='adb')
-    parser.add_argument('--view', choices=('pending','history','routes','restart','pair'), default='pending')
+    parser.add_argument('--view', choices=('pending','history','routes','restart','pair','journey'), default='pending')
     parser.add_argument('--task', choices=('short','chat','document'))
     parser.add_argument('--engine', choices=sorted(MODELS - {'SmolLM2 360M'}), default='Qwen3 4B')
     parser.add_argument('--register', choices=('en', 'hi', 'mixed'))
     args = parser.parse_args()
-    if args.view in {'pair','restart'} and not (args.task and args.register):
+    if args.view in {'pair','restart','journey'} and not (args.task and args.register):
         parser.error('This view requires a task and register.')
     try:
-        check = paired_callbacks if args.view == 'pair' else restart
+        check = {'pair':paired_callbacks, 'restart':restart, 'journey':journey}.get(args.view)
         result = (check(args.adb, args.serial, args.task, args.engine, args.register)
-                  if args.view in {'pair','restart'} else inspect(args.adb, args.serial, args.view, args.task))
+                  if check else inspect(args.adb, args.serial, args.view, args.task))
     except (OSError, EOFError, ValueError, ET.ParseError, subprocess.SubprocessError):
         raise SystemExit('No eligible foreground ARM64 test panel could be observed.') from None
     if not result:

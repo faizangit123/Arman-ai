@@ -2,7 +2,7 @@
 
 ## Active implementation batch
 
-On startup, resume and compaction apply [MODEL-14 through MODEL-19](docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery) together with MODEL-10 through MODEL-13 and the full checklist. This is the current delivery order for implementation. Repair short and document voice eligibility, semantic accuracy and speech recovery while advancing typed reminder approvals and permission returns. Continue other independent V6 production work during builds or blocked device checks. Move from each completed batch to the next open item without waiting for another prompt. Keep cold and warm evidence, device proof and host tests distinct.
+On startup, resume and compaction prioritize [TALK-07 through TALK-12](docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory) within MODEL-14 through MODEL-19. Start from the current checklist. Fix incorrect validation, loss of context and unintended routing in the shared production path. Diagnose cold latency separately. Require matched evidence before claiming improved intelligence. Retain all remaining V6 work and continue independent implementation while builds and comparisons run.
 
 ## Natural conversation and implied requests
 

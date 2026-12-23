@@ -74,7 +74,7 @@ test('100 mixed reviewed goals each resume once, completed and unreviewed work i
 });
 
 test('spoken task updates separate waiting, blocked and unfinished reads without revealing content',async()=>{
-  const {statusQuestion,statusReply}=await import('./goalQueue.ts');
+  const {statusQuestion,taskCounts,activitySnapshot}=await import('./goalQueue.ts');
   assert.equal(statusQuestion('Arman, mere kitne kaam baaki hain?'),'hi');
   assert.equal(statusQuestion("What's still running?"),'en');
   assert.equal(statusQuestion('How many tasks are pending?'),'en');
@@ -82,8 +82,8 @@ test('spoken task updates separate waiting, blocked and unfinished reads without
   const rows=Array.from({length:5},(_,i)=>make(i));
   rows[1].reviewedPlan=false;rows[2].nodes[0].state='blocked';
   rows[3].cancelled=true;rows[4].nodes[0].state='done';
-  const status=statusReply(rows,false,2,1);
-  assert.equal(status,'1 goal queued, 1 awaiting your review, 1 needing attention, 2 phone checks left, 1 research question left, 1 completed, 1 cancelled.');
-  assert.match(statusReply(rows,true,0,0),/manzoori/);
-  assert.match(statusReply([],false,0,0),/no pending/);
+  assert.deepEqual(taskCounts(rows,2,1),{running:0,queued:1,paused:0,review:1,blocked:1,
+    phoneLeft:2,questionsLeft:1,finished:1,partial:0,stopped:1});
+  assert.equal(activitySnapshot(rows,2,1).pending,3);
+  assert.deepEqual(activitySnapshot([],0,0),{pending:0,details:[]});
 });

@@ -14,7 +14,7 @@ import {actions as deviceActions,groundedCall} from './deviceCall';
 
 import type {RankRequest} from './mailReading';
 import {meaningCheck} from './meaningCheck';
-import {checkedReply,replyPrompt,type Observation} from './semanticReply';
+import {checkedReply,replyPrompt,replyGrammar,type Observation} from './semanticReply';
 import {resolveDecision,interpret,type Focus} from './understanding';
 import {planningInstruction,planningPrompt,planSchema,parseSelection,type Tool} from './conversationPlan';
 
@@ -34,7 +34,8 @@ export async function composeReply(data:Observation,language:string,signal:Abort
       let issue:'execution'|'grounding'|'meaning'|undefined;
       const compact=['clarification','followup','summaryCount','progress','workbook','status'].includes(data.kind);
       for(let attempt=0;attempt<(quick?1:2)&&live()&&performance.now()<until;attempt++){
-        const draft=await model.completion({messages:replyPrompt(data,language,attempt>0,issue),
+        const grammar=replyGrammar(data,language);
+        const draft=await model.completion({messages:replyPrompt(data,language,attempt>0,issue),...(grammar?{grammar}:{}),
           n_predict:quick?32:data.kind==='source'?200:compact?72:108,temperature:attempt?0.25:0.1,
           enable_thinking:false,stop:['<|im_end|>','<|im_start|>']});
         if(!live())return;
@@ -244,7 +245,8 @@ export function resolveRegister(text:string,suggested?:Register):Register{
   const actual=route(text,'plan').lang;
   // A decoder defaulting every turn to English must not override a known
   // Hindi script or a Roman Hindi turn recognized in the current session.
-  const value=actual==='hi'||actual==='mixed'&&suggested==='en'?actual:suggested??actual;
+  const value=actual==='hi'||actual==='mixed'?actual:
+    suggested==='hi'&&!/\p{Script=Devanagari}/u.test(text)?'mixed':suggested??actual;
   if(!testing)previousRegister=value;
   return value;
 }

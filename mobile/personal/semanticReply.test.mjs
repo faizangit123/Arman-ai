@@ -212,3 +212,38 @@ test('comparison wording requires the measured relation, uncertainty and two cur
   assert.equal(checkedReply(fact,text,now+900000),undefined);
   assert.equal(checkedReply({...fact,first:fact.second},text,now),undefined);
 });
+
+test('timed attributions preserve the exact check clock outside the quote',()=>{
+  const time=Date.UTC(2029,4,12,11,26);
+  const data={kind:'source',site:'clock.test',url:'https://clock.test/a',passage:'Hours vary.',checked:time,includeTime:true};
+  const good='According to clock.test, Hours vary. Checked at 11:26 UTC.';
+  assert.equal(checkedReply(data,good,time,'en'),good);
+  for(const text of [good.replace('11:26','11:25'), good.replace('Checked at','At'),good.replace('UTC','IST'),
+    good.replace('Hours vary.','Hours differ.'),good+' Guaranteed.'])assert.ok(!checkedReply(data,text,time,'en'),text);
+});
+test('posted hours never prove holiday exceptions or current opening',()=>{
+  const data={kind:'comparison',first:'museum.test',second:'city.test',checked:now,relation:'posted hours differ'};
+  const good='The posted hours differ, but holiday exceptions are unknown.';
+  assert.equal(checkedReply(data,good,now),good);
+  for(const text of [good.replace('differ','match'),good.replace('holiday','weekday'),good+' It is open now.'])
+    assert.ok(!checkedReply(data,text,now));
+});
+test('instruction leakage, reversed roles and absent inventory proof remain withheld',()=>{
+  const count={kind:'summaryCount',scope:'notes',count:4};
+  assert.ok(!checkedReply(count,'The scope has 4 notes.'));
+  const result={kind:'workbook',value:{status:'ranked',operation:'min',metric:'Hours',amount:18,periods:['June'],ties:1}};
+  assert.ok(!checkedReply(result,'Say the metric verbatim. June Hours lowest 18.'));
+  assert.ok(!checkedReply({kind:'clarification',field:'departure airport'},'Which airport will you depart from and arrive at?'));
+  const seat={kind:'search',topic:'rail',stage:'inventory unavailable'};
+  for(const text of ['No train availability.','Train availability is unknown but flights are available.','ट्रेन उपलब्ध नहीं है।'])
+    assert.ok(!checkedReply(seat,text));
+  assert.ok(checkedReply(seat,'ट्रेन की उपलब्धता अज्ञात है।',now,'hi'));
+});
+
+test('a meta label cannot supply the only Hindi words or change an English request',()=>{
+  const x={kind:'search',stage:'inventory unavailable',topic:'flight'};
+  for(const text of ['Roman Hindi mein: "Flight availability is unknown."','Hinglish: Flight availability ka status unknown hai.',
+    'Flight availability is unknown. Hindi mein bolo.'])assert.equal(checkedReply(x,text,now,'mixed'),undefined);
+  assert.ok(checkedReply(x,'Flight availability ka abhi pata nahi hai.',now,'mixed'));
+  assert.ok(!checkedReply(x,'Flight availability ka abhi pata nahi hai.',now,'en'));
+});

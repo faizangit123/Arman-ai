@@ -175,3 +175,35 @@ test('a cost relation never overrides exclusions, private data, or a general top
     assert.deepEqual(interpret(request,listing,p).reads,[],request);
   }
 });
+
+test('a weather inference cannot silently retarget a trip to an incidental word',()=>{
+  const text='Station se paidal jaaun to kapde bheegne ka chance hai kya?';
+  const fake=interpret(text,focus,choice('rain','kapde'));
+  assert.equal(fake.target,'');
+  assert.equal(fake.goal,'clarify');
+  assert.deepEqual(fake.reads,[]);
+  const contextual=interpret(text,focus,choice('rain'));
+  assert.equal(contextual.target,trip.city);
+  assert.equal(contextTrip(contextual,focus).city,trip.city);
+  for(const [question,span] of [['Will it rain for breakfast?','breakfast'],
+    ['Will I be dry walking to Market Street?','Market Street'],['Can we walk in December?','December']]){
+    const plan=interpret(question,focus,choice('rain',span));
+    assert.equal(plan.goal,'clarify');
+    assert.deepEqual(plan.reads,[]);
+  }
+  assert.equal(interpret('Actually change the destination to Mysore',focus,choice('revise','Mysore')).target,'Mysore');
+});
+
+test('a directed destination wins over introductory words even after inference times out',()=>{
+  for(const [text,city] of [['Kochi ki nahi, mujhe Nashik jaana hai.','Nashik'],
+      ['Kochi nahi, hamein Nagpur jana hai.','Nagpur'],['अब मुझे रांची जाना है।','रांची']]){
+    for(const proposal of [undefined,choice('revise',city)]){
+      const plan=interpret(text,focus,proposal);
+      assert.equal(plan.target,city,text);
+      assert.equal(contextTrip(plan,focus).city,city);
+    }
+  }
+  for(const input of ['Switch to Patna or switch to Surat','Actually Goa or Jaipur','Ab Puri ya Chennai jaana hai']){
+    assert.deepEqual(interpret(input,focus,choice('revise','Chennai')).reads,[],input);
+  }
+});

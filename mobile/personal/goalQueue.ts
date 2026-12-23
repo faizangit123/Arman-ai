@@ -162,7 +162,7 @@ export function statusQuestion(text:string){
   if(/^(?:(?:mere |abhi )?kitne (?:kaam|tasks) (?:chal rahe|baaki|bache|pending) (?:hai|hain)|(?:mere |sab )?(?:kaam|tasks) ka status (?:batao|dikhao))$/.test(phrase))return 'hi';
   if(/^(?:whats (?:still )?(?:running|pending)|what (?:is|are you) (?:still )?(?:running|working on)|(?:show|tell|give) me (?:my |a |the )?(?:task status|task update|progress report)|how many (?:of my )?(?:goals|tasks) (?:are )?(?:left|pending|running|still running)|(?:my |all )?task status)$/.test(phrase))return 'en';
 }
-export function statusReply(rows:Goal[],hi:boolean,phoneLeft:number,questionsLeft:number){
+export function taskCounts(rows:Goal[],phoneLeft:number,questionsLeft:number){
   let pending=0,running=0,review=0,blocked=0,ended=0,stopped=0,partial=0,paused=0;
   for(const goal of rows){
     const state=stateOf(goal);
@@ -177,19 +177,15 @@ export function statusReply(rows:Goal[],hi:boolean,phoneLeft:number,questionsLef
     else if(state==='Needs attention'||state==='Check communication outcome')blocked++;
     else review++;
   }
-  if(!rows.length&&!phoneLeft&&!questionsLeft)
-    return hi?'Abhi koi kaam pending nahi hai.':'There are no pending goals, phone checks or research questions.';
-  const counts:string[]=[];
-  if(running)counts.push(hi?running+' kaam chal rahe hain':running+(running===1?' goal running':' goals running'));
-  if(pending)counts.push(hi?pending+' kaam queue mein hain':pending+(pending===1?' goal queued':' goals queued'));
-  if(paused)counts.push(hi?paused+' kaam ruke hain':paused+' on hold');
-  if(review)counts.push(hi?review+' ko aapki manzoori chahiye':review+' awaiting your review');
-  if(blocked)counts.push(hi?blocked+' ko dobara check karna hai':blocked+' needing attention');
-  if(phoneLeft)counts.push(hi?phoneLeft+' phone checks baaki hain':phoneLeft+(phoneLeft===1?' phone check left':' phone checks left'));
-  if(questionsLeft)counts.push(hi?questionsLeft+' sawaal baaki hain':questionsLeft+(questionsLeft===1?' research question left':' research questions left'));
-  if(ended)counts.push(hi?ended+' poore hue':ended+' completed');
-  if(partial)counts.push(hi?partial+' adhure rahe':partial+' completed with omissions');
-  if(stopped)counts.push(hi?stopped+' rok diye':stopped+' cancelled');
-  const sentence=counts.join(', ')+'.';
-  return sentence[0].toUpperCase()+sentence.slice(1);
+  return {running,queued:pending,paused,review,blocked,phoneLeft,questionsLeft,finished:ended,partial,stopped};
+}
+
+export function activitySnapshot(rows:Goal[],phoneLeft:number,questionsLeft:number){
+  const counts=taskCounts(rows,phoneLeft,questionsLeft);
+  const pending=counts.running+counts.queued+counts.paused+counts.review+counts.blocked;
+  const labels:Record<keyof typeof counts,string>={running:'Running',queued:'Queued',paused:'Paused',
+    review:'Awaiting review',blocked:'Needs attention',phoneLeft:'Pending phone checks',questionsLeft:'Pending research questions',
+    finished:'Finished',partial:'With omissions',stopped:'Stopped'};
+  const details=(Object.keys(counts) as (keyof typeof counts)[]).filter(k=>counts[k]).map(k=>[labels[k],counts[k]].join(' · '));
+  return {pending,details};
 }

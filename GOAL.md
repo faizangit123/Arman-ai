@@ -1,5 +1,7 @@
 # Arman AI | Voice-first Android assistant
 
+**[Conversation accuracy](docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Success requires a natural answer that preserves intended meaning, language and corrected context across turns. Require matched gains on unseen tasks without extra actions or stale targets.
+
 **[Voice coverage and delivery](docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** A user can speak a short follow-up, a normal request or a long document question in English, Hindi or Hinglish and hear a correct, timely response from the best qualified local model. Require evidence for the actual task, spoken outcome and handset. Continue every unfinished V6 journey in parallel with repairs.
 
 Success in [natural conversation and implied requests](docs/NATURAL_CONVERSATION.md) means users can explain a situation in their own words. Arman should identify what matters, check relevant facts within scope, handle corrections and speak a useful answer without teaching the user command syntax.

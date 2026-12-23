@@ -92,3 +92,5 @@ Use app-private storage on the user’s phone for long-term assistant memory. Sc
 Keep paid services off by default. Support configured local inference and genuinely available free options. Explain quota, connectivity and provider limits. Never silently incur fees or switch to a paid API. An approved ticket purchase is distinct from app operating costs.
 
 **[Voice coverage and delivery](../ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Verify a short correction, a longer follow-up and a document question without losing conversational context. Repeat with changed audio route, denied permission and interruption. Check that a missing detail is requested in the intended language.
+
+**[Conversation accuracy](../NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Ask for a missing date, correct a destination, refer back to it indirectly, pause, ask about another topic and resume. Vary language and syntax. Check meaning, cadence and the absence of duplicate speech.

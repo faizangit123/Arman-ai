@@ -1,5 +1,7 @@
 # Arman AI
 
+**[Conversation accuracy](docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Correct routing and timely natural replies remain open. On a matched workstation sample, local wording improved from 5 to 6 of 12 while routing fell from 7 to 6. Android speech still needs hardware evidence.
+
 **[Voice coverage and delivery](docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** The current Android builds bundle SmolLM2. Qwen3 4B is an optional local candidate. Physical Android voice selection, coverage of short and document turns, and consistently correct generated speech remain open. The checklist distinguishes simulated tests from device proof.
 
 The V6 goal for [natural conversation and implied requests](docs/NATURAL_CONVERSATION.md) is to understand the user's situation even when they omit the tool name. See [the checklist](ASTRA_CHECKLIST.md) for measured progress and remaining phone verification.
