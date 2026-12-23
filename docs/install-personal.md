@@ -1,5 +1,7 @@
 # Install Arman
 
+**[Conversation first](NATURAL_CONVERSATION.md#conversation-first)** After setup, try a natural follow-up in Hinglish that changes one detail. Check whether Arman keeps the other details and says the answer once. An installed model alone cannot establish conversation quality.
+
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Try a harmless plan in one language, replace the activity in another and ask what you are doing and when. Check the subject and unchanged day. Then try two independent read-only requests together.
 
 To check [natural conversation and implied requests](NATURAL_CONVERSATION.md), use your own wording after setting a destination and time. Ask whether to take an umbrella, then change the destination. Verify the answer uses the new location and that no reminder was created.

@@ -1,5 +1,7 @@
 # Intelligence, natural voice and autonomous execution
 
+**[Conversation first](NATURAL_CONVERSATION.md#conversation-first)** Let the model interpret what changed, who owns it and what the user wants next. Resolve proposed references against authorized evidence. Preserve exact calculations and execution gates. Measure the model’s contribution with unseen conversation outcomes.
+
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Use the on-device model to infer goals, actors, facts and dependencies even when a parser misses. Validate a typed proposal before execution. Remove scripted conversational shortcuts and preserve exact arithmetic, approval boundaries and truthful receipts.
 
 Use [natural conversation and implied requests](NATURAL_CONVERSATION.md) to implement INT-01 and INT-04. Let the model identify missing information needed to answer the user, then validate relevance, inputs and authorization before dispatch. Keep access controls independent of language understanding.

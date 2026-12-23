@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 
 from verify_listener_panel import foreground_labels
 from verification.read_evidence import partial_restart
-from verification.android_evidence import WebObservation, read_metrics
+from verification.android_evidence import WebObservation, read_metrics, GroupEvidence
 
 
 def public_topic(subject):
@@ -50,6 +50,43 @@ def observe(adb, serial, subject, prompt=input, previous=None, timed=False, proc
             if metrics:
                 report['visible_metrics'] = dict(metrics, question_binding='unverified')
             return report
+    return None
+
+
+def observe_group(adb, serial, topics, prompt=input):
+    """Read one foreground group without granting permissions or touching the phone."""
+    topics = [public_topic(topic) for topic in topics]
+    evidence = GroupEvidence(topics)
+    pid, started, finished = None, False, False
+    for _ in range(10):
+        prompt('Show the active research list, including its progress. Press Enter. ' if not started else
+               'Show the next part of that list, including counters and checked rows. Press Enter. ')
+        current, labels = foreground_labels(adb, serial)
+        if not current or pid is not None and current != pid:
+            return None
+        pid = current
+        busy = any(line == 'Stop checking sources' or line.startswith('Pause question ') for line in labels)
+        headers = [re.fullmatch(r'Research · (\d+) of (\d+) with sources', line) for line in labels]
+        totals = {tuple(map(int, match.groups())) for match in headers if match}
+        if any(total != len(topics) or done > total for done, total in totals) or len(totals) > 1:
+            return None
+        if busy:
+            if finished:
+                return None
+            if any(done < total for done, total in totals):
+                started = True
+            continue
+        if not started:
+            return None
+        if any(line.startswith(('Retry question ', 'Resume question ')) for line in labels):
+            return None
+        finished |= any(done == total for done, total in totals)
+        if finished:
+            sample = evidence.observe(labels)
+            if sample:
+                return dict(sample, progress_observed=True, input_modality='unverified',
+                            native_overlap='unverified', same_operation='unverified',
+                            source_quality='unverified')
     return None
 
 
@@ -142,6 +179,7 @@ def sequence(adb, serial, subject, correction=None, refresh=False, recovery=Fals
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('serial', help='Authorized connected device')
+    parser.add_argument('--group', nargs='+', help='Observe two to four synthetic public topics in list order')
     parser.add_argument('--partial-restart', action='store_true', help='Inspect a partial phone card before and after process restart')
     parser.add_argument('subject', nargs='?', help='Non-sensitive public test topic as shown in the card')
     parser.add_argument('--adb', default='adb')
@@ -154,7 +192,12 @@ if __name__ == '__main__':
                         help='Require a single attributed reply with both UTC minutes matching its cards')
     options = parser.parse_args()
     try:
-        if options.partial_restart:
+        if options.group:
+            if any((options.subject, options.partial_restart, options.correction, options.refresh, options.recovery,
+                    options.timed_answer, options.refinement)):
+                parser.error('Inspect the public group separately from a single comparison.')
+            result = observe_group(options.adb, options.serial, options.group)
+        elif options.partial_restart:
             if any((options.subject, options.correction, options.refresh, options.recovery,
                     options.timed_answer, options.refinement)):
                 parser.error('Inspect the partial phone task separately from the public web comparison.')
@@ -167,6 +210,8 @@ if __name__ == '__main__':
     except (OSError, ValueError, EOFError, ET.ParseError, subprocess.SubprocessError):
         result = None
     if not result:
+        if options.group:
+            raise SystemExit('No complete matching research list observed in this process.')
         raise SystemExit('No matching partial card across processes.' if options.partial_restart else
                          'No complete matching comparison observed.')
     print(result)

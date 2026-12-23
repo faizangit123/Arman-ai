@@ -1,5 +1,7 @@
 # Arman AI · V6 Voice
 
+**[Conversation first](../../../docs/NATURAL_CONVERSATION.md#conversation-first)** Drive speaking states from actual playback. Allow a spoken correction to stop the previous answer and update the next one without a scripted acknowledgment.
+
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Listen for the right speaker, revised topic and preserved date after the user switches languages. Check pronunciation, brevity and natural code switching independently of text validation.
 
 Verify [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md) with hesitation, mid-sentence language changes, natural pauses and interruption. Never commit an external action from partial recognition.

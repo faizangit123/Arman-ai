@@ -41,7 +41,9 @@ export function webTurn(input:string,last?:WebReport|null,checking=false):WebTur
   if(!corrected&&!(follow&&/^(?:and |aur |what about |how about |what if |और )/.test(q))&&!/^(?:what|what's|who|which|when|where|why|how|is|are|can|does|do|did|will|define|explain|compare|verify|research|tell me about|look up|search for|check whether)\s|\b(?:kya|kaisa|kaisi|kaise|kaun|kab|kitna|kitne|kyun|kyu|batao|dekho)\b|क्या|कैस|कौन|कब|कितन|क्यों|बताओ|देखो/.test(q))return;
   const raw=q.replace(/^(?:actually|instead|i meant|nahi|नहीं)[ ,]+/,'').replace(/^(?:tell me about|look up|research|define|explain|compare|search for|check whether|mujhe) /,'');
   if(!permitted(raw))return;
-  const focus=raw.replace(/^(?:what about|how about|and|aur|और) /,'')
+  // Strip only the matrix verb and complementizer. Keep the complete
+  // subject and predicate, after checking the original clause for privacy.
+  const focus=raw.replace(/^(?:(?:samjha(?:o|iye)|bata(?:o|iye))\s+(?:ki\s+)?|(?:समझाओ|समझाइए|बताओ|बताइए)\s+(?:कि\s+)?)/iu,'').replace(/^(?:what about|how about|and|aur|और) /,'')
     .replace(/\b(?:what's|what|how|which|who|where|when|why|is|does|are|do|did|can|will|the|a|an|of|its|it|these|those|them|about|kya|kaise|kaisi|kaun|kab|kyun|kyu|hai|hain|batao|dekho|ke baare mein|iska|uska|inki|unki)\b/g,' ')
     .replace(/(?:^| )(?:क्या|कैसे|है|हैं|बताओ|कब|कौन|क्यों|देखो|के बारे में)(?= |$)/g,' ')
     .replace(/\s+/g,' ').trim();

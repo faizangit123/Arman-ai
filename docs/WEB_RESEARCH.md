@@ -1,5 +1,7 @@
 # Open-web research and automatic voice answers
 
+**[Conversation first](NATURAL_CONVERSATION.md#conversation-first)** Use the conversation to resolve a changed comparison criterion. Reuse only relevant, permitted context. Explain the result in the current register and distinguish a fresh page check from remembered information.
+
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Build a minimal public query only after validating independence from private data. Confirm the requested subject is intact, request framing is removed and no private text enters any provider attempt.
 
 Apply [natural conversation and implied requests](NATURAL_CONVERSATION.md) before query generation. A practical question can require a live check without naming search or weather. Send only necessary public terms. Avoid unnecessary lookups for quotes, translations, ordinary chat or explicit refusals.

@@ -1,6 +1,8 @@
 # Android V6 implementation handoff
 
-**Active work** Start with [REAL-25 through REAL-30](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks) and the [resume record](ASTRA_CHECKLIST.md#resume-record). Revision 28 matched 12/15 structured targets with Qwen3 and 11/15 with proposals disabled in the [alignment cohort](docs/PHONE_MODEL_CATALOGUE.md#alignment-cohort). Investigate two unnecessary clarifications and a Hindi chat bypass. All three compound reads failed. Only one final recall included both correct facts. A Hindi answer used first person and a superseded object, and the final mixed answer was withheld.
+**[Conversation first](docs/NATURAL_CONVERSATION.md#conversation-first)** Resume from revision 35. Trace unanswered turns, incorrect actor or action selection and advice that merely repeats the request. The independent workstation check produced two direct answers in eleven turns and zero complete final recalls in three conversations. Verify the first failing stage before choosing a fix.
+
+**Earlier revision 28 work** Start with [REAL-25 through REAL-30](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks) and the [resume record](ASTRA_CHECKLIST.md#resume-record). Revision 28 matched 12/15 structured targets with Qwen3 and 11/15 with proposals disabled in the [alignment cohort](docs/PHONE_MODEL_CATALOGUE.md#alignment-cohort). Investigate two unnecessary clarifications and a Hindi chat bypass. All three compound reads failed. Only one final recall included both correct facts. A Hindi answer used first person and a superseded object, and the final mixed answer was withheld.
 
 **Revision 28 review builds** Local Full and Shared x86_64 emulator APK hash prefixes are D266738AF4C1 and 1080022C010C respectively. Packaging and isolated checks leave physical Android voice, live provider execution, PC-off operation, timing and on-device concurrency open. Keep verification artifacts and model weights on D outside Git.
 

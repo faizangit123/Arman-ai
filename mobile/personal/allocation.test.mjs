@@ -240,3 +240,18 @@ test('protected labels and both restrictions are preserved without permission re
     ['hi','कॉल की अनुमति नहीं है और नंबर साझा करने की अनुमति है।'],
   ])assert.equal(checkedReply(fact,line,now,lang),undefined,line);
 });
+
+test('a reservation verb before a measured operand cannot consume the original total',()=>{
+  const plan=allocationPlan('Of 156 minutes keep 36 minutes for questions and split the rest equally among six speakers.');
+  assert.deepEqual(plan.roles,[['total','reserved','count']]);
+  const fact=applyAllocation(plan);
+  assert.equal(fact.each,20);
+  assert.equal(fact.record.purpose,'questions');
+  assert.equal(fact.record.item,'speakers');
+  const edit=applyAllocation(allocationPlan('Ab questions ke liye 48 minutes chahiye.',fact.record));
+  assert.equal(edit.each,18);
+  const count=applyAllocation(allocationPlan('अब सिर्फ तीन speakers हैं।',edit.record));
+  assert.equal(count.each,36);
+  const another=allocationPlan('From 900 rupees reserve 300 rupees for fuel and divide the rest equally among four cars.');
+  assert.equal(applyAllocation(another).each,150);
+});

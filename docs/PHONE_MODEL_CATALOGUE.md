@@ -1,5 +1,11 @@
 # Android model catalogue and decision record
 
+## Revision 35 conversation check
+
+A small independent workstation check used Qwen3 4B through the local conversation path with simulated delivery and persistence. Across three new conversations, 2 of 11 turns yielded direct replies. One was awkward Hinglish. None of the three final questions recovered the requested facts. A warm retry of the first conversation paraphrased a request for advice and missed both follow-ups. This sample cannot establish a general success rate or isolate a single cause.
+
+Both settings matched 10 of 10 separate structured targets covering privacy, paired reads and changed allocations. A supplied plan exercised concurrent reads, cancellation and selective retry with simulated services. Model-authored dependencies, phone audio and live outcomes remain open. Apply the [conversation criteria](NATURAL_CONVERSATION.md#conversation-first) before recommending a model. Retain earlier results under their original revision.
+
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Use the alignment cohort as the latest revision 28 baseline. The model added two correct quantity changes and lost one compound decision against disabled proposals. Preserve both observations and assess fresh cases before promotion.
 
 ## Qwen3 4B Android artifact
@@ -474,3 +480,97 @@ Neither current nor frozen matched a compound read. Two current model decisions 
 Current typed wording approvals were 3/4 per language. One correct Hindi refusal missed the deadline, the Hinglish refusal was malformed and withheld, and an English amount had no accepted answer. Of 12 conversation turns, 8 had matching direct text, caption and saved answer. The split was English 4/4, Hindi 3/4 and Hinglish 1/4. All four failed turns retained listener-only input without an accepted limitation. All twelve register selections matched. Only the English final recall correctly conveyed both updated facts. The Hindi answer used first person and the superseded object, and Hinglish recall was withheld. Frozen bound 11/12 with no fully correct final recall. These observations concern text and simulated persistence only.
 
 With concurrent Android packaging, integrity took 156,016 ms, readiness 152,281 ms and the cold wording attempt 191,256 ms including readiness. Integrity is separate. The 11 current warm planner calls ranged from 320 to 706 ms, median 334 ms. Thirteen warm wording calls including clarifications ranged from 241 to 1,588 ms, median 726 ms. Dialogue including withheld attempts ranged from 260 to 5,951 ms, median 1,562.5 ms. None measures first audible speech.
+
+## Source scope and task graph comparison
+
+Revision 29 used the same pinned Qwen3 4B workstation model in three rotated conditions on a disjoint cohort. The control was 9478b0c. The scoped handler diagnostic used isolated ports. No closed action attempt, skipped legacy adapter or handler error was recorded. The results measure requested targets. They provide no evidence of provider success, actual calls or physical phone speech.
+
+| Target | Current | Proposals disabled | 9478b0c |
+| --- | ---: | ---: | ---: |
+| All exact targets | 14/15 | 13/15 | 10/15 |
+| Compound reads | 2/3 | 3/3 | 1/3 |
+| Current corrected quantities | 9/9 | 7/9 | 9/9 |
+
+Two cross-language corrections benefited from planning. One Hindi compound read was lost to clarification. With inference, English and Hinglish each matched 5/5 structured targets and Hindi matched 4/5. The frozen control omitted the protected field in three dual restrictions. Current timely wording approvals were 10/12, including a bad Hindi imperative. Frozen had 9/12. Revision 30 rejects this form and needs further naturalness review. The model remains unqualified on Android.
+
+Five of twelve direct dialogue replies reached the caption and simulated journal, including only one mixed reply. Two additional replies conveyed limitations. Seven unsuccessful turns retained only the listener statement. Frozen bound six direct replies. Neither arm got any of the three final recalls right. Free-form extraction invented actor labels or translated evidence. The next revision constrains selection to local statement spans and carries dates from their own source.
+
+The scoped run used no concurrent packaging. Separate workstation integrity and readiness measurements were 37,453 and 79,656 ms. The first wording attempt took 110,249 ms including readiness. Median warm planning was 350 ms over 12 requests and warm wording 590 ms over 12. Dialogue ranged from 529 to 9,256 ms including withheld turns. The scope run matched all 143 production source digests when scored. It is a regression archive after the source selection change.
+
+## Constrained source selection
+
+The revision 30 workstation diagnostic alternated first position twice per arm. Four previously unused conversations covered changes of subject, emotional asides, date retention and language switches. This was a generation test against 9478b0c. The proposal-disabled routing arm belonged to the separate scope experiment. All 143 source digests matched before further edits.
+
+| Observation | Current | Frozen |
+| --- | ---: | ---: |
+| Direct answer, caption and simulated save | 8/16 | 8/16 |
+| Bound Hinglish answers | 3/6 | 1/6 |
+| Bound Hindi answers | 1/4 | 2/4 |
+| Bound English answers | 4/6 | 5/6 |
+| Verified limitation instead of a direct answer | 2 | 1 |
+| Correct actor, subject and weekday in final answer | 2/4 | 1/4 |
+
+Manual review confirmed the English and second Hinglish recalls, including the changed object and retained date. Several intermediate utterances were awkward or unhelpful. The Hindi attempt incorrectly used first person, then changed the day. Both drafts were withheld. The first request in the other Hinglish thread hit the 30 s test transport timeout. The initial fact did not survive that failure. Two declarative corrections were mistaken for questions about earlier evidence. No correction was applied to historical scores.
+
+Integrity took 31,359 ms. Server readiness took 87,219 ms. The first request timed out and has no observed useful first answer. None of the measurements establishes Android readiness. Revision 31 changes source classification, grammatical person, timeout recovery, independent research delivery and bundled startup. Its qualification must be measured separately.
+
+## Revision 31 correction and recall diagnostic
+
+The junction run used a different cohort from both earlier runs, rotated current, disabled and 9478b0c, and started in Hinglish. All three arms matched 8/15 strict targets. Enabling inference gained two translated arithmetic edits and lost two compound reads through clarification. The current arm had no exact compound match, one missed call veto when a recipient intervened, one missing mission inference port, no skipped adapters and no closed action attempts. A missing review adapter affected the frozen arm. All failures remain in the denominator. First-pass routing to dialogue does not establish a useful answer.
+
+Current approvals were 7/12 for typed wording and 6/12 for direct bound conversation, with two additional limitations. One of four mixed turns was directly delivered. All three final questions were misclassified as changes. Frozen bound seven direct turns and one correct final recall. This cohort exposed a regression despite successful isolated tests. No inference gain or phone eligibility follows from these results.
+
+Integrity took 42,453 ms, readiness 95,719 ms and first wording 127,224 ms including readiness. Warm planner median was 453 ms, wording median 801 ms and conversation median 1,624.5 ms including withheld attempts. Packaging had finished. Full and Shared revision 31 emulator APKs matched all 143 sources. Source hashes were rechecked for the host report before further edits. Later edits supersede those builds.
+
+## Revision 32 rotated handler and dialogue results
+
+The independent bridge cohort started in Hindi after the previous English and mixed cold attempts. Full source fingerprint comparison passed for all 143 files. No packaging job or other comparison ran concurrently. Every arm was first once. The current revision used earlier graph selection, updated reservation attachment and a negation check that handles an intervening recipient. The harness also bound mission inference and review state from each revision. No closed port received a call, no handler exception occurred in the current arm and no adapter was skipped there.
+
+| Handler targets | Current | Model decisions disabled | Frozen 9478b0c |
+| --- | ---: | ---: | ---: |
+| Strict outcome including field | 15/15 | 10/15 | 8/15 |
+| Compound argument matches | 3/3 | 3/3 | 1/3 |
+| Exact protected fields and restrictions | 3/3 | 3/3 | 1/3 |
+| Exact quantity and current operands | 9/9 | 4/9 | 6/9 |
+
+All five current gains against disabled were arithmetic turns. A missed initial allocation can affect subsequent edits in the same chain, so the five gains are correlated. No paired structured losses occurred on this set. Two disabled follow-ups went through skipped legacy adapters and fell through to dialogue. They remain in the denominator. They do not establish what a fully connected fallback would have done. Neither compound planning nor exclusion detection improved over disabled on this cohort. The earlier junction comparison contained two losses. A short run does not establish general model superiority.
+
+The handler made 12 planner calls. Eight of twelve expected typed results met the wording, language and time checks. Two denials failed wording, including the late first request. Two English corrections inherited Hinglish. Six direct conversations of twelve had matching text, caption and saved answer. Two limitations were bound. Several direct replies were unhelpful. None of the three final replies was correct. In each case the correct changed subject was selected but the decoder changed the day, used first person or both. A correct selection alone does not establish recall.
+
+Integrity took 34,204 ms, readiness 87,328 ms and the first attempt 120,583 ms including readiness. Warm medians were 404.5 ms for planning, 701 ms for typed wording and 2,455.5 ms for conversations including withheld results. This is workstation evidence only. The revision 33 grammar and register changes follow this comparison.
+
+## Revision 33 source-selection audit
+
+Four fresh threads were alternated against 9478b0c with the same language distribution as the earlier four-thread selection audit. All source hashes matched before later edits. Current and frozen each bound 7/16 direct turns and two limitations. Only one of six mixed replies was bound per arm. One current final answer correctly combined the subject, day and listener. A second answer correctly preserved Thursday but wrongly carried forward the object explicitly withdrawn in the latest Hindi correction. Frozen supplied one short final answer with the right day and object but no explicit actor. Both mixed final questions failed. The current decoder chose an unchanged-date fragment as an object in one and the rejected instrument in the other.
+
+This is a false acceptance and a failed generalization check. Revision 34 excludes negative operands and withholds an unresolved correction instead of reviving the previous fact. Integrity and readiness measured 33,875 ms and 89,625 ms respectively. No model was promoted.
+
+## Revision 34 phone verification boundary
+
+Both x86_64 review packages were checked against 143 current top-level source files. The Full digest begins 95CAE7F9EE34 and Shared begins 3F889DC5D32B. Signatures, native DEX, edition access, offline JavaScript and the bundled model digest passed inspection. The optional Qwen3 model is not bundled. These are emulator builds. No physical ARM64 device was attached.
+
+The following read-only observers in mobile/personal collect limited evidence from the visible foreground on an authorized phone. They do not install a build, press review controls, perform actions, start playback or save raw screen data.
+
+- Use verify_listener_panel.py with --view recall and --register en, hi or mixed for a synthetic change of subject, normal process restart, compact answer, expanded view and compact return. The observer rejects mismatched answers, changed processes during handoff, a different expansion window, wrong-day evidence and visible stale subjects. A visible answer is not proof of speech or exactly-once execution.
+- Use verify_phone_research.py with --group and two to four distinct synthetic public topics in order. The observer requires visible work in progress, sourced rows in the right order and the displayed question counters within one process. Network attempts, worker concurrency and current source claims require separate verification. Use the individual comparison flow to inspect evidence pages and attribution.
+- Test microphone recognition, caption and animation synchronization, audible agreement and interruption independently from these observers. An ADB observer is not evidence of untethered use. Repeat the owner-approved journey with the PC off, preserving failure and offline recovery outcomes separately. Do not turn an interrupted review into a passing sample.
+
+## Revision 34 polarity and correction follow-ups
+
+The local comparison used four new threads. Each revision ran first twice. Scoring verified all 143 source hashes. Integrity was 39,484 ms and process readiness was 95,812 ms on the workstation. No signing or package build ran concurrently. All direct responses in this run were under eight seconds after startup. No handset timings follow from the host harness.
+
+| Foreground text outcome | Current | 9478b0c |
+| --- | ---: | ---: |
+| Caption, answer and simulated save agree | 7/16 | 8/16 |
+| Bound limitation | 3 | 1 |
+| Correct register selection | 15/16 | 15/16 |
+| Direct Hinglish answer | 3/6 | 1/6 |
+| Final answer with corrected object and weekday | 3/4 | 1/4 |
+
+The current decoder selected the replacement subject on all four final questions. The English final answer preserved the actor, action and day naturally. One mixed answer conveyed the right facts awkwardly. The Hindi answer described making the object instead of teaching someone to make it. The other mixed answer was withheld after first-person verb agreement persisted across repair. Frozen gave one short fragment with the right object and day but no explicit actor. The overall direct-answer count declined by one despite improved factual recall. No general language or model promotion claim is supported.
+
+Intermediate advice also reused a rejected object. Revision 35 checks for withdrawn source operands during local conversation, narrows their use to the active journal and tests predicate preservation before presentation. Its simulated decoder tests cannot establish gains on new inference or audible delivery. These threads are regression inputs only. The next comparison should include differing actors, non-future actions, reintroduced subjects, corrections with retained dates, and unscripted advice after an interruption. Include the unobserved legacy adapters in end-to-end evaluation before treating isolated contrasts as app performance.
+
+### Current review packages
+
+Revision 35 supersedes the earlier review packages. Full SHA-256 is DE4BFC93E23723C5B556596F0FD15365E2F41B25041D55FE3F7706424546F642. Shared SHA-256 is 6217E379DBF2FBEFDE6C503EBC25499D00E4FFF9E68EE8FCF9A05B60C1866FAB. Both x86_64 packages matched 143 current top-level production sources, the bundled model, DEX and offline JavaScript. Both passed v2 and v3 signature and edition permission checks. All 586 Node and 77 Python tests passed, as did TypeScript. These are local review artifacts. The last real workstation dialogue comparison used revision 34, before the final correction and predicate checks. ARM64 qualification and audible verification remain open.

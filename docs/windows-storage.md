@@ -1,5 +1,7 @@
 # Windows storage for Arman V6
 
+**[Conversation first](NATURAL_CONVERSATION.md#conversation-first)** Keep temporary inference traces, model comparisons and build logs on D. Use synthetic turns and retain only redacted outcomes in the checklist.
+
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Use D for temporary model artifacts, benchmarks and build caches. Record contention explicitly. Keep raw transcripts, private identifiers and weights outside Git and avoid competing large model processes.
 
 For [natural conversation and implied requests](NATURAL_CONVERSATION.md), keep synthetic evaluation sets, local inference artifacts and redacted comparison logs on D. Keep private transcripts, credentials and personal voice recordings out of Git.

@@ -9,7 +9,7 @@ import {travelPause,travelResume,type Trip} from './searchReview';
 import {SearchReview,FarePanel} from './SearchReviewCard';
 import {normalizeRequest,wantsSearch,safeForVoiceSearch,spokenQuery,searchUrl} from './searchReview';
 import {readCapacity,type ReadMetrics} from './parallelReads';
-import {mixedReads,researchGroup,runGroup,groupAction,reviseQuestion,restoreGroup,groupProgress,answered,type ResearchGroup} from './researchGroup';
+import {mixedReads,researchGroup,runGroup,groupAction,reviseQuestion,restoreGroup,groupProgress,attachGroupReport,waitingFor,answered,type ResearchGroup} from './researchGroup';
 import {priceRows,priceDetail,sellerFindings,type PriceRows} from './offerPresentation';
 import {shoppingIntent,reviewTurn,listingDetail,type ProductReview} from './productReview';
 import {permitted as publicTerms,webInterruption,webTurn,discover,readEvidence,publicLink,keywords,restoreWeb,staleWeb,pageComparison,type WebQuery,type WebRead,type Evidence,type WebReport} from './webResearch';
@@ -731,7 +731,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(outboundLimits(question))return respectLimits(question);
       if(scope==='excluded'&&excludedLookup(question))return observed({kind:'failure',task:'online lookup',state:'lookup refused'});
       const mixed=turnLanguage.current==='en-IN-x-hinglish';
-      let combined=mixedReads(question,mixed);
+      let combined:import('./researchGroup').ReadGraph|undefined=mixedReads(question,mixed);
       const lookup=briefingField(question)==='nextMeeting';
       const candidate=!combined&&!lookup?proposeReadSpans(question,mixed):undefined;
       if(scope==='excluded'&&quotedRequest(question)&&!candidate){
@@ -749,26 +749,19 @@ function Assistant({desk}:{desk?:TripDesk}) {
       }
       const prior=allocationRef.current;
       let quantities=combined||lookup||candidate?undefined:allocationPlan(question,prior);
-      const proposal=combined||lookup||candidate||quantities?undefined:await decideTurn(question,focus,token.signal);
+      const flexible=!combined&&!candidate&&!lookup&&!quantities?semanticReads(question,mixed):undefined;
+      // A turn spanning both privacy domains needs the graph decoder
+      // first. A single-goal model choice can discard a clause before
+      // coverage validation, including by proposing a write.
+      const proposal=combined||lookup||candidate||quantities||flexible?.unresolved?undefined:
+        await decideTurn(question,focus,token.signal);
       if(!same()){silenceReply.current=true;return '';}
       // A first-pass semantic decision can propose a decomposition even
       // with no parser candidate. A second constrained pass must ground
       // it in the same utterance. Never fall through to a partial tool.
       const proposed=proposal?.goal==='parallel'||proposal?.goal==='allocate'?
         interpret(question,focus,proposal).goal:undefined;
-      const flexible=!combined&&!candidate&&!lookup&&!quantities?semanticReads(question,mixed):undefined;
-      // A single-source proposal may have overlooked the other scope.
-      // Require an independent second decision covering both, never an
-      // expansion of an exclusion, a write or a requested clarification.
-      const reconsider=flexible?.unresolved&&proposal&&
-        (['research','goal.notes','goal.reminders','goal.agenda','chat'].includes(proposal.goal));
-      if(flexible?.unresolved&&!reconsider&&proposed!=='parallel'){
-        await selectTurnVoice(resolveRegister(question,proposal?.register));
-        if(!same())return interruptedControl('Read plan');
-        return observed({kind:'clarification',field:'which checks can run independently'});
-      }
-      if(combined||lookup||candidate||proposed==='parallel'||reconsider){
-
+      if(combined||lookup||candidate||proposed==='parallel'||flexible?.unresolved){
         const request=combined?compoundPrompt(question,combined):candidate?.request??flexible?.request;
         const decision=request?await chooseReadPlan(question,request,token.signal):undefined;
         if(candidate)combined=candidate.select(decision);
@@ -777,11 +770,16 @@ function Assistant({desk}:{desk?:TripDesk}) {
         await selectTurnVoice(resolveRegister(question));
         if(!same())return interruptedControl('Read plan');
         if(lookup&&!combined)return inspectCalendar(null,'summary');
-        if(!combined||decision==='clarify')return observed({kind:'clarification',field:'which checks can run independently'});
+        if(!combined||decision==='clarify'||!candidate&&!flexible&&decision!==undefined&&decision!=='independent')return observed({kind:'clarification',field:'which checks can run independently'});
         if(groupRef.current?.rows.some(row=>!answered(row)))
           return observed({kind:'clarification',field:'whether to resume or clear unfinished research'});
         setPlanning(false);
-        return await runResearchGroup(combined.group,combined.phone);
+        const result=await runResearchGroup(combined.group,combined.phone);
+        if(combined.unresolved?.length&&focus.turn===handoffSequence.current&&!silenceReply.current){
+          event.current.outcome='Partial · clarification required';
+          additional.current.push({kind:'clarification',field:'independent scope of request '+combined.unresolved.join(', ')});
+        }
+        return result;
       }
       if(proposed==='allocate'&&!quantities){
         quantities=allocationPlan(question,prior,true);
@@ -1065,11 +1063,18 @@ function Assistant({desk}:{desk?:TripDesk}) {
     if(!prior||!report)return;
     const index=prior.rows.findIndex(r=>r.query.terms===report.query.terms);
     if(index<0)return;
-    const rows=prior.rows.slice();
-    rows[index]={query:report.query,report};
-    rememberGroup({rows,selected:index});setGroupPage(Math.floor(index/4));
+    const next=attachGroupReport(prior,index,report);
+    if(next){rememberGroup(next);setGroupPage(Math.floor(index/4));}
   }
   async function runResearchGroup(input:ResearchGroup,phone:ReturnType<typeof requestedReads>=[],only?:number){
+    if(only!==undefined){
+      const blocked=waitingFor(input,only);
+      if(blocked!==undefined){
+        setGroupPage(Math.floor(blocked/4));
+        return observed({kind:'failure',task:'Prerequisite question '+(blocked+1),state:'unverified'});
+      }
+    }
+    const alreadyAvailable=new Set(input.rows.filter(answered));
     const round=++groupRunId.current;
     groupStop.current=null;
     const pending=phone.length&&currentTask.current&&taskPending(currentTask.current);
@@ -1147,8 +1152,11 @@ function Assistant({desk}:{desk?:TripDesk}) {
       }
       const phoneResult=await local;
       if(!current())return interruptedControl('Research');
-      const {ready,total,remaining,current:firstReady}=groupProgress(batch);
-      const selected=only===undefined?firstReady:batch.rows[only]&&answered(batch.rows[only])?batch.rows[only]:undefined;
+      const {ready,total,remaining}=groupProgress(batch);
+      // Retry only narrates newly verified questions. A successful sibling
+      // must never stand in for an unavailable or paused branch.
+      const fresh=batch.rows.filter((row,i)=>!alreadyAvailable.has(row)&&answered(row)&&waitingFor(batch,i)===undefined);
+      const selected=only===undefined?fresh[0]:fresh.find(row=>row===batch.rows[only]);
       keepWeb(selected?.report??null);
       setGroupPage(Math.floor((only??(selected?Math.max(0,batch.rows.indexOf(selected)):0))/4));
       event.current={task:'Research questions',outcome:ready+' / '+total+' with current sources'};
@@ -1170,6 +1178,17 @@ function Assistant({desk}:{desk?:TripDesk}) {
       }
       if(webFailed)additional.current.push({kind:'failure',task:'Research checkpoint',state:'unverified'});
       additional.current.push(...localFacts);
+      if(only===undefined){
+        // Each additional public question has its own source, URL, time
+        // and expiry. Keep the voice turn bounded even for a long list.
+        for(const row of fresh.slice(1,4)){
+          const report=row.report!;
+          const item=report.items[report.selected];
+          if(item)additional.current.push({kind:'source',site:item.site,passage:item.passage,
+            checked:item.checked,url:item.url,includeTime:true});
+        }
+        if(fresh.length>4)additional.current.push({kind:'summaryCount',scope:'questions',count:fresh.length});
+      }
       return result;
     }finally{
       clearTimeout(timer);clearTimeout(intro);
@@ -1195,7 +1214,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     const row=data.rows[command];
     if(!row)return observed({kind:'clarification',field:'question number'});
     rememberGroup({...data,selected:command});setGroupPage(Math.floor(command/4));
-    if(!answered(row)||!row.report){
+    if(!answered(row)||!row.report||waitingFor(data,command)!==undefined){
       keepWeb(null);
       return observed({kind:'failure',task:'source check',state:'unverified'});
     }
@@ -1775,7 +1794,12 @@ function Assistant({desk}:{desk?:TripDesk}) {
     const active=()=>sequence===handoffSequence.current&&!silenceReply.current&&AppState.currentState==='active';
     const supported=(fact:Observation)=>{
       if(fact.kind!=='comparison')return true;
-      const sources=clauses.filter(c=>c.fact.kind==='source'&&Date.now()<c.until).map(c=>c.fact);
+      // Only the two source slots immediately preceding this comparison
+      // can substantiate it, even if later questions use the same sites.
+      const index=facts.indexOf(fact);
+      if(index<2)return false;
+      const sources=clauses.filter(c=>(c.fact===facts[index-2]||c.fact===facts[index-1])&&
+        c.fact.kind==='source'&&Date.now()<c.until).map(c=>c.fact);
       return sources.length===2&&sources[0].kind==='source'&&sources[0].site===fact.first&&
         sources[1].kind==='source'&&sources[1].site===fact.second&&fact.first!==fact.second;
     };
@@ -5021,12 +5045,18 @@ function Assistant({desk}:{desk?:TripDesk}) {
       await saveExchange(question,answer);
       return answer;
     } catch(error) {
-      if(error instanceof Error&&['Unverified conversational wording','Unsupported execution claim'].includes(error.message)){
-        if(revision!==handoffSequence.current||silenceReply.current)return '';
+      if(error instanceof Error&&['Unverified conversational wording','Unsupported execution claim','Voice response deadline exceeded','Empty local model response'].includes(error.message)){
+        if(revision!==handoffSequence.current||silenceReply.current||AppState.currentState!=='active')return '';
         event.current={task:'Conversation',outcome:'Wording unverified'};
         const detail=observed({kind:'failure',task:'Conversation',state:'unverified'});
         let withheld=false;
-        const result=await finishReply(detail,()=>{withheld=true;});
+        const result=await finishReply(detail,()=>{withheld=true;}).catch(()=>{
+          if(revision!==handoffSequence.current||silenceReply.current||AppState.currentState!=='active')return '';
+          withheld=true;
+          missingSpeech('No verified spoken answer · AI Engine');
+          silenceReply.current=true;
+          return '';
+        });
         if(revision!==handoffSequence.current||AppState.currentState!=='active'||silenceReply.current&&!withheld)return '';
         // A rejected limitation is not a user stop. Save only the eligible
         // listener input and the failed receipt, never an unapproved reply.
@@ -5096,14 +5126,21 @@ function Assistant({desk}:{desk?:TripDesk}) {
 
   }
   async function saveExchange(question:string,answer:string){
+    if(temporary)return;
     const rows:Message[]=journal.current.slice(-38);
     const at=Date.now();
     // A confidentiality instruction can contain the value it protects.
     // Journal only the typed outcome, never that raw instruction.
     const listenerOnly=event.current.task==='Conversation'&&event.current.outcome==='Wording unverified';
-    if(question&&!outboundLimits(question))rows.push({role:'user',body:question.slice(0,4000),at,
-      ...listenerOnly?{listenerOnly:true,validUntil:at+900000}:{}});
     const dialogue=event.current.task==='Local conversation'&&event.current.outcome==='No tool requested';
+    const previous=rows.at(-1);
+    const prior=rows.at(-2);
+    const contiguous=previous?.role==='model'&&(!previous.receipt||previous.receipt.task==='Conversation')&&
+      prior?.role==='user'&&prior.listenerScope&&prior.validUntil&&prior.validUntil>at;
+    if(question&&!outboundLimits(question))rows.push({role:'user',body:question.slice(0,4000),at,
+      ...(listenerOnly||dialogue)?{listenerScope:contiguous?prior!.listenerScope:at.toString(36),validUntil:at+900000}:{},
+      ...listenerOnly?{listenerOnly:true}:{}});
+
     const receipt=dialogue||event.current.outcome==='Answered'?undefined:{...event.current};
     const interfaceOnly=!answer||answer!==approvedText.current||Date.now()>=approvedUntil.current;
     if(answer||receipt)rows.push({role:'model',body:answer.slice(0,8000),at,receipt,interfaceOnly,
@@ -5568,11 +5605,14 @@ function Assistant({desk}:{desk?:TripDesk}) {
   const sessionCopy=captionTarget?speechCaption:captionBinding?step:phase==='Listening'?partial||micHint:step||draftAnswer||status||pending||'';
   const plainListening=phase==='Listening'&&!micHint&&!hasActions&&voiceMode==='talk'&&!paused;
   const groupCard=group&&(!checkingWeb||groupStop.current)&&<View style={{gap:8}}>
-    <Text style={d.section}>Research · {group.rows.filter(answered).length} of {group.rows.length} with sources</Text>
+    <Text style={d.section}>Research · {groupProgress(group).ready} of {group.rows.length} with sources</Text>
     {webMetrics&&<Text style={d.muted}>Questions · {webMetrics.started} started · peak {webMetrics.peak} · longest wait {webMetrics.longestQueueMs} ms · {(webMetrics.elapsedMs/1000).toFixed(1)} s</Text>}
     {webMetrics?.transport&&<Text style={d.muted}>Network · {webMetrics.transport.attempted} attempts · peak {webMetrics.transport.peak} · longest wait {webMetrics.transport.longestWaitMs} ms{webMetrics.transport.active?' · '+webMetrics.transport.active+' still closing':''}</Text>}
     {group.rows.slice(groupPage*4,groupPage*4+4).map((row,i)=>{
       const index=groupPage*4+i;
+      const blocked=waitingFor(group,index);
+      if(blocked!==undefined&&!checkingWeb)return <Button key={index} title={'Question '+(index+1)+' · Waiting for question '+(blocked+1)}
+        detail={row.query.terms} disabled={busy||Math.floor(blocked/4)===groupPage} onPress={()=>setGroupPage(Math.floor(blocked/4))}/>;
       if(checkingWeb&&!answered(row)&&!row.paused)return <Button key={index} title={'Pause question '+(index+1)}
         detail={row.query.terms} onPress={()=>groupStop.current?.(index,group)}/>;
       return <View key={index} style={{gap:4}}>

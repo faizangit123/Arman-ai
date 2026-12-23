@@ -3,7 +3,7 @@ import type {Selection,Tool} from './conversationPlan.ts';
 export type Outcome='dialogue'|'exposure'|'itinerary'|'arrival'|'forecast'|'withdraw';
 type Intent={outcome:Outcome;dependencies:Tool[];prohibited:boolean;readOnly:boolean;practical:boolean};
 const noNet=/\bno (?:web|internet|network|online|lookup)\b|\b(?:do not|don't|don’t|never|without|stop)\s+(?:(?:ever|please|any|going|go|use|using|do|a|the)\s+)*(?:look(?:ing)?\b|search|web|online|internet|network|brows|check(?:ing)?\s+(?:anything|online))|(?:online|internet|search|lookup|वेब|ऑनलाइन).{0,25}(?:mat\b|nahi|मत|नहीं)|(?:mat\b|मत).{0,15}(?:dekho|खोज|देख|search)|offline only/i;
-const mention=/\b(?:translat\w*|mean(?:s|ing)?|grammar|pronounc\w*|metaphor|idiom|quote|quotation|hypothetic\w*|pretend|imagine|story|poem|definition|fiction|define|matlab|anuvad)\b|अनुवाद|मतलब|कहानी|समझाओ|उदाहरण|कविता|["“”‘«»]|(?:^|\s)'[^']+'/iu;
+const mention=/\b(?:translat\w*|mean(?:s|ing)?|grammar|pronounc\w*|metaphor|idiom|quote|quotation|hypothetic\w*|pretend|imagine|story|poem|definition|fiction|define|matlab|anuvad)\b|अनुवाद|मतलब|कहानी|उदाहरण|कविता|["“”‘«»]|(?:^|\s)'[^']+'/iu;
 const decline=/\b(?:just|only|bas|sirf)\s+(?:tell|answer|say|bata|batao)|\b(?:cancel|drop|skip|no|never|don't|do not)\s+(?:the |any |that |my )?(?:remind|notification|alert|alarm)|(?:alarm|remind\w*|yaad|याद|अलार्म).{0,20}(?:mat\b|nahi|मत|नहीं)|सिर्फ बताओ/i;
 const decision=/\b(?:need|should|will|would|could|must|take|bring|carry|pack|wear|worth|chance|risk|expect|chahiye|padega|pad[e]?gi|lagega|zaroor|kya|leke|le ja|rakhu|lun|lu|hoga)\b|चाहिए|होगा|पड़ेग|क्या|लूँ|ले जाऊँ|सकता|रखूँ|\?/i;
 const protection=/\b(?:umbrella|raincoat|waterproof\w*|poncho|parasol|dry|soak\w*|wet|drench\w*|chhat\w*|chata|bheeg\w*)\b|छात|भीग|गील|बरसाती/i;
@@ -14,8 +14,8 @@ const launch=/^(?:(?:please|can you|could you) )?(?:open|launch|start|close)\b/i
 export const excludedLookup=(s:string)=>noNet.test(s);
 // An explanation can be one of several requested reads. Protect
 // metalinguistic speech and discussions about actions separately.
-const discussion=(s:string)=>mention.test(s)||/\bexplain why\b/iu.test(s)&&
-  (action.test(s)||!/\b(?:my|mere|meri)\s+(?:private\s+|saved\s+|next\s+)?(?:notes|reminders?|meeting|appointment|calendar)\b/iu.test(s));
+const discussion=(s:string)=>mention.test(s)||/(?:\bexplain why\b|समझाओ)/iu.test(s)&&
+  (action.test(s)||!/\b(?:my|mere|meri)\s+(?:private\s+|saved\s+|next\s+)?(?:notes|reminders?|meeting|appointment|calendar)\b|(?:मेरे|मेरी|मेरा)\s+(?:निजी\s+|अगली\s+)?(?:नोट्स|रिमाइंडर|बैठक|मीटिंग|कैलेंडर)/iu.test(s));
 export const quotedRequest=(s:string)=>discussion(s)&&
   !/^(?:create|note|remember|write|save|append|search|find|send|message|email|text|set|add)\b/i.test(s);
 // Conditional questions about an unspecified third party describe a

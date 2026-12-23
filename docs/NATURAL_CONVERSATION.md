@@ -1,5 +1,39 @@
 # Natural conversation and implied requests
 
+## Conversation first
+
+REAL-31 through REAL-36 govern the next implementation batch across V6. They take precedence over earlier sequencing. Existing privacy, authorization, safe execution, accessibility and phone independence requirements still apply. The [checklist](../ASTRA_CHECKLIST.md#resume-record) records progress. Start with the [revision 35 findings](PHONE_MODEL_CATALOGUE.md#revision-35-conversation-check). The open problem is how often a person gets a useful, accurate answer.
+
+### REAL-31 · Follow the decision through production
+
+Trace a fresh turn from App.resolveQuestion and context resolution into onDevice.localChat, conversationEvidence, the final reply checks and delivery. Include the paths that skip generation, use a fallback or drop a turn. With synthetic inputs record which model ran, whether it proposed a decision, the source turn IDs it used, any override or rejection reason, the selected action and the observed result. Use short, redacted decision records. Do not log private reasoning, real transcripts or credentials.
+
+Give the selected on-device model the relevant conversation, current evidence, user constraints and available tools. Let it infer intent, references, missing information and dependencies. Accept well-founded interpretations across unfamiliar phrasing. Keep execution code responsible for validating scope, evidence, permissions, arithmetic and receipts. Remove phrase lists that decide meaning, canned replies and answer keys from production. Keep evaluation examples out of prompts and routing. Preserve explicit controls and deterministic privacy protections.
+
+### REAL-32 · Remember the right person and change
+
+Keep authorized user facts distinct from assistant suggestions, hypotheses and tool receipts. Anchor each change to the speaker, person discussed, task, action, source turn and version. Apply a clear correction once even when the reply times out or is withheld. Preserve unaffected dates, quantities and other people's plans. A rejected draft must never become a user fact. Resolve references against the latest applicable evidence, including deliberate returns to an earlier topic. Clarify only when ambiguity changes what would be said or done.
+
+Check the next turn after an interruption, a language switch, an unrelated question and a permitted restart. Keep ephemeral context within its allowed lifetime. Verify isolation across conversations, deletion, withdrawal and delayed callbacks. Recalling an intention cannot grant permission to act or prove completion.
+
+### REAL-33 · Answer naturally in Hinglish
+
+Follow the user's current language and preferred script, including Roman Hindi, Devanagari, regional spelling, English terms and mid-turn switches. Match tone and requested length. Preserve who is speaking, what they intend, negation, tense and the difference between doing something and helping another person do it. Give useful advice when requested. Restating the question, echoing an emotion or inserting English words earns no credit by itself.
+
+### REAL-34 · Recover without losing the turn
+
+Separate model loading, inference, context selection, rejection, repair, delivery and persistence failures. When an otherwise useful answer fails validation, supply the precise discrepancy and supported facts for one bounded regeneration. Do not repeat tool effects, relax grounding, save rejected speech or talk over an interruption. If useful information is missing, ask the smallest relevant question or explain the actual limitation. Count it separately from a direct answer. Keep the safe user correction available on the next turn.
+
+### REAL-35 · Measure the model's contribution
+
+Freeze unfamiliar, disjoint multi-turn conversations and expected meaning before testing. Vary actors, tasks, verb roles, correction order and language. Include free advice with no tool, an implicit request, a change after an unanswered turn and a case where asking for clarification is appropriate. Compare the current build with the previous revision and inference disabled. Use equivalent initial state and counterbalance order. Distinguish planner-off from fully disabled generation. Never treat a missing control as a win.
+
+Record all attempts and denominators by language. Separately score correct intent, direct and useful answers, full final recall, natural wording, grounded execution, withheld turns, errors and latency. Review actual meaning and report paired wins, losses and ties. A structured tie supplies no evidence of additional model value. Keep the item open until a gain transfers to unseen conversations without a safety regression. Use failed cases as regressions and evaluate the next change on new inputs.
+
+### REAL-36 · Verify what the listener receives
+
+On an authorized Android phone with the PC off, compare the approved response, visible captions, audible words and permitted history across the main and floating surfaces. Confirm one synchronized delivery, interruption and restart. Record cold and warm time to first useful speech, serving model and missing observations separately. Workstation inference, simulated saves and signed builds each establish different facts. Continue independent production work while hardware is unavailable.
+
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Remember the latest user-confirmed subject, owner and unchanged facts across language changes. Check direct answers, grounded repair and actual audible Hinglish for meaning, fluency, brevity and speaker perspective.
 
 Deliver this behavior in the production Android assistant across English, Hindi and Hinglish. Apply it within [INT-01 through INT-06](INTELLIGENCE.md), [independent phone use](INTELLIGENCE.md#independent-android-use) and [automatic local model selection](ADAPTIVE_MODELS.md). The user can describe what they need in their own words. Arman should understand the situation, do the authorized work and explain the outcome naturally.

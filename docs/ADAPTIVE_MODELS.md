@@ -1,5 +1,7 @@
 # Automatic free model selection on Android
 
+**[Conversation first](NATURAL_CONVERSATION.md#conversation-first)** Compare candidate models on useful advice, corrected recall and natural mixed-language delivery. Record which engine actually served the turn after a restart. A routing score alone cannot qualify a new voice model.
+
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Evaluate the real serving model on unseen recall, correct speaker perspective, Hinglish quality and independent task planning. Record cold readiness and first audio separately.
 
 Evaluate [natural conversation and implied requests](NATURAL_CONVERSATION.md) when ranking models. Measure raw goal and argument quality on unseen indirect requests, follow-ups, negation and code-switching. Separate model performance from rule-based recovery so a model never receives credit for a correction made entirely by the app.

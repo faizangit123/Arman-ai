@@ -105,3 +105,11 @@ test('a short numeric correction needs independent Roman Hindi cues',()=>{
   for(const text of ['Group AB 4','Please use 6 units for AB','What is a bas relief in 2 lines?'])
     assert.equal(classify(text,'plan',true,{recognizer:'en-IN',previous:'hi'}).lang,'en',text);
 });
+
+test('an independent English quantitative clause can switch out of a previous mixed register',()=>{
+  const context={previous:'mixed',recognizer:'hi-IN'};
+  for(const text of ['Just five sessions now.','Now keep 240 for khane.','Only six groups.','Now 42 for travel.'])
+    assert.equal(classify(text,'chat',true,context).lang,'en',text);
+  for(const text of ['Ab sirf 3 groups','Ab chaar groups hain','Bas 12 for travel rakho'])
+    assert.equal(classify(text,'chat',true,context).lang,'mixed',text);
+});

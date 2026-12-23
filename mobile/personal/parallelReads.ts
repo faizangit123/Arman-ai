@@ -14,6 +14,7 @@ export async function parallelReads<T>(jobs:readonly T[], options:{
   workers:number;
   measured?:(summary:ReadMetrics)=>void;
   stopped:()=>boolean;
+  ready?:(job:T)=>boolean;
   lane?:(job:T)=>string|readonly string[]|undefined;
   run:(job:T,index:number)=>Promise<void>;
 }){
@@ -28,33 +29,42 @@ export async function parallelReads<T>(jobs:readonly T[], options:{
   });
   const occupied=new Set<string>();
   let failed=false,error:unknown;
-  async function worker(){
-    while(waiting.length&&!failed&&!options.stopped()){
-      // A waiting job reserves its place on each shared source. Independent
-      // jobs can use spare workers without overtaking it on those sources.
+  // Schedule from one queue after each settlement. A blocked dependency
+  // does not permanently retire a worker. Multiple children may become
+  // eligible together, so refill every available slot before waiting.
+  const running=new Set<Promise<void>>();
+  async function execute(entry:typeof waiting[number]){
+    const {job,index,lanes}=entry;
+    for(const key of lanes)occupied.add(key);
+    summary.started++;
+    summary.peak=Math.max(summary.peak,summary.started-summary.settled);
+    summary.longestQueueMs=performance.now()-start;
+    try{await options.run(job,index);}
+    catch(e){if(!failed){failed=true;error=e;}}
+    finally{
+      for(const key of lanes)occupied.delete(key);
+      summary.settled++;
+      summary.firstMs??=performance.now()-start;
+    }
+  }
+  do{
+    while(waiting.length&&running.size<options.workers&&!failed&&!options.stopped()){
+      // Reserve every contested lane in source order, including when
+      // a preceding operation is still waiting for another prerequisite.
       const reserved=new Set(occupied);
-      const pos=waiting.findIndex(({lanes})=>{
-        if(lanes.every(key=>!reserved.has(key)))return true;
+      const pos=waiting.findIndex(({lanes,job})=>{
+        if((!options.ready||options.ready(job))&&lanes.every(key=>!reserved.has(key)))return true;
         for(const key of lanes)reserved.add(key);
         return false;
       });
-      // If only locked lanes remain their owners will pick up queued work.
-      if(pos<0)return;
-      const [{job,index,lanes}]=waiting.splice(pos,1);
-      for(const key of lanes)occupied.add(key);
-      summary.started++;
-      summary.peak=Math.max(summary.peak,summary.started-summary.settled);
-      summary.longestQueueMs=performance.now()-start;
-      try{await options.run(job,index);}
-      catch(e){if(!failed){failed=true;error=e;}}
-      finally{
-        for(const key of lanes)occupied.delete(key);
-        summary.settled++;
-        summary.firstMs??=performance.now()-start;
-      }
+      if(pos<0)break;
+      const [entry]=waiting.splice(pos,1);
+      const task=execute(entry).finally(()=>{running.delete(task);});
+      running.add(task);
     }
-  }
-  await Promise.all(Array.from({length:Math.min(jobs.length,options.workers)},worker));
+    if(!running.size)break;
+    await Promise.race(running);
+  }while(running.size||waiting.length);
   summary.elapsedMs=performance.now()-start;
   options.measured?.(summary);
   if(failed)throw error;

@@ -1,10 +1,12 @@
 # Real conversation and verified execution
 
+**[Conversation first](NATURAL_CONVERSATION.md#conversation-first)** REAL-31 through REAL-36 set the next implementation order. Verify the path from actual model decisions to useful answers and retained corrections. A generator invocation, a simulated save and audible Android delivery require separate evidence.
+
 These are open requirements for the approved V6 Android app. Use the existing TALK, LLM, INT, MULTI, MODEL, LIVE and WEB work. Keep the current code and earlier evidence. The [resume record](../ASTRA_CHECKLIST.md#resume-record) tracks each outcome separately.
 
 ## Reasoning, memory and dynamic tasks
 
-REAL-25 through REAL-30 set the active order across the V6 backlog. The objective is an assistant that understands unfamiliar requests, remembers the user's corrections and handles independent work in parallel. Preserve the existing checks for consent, scope, arithmetic and real execution.
+REAL-25 through REAL-30 remain open within the V6 backlog. The objective is an assistant that understands unfamiliar requests, remembers the user's corrections and handles independent work in parallel. Preserve the existing checks for consent, scope, arithmetic and real execution.
 
 ### Revision 28 baseline
 

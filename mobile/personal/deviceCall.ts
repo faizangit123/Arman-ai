@@ -4,6 +4,18 @@ import {discussionOnly,quotedRequest} from './meaning.ts';
 // clauses can authorize the independent local reads considered by App.
 const negative=/(?:\b(?:do\s+not|don['’]?t|never|avoid|without|stop|no|not\s+to|mat|mana|nahi+n?|na)\b|(?:^|\s)(?:मत|ना|नहीं|न|मना)(?=$|[\s।,.!]))/iu;
 const voiceCall=/\b(?:call(?:s|ing)?|dial(?:ling|ing)?|ring(?:ing)?|telephone|(?:never|not|don['’]?t|avoid)\s+phon(?:e|ing)|phone\s+(?:mat|na|nahi|kar|laga)|fone)\b|कॉल|काल\s+कर|डायल|(?:फ़?ोन|घंटी)\s+(?:(?:भी|किसी को|मत|ना|नहीं|न)\s+)*(?:कर|लगा|मिल)/iu;
+// In subject-object-verb order the recipient and case marker may
+// intervene between a phone noun and a negated light verb. Apply this
+// only as a veto within the same clause, never as positive call intent.
+function prohibitsCall(clause:string){
+  if(!negative.test(clause))return false;
+  if(voiceCall.test(clause))return true;
+  const words=clause.toLowerCase().match(/[\p{L}\p{M}]+/gu)??[];
+  const phone=words.findIndex(w=>/^(?:phone|fone|फ़?ोन)$/u.test(w));
+  if(phone<0)return false;
+  const predicate=words.slice(phone+1,phone+10).join(' ');
+  return /(?:^|\s)(?:lag[a-z]*|mil[a-z]*|kar[a-z]*|लगा\S*|मिला\S*|कर\S*)(?:\s|$)/u.test(predicate);
+}
 const disclose=/\b(?:shar(?:e|ing)|send(?:ing)?|forward\w*|post(?:ing)?|upload\w*|disclos\w*|reveal\w*|giv(?:e|ing)|tell|pass|message|text|email|bhej\w*|dena|deni|bata\w*)\b|भेज|बता|देना|देनी|दें|शेयर|साझा|पोस्ट|अपलोड|दिखा|मैसेज/iu;
 const privateObject=/\b(?:address|phone|number|location|password|account|details|contact|private|pata|mobile|jaankari|data|information|anyone|anybody|kisi)\b|पता|पते|नं(?:बर|॰)|नम्बर|जानकारी|पासवर्ड|खाता|लोकेशन|संपर्क|किसी|विवरण/iu;
 // A positive instruction about confidentiality is as binding as a negative.
@@ -21,8 +33,11 @@ const privacyFields=[
   ['identity',/\b(?:identity|name|naam)\b|नाम/iu],
 ] as const;
 export type PrivacyField=typeof privacyFields[number][0];
-const confidential=(s:string)=>protectedField.test(s)&&restricted.test(s)&&(preserve.test(s)||
-  /between (?:us|you and me|me and you)|(?:is|are) (?:private|confidential|secret)|हमारे बीच|निजी है|गोपनीय है/iu.test(s));
+// A confidentiality boundary can be relational, without a negative verb.
+// Resolve the whole relation before splitting coordinated prohibitions.
+const speakerBoundary=/(?:\b(?:h[au]m(?:a{1,2}r[ey])?|aapas|mere\s+(?:aur|or)\s+(?:aap|tum|tere|tumhare|aapke))(?:\s+(?:hi|dono[n]?|ke|ki|mein|bas|sirf)){0,4}\s+b(?:ee|i)ch\b|\bbetween\s+(?:the\s+)?(?:two\s+of\s+us|us\s+(?:two|both))\b|(?:हम(?:ारे)?|आपस|मेरे और (?:आप|तुम|तुम्हारे|तेरे))(?:\s+(?:ही|दोनों|के|की|में|बस|सिर्फ)){0,4}\s+बीच)/iu;
+const confidential=(s:string)=>protectedField.test(s)&&(speakerBoundary.test(s)||restricted.test(s)&&(preserve.test(s)||
+  /between (?:us|you and me|me and you)|(?:is|are) (?:private|confidential|secret)|हमारे बीच|निजी है|गोपनीय है/iu.test(s)));
 export function outboundLimits(input:string){
   const text=input.normalize('NFC').replace(/[\u200b-\u200f\ufeff]/gu,'').replace(/[“"][^”"]*[”"]|‘[^’]*’/gu,' ').trim();
   if(!negative.test(text)&&!confidential(text)||quotedRequest(text)||discussionOnly(text)||
@@ -35,7 +50,7 @@ export function outboundLimits(input:string){
     if(!clause.trim())continue;
     if(confidential(clause)&&!negative.test(clause))continue;
     if(!negative.test(clause)){independent.push(clause.trim());continue;}
-    call||=voiceCall.test(clause);
+    call||=prohibitsCall(clause);
     sharing||=reveals(clause);
   }
   if(!call&&!sharing)return;

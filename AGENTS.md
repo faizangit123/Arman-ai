@@ -2,9 +2,9 @@
 
 ## Current implementation order
 
-On implementation startup, resume and compaction follow the recovery procedure below. Start with [REAL-25 through REAL-30](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks) where earlier priorities overlap. Keep REAL-01 through REAL-24, the approved V6 design, D-drive setup, phone independence and open hardware requirements active. Preserve consent, communication withdrawal, private data isolation and verified receipts.
+On implementation startup, resume and compaction follow the recovery procedure below. [REAL-31 through REAL-36](docs/NATURAL_CONVERSATION.md#conversation-first) set the current order wherever earlier sections say to start elsewhere. Preserve REAL-01 through REAL-30, the approved V6 design, D-drive setup, phone independence and open device requirements.
 
-Work first in the production paths for missed compound reads and stale conversational memory. Trace researchGroup.compoundPrompt, App.resolveContext, onDevice.localChat, dialogueIssue and conversationEvidence. Let the model propose a variable set of goals and dependencies and bind each correction to the latest authorized user fact. Validate the plan before execution. Remove scripted conversation, phrase-gated reasoning and benchmark-specific fixes. Keep deterministic arithmetic, consent, safety, source validation, conflict ordering and cancellation.
+First fix the production conversation path. Trace the latest failed replies from App.resolveQuestion through onDevice.localChat, conversationEvidence, repair and history. Implement model-led understanding, correction retention and useful Hinglish together. Remove scripted answers and phrase-based intent shortcuts without weakening consent, privacy, deterministic calculations, receipts or cancellation. Use withheld turns and speaker changes to test continuity. A passed routing check cannot close a conversation item.
 
 Verify the final user-visible outcome in unfamiliar English, Hindi and Hinglish. Inspect actual generated meaning, speaker perspective, fluency, withheld turns and late callbacks. Track model gains and losses separately from rule-only results. Never use live communication, purchases or private disclosures for evaluation. Continue independent production work during slow jobs, isolate benchmarks from packaging and record the next concrete action before handoff.
 

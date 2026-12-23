@@ -751,6 +751,9 @@ export function checkedReply(data:Observation,raw:string,now=Date.now(),language
         !/\b(?:permission|ijaa?zat)\s+nahin?\s+hai[.!]?$/iu.test(s)||
         /\b(?:aur|ki|ke|ka)\s+(?:aur|ki|ke|ka)\b|[a-z]*(?:nahi|hai)[a-z]{2,}/iu.test(s))return;
     }
+    // Do not turn a listener restriction into an imperative addressed
+    // back to them or a relative clause with an ambiguous predicate.
+    if(/^hi/i.test(language)&&/(?:^|\s)(?:जो|यदि|अगर|करें|करो|कीजिए|मत)(?=\s|[।.]|$)/u.test(s))return;
     const call=/\b(?:call(?:s|ing)?|dial(?:ing)?|phone)\b|कॉल|फ़?ोन|डायल/iu;
     const sharing=/\b(?:sharing|share|disclosure|disclos(?:e|ing))\b|साझा|शेयर/iu;
     const denied=/\b(?:no|neither|denied|declined|refused|not (?:allowed|authorized|approved|permitted|call|share|make|be)|cannot|won['’]t|nahi|nahin)\b|नहीं|मना/iu;

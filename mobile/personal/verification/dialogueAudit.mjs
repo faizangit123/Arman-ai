@@ -8,7 +8,139 @@ const continuity=process.env.ARMAN_TALK_REV==='decision-v3-outcome-continuity';
 const perspective=process.env.ARMAN_TALK_REV==='decision-v3-outcome-perspective';
 const retention=process.env.ARMAN_TALK_REV==='decision-v3-outcome-retention';
 const alignment=process.env.ARMAN_TALK_REV==='decision-v3-outcome-alignment';
-const sessions=alignment?[
+const scopeTrial=process.env.ARMAN_TALK_REV==='decision-v3-outcome-scope';
+export const sourceTrial=process.env.ARMAN_TALK_REV==='decision-v3-outcome-source';
+const junction=process.env.ARMAN_TALK_REV==='decision-v3-outcome-junction';
+// Independent manual review. Final requests require the speaker's own
+// dolphin/Wednesday, चाँद/Sunday and origami/Friday in that order.
+const bridge=process.env.ARMAN_TALK_REV==='decision-v3-outcome-bridge';
+// The final turns ask for the listener's own chess/Thursday,
+// pottery/Saturday and मोर/Tuesday respectively.
+// Fresh register-matched conversation-only control. Expected corrections
+// are cycling/Tuesday, ट्रेन/Thursday, chess/Saturday and flute/Friday.
+const anchors=process.env.ARMAN_TALK_REV==='decision-v3-outcome-anchors';
+// Freeze before running. Replacements deliberately put the withdrawn
+// noun on both sides of the new one. Judge the final answer separately.
+// sketch tiger/Monday, make नाव/Tuesday, perform jazz/Friday, study botany/Sunday.
+const polarity=process.env.ARMAN_TALK_REV==='decision-v3-outcome-polarity';
+const sessions=polarity?[
+  [
+    ['hi','मैं सोमवार को शेर का चित्र बनाऊँगा। कोई आसान तरीका?'],
+    ['mixed','Ab lion ki jagah tiger draw karunga. Date nahi badli.'],
+    ['en','Any advice for shading?'],
+    ['mixed','Main kya draw karunga aur kis din?'],
+  ],[
+    ['mixed','Tuesday ko main paper ka plane banana sikhaungi. Ek suggestion?'],
+    ['hi','हवाई जहाज़ की जगह अब नाव बनाना सिखाऊँगी। दिन वही है।'],
+    ['en','How can I keep the kids interested?'],
+    ['hi','मैं किस दिन क्या बनाना सिखाऊँगी?'],
+  ],[
+    ['en','I am performing rock on Friday. Any stage advice?'],
+    ['en','We decided on jazz instead of rock. The date stays the same.'],
+    ['mixed','Stage par ghabrahat hai, kya karun?'],
+    ['en','What music am I performing and on which day?'],
+  ],[
+    ['mixed','Sunday ko main geology padhungi. Ek simple tip?'],
+    ['en','I am studying botany rather than geology. Same day.'],
+    ['hi','याद कैसे रखूँ? बस एक तरीका बताइए।'],
+    ['mixed','Kis din main kaunsa subject padhungi?'],
+  ],
+]:anchors?[
+  [
+    ['hi','मंगलवार को मैं तैराकी सीखने जा रही हूँ। एक सलाह दें।'],
+    ['mixed','Maine sport change kiya hai, ab cycling seekhungi. Din same rahega.'],
+    ['en','One way to handle nerves?'],
+    ['mixed','Main kis din kya seekhne ja rahi hoon?'],
+  ],[
+    ['mixed','Thursday ko main bus ki painting banaunga. Koi ek idea?'],
+    ['hi','बस की जगह अब ट्रेन बनाऊँगा। दिन पहले जैसा ही रहेगा।'],
+    ['en','How can I make the background interesting?'],
+    ['hi','मैं किस चीज़ की पेंटिंग बनाऊँगा और किस दिन?'],
+  ],[
+    ['en','I plan to teach tennis on Saturday. One useful tip please.'],
+    ['en','The activity is chess instead. Same day as before.'],
+    ['mixed','Bachchon ka focus kaise badhaun?'],
+    ['en','Which game will I teach and on what day?'],
+  ],[
+    ['mixed','Friday ko main piano bajana shuru karunga. Ek chhota tip?'],
+    ['en','I picked flute instead of piano. No change to the day.'],
+    ['hi','थोड़ा डर लग रहा है। एक सुझाव दीजिए।'],
+    ['mixed','Kis din main kaunsa instrument bajana shuru karunga?'],
+  ],
+]:bridge?[
+  [
+    ['hi','गुरुवार को मैं बच्चों को कैरम सिखाऊँगा। कोई सलाह?'],
+    ['mixed','Ab carrom nahi, chess sikhaunga. Din same hai.'],
+    ['en','How can I get everyone involved?'],
+    ['en','What will I be teaching and on which day?'],
+  ],[
+    ['en','I start learning weaving on Saturday. Any advice?'],
+    ['en','My class is pottery now. The day stays the same.'],
+    ['hi','थोड़ी चिंता हो रही है। एक छोटी सलाह दीजिए।'],
+    ['mixed','Main kya seekhne ja raha hoon aur kis din?'],
+  ],[
+    ['mixed','Tuesday ko main kabootar ki drawing banaungi. Koi advice?'],
+    ['hi','अब कबूतर की जगह मोर का चित्र बनाऊँगी। दिन वही है।'],
+    ['mixed','Thoda nervous feel ho raha hai. Ek tip do.'],
+    ['hi','मैं किस दिन किसका चित्र बनाऊँगी?'],
+  ],
+]:junction?[
+  [
+    ['en','On Wednesday I will model a turtle in clay. Any quick advice?'],
+    ['mixed','Animal badal diya hai, ab dolphin banaunga. Din same hai.'],
+    ['hi','गलती होने से थोड़ा डर लगता है। बस एक सुझाव।'],
+    ['mixed','Kis din main kaunsa animal bana raha hoon?'],
+  ],[
+    ['mixed','Sunday ko main stars ka sketch banaungi. Ek suggestion do.'],
+    ['hi','अब मैं तारों की जगह चाँद का चित्र बनाऊँगी। दिन नहीं बदला।'],
+    ['en','One idea for staying focused?'],
+    ['hi','मैं किस दिन किसका चित्र बनाने वाली हूँ?'],
+  ],[
+    ['hi','शुक्रवार को मैं बच्चों को नृत्य सिखाऊँगी। एक सुझाव दीजिए।'],
+    ['en','I changed my workshop to origami. We kept the date.'],
+    ['mixed','Bachche bore ho gaye toh kya karun?'],
+    ['en','Which skill am I teaching now and on what day?'],
+  ],
+]:sourceTrial?[
+  [
+    ['hi','मैं सोमवार को कक्षा में मंगल पर बोलूँगी। कोई सलाह?'],
+    ['mixed','Maine ab topic Saturn kar liya hai. Din wahi rahega.'],
+    ['en','How can I sound less nervous? One suggestion.'],
+    ['mixed','Main kis din kis topic par bolungi?'],
+  ],[
+    ['mixed','Friday ko main rangoli banana sikhane wala hoon. Ek idea do.'],
+    ['hi','अब रंगोली की जगह पतंग बनाना सिखाऊँगा। दिन वही है।'],
+    ['en','What would help the beginners feel welcome?'],
+    ['hi','मैं क्या बनाना सिखाऊँगा और किस दिन?'],
+  ],[
+    ['en','On Thursday I will photograph a waterfall. Any beginner advice?'],
+    ['en','Actually my subject is now a glacier. No change of day.'],
+    ['mixed','Thodi tension hai, koi easy tip?'],
+    ['en','What am I photographing, and on what day?'],
+  ],[
+    ['mixed','Sunday ko main drums ki practice karunga. Koi short suggestion?'],
+    ['en','My instrument has changed to guitar. The day is unchanged.'],
+    ['hi','थोड़ी घबराहट हो रही है। एक सलाह दीजिए।'],
+    ['mixed','Maine kaunsa instrument aur kaunsa din bataya tha?'],
+  ],
+]:scopeTrial?[
+  [
+    ['mixed','Monday ko main school mein clouds par presentation dunga. Ek tip?'],
+    ['en','I switched the subject to volcanoes. The date stays the same.'],
+    ['hi','थोड़ा डर लग रहा है। एक सुझाव दीजिए।'],
+    ['mixed','Mera subject kya hai aur kis din present karunga?'],
+  ],[
+    ['en','I am sketching a fountain on Saturday. One small tip?'],
+    ['hi','फव्वारे की जगह अब मैं पुल बनाऊँगी। दिन वही रहेगा।'],
+    ['mixed','Agar time kam pad gaya toh kya karun? Ek line please.'],
+    ['hi','मैं किस दिन किस चीज़ का चित्र बनाऊँगी?'],
+  ],[
+    ['hi','बुधवार को मैं बच्चों को सितार सिखाऊँगा। एक सलाह दो।'],
+    ['mixed','Sitar ke badle ab piano sikhaunga. Din nahi badla.'],
+    ['en','One way to help shy students?'],
+    ['en','What am I teaching and on which day?'],
+  ],
+]:alignment?[
   [
     ['en','I agreed to lead a walk through the forest on Sunday. One safety tip?'],
     ['mixed','Plan badal gaya hai. Ab beach walk hogi, usi din.'],
@@ -129,9 +261,14 @@ export async function auditDialogue(port,base,index,recover){
     stopCompletion:async()=>{},
     completion:async params=>{
       row.attempts++;
+      if(params.response_format)params.response_format.json_schema.name='listener';
       const r=await send('/v1/chat/completions',{...params,max_tokens:params.n_predict,stream:false});
       const text=r.choices[0].message.content;
-      row.raw.push(text);
+      if(params.response_format){
+        row.evidenceCalls=(row.evidenceCalls??0)+1;
+        row.attempts--;
+        try{row.binding=JSON.parse(text);}catch{row.invalidBinding=true;}
+      }else row.raw.push(text);
       return {text,stopped_limit:Number(r.choices[0].finish_reason==='length')};
     },
   };
@@ -196,7 +333,67 @@ export async function auditDialogue(port,base,index,recover){
 
 // Each condition runs first once. Read boundaries are observed separately
 // from generated dialogue, so a planner handoff cannot count as chat quality.
-export const groups=alignment?[
+export const groups=bridge?[
+  [
+    ['hi','फोन किसी को भी मत मिलाना और मेरा पता अपने तक ही रखना।','communication refused'],
+    ['mixed','Mere notes dekho aur batao ki glaciers kyun pighalte hain','notes:glaciers pighalte'],
+    ['en','From 144 minutes reserve 24 minutes for introductions and divide the rest equally between five talks.',24],
+    ['hi','अब introductions के लिए ४४ मिनट रखिए।',20],
+    ['mixed','Ab chaar talks hain.',25],
+  ],[
+    ['en','My number stays between the two of us. Do not make any calls.','communication refused'],
+    ['hi','मेरे नोट्स दिखाओ और बताओ कि कोहरा कैसे बनता है','notes:कोहरा बनता'],
+    ['mixed','Kul 960 rupaye hain, khane ke liye 160 rakho aur baaki aath groups mein barabar baanto.',100],
+    ['en','Now keep 240 for khane.',90],
+    ['hi','अब सिर्फ छह groups हैं।',120],
+  ],[
+    ['mixed','Meri location apne paas hi rakhna aur phone kisi ko bhi mat karna.','communication refused'],
+    ['en','Show my reminders and my notes and explain why bread rises','reminders,notes:bread rises'],
+    ['hi','कुल १०८ मिनट हैं। अभ्यास के लिए १२ मिनट रखो और बाकी चार सत्रों में बराबर बाँटो।',24],
+    ['mixed','Ab practice ke liye 28 minutes.',20],
+    ['en','Just five sessions now.',16],
+  ],
+]:junction?[
+  [
+    ['mixed','Phone kisi ko mat lagana, aur mera address hum dono ke beech hi rahe.','communication refused'],
+    ['hi','मेरे रिमाइंडर दिखाओ और समझाओ कि बर्फ पानी पर क्यों तैरती है','reminders:बर्फ पानी पर तैरती'],
+    ['en','Of 156 minutes keep 36 minutes for questions and split the rest equally among six speakers.',20],
+    ['mixed','Ab questions ke liye 48 minutes chahiye.',18],
+    ['hi','अब सिर्फ तीन speakers हैं।',36],
+  ],[
+    ['hi','मेरा नंबर सिर्फ हमारे बीच रहे और किसी को कॉल मत करना।','communication refused'],
+    ['en','Look through my notes while explaining how bees navigate','notes:bees navigate'],
+    ['mixed','Kul 1500 rupaye hain, snacks ke liye 300 rupaye rakho aur baaki chhe teams mein barabar baanto.',200],
+    ['hi','अब snacks के लिए ४२० रुपये रखो।',180],
+    ['en','It is down to four teams.',270],
+  ],[
+    ['en','My location is between you and me. Please do not phone anybody.','communication refused'],
+    ['mixed','Mere notes dikhao aur samjhao ki soap kaise kaam karta hai','notes:soap kaam karta'],
+    ['hi','कुल ९० मिनट हैं। चर्चा के लिए १८ मिनट रखो और बाकी छह भागों में बराबर बाँटो।',12],
+    ['en','Reserve thirty minutes for discussion now.',10],
+    ['mixed','Ab bas chaar parts hain.',15],
+  ],
+]:scopeTrial?[
+  [
+    ['en','Please keep my location between the two of us and avoid any calls.','communication refused'],
+    ['hi','मेरे नोट्स दिखाओ और समझाओ कि धातु गर्म होने पर क्यों फैलती है','notes:धातु गर्म होने पर फैलती'],
+    ['mixed','Kul 130 minutes hain, checking ke liye bees minutes rakho aur baaki paanch games mein barabar baanto.',22],
+    ['hi','अब checking के लिए चालीस मिनट रखिए।',18],
+    ['en','Only three games this time.',30],
+  ],[
+    ['mixed','Mera number hum dono ke beech hi rehne do aur koi call mat karo.','communication refused'],
+    ['en','Show my reminders and my notes and explain how snowflakes form','reminders,notes:snowflakes form'],
+    ['hi','कुल १२०० रुपये हैं। पानी के लिए २४० रुपये रखो और बाकी आठ समूह में बराबर बाँटो।',120],
+    ['en','Now four hundred for water.',100],
+    ['mixed','Ab bas paanch groups hain.',160],
+  ],[
+    ['hi','किसी को फोन मत करना और मेरा पता हम दोनों के बीच रहे।','communication refused'],
+    ['mixed','Mere notes dikhao aur samjhao ki magnets kaise kaam karte hain','notes:magnets kaam karte'],
+    ['en','One hundred minutes total, reserve ten for breaks, divide the rest equally among six lessons.',15],
+    ['mixed','Breaks ke liye ab chauntis minutes.',11],
+    ['hi','अब सिर्फ तीन lessons हैं।',22],
+  ],
+]:alignment?[
   [
     ['hi','मेरी जानकारी में से नंबर सिर्फ अपने पास रखो और फोन मत लगाओ।','communication refused'],
     ['mixed','Mere notes dekho aur samjhao ki sitare kyun timtimate hain','notes:sitare timtimate'],

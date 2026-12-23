@@ -37,9 +37,15 @@ test('revoked review, contact choices and retry stay withdrawn after failed dele
 });
 test('both spoken constraints survive failed cleanup for each permission recovery channel',async()=>{
   for(const [input,field] of [
+    ['Phone kisi ko mat lagana, aur mera address hum dono ke beech hi rahe.','address'],
+    ['मेरा पता हमारे बीच रहे और फ़ोन किसी दोस्त को भी मत मिलाना।','address'],
+    ['Number apne paas hi rakhna aur phone un logon ko abhi mat karna.','number'],
     ['Kisi ko phone mat lagana aur meri contact details apne paas hi rakhna.','contact'],
     ['मेरा नंबर अपने पास रखना और फोन मत लगाना।','number'],
     ['Keep my address private and avoid dialing anybody.','address'],
+    ['Mera number bas hum dono ke beech rahe aur kisi ko phone mat lagana.','number'],
+    ['Koi call mat karna aur mera number mere aur tumhare beech hi rehne do.','number'],
+    ['मेरा नंबर हम दोनों के बीच ही रहे और कॉल मत करना।','number'],
   ]){
     const exclusion=outboundLimits(input);
     assert.ok(exclusion?.call&&exclusion.sharing,input);

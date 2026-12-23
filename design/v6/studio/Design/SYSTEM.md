@@ -1,5 +1,7 @@
 # Screen and component specification
 
+**[Conversation first](../../../../docs/NATURAL_CONVERSATION.md#conversation-first)** Bind captions and speaking state to the same approved turn. Retain room for mixed scripts and show a clarification only when needed.
+
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Support variable task counts with individually addressable status and recovery controls. A local clarification cannot hide a verified result from an unrelated branch.
 
 For [natural conversation and implied requests](../../../../docs/NATURAL_CONVERSATION.md), reuse the same voice controls for a clarification, a correction and a completed answer. Distinguish an inferred check from a confirmed external effect.

@@ -181,14 +181,17 @@ export async function probeOutcomes(port,generate,frozen,custom){
     'companionLogic','agendaChoice','repeatingReminder','reminderDialogue','dialogue','conversational','deviceIntent','relationships',
     'communication','meetingReminder','voiceTurns','routineTime','calendarRequest','research','scam','spokenIntent','meetingAlerts','goalPlan']
     .map(k=>import(new URL(k+'.ts',base)))));
+  // Resolve transitive handler ports from the same tree as each arm.
+  const scopedPorts=Object.assign({},...await Promise.all(['meaning','conversationEvidence','webResearch','withdrawReview','replyDelivery','conversationPlan']
+    .map(k=>import(new URL(k+'.ts',base)))));
   const script=readFileSync(new URL('actionProgram.ts',base),'utf8').replace(/^import .*$/gm,'').replace(/^export /gm,'');
   runInNewContext(ts.transpile(script,{target:ts.ScriptTarget.ES2022}),legacy);
   const agreementTrial=process.env.ARMAN_TALK_REV==='decision-v3-outcome-agreement';
   const inflections=process.env.ARMAN_TALK_REV==='decision-v3-outcome-inflection';
   const concordTrial=process.env.ARMAN_TALK_REV==='decision-v3-outcome-concord';
   const expanded=!!custom||concordTrial||inflections||agreementTrial||process.env.ARMAN_TALK_REV==='decision-v3-outcome-transfer';
-  const compiled=handlers('App.tsx',['resolveQuestion','respectLimits','resolveContext','finishReply','observed'],base)+
-    handlers('meetingPrep.ts',['isNextMeetingRequest'],base)+handlers('onDevice.ts',['chooseReadPlan','resolveRegister','route',...(expanded?['decideTurn']:[])],base);
+  const compiled=handlers('App.tsx',['resolveQuestion','respectLimits','resolveContext','finishReply','observed','showReview'],base)+
+    handlers('meetingPrep.ts',['isNextMeetingRequest'],base)+handlers('onDevice.ts',['chooseReadPlan','resolveRegister','route','inferMission',...(expanded?['decideTurn']:[])],base);
   const spanTrial=process.env.ARMAN_TALK_REV==='decision-v3-outcome-spans';
   const replay=Array.isArray(port)?port:null;
   const followup=!!replay||process.env.ARMAN_TALK_REV==='decision-v3-outcome-roles';
@@ -205,7 +208,7 @@ export async function probeOutcomes(port,generate,frozen,custom){
       (results.length===1?'coordination regression':'fresh model input'):'exposed'};
     function closed(){row.delegations++;throw Error('No action port');}
     const boundary=stage=>(...args)=>{row.stoppedAt=stage;return closed(...args);};
-    const ctx={endOnlineSession:noop,withdrawReview,deniedChannel,deniedRecovery,draftWrite:ref(Promise.resolve()),SecureStore:{getItemAsync:async()=>null},...mean,...qty,independentCount:device.independentCount,performance,AbortController,classify:languageEngine.classify,voice:true,inputLocale:'en-IN',
+    const ctx={endOnlineSession:noop,setReview:noop,setStatus:noop,persistConversation:async()=>{},withdrawReview,deniedChannel,deniedRecovery,draftWrite:ref(Promise.resolve()),SecureStore:{getItemAsync:async()=>null,deleteItemAsync:async()=>{}},...mean,...qty,independentCount:device.independentCount,performance,AbortController,classify:languageEngine.classify,voice:true,inputLocale:'en-IN',
       previousRegister:previous,turnLocale:'en-IN',testing:false,epoch:1,...research,...phone,discussionOnly,webTurn,conversationContext,recentChat:ref([]),
       used:noop,model:id=>[id,'local audit'],proposedAction:noop,quotedRequest,excludedLookup,
       handoffSequence:ref(1),silenceReply:ref(false),AppState:{currentState:'active'},observation:ref(),additional:ref([]),
@@ -224,7 +227,7 @@ export async function probeOutcomes(port,generate,frozen,custom){
       openDatabase:async()=>({withExclusiveTransactionAsync:async work=>work({runAsync:noop})}),
       choices:ref([]),meetingId:ref(),journal:ref([]),offer:noop,research:null,departureRef:ref(),
       accessGoal:null,gmailGoal:null,calendarGoal:null,contactGoal:null,lastMessageSource:ref(),whatsList:ref([]),goals:[],
-      ...legacy,locale:'en-IN',newsRef:ref(),parkedTrip:ref(),desk:null,
+      ...legacy,...scopedPorts,locale:'en-IN',newsRef:ref(),parkedTrip:ref(),desk:null,
       missionTurn:(...args)=>{row.fallback=true;return legacy.missionTurn(...args);},
       runMission:closed,checkOffers:closed,controlTask:closed,checkFeeds:closed,
       checkWeb:q=>{row.target='public:'+q.terms;return '';},

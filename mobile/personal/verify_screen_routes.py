@@ -1,7 +1,8 @@
 """Exercise navigation, schedule detail and connection screens at larger Android text size."""
 from verify_design import capture, element, tap
-from verify_actions import enter
-from verify_meeting import install_release, reduced_motion, reset_activity, shell
+import time
+from verification.android_evidence import labels_of
+from verify_meeting import install_release, reduced_motion, reset_activity, shell, read_test_screen, package
 
 
 def menu(label):
@@ -24,9 +25,22 @@ def organizer():
     menu('Notes, reminders and tools')
     tap('Reminders', scroll=True)
     tap('Add reminder in conversation')
-    element('What should I remind you to do?')
-    enter('Cancel reminder')
-    element('Reminder cancelled.')
+    # Generated clarification and cancellation wording can vary. Look
+    # for the actual empty review card and its removal, not a sentence.
+    element('Waiting for a time', scroll=True)
+    element('Cancel reminder', scroll=True)
+    capture('reminder-empty-review-large-text')
+    tap('Cancel reminder', scroll=True)
+    for _ in range(16):
+        tree = read_test_screen()
+        if tree is not None:
+            labels = labels_of(tree, package)
+            if ('Conversation history' in labels and
+                    not {'Waiting for a time', 'Set reminder', 'Cancel reminder'}.intersection(labels)):
+                break
+        time.sleep(.5)
+    else:
+        raise AssertionError('Reminder review removal was not observed')
     print('Briefing, memory and reminder routes passed at 130% text.', flush=True)
 
 

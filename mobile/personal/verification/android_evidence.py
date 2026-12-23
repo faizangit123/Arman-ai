@@ -448,3 +448,50 @@ def read_metrics(labels):
             return None
         result['transport'] = transport
     return result
+
+
+class GroupEvidence:
+    """Inspect a fresh typed run. One screen may expose only part of the list."""
+    def __init__(self, topics):
+        if not 2 <= len(topics) <= 4 or len(set(topics)) != len(topics):
+            raise ValueError('Use two to four distinct synthetic topics')
+        self.topics = tuple(topics)
+        self.reset()
+
+    def reset(self):
+        self.rows = set()
+        self.workers = None
+        self.header = None
+
+    def observe(self, labels):
+        if any(s.startswith(('Stop checking sources', 'Retry question ', 'Resume question ', 'Pause question ')) for s in labels):
+            self.reset()
+            return
+        for label in labels:
+            header = re.fullmatch(r'Research · (\d+) of (\d+) with sources', label)
+            if header:
+                if tuple(map(int, header.groups())) != (len(self.topics),)*2:
+                    self.reset()
+                    return
+                self.header = label
+        if not self.header:
+            return
+        if any(s.startswith('Questions · ') for s in labels):
+            counters = read_metrics(labels)
+            web = counters and counters['queues'].get('web')
+            if not web or web['started'] != len(self.topics) or self.workers and web != self.workers:
+                self.reset()
+                return
+            self.workers = web
+        for label in labels:
+            row = re.fullmatch(r'(\d+)\. (.+?)(?:,? (?:[1-9]\d* sources? · Read answer))?', label)
+            if not row:
+                continue
+            index = int(row[1])-1
+            if not 0 <= index < len(self.topics) or row[2].casefold() != self.topics[index]:
+                self.reset()
+                return
+            self.rows.add(index)
+        if self.workers and len(self.rows) == len(self.topics):
+            return dict(sourced_rows=len(self.rows), workers=self.workers,
+                        provider_success='unverified', audible_speech='unverified')

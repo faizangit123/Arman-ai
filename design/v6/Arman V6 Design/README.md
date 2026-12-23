@@ -1,5 +1,7 @@
 # Arman AI · V6 design handoff
 
+**[Conversation first](../../../docs/NATURAL_CONVERSATION.md#conversation-first)** Use live generated text for conversation surfaces. Keep the approved spacing and check wrapping with mixed scripts and large accessibility text.
+
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Verify the approved V6 layout with an unpunctuated multi-part request, a short Hinglish clarification and a corrected Hindi answer on small and large screens.
 
 For [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md), present a direct answer, brief uncertainty or a focused clarification. Keep tool details available without forcing the user to type a command.

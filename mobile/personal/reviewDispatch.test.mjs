@@ -379,7 +379,7 @@ test('grouped public results deliver only independent current passages, retainin
   const item=(site,delta=0)=>({site,passage:'fixture passage '+delta,url:'https://'+site+'/article',checked:Date.now()-delta});
   const rows=[item('first.example',20),item('first.example',15),item('other.example',10)];
   const report={items:rows,query:{terms:'test'},selected:0};
-  Object.assign(port,{answered,additional:ref([]),staleWeb,pageComparison,setGroupPage(){},rememberGroup(){},keepWeb:row=>port.web=row});
+  Object.assign(port,{waitingFor:(await import('./researchGroup.ts')).waitingFor,answered,additional:ref([]),staleWeb,pageComparison,setGroupPage(){},rememberGroup(){},keepWeb:row=>port.web=row});
   await port.groupCommand({rows:[{report,query:report.query}],selected:0},0);
   assert.equal(port.web,report);
   assert.equal(facts[0].site,rows[0].site);

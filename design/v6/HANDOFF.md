@@ -1,5 +1,7 @@
 # V6 Android implementation notes
 
+**[Conversation first](../../docs/NATURAL_CONVERSATION.md#conversation-first)** Pass the approved generated reply, active speaker, turn revision and cancellation state to the voice and caption surfaces. Sample dialogue remains illustrative.
+
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Pass the current goal, owner, fact revision and evidence status into the overlay. On return, reconcile superseded actions before displaying a completion state.
 
 For [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md), include the clarification, interruption, corrected task and grounded answer states. Preserve the same voice session across the main stage and floating companion.

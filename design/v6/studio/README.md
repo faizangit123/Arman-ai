@@ -1,5 +1,7 @@
 # V6 character production files
 
+**[Conversation first](../../../docs/NATURAL_CONVERSATION.md#conversation-first)** Keep the approved character assets. The application supplies listening and speech events so the character can follow generated dialogue of varying duration.
+
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Exercise an interrupted multilingual sequence with out-of-order results. Compare studio cues with actual runtime playback before recording acceptance.
 
 For [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md), connect the approved character to listening, clarification, waiting and actual speech events. Keep the rig unchanged.

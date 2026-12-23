@@ -1,5 +1,7 @@
 # Arman AI · V6 floating companion
 
+**[Conversation first](../../../docs/NATURAL_CONVERSATION.md#conversation-first)** Carry the authorized conversation into the floating view and back. Suppress superseded text and duplicate speech when focus changes.
+
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep corrections scoped to the selected task when switching from the bubble to the app. An interrupted reply cannot restore an old subject or speak over a new one.
 
 Support [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md) through compact follow-ups after handoff. Keep the current task and prevent stale results from replacing a corrected answer.

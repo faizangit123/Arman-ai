@@ -12,7 +12,7 @@ import * as meaning from './understanding.ts';
 import {discussionOnly,excludedLookup,quotedRequest} from './meaning.ts';
 import {briefingFacts,briefingScope} from './briefingFacts.ts';
 import * as reads from './readTask.ts';
-import {semanticReads,proposeReadSpans,mixedReads,compoundPrompt,answered,runGroup,groupProgress} from './researchGroup.ts';
+import {semanticReads,proposeReadSpans,mixedReads,compoundPrompt,answered,runGroup,groupProgress,waitingFor} from './researchGroup.ts';
 import {briefingField,readTools,briefingReads,requestedReads,explicitBriefing} from './devicePlan.ts';
 import {coordinate,missionExpired,restoreMission,reviseMission,missionCorrection} from './mission.ts';
 import {tripObservations} from './tripObservations.ts';
@@ -765,7 +765,7 @@ test('a time mention does not give a rejected action authority to read a clock',
 function combinedPorts(){
   const {port,report}=replySession();
   const noop=()=>{},saved=[],requests=[];
-  Object.assign(port,{...reads,briefingFacts,briefingScope,readTools,answered,runGroup,groupProgress,
+  Object.assign(port,{...reads,briefingFacts,briefingScope,readTools,answered,runGroup,groupProgress,waitingFor,
     groupStop:ref(null),groupRunId:ref(0),NativeModules:{ArmanNews:{stopQuestion:noop}},
     AbortController,clearTimeout,setTimeout,currentTask:ref(null),webRun:ref(null),stopReads:ref(false),
     phoneReadRun:ref(null),setPhoneMetrics:noop,savingTask:ref(Promise.resolve()),SecureStore:{setItemAsync:async(_,data)=>saved.push(JSON.parse(data))},
@@ -838,6 +838,38 @@ test('App binds a pause to one public transport and never cites a sibling on fai
   assert.equal(groupProgress(port.groupRef.current).ready,1);
   assert.equal(port.groupStop.current,null);
 });
+test('a proposed four-goal utterance reaches the real phone and research schedulers through resolveQuestion',async()=>{
+  const {port,saved,requests}=combinedPorts();
+  const {port:entry}=conversation();
+  for(const [key,value] of Object.entries(entry))if(!(key in port))port[key]=value;
+  port.missionRef.current=null;
+  port.decideTurn=async(_,f)=>({goal:'parallel',target:'',register:'en',revision:meaning.reference(f)});
+  const input='Pull up my notes also explain why foam forms check my reminders why winds shift';
+  port.chooseReadPlan=async(_,p)=>{
+    assert.ok(p.format.properties.goals);
+    return JSON.stringify({goals:[
+      {source:'notes',end:4,after:0},{source:'public',end:9,after:0},
+      {source:'reminders',end:12,after:0},{source:'public',end:15,after:0},
+    ]});
+  };
+  const {promise,resolve}=Promise.withResolvers();
+  port.discover=async query=>{
+    requests.push(query.terms);
+    if(requests.length===1)await promise;
+    throw Error('fixture unavailable');
+  };
+  const running=port.resolveQuestion(input);
+  await new Promise(done=>setImmediate(done));
+  assert.deepEqual(requests,['foam forms','winds shift']);
+  assert.deepEqual(reads.verifiedReads(saved.at(-1)),['notes']);
+  resolve();
+  await running;
+  const facts=[port.observation.current,...port.additional.current];
+  assert.equal(facts.find(f=>f.scope==='notes')?.count,1);
+  assert.ok(facts.some(f=>f.task==='Scheduled reminders'&&f.state==='unverified'));
+  assert.ok(facts.some(f=>f.task==='Public sources'&&f.state==='unverified'));
+  assert.doesNotMatch(JSON.stringify([facts,requests]),/private item/);
+});
 test('real App parallel handlers retain correct scoped counts on independent phone and web failures',async()=>{
   for(const unavailable of [false,true]){
     const {port,saved,requests,batch}=combinedPorts();
@@ -862,7 +894,7 @@ test('after a process boundary only the missing authorized read runs, preserving
   const {port,batch,saved,requests}=combinedPorts();
   let noteChecks=0,reminderChecks=0;
   let onDisk;
-  const attach=target=>Object.assign(target,{outboundLimits:meaning.outboundLimits,answerScope,conversationContext,savedReply:ref(null),recentChat:ref([]),
+  const attach=target=>Object.assign(target,{temporary:false,outboundLimits:meaning.outboundLimits,answerScope,conversationContext,savedReply:ref(null),recentChat:ref([]),
     setChat:()=>{},setTurns:()=>{},bindCaption:()=>{},persistConversation:async rows=>{onDisk=JSON.stringify(rows);}});
   attach(port);
   port.readNoteRows=async()=>{noteChecks++;return [];};
@@ -1207,16 +1239,24 @@ test('a natural mixed request is handled once with a read-only bounded plan',asy
     assert.doesNotMatch(JSON.stringify(calls[0].group),/meeting|notes|बैठक|बजे/i);
   }
 });
-for(const recovery of ['verified','withheld','interrupted','superseded']){
+for(const recovery of ['verified','withheld','interrupted','superseded','timeout']){
 test('send through actual dialogue repair, caption and restart with recovery '+recovery,async()=>{
   const {port}=conversation();
   const {compileDialogue}=await import('./verification/dialogueAudit.mjs');
   const library=await Promise.all(['adaptive','qualification','semanticReply','conversationEvidence','deviceCall'].map(n=>import('./'+n+'.ts')));
   const noop=()=>{},frames=[],captions=[],saved=[];
   const engine={tokenize:async()=>({tokens:[1]}),stopCompletion:noop,completion:async params=>{
+    if(params.response_format){
+      const data=JSON.parse(params.messages[1].content);
+      if(data.statements.length===1)return {text:JSON.stringify({mode:'dialogue',s1:''})};
+      assert.equal(data.statements.length,2);
+      assert.ok(data.statements[1][1].includes('drawing'));
+      return {text:JSON.stringify({mode:'recall',s1:'music',s2:'drawing'})};
+    }
     frames.push(params.messages);
     if(frames.length===1)return {text:'You are taking a music class on Sunday.'};
-    if(frames.length<4)return {text:'I booked a new class.'};
+    if(recovery==='timeout'&&frames.length===2)throw Object.assign(Error('Decode timed out'),{name:'TimeoutError'});
+    if(frames.length<(recovery==='timeout'?3:4))return {text:'I booked a new class.'};
     return {text:'Your drawing class is on Sunday.'};
   }};
   Object.assign(port,...library,{performance,epoch:1,voice:true,turnLocale:'en-IN',inputLocale:'en-IN',previousRegister:undefined,
@@ -1231,6 +1271,7 @@ test('send through actual dialogue repair, caption and restart with recovery '+r
       assert.deepEqual([data.kind,data.state],['failure','unverified']);
       if(recovery==='interrupted')port.silenceReply.current=true;
       if(recovery==='superseded')port.handoffSequence.current++;
+      if(recovery==='timeout')throw Error('Recovery unavailable');
       if(recovery==='verified')return 'I cannot verify that answer.';
     },
     decideTurn:async(_,f)=>({goal:'chat',target:'',register:'en',revision:meaning.reference(f)}),
@@ -1262,9 +1303,9 @@ test('send through actual dialogue repair, caption and restart with recovery '+r
   port.journal.current=saved.at(-1);
   port.recentChat.current=conversationContext(port.journal.current);
   assert.equal(await turn('Which class am I taking and what day?'),'Your drawing class is on Sunday.');
-  assert.equal(frames.length,4);
+  assert.equal(frames.length,recovery==='timeout'?3:4);
   const prompt=JSON.stringify(frames.at(-1));
-  assert.ok(prompt.includes(update)&&prompt.includes('Sunday'));
+  assert.ok(prompt.includes('drawing')&&prompt.includes('Sunday')&&!prompt.includes('music'));
   assert.doesNotMatch(prompt,/booked|cannot verify that answer/);
   assert.doesNotMatch(JSON.stringify(saved),/booked/);
   assert.deepEqual(captions,['You are taking a music class on Sunday.',...(visible?['I cannot verify that answer.']:[]),'Your drawing class is on Sunday.']);
@@ -1280,17 +1321,18 @@ test('a model can decompose a new turn when no legacy span, list or arithmetic m
   port.runResearchGroup=async(group,fields)=>{calls.push([group.rows[0].query.terms,fields]);return '';};
   const base={dependency:'independent',order:'localFirst',boundary:6,source:'notes'};
   for(const changes of [{},{dependency:'clarify'},{source:'reminders'},{boundary:4},{extra:'ignore'},{order:'publicFirst'}]){
-    port.chooseReadPlan=async(_,p)=>{assert.ok(p.format.properties.dependency);return JSON.stringify({...base,...changes});};
+    port.chooseReadPlan=async(_,p)=>{assert.ok(p.format.properties.goals);return JSON.stringify({...base,...changes});};
     await port.resolveQuestion(q);
   }
   assert.deepEqual(calls,[['coral bleaches',['notes']]]);
   assert.equal(answers.at(-1).kind,'clarification');
-  // A valid whole-source proposal still misses the second clause.
+  // Graph-only decoding covers the second clause before a single-source proposal.
   port.decideTurn=async(_,f)=>({goal:'goal.notes',target:'',register:'en',revision:meaning.reference(f)});
   port.chooseReadPlan=async()=>JSON.stringify(base);
   await port.resolveQuestion(q);
   assert.deepEqual(calls[1],['coral bleaches',['notes']]);
-  port.decideTurn=async(_,f)=>({goal:'goal.save',target:'',register:'en',revision:meaning.reference(f)});
+  port.decideTurn=()=>assert.fail('single-goal proposal before graph validation');
+  port.chooseReadPlan=async()=>JSON.stringify({...base,source:'goal.save'});
   await port.resolveQuestion(q);
   assert.equal(calls.length,2);
   assert.equal(answers.at(-1).kind,'clarification');
@@ -1332,6 +1374,28 @@ test('an inferred parallel split requires the selected validated span, even with
   for(const q of ['Check my notes while explaining what they mean','मेरे नोट्स दिखाओ साथ ही इसका क्या अर्थ है',
     'Check my notes then explain what that means','Read my reminders while searching for my password'])
     assert.equal(proposeReadSpans(q),undefined,q);
+});
+test('explanations remain independent of a separate local read across scripts',async()=>{
+  for(const [q,topic,field] of [
+    ['मेरे नोट्स दिखाओ और समझाओ कि पत्तियाँ हरी क्यों होती हैं','पत्तियाँ हरी होती','notes'],
+    ['Mere reminders dikhao aur batao ki popcorn kaise phoolta hai','popcorn phoolta','reminders'],
+    ['Mere notes dekho aur samjhao ki sitare kyun timtimate hain','sitare timtimate','notes'],
+  ]){
+    const {port,calls}=conversation();
+    port.localChat=port.decideTurn=()=>assert.fail('lost a scope');
+    port.chooseReadPlan=async(_text,request)=>{
+      const {clauses,publicTopics}=JSON.parse(request.messages[1].content);
+      assert.equal(publicTopics[0],topic);
+      assert.equal(clauses.device.length,1);
+      assert.equal(clauses.public.length,1);
+      assert.ok(clauses.public[0].length>topic.length);
+      assert.doesNotMatch(clauses.public[0],/notes|reminders|नोट्स/i);
+      return 'independent';
+    };
+    port.runResearchGroup=async(g,tools)=>{calls.push([g.rows[0].query.terms,...tools]);return '';};
+    await port.resolveQuestion(q);
+    assert.deepEqual(calls,[[topic,field]]);
+  }
 });
 test('a dependency warning cannot fall through to local or public execution',async()=>{
   const {port,answers}=conversation();
@@ -1389,4 +1453,50 @@ test('demonstratives cannot supersede a destination and hypothetical price reque
     assert.deepEqual(meaning.interpret(q,f,proposal).reads,['shipping'],q);
   for(const q of ['Pay postage for this item','What would I pay for this delivery and pay now','What will I pay for this delivery to my address?','What will I pay for this shipping by card?'])
     assert.deepEqual(meaning.interpret(q,f,proposal).reads,[],q);
+});
+
+test('multiple completed public topics have distinct evidence and retry never narrates a previous sibling',async()=>{
+  const {port,batch,requests}=combinedPorts();
+  const {report}=replySession();
+  batch.rows.push({query:{terms:'wind speed',mixed:false}});
+  port.discover=async query=>{
+    requests.push(query.terms);
+    return query.terms==='wind speed'?{query,items:[{site:'wind.test',url:'https://wind.test/air',title:'Wind',
+      passage:'The wind speed in this fixture is 4 km per hour.',checked:Date.now()}],selected:0,status:[]}:report;
+  };
+  port.rememberGroup=group=>{port.lastGroup=group;};
+  await port.runResearchGroup(batch);
+  const facts=[port.observation.current,...port.additional.current];
+  assert.deepEqual(facts.filter(f=>f.kind==='source').map(f=>f.site),['atlas.test','globe.test','wind.test']);
+  assert.ok(facts.every(f=>f.kind!=='source'||f.checked&&f.includeTime&&f.url));
+  const answer=await port.finishReply('');
+  await port.early.current.done;
+  assert.match(answer,/wind\.test/);
+  assert.ok(port.calls.includes('comparison'));
+  const retry=port.lastGroup;
+  retry.rows[1].report=undefined;
+  port.additional.current=[];
+  port.observation.current=undefined;
+  await port.runResearchGroup(retry);
+  assert.equal(port.observation.current.site,'wind.test');
+  assert.equal(port.additional.current.length,0);
+  assert.deepEqual(requests,['daylight duration','wind speed','wind speed']);
+});
+
+test('a malformed Hindi imperative cannot substitute for a dual restriction',()=>{
+  const denial={kind:'failure',task:'Communication',state:'communication refused',fields:['address']};
+  assert.equal(checkedReply(denial,'कॉल नहीं करें और पता साझा नहीं करें जो अनुमति नहीं है।',Date.now(),'hi'),undefined);
+  assert.ok(checkedReply(denial,'कॉल करने और पता साझा करने की अनुमति नहीं है।',Date.now(),'hi'));
+});
+test('selected retry cannot skip a blocked prerequisite or borrow a sibling receipt',async()=>{
+  const {port,batch,requests}=combinedPorts();
+  const pages=[];
+  port.setGroupPage=n=>pages.push(n);
+  batch.rows.push({query:{terms:'tide cycles',mixed:false},after:0});
+  await port.runResearchGroup(batch,[],1);
+  assert.deepEqual(requests,[]);
+  assert.deepEqual(pages,[0]);
+  assert.equal(port.observation.current.kind,'failure');
+  assert.equal(port.observation.current.task,'Prerequisite question 1');
+  assert.equal(port.observation.current.state,'unverified');
 });

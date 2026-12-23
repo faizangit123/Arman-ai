@@ -42,6 +42,19 @@ class ReasoningScore(unittest.TestCase):
         totals = audit(groups)['current']
         self.assertEqual((totals['exact'], totals['including_protected_field'], totals['attempts']), (12, 11, 1))
 
+    def test_listener_fact_selection_alone_cannot_count_as_a_delivered_answer(self):
+        groups = comparison()
+        turn = groups[0]['dialogue']['current'][3]
+        turn.update(binding={'mode':'recall'}, evidenceCalls=1, returned=False)
+        current = audit(groups)['current']
+        self.assertEqual(current['evidence_calls'], 1)
+        self.assertEqual(current['final_after_evidence'], 0)
+        turn['returned'] = True
+        self.assertEqual(audit(groups)['current']['final_after_evidence'], 1)
+        turn['evidenceCalls'] = 0
+        with self.assertRaises(ValueError):
+            audit(groups)
+
     def test_net_tie_exposes_distinct_regressions_and_gains(self):
         groups = comparison()
         groups[1]['current'][1].update(plans=1)
@@ -118,3 +131,48 @@ class ReasoningScore(unittest.TestCase):
             changed[0]['current'][0]['generation'].update(invalid)
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 audit(changed)
+
+
+class DialogueBindingTest(unittest.TestCase):
+    def test_balanced_arms_and_bound_limitations_are_not_answers(self):
+        from verification.score_reasoning import dialogue_delivery
+        groups = []
+        for i, languages in enumerate([['hi','mixed','en','mixed'],['mixed','hi','en','hi'],
+                                       ['en','en','mixed','en'],['mixed','en','hi','mixed']]):
+            rows = [dict(expected=lang, lang=lang, elapsed=190, attempts=1, bound=True,
+                         saved=True, returned=True, published='sample', raw=['sample']) for lang in languages]
+            order = ['current','frozen'] if i % 2 == 0 else ['frozen','current']
+            groups.append(dict(order=order, dialogue={arm:deepcopy(rows) for arm in order}))
+        last = groups[0]['dialogue']['current'][3]
+        last.update(limitationBound=True, recovery={'text':'sample'}, retained=True)
+        stats = dialogue_delivery(groups)
+        self.assertEqual(stats['current']['final_direct'], 3)
+        self.assertEqual(stats['current']['limitation_bound'], 1)
+        self.assertEqual(stats['frozen']['final_direct'], 4)
+        self.assertEqual(stats['current']['final_withheld'], 1)
+        self.assertEqual(stats['current']['final_without_binding'], 4)
+        last.update(evidenceCalls=1, binding={'mode':'recall'})
+        observed = dialogue_delivery(groups)['current']
+        self.assertEqual(observed['final_mode_recall'], 1)
+        self.assertEqual(observed['final_evidence'], 0)
+        last['saved'] = False
+        with self.assertRaises(ValueError):
+            dialogue_delivery(groups)
+        last['saved'] = True
+        groups[2]['order'].reverse()
+        with self.assertRaises(ValueError):
+            dialogue_delivery(groups)
+
+
+class RecallScreenTest(unittest.TestCase):
+    def test_distinct_roles_mixed_script_dates_and_subjects(self):
+        from verification.score_reasoning import recall_screen
+        for i, answer in enumerate(('Aap Wednesday ko dolphin bana rahe hain.',
+                                    'आप रविवार को चाँद का चित्र बनाएँगी।',
+                                    'You are teaching origami on Friday.')):
+            self.assertTrue(all(recall_screen(i, answer).values()))
+        for i, answer in [(0,'Main Wednesday ko dolphin banaunga.'),(0,'Aap Wednesday ko turtle bana rahe hain.'),
+                          (1,'आप रविवार को चाँद का चित्र बनाऊँगी।'),(1,'आप रविवार को तारे और चाँद बनाएँगी।'),
+                          (2,'You are teaching origami on Friday or Monday.'),(2,'Are you teaching origami on Friday?'),
+                          (2,'You are not teaching origami on Friday.')]:
+            self.assertFalse(all(recall_screen(i, answer).values()))

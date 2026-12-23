@@ -1,5 +1,7 @@
 # Android route and state map
 
+**[Conversation first](../NATURAL_CONVERSATION.md#conversation-first)** When a route resumes, restore the current conversation and task revision. A delayed response from an earlier route must not overwrite a correction.
+
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Map goals and dependencies to stable task IDs. Keep each corrected fact and receipt tied to its revision. Restore only eligible work and reject delayed completions for an earlier target.
 
 Trace [natural conversation and implied requests](../NATURAL_CONVERSATION.md) through intent, authorized context, missing evidence, tool validation, execution and spoken result. A missed keyword must not prevent semantic planning. Guard against stale results and duplicate dispatch after plan reconciliation.

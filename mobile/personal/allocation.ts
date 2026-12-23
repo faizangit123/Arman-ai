@@ -114,7 +114,13 @@ export function allocationPlan(input:string,stored?:Allocation,proposed=false):P
       const context=left.split(/\s+/u).filter(Boolean).slice(-3).join(' ');
       const marker=value.tail.trim().replace(/^(?:minutes?|mins?|rupees?|minat|मिनट|रुपये?)\s*/iu,'').split(/[,;।.!?]/u)[0].trim().split(/\s+/u)[0];
       if(total.test(marker)||total.test(context)&&!reserve.test(context))return 'total';
-      if(reserve.test(marker)||reserve.test(context))return 'reserved';
+      // An imperative directly before the next measured amount
+      // governs that amount. A postposition or sentence break instead
+      // leaves the predicate attached to the current amount.
+      const next=values[i+1];
+      const governsNext=next?.unit&&reserve.test(marker)&&
+        value.tail.trim().endsWith(marker)&&!/[,.!?;।]/u.test(value.tail);
+      if(reserve.test(context)||reserve.test(marker)&&!governsNext)return 'reserved';
     });
     const choices:Role[][]=[];
     if(values.length===3&&!values.some(v=>v.unit&&v.unit!==unit)){

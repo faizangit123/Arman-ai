@@ -186,6 +186,54 @@ test('unfamiliar split, blocked private dependencies and public correction acros
   assert.deepEqual(network.map(q=>q.terms),['avalanches start','glaciers retreat']);
   assert.doesNotMatch(JSON.stringify([network,snapshot]),/PRIVATE_FIXTURE|notes|look at/i);
 });
+test('variable plan checks every span, orders dependent evidence and survives selective recovery',async()=>{
+  const parts=['Pull up my notes','also explain why foam forms','check my reminders','also explain how soap works','why winds shift'];
+  const words=parts.map(x=>x.split(' ').length);
+  const ends=words.map((_,i)=>words.slice(0,i+1).reduce((a,b)=>a+b,0));
+  // Keep the prerequisite explicit. The last question is unrelated.
+  const proposal=semanticReads(parts.join(' '));
+  const goals=['notes','public','reminders','public','public'].map((source,i)=>({source,end:ends[i],after:i===3?2:0}));
+  const parse=(steps)=>proposal.select(JSON.stringify({goals:steps}));
+  const plan=parse(goals);
+  assert.deepEqual(plan.phone,['notes','reminders']);
+  assert.deepEqual(plan.group.rows.map(r=>r.query.terms),['foam forms','soap works','winds shift']);
+  assert.equal(plan.group.rows[1].after,0);
+  for(const patch of [{after:4},{after:5},{source:'sms'},{end:30},{source:'notes'},{extra:true}]){
+    const bad=structuredClone(goals);Object.assign(bad[3],patch);
+    assert.equal(parse(bad),undefined);
+  }
+  assert.equal(parse(goals.slice(0,-1)),undefined);
+  const held=gate(),calls=[];
+  const work=runGroup(plan.group,{...base(),fetch:async(q,prior,signal,index)=>{
+    calls.push(index);
+    if(!index)await held.pending;
+    return report(q);
+  }});
+  await tick();
+  assert.deepEqual(calls,[0,2]);
+  held.release();await work;
+  assert.deepEqual(calls,[0,2,1]);
+  const stored=JSON.parse(JSON.stringify(plan.group));
+  const revised=reviseQuestion(restoreGroup(stored),0,'How do bubbles form?');
+  assert.ok(revised.rows[2].report);
+  assert.equal(revised.rows[1].report,undefined);
+  await runGroup(revised,{...base(),only:1,fetch:()=>assert.fail('dependency absent')});
+  const retried=[];
+  await runGroup(revised,{...base(),fetch:async(q,p,s,i)=>{retried.push(i);return report(q);}});
+  assert.deepEqual(retried,[0,1]);
+  stored.rows[0].after=1;
+  assert.equal(restoreGroup(stored),null);
+});
+test('a private-dependent search has no dispatch, even in a larger plan',()=>{
+  const input='Show my notes and explain their contents and explain how fog forms';
+  const p=semanticReads(input);
+  const steps=[{source:'notes',end:3,after:0},{source:'public',end:7,after:1},{source:'public',end:12,after:0}];
+  const plan=p.select(JSON.stringify({goals:steps}));
+  assert.deepEqual(plan.unresolved,[2]);
+  assert.deepEqual(plan.group.rows.map(r=>r.query.terms),['fog forms']);
+  steps[1].after=0;
+  assert.equal(p.select(JSON.stringify({goals:steps})),undefined);
+});
 test('mixed tasks isolate explicit local checks from each public question',()=>{
   const plan=mixedReads('What is ocean acidification and my reminders and what time is it?');
   assert.deepEqual(plan.phone,['reminders','clock']);
@@ -246,4 +294,44 @@ test('an invalid group cannot turn into a combined web lookup',async()=>{
     assert.equal(webTurn(text),undefined);
   }
   assert.equal(researchGroup('What is gravity and what is friction').rows.length,2);
+});
+
+test('refresh keeps the dependency graph and changing source availability invalidates descendants only',async()=>{
+  const {waitingFor,attachGroupReport}=await import('./researchGroup.ts');
+  const group=researchGroup(queries(4));
+  group.rows[1].after=0;
+  group.rows[2].after=1;
+  await runGroup(group,base());
+  const next=attachGroupReport(group,1,report(group.rows[1].query));
+  assert.equal(next.rows[1].after,0);
+  assert.equal(groupProgress(next).ready,4);
+  const failed=attachGroupReport(next,0,{...report(next.rows[0].query),cached:true});
+  assert.equal(waitingFor(failed,2),0);
+  assert.equal(groupProgress(failed).ready,1);
+  assert.equal(failed.rows[1].report,undefined);
+  assert.equal(failed.rows[2].report,undefined);
+  assert.equal(failed.rows[3],group.rows[3]);
+  assert.equal(attachGroupReport(failed,2,report(failed.rows[2].query)),undefined);
+  const calls=[];
+  await runGroup(failed,{...base(),fetch:async(q,_,signal,index)=>{calls.push(index);return report(q);}});
+  assert.deepEqual(calls,[0,1,2]);
+});
+
+test('siblings becoming eligible together can use every free lane without another request',async()=>{
+  const group=researchGroup(queries(4));
+  for(const row of group.rows.slice(1))row.after=0;
+  const entered=[],release=gate(),initial=gate();
+  let summary;
+  const run=runGroup(group,{...base(),workers:3,measured:value=>{summary=value;},
+    fetch:async(q,_,signal,index)=>{
+      entered.push(index);
+      await (index===0?initial.pending:release.pending);
+      return report(q);
+    }});
+  await tick();
+  assert.deepEqual(entered,[0]);
+  initial.release();await tick();
+  try{assert.deepEqual(entered,[0,1,2,3]);}finally{release.release();}
+  await run;
+  assert.deepEqual([summary.started,summary.settled,summary.peak],[4,4,3]);
 });

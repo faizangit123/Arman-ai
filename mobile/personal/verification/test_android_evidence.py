@@ -379,3 +379,49 @@ class ReadMetricsTest(unittest.TestCase):
                         web.replace('2 started','101 started')]:
             self.assertIsNone(read_metrics([invalid]))
         self.assertIsNone(read_metrics([web, web.replace('306','305')]))
+
+
+class GroupEvidenceTest(unittest.TestCase):
+    def test_multiple_screens_and_no_inferred_provider_status(self):
+        from verification.android_evidence import GroupEvidence
+        run = GroupEvidence(['rain', 'snow', 'wind'])
+        self.assertIsNone(run.observe(['Research · 3 of 3 with sources', 'private fixture',
+                                      'Questions · 3 started · peak 2 · longest wait 8 ms · 0.2 s',
+                                      '1. rain', '2. snow, 2 sources · Read answer']))
+        result = run.observe(['3. wind'])
+        self.assertEqual(result['workers']['peak_workers'], 2)
+        self.assertEqual(result['provider_success'], 'unverified')
+        self.assertNotIn('private', str(result))
+
+    def test_reject_stale_mismatched_or_interrupted_rows(self):
+        from verification.android_evidence import GroupEvidence
+        for suspect in ('Stop checking sources', 'Research · 1 of 2 with sources', '1. rainfall',
+                        'Retry question 1', 'Questions · 1 started · peak 1 · longest wait 0 ms · 0.2 s'):
+            run = GroupEvidence(['rain', 'snow'])
+            self.assertIsNone(run.observe(['Research · 2 of 2 with sources', '1. rain',
+                                          'Questions · 2 started · peak 1 · longest wait 0 ms · 0.2 s']))
+            self.assertIsNone(run.observe([suspect, '2. snow']))
+
+    def test_read_only_group_observer_requires_an_active_round_and_one_process(self):
+        import verify_phone_research as cli
+        from unittest.mock import patch
+        active = ['Research · 1 of 3 with sources', 'Pause question 3', 'private fixture']
+        ready = ['Research · 3 of 3 with sources','Questions · 3 started · peak 1 · longest wait 4 ms · 0.4 s']
+        tail = ['1. rain', '2. snow', '3. wind']
+        for reason in ('old','process','repeat','other',None):
+            frames = [(1, active), (1, ready), (2 if reason=='process' else 1, tail)]
+            if reason=='old':
+                frames.pop(0)
+            if reason=='repeat':
+                frames.insert(2,(1,active))
+            if reason=='other':
+                frames.insert(2,(1,['Research · 3 of 4 with sources']))
+            with patch.object(cli,'foreground_labels',side_effect=frames):
+                result = cli.observe_group('adb','device',['rain','snow','wind'],prompt=lambda *_:None)
+            if reason:
+                self.assertIsNone(result)
+            else:
+                self.assertEqual(result['sourced_rows'],3)
+                self.assertEqual(result['native_overlap'],'unverified')
+                self.assertNotIn('private',str(result))
+                self.assertNotIn('rain',str(result))

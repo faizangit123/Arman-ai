@@ -84,3 +84,42 @@ class AllocationHistory(unittest.TestCase):
         for change in [(1,'Task details'),(4,'Each share is 24 minutes.'),(4,'हर हिस्से को १८ मिनट मिलेंगे।'),
                        (5,'(96 − 24) ÷ 4 = 18 minutes'),(3,'Partial result')]:
             self.assertIsNone(replay(change=change))
+
+
+class RecallHandoff(unittest.TestCase):
+    def test_only_the_corrected_visible_answer_survives_a_process_and_window_change(self):
+        from verification.panel_evidence import recall_handoff
+        answers = {'en':'You are learning guitar on Wednesday.',
+                   'hi':'आप बुधवार को गिटार सीख रहे हैं।',
+                   'mixed':'Aap Wednesday ko guitar seekh rahe hain.'}
+        def observe(lang, invalid=None):
+            asked=[]
+            def prompt(message):
+                if '“' in message:
+                    asked.append(message.split('“')[1].split('”')[0])
+            def read():
+                i = len(asked)
+                if i <= 2:
+                    return 10,'aa',[asked[-1]]
+                asked.append('')
+                expanded = i == 4
+                labels = ['Conversation history'] if expanded else ['Minimize assistant','Expand assistant window']
+                answer = answers[lang]
+                if invalid == 'stale':
+                    answer = answer.replace('guitar','violin')
+                if invalid == 'different' and expanded:
+                    answer += ' Again.'
+                if invalid == 'actor':
+                    answer = answer.replace('You','I')
+                if invalid == 'wrong day':
+                    answer = answer.replace('Wednesday','Monday')
+                labels.extend([asked[2], 'Task details' if invalid=='details' else 'Arman', answer])
+                return 10 if invalid=='process' else 11, 'bb' if invalid=='window' and expanded else 'aa', labels
+            return recall_handoff(read,prompt,lang)
+        for lang in answers:
+            report=observe(lang)
+            self.assertTrue(report['visible_answer_unchanged'])
+            self.assertEqual(report['speech'],'unverified')
+            self.assertNotIn('guitar',str(report))
+        for issue in ('process','window','stale','different','actor','wrong day','details'):
+            self.assertIsNone(observe('en',issue),issue)

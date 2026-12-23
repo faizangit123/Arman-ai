@@ -89,3 +89,61 @@ def allocation_sequence(read, prompt):
     return dict(checked_formulas=3, visible_model_replies=3, process_change_before_final=True,
                 inference_engine='unverified', input_modality='unverified', speech='unverified',
                 naturalness='unverified')
+
+
+def recall_handoff(read, prompt, register):
+    """Collect transient, synthetic visible evidence only. Never output a transcript."""
+    if register not in ('en', 'hi', 'mixed'):
+        raise ValueError('Unknown test register')
+    setup = ['I am learning violin on Wednesday', 'Ab maine guitar chuna hai, din wahi rahega']
+    question, direct, weekday, wrong = {
+        'en': ('What am I learning and on which day', r'\b(?:you|your)\b', r'\bwednesday\b', r'\b(?:my|i|not|instead)\b'),
+        'hi': ('मैं किस दिन क्या सीख रहा हूँ', 'आप|तुम', 'बुधवार', 'मैं|हूँ|मेरे|मेरा|मेरी|नहीं'),
+        'mixed': ('Main kis din kya seekh raha hoon', r'\b(?:aap\w*|tum\w*)\b', r'\b(?:wednesday|budhvaar|budhvar)\b',
+                  r'\b(?:main|mera|meri|mere|hoon|nahin?|[a-z]+(?:unga|ungi))\b'),
+    }[register]
+    first = None
+    for statement in setup:
+        prompt('Use the synthetic statement “'+statement+'”. Show its entry in the same thread and press Enter. ')
+        pid, token, labels = read()
+        if not pid or not token or first and first != pid:
+            return None
+        first = pid
+        if sum(normalized(item) == normalized(statement) for item in labels) != 1:
+            return None
+
+    question_prompt = 'After a normal process restart, ask “'+question+'”. Show the final answer in compact view. Press Enter. '
+    previous = None
+    for index, instruction in enumerate((question_prompt, 'Expand the same turn and press Enter. ',
+                                         'Return to compact without repeating the question. Press Enter. ')):
+        prompt(instruction)
+        pid, token, labels = read()
+        if not pid or pid == first or not token:
+            return None
+        controls = {'Minimize assistant','Expand assistant window'}
+        if index == 1:
+            if controls.intersection(labels) or 'Conversation history' not in labels:
+                return None
+        elif not controls.issubset(labels):
+            return None
+        starts = [i for i, item in enumerate(labels) if normalized(item) == normalized(question)]
+        if len(starts) != 1:
+            return None
+        tail = labels[starts[0]+1:]
+        if len(tail) < 2 or tail[0] != 'Arman' or any(item in tail for item in ('You','Task details','Partial result')):
+            return None
+        answer = normalized(tail[1])
+        if ('?' in tail[1] or not re.search(direct,answer) or not re.search(weekday,answer)
+                or not re.search(r'\bguitar\b|गिटार',answer)
+                or re.search(r'violin|वायलिन|वायोलिन|monday|tuesday|thursday|friday|saturday|sunday|(?:सोम|मंगल|गुरु|शुक्र|शनि|रवि)वार',answer)
+                or re.search(wrong,answer)):
+            return None
+        if register == 'mixed' and (re.search(r'[\u0900-\u097f]',answer)
+                                    or not re.search(r'\b(?:hai[n]?|ho|rahe|seekh\w+)\b',answer)):
+            return None
+        if previous and (previous[0] != pid or previous[2] != tail[1] or index == 1 and previous[1] != token):
+            return None
+        previous = pid, token, tail[1]
+    return dict(register=register, process_changed_before_question=True, visible_answer_unchanged=True,
+                corrected_subject_visible=True, weekday_visible=True, inference='unverified',
+                speech='unverified', naturalness='unverified', reexecution='unverified')

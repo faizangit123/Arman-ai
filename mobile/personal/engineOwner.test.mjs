@@ -10,6 +10,7 @@ import * as audio from './audioEvidence.ts';
 import * as qualification from './qualification.ts';
 import * as assessment from './meaningCheck.ts';
 import * as meaning from './understanding.ts';
+import * as evidence from './conversationEvidence.ts';
 import * as replies from './semanticReply.ts';
 import * as contract from './conversationPlan.ts';
 
@@ -37,7 +38,7 @@ function handset(simulate,clock=performance){
   let running=0,hold,ready=true,creating;
   const accesses=[];
   const ports={
-    './meaningCheck':assessment,'./audioEvidence':audio,'./qualification':qualification,'./semanticReply':replies,'./understanding':meaning,'./adaptive':policy,'./conversationPlan':contract,
+    './conversationEvidence':evidence,'./meaningCheck':assessment,'./audioEvidence':audio,'./qualification':qualification,'./semanticReply':replies,'./understanding':meaning,'./adaptive':policy,'./conversationPlan':contract,
     './onlineSession':{endOnlineSession(){},startOnlineTurn(){return {history:[]};}},
     './desktopPair':{desktopPair:async()=>{calls.push('desktop');return null;}},
     'react-native':{AppState:{currentState:'active',addEventListener:()=>({remove(){}})},NativeModules:{ArmanOnDevice:native,ArmanSpeech:{voicePath:async()=>'test'}}},
@@ -96,6 +97,33 @@ test('listening can prepare the bundled file once but cannot preload optional mo
   assert.equal(phone.storage.size,0);
   await api.localChat('What are adjectives?',[],()=>{});
   assert.equal(checks,2,'the serving path must revalidate the file');
+});
+test('a foreground turn joins only a pending integrity check and a failed check cannot authorize a load',async()=>{
+  for(const failed of [false,true]){
+    const phone=handset(),api=phone.state();
+    const check=Promise.withResolvers(),started=Promise.withResolvers();
+    phone.device.installed=[];
+    let calls=0;
+    phone.native.modelPath=()=>{calls++;started.resolve();return check.promise;};
+    const prepare=api.prepareListeningFile(()=>true);
+    await started.promise;
+    const reply=api.localChat('Explain energy transfer.',[],()=>{},true);
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.deepEqual(phone.calls,[]);
+    if(failed){
+      check.reject(Error('Invalid digest'));
+      await assert.rejects(reply,/Invalid digest/);
+      assert.deepEqual(phone.calls,[]);
+      phone.native.modelPath=async()=>{calls++;return 'base';};
+      await api.localChat('Explain energy transfer.',[],()=>{},true);
+    }else{
+      check.resolve('base');
+      await reply;
+    }
+    await prepare;
+    assert.equal(calls,failed?2:1);
+    assert.deepEqual(phone.calls,['load base','invoke base']);
+  }
 });
 test('closing the listening window during the resource sample skips file preparation',async()=>{
   const phone=handset(),api=phone.state();
@@ -192,6 +220,24 @@ test('first person contractions, Hindi verb inflections and translated tails can
   ]){
     const phone=handset(()=>draft);
     await assert.rejects(phone.state().localChat(q,prior,()=>assert.fail('misleading answer'),true,undefined,lang),/Unverified/);
+  }
+});
+test('listener binding excludes stale topics and repairs a Hindi auxiliary before any callback',async()=>{
+  const now=Date.now();
+  const rows=['I plan to study astronomy on Wednesday.','My topic changed to botany.'].map((body,i)=>({
+    role:'user',listenerOnly:true,listenerScope:'school',at:now-10+i,validUntil:now-10+i+900000,body}));
+  const binding={mode:'recall',s1:'astronomy',s2:'botany'};
+  for(const wrong of ['बुधवार को botany पढ़ने वाला हूँ।','आप बुधवार को astronomy पढ़ेंगे।','आप शनिवार को botany पढ़ेंगे।']){
+    const delivered=[],frames=[];
+    const phone=handset(params=>{
+      if(params.response_format)return JSON.stringify(binding);
+      frames.push(params.messages);
+      return frames.length===1?wrong:'आप बुधवार को botany पढ़ेंगे।';
+    });
+    await phone.state().localChat('मैं किस दिन क्या पढ़ूँगा?',rows,t=>delivered.push(t),true,undefined,'hi');
+    assert.equal(frames.length,2);
+    assert.deepEqual(delivered,['आप बुधवार को botany पढ़ेंगे।']);
+    assert.doesNotMatch(JSON.stringify(frames),/astronomy/);
   }
 });
 test('unusable output cannot stream even after repair',async()=>{
@@ -802,4 +848,51 @@ test('a cold refusal bypasses both device inference and unrelated local model lo
     assert.equal(await api.interpretDeviceCall(text,new AbortController().signal),undefined);
   }
   assert.deepEqual(phone.calls,[]);
+});
+
+test('source extraction differentiates a present update and a later multilingual recall on the same handset',async()=>{
+  const now=Date.now();
+  const prior=['My class on Tuesday is design.','We switched to robotics.'].map((body,i)=>({
+    role:'user',at:now-12+i,listenerScope:'lab',validUntil:now+900000-12+i,body,listenerOnly:true}));
+  for(const [language,input,output,opening] of [
+    ['hi','मैं किस दिन क्या सीख रही हूँ?','आप मंगलवार को robotics सीख रही हैं।','आप'],
+    ['mixed','Main kis din kya seekh rahi hoon?','Aap Tuesday ko robotics seekh rahi hain.','Aap'],
+    ['en','What am I learning and when?','You are learning robotics on Tuesday.','You'],
+  ]){
+    const phone=handset(params=>{
+      if(params.response_format){
+        assert.ok(!params.response_format.json_schema.schema.properties.mode.enum.includes('update'));
+        return JSON.stringify({mode:'recall',s1:'design',s2:'robotics'});
+      }
+      assert.ok(params.grammar.includes(opening));
+      assert.doesNotMatch(JSON.stringify(params.messages),/design/);
+      return output;
+    });
+    const delivered=[];
+    await phone.state().localChat(input,prior,value=>delivered.push(value),true,undefined,language);
+    assert.deepEqual(delivered,[output]);
+    assert.equal(phone.calls.filter(step=>step.startsWith('invoke')).length,2);
+  }
+  const phone=handset(params=>{
+    if(params.response_format)return JSON.stringify({mode:'update',s1:''});
+    assert.equal(params.grammar,undefined);
+    return 'You switched to robotics.';
+  });
+  assert.equal(await phone.state().localChat('My class is now robotics.',prior.slice(0,1),()=>{},true,undefined,'en'),'You switched to robotics.');
+});
+
+test('a stale object in free advice is withheld before the caption and repaired locally',async()=>{
+  const at=Date.now()-10;
+  const history=['I planned to photograph a castle.','I chose a bridge instead of the castle.'].map((body,i)=>({
+    role:'user',listenerOnly:true,body,at:at+i,validUntil:at+i+900000,listenerScope:'photo'}));
+  let attempts=0;
+  const phone=handset(params=>{
+    if(params.response_format)return JSON.stringify({mode:'dialogue',actor:'listener',s1:'',s2:''});
+    assert.doesNotMatch(JSON.stringify(params.messages),/castle/);
+    return ++attempts===1?'Try photographing the castle at sunrise.':'Frame the bridge against the sky.';
+  });
+  const delivered=[];
+  await phone.state().localChat('Any suggestions for the background?',history,t=>delivered.push(t),true,undefined,'en');
+  assert.equal(attempts,2);
+  assert.deepEqual(delivered,['Frame the bridge against the sky.']);
 });

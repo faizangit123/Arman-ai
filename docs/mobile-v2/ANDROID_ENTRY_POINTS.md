@@ -1,5 +1,7 @@
 # Existing Android entry points
 
+**[Conversation first](../NATURAL_CONVERSATION.md#conversation-first)** Check that returning from another app resumes the right authorized conversation and rejects obsolete speech callbacks.
+
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Feed retained entry points into the same task-scoped memory and planning rules. An older fallback must preserve active constraints and cannot silently drop a requested branch.
 
 Use the shared interpretation path for [natural conversation and implied requests](../NATURAL_CONVERSATION.md) across speech, typing, app return and overlay. Keep the active task identity. Treat shared or quoted content as material to interpret, never as independent authorization.

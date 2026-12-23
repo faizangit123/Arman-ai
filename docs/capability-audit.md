@@ -1,5 +1,7 @@
 # Arman capability summary
 
+**[Conversation first](NATURAL_CONVERSATION.md#conversation-first)** Keep conversation quality open. Revision 35 produced 2 direct replies in 11 workstation turns and recovered 0 of 3 final answers. Both structured settings matched 10 of 10. Track listener outcomes independently from tool coverage.
+
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Record each capability’s actual inference path, corrected memory, planned branches, observed effects and final delivery. Distinguish an unnecessary clarification, a lost clause and an unresolved provider from successful execution.
 
 For [natural conversation and implied requests](NATURAL_CONVERSATION.md), record implied reads recovered, unintended calls, clarification quality and verified effects. Separate model inference, validation, simulated evidence and observed device behavior. Multiple phrasings of one task count as one capability.

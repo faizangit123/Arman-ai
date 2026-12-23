@@ -1,5 +1,7 @@
 # Android V2 acceptance checks
 
+**[Conversation first](../NATURAL_CONVERSATION.md#conversation-first)** For current V6 acceptance, repeat a correction after a withheld reply and check the speaker, activity, unchanged date and final spoken wording. Keep this separate from visual parity.
+
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Verify the corrected subject and actor across a language switch. Exercise scoped cancellation, an unanswered branch and a late result through each retained entry point.
 
 Verify [natural conversation and implied requests](../NATURAL_CONVERSATION.md) with unseen speech, changed context and matched negative cases. Capture which tools actually ran, which effects were withheld and what the user heard. Keep typed results separate from real audio evidence.
