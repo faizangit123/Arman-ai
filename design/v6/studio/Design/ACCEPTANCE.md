@@ -1,6 +1,6 @@
 # Android comparison and acceptance
 
-**[Reasoning, Hinglish and parallel work](../../../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Check naturalness separately from routing. Verify the character never announces an invalidated action and that the answer preserves who did what.
+**[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Fail review when an answer recalls a replaced topic, attributes the listener’s plan to Arman or presents a pending branch as complete. Verify interruption on actual audio.
 
 Review [natural conversation and implied requests](../../../../docs/NATURAL_CONVERSATION.md) on an interrupted follow-up. The prior spoken line and its animation must stop together while the revised request stays active.
 

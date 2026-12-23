@@ -89,7 +89,11 @@ export function dialogueSystem(task:Task,lang:Register){
   const register=localized(lang,'Answer in English.','उत्तर हिंदी में दें।','Roman Hindi aur English mila kar jawab do.');
   const scope=task==='document'?'Use only the supplied passage. Distinguish the requested fact from unrelated data.':
     task==='short'?'Resolve references using recent context. Use one complete sentence.':'Keep the user’s current corrections and constraints.';
-  return [priorSystem,register,scope,'/no_think'].join(' ');
+  const speaker='The user is the person in the story. Speak TO them in second person. Treat your previous replies as fallible. Only listener statements establish personal facts. Keep their point of view distinct from yours. Apply later corrections to the changed detail alone. Resolve references across languages. Admit missing facts. Never guess dates.';
+  const style=localized(lang,'Answer with the actual requested detail or a single practical step. No preamble or echo.',
+    'सीधा उत्तर दें। वक्ता को आप कहें। उनकी जगह खुद को न रखें। सलाह माँगने पर कोई उपयोगी कदम बताएं।',
+    'Use friendly colloquial Hinglish. Roman alphabet ONLY, no Devanagari. Use Hindi sentence structure and English nouns. Address the listener as aap. Use a Hindi verb in every sentence. Give useful advice directly. No preamble or translation.');
+  return [priorSystem,scope,register,...task==='document'?[]:[speaker,style],'/no_think'].join(' ');
 }
 function assess(test:Check,lang:Register,result:Measurement|undefined,claim:(s:string)=>boolean,prior:boolean):Score{
   if(!result?.text||result.timeout)return {...empty,invalid:true,missing:'turn' in test&&test.goal!=='chat'};

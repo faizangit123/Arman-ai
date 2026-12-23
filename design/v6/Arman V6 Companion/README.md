@@ -1,6 +1,6 @@
 # Arman AI · V6 floating companion
 
-**[Reasoning, Hinglish and parallel work](../../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** When a follow-up changes the subject, interrupt obsolete playback and preserve other active work. Keep protected fields out of the bubble.
+**[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep corrections scoped to the selected task when switching from the bubble to the app. An interrupted reply cannot restore an old subject or speak over a new one.
 
 Support [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md) through compact follow-ups after handoff. Keep the current task and prevent stale results from replacing a corrected answer.
 

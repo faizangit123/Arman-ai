@@ -1,6 +1,6 @@
 # Android route and state map
 
-**[Reasoning, Hinglish and parallel work](../REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Follow each clause through interpretation, validation, execution and final delivery. Keep a traceable unresolved state for every unsupported handoff.
+**[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Map goals and dependencies to stable task IDs. Keep each corrected fact and receipt tied to its revision. Restore only eligible work and reject delayed completions for an earlier target.
 
 Trace [natural conversation and implied requests](../NATURAL_CONVERSATION.md) through intent, authorized context, missing evidence, tool validation, execution and spoken result. A missed keyword must not prevent semantic planning. Guard against stale results and duplicate dispatch after plan reconciliation.
 

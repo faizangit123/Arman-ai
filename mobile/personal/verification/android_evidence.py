@@ -280,7 +280,7 @@ class WebObservation:
 
 # Read only the app's generated timing labels. Reject arbitrary UI text even
 # when it has the same prefix. These numbers never serve as listener evidence.
-_REASONS = 'execution|grounding|meaning|time|speaker|intent|focus|language|schema'
+_REASONS = 'execution|grounding|meaning|time|speaker|intent|focus|language|schema|agreement|recipient'
 _WORDING = re.compile(
     r'(load and probe|queue and setup|draft|repair|assessment|facts|duplicate|complete|withheld|deadline|interrupted)'
     r'(?: \((' + _REASONS + r')\))? ([0-9]{1,8}) ms')
@@ -349,12 +349,18 @@ def _turn_timing(labels, accepted):
     times = {}
     for token in fields[2:]:
         if token == 'stop requested':
+            if token in times:
+                return None
             times[token] = True
             continue
         m = _CALLBACK.fullmatch(token)
         if not m or m[1] in times:
             return None
         times[m[1]] = int(m[2])
+    # These are mutually exclusive terminal paths in turnTiming.mark.
+    if sum(key in times for key in ('playback complete', 'playback issue', 'stop requested',
+                                    'stop call returned in')) > 1:
+        return None
     if 'playback complete' in times and ('reply playback' not in times or
             times['reply playback'] > times['playback complete'] or
             any(key in times for key in ('playback issue', 'stop requested', 'stop call returned in'))):
@@ -371,6 +377,14 @@ _READ_SAMPLE = re.compile(
     r'(\d{1,8}(?:[.]\d{1,16})?) ms · (\d{1,8}(?:[.]\d{1,16})?) (ms|s) elapsed')
 
 
+_QUESTIONS = re.compile(
+    r'Questions · ([0-9]{1,3}) started · peak ([0-9]) · longest wait '
+    r'([0-9]{1,8}(?:[.][0-9]{1,16})?) ms · ([0-9]{1,8}[.][0-9]) s')
+_TRANSPORT = re.compile(
+    r'Network · ([1-9][0-9]{0,6}) attempts · peak ([1-3]) · longest wait '
+    r'([0-9]{1,8}) ms(?: · ([1-3]) still closing)?')
+
+
 def read_metrics(labels):
     """Parse phone and web worker counters, never infer cross-queue overlap.
 
@@ -378,13 +392,36 @@ def read_metrics(labels):
     can time out, fail or be cancelled, so it is not a successful read.
     """
     records = {}
+    transport = None
+    current_panel = False
     for label in labels:
-        if not label.startswith(('Last phone check · ', 'Last web check · ')):
+        if label.startswith('Network · '):
+            sample = _TRANSPORT.fullmatch(label)
+            if not sample:
+                return None
+            attempts, peak, queued, active = map(int, sample.groups('0'))
+            if active > peak or peak > attempts:
+                return None
+            item = dict(attempts=attempts, peak_requests=peak, longest_wait_ms=queued,
+                        still_closing=active, provider_success='unverified')
+            if transport is not None and transport != item:
+                return None
+            transport = item
             continue
-        matched = _READ_SAMPLE.fullmatch(label)
-        if not matched:
-            return None
-        lane, count, peak, queued, elapsed, unit = matched.groups()
+        if label.startswith('Questions · '):
+            questions = _QUESTIONS.fullmatch(label)
+            if not questions:
+                return None
+            current_panel = True
+            lane, unit = 'web', 's'
+            count, peak, queued, elapsed = questions.groups()
+        elif label.startswith(('Last phone check · ', 'Last web check · ')):
+            matched = _READ_SAMPLE.fullmatch(label)
+            if not matched:
+                return None
+            lane, count, peak, queued, elapsed, unit = matched.groups()
+        else:
+            continue
         count, peak = int(count), int(peak)
         if count > (100 if lane == 'web' else 10) or peak > min(3, count) or bool(peak) != bool(count):
             return None
@@ -402,4 +439,12 @@ def read_metrics(labels):
         records[lane] = record
     if not records:
         return None
-    return dict(queues=records, cross_queue_overlap='unverified', completed_reads='unverified')
+    result = dict(queues=records, cross_queue_overlap='unverified', completed_reads='unverified')
+    # Multiple discovery and page requests can serve one logical question.
+    # Require both counters on one screen. Never add peaks across lanes.
+    if transport and current_panel:
+        web = records['web']
+        if not web['started'] or transport['longest_wait_ms'] > web['elapsed_ms'] + 50:
+            return None
+        result['transport'] = transport
+    return result

@@ -1,6 +1,6 @@
 # Automatic free model selection on Android
 
-**[Reasoning, Hinglish and parallel work](REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Compare free dialogue, role accuracy and recovery under memory pressure per serving model. Keep cold first audio separate from cached model-file preparation.
+**[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Evaluate the real serving model on unseen recall, correct speaker perspective, Hinglish quality and independent task planning. Record cold readiness and first audio separately.
 
 Evaluate [natural conversation and implied requests](NATURAL_CONVERSATION.md) when ranking models. Measure raw goal and argument quality on unseen indirect requests, follow-ups, negation and code-switching. Separate model performance from rule-based recovery so a model never receives credit for a correction made entirely by the app.
 

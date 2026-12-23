@@ -1,6 +1,8 @@
 // Serialise this operation with saves. A corrupt pending permission
 // must not prevent removal of a separately saved draft, or vice versa.
 type Storage={
+  revoke?:(limits:Denial)=>Promise<boolean>;
+  getOriginal?:(key:string)=>Promise<string|null>;
   getItemAsync:(key:string)=>Promise<string|null>;
   deleteItemAsync:(key:string)=>Promise<void>;
 };
@@ -23,16 +25,19 @@ export function deniedRecovery(action:unknown,limits:Denial){
 }
 export async function withdrawReview(storage:Storage,limits:Denial){
   async function discard(key:string,permission:boolean){
-    const raw=await storage.getItemAsync(key);
+    const raw=await (storage.getOriginal?storage.getOriginal(key):storage.getItemAsync(key));
     if(raw===null)return;
     let value;
     try{value=JSON.parse(raw);}catch{/* Malformed review state cannot be resumed. */}
     const remove=permission?deniedRecovery(value?.action,limits):deniedChannel(value?.request?.kind,limits);
     if(remove)await storage.deleteItemAsync(key);
   }
+  // Revoke resume rights first. Still try both physical removals if
+  // marker persistence fails, and report the incomplete cleanup.
+  const revoked=storage.revoke?await storage.revoke(limits).catch(()=>false):true;
   const done=await Promise.allSettled([
     discard('phone.permission.action',true),
     discard('communication.draft',false),
   ]);
-  return done.every(row=>row.status==='fulfilled');
+  return revoked&&done.every(row=>row.status==='fulfilled');
 }

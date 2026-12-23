@@ -41,6 +41,7 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
     // Cancelling a session never starts an activity or a second recognizer.
     private val interruption: (String) -> Unit = { reason ->
         VoiceLifecycle.handoff(false)
+        completedPath=null
         finish("stopped", true)
         FloatingControl.caption(null)
         if (ctx.hasActiveReactInstance()) ctx.emitDeviceEvent("ArmanVoiceStopped", reason)
@@ -49,6 +50,7 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
                 Intent.ACTION_SCREEN_OFF -> interruption("locked")
+                AudioManager.ACTION_AUDIO_BECOMING_NOISY -> if(active!=null)interruption("route")
                 AudioManager.ACTION_MICROPHONE_MUTE_CHANGED -> if (audio.isMicrophoneMute) interruption("muted")
             }
         }
@@ -58,6 +60,7 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         VoiceLifecycle.stop = interruption
         ContextCompat.registerReceiver(ctx, privacy, IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
             addAction(AudioManager.ACTION_MICROPHONE_MUTE_CHANGED)
         }, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
@@ -87,6 +90,7 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
     @ReactMethod fun play(id:String,text:String,language:String,rate:Double,result:Promise) {
         main.post {
             finish("stopped",true)
+            completedPath=null
             if(id.startsWith("overlay-")){result.resolve("stopped");return@post}
             if(ctx.getSystemService(KeyguardManager::class.java).isDeviceLocked ||
                 !ctx.getSystemService(PowerManager::class.java).isInteractive){result.resolve("background");return@post}
@@ -127,10 +131,11 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         {it.locale==language},{it.locale.country==language.country},
         {it.quality},{-it.latency},{it.name}))
 
-    private fun path(tag:String,rate:Float):String? {
+    private fun path(tag:String,rate:Float,playing:Boolean=false):String? {
         if(Build.VERSION.SDK_INT<33||!ready||audio.isStreamMute(AudioManager.STREAM_MUSIC))return null
         val tts=engine?:return null
         val voice=offlineVoice(tts,Locale.forLanguageTag(tag))?:return null
+        if(playing&&tts.voice?.let { it.name==voice.name && it.locale==voice.locale && !it.isNetworkConnectionRequired }!=true)return null
         val route=audio.getAudioDevicesForAttributes(attrs).singleOrNull()?:return null
         val provider=tts.defaultEngine?:return null
         val version=ctx.packageManager.getPackageInfo(provider,0).longVersionCode
@@ -155,11 +160,21 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
     private var startPath:String?=null
     private var completedPath:Pair<String,String>?=null
     @ReactMethod fun completedVoicePath(id:String,result:Promise){
-        main.post {result.resolve(completedPath?.takeIf{it.first==id}?.second)}
+        main.post {
+            val proof=completedPath?.takeIf{it.first==id}
+            if(proof!=null)completedPath=null
+            result.resolve(proof?.second)
+        }
     }
+    private fun foreground()=ctx.lifecycleState==com.facebook.react.common.LifecycleState.RESUMED &&
+        ctx.currentActivity?.let{!it.isFinishing&&!it.isDestroyed}==true &&
+        !ctx.getSystemService(KeyguardManager::class.java).isDeviceLocked &&
+        ctx.getSystemService(PowerManager::class.java).isInteractive
     private fun synthesize(){
         val turn=active?:return
         val tts=engine?:return
+        // Initialization may settle after lock or a window transition.
+        if(!foreground()){finish("background",true);return}
         try{
             val listener=AudioManager.OnAudioFocusChangeListener { change ->
                 if(change<0)main.post { if(active===turn)finish("focusLost",true) }
@@ -182,7 +197,10 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
                 tts.voice?.let { it.name==selected.name && !it.isNetworkConnectionRequired }!=true){
                 finish("languageUnavailable",false);return
             }
-            tts.setSpeechRate(turn.rate.coerceIn(.6f,1.6f))
+            if(tts.setSpeechRate(turn.rate.coerceIn(.6f,1.6f))!=TextToSpeech.SUCCESS){
+                finish("engineError",false);return
+            }
+            if(!foreground()){finish("background",true);return}
             if(tts.speak(turn.text,TextToSpeech.QUEUE_FLUSH,null,turn.id)!=TextToSpeech.SUCCESS)finish("engineError",false)
         }catch(_:RuntimeException){finish("engineError",true)}
     }
@@ -213,13 +231,14 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         override fun onStart(id:String){main.post {
             val turn=active?:return@post
             if(turn.id!=id||turn.started)return@post
+            if(!foreground()){finish("background",true);return@post}
             if(id.startsWith("overlay-")){
                 if(!FloatingControl.visible()){finish("stopped",true);return@post}
                 FloatingControl.phase("Speaking")
                 showThrough(turn,1)
                 main.postDelayed(captionTick,(380f/turn.rate.coerceIn(.6f,1.6f)).toLong())
             }
-            startPath=runCatching { path(turn.locale,turn.rate) }.getOrNull()
+            startPath=runCatching { path(turn.locale,turn.rate,true) }.getOrNull()
             completedPath=null
             turn.started=true;SpeechPulse.last=android.os.SystemClock.uptimeMillis()
             main.removeCallbacks(deadline)
@@ -246,14 +265,24 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
                 }
             }
         }
-        override fun onDone(id:String){main.post{if(active?.id==id)finish("done",false)}}
+        override fun onDone(id:String){main.post{
+            val turn=active?:return@post
+            if(turn.id!=id)return@post
+            // No matching start means neither a completed transcript
+            // nor a time sample for the qualification panel.
+            finish(when {
+                !turn.started -> "engineError"
+                !foreground() -> "background"
+                else -> "done"
+            },false)
+        }}
         @Deprecated("Android callback") override fun onError(id:String){main.post{if(active?.id==id)finish(if(active?.started==true)"interrupted" else "engineError",false)}}
         override fun onStop(id:String,interrupted:Boolean){main.post{if(active?.id==id)finish("stopped",false)}}
     }
     private fun finish(reason:String,stop:Boolean){
         val turn=active?:return
         val before=startPath
-        if(turn.started&&reason=="done"&&before!=null&&before==runCatching{path(turn.locale,turn.rate)}.getOrNull())
+        if(turn.started&&reason=="done"&&before!=null&&before==runCatching{path(turn.locale,turn.rate,true)}.getOrNull())
             completedPath=turn.id to before
         startPath=null
         active=null;main.removeCallbacks(deadline);main.removeCallbacks(captionTick)
@@ -271,14 +300,14 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         turn.answer.resolve(if(reason=="timeout" && turn.started)"interrupted" else reason)
     }
     private fun releaseEngine(){generation++;ready=false;runCatching{engine?.shutdown()};engine=null}
-    @ReactMethod fun stop(result:Promise){main.post{finish("stopped",true);result.resolve(null)}}
+    @ReactMethod fun stop(result:Promise){main.post{completedPath=null;finish("stopped",true);result.resolve(null)}}
     @ReactMethod fun isSpeaking(result:Promise){main.post{result.resolve(active!=null)}}
     override fun onHostResume(){main.post{
         VoiceLifecycle.handoff(false)
         if(active?.id?.startsWith("overlay-")==true)finish("stopped",true)
         FloatingControl.caption(null)
     }}
-    override fun onHostPause(){main.post{finish("background",true)}}
+    override fun onHostPause(){main.post{completedPath=null;finish("background",true)}}
     override fun onHostDestroy(){main.post{finish("stopped",true);releaseEngine()}}
     override fun invalidate(){
         if (VoiceLifecycle.stop === interruption) VoiceLifecycle.stop = null

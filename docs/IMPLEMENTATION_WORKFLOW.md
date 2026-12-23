@@ -1,6 +1,6 @@
 # Implementation batches and verification
 
-**[Reasoning, Hinglish and parallel work](REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Implement across handler, execution and speech in a connected batch. Trace out-of-scope cases and compare independent utterances before claiming a gain. Do not repeat unchanged model runs.
+**[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Work in connected production batches across interpretation, memory, execution and delivery. Keep timing runs separate from packaging and continue independent coding. Preserve failed trials and document unverified prerequisites.
 
 For [natural conversation and implied requests](NATURAL_CONVERSATION.md), fix the shared interpretation and execution path in one batch. Use focused examples to diagnose the failure, then evaluate held-out goals rather than expanding a phrase list.
 

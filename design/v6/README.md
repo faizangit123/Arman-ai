@@ -1,6 +1,6 @@
 # Arman AI · V6 design and implementation
 
-**[Reasoning, Hinglish and parallel work](../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Keep the approved visual system. Validate the companion against unfamiliar spoken requests, actual interruption and asynchronous results.
+**[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep the approved character and styling. Drive feedback from actual branch status and validated playback as conversation changes language or focus.
 
 Support [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md) through the approved voice-first layout. Show the interpreted result and any essential question. Keep internal planning details out of the normal conversation.
 

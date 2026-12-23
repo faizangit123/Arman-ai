@@ -1,6 +1,6 @@
 # V6 character production files
 
-**[Reasoning, Hinglish and parallel work](../../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Compare studio behavior with recorded runtime events for a delayed answer and interrupted Hinglish playback. Keep studio fixtures isolated.
+**[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Exercise an interrupted multilingual sequence with out-of-order results. Compare studio cues with actual runtime playback before recording acceptance.
 
 For [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md), connect the approved character to listening, clarification, waiting and actual speech events. Keep the rig unchanged.
 

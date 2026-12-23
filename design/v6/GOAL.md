@@ -1,6 +1,6 @@
 # Arman AI Android goal
 
-**[Reasoning, Hinglish and parallel work](../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** A person should be able to speak casually in Hinglish and revise one request without cancelling unrelated work or repeating private details.
+**[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** A spoken correction should update only the intended task. The companion should remember unaffected details and respond naturally in the current language without requiring command syntax.
 
 The approved V6 character should support [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md) by listening through pauses, asking only for missing details and speaking the practical result without requiring a command menu.
 

@@ -1,6 +1,6 @@
 # Arman AI | Voice-first Android assistant
 
-**[Reasoning, Hinglish and parallel work](docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Arman should understand a request expressed in unfamiliar language, keep privacy boundaries intact, correct its understanding across turns and finish independent work together. Judge the actual answer in the user's language, including spoken Hinglish.
+**[Reasoning, memory and dynamic tasks](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** A user can revise one fact, switch language and ask for several things at once. Arman remembers who said what, keeps unchanged details, respects privacy and reports verified outcomes naturally. Judge the model by its contribution on unseen requests and actual delivered replies.
 
 **[Hinglish, memory and first response](docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Arman should answer naturally in the language the person uses, remember a corrected task, and deliver useful speech promptly from a cold phone. Measure Hinglish direction and speaker roles independently.
 

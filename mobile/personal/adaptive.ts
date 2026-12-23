@@ -1,3 +1,4 @@
+import {spokenQuantity} from './spokenQuantity.ts';
 // Local policy v1. Memory estimates are admission guards for a trial, never
 // quality evidence. Runtime profiles are local and expire with the engine.
 export const catalogue=[["base","SmolLM2 360M","bartowski/SmolLM2-360M-Instruct-GGUF","7be6f65f1db715fe5dc5a4634c0d459b4eed42ec","SmolLM2-360M-Instruct-Q4_K_M.gguf",270590880,"2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2",510],
@@ -39,9 +40,12 @@ export function classify(text:string,task:Task='plan',voice=false,context:Langua
   // A short numeric edit can omit the verb. Use independent temporal,
   // limiting and case particles, never a noun or a single abbreviation.
   const modifiers=new Set(tokens.filter(t=>/^(?:ab|abhi|bas|keval|phir|dobara|itne|utne|tak|bajay|badle|pehle|baaki|baad|yahi|jagah|wale|wali|toh)$/u.test(t)));
-  const quantityEdit=/\d/u.test(normalized)&&modifiers.size>=2&&
+  const quantityEdit=modifiers.size>=2&&/\d/u.test(spokenQuantity(normalized.toLowerCase()))&&
     !/\b(?:what|why|which|the|with|please|from|would|could|for)\b/i.test(normalized);
-  const mixed=romanFrame||quantityEdit||/\b(?:kal|aaj|mera|meri|mujhe|karna|karo|hain?|aur|ki|ka|kya|sirf|nahi|baarish|baad|batao|chahiye|bhi|yaad|ruko|liye|sabse|kitn\w*|kahan|kaun\w*|bata\w+|zara|sakte|sakogi|milega|mein|tha|thi|kab|kuch|dikha\w*|chalo|rakho)\b/i.test(normalized);
+  // Combine distinct function words across Romanized Hindi. Neither a
+  // proper name nor a single English loan word determines the register.
+  const particles=new Set(tokens.filter(t=>/^(?:ek|koi|aisi|aisa|aise|jahan|jisme|jiski|jo|bhi|usne|maine|mujhko|apne|apni|apna|thoda|bahut|nahi|par|pe|ab|tak|baaki|suno|sunao|kare|karo|dene|dena|gaya|gayi|gaye|wala|wali|wale|kaafi|tum|mera|mujhe|aap|aur|se|phir|abhi|toh|si|na)$/u.test(t)));
+  const mixed=particles.size>=2||romanFrame||quantityEdit||/\b(?:kal|aaj|mera|meri|mujhe|karna|karo|hain?|aur|ki|ka|kya|sirf|nahi|baarish|baad|batao|chahiye|bhi|yaad|ruko|liye|sabse|kitn\w*|kahan|kaun\w*|bata\w+|zara|sakte|sakogi|milega|mein|tha|thi|kab|kuch|dikha\w*|chalo|rakho)\b/i.test(normalized);
   const english=/\b(?:what|when|why|which|where|please|would|could|does|should|might|will|the|your|their|this|that)\b/i.test(normalized)||
     tokens.length>=4&&/\b(?:my|myself|yourself|anyone|somebody|anybody|we|they|ours|i|to|from|with|instead|between)\b/i.test(normalized);
   // Treat one contiguous column or proper name as a label inside a
@@ -64,7 +68,7 @@ export function measuredBoth(p:Profile){
     [s.stages.recognition,s.stages.decision,s.stages.generation,s.stages.synthesis,s.stages.completion].every(v=>Number.isFinite(v)&&v>=0)&&
     s.stages.completion>=s.ms-s.stages.recognition);
 }
-export const identity=(d:Device,id:ModelId,ctx:number)=>['v4-matched-voice-24',model(id)[6],d.abi,d.sdk,d.classKey,d.cores,'llama.rn-0.8.0','cpu',ctx].join('/');
+export const identity=(d:Device,id:ModelId,ctx:number)=>['v4-matched-voice-28',model(id)[6],d.abi,d.sdk,d.classKey,d.cores,'llama.rn-0.8.0','cpu',ctx].join('/');
 export type Limits={ctx:number;batch:number;threads:number;tokens:number};
 export type Pick=Limits&{id:ModelId;reason:string;until:number;critical:boolean};
 export function headroom(d:Device){

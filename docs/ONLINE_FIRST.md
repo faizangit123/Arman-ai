@@ -1,6 +1,6 @@
 # Online-first research and real-time conversation
 
-**[Reasoning, Hinglish and parallel work](REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Keep the public subject separate from private clauses when requests overlap. A network timeout must leave verified local work and active conversation usable.
+**[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep the private conversation on the phone while a public lookup runs independently. Surface partial results accurately and refresh only branches whose evidence is missing or outdated.
 
 Within [natural conversation and implied requests](NATURAL_CONVERSATION.md), infer whether the answer depends on fresh facts. Resolve location and time from authorized context, obtain the minimum relevant evidence and disclose stale data. Respect requests to avoid online checks.
 

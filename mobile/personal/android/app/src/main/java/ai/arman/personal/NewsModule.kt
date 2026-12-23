@@ -47,16 +47,39 @@ class NewsModule(ctx:ReactApplicationContext):ReactContextBaseJavaModule(ctx) {
                 memory.availMem<maxOf(memory.threshold*2,512L*1024*1024)||
                 power.isPowerSaveMode||thermal||(level in 0..15&&!battery.isCharging)
             val workers=if(constrained)1 else Runtime.getRuntime().availableProcessors().coerceIn(1,3)
+            val limit=if(connectivity.isActiveNetworkMetered)1 else workers
+            // The inner page fan-out shares the same admission limit as
+            // the outer dispatcher, even across independent questions.
+            web.capacity(limit)
             Arguments.createMap().apply{
                 putInt("local",workers)
-                putInt("web",if(connectivity.isActiveNetworkMetered)1 else workers)
+                putInt("web",limit)
             }
         }.getOrNull()
+        if(capacity==null)web.capacity(1)
         p.resolve(capacity)
     }
     private val web=PublicWeb()
     @ReactMethod fun publicRead(kind:String,query:String,p:Promise){
         if(!online())p.reject("OFFLINE","No network.") else web.request(kind,query,p)
+    }
+    @ReactMethod fun readQuestion(id:String,kind:String,query:String,p:Promise){
+        when {
+            !id.matches(Regex("[0-9-]{3,48}")) -> p.reject("INVALID","Missing question ID.")
+            !online() -> p.reject("OFFLINE","No network.")
+            else -> web.request(kind,query,p,id)
+        }
+    }
+    @ReactMethod fun stopQuestion(id:String){web.stopBranch(id)}
+    @ReactMethod fun questionTiming(group:String,p:Promise){
+        val summary=web.timing(group)
+        if(summary==null){p.resolve(null);return}
+        p.resolve(Arguments.createMap().apply{
+            putInt("attempted",summary.attempted)
+            putInt("peak",summary.peak)
+            putInt("active",summary.active)
+            putDouble("longestWaitMs",summary.longestWaitMs.toDouble())
+        })
     }
     @ReactMethod fun stopPublicRead(){web.stop();generation.incrementAndGet()}
     override fun invalidate(){stopHeadlines();web.close();workers.shutdownNow();super.invalidate()}

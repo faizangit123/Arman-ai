@@ -47,7 +47,8 @@ def native_payload(archive):
     entries = [item for item in archive.infolist() if item.filename.lower().endswith('.dex')]
     if not entries or len({item.filename for item in entries}) != len(entries):
         raise AssertionError('Missing or duplicate Android bytecode')
-    required = {b'reserveChannel', b'revokeChannel', b'notificationReply', b'communicate'}
+    required = {b'reserveChannel', b'revokeChannel', b'notificationReply', b'communicate',
+                b'questionTiming', b'readQuestion', b'stopQuestion', b'completedVoicePath'}
     signatures = {}
     for entry in entries:
         if not re.fullmatch(r'classes(?:[2-9]|[1-9][0-9]+)?\.dex', entry.filename):
@@ -58,7 +59,7 @@ def native_payload(archive):
         signatures[entry.filename] = hashlib.sha256(data).digest()
         required = {key for key in required if key + b'\0' not in data}
     if required:
-        raise AssertionError('Missing native communication contract')
+        raise AssertionError('Missing native methods ' + ', '.join(sorted(key.decode() for key in required)))
     return signatures
 
 
@@ -66,7 +67,7 @@ def check_native(edition, archive, unsigned):
     with zipfile.ZipFile(unsigned) as reference:
         if native_payload(reference) != native_payload(archive):
             raise AssertionError('Signed Android bytecode differs from Gradle for ' + edition)
-    print(edition, 'signed DEX matches Gradle and contains the communication bridge markers')
+    print(edition, 'signed DEX matches Gradle and contains communication, research and speech bridge markers')
 
 
 def check_bundle(edition, archive):
@@ -87,7 +88,8 @@ def check_bundle(edition, archive):
         liveResearch.ts meaning.ts deviceCall.ts companionTurn.ts goalRunner.ts forecastRain.ts
         useAssistantWindow.ts audioEvidence.ts MemoryLibrary.tsx memoryReview.ts DayAgenda.tsx
         GoalCenter.tsx meetingAlerts.ts meetingPrep.ts goalTools.ts nextAction.ts meaningCheck.ts
-        replyDelivery.ts reminderDialogue.ts researchGroup.ts
+        replyDelivery.ts reminderDialogue.ts researchGroup.ts reviewRecovery.ts withdrawReview.ts
+        spokenQuantity.ts voiceSession.ts
     """.split())
     matched = current_modules(json.loads(path.read_bytes()), directory, required)
     print(edition, len(matched), "top-level production sources match the map and APK bundle matches Gradle")

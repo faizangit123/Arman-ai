@@ -2,9 +2,63 @@
 
 These are open requirements for the approved V6 Android app. Use the existing TALK, LLM, INT, MULTI, MODEL, LIVE and WEB work. Keep the current code and earlier evidence. The [resume record](../ASTRA_CHECKLIST.md#resume-record) tracks each outcome separately.
 
+## Reasoning, memory and dynamic tasks
+
+REAL-25 through REAL-30 set the active order across the V6 backlog. The objective is an assistant that understands unfamiliar requests, remembers the user's corrections and handles independent work in parallel. Preserve the existing checks for consent, scope, arithmetic and real execution.
+
+### Revision 28 baseline
+
+The [alignment cohort](PHONE_MODEL_CATALOGUE.md#alignment-cohort) used Qwen3 4B on a workstation with isolated action ports. It matched 12 of 15 targets against 11 with proposals disabled and 5 on the frozen 0b24b08 revision. Two corrected quantities benefited from inference. One compound read regressed. A one-case net gain leaves general reasoning open.
+
+| Area | Observation | What still needs evidence |
+| --- | --- | --- |
+| Arithmetic | 9/9 correct | Unseen quantities, units, roles and follow-up changes |
+| Compound reads | 0/3 exact with inference | Two unnecessary clarifications and a Hindi question routed to chat |
+| Conversation | 8/12 accepted and saved with matching captions, including 1/4 mixed | Natural speech, correct meaning and recovery after rejection |
+| Recall | 1/3 fully correct final answers | Correct speaker, revised subject and retained date across language changes |
+| Startup | 152,281 ms to readiness and 191,256 ms to first wording including readiness, during Android packaging | Uncontended measurements and useful audio on a physical phone |
+
+Keep this cohort for regression only. A separate host scheduler exercise ran three simulated questions concurrently, preserved two across cancellation and replaced the third without accepting a late result. That verifies scheduling logic only. In a separate Roman Hindi example asking to keep a number between the speakers and avoid calling, only the call was blocked. Preserve both constraints.
+
+### REAL-25 · Let the model interpret unfamiliar requests
+
+Start in App.resolveContext, App.resolveQuestion, researchGroup.compoundPrompt, semanticReads, understanding.ts and onDevice.decideTurn. Trace the complete request before a single-tool route or chat can discard another clause. Give the selected local model enough context to identify all goals, references, negation, dependencies and unknowns even when existing parsers find nothing. Use typed proposals that identify the operation, grounded arguments, source spans or confirmed facts, data scope, dependency IDs and any required confirmation. Treat app capabilities as the authority on available operations. The model may propose a plan but cannot grant itself a permission, choose an unverified recipient or invent a result.
+
+Replace mandatory phrase matches, fixed two-span assumptions and benchmark-specific wording with semantic interpretation in touched paths. Preserve explicit stop controls, reviewed permissions, arithmetic, tool schemas, source checks, resource limits and cancellation. Where the existing splitter and model disagree, validate independence and coverage against the actual request. A safe specific clarification is appropriate when material uncertainty remains. Never override an unresolved privacy boundary to improve a score.
+
+### REAL-26 · Keep corrected facts attached to the right person and task
+
+Connect conversationEvidence.ts, localChat, history restoration and the active goal. Represent relevant facts with owner, subject, value, unit, source turn, task revision, scope and expiry. When a listener replaces a fact, supersede that value and invalidate dependent outputs. Carry forward unchanged fields. Never promote a model draft, proposed plan or rejected answer to a user fact. Distinguish a user correction from a quotation, hypothetical, question or a second person's plan.
+
+At recall, resolve pronouns and perspective against the current speaker. Check each requested detail against the latest authorized evidence before responding. If the user changes the object and keeps the day, the answer must preserve the day and use the replacement object in the user's perspective. Ask for only the missing detail when necessary. Exercise multiple revisions, intervening small talk, two people, conflicting dates, return from the overlay and process restart. Respect temporary sessions, deletion, retention settings and expiry. Keep separate tasks and accounts isolated.
+
+### REAL-27 · Generate natural Hinglish and verify meaning
+
+Use actual on-device conversation generation for free chat, follow-ups, grounded results and recovery. Honor the requested language, register, script, length and tone. Preserve names, English technical terms and speaker roles through Hindi and Roman Hindi. Evaluate a change of mind and an emotional follow-up in ordinary language. Judge the final response for meaning and fluency separately from language classification. A wrong actor, superseded object, repetitive fragment or unsupported claim must fail even when grammar and register appear valid.
+
+Carry the reason for a rejection into a bounded model repair using the same current facts. Avoid canned conversation and silent dropped turns. For a genuine, unresolved limitation provide an accurate accessible outcome without claiming success or re-executing a tool. Retain validated user corrections when an answer fails. Keep speech, captions, overlay and saved history consistent. Verify actual playback and interruption separately from text acceptance.
+
+### REAL-28 · Plan a variable number of tasks and execute safely
+
+Support an arbitrary mix within device limits of private reads, public research, dialogue and approved actions. Cover unpunctuated speech, reordering, chained operations and follow-ups. Build and validate a dependency graph from the model proposal. Account for every clause exactly once, reject cycles and unknown operations, preserve genuine dependencies and request narrow clarification for ambiguous branches. Do not require one private read plus one public clause in a prescribed order.
+
+Run independent validated branches using bounded workers. Keep conflicting writes ordered and approvals current. Allow a user to stop, replace or reprioritize one task without losing others. Invalidate dependent work after a correction, ignore stale callbacks, resume only eligible missing reads and reconcile uncertain writes. Narrate verified partial results in a single interruptible voice. Test three or more branches, one stalled provider, a genuine data dependency, selective cancellation, restart, a revised target, and a failed or unavailable service. Verify actual tool arguments and outputs, native overlap and final spoken status.
+
+### REAL-29 · Protect private information across branches
+
+Handle indirect confidentiality and call restrictions separately, including colloquial requests that a detail stay between speakers. Enforce at planning, memory retrieval, approval, native dispatch, public query creation, retry and resume. If an operation is prohibited, block it and preserve unrelated permitted work. If the privacy scope is uncertain, withhold the sensitive operation. Isolate all communication and purchase ports during evaluation.
+
+For a valid public question, send only the authorized topic. Strip request framing without losing the subject. Keep private content, user identifiers, other goals and raw prompts out of public retrieval. Check both positive cases with independent scopes and negative cases where a public query would depend on a private result. Verify zero prohibited effects and no leakage in attempted queries, persistence, logs or captions.
+
+### REAL-30 · Prove generalization and useful delivery
+
+Freeze expected outcomes on disjoint multilingual turn sequences before the next inference run. Match the current model path, inference-disabled control and previous source under the same conditions. Balance order and cold language. Record the serving engine, model contribution, skipped inference, actual arguments, planned and completed branches, wrong clarifications, missing replies, legacy fallthrough and final delivery. Separate errors, unknown outcomes and unavailable prerequisites. Count all trials including timeouts. Report model wins and losses, per-language recall, factual accuracy and conversational fluency. A route to chat, a validator pass or a successful build cannot establish conversation quality.
+
+Use one large model process at a time. Keep packaging and other heavy jobs out of timing comparisons. Continue independent coding during slow jobs. Record integrity, readiness, planning, first useful text and first audible clause separately. Test cancellable startup, memory pressure, restart, offline recovery and PC-off operation on authorized ARM64 hardware. Verify independent live public reads, actual microphone and speaker behavior, and overlay continuity. Keep unavailable checks open and proceed with other V6 work. Keep all raw comparisons, weights, build products and sensitive data local on D.
+
 ## Reasoning, Hinglish and parallel work
 
-REAL-19 through REAL-24 set the current implementation order within the approved V6 scope. Keep REAL-01 through REAL-18 open wherever evidence is missing. Use the same behavior in speech, text, saved tasks and the floating companion.
+REAL-19 through REAL-24 remain active under the current implementation order. Keep REAL-01 through REAL-18 open wherever evidence is missing. Use the same behavior in speech, text, saved tasks and the floating companion.
 
 ### Evidence to reproduce
 

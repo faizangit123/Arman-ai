@@ -1,6 +1,6 @@
 # Screen and component specification
 
-**[Reasoning, Hinglish and parallel work](../../../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Show one active speaker and independently recoverable tasks. Preserve the user’s register for a clarification that concerns only one branch.
+**[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Support variable task counts with individually addressable status and recovery controls. A local clarification cannot hide a verified result from an unrelated branch.
 
 For [natural conversation and implied requests](../../../../docs/NATURAL_CONVERSATION.md), reuse the same voice controls for a clarification, a correction and a completed answer. Distinguish an inferred check from a confirmed external effect.
 

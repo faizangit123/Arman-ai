@@ -34,7 +34,10 @@ export function pairedChange(text:string,values:Mention[],prior:Allocation,hints
 
 // Work in the same hundredths used by the final division check. Never
 // round an input with extra precision into an apparently exact amount.
-export function reviseOperand(original:number,value:number,increment:boolean){
+export function reviseOperand(original:number,value:number,increment:boolean,decrement=false){
   if(![original,value].every(n=>Number.isFinite(n)&&n>=0&&n<=1e8&&Math.round(n*100)/100===n))return;
-  return increment?(Math.round(original*100)+Math.round(value*100))/100:value;
+  if(increment&&decrement)return;
+  if(!increment&&!decrement)return value;
+  const updated=Math.round(original*100)+(increment?1:-1)*Math.round(value*100);
+  if(updated>=0&&updated<=1e10)return updated/100;
 }

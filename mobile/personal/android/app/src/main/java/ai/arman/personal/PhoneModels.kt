@@ -87,12 +87,14 @@ internal class PhoneModels(private val context: Context) {
         putDouble("free",root.usableSpace.toDouble())
     }
 
-    private fun verify(file: File, length: Long, sha: String): Boolean {
+    private fun verify(file: File, length: Long, sha: String, active: () -> Unit = {}): Boolean {
         if (file.length() != length) return false
         val hash = MessageDigest.getInstance("SHA-256")
         file.inputStream().buffered().use { input ->
             val buffer = ByteArray(131072)
+            var blocks=0
             while (true) {
+                if(blocks++ % 64 == 0) active()
                 val n = input.read(buffer)
                 if (n < 0) break
                 hash.update(buffer, 0, n)
@@ -101,17 +103,34 @@ internal class PhoneModels(private val context: Context) {
         return hash.digest().joinToString("") { "%02x".format(it) } == sha
     }
 
-    @Synchronized fun baseline(): String {
+    @Synchronized fun baseline(foreground: () -> Boolean): String {
+        val activity=context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val power=context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        val memory=ActivityManager.MemoryInfo()
+        fun checkResources(){
+            if(!foreground() || Thread.currentThread().isInterrupted)
+                throw java.util.concurrent.CancellationException()
+            activity.getMemoryInfo(memory)
+            if(memory.lowMemory || memory.availMem<=memory.threshold+160L*1048576 ||
+                (android.os.Build.VERSION.SDK_INT>=29 && power.currentThermalStatus>=4))
+                throw java.util.concurrent.CancellationException()
+        }
+        checkResources()
         check(Process.is64Bit())
         val name = "SmolLM2-360M-Instruct-Q4_K_M.gguf"
         val file = File(root, name)
         val hash = "2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2"
         if (file.length() != 270590880L || prefs.getLong(hash, -1) != file.lastModified()) {
-            if (!verify(file, 270590880L, hash)) {
+            if (!verify(file, 270590880L, hash, ::checkResources)) {
                 val tmp = File.createTempFile("arman-model-", ".tmp", root)
                 try {
-                    context.assets.open(name).use { source -> tmp.outputStream().use { source.copyTo(it, 131072) } }
-                    check(verify(tmp, 270590880L, hash) && tmp.renameTo(file))
+                    context.assets.open(name).use { source ->
+                        // Read back completed chunks while extracting the next
+                        // one. Keep the pinned digest over the actual file.
+                        stageBundled(source,tmp,270590880L,hash,::checkResources)
+                    }
+                    checkResources()
+                    check(tmp.renameTo(file))
                 } finally { tmp.delete() }
             }
             prefs.edit().putLong(hash, file.lastModified()).apply()

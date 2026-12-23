@@ -1,6 +1,6 @@
 # Many tasks in one voice conversation
 
-**[Reasoning, Hinglish and parallel work](REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Test a casual unpunctuated request combining a private read and a public explanation. Verify independent execution, source isolation and a selective retry on the actual device.
+**[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Validate a variable number of proposed tasks with explicit dependencies. Prevent duplicate or cyclic work, run unrelated reads together and retain sibling results when a user cancels, corrects or retries one branch.
 
 For [natural conversation and implied requests](NATURAL_CONVERSATION.md), connect each inferred dependency to its parent goal. Resolve follow-ups against the correct active task, clarify conflicting references and cancel only work invalidated by a correction.
 

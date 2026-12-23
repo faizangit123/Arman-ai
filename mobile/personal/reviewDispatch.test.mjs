@@ -45,6 +45,7 @@ function recovery(){
       notificationAction:async kind=>{calls.push(kind);return JSON.stringify([{name:'Private',body:'Secret',important:true,key:'k'}]);}},
     setPreviewRows:items=>{port.rows=items;},
   };
+  Object.defineProperty(port,'reviewStore',{get:()=>port.SecureStore});
   runInNewContext(compiled,port);
   return {port,calls,facts};
 }
@@ -372,13 +373,14 @@ test('recipient chip and suggested action require the original selection',async(
   await port.decideSuggestion('inbox',true);
   assert.deepEqual(calls,['review','inbox']);
 });
+import {answered} from './researchGroup.ts';
 test('grouped public results deliver only independent current passages, retaining exact clocks and links',async()=>{
   const {port,calls,facts}=recovery();
   const item=(site,delta=0)=>({site,passage:'fixture passage '+delta,url:'https://'+site+'/article',checked:Date.now()-delta});
   const rows=[item('first.example',20),item('first.example',15),item('other.example',10)];
   const report={items:rows,query:{terms:'test'},selected:0};
-  Object.assign(port,{additional:ref([]),staleWeb,pageComparison,setGroupPage(){},rememberGroup(){},keepWeb:row=>port.web=row});
-  await port.groupCommand({rows:[{report}],selected:0},0);
+  Object.assign(port,{answered,additional:ref([]),staleWeb,pageComparison,setGroupPage(){},rememberGroup(){},keepWeb:row=>port.web=row});
+  await port.groupCommand({rows:[{report,query:report.query}],selected:0},0);
   assert.equal(port.web,report);
   assert.equal(facts[0].site,rows[0].site);
   assert.equal(facts[0].url,rows[0].url);
@@ -386,6 +388,11 @@ test('grouped public results deliver only independent current passages, retainin
   assert.equal(port.additional.current.length,1);
   assert.equal(port.additional.current[0].site,rows[2].site);
   assert.deepEqual(calls,[]);
+  for(const rejected of [{report,query:{terms:'different'}},{report,query:report.query,paused:true}]){
+    await port.groupCommand({rows:[rejected],selected:0},0);
+    assert.equal(port.web,null);
+    assert.equal(facts.at(-1).state,'unverified');
+  }
   for(const checked of [Date.now()-900000,Date.now()+900000,NaN,undefined]){
     port.cite({...report,items:[{...rows[0],checked}]});
     assert.equal(facts.at(-1).state,'unverified');

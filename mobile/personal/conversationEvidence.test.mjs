@@ -27,3 +27,12 @@ test('recheck freshness at inference and after restart, including invalid clocks
   for(const validUntil of [-1,null,'1',1000000])assert.ok(expiredTurn({...row,validUntil},20000));
   assert.deepEqual(conversationContext([{role:'user',body:'ordinary chat'},row],20000).length,2);
 });
+
+test('a withheld dialogue answer preserves only the time-limited listener statement',()=>{
+  const correction={role:'user',listenerOnly:true,at:5000,validUntil:905000,body:'The subject changed.'};
+  const response={role:'model',body:'withheld',interfaceOnly:true,receipt:{task:'Conversation',outcome:'Wording unverified'}};
+  const rows=JSON.parse(JSON.stringify([correction,response]));
+  assert.deepEqual(conversationContext(rows,5001),[correction]);
+  assert.deepEqual(conversationContext(rows,905000),[]);
+  assert.deepEqual(conversationContext([{...correction,receipt:{task:'Review'}}],5001),[]);
+});

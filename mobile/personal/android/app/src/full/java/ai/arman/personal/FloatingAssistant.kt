@@ -179,13 +179,16 @@ class FloatingAssistant : Service() {
     }
     private fun addOrb(){
         fun maxX()=(resources.displayMetrics.widthPixels-size).coerceAtLeast(0)
-        fun maxY()=(resources.displayMetrics.heightPixels-size).coerceAtLeast(0)
+        fun fullY()=(resources.displayMetrics.heightPixels-size).coerceAtLeast(0)
+        var keyboard=0
+        fun maxY()=(fullY()-keyboard).coerceAtLeast(0)
+        fun preferredY()=(fullY()*prefs.getFloat("height",.45f)).roundToInt().coerceIn(0,maxY())
         val layout=WindowManager.LayoutParams(size,size,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT).apply {
             gravity=Gravity.TOP or Gravity.LEFT
             softInputMode=WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
             x=if(prefs.getBoolean("right",true))maxX() else 0
-            y=(maxY()*prefs.getFloat("height",.45f)).roundToInt().coerceIn(0,maxY())
+            y=preferredY()
         }
         val button=CompanionOrb(this).apply {
             background=GradientDrawable().apply {
@@ -199,9 +202,24 @@ class FloatingAssistant : Service() {
             clipToOutline=true
             contentDescription="Open floating Arman"; isClickable=true; isFocusable=true
             setOnClickListener {
+                if(!FloatingControl.visible())return@setOnClickListener
                 startActivity(Intent(this@FloatingAssistant,MainActivity::class.java)
                     .putExtra("floating-panel",true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
             }
+        }
+        fun applyPosition(view:View){
+            if(!view.isAttachedToWindow||view!==orb)return
+            layout.x=layout.x.coerceIn(0,maxX())
+            layout.y=layout.y.coerceIn(0,maxY())
+            try { windows.updateViewLayout(view,layout) }
+            catch(_:RuntimeException){dismiss("unavailable")}
+        }
+        fun savePosition(){
+            val edit=prefs.edit().putBoolean("right",layout.x>maxX()/2)
+            // A short keyboard window must never overwrite the user's
+            // preferred vertical position on the unobscured display.
+            if(keyboard==0&&fullY()>0)edit.putFloat("height",layout.y.toFloat()/fullY())
+            edit.apply()
         }
         // Switch Access and TalkBack users can move the overlay without dragging.
         button.accessibilityDelegate = object : View.AccessibilityDelegate() {
@@ -219,8 +237,8 @@ class FloatingAssistant : Service() {
                     moveHeight -> layout.y = (maxY() * (if(layout.y < maxY()*.4f) .5f else if(layout.y < maxY()*.7f) .8f else .2f)).roundToInt()
                     else -> return super.performAccessibilityAction(host, action, args)
                 }
-                windows.updateViewLayout(host,layout)
-                prefs.edit().putBoolean("right",layout.x>maxX()/2).putFloat("height",layout.y.toFloat()/maxY().coerceAtLeast(1)).apply()
+                applyPosition(host)
+                savePosition()
                 return true
             }
         }
@@ -229,12 +247,15 @@ class FloatingAssistant : Service() {
         // Keep the preferred edge/height intact when an IME temporarily covers it.
         if (Build.VERSION.SDK_INT >= 30) {
             button.setOnApplyWindowInsetsListener { view, insets ->
-                val keyboard = insets.getInsets(WindowInsets.Type.ime()).bottom
-                val preferred = (maxY()*prefs.getFloat("height",.45f)).roundToInt()
-                val target = preferred.coerceIn(0, (maxY()-keyboard).coerceAtLeast(0))
-                if (!view.isPressed && layout.y != target && view.isAttachedToWindow) {
-                    layout.y=target
-                    windows.updateViewLayout(view,layout)
+                val inset=insets.getInsets(WindowInsets.Type.ime()).bottom
+                val changed=keyboard!=inset
+                keyboard=inset
+                if(!view.isPressed){
+                    val target=if(changed)preferredY() else layout.y.coerceIn(0,maxY())
+                    if(layout.y!=target || layout.x>maxX()){
+                        layout.y=target
+                        applyPosition(view)
+                    }
                 }
                 insets
             }
@@ -246,12 +267,12 @@ class FloatingAssistant : Service() {
                     val dx=event.rawX-downX;val dy=event.rawY-downY
                     button.aim(dx/size,dy/size)
                     if(abs(dx)>slop || abs(dy)>slop)moved=true
-                    if(moved){layout.x=(startX+dx).roundToInt().coerceIn(0,maxX());layout.y=(startY+dy).roundToInt().coerceIn(0,maxY());windows.updateViewLayout(v,layout)}
+                    if(moved){layout.x=(startX+dx).roundToInt().coerceIn(0,maxX());layout.y=(startY+dy).roundToInt().coerceIn(0,maxY());applyPosition(v)}
                 }
                 MotionEvent.ACTION_CANCEL->{
                     v.isPressed=false
                     layout.x=startX;layout.y=startY
-                    windows.updateViewLayout(v,layout)
+                    applyPosition(v)
                     v.invalidate()
                 }
                 MotionEvent.ACTION_UP->{
@@ -261,8 +282,8 @@ class FloatingAssistant : Service() {
                     // The final MOVE can lag or be coalesced during a drag. Use the release coordinates.
                     layout.x=(startX+event.rawX-downX).roundToInt().coerceIn(0,maxX())
                     layout.y=(startY+event.rawY-downY).roundToInt().coerceIn(0,maxY())
-                    val right=layout.x>maxX()/2;layout.x=if(right)maxX() else 0;windows.updateViewLayout(v,layout)
-                    prefs.edit().putBoolean("right",right).putFloat("height",layout.y.toFloat()/maxY().coerceAtLeast(1)).apply()
+                    val right=layout.x>maxX()/2;layout.x=if(right)maxX() else 0;applyPosition(v)
+                    savePosition()
                 }
                 }
                 else->return@setOnTouchListener false

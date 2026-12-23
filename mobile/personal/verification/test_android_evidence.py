@@ -210,6 +210,20 @@ class TestTurnTiming(unittest.TestCase):
                     line.replace('repair (speaker)', 'repair (focus)'), line.replace('facts 0 ms','duplicate 0 ms')]:
             self.assertIsNone(typed_timing([label, bad]))
 
+    def test_role_and_agreement_repairs_keep_their_stage_and_never_establish_audio(self):
+        from verification.android_evidence import voice_timing
+        label = ('From request acceptance · Spoken correction · reply playback 920 ms · '
+                 'playback complete 1890 ms. Android callbacks only. Audio not measured.')
+        for reason in ('recipient','agreement','schema'):
+            line = ('Wording · model resident · queue and setup 55 ms · draft 226 ms · '
+                    f'facts ({reason}) 1 ms · repair ({reason}) 301 ms · facts 1 ms · complete 584 ms')
+            item = voice_timing([label, line])
+            self.assertEqual(item['visible_clauses'][0]['stages'][4], ('repair', 301, reason))
+            self.assertEqual(item['audible_speech'], 'unverified')
+        for state in ('stop requested · stop requested', 'playback issue 1500 ms · stop requested',
+                      'stop requested · stop call returned in 100 ms'):
+            self.assertIsNone(voice_timing([label.replace('playback complete 1890 ms',state)]))
+
     def test_withheld_deadline_and_duplicate_are_kept_as_losses(self):
         from verification.android_evidence import wording_metrics
         self.assertEqual(wording_metrics('Wording · deadline 8000 ms')['outcome'], 'deadline')
@@ -249,7 +263,9 @@ class TestFollowUpEvidence(unittest.TestCase):
     def test_two_independent_phone_checks_with_new_aspect_and_fresh_minutes(self):
         from unittest.mock import patch
         import verify_phone_research as cli
-        one = [v.replace(SECOND,FIRST) for v in frame()]
+        counters = ['Questions · 2 started · peak 2 · longest wait 0 ms · 0.7 s',
+                    'Network · 4 attempts · peak 2 · longest wait 10 ms']
+        one = [v.replace(SECOND,FIRST) for v in frame()] + counters
         card = lambda stamp: ['scope unverified', 'first.example · '+stamp, 'second.example · '+stamp]
         for missing in ('aspect','clock','process','topic',None):
             two = [v.replace(FIRST, SECOND) for v in frame()]
@@ -267,6 +283,11 @@ class TestFollowUpEvidence(unittest.TestCase):
                 self.assertIsNone(result,missing)
             else:
                 self.assertTrue(result['contextual_followup'])
+                initial, refined = result['stages']
+                self.assertEqual(initial['visible_metrics']['transport']['attempts'], 4)
+                self.assertEqual(initial['visible_metrics']['question_binding'], 'unverified')
+                self.assertNotIn('visible_metrics', refined)
+                self.assertNotIn('visible_metrics', result)
                 self.assertTrue(result['matched_answer_times'])
                 self.assertEqual(result['audible_speech'],'unverified')
                 self.assertNotIn('formation',str(result))
@@ -331,6 +352,24 @@ class ReadMetricsTest(unittest.TestCase):
         self.assertEqual(result['cross_queue_overlap'], 'unverified')
         self.assertEqual(result['completed_reads'], 'unverified')
         self.assertNotIn('private', str(result))
+
+    def test_current_question_and_request_counters_are_different_observations(self):
+        from verification.android_evidence import read_metrics
+        jobs = 'Questions · 1 started · peak 1 · longest wait 0.2 ms · 1.3 s'
+        http = 'Network · 6 attempts · peak 3 · longest wait 58 ms · 2 still closing'
+        result = read_metrics([http, jobs, 'secret fixture'])
+        self.assertEqual(result['transport'], dict(attempts=6, peak_requests=3,
+                         longest_wait_ms=58, still_closing=2, provider_success='unverified'))
+        self.assertEqual(result['queues']['web']['started'], 1)
+        self.assertEqual(result['completed_reads'], 'unverified')
+        self.assertNotIn('secret', str(result))
+        self.assertIsNone(read_metrics([http]))
+        self.assertNotIn('transport', read_metrics([jobs]))
+        self.assertEqual(read_metrics([jobs, http.split(' · 2 still')[0]])['transport']['still_closing'], 0)
+        for bad in (http.replace('peak 3','peak 1'), http.replace('58 ms','1500 ms'),
+                    http.replace('6 attempts','2 attempts'), http+' extra'):
+            self.assertIsNone(read_metrics([jobs, bad]))
+        self.assertIsNone(read_metrics([jobs,http,http.replace('6 attempts','7 attempts')]))
 
     def test_invalid_queue_bounds_and_mismatched_frames_fail_closed(self):
         from verification.android_evidence import read_metrics

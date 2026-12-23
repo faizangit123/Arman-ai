@@ -53,6 +53,7 @@ function handset(simulate,clock=performance){
           calls.push('invoke '+id);
           if(hold)await hold;
           const mock=simulate?.(params,id);
+          if(mock&&typeof mock==='object')return mock;
           if(mock!==undefined)return {text:mock,timings:{predicted_per_second:12}};
           if(params.response_format)return {text:JSON.stringify({tools:['forecast'],city:'Paris',from:'',day:'today',language:'en'}),
             timings:{predicted_per_second:14}};
@@ -105,6 +106,100 @@ test('closing the listening window during the resource sample skips file prepara
   await api.prepareListeningFile(()=>current);
   assert.equal(checks,0);
   assert.deepEqual(phone.calls,[]);
+});
+test('a conversational turn repairs wrong perspective once, retains user corrections and emits only validated text',async()=>{
+  const frames=[],delivered=[];
+  const phone=handset(params=>{
+    frames.push(params.messages);
+    return frames.length===1?'Maine shaam ko guitar bajaya tha.':'Aapne shaam ko guitar bajaya tha.';
+  });
+  const api=phone.state();
+  const prior=[{role:'user',body:'Shaam ko flute nahi, guitar bajaya tha.'},
+    {role:'model',body:'Guitar kaisa laga?',receipt:{task:'Local conversation',outcome:'No tool requested'}}];
+  const reply=await api.localChat('Maine kya bajaya tha?',prior,t=>delivered.push(t),true,undefined,'mixed');
+  assert.deepEqual(delivered,[reply]);
+  assert.equal(frames.length,2);
+  assert.ok(frames.every(f=>f.some(m=>m.content.includes(prior[0].body))));
+  assert.match(frames[1][0].content,/second person/);
+  assert.equal(phone.calls.filter(s=>s.startsWith('load')).length,1);
+});
+test('spoken recall repairs first-person and invented weekdays using only user evidence',async()=>{
+  const prior=[{role:'user',body:'My dance audition is on Monday.'},{role:'model',body:'How are you feeling?'}];
+  for(const [question,lang,wrong,right] of [
+    ['Which day am I performing?','en','I am performing on Monday.','You are performing on Monday.'],
+    ['मैं किस दिन नाचूँगी?','hi','आप शुक्रवार को नाचेंगी।','आप सोमवार को नाचेंगी।'],
+    ['Mera audition kis din hai?','mixed','Mera audition Monday ko hai.','Aapka audition Monday ko hai.'],
+  ]){
+    let count=0;
+    const delivered=[];
+    const phone=handset(request=>{
+      if(lang==='mixed')assert.match(request.grammar,/A-Za-z/);
+      return ++count===1?wrong:right;
+    });
+    await phone.state().localChat(question,prior,t=>delivered.push(t),true,undefined,lang);
+    assert.equal(count,2);assert.deepEqual(delivered,[right]);
+  }
+});
+test('a correction cannot repeat the previous advice or become an echoed question',async()=>{
+  const prior=[{role:'user',body:'My event is a recital on Saturday.'},
+    {role:'model',body:'Be sure to take some time to warm up before the recital.'}];
+  const q='What day is my event?';
+  for(const wrong of [prior[1].body,q,'The event is a recital.']){
+    const frames=[],published=[];
+    const phone=handset(params=>{frames.push(params.messages);return frames.length===1?wrong:'Your event is on Saturday.';});
+    await phone.state().localChat(q,prior,t=>published.push(t),true,undefined,'en');
+    assert.deepEqual(published,['Your event is on Saturday.']);
+    assert.ok(frames.every(rows=>rows.length===2&&rows[1].content.endsWith(q)&&
+      rows[1].content.includes(prior[0].body)&&!rows[1].content.includes(prior[1].body)));
+  }
+});
+test('a withheld response can retain a local correction but never the generated failure or a prohibited disclosure',async()=>{
+  const at=Date.now();
+  const rows=['My new activity is archery.','Keep my number private and avoid calls.'].map(body=>
+    ({role:'user',at,validUntil:at+900000,listenerOnly:true,body}));
+  const requests=[];
+  const phone=handset(params=>{requests.push(params.messages);return 'You chose archery.';});
+  await phone.state().localChat('What is my new activity?',rows,()=>{},true,undefined,'en');
+  assert.match(JSON.stringify(requests),/archery/);
+  assert.doesNotMatch(JSON.stringify(requests),/number private/);
+});
+test('a clipped answer is never streamed or approved, and a lost prompt is never repaired in place',async()=>{
+  const fact={kind:'failure',state:'call refused',task:'Calls'};
+  for(const reason of ['interrupted','truncated','context_full','stopped_limit']){
+    const phone=handset(()=>({text:'Calling is not permitted.',[reason]:1}));
+    const api=phone.state();
+    const stages=[];
+    assert.equal(await api.composeReply(fact,'en',new AbortController().signal,r=>stages.push(r.stage)),undefined);
+    assert.equal(stages.at(-1),'withheld');
+    await assert.rejects(api.localChat('Tell me about migratory birds',[],()=>assert.fail('clipped caption'),true,undefined,'en'),
+      reason==='interrupted'?/Interrupted/:/Unverified/);
+    assert.equal(phone.calls.filter(s=>s.startsWith('invoke')).length,reason==='stopped_limit'?4:2);
+  }
+  const published=[];
+  let attempt=0;
+  const phone=handset(()=>++attempt===1?{text:'Many birds migrate.',stopped_limit:1}:'Some birds migrate for food.');
+  await phone.state().localChat('Why do birds migrate?',[],t=>published.push(t),true,undefined,'en');
+  assert.deepEqual(published,['Some birds migrate for food.']);
+  assert.equal(attempt,2);
+});
+test('first person contractions, Hindi verb inflections and translated tails cannot become listener recall',async()=>{
+  const prior=[{role:'user',body:'My art workshop is on Monday.'},{role:'model',body:'You could start with an outline.'}];
+  for(const [lang,q,draft] of [
+    ['en','What will I teach?',"I'll teach art."],
+    ['hi','मैं क्या सिखाऊँगी?','सोमवार को कला सिखाऊँगी।'],
+    ['mixed','Kaunsi class hai?','Aapki art class hai. This is the workshop you will attend on Monday.'],
+    ['mixed','Kaunsi class hai?','Art class mein practice karoonga.'],
+  ]){
+    const phone=handset(()=>draft);
+    await assert.rejects(phone.state().localChat(q,prior,()=>assert.fail('misleading answer'),true,undefined,lang),/Unverified/);
+  }
+});
+test('unusable output cannot stream even after repair',async()=>{
+  for(const draft of ['Yes yes yes yes.','I remember you.','Aapne ek geet gaya tha. Aapne ek geet gaya tha.']){
+    const phone=handset(()=>draft);
+    await assert.rejects(phone.state().localChat('Ek short tip do',[],()=>assert.fail('unverified output'),true,undefined,'mixed'),/Unverified/);
+    assert.equal(phone.calls.filter(s=>s.startsWith('invoke')).length,2);
+  }
 });
 test('free chat cannot speak or save unverified action or live lookup claims',async()=>{
   const drafts=['Your **flight** is booked.', 'Your payment went through.', 'I searched the web and found a deal.',

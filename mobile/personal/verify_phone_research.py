@@ -83,6 +83,8 @@ def sequence(adb, serial, subject, correction=None, refresh=False, recovery=Fals
                            matched_checks=dict(result['matched_checks']),
                            matched_answer_times=result['matched_answer_times'],
                            comparison_card=result['comparison_card']))
+        if result.get('visible_metrics'):
+            stages[-1]['visible_metrics'] = result['visible_metrics']
 
     before = observe(adb, serial, subject, prompt, timed=timed, process=chain)
     if not before:

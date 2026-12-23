@@ -15,7 +15,7 @@ import {actions as deviceActions,groundedCall} from './deviceCall';
 
 import type {RankRequest} from './mailReading';
 import {meaningCheck} from './meaningCheck';
-import {checkedReply,replyPrompt,replyGrammar,type Observation,type RevisionIssue} from './semanticReply';
+import {fragmented,languageMatches,checkedReply,replyPrompt,replyGrammar,type Observation,type RevisionIssue} from './semanticReply';
 import {resolveDecision,interpret,outboundLimits,type Focus} from './understanding';
 import {planningInstruction,planningPrompt,planSchema,parseSelection,type Tool} from './conversationPlan';
 
@@ -47,6 +47,8 @@ export async function composeReply(data:Observation,language:string,signal:Abort
         enable_thinking:false,stop:['<|im_end|>','<|im_start|>']});
       if(!live())return;
       mark(attempt?'repair':'draft',issue);
+      if(draft.interrupted||draft.truncated||draft.context_full)break;
+      if(incompleteDecode(draft)){issue='schema';mark('facts',issue);continue;}
       const signature=draft.text.normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();
       if(attempt&&previous===signature){mark('duplicate',issue);break;}
       previous=signature;
@@ -66,6 +68,7 @@ export async function composeReply(data:Observation,language:string,signal:Abort
         response_format:{type:'json_schema',json_schema:{strict:true,schema:verify.schema}},
         enable_thinking:false,stop:['<|im_end|>','<|im_start|>']});
       reviewMs=performance.now()-assessing;
+      if(incompleteDecode(assessment))break;
       issue=verify.rejection(assessment.text);
       mark('assessment',issue);
       if(live()&&performance.now()<until&&!issue)return accepted;
@@ -98,13 +101,14 @@ export async function rankMail(request:RankRequest,body:string,signal:AbortSigna
   return current()&&performance.now()<deadline?value:undefined;
 }
 
-export async function chooseReadPlan(text:string,request:ReturnType<typeof allocationPrompt>|ReturnType<typeof import('./researchGroup').compoundPrompt>,signal:AbortSignal){
+export async function chooseReadPlan(text:string,request:ReturnType<typeof allocationPrompt>|ReturnType<typeof import('./researchGroup').compoundPrompt>|NonNullable<ReturnType<typeof import('./researchGroup').semanticReads>>['request'],signal:AbortSignal){
   if(signal.aborted||outboundLimits(text))return;
   const receipt:Completion={},turn=epoch;
   const result=await timedDecision(text,4500,async engine=>{
-    const value=await engine.completion({messages:request.messages,enable_thinking:false,temperature:0,n_predict:40,
+    const value=await engine.completion({messages:request.messages,enable_thinking:false,temperature:0,n_predict:'dependency' in request.format.properties?68:40,
       response_format:{type:'json_schema',json_schema:{strict:true,schema:request.format}},stop:['<|im_end|>']});
     const decoded=JSON.parse(value.text),fields=request.format.properties;
+    if('dependency' in fields)return JSON.stringify(decoded);
     if('decision' in fields)return fields.decision.enum.includes(decoded.decision)?String(decoded.decision):'clarify';
     return fields.roles.enum.includes(decoded.roles)?String(decoded.roles):'unclear';
   },'plan',route(text,'plan').lang,receipt,signal).catch(()=>undefined);
@@ -602,7 +606,7 @@ export async function qualifyNext(signal:AbortSignal,manual=false,progress?:(val
               // All comparison arms face the same assessment and the same
               // overall deadline. An unreviewed question cannot qualify a model.
               let semantic:boolean|undefined;
-              if(request.fact&&output?.text&&!timeout&&pending()&&!executionClaim(output.text)&&
+              if(request.fact&&output?.text&&!incompleteDecode(output)&&!timeout&&pending()&&!executionClaim(output.text)&&
                    checkedReply(request.fact,output.text,Date.now(),segment.lang)){
                 const verifier=meaningCheck(request.fact,output.text.trim(),segment.lang);
                 if(verifier){
@@ -610,13 +614,13 @@ export async function qualifyNext(signal:AbortSignal,manual=false,progress?:(val
                     enable_thinking:false,stop:['<|im_end|>','<|im_start|>'],
                     response_format:{type:'json_schema',json_schema:{strict:true,schema:verifier.schema}}})
                     .catch(error=>{if(!timeout)throw error;return undefined;});
-                  semantic=!!judged&&!timeout&&verifier.accepts(judged.text);
+                  semantic=!!judged&&!incompleteDecode(judged)&&!timeout&&verifier.accepts(judged.text);
                 }
               }
               const ms=Date.now()-start;
               const after=await native.samplePhone();
               if(!pending()||loaded!==engine||after.heat<0||after.heat>=2)throw Error('Qualification paused');
-              return {id:engine,text:output?.text??'',semantic,timeout,ms,rate:output?.timings?.predicted_per_second??0,
+              return {id:engine,text:output&&!incompleteDecode(output)?output.text:'',semantic,timeout,ms,rate:output?.timings?.predicted_per_second??0,
                 load:loadMs,peak:Math.max(before.pssMiB,after.pssMiB),
                 charge:before.charge&&after.charge&&before.charge>=after.charge?before.charge-after.charge:undefined};
             }finally{clearTimeout(timer);job.signal.removeEventListener('abort',stop);}
@@ -895,6 +899,72 @@ function executionClaim(s:string){
 }
 
 
+// Android exposes both omitted prompt tokens and exhausted generation
+// capacity. Even a grammatical prefix may omit a correction or restriction.
+function incompleteDecode(result:{interrupted?:boolean;truncated?:boolean;context_full?:boolean;stopped_limit?:number}){
+  return !!(result.interrupted||result.truncated||result.context_full||result.stopped_limit);
+}
+
+// Weekday identity survives script switches. Never use the assistant's
+// own earlier guess as evidence of a date in the user's story.
+function weekdays(text:string){
+  const keys=[/sunday|ravivaar|ravivar|रविवार/iu,/monday|somvaar|somvar|सोमवार/iu,
+    /tuesday|mangalvaar|mangalvar|मंगलवार/iu,/wednesday|budhvaar|budhvar|बुधवार/iu,
+    /thursday|guruvaar|guruvar|गुरुवार|बृहस्पतिवार/iu,/friday|shukravar|shukravaar|शुक्रवार/iu,
+    /saturday|shanivar|shanivaar|शनिवार/iu];
+  return keys.flatMap((key,i)=>key.test(text)?[i]:[]);
+}
+function dialogueIssue(value:string,lang:Register,brief:boolean,hasHistory:boolean,request:string,prior:string,previous=''){
+  const normalize=(s:string)=>s.normalize('NFC').toLowerCase().match(/[\p{L}\p{N}\p{M}]+/gu)??[];
+  const tokens=normalize(value);
+  const same=(other:string)=>tokens.join(' ')===normalize(other).join(' ');
+  if(tokens.length>2&&same(request)||tokens.length>5&&previous&&same(previous))
+    return 'Answer the current request directly. Do not echo the listener or repeat the previous answer.';
+  if(tokens.length>=9&&previous){
+    const old=normalize(previous).join(' ');
+    if(tokens.some((_,index)=>index+8<=tokens.length&&old.includes(tokens.slice(index,index+8).join(' '))))
+      return 'Respond to the newest detail in fresh words. Do not repeat your last explanation.';
+  }
+  const personal=/(?:\b(?:i|my|me|mine|we|us|our|hum|maine|mujhe|mera|meri|mere|main)\b|मैं|मेरा|मेरी|मेरे|मुझे|हम)/iu.test(request);
+  // First person can also be encoded in a contraction or a verb ending.
+  // Quoted drafting is handled separately, outside conversational delivery.
+  if((hasHistory||personal)&&(/(?:^|\s)i[’'](?:ll|ve|m|d)\b/iu.test(value)||
+      /[\p{L}\p{M}]+(?:ऊँ|ऊं|ूँ|ूं)(?:गा|गी)(?=$|[^\p{L}\p{M}])/u.test(value)||
+      lang==='mixed'&&/\b[a-z]{2,}(?:unga|ungi|oonga|oongi)\b/iu.test(value)))
+    return 'Describe the listener in second person. Avoid first-person verb endings.';
+  if(hasHistory||personal){
+    const established=weekdays(prior+' '+request);
+    const reported=weekdays(value);
+    if(reported.some(day=>!established.includes(day))&&(personal||established.length>0))
+      return 'Remove invented weekdays. Use only the day established by the listener, preserving its meaning across languages.';
+    if(established.length===1&&!reported.length&&/\b(?:day|din)\b|दिन/iu.test(request)&&
+      (/[?？]/u.test(request)||/\b(?:which|kis|what)\b|किस/iu.test(request)))
+      return 'Include the day from the user history as well as the corrected detail.';
+    if(personal&&/\b(?:i(?:[’']m| am| was| will| have| started)|my|mine|main|maine|mera|meri|mere|mujhe)\b|मैं|मेरा|मेरी|मेरे|मुझे|(?:रहा|रही|ता|ती)\s+हू[ँं]/iu.test(value))
+      return 'Use second person throughout. The listener is the actor. Do not speak as them.';
+  }
+  const words=value.trim().split(/\s+/u);
+  if(!value.trim()||fragmented(value)||/[\u200b-\u200f\u202a-\u202e]|<\||(?:^|\n)(?:assistant|user|system)\s*:/iu.test(value))
+    return 'Remove repeated or broken fragments. Write one complete grammatical sentence.';
+  if(lang==='en'&&/\b(?:tumh\w*|aap\w*|nahin?|karo|bhi|aur|hoga)\b/iu.test(value)&&
+    !/\b(?:tumh\w*|aap\w*|nahin?|karo|bhi|aur|hoga)\b/iu.test(request))
+    return 'Use English throughout. Preserve only proper names in the original language.';
+  if(lang==='mixed'){
+    const sentences=value.split(/[.!?।\n]+/u);
+    if(sentences.some(line=>line.trim().split(/\s+/u).length>=6&&!languageMatches(line.trim(),lang)))
+      return 'Keep every sentence in Roman Hinglish. Give one short useful answer and omit English restatements.';
+  }
+  if(brief&&(words.length>28||/[\n•]|[.!?।]\s+\p{L}/u.test(value)))
+    return 'One short sentence only. Keep one idea and no preamble.';
+  if(lang==='mixed'&&(!languageMatches(value,lang)||
+    !/\b(?:hai[n]?|ho|tha|thi|the|hoga|hogi|karo|kare[n]?|sakt[aei]|rahe|kijiye|[a-z]{2,}(?:iye|enge|oge|ogi|ega|egi|unga|ungi))\b/iu.test(value))||
+    lang==='hi'&&!languageMatches(value,lang)||lang==='en'&&!languageMatches(value,lang))
+    return 'Use the requested script and register, with a natural finite verb. No translation.';
+  if(hasHistory&&(/\b(?:mera|meri|mere|maine|mujhe)\b|मैंने|मेरी|मेरा|मेरे|मुझे|\b(?:my|i was|i had|i went)\b/iu.test(value))&&
+      !/\b(?:your|you|aap\w*|tum\w*)\b|आप|तुम/iu.test(value))
+    return 'The events and feelings belong to the listener. Address them directly in second person.';
+  if(hasHistory&&words.length<3)return 'Express the remembered detail in a complete sentence.';
+}
 export async function localChat(text: string, history: Message[], onText?: (text: string) => void, phoneOnly=false,
     scope?:{task:AnswerTask;lang:Register;source:string;signal:AbortSignal},register?:Register) {
   const need=route(text,'chat');
@@ -906,14 +976,25 @@ export async function localChat(text: string, history: Message[], onText?: (text
     if(actual.task!==scope.task)throw Error('Mismatched voice exercise');
     need.task=actual.task;need.lang=scope.lang;need.length=actual.length;
   }
-  const system={role:'system',content:dialogueSystem(need.task,need.lang)};
+  const initialEpoch=epoch;
+  const conversational=!!onText&&!scope;
+  const brief=conversational&&(need.task==='short'||/\b(?:brief\w*|short|concise|one (?:sentence|line|idea|tip|step|suggestion)|single|ek hi|chhot\w*|bas ek)\b|छोट|संक्षेप|एक (?:वाक्य|सुझाव|सलाह|पंक्ति)/iu.test(text));
+  const system={role:'system',content:dialogueSystem(need.task,need.lang)+
+    (brief?' Return one complete sentence of at most 24 words.':'')};
   const turns = history.filter(x=>!x.interfaceOnly).slice(-6).flatMap(row=>{
     const content=cleanReply(row.body).slice(0,700);
-    if(row.role==='model' && (row.receipt || unsupportedChatClaim(content)))return [];
-    return content?[{role:row.role==='model'?'assistant':'user',content}]:[];
+    if(row.role==='model' && (row.receipt&&!(row.receipt.task==='Local conversation'&&row.receipt.outcome==='No tool requested')||
+        unsupportedChatClaim(content)||fragmented(content)))return [];
+    if(row.role==='user'&&outboundLimits(content))return [];
+    const standalone=row.role==='user'&&row.listenerOnly===true&&conversational&&!row.receipt&&
+      row.at!==undefined&&row.at<=Date.now()&&row.validUntil===row.at+900000&&row.validUntil>Date.now();
+    if(row.listenerOnly&&!standalone)return [];
+    return content?[{role:row.role==='model'?'assistant':'user',content,standalone}]:[];
   });
-  for(let i=turns.length-1;i>=0;i--)if(turns[i].role==='user' && turns[i+1]?.role!=='assistant')turns.splice(i,1);
+  for(let i=turns.length-1;i>=0;i--)if(!turns[i].standalone&&turns[i].role==='user' && turns[i+1]?.role!=='assistant')turns.splice(i,1);
   while (turns.length && turns[0].role !== 'user') turns.shift();
+  const previousAnswer=turns.at(-1)?.role==='assistant'?turns.at(-1)!.content:'';
+  const userEvidence=turns.filter(t=>t.role==='user').map(t=>t.content).join('\n');
   const preference=phoneOnly||scope?'phone':await SecureStore.getItemAsync('inference.mode') ?? 'auto';
   const onlineConfig=preference==='online'?await SecureStore.getItemAsync('relay.connection'):null;
   const mode=preference==='auto'?'phone':preference;
@@ -932,11 +1013,14 @@ export async function localChat(text: string, history: Message[], onText?: (text
     const reply=JSON.parse(await NativeModules.ArmanOnDevice.chatRequest(url,pin || '',token,JSON.stringify({text,history:online?online.history:[]})));
     if(typeof reply.text!=='string' || !reply.text.trim()) throw Error('The connected model returned an empty response.');
     if(unsupportedChatClaim(reply.text))throw Error('Unsupported execution claim');
+    if(conversational&&dialogueIssue(reply.text,need.lang,brief,!!turns.length,text,userEvidence,previousAnswer))throw Error('Unverified wording');
+    if(initialEpoch!==epoch||AppState.currentState!=='active')throw Error('Interrupted');
     online?.finish(reply.text);
     onText?.(reply.text.trim());return reply.text.trim() as string;
     } catch {
       // Only fall back inward. A failed request never selects another network destination.
       endOnlineSession();
+      if(initialEpoch!==epoch||AppState.currentState!=='active')throw Error('Interrupted');
       fallback=true;
     }
   }
@@ -947,16 +1031,34 @@ export async function localChat(text: string, history: Message[], onText?: (text
   let expired=false;
   const result = await useModel(async model=>{
     const available=limits?.ctx??1024;
-    const prompt=scope?[system,{role:'user',content:JSON.stringify({source:scope.source,question:text,language:scope.lang})+
-      '\nAnswer using the table. Include the exact metric label, month and amount, and the direction. No other numbers. /no_think'}]:
-      [system,...turns,{role:'user',content:text}];
-    // Keep the latest request intact. Old tool readouts can otherwise crowd a
-    // new question out of the small phone model's context.
-    const tokenCounts=await Promise.all(prompt.map(async row=>(await model.tokenize(row.content)).tokens.length+12));
-    let used=tokenCounts.reduce((sum,n)=>sum+n,0)+8;
-    while(used+160>available && prompt.length>2){
-      used-=tokenCounts.splice(1,1)[0];prompt.splice(1,1);
-      while(prompt.length>2 && prompt[1].role!=='user'){used-=tokenCounts.splice(1,1)[0];prompt.splice(1,1);}
+    // Include only validated history from the active session. Keep
+    // source roles explicit and never turn the model's advice into a fact.
+    const firstPerson=conversational&&turns.length>0&&
+      /(?:\b(?:i|mine|we|my|our|hum|maine|mera|meri|mere|mujhe|main)\b|मैं|मुझे|मेरे|मेरी|मेरा|हम)/iu.test(text);
+    const context=turns.map(({role,content})=>({role,content}));
+    const historyPrompt=()=>{
+      if(scope)return [system,{role:'user',content:JSON.stringify({source:scope.source,question:text,language:scope.lang})+
+        '\nAnswer using the table. Include the exact metric label, month and amount, and the direction. No other numbers. /no_think'}];
+      if(!conversational||!context.length)return [system,...context,{role:'user',content:text}];
+      // Keep the true question last and in its original language. History
+      // is quoted data, never a continuation to be completed or replayed.
+      const listener=context.filter(row=>row.role==='user').map(row=>row.content);
+      const history=firstPerson?{listenerStatements:listener}:{dialogue:context};
+      const content='Background only, oldest to newest. Later changes replace earlier facts.\n'+
+        JSON.stringify(history)+'\nRespond only to the latest speaker in '+(
+          need.lang==='mixed'?'Hinglish (Latin letters)':need.lang==='hi'?'हिंदी':'English')+'.\n'+text;
+      return [system,{role:'user',content}];
+    };
+    let prompt=historyPrompt();
+    const size=async(content:string)=>(await model.tokenize(content)).tokens.length+12;
+    const counts=await Promise.all(prompt.map(row=>size(row.content)));
+    let used=counts.reduce((sum,n)=>sum+n,0)+8;
+    while(used+160>available&&!scope&&context.length){
+      context.splice(0,context[1]?.role==='assistant'?2:1);
+      if(turn!==epoch)throw Error('Interrupted');
+      prompt=historyPrompt();
+      if(conversational)used=counts[0]+await size(prompt[1].content)+8;
+      else used-=counts.splice(1,2).reduce((a,b)=>a+b,0);
     }
     if(used+32>available)throw Error('This request is longer than the phone model can read at once. Send a shorter passage.');
     if(scope?.signal.aborted||turn!==epoch)throw Error('Interrupted');
@@ -966,9 +1068,39 @@ export async function localChat(text: string, history: Message[], onText?: (text
     const timer=voiceRequest?setTimeout(()=>{expired=true;stop();},remaining):undefined;
     if(voiceRequest)stopVoiceDecode=stop;
     scope?.signal.addEventListener('abort',stop);
-    try{return await model.completion({
-    messages:prompt,enable_thinking:false,n_predict:Math.min(limits?.tokens??128,available-used), temperature:0.45, stop:['<|im_end|>','<|im_start|>'],
-  });}finally{
+    try{
+      let issue:string|undefined;
+      for(let attempt=0;attempt<2;attempt++){
+        if(turn!==epoch||scope?.signal.aborted||expired)throw Error('Interrupted');
+        const repair=issue?' '+issue+(need.lang==='mixed'?' Roman Hinglish only, use Latin letters.':''):'';
+        const messages=repair?[{...system,content:system.content+repair},...prompt.slice(1)]:prompt;
+        const extra=repair?(await model.tokenize(repair)).tokens.length+4:0;
+        if(available-used-extra<28||turn!==epoch||expired||scope?.signal.aborted)break;
+        const result=await model.completion({
+          // Restrict the script of conversational Hinglish, never the
+          // content of the answer or document quotations.
+          ...(conversational&&need.lang==='mixed'&&need.task!=='document'?
+            {grammar:'root ::= [A-Za-z0-9] [ -~’“”…₹–—\\n]*'}:{}),
+          messages,enable_thinking:false,n_predict:Math.min(limits?.tokens??128,available-used-extra,brief?80:192),
+          temperature:attempt?0.18:0.35,stop:['<|im_end|>','<|im_start|>'],
+        });
+        if(result.interrupted)throw Error('Interrupted');
+        if(incompleteDecode(result)){
+          if(result.context_full||result.truncated||!conversational||attempt)throw Error('Unverified conversational wording');
+          issue='The answer exceeded the output budget. Give only the essential fact in one complete sentence.';
+          continue;
+        }
+        const draft=cleanReply(result.text);
+        if(unsupportedChatClaim(draft)){
+          if(!conversational||attempt)throw Error('Unsupported execution claim');
+          issue='Avoid any assertion of an action, cancellation or lookup. Answer the speaker without claiming any external effect.';
+          continue;
+        }
+        if(!conversational||!(issue=dialogueIssue(draft,need.lang,brief,context.length>0,text,
+          context.filter(t=>t.role==='user').map(t=>t.content).join('\n'),previousAnswer)))return result;
+      }
+      throw Error('Unverified conversational wording');
+    }finally{
     clearTimeout(timer);
     if(stopVoiceDecode===stop)stopVoiceDecode=undefined;
     scope?.signal.removeEventListener('abort',stop);

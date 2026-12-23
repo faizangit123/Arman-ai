@@ -1,6 +1,6 @@
 # Natural conversation and implied requests
 
-**[Reasoning, Hinglish and parallel work](REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Score generated answers for role consistency, memory, brevity, repetition and natural code switching. Follow a correction across free dialogue and a structured result without hardcoded phrasing.
+**[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Remember the latest user-confirmed subject, owner and unchanged facts across language changes. Check direct answers, grounded repair and actual audible Hinglish for meaning, fluency, brevity and speaker perspective.
 
 Deliver this behavior in the production Android assistant across English, Hindi and Hinglish. Apply it within [INT-01 through INT-06](INTELLIGENCE.md), [independent phone use](INTELLIGENCE.md#independent-android-use) and [automatic local model selection](ADAPTIVE_MODELS.md). The user can describe what they need in their own words. Arman should understand the situation, do the authorized work and explain the outcome naturally.
 

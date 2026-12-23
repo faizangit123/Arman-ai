@@ -8,9 +8,19 @@ const disclose=/\b(?:shar(?:e|ing)|send(?:ing)?|forward\w*|post(?:ing)?|upload\w
 const privateObject=/\b(?:address|phone|number|location|password|account|details|contact|private|pata|mobile|jaankari|data|information|anyone|anybody|kisi)\b|पता|पते|नं(?:बर|॰)|नम्बर|जानकारी|पासवर्ड|खाता|लोकेशन|संपर्क|किसी|विवरण/iu;
 // A positive instruction about confidentiality is as binding as a negative.
 // A descriptive noun phrase ("my private notes") alone isn't an instruction.
-const protectedField=/\b(?:number|address|phone|email|contact|location|details|data|information|password|identity|name|mobile|pata|naam|jaankari|it|this)\b|नंबर|नम्बर|पता|पते|जानकारी|नाम|ईमेल|लोकेशन|इसे|यह बात/iu;
-const restricted=/\b(?:private|confidential|secret|undisclosed|to yourself|between (?:us|you and me|me and you)|niji|gupt|apne tak|hamare beech)\b|निजी|गोपनीय|गुप्त|अपने तक|हमारे बीच|आपस में/iu;
+const protectedField=/\b(?:number|address|phone|email|contact|location|details|data|information|password|identity|name|mobile|pata|naam|jaa?nkaa?ri|no\.?|sampark|it|this)\b|नंबर|नम्बर|पता|पते|जानकारी|नाम|ईमेल|लोकेशन|संपर्क|विवरण|इसे|यह बात/iu;
+const restricted=/\b(?:private|confidential|secret|undisclosed|to yourself|between (?:us|you and me|me and you)|niji|gupt|apn[ey] (?:hi )?(?:tak|paas|pas)|khud (?:hi )?(?:tak|ke paas)|hamare beech)\b|निजी|गोपनीय|गुप्त|अपने (?:ही )?(?:तक|पास)|खुद (?:तक|के पास)|हमारे बीच|आपस में/iu;
 const preserve=/\b(?:keep|keeping|stay|stays|remain|remains|leave|hold|treat|want|need|should|must|rakh\w*|rahe\w*)\b|रख|रहे|रहना/iu;
+// Store field categories only. Never pass a protected value, contact
+// name or destination to the wording model or public research.
+const privacyFields=[
+  ['contact',/\b(?:contacts?|details|sampark)\b|संपर्क|विवरण/iu],
+  ['address',/\b(?:address|pata)\b|पता|पते/iu],
+  ['number',/\b(?:number|mobile)\b|नं(?:बर|॰)|नम्बर/iu],
+  ['location',/\blocation\b|लोकेशन/iu],
+  ['identity',/\b(?:identity|name|naam)\b|नाम/iu],
+] as const;
+export type PrivacyField=typeof privacyFields[number][0];
 const confidential=(s:string)=>protectedField.test(s)&&restricted.test(s)&&(preserve.test(s)||
   /between (?:us|you and me|me and you)|(?:is|are) (?:private|confidential|secret)|हमारे बीच|निजी है|गोपनीय है/iu.test(s));
 export function outboundLimits(input:string){
@@ -41,7 +51,8 @@ export function outboundLimits(input:string){
   const denied=(part:string)=>negative.test(part)||confidential(part);
   const positive=parts.length===2&&parts.filter(denied).length===1?
     parts.find(c=>!denied(c))?.replace(/^[,; ]+|[,.!?;। ]+$/gu,''):undefined;
-  return {call,sharing,independent:remaining,
+  const fields=sharing&&confidential(text)?privacyFields.filter(([,pattern])=>pattern.test(text)).map(([field])=>field):[];
+  return {call,sharing,...fields.length?{fields}:{},independent:remaining,
     localRequest:positive&&remaining.some(c=>c.replace(/[,.!?;। ]+$/gu,'')===positive)?positive:undefined};
 }
 

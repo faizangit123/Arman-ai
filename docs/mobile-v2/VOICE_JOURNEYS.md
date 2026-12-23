@@ -1,6 +1,6 @@
 # Voice journeys and missing design states
 
-**[Reasoning, Hinglish and parallel work](../REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Try a casual Hinglish follow-up that changes an earlier fact, then switch to Hindi. Confirm the speaker perspective and corrected value survive interruption.
+**[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Change one fact in a conversation, insert an unrelated Hinglish question and recall both the changed and unchanged facts. Test a multi-goal request with a dependency and a separately cancelled lookup.
 
 Exercise [natural conversation and implied requests](../NATURAL_CONVERSATION.md) with an implied request, a brief correction and a refusal in the same conversation. Let the speaker switch language and refer to a prior result. Verify Arman stops speaking, keeps the right details and responds once.
 

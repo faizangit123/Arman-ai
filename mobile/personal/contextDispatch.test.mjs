@@ -12,7 +12,7 @@ import * as meaning from './understanding.ts';
 import {discussionOnly,excludedLookup,quotedRequest} from './meaning.ts';
 import {briefingFacts,briefingScope} from './briefingFacts.ts';
 import * as reads from './readTask.ts';
-import {proposeReadSpans,mixedReads,compoundPrompt,answered,runGroup,groupProgress} from './researchGroup.ts';
+import {semanticReads,proposeReadSpans,mixedReads,compoundPrompt,answered,runGroup,groupProgress} from './researchGroup.ts';
 import {briefingField,readTools,briefingReads,requestedReads,explicitBriefing} from './devicePlan.ts';
 import {coordinate,missionExpired,restoreMission,reviseMission,missionCorrection} from './mission.ts';
 import {tripObservations} from './tripObservations.ts';
@@ -22,7 +22,7 @@ import {speechExpiry,remainingReply} from './replyDelivery.ts';
 
 const source=readFileSync(new URL('./App.tsx',import.meta.url),'utf8');
 const syntax=ts.createSourceFile('App.tsx',source,ts.ScriptTarget.Latest,true);
-const names=new Set(['saveExchange','inspectCalendar','meetingDetail','respectLimits','resumeDraft','contactHandoff','submitReviewedAction','resumePhoneAction','runPhoneReads','checkpoint','calendarAccess','runResearchGroup','forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech']);
+const names=new Set(['send','saveExchange','inspectCalendar','meetingDetail','respectLimits','resumeDraft','contactHandoff','submitReviewedAction','resumePhoneAction','runPhoneReads','checkpoint','calendarAccess','runResearchGroup','forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech']);
 const handlers=[];
 function collect(node){
   if(ts.isFunctionDeclaration(node)&&names.has(node.name?.text))handlers.push(node.getText(syntax));
@@ -37,7 +37,7 @@ function conversation(){
   const noop=()=>{};
   const initial=reviseMission('Weather in Kochi tomorrow',undefined,undefined,'fixture','Pune',Date.now());
   const port={
-    ...quantities,conversationContext,independentCount,readTools,proposeReadSpans,mixedReads,compoundPrompt,briefingField,groupRef:ref(null),allocationRef:ref(),chooseReadPlan:async()=>undefined,setPreviewRows:noop,
+    ...quantities,conversationContext,independentCount,endOnlineSession:noop,readTools,semanticReads,proposeReadSpans,mixedReads,compoundPrompt,briefingField,groupRef:ref(null),allocationRef:ref(),chooseReadPlan:async()=>undefined,setPreviewRows:noop,
     ...meaning,discussionOnly,excludedLookup,quotedRequest,briefingReads,requestedReads,explicitBriefing,
     channelRun:ref(null),suggestedDevice:ref(null),proposedFact:ref(null),pendingReview:ref(null),eventReview:ref(null),eventDetails:ref(null),dictating:ref(false),
     reminderDraft:ref(null),blockedPhone:ref(null),awaitingContact:ref(null),checkingMessage:false,shownRoutine:ref(null),
@@ -61,6 +61,7 @@ function conversation(){
     },
 
   };
+  Object.defineProperty(port,'reviewStore',{get:()=>port.SecureStore});
   runInNewContext(compiled,port);
   port.checkWeb=async query=>{calls.push(query.terms);return '';};
   async function turn(text,goal,target=''){
@@ -131,6 +132,7 @@ function replySession(){
 
     calls:[],spoken:[],
   };
+  Object.defineProperty(port,'reviewStore',{get:()=>port.SecureStore});
   runInNewContext(compiled,port);
   port.speak=async(text,prefix,reply,progress,streaming,done)=>{port.spoken.push(text);done();};
   const report={query:{terms:'daylight duration',mixed:false},selected:0,status:[],
@@ -247,6 +249,7 @@ function playback(){
       return 'done';
     }},
   };
+  Object.defineProperty(port,'reviewStore',{get:()=>port.SecureStore});
   runInNewContext(compiled,port);
   return {port,labels,events,notices,outputs,timing};
 }
@@ -763,6 +766,7 @@ function combinedPorts(){
   const {port,report}=replySession();
   const noop=()=>{},saved=[],requests=[];
   Object.assign(port,{...reads,briefingFacts,briefingScope,readTools,answered,runGroup,groupProgress,
+    groupStop:ref(null),groupRunId:ref(0),NativeModules:{ArmanNews:{stopQuestion:noop}},
     AbortController,clearTimeout,setTimeout,currentTask:ref(null),webRun:ref(null),stopReads:ref(false),
     phoneReadRun:ref(null),setPhoneMetrics:noop,savingTask:ref(Promise.resolve()),SecureStore:{setItemAsync:async(_,data)=>saved.push(JSON.parse(data))},
     setReadTask:noop,keepNews:noop,keepWeb:noop,setGroupPage:noop,setWebMetrics:noop,setCheckingWeb:noop,
@@ -774,6 +778,66 @@ function combinedPorts(){
     accountKey:item=>item.key});
   return {port,saved,requests,batch:{rows:[{query:report.query}],selected:0}};
 }
+test('the app shows native timing separately and rejects missing or impossible observations',async()=>{
+  for(const timing of [
+    {attempted:4,active:0,peak:2,longestWaitMs:35},
+    {attempted:1,active:0,peak:3,longestWaitMs:11},
+    null,
+  ]){
+    const {port,batch}=combinedPorts();
+    const seen=[];
+    port.NativeModules.ArmanNews.questionTiming=async group=>{
+      assert.equal(group,'1');
+      return timing;
+    };
+    port.setWebMetrics=next=>{if(next)seen.push(next);};
+    await port.runResearchGroup(batch);
+    const measured=seen.at(-1);
+    assert.equal(measured.peak,1);
+    assert.equal(measured.transport,timing?.attempted===4?timing:undefined);
+    assert.equal(port.observation.current.kind,'source');
+  }
+});
+test('App binds a pause to one public transport and never cites a sibling on failed selective retry',async()=>{
+  const {port,batch}=combinedPorts();
+  const {report}=replySession();
+  const seen=[],cancelled=[];
+  batch.rows.push({query:{terms:'eclipse duration',mixed:false}});
+  const held={};
+  port.groupRef=ref(null);
+  port.rememberGroup=state=>{port.groupRef.current=state;};
+  port.NativeModules.ArmanNews={
+    readQuestion:(id,kind,value)=>new Promise(resolve=>{seen.push([id,kind,value]);held[id]=resolve;}),
+    stopQuestion:id=>{cancelled.push(id);},
+  };
+  port.discover=async(query,read)=>{
+    const result=await read('mwmbl',query.terms);
+    return {...result,query};
+  };
+  const run=port.runResearchGroup(batch);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(seen,[['1-0','mwmbl','daylight duration'],['1-1','mwmbl','eclipse duration']]);
+  const snapshot=port.groupRef.current;
+  const pause=port.groupStop.current;
+  pause(1,snapshot);
+  pause(0,snapshot);
+  assert.deepEqual(cancelled,['1-1']);
+  held['1-0'](report);await run;
+  const next=JSON.parse(JSON.stringify(port.groupRef.current));
+  assert.equal(next.rows[1].paused,true);
+  assert.equal(groupProgress(next).ready,1);
+  port.observation.current=undefined;port.additional.current=[];
+  const retry=port.runResearchGroup(next,[],1);
+  await new Promise(resolve=>setImmediate(resolve));
+  pause(0,snapshot);held['1-1'](report);
+  assert.deepEqual(seen.slice(2),[['2-1','mwmbl','eclipse duration']]);
+  held['2-1']({items:[],status:['unavailable'],selected:0});
+  await retry;
+  assert.equal(port.observation.current.kind,'failure');
+  assert.ok(!port.additional.current.some(fact=>fact.kind==='source'));
+  assert.equal(groupProgress(port.groupRef.current).ready,1);
+  assert.equal(port.groupStop.current,null);
+});
 test('real App parallel handlers retain correct scoped counts on independent phone and web failures',async()=>{
   for(const unavailable of [false,true]){
     const {port,saved,requests,batch}=combinedPorts();
@@ -798,7 +862,7 @@ test('after a process boundary only the missing authorized read runs, preserving
   const {port,batch,saved,requests}=combinedPorts();
   let noteChecks=0,reminderChecks=0;
   let onDisk;
-  const attach=target=>Object.assign(target,{answerScope,conversationContext,savedReply:ref(null),recentChat:ref([]),
+  const attach=target=>Object.assign(target,{outboundLimits:meaning.outboundLimits,answerScope,conversationContext,savedReply:ref(null),recentChat:ref([]),
     setChat:()=>{},setTurns:()=>{},bindCaption:()=>{},persistConversation:async rows=>{onDisk=JSON.stringify(rows);}});
   attach(port);
   port.readNoteRows=async()=>{noteChecks++;return [];};
@@ -901,6 +965,32 @@ test('model mistakes cannot turn unrelated conversation into a private offer',()
     }
   }
   assert.ok(meaning.modelQuestion('Help me organise my day',focus).format.properties.goal.enum.includes('suggest.day'));
+});
+test('indirect possessive boundaries remain separate from calls and allow one authorized count',async()=>{
+  for(const [text,field] of [
+    ['Meri contact details apne paas hi rakhna aur kisi ko phone mat lagana.','contact'],
+    ['Koi call mat karna, mera address khud ke paas rakho','address'],
+    ['मेरा नंबर अपने पास रखना और फोन मत लगाना','number'],
+  ]){
+    const {port,answers,calls}=conversation();
+    const deny=()=>assert.fail('forbidden proposal or effect');
+    port.phoneApps=port.PermissionsAndroid=new Proxy({},{get:deny});
+    let clears=0;
+    port.endOnlineSession=()=>{clears++;};
+    port.decideTurn=port.contactHandoff=port.localChat=deny;
+    port.readNoteCount=async()=>{calls.push('count');return 2;};
+    await port.resolveQuestion(text.replace(/[.।]$/,'')+' lekin count my notes');
+    assert.deepEqual(calls,['count']);
+    assert.equal(clears,1);
+    assert.equal(answers.at(-1).count,2);
+    const denial=port.additional.current.at(-1);
+    assert.deepEqual(denial.fields,[field]);
+    assert.equal(denial.state,'communication refused');
+    for(const bad of ['Call aur sharing ki permission nahi hai.','Call aur contact details sharing ki permission nahi hai nahi hai.',
+      'Call aur aur contact details sharing ki permission nahi hai.','Call aur contact details sharing nahi karta hai nahi karta hai permission nahi hai.'])
+      assert.equal(checkedReply(denial,bad,Date.now(),'mixed'),undefined);
+    if(field==='contact')assert.ok(checkedReply(denial,'Call aur contact details share karne ki permission nahi hai.',Date.now(),'mixed'));
+  }
 });
 test('positive confidentiality and call constraints invalidate hidden approvals in either order',async()=>{
   for(const q of ["Please keep my number private, don't call anyone",
@@ -1058,6 +1148,38 @@ test('one proposed change to two quantities flows through the app without repeat
   assert.equal(port.allocationRef.current,before);
   assert.deepEqual(calls,[]);
 });
+test('translated edit cannot reach an action port or override the role without a grounded model decision',async()=>{
+  for(const choice of ['reserved',undefined,'unclear','count','stale']){
+    const {port,calls,answers}=conversation();
+    const first=quantities.applyAllocation(quantities.allocationPlan(
+      'कुल ८०० रुपये हैं। दूध के लिए १०० रुपये रखो और बाकी पाँच समूह में बराबर बाँटो।'));
+    const prior=quantities.restoreAllocation(JSON.parse(JSON.stringify(first.record)));
+    port.allocationRef.current=prior;
+    port.decideTurn=port.interpretDeviceCall=()=>assert.fail('unscoped proposal');
+    const seen=[];
+    port.chooseReadPlan=async(q,request)=>{
+      const facts=JSON.parse(request.messages[1].content);
+      seen.push([facts.context.reservedFor,facts.newLabel,facts.newQuantities[0].number]);
+      assert.deepEqual(request.format.properties.roles.enum,['reserved','unclear']);
+      if(choice==='stale'){
+        port.handoffSequence.current++;
+        return 'reserved';
+      }
+      return choice;
+    };
+    await port.resolveQuestion('Make that one hundred and fifty for milk.');
+    assert.deepEqual(seen,[['दूध','milk',150]]);
+    assert.deepEqual(calls,[]);
+    if(choice==='reserved'){
+      assert.equal(answers.at(-1).each,130);
+      assert.equal(port.allocationRef.current.count.turn,1);
+      assert.equal(port.allocationRef.current.reserved.turn,2);
+    }else{
+      assert.equal(port.allocationRef.current,prior);
+      if(choice!=='stale')assert.equal(answers.at(-1).kind,'clarification');
+    }
+  }
+});
 test('a late quantity proposal cannot replace changed constraints',async()=>{
   const {port}=conversation();
   port.chooseReadPlan=async()=>{port.handoffSequence.current++;return 'total,reserved,count';};
@@ -1083,6 +1205,106 @@ test('a natural mixed request is handled once with a read-only bounded plan',asy
     assert.deepEqual(calls[0].phone,[expected]);
     assert.equal(calls.length,1);
     assert.doesNotMatch(JSON.stringify(calls[0].group),/meeting|notes|बैठक|बजे/i);
+  }
+});
+for(const recovery of ['verified','withheld','interrupted','superseded']){
+test('send through actual dialogue repair, caption and restart with recovery '+recovery,async()=>{
+  const {port}=conversation();
+  const {compileDialogue}=await import('./verification/dialogueAudit.mjs');
+  const library=await Promise.all(['adaptive','qualification','semanticReply','conversationEvidence','deviceCall'].map(n=>import('./'+n+'.ts')));
+  const noop=()=>{},frames=[],captions=[],saved=[];
+  const engine={tokenize:async()=>({tokens:[1]}),stopCompletion:noop,completion:async params=>{
+    frames.push(params.messages);
+    if(frames.length===1)return {text:'You are taking a music class on Sunday.'};
+    if(frames.length<4)return {text:'I booked a new class.'};
+    return {text:'Your drawing class is on Sunday.'};
+  }};
+  Object.assign(port,...library,{performance,epoch:1,voice:true,turnLocale:'en-IN',inputLocale:'en-IN',previousRegister:undefined,
+    testing:false,limits:{ctx:2048,tokens:150},stopVoiceDecode:undefined,useModel:async job=>job(engine),
+    selectedTurn:ref(),followTranscript:noop,journalingTurn:ref(true),registerTurn:()=> 'en',locale:'en-IN',auditionActive:()=>false,
+    missionRef:ref(null),mode:ref('talk'),compact:false,setTab:noop,setResearch:noop,Keyboard:{dismiss:noop},setFocusComposer:noop,
+    setPending:noop,setDraftAnswer:noop,setStatus:noop,readingDraft:ref(false),timing:ref({}),recordPoint:noop,
+    savedReply:ref(),journal:ref([]),setChat:noop,setTurns:noop,mutedRef:ref(false),speechExpiry,
+    currentSpeech:()=>true,partialSpeech:ref(''),early:ref(null),bindCaption:item=>captions.push(item.message.body),
+    persistConversation:async rows=>saved.push(JSON.parse(JSON.stringify(rows))),
+    missingSpeech:noop,observation:ref(),generate:async data=>{
+      assert.deepEqual([data.kind,data.state],['failure','unverified']);
+      if(recovery==='interrupted')port.silenceReply.current=true;
+      if(recovery==='superseded')port.handoffSequence.current++;
+      if(recovery==='verified')return 'I cannot verify that answer.';
+    },
+    decideTurn:async(_,f)=>({goal:'chat',target:'',register:'en',revision:meaning.reference(f)}),
+  });
+  runInNewContext(compileDialogue(new URL('./',import.meta.url)),port);
+  const local=port.localChat;
+  port.localChat=(q,history,onText)=>local(q,history,onText,true,undefined,'en');
+  async function turn(q){
+    port.observation.current=undefined;port.approvedText.current='';port.approvedUntil.current=Infinity;
+    port.handoffSequence.current++;
+    return port.send(q);
+  }
+  assert.equal(await turn('I am taking a music class on Sunday.'),'You are taking a music class on Sunday.');
+  const update='My class is drawing instead, the same day.';
+  const visible=recovery==='verified';
+  assert.equal(await turn(update),visible?'I cannot verify that answer.':'');
+  if(recovery==='interrupted'||recovery==='superseded'){
+    assert.equal(saved.length,1);
+    assert.equal(port.silenceReply.current,recovery==='interrupted');
+    assert.equal(captions.length,1);
+    return;
+  }
+  if(!visible){
+    assert.equal(saved.at(-1).at(-1).body,'');
+    assert.equal(saved.at(-1).at(-1).interfaceOnly,true);
+    assert.equal(port.silenceReply.current,true);
+    port.silenceReply.current=false;
+  }
+  port.journal.current=saved.at(-1);
+  port.recentChat.current=conversationContext(port.journal.current);
+  assert.equal(await turn('Which class am I taking and what day?'),'Your drawing class is on Sunday.');
+  assert.equal(frames.length,4);
+  const prompt=JSON.stringify(frames.at(-1));
+  assert.ok(prompt.includes(update)&&prompt.includes('Sunday'));
+  assert.doesNotMatch(prompt,/booked|cannot verify that answer/);
+  assert.doesNotMatch(JSON.stringify(saved),/booked/);
+  assert.deepEqual(captions,['You are taking a music class on Sunday.',...(visible?['I cannot verify that answer.']:[]),'Your drawing class is on Sunday.']);
+});
+}
+test('a model can decompose a new turn when no legacy span, list or arithmetic mapping exists',async()=>{
+  const q='Could you pull up my notes also explain why coral bleaches';
+  assert.equal(mixedReads(q),undefined);
+  assert.equal(proposeReadSpans(q),undefined);
+  const {port,calls,answers}=conversation();
+  port.missionRef.current=null;
+  port.decideTurn=async(_,f)=>({goal:'parallel',target:'',register:'en',revision:meaning.reference(f)});
+  port.runResearchGroup=async(group,fields)=>{calls.push([group.rows[0].query.terms,fields]);return '';};
+  const base={dependency:'independent',order:'localFirst',boundary:6,source:'notes'};
+  for(const changes of [{},{dependency:'clarify'},{source:'reminders'},{boundary:4},{extra:'ignore'},{order:'publicFirst'}]){
+    port.chooseReadPlan=async(_,p)=>{assert.ok(p.format.properties.dependency);return JSON.stringify({...base,...changes});};
+    await port.resolveQuestion(q);
+  }
+  assert.deepEqual(calls,[['coral bleaches',['notes']]]);
+  assert.equal(answers.at(-1).kind,'clarification');
+  // A valid whole-source proposal still misses the second clause.
+  port.decideTurn=async(_,f)=>({goal:'goal.notes',target:'',register:'en',revision:meaning.reference(f)});
+  port.chooseReadPlan=async()=>JSON.stringify(base);
+  await port.resolveQuestion(q);
+  assert.deepEqual(calls[1],['coral bleaches',['notes']]);
+  port.decideTurn=async(_,f)=>({goal:'goal.save',target:'',register:'en',revision:meaning.reference(f)});
+  await port.resolveQuestion(q);
+  assert.equal(calls.length,2);
+  assert.equal(answers.at(-1).kind,'clarification');
+  const funds='Nine hundred rupees total, ninety rupees for materials, nine artists get identical shares';
+  assert.equal(quantities.allocationPlan(funds),undefined);
+  port.decideTurn=async(_,f)=>({goal:'allocate',target:'',register:'en',revision:meaning.reference(f)});
+  port.chooseReadPlan=async()=> 'total,reserved,count';
+  await port.resolveQuestion(funds);
+  assert.equal(answers.at(-1).each,90);
+  for(const text of ['Read my notes also explain their first sentence','Check my notes about Sam also explain why mist forms',
+    'Look at my reminders then research those addresses','Scan my clinic notes also explain why mist forms']){
+    const fallback=semanticReads(text);
+    for(let boundary=1;boundary<text.split(' ').length;boundary++)
+      assert.equal(fallback?.select(JSON.stringify({...base,boundary})),undefined,text);
   }
 });
 test('an inferred parallel split requires the selected validated span, even without punctuation',async()=>{

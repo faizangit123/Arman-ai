@@ -1,14 +1,14 @@
-import {discussionOnly,excludedLookup} from './meaning.ts';
+import {discussionOnly,excludedLookup,quotedRequest} from './meaning.ts';
 import {briefingField,type ReadTool} from './devicePlan.ts';
 import {parallelReads,type ReadMetrics} from './parallelReads.ts';
 import {normalizeRequest} from './searchReview.ts';
 import {webTurn,restoreWeb,staleWeb,type WebQuery,type WebReport} from './webResearch.ts';
 
-export type ResearchItem={query:WebQuery;report?:WebReport};
+export type ResearchItem={query:WebQuery;report?:WebReport;paused?:true};
 export type ResearchGroup={rows:ResearchItem[];selected:number};
 export const maxQuestions=100;
 const unsafe=/\b(?:unless|if|never|except|don't|don’t|do not|only if|without|instead|nahi|mat|instead of|cancel|stop|forward|text|send|email|whatsapp|save|delete|buy|pay|order|open|schedule|remind|book|set|download|upload|call)\b/i;
-const dependent=/\b(?:it|its|those|them|these|that one|the first|the second|previous|former|latter|this one|iska|uska|unke|inki|unki)\b/i;
+const dependent=/\b(?:it|its|those|them|these|they|their|there|that one|the first|the second|previous|former|latter|this one|iska|uska|unke|inki|unki)\b/i;
 const separate=/(?:[;?\n।]+[ \t]*(?:(?:and|also|aur|और)\s+)?|\s*,?\s+(?:and(?: also)?|also|aur|और)\s+(?=(?:who|what|when|where|why|how|which|explain|research|compare|look up|tell me about|kya|kaise|kab|kaun)\s)|,\s+(?=(?:who|what|where|which|why|when|how)\s))/i;
 
 // Split independent public questions only. Never send the entire prompt or
@@ -110,10 +110,76 @@ export function proposeReadSpans(input:string,mixed=false){
   return {request:{messages,format},select:(id?:string)=>id?options.get(id):undefined};
 }
 
+// The first decoder selects a compound goal. This second pass can choose
+// any boundary in the actual utterance, including speech without a pause.
+// Its output is an index and a typed operation, never a generated query.
+export function semanticReads(input:string,mixed=false){
+  const text=input.trim().replace(/[?!.।]+$/u,'');
+  const words=text.split(/\s+/u);
+  if(words.length<4||words.length>64||text.length>500||unsafe.test(text)||excludedLookup(text)||
+     /["“”«»‘’@:/\\#=]|[0-9०-९]{4}|\b(?:using|based on|according to|after|before|unless|private only|from my|without|then|change|remove|write|share|publish|post|phir|agar|pehle|bhej\w*)\b|अनुसार|से लेकर|के आधार|अगर|यदि|मत |नहीं|पहले|भेज|साझा|लिख|हटा/iu.test(text))return;
+  const sources={
+    notes:/\bnotes\b|नोट्स/iu,reminders:/\breminders?\b|रिमाइंडर/iu,
+    nextMeeting:/\b(?:next|agli)\s+(?:appointment|meeting)\b|अगली\s+(?:बैठक|मीटिंग)/iu,
+    todayAgenda:/\b(?:today['’]?s?|aaj)\s+(?:ka\s+)?(?:calendar|agenda|schedule)\b|आज का कैलेंडर/iu,
+    tomorrowAgenda:/\b(?:tomorrow['’]?s?|kal)\s+(?:ka\s+)?(?:calendar|agenda|schedule)\b|कल का कैलेंडर/iu,
+  };
+  type Field=keyof typeof sources;
+  const tools=Object.keys(sources) as Field[];
+  const messages=[{role:'system' as const,content:[
+    'Decompose the whole request into TWO adjacent spans, one private read and one unrelated public question.',
+    'Choose the requested local source and the first word index of the SECOND span. Keep question words with the topic.',
+    'order is localFirst or publicFirst. Choose clarify for missing scope, private-derived topics, references, conditions, writes or extra goals.',
+    'Use independent only when the public topic stands alone and both actions are explicit. /no_think',
+  ].join(' ')},{role:'user' as const,content:JSON.stringify({request:text,words:words.map((word,i)=>[i,word])})}];
+  const format={type:'object',additionalProperties:false,required:['dependency','source','order','boundary'],
+    properties:{dependency:{type:'string',enum:['independent','clarify']},source:{type:'string',enum:tools},
+      order:{type:'string',enum:['localFirst','publicFirst']},boundary:{type:'integer',minimum:1,maximum:words.length-1}}};
+  function select(raw?:string){
+    if(!raw)return;
+    let plan;
+    try{plan=JSON.parse(raw);}catch{return;}
+    if(!plan||Object.keys(plan).length!==4||plan.dependency!=='independent'||
+      !tools.includes(plan.source)||!format.properties.order.enum.includes(plan.order)||
+      !Number.isInteger(plan.boundary)||plan.boundary<1||plan.boundary>=words.length)return;
+    const field=plan.source as Field;
+    const spans=[words.slice(0,plan.boundary),words.slice(plan.boundary)].map(v=>v.join(' ').replace(/^[,; ]+|[,; ]+$/gu,''));
+    const [local,publicText]=plan.order==='localFirst'?spans:spans.reverse();
+    if(!sources[field].test(local)||tools.some(k=>k!==field&&sources[k].test(local)||sources[k].test(publicText)))return;
+    // A novel verb can request an existing whole-source read, but a bare
+    // source, filter, recipient or hidden instruction cannot authorize it.
+    if(briefingField(local)!==field){
+      const head=local.slice(0,local.search(sources[field])).trim();
+      if(!/(?:^|\s)(?:my|mere|meri|mera|apn[ie]|मेरी|मेरे|मेरा)(?:\s+(?:private|saved|personal|निजी))?$/iu.test(head))return;
+      if(!/\b(?:my|mere|meri|mera|apn[ie])\b|मेरी|मेरे|मेरा/iu.test(local)||
+        !/\b(?:read\w*|look\w*|check\w*|show\w*|scan\w*|review\w*|pull\w*|dek[h]?\w*|dikha\w*|padh\w*)\b|पढ़|देख|दिखा|जाँच|चेक/iu.test(local)||
+        /\b(?:about|containing|only|except|first|last|where|whose|filter|matching|count|how many|email|message|inbox|contacts?|password|otp|for|named)\b|जिस|सिर्फ|कितने|के बारे|संदेश|पासवर्ड|नाम|खाता/iu.test(local)||
+        local.split(/\s+/u).length>14||/\d|[०-९]/u.test(local))return;
+      // The local source is an entire noun phrase. Qualifiers following
+      // it cannot become an implicit permission to read everything.
+      const tail=local.split(sources[field]).at(-1)!.trim();
+      if(tail&&!/^(?:please|too|also|and|while|as well|alongside|bhi|aur|abhi|zara|dekho|dikhao|padho|check|karo|kar|lo|दो|दिखाओ|पढ़ो|भी|चेक|करो|और|साथ|ही)(?:\s+(?:bhi|aur|lo|do|please|भी|और|दो|ही|करो))*$/iu.test(tail))return;
+    }
+    const topic=publicText.replace(/^(?:(?:and|also|while|plus|alongside|please|aur|saath hi|और|साथ ही|ज़रा)\s+)+/iu,'');
+    if(dependent.test(topic)||/\b(?:their|they|that|this|those|above|mentioned|related|same|first|former|later|last|usme|isme|unke|unmein|inka)\b|उसक|उनक|इसक|उन्हें|इनमें|उसमें|वही|यह|इसमें|वहाँ/iu.test(topic))return;
+    const turn=webTurn(topic);
+    if(turn?.kind!=='lookup')return;
+    const query={...turn.query,mixed:mixed||turn.query.mixed};
+    return {phone:[field] as ReadTool[],group:{rows:[{query}],selected:0} as ResearchGroup};
+  }
+  // A mixed private and public scope is unsafe to delegate to a
+  // single-result fallback, even when decoding timed out or chose chat.
+  const unresolved=tools.some(k=>sources[k].test(text))&&
+    /(?:\b(?:my|mere|meri|mera|apn[ie])\b|मेरी|मेरे|मेरा)/iu.test(text)&&
+    /(?:\b(?:how|why|explain|research|kaise|kyun|kyu)\b|क्यों|कैसे)/iu.test(text)&&
+    !discussionOnly(text)&&!briefingField(text);
+  return {request:{messages,format},select,unresolved};
+}
+
 // The model can reject a mistaken decomposition but cannot invent a URL,
 // source, recipient, read or permission. An unsupported clause blocks dispatch.
 export function compoundPrompt(text:string,plan:NonNullable<ReturnType<typeof mixedReads>>){
-  const messages=[{role:'system' as const,content:'Verify the proposed read-only plan covers the entire request. Choose independent only when all reads are requested and no result depends on another. Choose clarify for a dependency, a private lookup in public topics, a missing task or an action. /no_think'},
+  const messages=[{role:'system' as const,content:'Classify data dependency, not topic similarity. The local reader and the public search are separate. Can every public question be answered without seeing any local data? If yes and the two lists cover exactly the requested reads, choose independent. Choose clarify if a result feeds another request, anything private enters search, a requested task is missing, the intent is ambiguous or any write is requested. /no_think'},
     {role:'user' as const,content:JSON.stringify({request:text,onDevice:plan.phone,publicTopics:plan.group.rows.map(row=>row.query.terms)})}];
   const format={type:'object',properties:{decision:{type:'string',enum:['independent','clarify']}},required:['decision'],additionalProperties:false};
   return {messages,format};
@@ -131,6 +197,19 @@ export function groupAction(text:string){
   return /^\d+$/.test(match[1])?Number(match[1])-1:Math.max(names.indexOf(match[1]),hi.indexOf(match[1]));
 }
 
+// Replace one explicitly selected public question. Never derive its
+// query from any sibling or retain the old sources as new evidence.
+export function reviseQuestion(group:ResearchGroup,index:number,text:string){
+  if(!Number.isInteger(index)||!group.rows[index]||text.length>320||
+     excludedLookup(text)||quotedRequest(text)||unsafe.test(text)||dependent.test(text)||
+     /["“”«»]|(?:^|\s)(?:उसक\S*|इनक\S*|वहाँ|इसे|मत|नहीं|इसका|unke|isme|usme|above|same)(?=[\s.,?!।]|$)/iu.test(text))return;
+  const turn=webTurn(text);
+  if(turn?.kind!=='lookup'||group.rows.some(row=>row.query.terms.toLowerCase()===turn.query.terms.toLowerCase()))return;
+  const rows=group.rows.slice();
+  rows[index]={query:turn.query};
+  return {rows,selected:index};
+}
+
 export function restoreGroup(raw:unknown):ResearchGroup|null{
   const data=raw as ResearchGroup|null;
   if(!data||!Array.isArray(data.rows)||!data.rows.length||data.rows.length>maxQuestions||
@@ -140,12 +219,14 @@ export function restoreGroup(raw:unknown):ResearchGroup|null{
     if(!row?.query||!restoreWeb({query:row.query,items:[],selected:0,status:[]}))return null;
     const report=restoreWeb(row.report);
     if(row.report&&(!report||report.query.terms!==row.query.terms))return null;
-    rows.push({query:row.query,report:report??undefined});
+    if(row.paused!==undefined&&row.paused!==true||row.paused&&row.report||
+       rows.some(r=>r.query.terms.toLowerCase()===row.query.terms.toLowerCase()))return null;
+    rows.push({query:row.query,report:report??undefined,...row.paused?{paused:true as const}:{}});
   }
   return {rows,selected:data.selected};
 }
 export function answered(row:ResearchItem){
-  return !!row.report?.items.length&&(!row.report.focusUrl||row.report.items[row.report.selected]?.url===row.report.focusUrl)&&!row.report.cached&&row.report.query.terms===row.query.terms&&!staleWeb(row.report);
+  return !row.paused&&!!row.report?.items.length&&(!row.report.focusUrl||row.report.items[row.report.selected]?.url===row.report.focusUrl)&&!row.report.cached&&row.report.query.terms===row.query.terms&&!staleWeb(row.report);
 }
 export function groupProgress(group:ResearchGroup){
   const ready=group.rows.filter(answered),total=group.rows.length;
@@ -158,35 +239,62 @@ export async function runGroup(group:ResearchGroup,options:{
   signal:AbortSignal;
   workers?:number;
   measured?:(summary:ReadMetrics)=>void;
-  fetch:(query:WebQuery,previous?:WebReport)=>Promise<WebReport>;
+  only?:number;
+  bind?:(stop:(index:number)=>boolean)=>void;
+  fetch:(query:WebQuery,previous:WebReport|undefined,signal:AbortSignal,index:number)=>Promise<WebReport>;
   progress:(done:number,total:number,group:ResearchGroup)=>void;
   save:(group:ResearchGroup)=>Promise<void>;
 }){
-  const jobs=group.rows.map((row,index)=>({row,index})).filter(({row})=>!answered(row));
-  let done=group.rows.length-jobs.length,offline=false;
+  if(options.signal.aborted)return group;
+  const jobs=group.rows.map((row,index)=>({row,index})).filter(({row,index})=>
+    !answered(row)&&(options.only===undefined?!row.paused:options.only===index));
+  const pending=new Map(jobs.map(({index})=>[index,new AbortController()]));
+  let done=group.rows.filter(answered).length,offline=false;
   const cancelled=()=>options.signal.aborted;
   const snapshot=():ResearchGroup=>({rows:[...group.rows],selected:group.selected});
-  await options.save(snapshot());
   let saves=Promise.resolve();
-  // A stalled native read must not hold the microphone lock after Stop.
-  let release!:()=>void;
-  const abort=new Promise<null>(resolve=>{release=()=>resolve(null);});
-  options.signal.addEventListener('abort',release);
+  const save=()=>{
+    const state=snapshot();
+    saves=saves.then(()=>options.save(state));
+    return saves;
+  };
+  const stopAll=()=>pending.forEach(controller=>controller.abort());
+  options.signal.addEventListener('abort',stopAll);
   try{
+  options.bind?.(index=>{
+    const controller=pending.get(index);
+    if(!controller||controller.signal.aborted||cancelled())return false;
+    pending.delete(index);
+    group.rows[index]={query:group.rows[index].query,paused:true};
+    controller.abort();
+    options.progress(done,group.rows.length,snapshot());
+    void save().catch(()=>{}); // awaited again before completion
+    return true;
+  });
+  await save();
   await parallelReads(jobs,{
     workers:options.workers??3,measured:options.measured,stopped:()=>cancelled()||offline,
     run:async({row,index})=>{
+      const controller=pending.get(index);
+      if(!controller||controller.signal.aborted||cancelled())return;
+      const {signal}=controller;
+      let release!:()=>void;
+      const abort=new Promise<null>(resolve=>{release=()=>resolve(null);});
+      signal.addEventListener('abort',release);
       let report:WebReport;
       try{
-        const result=await Promise.race([options.fetch(row.query,row.report),abort]);
+        const result=await Promise.race([options.fetch(row.query,row.report,signal,index),abort]);
         if(!result)return;
         report=result;
       }
       catch{
         report=row.report?{...row.report,cached:true}:
           {query:row.query,items:[],selected:0,status:['unavailable']};
+      }finally{
+        signal.removeEventListener('abort',release);
+        pending.delete(index);
       }
-      if(cancelled())return;
+      if(cancelled()||signal.aborted||group.rows[index]!==row)return;
       // A mismatched target invalidates this branch alone. Do not save its content.
       if(report.query.terms!==row.query.terms)
         report={query:row.query,items:[],selected:0,status:['unavailable']};
@@ -194,16 +302,17 @@ export async function runGroup(group:ResearchGroup,options:{
       group.rows[index]={query:row.query,report};
       done++;
       options.progress(done,group.rows.length,snapshot());
-      if(done%5===0){
-        const state=snapshot();
-        saves=saves.then(()=>options.save(state));
-        await saves;
-      }
+      if(done%5===0||group.rows.length<=5)await save();
     }
   });
-  }finally{options.signal.removeEventListener('abort',release);}
+  }finally{
+    options.signal.removeEventListener('abort',stopAll);
+    stopAll();
+    pending.clear();
+  }
   await saves;
-  const first=group.rows.findIndex(answered);
+  const first=options.only!==undefined&&group.rows[options.only]&&answered(group.rows[options.only])?
+    options.only:group.rows.findIndex(answered);
   if(first>=0)group.selected=first;
   await options.save(snapshot());
   return group;

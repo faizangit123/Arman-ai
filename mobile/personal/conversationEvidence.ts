@@ -19,8 +19,16 @@ export function expiredTurn(row:Message,now=Date.now()){
 export function conversationContext(rows:Message[],now=Date.now()){
   const out:Message[]=[];
   for(const row of rows){
+    // A free-chat repair can fail even when the listener's correction
+    // is clear. Retain just that listener statement for local dialogue.
+    // No task request, generated failure text or receipt travels with it.
+    if(row.role==='user'&&row.listenerOnly){
+      if(!row.receipt&&!row.interfaceOnly&&row.at!==undefined&&row.validUntil===row.at+900000&&!expiredTurn(row,now))out.push(row);
+      continue;
+    }
+    if(row.role==='model'&&row.receipt?.task==='Conversation'&&row.receipt.outcome==='Wording unverified')continue;
     if(row.interfaceOnly||row.partialResult||expiredTurn(row,now)){
-      if(row.role==='model'&&out.at(-1)?.role==='user')out.pop();
+      if(row.role==='model'&&out.at(-1)?.role==='user'&&!out.at(-1)?.listenerOnly)out.pop();
       continue;
     }
     out.push(row);

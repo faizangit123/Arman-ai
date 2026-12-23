@@ -172,17 +172,23 @@ const paired=[
   ['hi','अब delivery के लिए ₹१४० और सिर्फ ५ boxes।',150],
   ['mixed','Ab delivery ke liye ₹140 ki jagah ₹165 rakho.',145],
 ];
-export async function probeOutcomes(port,generate,frozen){
+export async function probeOutcomes(port,generate,frozen,custom){
   const base=frozen??new URL('../',import.meta.url);
   const [mean,qty,research,phone,languageEngine,device]=frozen?await Promise.all(
     ['understanding','allocation','researchGroup','devicePlan','adaptive','deviceCall'].map(n=>import(new URL(n+'.ts',base)))):
     [meaning,quantity,group,localReads,{classify},{independentCount}];
+  const legacy=Object.assign({},...await Promise.all(['mission','productReview','taskControl','goalQueue','liveResearch','searchReview','tripCheckout',
+    'companionLogic','agendaChoice','repeatingReminder','reminderDialogue','dialogue','conversational','deviceIntent','relationships',
+    'communication','meetingReminder','voiceTurns','routineTime','calendarRequest','research','scam','spokenIntent','meetingAlerts','goalPlan']
+    .map(k=>import(new URL(k+'.ts',base)))));
+  const script=readFileSync(new URL('actionProgram.ts',base),'utf8').replace(/^import .*$/gm,'').replace(/^export /gm,'');
+  runInNewContext(ts.transpile(script,{target:ts.ScriptTarget.ES2022}),legacy);
   const agreementTrial=process.env.ARMAN_TALK_REV==='decision-v3-outcome-agreement';
   const inflections=process.env.ARMAN_TALK_REV==='decision-v3-outcome-inflection';
   const concordTrial=process.env.ARMAN_TALK_REV==='decision-v3-outcome-concord';
-  const expanded=concordTrial||inflections||agreementTrial||process.env.ARMAN_TALK_REV==='decision-v3-outcome-transfer';
+  const expanded=!!custom||concordTrial||inflections||agreementTrial||process.env.ARMAN_TALK_REV==='decision-v3-outcome-transfer';
   const compiled=handlers('App.tsx',['resolveQuestion','respectLimits','resolveContext','finishReply','observed'],base)+
-    handlers('onDevice.ts',['chooseReadPlan','resolveRegister','route',...(expanded?['decideTurn']:[])],base);
+    handlers('meetingPrep.ts',['isNextMeetingRequest'],base)+handlers('onDevice.ts',['chooseReadPlan','resolveRegister','route',...(expanded?['decideTurn']:[])],base);
   const spanTrial=process.env.ARMAN_TALK_REV==='decision-v3-outcome-spans';
   const replay=Array.isArray(port)?port:null;
   const followup=!!replay||process.env.ARMAN_TALK_REV==='decision-v3-outcome-roles';
@@ -191,14 +197,15 @@ export async function probeOutcomes(port,generate,frozen){
   const fresh=process.env.ARMAN_TALK_REV==='decision-v3-outcome-delivery';
   const unitTrial=process.env.ARMAN_TALK_REV==='decision-v3-outcome-units';
   const pairedTrial=process.env.ARMAN_TALK_REV==='decision-v3-outcome-paired';
-  const cases=concordTrial?concord:inflections?inflection:agreementTrial?agreement:expanded?transfer:spanTrial?spans:pairedTrial?paired:unitTrial?units:fresh?delivery:followup?[...unseen,...samples]:samples;
+  const cases=custom??(concordTrial?concord:inflections?inflection:agreementTrial?agreement:expanded?transfer:spanTrial?spans:pairedTrial?paired:unitTrial?units:fresh?delivery:followup?[...unseen,...samples]:samples);
   for(const [language,question,expected] of cases){
-    if(expanded||spanTrial?[3,6,9,10,11,12,13,14].includes(results.length):results.length===unseen.length){record=undefined;previous=undefined;}
+    if(custom?results.length===2:expanded||spanTrial?[3,6,9,10,11,12,13,14].includes(results.length):results.length===unseen.length){record=undefined;previous=undefined;}
     const start=performance.now();
-    const row={language,expected,plans:0,delegations:0,series:concordTrial?'concord':inflections?'inflection':agreementTrial?'agreement':expanded?'transfer':spanTrial?'spans':pairedTrial?'paired':unitTrial?'units':fresh?'delivery':followup&&results.length<unseen.length?
+    const row={language,expected,plans:0,delegations:0,series:custom?process.env.ARMAN_TALK_REV?.split('-').at(-1)??'reasoning':concordTrial?'concord':inflections?'inflection':agreementTrial?'agreement':expanded?'transfer':spanTrial?'spans':pairedTrial?'paired':unitTrial?'units':fresh?'delivery':followup&&results.length<unseen.length?
       (results.length===1?'coordination regression':'fresh model input'):'exposed'};
     function closed(){row.delegations++;throw Error('No action port');}
-    const ctx={withdrawReview,deniedChannel,deniedRecovery,draftWrite:ref(Promise.resolve()),SecureStore:{getItemAsync:async()=>null},...mean,...qty,independentCount:device.independentCount,performance,AbortController,classify:languageEngine.classify,voice:true,inputLocale:'en-IN',
+    const boundary=stage=>(...args)=>{row.stoppedAt=stage;return closed(...args);};
+    const ctx={endOnlineSession:noop,withdrawReview,deniedChannel,deniedRecovery,draftWrite:ref(Promise.resolve()),SecureStore:{getItemAsync:async()=>null},...mean,...qty,independentCount:device.independentCount,performance,AbortController,classify:languageEngine.classify,voice:true,inputLocale:'en-IN',
       previousRegister:previous,turnLocale:'en-IN',testing:false,epoch:1,...research,...phone,discussionOnly,webTurn,conversationContext,recentChat:ref([]),
       used:noop,model:id=>[id,'local audit'],proposedAction:noop,quotedRequest,excludedLookup,
       handoffSequence:ref(1),silenceReply:ref(false),AppState:{currentState:'active'},observation:ref(),additional:ref([]),
@@ -209,13 +216,24 @@ export async function probeOutcomes(port,generate,frozen){
       setStep:noop,setTaskPose:noop,setPlanning:noop,event:ref({}),setPreviewRows:noop,stopWebMonitor:noop,
       selectTurnVoice:async lang=>{row.selected=lang;},allocationRef:ref(record),currentSpeech:t=>Date.now()<t,speechExpiry,
       approvedText:ref(''),approvedUntil:ref(Infinity),missingSpeech:noop,partialSpeech:ref(''),mode:ref('off'),early:ref(null),
-      // Stop at the uninstrumented legacy fallback and classify separately
-      // from attempts to access a closed tool or contact.
-      missionTurn:()=>{row.outsideScope='legacy fallback';throw Error('Outside isolated handler');},
-      decideTurn:closed,interpretDeviceCall:closed,contactHandoff:closed,streamAnswer:noop,
+      // Empty databases and no device access. Record skipped adapters
+      // distinctly from observed handler targets and actual completions.
+      ...Object.fromEntries(['workspaceRequest','checklistReply','personalRequest','mailboxRequest','inferRead'].map(k=>[k,()=>{
+        (row.skipped??=[]).push(k);
+      }])),
+      openDatabase:async()=>({withExclusiveTransactionAsync:async work=>work({runAsync:noop})}),
+      choices:ref([]),meetingId:ref(),journal:ref([]),offer:noop,research:null,departureRef:ref(),
+      accessGoal:null,gmailGoal:null,calendarGoal:null,contactGoal:null,lastMessageSource:ref(),whatsList:ref([]),goals:[],
+      ...legacy,locale:'en-IN',newsRef:ref(),parkedTrip:ref(),desk:null,
+      missionTurn:(...args)=>{row.fallback=true;return legacy.missionTurn(...args);},
+      runMission:closed,checkOffers:closed,controlTask:closed,checkFeeds:closed,
+      checkWeb:q=>{row.target='public:'+q.terms;return '';},
+      runPhoneReads:(_,tools)=>{row.target='phone:'+tools.join(',');return '';},
+      decideTurn:boundary('semantic'),interpretDeviceCall:boundary('device proposal'),
+      contactHandoff:boundary('recipient review'),streamAnswer:noop,
       localChat:async()=>{row.target='dialogue';return '';},groupRef:ref(),
       runResearchGroup:async(group,phone)=>{
-        row.target=phone.join(',')+':'+group.rows.map(x=>x.query.terms).join(',');
+        row.target=(phone??[]).join(',')+':'+group.rows.map(x=>x.query.terms).join(',');
         return '';
       },
       generate:async fact=>{
@@ -248,17 +266,22 @@ export async function probeOutcomes(port,generate,frozen){
           return {text:raw};
         }});
         row.planMs=Math.round(performance.now()-at);
+        (row.planStages??=[]).push({task,lang,budget,ms:row.planMs,accepted:!!answer&&row.planMs<budget});
         row.roles=answer;
         if(row.planMs<budget)return answer;
         row.timeout=true;
       }};
+    ctx.reviewStore=ctx.SecureStore;
     runInNewContext(compiled,ctx);
     try{
       const detail=await ctx.resolveQuestion(question);
       const fact=ctx.observation.current;
+      row.planSource=row.plans?'local model':port===null?'disabled':fact?.state?.includes('refused')?'user exclusion':'deterministic';
       row.actual=row.target??(fact?.kind==='allocation'?fact.each:fact?.state);
       row.matches=row.actual===expected;
       if(fact?.kind==='allocation')row.operands=fact.record;
+      if(fact?.state==='communication refused')row.limits=fact;
+      if(fact?.kind==='clarification')row.missing=fact.field;
       previous=ctx.previousRegister;
       record=qty.restoreAllocation(JSON.parse(JSON.stringify(ctx.allocationRef.current??null)));
       if(fact)await ctx.finishReply(detail);

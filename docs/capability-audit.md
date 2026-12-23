@@ -1,6 +1,6 @@
 # Arman capability summary
 
-**[Reasoning, Hinglish and parallel work](REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Record when inference had no candidate, when a handler fell through and when an accepted answer was malformed. Distinguish dispatch, evidence and playback.
+**[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Record each capability’s actual inference path, corrected memory, planned branches, observed effects and final delivery. Distinguish an unnecessary clarification, a lost clause and an unresolved provider from successful execution.
 
 For [natural conversation and implied requests](NATURAL_CONVERSATION.md), record implied reads recovered, unintended calls, clarification quality and verified effects. Separate model inference, validation, simulated evidence and observed device behavior. Multiple phrasings of one task count as one capability.
 

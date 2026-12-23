@@ -1,6 +1,6 @@
 # Existing Android entry points
 
-**[Reasoning, Hinglish and parallel work](../REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Include legacy fallback in outcome tracing. A missed parser rule cannot grant access to a private field or suppress an otherwise safe branch.
+**[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Feed retained entry points into the same task-scoped memory and planning rules. An older fallback must preserve active constraints and cannot silently drop a requested branch.
 
 Use the shared interpretation path for [natural conversation and implied requests](../NATURAL_CONVERSATION.md) across speech, typing, app return and overlay. Keep the active task identity. Treat shared or quoted content as material to interpret, never as independent authorization.
 

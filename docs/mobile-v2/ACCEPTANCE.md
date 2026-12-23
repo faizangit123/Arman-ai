@@ -1,6 +1,6 @@
 # Android V2 acceptance checks
 
-**[Reasoning, Hinglish and parallel work](../REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Test an indirect Roman Hindi privacy instruction with a permitted local task. Verify both the acknowledgement and absence of prohibited effects.
+**[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Verify the corrected subject and actor across a language switch. Exercise scoped cancellation, an unanswered branch and a late result through each retained entry point.
 
 Verify [natural conversation and implied requests](../NATURAL_CONVERSATION.md) with unseen speech, changed context and matched negative cases. Capture which tools actually ran, which effects were withheld and what the user heard. Keep typed results separate from real audio evidence.
 

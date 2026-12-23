@@ -6,6 +6,35 @@ const update=(text,prior,choice)=>{
   const p=allocationPlan(text,prior);
   return p&&applyAllocation(p,choice);
 };
+test('lexical Hindi quantities stay exact in both scripts across corrections',()=>{
+  const seed=update('84 minutes total, reserve twelve for questions, divide equally across six talks.');
+  for(const text of ['Questions ke liye ab chaubees minutes.','अब questions के लिए चौबीस मिनट']){
+    const edited=update(text,seed.record);
+    assert.equal(edited.each,10);
+    assert.equal(update('अब सिर्फ तीन talks हैं।',edited.record).each,20);
+  }
+  for(const [word,n] of [['अड़तीस',38],['छप्पन',56],['तिहत्तर',73],['सड़सठ',67],['निन्यानवे',99]]){
+    const p=allocationPlan('अब questions के लिए '+word+' मिनट',seed.record);
+    assert.equal(p.values[0].value,n);
+  }
+});
+test('a translated scalar needs explicit role alignment, including after a restart',()=>{
+  const seed=update('कुल ९०० रुपये हैं। चाय के लिए १०० रुपये रखो और बाकी पाँच टीमों में बराबर बाँटो।');
+  const prior=restoreAllocation(JSON.parse(JSON.stringify(seed.record)));
+  const edit='Make that two hundred for tea.';
+  assert.equal(update(edit,prior),undefined);
+  assert.equal(update(edit,prior,'unclear'),undefined);
+  assert.equal(update(edit,prior,'count'),undefined);
+  assert.equal(update('What if we used two hundred for tea?',prior,'reserved'),undefined);
+  assert.equal(update('Now order two teas',prior,'count'),undefined);
+  const next=update(edit,prior,'reserved');
+  assert.equal(next.each,140);
+  assert.equal(update('Ab sirf do teams hain.',next.record,'count').each,350);
+  assert.equal(update('Ab sirf do teams hain.',next.record),undefined);
+  assert.equal(checkedReply(seed,'हर टीमों को 160 रुपये मिलेंगे।',Date.now(),'hi'),undefined);
+  assert.equal(checkedReply(seed,'हर हिस्से को 160 रुपये मिलेंगे।',Date.now(),'hi'),'हर हिस्से को 160 रुपये मिलेंगे।');
+  assert.doesNotMatch(replyGrammar(seed,'hi'),/टीमों/);
+});
 test('new budgets, Hindi totals and reordered operands survive independent corrections',()=>{
   const first=update('₹960 total, ₹180 for supplies, split the rest across 6 teams');
   assert.equal(first.each,130);
@@ -136,8 +165,78 @@ test('grammatical number binds whole verb forms and forbids fused endings in bot
     assert.equal(checkedReply(a,correct.replace('milenge','hain').replace('मिलेंगे','हैं'),Date.now(),language),undefined);
   }
 });
+test('duration conversions, inherited money units and a hypothetical leave earlier operands intact',()=>{
+  for(const start of ['One and a half hours','Dedh ghante','डेढ़ घंटे']){
+    const a=update(start+' total, reserve a quarter of an hour for tuning, split the rest among five songs');
+    assert.equal(a.each,15,start);
+    assert.equal(update('Make tuning half an hour',a.record).each,12);
+    assert.equal(update('Suppose tuning takes twenty minutes',a.record),undefined);
+  }
+  const a=update('₹600 total, ₹100 for rope, split the rest among five tents');
+  const b=update('Rope 120 and four tents',a.record,'reserved,count');
+  assert.equal(b.each,120);
+  assert.equal(b.record.unit,'rupees');
+  assert.equal(a.record.count.value,5);
+  assert.equal(update('Rope 120 and four tents',a.record),undefined);
+});
+test('spoken reductions, target replacements and conflicting adjustments preserve the last checked state',()=>{
+  const seed=update('Two hours total, reserve forty minutes for warming, divide the rest equally across four performances');
+  const reduced=update('Reduce warming by twenty minutes',seed.record);
+  assert.equal(reduced.each,25);
+  assert.equal(reduced.record.reserved.value,20);
+  const fewer=update('Ab do performances kam karo',reduced.record);
+  assert.equal(fewer.each,50);
+  assert.equal(fewer.record.reserved.turn,2);
+  assert.equal(update('कुल समय दस मिनट घटाओ',fewer.record).each,45);
+  assert.equal(update('Reduce warming to ten minutes',fewer.record).each,55);
+  for(const edit of ['Reduce warming by fifty minutes','Two fewer performances','Add ten minutes less for warming',
+    'Decrease warming by ₹5','Reduce warming','Reduce warming by 0.001 minutes','Decrease warming to negative five minutes']){
+    assert.equal(update(edit,fewer.record),undefined,edit);
+  }
+  assert.equal(fewer.record.total.value,120);
+  assert.equal(fewer.record.count.value,2);
+});
+test('a corrected duration consumes both components rather than replacing a group count',()=>{
+  const initial=update('Two and a half hours total, set aside thirty minutes for refreshments and split the remainder among six sessions');
+  assert.equal(initial.each,20);
+  assert.equal(update('Reduce refreshments by a quarter of an hour',initial.record).each,22.5);
+  assert.equal(update('One and a half hours total',initial.record).each,10);
+  assert.equal(update('One hour and forty-five minutes total',initial.record).each,12.5);
+  assert.equal(update('One hour and seventy minutes total',initial.record),undefined);
+});
 test('relative budget edits use exact hundredths and reject lossy rounding',()=>{
   const initial=update('₹1.50 total, ₹0.10 for ink, split the rest equally across 4 teams');
   assert.equal(update('Add ₹0.20 for ink',initial.record).each,0.30);
   assert.equal(update('Add ₹0.2001 for ink',initial.record),undefined);
+});
+
+test('the allocation applies to each group and cannot be divided again or given to each member',()=>{
+  const a=update('₹490 total, ₹90 for food, split equally across 8 crews');
+  for(const text of ['Each crew member receives 50 rupees.','Each share of 50 rupees is divided among the crew.',
+    'Each crew receives 50 rupees divided among all crews.']){
+    assert.equal(checkedReply(a,text,Date.now(),'en'),undefined,text);
+  }
+  const one='Each crew receives 50 rupees.';
+  assert.equal(checkedReply(a,one,Date.now(),'en'),one);
+});
+test('protected labels and both restrictions are preserved without permission reversals or repetition',()=>{
+  const fact={kind:'failure',task:'Calls and information sharing',state:'communication refused',fields:['number']};
+  const now=Date.now();
+  for(const [lang,wording] of [
+    ['mixed','Call aur number share karne ki permission nahi hai.'],
+    ['hi','कॉल करने और नंबर साझा करने की अनुमति नहीं है।'],
+    ['en','Calling and sharing the number are not permitted.'],
+  ]){
+    assert.equal(checkedReply(fact,wording,now,lang),wording,wording);
+    assert.ok(replyGrammar(fact,lang).includes(lang==='hi'?'नंबर':'number'));
+    assert.equal(checkedReply(fact,wording+' '+wording,now,lang),undefined);
+    assert.equal(checkedReply(fact,wording.replace(/number|नंबर/u,''),now,lang),undefined);
+  }
+  for(const [lang,line] of [
+    ['mixed','Call aur number share karna ki nahi.'],
+    ['mixed','Call aur number share karna ki hai nahi.'],
+    ['en','The activities calling and sharing information are not permitted for the number field.'],
+    ['hi','वह एक नंबर साझा करने नहीं देता।'],
+    ['hi','कॉल की अनुमति नहीं है और नंबर साझा करने की अनुमति है।'],
+  ])assert.equal(checkedReply(fact,line,now,lang),undefined,line);
 });

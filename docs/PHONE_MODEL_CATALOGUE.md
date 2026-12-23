@@ -1,6 +1,6 @@
 # Android model catalogue and decision record
 
-**[Reasoning, Hinglish and parallel work](REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Use the Concord and independent checks as distinct diagnostic sets. Identify actual engine use, late answers and unevaluated fallbacks before promotion.
+**[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Use the alignment cohort as the latest revision 28 baseline. The model added two correct quantity changes and lost one compound decision against disabled proposals. Preserve both observations and assess fresh cases before promotion.
 
 ## Qwen3 4B Android artifact
 
@@ -391,3 +391,86 @@ Each current arm reached five target matches per language. Each disabled arm rea
 Concord used semanticReply 5f803d0e and probeOutcomes 888f76ff. The grammar and checker share whole inflections and distinguish recipients from budget statements. Six checked allocations and two acknowledgements passed both automatic checks and manual text review. Two Hindi answers used a generic share instead of repeating the group label. The malformed cold mixed privacy acknowledgement was withheld. A mixed fictional story selected English even though its final target was dialogue. The eight warm approvals took 284–1,208 ms for wording. The disabled control tests structured decisions only. The previous revision and disabled paths can exit into handlers outside the instrumented subset. Their unmatched cases are counted as misses here and cannot establish general failure rates.
 
 The checked-in scorer reports targets and timing only. Keep naturalness, authority, concurrent operations, provider receipts, speech and capture verification separate. Different cohorts and a fixed-order warm baseline prevent a causal estimate of the wording gain. A new review should include an order-balanced first-turn refusal, a switch to unfamiliar mixed conversation and real, authorized physical microphone and speaker evidence. No promotion follows from these host measurements.
+
+### Reasoning and dialogue comparison on 0b24b08 with local edits
+
+The reasoning cohort uses synthetic questions, a single buffered Qwen3 4B workstation process, disabled proposals and the frozen 0b24b08 source. Each condition ran first once over three distinct groups. Only the first mixed refusal on the edited version was process cold. Integrity read took 38,078 ms and the server took another 98,125 ms to start. Its first wording result was unusable at 128,790 ms including server load. The other twelve wording calls, including one necessary clarification, took 352–2,867 ms. These are host timings. No microphone, native action or provider was involved.
+
+| Observation | Edited | Disabled | Frozen |
+| --- | ---: | ---: | ---: |
+| Exact handler target or checked allocation | 14/15 | 9/15 | 6/15 |
+| Correct separate call and sharing denials | 3/3 | 3/3 | 1/3 |
+| Correct protected field category with both restrictions | 3/3 | 3/3 | 0/3 |
+| Combined local and public dispatch to isolated ports | 2/3 | 0/3 | 2/3 |
+| Checked arithmetic and operand revisions | 9/9 | 6/9 | 3/9 |
+| Correct target with accepted wording within 8 seconds on denials and allocations | 10/12 | No generator | 4/12 |
+| Separate direct free-chat results bound to simulated caption and saved history | 8/12 | No generator | 12/12 |
+
+The edited planner made 13 inference calls over 12 turns. Five additional matches over disabled were two compound reads and a three-turn budget thread. The final two edits in that thread depend on the initial decision. A notes-only proposal caused an unnecessary clarification. Three disabled controls entered dialogue through legacy dispatch with empty integration adapters. Three frozen turns reached closed device-interpretation ports and count as unresolved misses. Do not infer the device would have executed those proposals. No real communications or transactions were attempted.
+
+Accepted edited wording was four English, three mixed and three Hindi. Manual text review found a misleading second division and an awkward technical refusal. Hindi quantities used generic shares. Two denials were withheld. Separate free conversation selected the intended register on 11/12 turns, withheld four and produced no fully correct final recalls in three sessions. It invented a weekday, adopted the listener's perspective and repeated obsolete advice. An automatic wording pass is insufficient evidence of fluency. Earlier Concord and independent handler results use different inputs.
+
+Revision 25 subsequent edits require fresh listener evidence. They add a constrained second decision for incomplete personal and public read proposals, block redistribution claims, validate day and speaker roles and limit the script of mixed chat. The continuity cohort changes the order and starts cold in Hindi on the frozen revision. Comparisons are reproducible with verification/meaningAudit.mjs, dialogueAudit.mjs, probeOutcomes.mjs and score_reasoning.py through the isolated talk_inference.py runner. Keep raw prompts, model output and private device traces outside Git.
+
+### Continuity cohort and listener perspective
+
+With the same Qwen3 file and 0b24b08 comparator, the second cohort began with a Hindi refusal on frozen code. Integrity read took 42,984 ms and process readiness took 97,828 ms. The cold wording result took 128,769 ms including startup. On revision 25, 13/15 current handler targets matched versus 12/15 disabled and 12/15 frozen. All nine arithmetic operands and revisions matched in each condition. One of three dual reads reached both intended ports on edited code. The others stopped for clarification. There were zero closed device port entries. Two frozen controls skipped out-of-scope integrations.
+
+Ten of twelve turns with current planner inference matched. Each of the three deterministic refusals preserved the protected field and both constraints. All three refusal answers failed wording checks. Eight of twelve current typed replies passed target, language and timing together versus nine on the frozen arm. One mixed calculation was expressed in English and an off-target Hindi clarification was poorly formed. Dynamic wording on actual provider results was outside this comparison.
+
+Direct chat chose all twelve intended registers but only nine results reached the simulated caption and journal. Text review found repetitive advice, invented details, and an echo of a recall request. No final recall across the three threads was correct. Language selection did not establish natural speech. Revision 26 changes the presentation of prior listener statements, rejects copies and constrains private field spelling. Never infer automatic phone qualification from these workstation checks.
+
+### Perspective cohort
+
+The next 15 structured turns and three separate four-turn free conversations were disjoint from the preceding cohorts. The order rotated across current, disabled and 0b24b08. The English first model call was on frozen source. Integrity took 36,953 ms, server readiness 94,766 ms and cold wording 128,585 ms including server readiness. Current planner calls were warm, 269–1,103 ms with a 382 ms median. Current wording including one clarification took 239–1,808 ms with a 434 ms median over 13 calls. Free dialogue took 381–6,808 ms including failures, median 1,100.5 ms. No phone or speech timing follows.
+
+| Structured criterion | Current | Disabled | 0b24b08 |
+| --- | ---: | ---: | ---: |
+| English | 4/5 | 4/5 | 4/5 |
+| Hindi | 5/5 | 4/5 | 4/5 |
+| Hinglish | 5/5 | 4/5 | 5/5 |
+| Target and verified operands or both restrictions | 14/15 | 12/15 | 13/15 |
+| Also requiring the correct protected field | 14/15 | 12/15 | 11/15 |
+| Correct timed wording on denials and amounts | 10/12 | No generator | 7/12 |
+
+The current and frozen arms both matched 11/12 turns involving planner inference. The gain over disabled came from two compound read dispatches. Arithmetic tied on all nine turns. An unrelated draft proposal stopped for clarification before access. The three refusals are deterministic controls. All three preserved the correct field, but only the English acknowledgement passed wording checks. One English allocation applied a crew's share to each member. The post-run checker now rejects that role change. Numeric agreement alone is insufficient.
+
+Current free conversation selected 12/12 intended registers but only 7/12 replies were bound to a caption and journal. All three final recalls were withheld. The model sometimes spoke as the listener, echoed advice or answered an anxiety question with another question. One rejected English answer had the right item and day in first person. The frozen arm bound 11/12 replies but also failed the recall objective. The direct generator harness did not simulate the subsequent recovery of a rejected turn. A separate production send-path test uses a simulated decoder to check that a correction can survive restoration without reviving an unsafe generated answer. Recheck the updated repair, field grammar and listener history with new inputs before claiming any fluency improvement. No Android speech or live provider evidence was obtained.
+
+### Retention cohort
+
+Revision 27 used disjoint inputs on the pinned Qwen3 4B workstation engine. Each arm led one block. The cold mixed turn was current. Integrity took 140,437 ms, readiness 132,875 ms and first wording 165,866 ms including readiness. Android packaging overlapped loading. Current warm planner median was 443 ms across 13 calls. Warm typed generation took 259–1,818 ms, median 795 ms including clarification, across 12 calls. The comparison used isolated ports and an isolated free dialogue route through App.send.
+
+| Structured criterion | Current | Disabled | 0b24b08 |
+| --- | ---: | ---: | ---: |
+| English | 3/5 | 4/5 | 3/5 |
+| Hindi | 3/5 | 4/5 | 2/5 |
+| Hinglish | 2/5 | 2/5 | 1/5 |
+| Matching outcome and operands | 8/15 | 10/15 | 6/15 |
+| Including exact protected field | 8/15 | 10/15 | 5/15 |
+| Timely automated wording approvals on matching outcomes | 6/12 | No generator | 6/12 |
+
+Three current privacy refusals preserved both prohibitions and the correct field without a downstream attempt. The model chose clarification for all three independent reads, losing two exact targets relative to disabled. One English correction reached a closed device proposal port. No external action ran. The disabled path skipped adapters in three cases and frozen in one. No skipped turn received credit. An unrecognized spoken number left a stale reservation in the next result. One approved Hindi amount used a plural oblique noun after a singular determiner.
+
+The current dialogue trial selected 12/12 registers and bound 7/12 direct answers to caption and journal in 343–6,721 ms including withheld turns, median 1,798.5 ms. Five rejected turns retained listener-only context. One also bound a generated limitation, excluded from direct answers. One of three final recalls reached captions but spoke as the listener and distorted the corrected item. Frozen bound all 12 turns, with no fully correct final recall either. One rejected current English fragment contained both corrected facts. All subsequent fixes need fresh evaluation. No physical audio, on-device selection or live provider evidence follows from this run.
+
+### Alignment cohort
+
+Revision 28 used new synthetic language and quantities in three rotated groups, with a Hindi cold turn on current source. The pinned local Qwen3 4B workstation worker exited. The scorer matched its recorded hashes against all 143 current production sources. The Full and Shared x86_64 review packages independently matched those sources. No phone model qualification follows from either check.
+
+| Structured criterion | Current | Disabled | 0b24b08 |
+| --- | ---: | ---: | ---: |
+| English | 4/5 | 4/5 | 2/5 |
+| Hindi | 4/5 | 4/5 | 1/5 |
+| Hinglish | 4/5 | 3/5 | 2/5 |
+| Target and operand provenance | 12/15 | 11/15 | 5/15 |
+| Also requiring the correct private field | 12/15 | 11/15 | 3/15 |
+| Timely wording approvals on matching outcomes | 9/12 | No generator | 4/12 |
+
+Current matched nine of eleven turns involving planner inference. All nine calculations matched, including two changes requiring cross-language role alignment which the disabled arm missed. All three deterministic paired restrictions had the correct protected field. The current and disabled runs made no attempts at a closed port. Frozen reached the isolated device proposal boundary twice. No communication, payment or purchase ran.
+
+Neither current nor frozen matched a compound read. Two current model decisions chose clarification and one Hindi request reached dialogue without a proposal. Disabled produced one exact plan and a second topical plan with extraneous wording in the public query. Neither case established a live read. The one-turn net gain on strict targets does not establish repeatable general improvement. The retention cohort showed a net loss on different requests.
+
+Current typed wording approvals were 3/4 per language. One correct Hindi refusal missed the deadline, the Hinglish refusal was malformed and withheld, and an English amount had no accepted answer. Of 12 conversation turns, 8 had matching direct text, caption and saved answer. The split was English 4/4, Hindi 3/4 and Hinglish 1/4. All four failed turns retained listener-only input without an accepted limitation. All twelve register selections matched. Only the English final recall correctly conveyed both updated facts. The Hindi answer used first person and the superseded object, and Hinglish recall was withheld. Frozen bound 11/12 with no fully correct final recall. These observations concern text and simulated persistence only.
+
+With concurrent Android packaging, integrity took 156,016 ms, readiness 152,281 ms and the cold wording attempt 191,256 ms including readiness. Integrity is separate. The 11 current warm planner calls ranged from 320 to 706 ms, median 334 ms. Thirteen warm wording calls including clarifications ranged from 241 to 1,588 ms, median 726 ms. Dialogue including withheld attempts ranged from 260 to 5,951 ms, median 1,562.5 ms. None measures first audible speech.

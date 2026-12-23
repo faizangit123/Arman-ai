@@ -1,6 +1,6 @@
 # Arman AI
 
-**[Reasoning, Hinglish and parallel work](docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** V6 development now focuses on unscripted multilingual conversation and independent work from one request. Qwen3 matched 15/15 structured targets in the Concord run and 10/15 in a separate check. Fallback coverage differs. Natural Hinglish, cold startup and PC-off Android speech remain open.
+**[Reasoning, memory and dynamic tasks](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** The active V6 work focuses on genuine on-device reasoning, corrected conversational memory, natural Hinglish and flexible parallel tasks. Revision 28 matched 12/15 structured targets with Qwen3 and 11/15 with proposals disabled. All three compound requests and two of three final recalls remain unresolved in that workstation trial.
 
 **[Hinglish, memory and first response](docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** An earlier local workstation comparison accepted 10 of 12 warm replies, including two of four Hinglish replies. First-use delay, conversation continuity and physical Android speech remain open.
 

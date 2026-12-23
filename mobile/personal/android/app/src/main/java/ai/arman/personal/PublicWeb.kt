@@ -14,23 +14,34 @@ import java.io.IOException
 import java.net.Proxy
 import java.net.UnknownHostException
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
 /** Independent, anonymous client. Only public HTTPS addresses are eligible.
  * The DNS check uses the actual addresses returned to the socket client. */
 internal class PublicWeb {
-    private val io=Executors.newFixedThreadPool(4)
+    private val io=QuestionPool()
+    fun capacity(workers:Int){io.resize(workers)}
+    fun timing(group:String)=io.take(group)
     private val generation=AtomicLong()
+    // Opaque per-question IDs are never sent to providers. Each request
+    // registers before entering the pool, including queued page reads.
+    private inner class Ticket(val branch:String?) {
+        val clock=io.admit(branch?.substringBefore('-'))
+        val version=generation.get()
+        @Volatile var stopped=false
+        @Volatile var call:Call?=null
+        fun active()=!stopped && version==generation.get()
+        fun cancel(){stopped=true;call?.cancel()}
+    }
+    private val tickets=ConcurrentHashMap.newKeySet<Ticket>()
     private var lastSearch=0L
-    @Synchronized private fun pace(ticket:Long){
+    @Synchronized private fun pace(ticket:Ticket){
         val gap=1050L-(android.os.SystemClock.elapsedRealtime()-lastSearch)
         if(gap>0)Thread.sleep(gap)
-        check(ticket==generation.get())
+        check(ticket.active())
         lastSearch=android.os.SystemClock.elapsedRealtime()
     }
-    private val active=ConcurrentHashMap.newKeySet<Call>()
     private val client=OkHttpClient.Builder()
         .proxy(Proxy.NO_PROXY).followRedirects(false).followSslRedirects(false)
         .retryOnConnectionFailure(false)
@@ -64,7 +75,7 @@ internal class PublicWeb {
 
     // A missing robots file (404) is distinct from an inaccessible policy.
     // For product discovery, decline unsupported patterns rather than guessing.
-    private fun permittedOffer(url:HttpUrl,ticket:Long):Boolean{
+    private fun permittedOffer(url:HttpUrl,ticket:Ticket):Boolean{
         val rules=try{
             read(url.newBuilder().encodedPath("/robots.txt").query(null).build(),false,ticket,policy=true)
         }catch(e:HttpFailure){if(e.code==404)return true else throw e}
@@ -90,7 +101,7 @@ internal class PublicWeb {
         return true
     }
 
-    private fun read(url:HttpUrl,json:Boolean,ticket:Long,offer:Boolean=false,policy:Boolean=false):String{
+    private fun read(url:HttpUrl,json:Boolean,ticket:Ticket,offer:Boolean=false,policy:Boolean=false):String{
         require(!merchantRestricted(url.host))
         if(offer){
             require(url.query==null && Regex("""/(?:products?|p|item|shop|buy|store)/""",RegexOption.IGNORE_CASE).containsMatchIn(url.encodedPath))
@@ -101,24 +112,27 @@ internal class PublicWeb {
             .header("Accept",if(policy)"text/plain" else if(json)"application/json" else "text/html,application/xhtml+xml")
             .header("Cache-Control","no-cache").build()
         val call=client.newCall(request)
-        active.add(call)
+        ticket.call=call
         try{
-            check(ticket==generation.get())
-            return call.execute().use { r->
-                if(r.code!=200)throw HttpFailure(r.code)
-                val body=requireNotNull(r.body)
-                val mime=body.contentType()
-                if(policy)require(mime?.type=="text"&&mime.subtype=="plain")
-                else if(json)require(mime?.subtype=="json"||url.host=="wiby.me")
-                else require(mime?.subtype=="html"||mime?.subtype=="xhtml+xml")
-                val limit=if(policy)256000L else if(json)512000L else if(offer)3500001L else 1600000L
-                val source=body.source()
-                source.request(limit)
-                val size=minOf(limit,source.buffer.size)
-                if(json||offer||policy)require(size<limit)
-                source.readString(size,mime?.charset()?:Charsets.UTF_8)
+            check(ticket.active())
+            return io.observed(ticket.clock) {
+                check(ticket.active())
+                call.execute().use { r->
+                    if(r.code!=200)throw HttpFailure(r.code)
+                    val body=requireNotNull(r.body)
+                    val mime=body.contentType()
+                    if(policy)require(mime?.type=="text"&&mime.subtype=="plain")
+                    else if(json)require(mime?.subtype=="json"||url.host=="wiby.me")
+                    else require(mime?.subtype=="html"||mime?.subtype=="xhtml+xml")
+                    val limit=if(policy)256000L else if(json)512000L else if(offer)3500001L else 1600000L
+                    val source=body.source()
+                    source.request(limit)
+                    val size=minOf(limit,source.buffer.size)
+                    if(json||offer||policy)require(size<limit)
+                    source.readString(size,mime?.charset()?:Charsets.UTF_8)
+                }
             }
-        }finally{active.remove(call)}
+        }finally{ticket.call=null}
     }
     private class HttpFailure(val code:Int):Exception()
     private val hidden=Regex("""(?is)<(script|style|nav|footer|form|aside|noscript|svg)\b[^>]*>.*?</\1\s*>""")
@@ -128,10 +142,12 @@ internal class PublicWeb {
     private val tag=Regex("""<[^>]{0,500}>""")
     private fun plain(html:String)=Html.fromHtml(tag.replace(html," "),Html.FROM_HTML_MODE_COMPACT)
         .toString().replace(Regex("""\s+""")," ").trim()
-    fun request(kind:String,query:String,p:Promise){
-        val ticket=generation.get()
-        io.execute {
+    fun request(kind:String,query:String,p:Promise,branch:String?=null){
+        val ticket=Ticket(branch)
+        tickets.add(ticket)
+        try { io.execute {
             try{
+                check(ticket.active())
                 val offer=kind=="offer"
                 val page=kind=="page"||offer
                 require(page||query.length in 2..150)
@@ -167,7 +183,7 @@ internal class PublicWeb {
                     val metadata=StringBuilder()
                     val scripts=Regex("""<script\b[^>]{0,1024}\btype\s*=\s*["']application/ld\+json["'][^>]{0,1024}>([\s\S]*?)</script\s*>""",RegexOption.IGNORE_CASE)
                     for(script in scripts.findAll(body)){
-                        check(ticket==generation.get())
+                        check(ticket.active())
                         val block=script.groupValues[1]
                         require(metadata.length+block.length<200000)
                         metadata.append("<script type=\"application/ld+json\">").append(block).append("</script>")
@@ -184,7 +200,7 @@ internal class PublicWeb {
                     var title=""
                     var n=0
                     for(m in paragraphs.findAll(clean)){
-                        check(ticket==generation.get())
+                        check(ticket.active())
                         val text=plain(m.groupValues[2])
                         if(m.groupValues[1].lowercase() in setOf("title","h1")){
                             if(title.isEmpty())title=text.take(160)
@@ -197,7 +213,7 @@ internal class PublicWeb {
                     result.putString("published",date.find(body)?.groupValues?.get(1))
                     result.putArray("lines",lines)
                 }
-                if(ticket==generation.get())p.resolve(result) else p.reject("STOPPED","Stopped")
+                if(ticket.active())p.resolve(result) else p.reject("STOPPED","Stopped")
             }catch(e:Exception){
                 val reason=when(e){
                     is HttpFailure->"HTTP_"+e.code
@@ -206,13 +222,19 @@ internal class PublicWeb {
                     is IOException->"NETWORK"
                     else->"UNAVAILABLE"
                 }
-                p.reject(reason,"No verified public content")
-            }
+                p.reject(if(ticket.active())reason else "STOPPED","No verified public content")
+            }finally{ tickets.remove(ticket) }
+        } }catch(e:java.util.concurrent.RejectedExecutionException){
+            tickets.remove(ticket)
+            p.reject("STOPPED","Stopped")
         }
     }
+    fun stopBranch(id:String){
+        tickets.forEach { if(it.branch==id)it.cancel() }
+    }
     fun stop(){
-        generation.incrementAndGet()
-        active.forEach { it.cancel() }
+        val current=generation.incrementAndGet()
+        tickets.forEach { if(it.version<current)it.cancel() }
     }
     fun close(){stop();io.shutdownNow();client.connectionPool.evictAll()}
 }

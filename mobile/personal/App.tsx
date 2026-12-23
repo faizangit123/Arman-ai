@@ -9,7 +9,7 @@ import {travelPause,travelResume,type Trip} from './searchReview';
 import {SearchReview,FarePanel} from './SearchReviewCard';
 import {normalizeRequest,wantsSearch,safeForVoiceSearch,spokenQuery,searchUrl} from './searchReview';
 import {readCapacity,type ReadMetrics} from './parallelReads';
-import {mixedReads,researchGroup,runGroup,groupAction,restoreGroup,groupProgress,answered,type ResearchGroup} from './researchGroup';
+import {mixedReads,researchGroup,runGroup,groupAction,reviseQuestion,restoreGroup,groupProgress,answered,type ResearchGroup} from './researchGroup';
 import {priceRows,priceDetail,sellerFindings,type PriceRows} from './offerPresentation';
 import {shoppingIntent,reviewTurn,listingDetail,type ProductReview} from './productReview';
 import {permitted as publicTerms,webInterruption,webTurn,discover,readEvidence,publicLink,keywords,restoreWeb,staleWeb,pageComparison,type WebQuery,type WebRead,type Evidence,type WebReport} from './webResearch';
@@ -90,6 +90,7 @@ import {statusQuestion,activitySnapshot} from './goalQueue';
 import {briefingScope,briefingFacts,type BriefingScope} from './briefingFacts';
 import {beginBriefing,dropReceipt,verifiedReads,receiptFor,type ReadResult,newReadTask,restoreReads,taskPending,executeReads,readLabel,type ReadTask} from './readTask';
 import * as SecureStore from 'expo-secure-store';
+import {reviewRecovery} from './reviewRecovery';
 import {VoiceStage,VoiceControls} from './VoiceStage';
 import {ReminderStudio} from './ReminderStudio';
 import {MessageCheck} from './MessageCheck';
@@ -111,9 +112,10 @@ import {tripObservations} from './tripObservations';
 import {registerTurn,resolveRegister} from './onDevice';
 import {offerFacts,phoneClock,type Observation} from './semanticReply';
 import {independentCount} from './deviceCall';
+import {endOnlineSession} from './onlineSession';
 import {reviewedChannel} from './channelProof';
 import {allocationPlan,allocationPrompt,applyAllocation,restoreAllocation,type Allocation} from './allocation';
-import {proposeReadSpans,compoundPrompt} from './researchGroup';
+import {semanticReads,proposeReadSpans,compoundPrompt} from './researchGroup';
 import {briefingField} from './devicePlan';
 import {prepareListeningFile,chooseReadPlan,discardAudition,auditionActive,auditionRequested,auditionAnswer,bindSpeechPath,checkPlayback,currentPhone,qualifyNext,composeReply,type WordingTrace,decideTurn,observeUsefulSpeech,voiceInUse,inferMission,chooseGoalTools,interpretDeviceCall} from './onDevice';
 import {canInterpret,type DeviceCall} from './deviceCall';
@@ -137,6 +139,7 @@ Notifications.setNotificationHandler({handleNotification:async()=>({
   shouldShowBanner:true,shouldShowList:true,shouldPlaySound:true,shouldSetBadge:false
 })});
 
+const reviewStore=reviewRecovery(SecureStore);
 export default function App() {
   return <TravelApp/>;
 }
@@ -322,12 +325,12 @@ function Assistant({desk}:{desk?:TripDesk}) {
   async function rememberBlocked(pending:BlockedAction|null){
     const revision=handoffSequence.current;
     const write=draftWrite.current=draftWrite.current.catch(()=>{}).then(async()=>{
-      if(!pending)return SecureStore.deleteItemAsync('phone.permission.action');
+      if(!pending)return reviewStore.deleteItemAsync('phone.permission.action');
       if(revision!==handoffSequence.current)return;
-      await SecureStore.setItemAsync('phone.permission.action',JSON.stringify(pending));
+      await reviewStore.setItemAsync('phone.permission.action',JSON.stringify(pending));
       await Promise.all(['notification.read.resume','calendar.review.resume','contact.relationship.resume'].map(key=>SecureStore.deleteItemAsync(key)));
       if(revision!==handoffSequence.current){
-        await SecureStore.deleteItemAsync('phone.permission.action');
+        await reviewStore.deleteItemAsync('phone.permission.action');
         return;
       }
       setAccessGoal(null);setCalendarGoal('');setContactGoal('');
@@ -744,10 +747,32 @@ function Assistant({desk}:{desk?:TripDesk}) {
         event.current={task:'Trip planning',outcome:'Paused'};
         return observed({kind:'status',task:'Trip planning',state:'paused'});
       }
-      if(combined||lookup||candidate){
-        const request=combined?compoundPrompt(question,combined):candidate?.request;
+      const prior=allocationRef.current;
+      let quantities=combined||lookup||candidate?undefined:allocationPlan(question,prior);
+      const proposal=combined||lookup||candidate||quantities?undefined:await decideTurn(question,focus,token.signal);
+      if(!same()){silenceReply.current=true;return '';}
+      // A first-pass semantic decision can propose a decomposition even
+      // with no parser candidate. A second constrained pass must ground
+      // it in the same utterance. Never fall through to a partial tool.
+      const proposed=proposal?.goal==='parallel'||proposal?.goal==='allocate'?
+        interpret(question,focus,proposal).goal:undefined;
+      const flexible=!combined&&!candidate&&!lookup&&!quantities?semanticReads(question,mixed):undefined;
+      // A single-source proposal may have overlooked the other scope.
+      // Require an independent second decision covering both, never an
+      // expansion of an exclusion, a write or a requested clarification.
+      const reconsider=flexible?.unresolved&&proposal&&
+        (['research','goal.notes','goal.reminders','goal.agenda','chat'].includes(proposal.goal));
+      if(flexible?.unresolved&&!reconsider&&proposed!=='parallel'){
+        await selectTurnVoice(resolveRegister(question,proposal?.register));
+        if(!same())return interruptedControl('Read plan');
+        return observed({kind:'clarification',field:'which checks can run independently'});
+      }
+      if(combined||lookup||candidate||proposed==='parallel'||reconsider){
+
+        const request=combined?compoundPrompt(question,combined):candidate?.request??flexible?.request;
         const decision=request?await chooseReadPlan(question,request,token.signal):undefined;
         if(candidate)combined=candidate.select(decision);
+        if(flexible)combined=flexible.select(decision);
         if(!same())return interruptedControl('Read plan');
         await selectTurnVoice(resolveRegister(question));
         if(!same())return interruptedControl('Read plan');
@@ -758,8 +783,14 @@ function Assistant({desk}:{desk?:TripDesk}) {
         setPlanning(false);
         return await runResearchGroup(combined.group,combined.phone);
       }
-      const prior=allocationRef.current;
-      const quantities=allocationPlan(question,prior);
+      if(proposed==='allocate'&&!quantities){
+        quantities=allocationPlan(question,prior,true);
+        if(!quantities){
+          await selectTurnVoice(resolveRegister(question,proposal?.register));
+          if(!same()||prior!==allocationRef.current)return interruptedControl('Allocation');
+          return observed({kind:'clarification',field:'amount, unit or group to change'});
+        }
+      }
       if(quantities){
         const decision=quantities.roles.length?await chooseReadPlan(question,allocationPrompt(quantities),token.signal):undefined;
         if(!same()||prior!==allocationRef.current)return interruptedControl('Allocation');
@@ -777,8 +808,6 @@ function Assistant({desk}:{desk?:TripDesk}) {
         event.current={task:'Allocation',outcome:'Arithmetic checked'};
         return observed(fact);
       }
-      const proposal=await decideTurn(question,focus,token.signal);
-      if(!same()){silenceReply.current=true;return '';}
       // Handle an explicit local reading before any unrelated device
       // action or legacy parser. The model never supplies the clock value.
       if(clockIntent(question)){
@@ -1018,9 +1047,16 @@ function Assistant({desk}:{desk?:TripDesk}) {
   const webRun=useRef<AbortController|null>(null);
   const [group,setGroup]=useState<ResearchGroup|null>(null);
   const groupRef=useRef<ResearchGroup|null>(null);
-  const [webMetrics,setWebMetrics]=useState<ReadMetrics|null>(null);
+  const groupStop=useRef<((index:number,group:ResearchGroup)=>void)|null>(null);
+  const groupRunId=useRef(Date.now());
+  type NetworkSample={attempted:number;active:number;peak:number;longestWaitMs:number};
+  const [webMetrics,setWebMetrics]=useState<(ReadMetrics&{transport?:NetworkSample})|null>(null);
   const [groupPage,setGroupPage]=useState(0);
+  const [editingQuestion,editQuestion]=useState<{source:ResearchGroup;index:number;text:string}>();
+  const correction=editingQuestion&&editingQuestion.source===group?
+    reviseQuestion(editingQuestion.source,editingQuestion.index,editingQuestion.text):undefined;
   function rememberGroup(value:ResearchGroup|null){
+    if(value!==groupRef.current)editQuestion(undefined);
     groupRef.current=value;setGroup(value);
   }
   function keepWeb(report:WebReport|null){
@@ -1033,15 +1069,17 @@ function Assistant({desk}:{desk?:TripDesk}) {
     rows[index]={query:report.query,report};
     rememberGroup({rows,selected:index});setGroupPage(Math.floor(index/4));
   }
-  async function runResearchGroup(input:ResearchGroup,phone:ReturnType<typeof requestedReads>=[]){
+  async function runResearchGroup(input:ResearchGroup,phone:ReturnType<typeof requestedReads>=[],only?:number){
+    const round=++groupRunId.current;
+    groupStop.current=null;
     const pending=phone.length&&currentTask.current&&taskPending(currentTask.current);
     const request=new AbortController(),turn=handoffSequence.current;
     const current=()=>webRun.current===request&&turn===handoffSequence.current&&!request.signal.aborted&&AppState.currentState==='active';
     const batch={...input,rows:input.rows.slice()};
     webRun.current=request;
-    keepWeb(null);keepNews(null);setGroupPage(0);setWebMetrics(null);
+    rememberGroup(batch);keepWeb(null);keepNews(null);setGroupPage(Math.floor((only??0)/4));setWebMetrics(null);
     setCheckingWeb(true);setTaskPose('Searching');
-    setStep('Checking '+batch.rows.length+' questions…');
+    setStep(only===undefined?'Checking '+batch.rows.length+' questions…':'Checking question '+(only+1)+'…');
     event.current={task:'Research questions',outcome:'Checking'};
     // Time-box a foreground round. Remaining work can resume explicitly.
     const timer=setTimeout(()=>{if(current())cancelWeb();},90000);
@@ -1055,17 +1093,34 @@ function Assistant({desk}:{desk?:TripDesk}) {
       const local=phone.length&&!pending?runPhoneReads('',phone,false,undefined,request.signal,scope=>{phoneScope=scope;})
         .catch(()=>{phoneScope=undefined;return '';}):Promise.resolve('');
       let webFailed=false;
+      let measured:ReadMetrics|undefined;
       await runGroup(batch,{
         signal:request.signal,workers:capacity.web,
-        measured:metrics=>{if(current())setWebMetrics(metrics);},
-        fetch:(query,prior)=>discover(query,(kind,value)=>{
-          if(!current())throw Error('Stopped');
-          return NativeModules.ArmanNews.publicRead(kind,value);
-        },request.signal,prior),
-        progress:(done,total,state)=>{
+        measured:metrics=>{measured=metrics;},
+        only,
+        bind:stop=>{groupStop.current=(index,shown)=>{
+          if(current()&&shown===groupRef.current&&shown.rows[index]===batch.rows[index])stop(index);
+        };},
+        fetch:async(query,prior,signal,index)=>{
+          const id=round+'-'+index;
+          const stop=()=>NativeModules.ArmanNews.stopQuestion(id);
+          signal.addEventListener('abort',stop);
+          try{
+            return await discover(query,(kind,value)=>{
+              if(!current()||signal.aborted)throw Error('Stopped');
+              return NativeModules.ArmanNews.readQuestion(id,kind,value);
+            },signal,prior);
+          }finally{
+            signal.removeEventListener('abort',stop);
+            // A discovery deadline can leave a transport in flight.
+            if(!signal.aborted)stop();
+          }
+        },
+        progress:(_done,total,state)=>{
           if(!current())return;
           rememberGroup(state);
-          setStep(done+' of '+total+' checked · '+state.rows.filter(answered).length+' with sources');
+          const paused=state.rows.filter(row=>row.paused).length;
+          setStep(state.rows.filter(answered).length+' of '+total+' with sources'+(paused?' · '+paused+' paused':''));
         },
         save:async state=>{
           if(!current())return;
@@ -1073,11 +1128,29 @@ function Assistant({desk}:{desk?:TripDesk}) {
           await persistConversation(journal.current);
         }
       }).catch(()=>{webFailed=true;});
+      if(round===groupRunId.current)groupStop.current=null;
+      // Count actual native HTTP attempts separately from logical jobs.
+      // Timing availability must never decide whether a source is valid.
+      if(current()&&measured){
+        let sample:NetworkSample|undefined;
+        let timer:ReturnType<typeof setTimeout>|undefined;
+        try{
+          sample=await Promise.race([
+            NativeModules.ArmanNews.questionTiming(String(round)),
+            new Promise<undefined>(resolve=>{timer=setTimeout(()=>resolve(undefined),150);}),
+          ]);
+        }catch{/* Older native modules have no transport timing. */}
+        finally{clearTimeout(timer);}
+        const transport=sample&&[sample.attempted,sample.active,sample.peak,sample.longestWaitMs].every(v=>Number.isSafeInteger(v)&&v>=0)&&
+          sample.peak<=sample.attempted&&sample.active<=sample.peak&&sample.peak<=3&&sample.peak>=1?sample:undefined;
+        if(current())setWebMetrics({...measured,transport});
+      }
       const phoneResult=await local;
       if(!current())return interruptedControl('Research');
-      const {ready,total,remaining,current:selected}=groupProgress(batch);
+      const {ready,total,remaining,current:firstReady}=groupProgress(batch);
+      const selected=only===undefined?firstReady:batch.rows[only]&&answered(batch.rows[only])?batch.rows[only]:undefined;
       keepWeb(selected?.report??null);
-      setGroupPage(Math.floor(Math.max(0,batch.rows.indexOf(selected))/4));
+      setGroupPage(Math.floor((only??(selected?Math.max(0,batch.rows.indexOf(selected)):0))/4));
       event.current={task:'Research questions',outcome:ready+' / '+total+' with current sources'};
       if(phoneResult)setPreviewRows([phoneResult]);
       const localFacts:Observation[]=pending?[{kind:'status',task:'Phone checks',state:'earlier task pending in Activity'}]:
@@ -1090,31 +1163,44 @@ function Assistant({desk}:{desk?:TripDesk}) {
         return observed(primary);
       }
       const result=cite(selected.report);
-      if(remaining)additional.current.push({kind:'failure',task:'Remaining questions',state:'unverified'});
+      if(remaining&&only===undefined){
+        const paused=batch.rows.filter(row=>row.paused).length;
+        if(paused)additional.current.push({kind:'status',task:'Paused questions',state:String(paused)});
+        if(remaining>paused)additional.current.push({kind:'failure',task:'Remaining questions',state:'unverified'});
+      }
       if(webFailed)additional.current.push({kind:'failure',task:'Research checkpoint',state:'unverified'});
       additional.current.push(...localFacts);
       return result;
     }finally{
       clearTimeout(timer);clearTimeout(intro);
+      if(round===groupRunId.current)groupStop.current=null;
       if(webRun.current===request){stopWebMonitor();webRun.current=null;setCheckingWeb(false);setTaskPose('');}
     }
   }
   async function groupCommand(data:ResearchGroup,command:NonNullable<ReturnType<typeof groupAction>>){
-    if(command==='retry')return runResearchGroup(data);
+    if(command==='retry'){
+      if(!data.rows.some(row=>!answered(row)&&!row.paused))
+        return observed({kind:'status',task:'Paused questions',state:String(data.rows.filter(row=>row.paused).length)});
+      return runResearchGroup(data);
+    }
     if(command==='clear'){
       rememberGroup(null);keepWeb(null);
       await persistConversation(journal.current);
       return observed({kind:'status',task:'Question list',state:'cleared'});
     }
     if(command==='list'){
-      setPreviewRows(data.rows.map((row,i)=>[(i+1),row.query.terms,answered(row)?'Sources available':'Pending'].join(' · ')));
+      setPreviewRows(data.rows.map((row,i)=>[(i+1),row.query.terms,row.paused?'Paused':answered(row)?'Sources available':'Pending'].join(' · ')));
       return observed({kind:'summaryCount',scope:'questions',count:data.rows.length});
     }
     const row=data.rows[command];
     if(!row)return observed({kind:'clarification',field:'question number'});
     rememberGroup({...data,selected:command});setGroupPage(Math.floor(command/4));
-    keepWeb(row.report??null);
-    return row.report?cite(row.report):observed({kind:'failure',task:'source check',state:'unverified'});
+    if(!answered(row)||!row.report){
+      keepWeb(null);
+      return observed({kind:'failure',task:'source check',state:'unverified'});
+    }
+    keepWeb(row.report);
+    return cite(row.report);
   }
   const awaitingWebCorrection=()=>!!webRun.current&&!webRun.current.signal.aborted&&mode.current==='talk'&&
     !mutedRef.current&&!silenceReply.current&&AppState.currentState==='active';
@@ -1487,7 +1573,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
   const draftWrite=useRef<Promise<void>>(Promise.resolve());
   function showReview(value:Review|null){
     pendingReview.current=value;setReview(value);
-    const persist=()=>value?SecureStore.setItemAsync('communication.draft',JSON.stringify(value)):SecureStore.deleteItemAsync('communication.draft');
+    const persist=()=>value?reviewStore.setItemAsync('communication.draft',JSON.stringify(value)):reviewStore.deleteItemAsync('communication.draft');
     draftWrite.current=draftWrite.current.catch(()=>{}).then(persist);
     void draftWrite.current.catch(()=>setStatus('Could not save the draft state on this phone.'));
   }
@@ -1646,7 +1732,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     if(mode.current!=='off'&&!mutedRef.current&&!silenceReply.current&&AppState.currentState==='active')
       recordPoint(timing.current,'failed');
   }
-  async function finishReply(detail:string){
+  async function finishReply(detail:string,onWithheld?:()=>void){
     if(detail&&detail===approvedText.current)return detail;
     if(!observation.current&&pendingReview.current&&event.current.outcome==='Waiting for review'){
       const {request,destination}=pendingReview.current;
@@ -1740,8 +1826,11 @@ function Assistant({desk}:{desk?:TripDesk}) {
         return reply;
       }
     }
-    if(sequence===handoffSequence.current&&!silenceReply.current&&AppState.currentState==='active')
-      missingSpeech('No verified spoken answer · AI Engine');
+    // A superseded generation must not silence its successor or commit
+    // the abandoned input as a new memory.
+    if(!active())return '';
+    missingSpeech('No verified spoken answer · AI Engine');
+    onWithheld?.();
     silenceReply.current=true;
     if(data.kind==='workbook'&&data.value.status==='ranked'){
       const v=data.value;
@@ -1933,6 +2022,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     // Only complete, validated dialogue is delivered here. Playback starts
     // once in run(), after the message and its caption target are bound.
     if(silenceReply.current||AppState.currentState!=='active')return;
+    event.current={task:'Local conversation',outcome:'No tool requested'};
     approvedText.current=text;
     setDraftAnswer(text);
   }
@@ -2037,6 +2127,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(setupSpeechMode.current!=='off')finishSetupSpeech('',true);
       endSession();
       if(reason==='muted')showMicProblem(microphoneIssue('muted'));
+      if(reason==='route')setSpeechIssue('Audio output changed · Check the speaker or headphones before resuming');
       if(closesPanel(reason)){
         if(compactRef.current)void phoneApps.floating('minimize').catch(()=>{});
         void phoneApps.connections().then(setAvailable).catch(()=>{});
@@ -2368,7 +2459,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       const restoringDraft=draftWrite.current;
       const [floating,checkpoint,consent,storedTask,preferred,storedRate,storedMute,persisted,stage,greeted,pendingAccess,calendarDraft,contactLink,savedPhone,storedReview,savedMotion,savedCity]=await Promise.all([
         phoneApps.mailPreviewsSupported?Promise.all([phoneApps.floating('check'),phoneApps.floating('expanded')]):null,
-        conversationWrites.read(()=>SecureStore.getItemAsync('conversation.checkpoint')),
+        conversationWrites.read(()=>reviewStore.getItemAsync('conversation.checkpoint')),
         SecureStore.getItemAsync('speech.systemConsent'),
         SecureStore.getItemAsync('phone.readTask.v1'),
         SecureStore.getItemAsync('speech.locale'),
@@ -2380,8 +2471,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
         SecureStore.getItemAsync('notification.read.resume'),
         SecureStore.getItemAsync('calendar.review.resume'),
         SecureStore.getItemAsync('contact.relationship.resume'),
-        SecureStore.getItemAsync('phone.permission.action'),
-        SecureStore.getItemAsync('communication.draft'),readStillPoses(),SecureStore.getItemAsync('travel.departure.v1').catch(()=>null)
+        reviewStore.getItemAsync('phone.permission.action'),
+        reviewStore.getItemAsync('communication.draft'),readStillPoses(),SecureStore.getItemAsync('travel.departure.v1').catch(()=>null)
       ] as const);
       if (!active) return;
       const session=checkpoint?JSON.parse(checkpoint):{};
@@ -2754,7 +2845,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       case 'callReview':case 'smsReview':{
         const current=pendingReview.current;
         await draftWrite.current;
-        const raw=await SecureStore.getItemAsync('communication.draft');
+        const raw=await reviewStore.getItemAsync('communication.draft');
         // Persisted JSON cannot be reference-equal to the mounted review.
         // Check storage contents separately and retain the exact live object.
         if(!active()||!current||!matchesReview(current,pendingReview.current)||
@@ -2967,7 +3058,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
   async function resumeDraft(){
     const revision=handoffSequence.current,write=draftWrite.current;
     await write;
-    const saved=await SecureStore.getItemAsync('communication.draft');
+    const saved=await reviewStore.getItemAsync('communication.draft');
     if(!saved||pendingReview.current||revision!==handoffSequence.current||write!==draftWrite.current)return draftFailure();
     const stored=JSON.parse(saved) as Review;
     return presentReview(stored);
@@ -4122,6 +4213,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
   }
   async function respectLimits(question:string){
     const limits=outboundLimits(question)!;
+    // Also invalidate pending completions from an opted-in remote
+    // session. A late callback must not reattach its old history.
+    if(limits.sharing)endOnlineSession();
     channelRun.current?.abort();
     const revision=handoffSequence.current;
     const live=()=>revision===handoffSequence.current&&AppState.currentState==='active';
@@ -4138,7 +4232,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     }
     // A review can be hidden without being discarded. Serialize revocation
     // with saves and make any older restore ineligible before the first await.
-    const removal=draftWrite.current.catch(()=>{}).then(()=>withdrawReview(SecureStore,limits));
+    const removal=draftWrite.current.catch(()=>{}).then(()=>withdrawReview(reviewStore,limits));
     draftWrite.current=removal.then(ok=>{
       if(!ok)throw Error('Communication recovery unavailable');
     });
@@ -4154,7 +4248,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     if(!live())return interruptedControl('Communication');
     const both=limits.call&&limits.sharing;
     const task=both?'Calls and information sharing':limits.call?'Calls':'Information sharing';
-    const denial:Observation={kind:'failure',task,state:both?'communication refused':limits.call?'call refused':'sharing refused'};
+    const denial:Observation={kind:'failure',task,fields:limits.fields,state:both?'communication refused':limits.call?'call refused':'sharing refused'};
     event.current={task,outcome:removed?'Excluded by user':'Excluded · saved review removal unverified'};
     if(!removed)additional.current.push({kind:'failure',task:'Saved communication review',state:'unverified'});
     // Never submit the remaining fragment to a planner with write access.
@@ -4186,6 +4280,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     return observed(denial);
   }
   async function resolveQuestion(question:string,interpreted=false):Promise<string> {
+    const entryTurn=handoffSequence.current;
     if(outboundLimits(question))return respectLimits(question);
     if(proposedFact.current&&!interpreted){
       const decision=actionReply(question),review=proposedFact.current;
@@ -4876,15 +4971,15 @@ function Assistant({desk}:{desk?:TripDesk}) {
       const result=await inferRead(originalQuestion);
       if(result!==undefined)return result;
     }
-    const answer=await localChat(question,temporary?[]:conversationContext(recentChat.current),streamAnswer,temporary);
-    if(temporary)return answer;
-    const db=await openDatabase();
-    await db.withExclusiveTransactionAsync(async tx=>{
-      await tx.runAsync('INSERT INTO chat(role,body) VALUES (?,?),(?,?)','user',question,'model',answer);
-    });
-    recentChat.current=[...recentChat.current.slice(-4),{role:'user',body:question},{role:'model',body:answer}];
-
-    return answer;
+    const register=resolveRegister(question);
+    await selectTurnVoice(register);
+    const active=()=>entryTurn===handoffSequence.current&&!silenceReply.current&&AppState.currentState==='active';
+    if(!active())return '';
+    // The shared delivery path owns the journal. Never insert an
+    // unapproved or interrupted turn into the legacy SQLite history.
+    const answer=await localChat(question,temporary?[]:conversationContext(recentChat.current),
+      text=>{if(active())streamAnswer(text);},temporary,undefined,register);
+    return active()?answer:'';
   }
   async function send(question=draftText.current.trim()) {
     selectedTurn.current=null;
@@ -4926,6 +5021,18 @@ function Assistant({desk}:{desk?:TripDesk}) {
       await saveExchange(question,answer);
       return answer;
     } catch(error) {
+      if(error instanceof Error&&['Unverified conversational wording','Unsupported execution claim'].includes(error.message)){
+        if(revision!==handoffSequence.current||silenceReply.current)return '';
+        event.current={task:'Conversation',outcome:'Wording unverified'};
+        const detail=observed({kind:'failure',task:'Conversation',state:'unverified'});
+        let withheld=false;
+        const result=await finishReply(detail,()=>{withheld=true;});
+        if(revision!==handoffSequence.current||AppState.currentState!=='active'||silenceReply.current&&!withheld)return '';
+        // A rejected limitation is not a user stop. Save only the eligible
+        // listener input and the failed receipt, never an unapproved reply.
+        if(!temporary)await saveExchange(question,withheld?'':result);
+        return withheld?'':result;
+      }
       const reason=error instanceof Error?error.message:'This request failed.';
       event.current.outcome=error instanceof PhoneAccessNeeded?'Waiting for permission':/unconfirmed|check sent/i.test(reason)?'Submission unconfirmed':'Failed';
       await persistConversation(journal.current);
@@ -4991,8 +5098,13 @@ function Assistant({desk}:{desk?:TripDesk}) {
   async function saveExchange(question:string,answer:string){
     const rows:Message[]=journal.current.slice(-38);
     const at=Date.now();
-    if(question)rows.push({role:'user',body:question.slice(0,4000),at});
-    const receipt=event.current.outcome==='Answered'?undefined:{...event.current};
+    // A confidentiality instruction can contain the value it protects.
+    // Journal only the typed outcome, never that raw instruction.
+    const listenerOnly=event.current.task==='Conversation'&&event.current.outcome==='Wording unverified';
+    if(question&&!outboundLimits(question))rows.push({role:'user',body:question.slice(0,4000),at,
+      ...listenerOnly?{listenerOnly:true,validUntil:at+900000}:{}});
+    const dialogue=event.current.task==='Local conversation'&&event.current.outcome==='No tool requested';
+    const receipt=dialogue||event.current.outcome==='Answered'?undefined:{...event.current};
     const interfaceOnly=!answer||answer!==approvedText.current||Date.now()>=approvedUntil.current;
     if(answer||receipt)rows.push({role:'model',body:answer.slice(0,8000),at,receipt,interfaceOnly,
       ...answerScope(observation.current,additional.current,approvedUntil.current,!!partialSpeech.current)});
@@ -5005,11 +5117,15 @@ function Assistant({desk}:{desk?:TripDesk}) {
     await persistConversation(rows);
   }
   async function persistConversation(rows:Message[],strict=false){
+    const reviewVersion=reviewStore.version();
     const checkpoint=JSON.stringify({turns:rows,allocation:restoreAllocation(allocationRef.current),search:searchRef.current,parkedTrip:parkedTrip.current,travelHandoff:lastLaunch.current,newsReport:newsRef.current,webReport:webRef.current,researchGroup:groupRef.current,mailGoal:mailboxGoalRef.current,details:eventDetails.current,meeting:meetingId.current,offer:offerRef.current,
       eventReview:eventReview.current,proposedFact:proposedFact.current,inbox:inbox.current,selectedEmail:selectedEmail.current,whatsapp:whatsList.current,dictating:dictating.current,messageSource:lastMessageSource.current,previewKey:selectedPreview.current,
       agendaList:agendaList.current,reminderDraft:reminderDraft.current,recipient:awaitingContact.current,choices:choices.current});
     try{
-      await conversationWrites.write(()=>SecureStore.setItemAsync('conversation.checkpoint',checkpoint));
+      await conversationWrites.write(()=>{
+        if(reviewVersion!==reviewStore.version())throw Error('Superseded review checkpoint');
+        return reviewStore.setItemAsync('conversation.checkpoint',checkpoint);
+      });
     }catch(error){
       setHistoryWarning('Conversation history could not be saved on this phone.');
       if(strict)throw error;
@@ -5451,18 +5567,34 @@ function Assistant({desk}:{desk?:TripDesk}) {
       <Button title="Open speech settings" onPress={()=>void Linking.sendIntent('com.android.settings.TTS_SETTINGS').catch(()=>Linking.openSettings())}/></View>;
   const sessionCopy=captionTarget?speechCaption:captionBinding?step:phase==='Listening'?partial||micHint:step||draftAnswer||status||pending||'';
   const plainListening=phase==='Listening'&&!micHint&&!hasActions&&voiceMode==='talk'&&!paused;
-  const groupCard=group&&!checkingWeb&&<View style={{gap:8}}>
+  const groupCard=group&&(!checkingWeb||groupStop.current)&&<View style={{gap:8}}>
     <Text style={d.section}>Research · {group.rows.filter(answered).length} of {group.rows.length} with sources</Text>
-    {webMetrics&&<Text style={d.muted}>Last web check · {webMetrics.started} started · peak {webMetrics.peak} · longest wait {webMetrics.longestQueueMs} ms · {(webMetrics.elapsedMs/1000).toFixed(1)} s</Text>}
+    {webMetrics&&<Text style={d.muted}>Questions · {webMetrics.started} started · peak {webMetrics.peak} · longest wait {webMetrics.longestQueueMs} ms · {(webMetrics.elapsedMs/1000).toFixed(1)} s</Text>}
+    {webMetrics?.transport&&<Text style={d.muted}>Network · {webMetrics.transport.attempted} attempts · peak {webMetrics.transport.peak} · longest wait {webMetrics.transport.longestWaitMs} ms{webMetrics.transport.active?' · '+webMetrics.transport.active+' still closing':''}</Text>}
     {group.rows.slice(groupPage*4,groupPage*4+4).map((row,i)=>{
       const index=groupPage*4+i;
-      return <Button key={index} title={(index+1)+'. '+row.query.terms}
-        detail={answered(row)?row.report!.items.length+(row.report!.items.length===1?' source':' sources')+' · Read answer':row.report?'Needs another check':'Waiting'}
-        disabled={busy} onPress={()=>void run(()=>groupCommand(group,index))}/>;
+      if(checkingWeb&&!answered(row)&&!row.paused)return <Button key={index} title={'Pause question '+(index+1)}
+        detail={row.query.terms} onPress={()=>groupStop.current?.(index,group)}/>;
+      return <View key={index} style={{gap:4}}>
+        {answered(row)?<Button title={(index+1)+'. '+row.query.terms}
+          detail={row.report!.items.length+(row.report!.items.length===1?' source':' sources')+' · Read answer'}
+          disabled={busy} onPress={()=>void run(()=>groupCommand(group,index))}/>:
+        <Button title={(row.paused?'Resume question ':'Retry question ')+(index+1)}
+          detail={row.query.terms} disabled={busy||checkingWeb} onPress={()=>void run(()=>runResearchGroup(group,[],index))}/>}
+        {!checkingWeb&&!busy&&(editingQuestion?.source===group&&editingQuestion.index===index?<View style={{gap:6}}>
+          <TextInput accessibilityLabel={'New public question '+(index+1)} style={s.input} multiline maxLength={320}
+            value={editingQuestion.text} placeholder="Ask one public question"
+            onChangeText={text=>editQuestion({source:group,index,text})}/>
+          {!!editingQuestion.text.trim()&&!correction&&<Text style={d.muted}>Enter a different, self-contained public question without personal details.</Text>}
+          <Button title="Replace and check" detail={correction?.rows[index].query.terms} disabled={!correction}
+            onPress={()=>{if(correction&&groupRef.current===group)void run(()=>runResearchGroup(correction,[],index));}}/>
+          <Button title="Cancel edit" onPress={()=>editQuestion(undefined)}/>
+        </View>:<Button title={'Edit question '+(index+1)} onPress={()=>editQuestion({source:group,index,text:''})}/>)}
+      </View>;
     })}
-    {groupPage>0&&<Button title="Previous questions" disabled={busy} onPress={()=>setGroupPage(groupPage-1)}/>}
-    {(groupPage+1)*4<group.rows.length&&<Button title="More questions" disabled={busy} onPress={()=>setGroupPage(groupPage+1)}/>}
-    {group.rows.some(row=>!answered(row))&&<Button title="Resume research" disabled={busy} onPress={()=>void run(()=>groupCommand(group,'retry'))}/>}
+    {groupPage>0&&<Button title="Previous questions" onPress={()=>setGroupPage(groupPage-1)}/>}
+    {(groupPage+1)*4<group.rows.length&&<Button title="More questions" onPress={()=>setGroupPage(groupPage+1)}/>}
+    {group.rows.some(row=>!answered(row)&&!row.paused)&&<Button title="Resume research" disabled={busy} onPress={()=>void run(()=>groupCommand(group,'retry'))}/>}
     <Button title="Clear question list" disabled={busy} onPress={()=>void run(()=>groupCommand(group,'clear'))}/>
   </View>;
   const missionCard=temporary?null:planning?<View style={{gap:8}}>

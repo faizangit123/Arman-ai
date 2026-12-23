@@ -1,6 +1,6 @@
 # Motion, rig and physical direction
 
-**[Reasoning, Hinglish and parallel work](../../../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Use actual playback boundaries for mouth motion. Estimated caption progress cannot prove audible speech. Cancel old callbacks after interruption.
+**[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Tie speech motion to the active audio turn. A late branch can update its result without restarting an old speaking animation. Preserve reduced-motion behavior.
 
 During [natural conversation and implied requests](../../../../docs/NATURAL_CONVERSATION.md), allow a natural pause before ending the turn. Drive motion from recognition and playback events so a hesitant speaker is not interrupted by an early response.
 

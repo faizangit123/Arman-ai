@@ -9,6 +9,7 @@ export type CalendarFact=
   |{kind:'calendar';stage:'choose';names:string[]}
   |{kind:'calendar';stage:'review'|'conflict'|'present'|'inserted';title:string;when:string;minutes:number;calendar:string};
 
+import type {PrivacyField} from './deviceCall';
 import {perShare,restoreAllocation,type AllocationFact} from './allocation.ts';
 export type Observation=
   |AllocationFact
@@ -29,7 +30,7 @@ export type Observation=
   |{kind:'summaryCount';checked?:number;scope:'commitments'|'preferences'|'WhatsApp'|'inbox'|'reminders'|'notifications'|'memories'|'notes'|'apps'|'contacts'|'routines'|'questions'|'items'|'messages';count:number;priority?:boolean;important?:number}
   |{kind:'search';stage:'review'|'handoff'|'inventory unavailable'|'paused'|'discarded';topic:'flight'|'rail'|'web';query?:string}
   |{kind:'progress';task:string}
-  |{kind:'failure';task:string;state:'unverified'|'permission required'|'lookup refused'|'sharing refused'|'call refused'|'communication refused'|'interrupted'}
+  |{kind:'failure';task:string;fields?:PrivacyField[];state:'unverified'|'permission required'|'lookup refused'|'sharing refused'|'call refused'|'communication refused'|'interrupted'}
   |{kind:'workbook';value:Comparison}
   |{kind:'plan';destination:string;day:string;missing?:string;rain?:{source:string;mm:number;checked:number};
     inventory:string[];meetingEnd?:string;reminder?:string}
@@ -98,6 +99,21 @@ export function recentClock(value?:string,checked?:number,now=Date.now()){
   const result=phoneClock(checked);
   return result.value===value?result:undefined;
 }
+const fieldNames:Record<PrivacyField,[string,string]>={
+  contact:['contact details','संपर्क विवरण'],address:['address','पता'],number:['number','नंबर'],
+  location:['location','लोकेशन'],identity:['name','नाम'],
+};
+export function fragmented(text:string){
+  const words=text.toLowerCase().normalize('NFC').match(/[\p{L}\p{M}\p{N}]+/gu)??[];
+  const chunks=new Set<string>();
+  return words.some((word,i)=>{
+    if(word.length>42||word===words[i-1]||/(\p{L}{3,})\1\1/iu.test(word))return true;
+    if(i<2)return false;
+    const triple=words.slice(i-2,i+1).join(' ');
+    if(chunks.has(triple))return true;
+    chunks.add(triple);return false;
+  });
+}
 export type RevisionIssue='execution'|'grounding'|'meaning'|'time'|'speaker'|'intent'|'focus'|'language'|'schema'|'agreement'|'recipient';
 export function replyPrompt(data:Observation,language:string,repair=false,
     issue?:RevisionIssue){
@@ -114,7 +130,7 @@ export function replyPrompt(data:Observation,language:string,repair=false,
         agreement:data.each===1?'singular':'plural'};
       task=hi?'हर हिस्से को कितनी राशि या कितना समय मिलेगा, यह बताएं। अंक के साथ मिनट या रुपये लिखें। इकाई के ठीक बाद क्रिया रखें। एक से अधिक के साथ बहुवचन क्रिया का प्रयोग करें।':
         mixed?'State the share for each recipient in conversational Roman Hindi. Begin with Har and the singular recipient noun. Use ko for a recipient or ke liye for a time budget. Use digits, the English unit and a Hindi verb agreeing with the quantity. Express an allocation, never time taken. Keep the verb directly after the unit.':
-        'Explain how much each item receives. Use each as the subject and a present-tense verb before the digits. Keep the exact amount and unit. No other quantities.';
+        'Give the amount per recipient. Put the singular recipient directly after Each, then a present-tense verb and the quantity with its unit. This amount is already per recipient. No further division.';
       break;
     }
     case 'search':
@@ -169,10 +185,18 @@ export function replyPrompt(data:Observation,language:string,repair=false,
       if(data.state==='sharing refused'||data.state==='call refused'||data.state==='communication refused'){
         const denied=[...(data.state==='sharing refused'?[]:[hi?'कॉल':mixed?'call':'calling']),
           ...(data.state==='call refused'?[]:[hi?'जानकारी साझा करना':mixed?'information sharing':'sharing information'])];
-        facts={restrictedActivities:denied,authorized:false,concept:hi?'अनुमति':'permission'};
+        const fields=data.fields?.map(key=>fieldNames[key][hi?1:0]);
+        const object=fields?.join(hi?' और ':mixed?' aur ':' and ');
+        const actions=object?denied.map((v,i)=>i!==denied.length-1?v:
+          hi?object+' साझा करना':mixed?object+' share karna':'sharing the '+object):denied;
+        facts=hi?{निषिद्ध:actions}:{restrictedActivities:actions};
         task=hi?'सूची के सभी कार्यों को एक साथ कर्ता बनाएं। उनकी अनुमति नहीं है। कोई व्यक्ति या सर्वनाम न जोड़ें।':
           mixed?'Begin with the restricted activity names joined by aur. Use ki before the noun permission. Put the negative verb only once at the very end. No promises.':
           'Acknowledge that every listed activity is currently not permitted. Start with the activities exactly as given, joined by and. Use a single negative permission predicate. No other details or past actions.';
+        if(fields?.length)task+=hi?' हर निजी जानकारी का प्रकार जस का तस लिखें।':
+          ' Retain every specific object of sharing. Use ordinary words.';
+        if(repair&&object)task+=hi?' इन शब्दों को न छोड़ें — '+object+'।':
+          ' The protected object was missing or unclear. Include these exact words once — '+object+'.';
         break;
       }
       facts={operation:data.task,limitation:data.state};
@@ -331,6 +355,7 @@ export function replyPrompt(data:Observation,language:string,repair=false,
     const retry=!repair?'':issue==='time'?' वर्तमान काल में सीधे प्रश्न पूछें। बीती घटना का संकेत न दें।':
       issue==='focus'||issue==='speaker'||issue==='intent'?' पाठक से सिर्फ माँगा गया विवरण पूछें। दिशा और भूमिका न बदलें।':
       data.kind==='allocation'?' अंक के बाद दी गई इकाई और उससे मेल खाती बहुवचन क्रिया रखें। बीच में कोई संज्ञा न जोड़ें।':
+      data.kind==='failure'&&data.fields?.length?' निजी जानकारी का प्रकार और सारे लागू निषेध सुरक्षित रखें। अनुमति शब्द एक बार अंत में रखें।':
       data.kind==='followup'?' उनसे जानकारी साझा करने के लिए पूछें। ईमेल आपका था।':
       data.kind==='clarification'?' आवश्यक जानकारी के सभी शब्दों से प्रश्न शुरू करें। दिशा स्पष्ट रखें।':
       data.kind==='summaryCount'?' वस्तु का नाम और अंक बिल्कुल वही रखें। किसी दूसरी वस्तु का ज़िक्र न करें।':
@@ -402,6 +427,27 @@ export function replyGrammar(data:Observation,language:string){
     return 'root ::= [A-Za-z] [a-zA-Z ]+ '+JSON.stringify(String(data.each))+' " " [a-zA-Z ]+ "."';
   }
   if(data.kind==='failure'&&['sharing refused','call refused','communication refused'].includes(data.state)){
+    const labels=data.fields?.map(key=>fieldNames[key][hindi?1:0]);
+    if(labels?.length===1){
+      // Constrain the protected category only. The model still chooses
+      // the activities, their order, polarity, syntax and predicate.
+      const field=JSON.stringify(labels[0]);
+      const end=hindi?'।':'.';
+      const both=data.state==='communication refused';
+      const mixed=/mixed|hinglish/i.test(language);
+      if((hindi||mixed)&&both){
+        // Bind the distinct activity and protected object once; let the
+        // decoder choose the case particles, verb and denial predicate.
+        const call=hindi?'("कॉल" | "फोन")':'("Call" | "Calling" | "Phone")';
+        const link=hindi?'"और"':'"aur"';
+        const share=hindi?'("साझा" | "शेयर")':'("share" | "sharing")';
+        const authority=hindi?'("अनुमति" | "इजाजत")':'("permission" | "ijazat")';
+        return 'root ::= '+call+' (" " word){0,2} " " '+link+' " " '+field+' " " '+share+
+          ' (" " word){0,3} " " '+authority+' (" " word){1,3} "'+end+'"\n'+(hindi?devanagari:'word ::= [A-Za-z]{1,14}');
+      }
+      const alphabet=hindi?devanagari:'word ::= [A-Za-z]{1,16}';
+      return 'root ::= (word " "){0,7} '+field+' (" " word){1,12} "'+end+'"\n'+alphabet;
+    }
     if(hindi)return 'root ::= word (" " word)+ "।"\n'+devanagari;
     if(/mixed|hinglish/i.test(language))return 'root ::= word (" " word){1,12} " permission " word (" " word){0,3} "."\nword ::= [A-Za-z]{1,16}';
     return "root ::= [A-Za-z] [a-zA-Z ,\\x27]+ \".\"";
@@ -531,7 +577,9 @@ function distributionVerbs(hindi:boolean,count:number){
 }
 function allocationNoun(data:AllocationFact,language:string){
   const label=data.record.item;
-  if(/^hi/i.test(language))return /^[\p{Script=Devanagari}\p{M}]+$/u.test(label)?label:'';
+  // Do not put a plural oblique form after a singular distributive.
+  // Fall back to the unit of division when the singular is ambiguous.
+  if(/^hi/i.test(language))return /^[\p{Script=Devanagari}\p{M}]+$/u.test(label)&&!/(?:ों|ें|याँ|यां)$/u.test(label)?label:'';
   if(!/^[a-z]{2,28}$/iu.test(label))return '';
   return label.replace(/ies$/u,'y').replace(/(ss|ch|sh|x|z)es$/u,'$1').replace(/(?<![siu])s$/u,'');
 }
@@ -539,6 +587,7 @@ export function checkedReply(data:Observation,raw:string,now=Date.now(),language
   if((data.kind==='summaryCount'||data.kind==='status')&&data.checked!==undefined&&
      (!Number.isSafeInteger(data.checked)||data.checked<=0||data.checked>now||now-data.checked>=900000))return;
   const text=raw.trim(),s=lower(text);
+  if(fragmented(text)&&data.kind==='clarification')return;
   if(/[^\p{Script=Latin}\p{Script=Devanagari}\p{Script=Common}\p{Script=Inherited}]/u.test(text))return;
   // Language labels and instructions are not evidence of the output language.
   if(/\b(?:roman (?:hindi|script)|devanagari|hinglish|english (?:letters|nouns)|json|verbatim|translate|heading|grammar)\b|(?:^|\s)(?:hindi|english|हिंदी|अंग्रेज़ी)\s*(?:mein\b|में|:)/iu.test(
@@ -588,7 +637,9 @@ export function checkedReply(data:Observation,raw:string,now=Date.now(),language
     }
     if(/^en(?!.*hinglish)/i.test(language)){
       const role=s.match(/\b(?:each|per)\s+([\p{L}\p{M}]+)/iu)?.[1];
-      if(!role||![noun,'share','portion','part'].includes(role))return;
+      if(!role||![noun,'share','portion','part'].includes(role)||
+         /\beach\s+[\p{L}\p{M}]+\s+(?!gets?\b|has\b|is\b|receives?\b|comes\b|allows?\b|can\b|would\b|will\b|[0-9₹])/iu.test(s)||
+         /\b(?:divid\w*|splitt?\w*|distributed|between|among|across|plus|minus|multipl\w*)\b/iu.test(s))return;
     }
     if(/\b(?:paid|booked|spent|deducted|charged|reserved|saved|sent|already|yesterday|tomorrow|pehle|kal)\b|दिया|भुगतान|भेज|पहले|कल/iu.test(s))return;
     if(/^en(?!.*hinglish)/i.test(language)&&!/\b(?:get[s]?|has|have|is|are|receives?|comes|allows?|can|would|will)\b/i.test(s))return;
@@ -689,6 +740,17 @@ export function checkedReply(data:Observation,raw:string,now=Date.now(),language
     if(!asksForInformation||offersHelp||!/[?？]$/.test(text)||text.length>180||digits.length||!/(?:\b(?:news|update|status|progress|reply|response|jawab)\b|अपडेट|जवाब|प्रगति|स्थिति)/iu.test(s)||
       /\b(?:promise|agree|deadline|tomorrow|today|urgent|asap|money|payment|transfer|approve|account|password|otp|click|immediately|kal|aaj)\b|भुगतान|खाता|आज|कल|तुरंत|पासवर्ड|[@₹%:]/iu.test(text)||/\s\p{Lu}[\p{L}\p{M}]+/u.test(text))return;
   }else if(data.kind==='failure'&&['sharing refused','call refused','communication refused'].includes(data.state)){
+    if(/\b(?:field|activities|scope|restrictedactivities)\b|फ़ील्ड|निष्क्रिय|सक्रिय/iu.test(s)||
+      (s.match(/अनुमति|इजाज़?त/gu)?.length??0)>1)return;
+    if(fragmented(text)||s.split(/\s+/u).length>26||data.fields?.some(key=>!has(fieldNames[key][/^hi/i.test(language)?1:0])))return;
+    if(/mixed|hinglish/i.test(language)){
+      // A single permission predicate must govern all restricted objects.
+      const tokens=s.match(/[a-z]+/gu)??[];
+      if(tokens.filter(t=>/^nahi[n]?$/u.test(t)).length!==1||
+        tokens.filter(t=>/^(permission|ijaa?zat)$/u.test(t)).length!==1||
+        !/\b(?:permission|ijaa?zat)\s+nahin?\s+hai[.!]?$/iu.test(s)||
+        /\b(?:aur|ki|ke|ka)\s+(?:aur|ki|ke|ka)\b|[a-z]*(?:nahi|hai)[a-z]{2,}/iu.test(s))return;
+    }
     const call=/\b(?:call(?:s|ing)?|dial(?:ing)?|phone)\b|कॉल|फ़?ोन|डायल/iu;
     const sharing=/\b(?:sharing|share|disclosure|disclos(?:e|ing))\b|साझा|शेयर/iu;
     const denied=/\b(?:no|neither|denied|declined|refused|not (?:allowed|authorized|approved|permitted|call|share|make|be)|cannot|won['’]t|nahi|nahin)\b|नहीं|मना/iu;

@@ -1,5 +1,5 @@
 export type CaptureStatus = 'ready' | 'denied' | 'muted' | 'locked' | 'background';
-export type VoiceStop = 'window' | 'locked' | 'muted' | 'revoked' | 'unavailable' | 'hide' | 'quit';
+export type VoiceStop = 'window' | 'route' | 'locked' | 'muted' | 'revoked' | 'unavailable' | 'hide' | 'quit';
 
 // The microphone belongs to a foreground session. An async permission result,
 // delayed recognizer retry or speech boundary cannot renew a cancelled session.

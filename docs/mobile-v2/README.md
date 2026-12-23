@@ -1,6 +1,6 @@
 # Android requirements and earlier V2 decisions
 
-**[Reasoning, Hinglish and parallel work](../REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Apply current V6 conversation and task requirements to retained routes. Treat older demonstration sequences as regressions only.
+**[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Apply current V6 reasoning, memory and delivery criteria to retained journeys. Keep historical flows as regression examples and verify new utterances through the production path.
 
 For [natural conversation and implied requests](../NATURAL_CONVERSATION.md), let people ask naturally without naming a command. Preserve the user’s language, context and privacy choices across Android entry points.
 

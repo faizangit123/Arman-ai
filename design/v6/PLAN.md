@@ -1,6 +1,6 @@
 # Android implementation plan
 
-**[Reasoning, Hinglish and parallel work](../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Carry a free-form multi-part request through approval, active work, partial success and correction. Include a timeout in one branch and test overlay return.
+**[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Exercise a request with three goals and one dependency. Show one unresolved branch, cancel a second and verify the remaining result through spoken delivery and restart.
 
 Implement [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md) through the existing conversation, tool progress, correction and handoff surfaces. Keep secondary controls available without making taps necessary for routine authorized work.
 

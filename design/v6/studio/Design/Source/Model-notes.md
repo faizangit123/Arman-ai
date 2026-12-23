@@ -1,6 +1,6 @@
 # Arman AI · Character studio
 
-**[Reasoning, Hinglish and parallel work](../../../../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Bind speech motion to the active playback revision, including a correction delivered before the previous phrase ends.
+**[Reasoning, memory and dynamic tasks](../../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Cancel speech and caption cues associated with superseded turns. Completed gestures must never become evidence for task completion.
 
 For [natural conversation and implied requests](../../../../../docs/NATURAL_CONVERSATION.md), map the existing character poses to session events. Keep animation independent of exact user phrases or a specific language model.
 

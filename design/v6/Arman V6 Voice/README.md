@@ -1,6 +1,6 @@
 # Arman AI · V6 Voice
 
-**[Reasoning, Hinglish and parallel work](../../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Listen to actual generated dialogue with a correction and a change of language. Check the user’s role, requested brevity and pronunciation before approving a voice flow.
+**[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Listen for the right speaker, revised topic and preserved date after the user switches languages. Check pronunciation, brevity and natural code switching independently of text validation.
 
 Verify [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md) with hesitation, mid-sentence language changes, natural pauses and interruption. Never commit an external action from partial recognition.
 

@@ -1,6 +1,6 @@
 # Android V6 delivery plan
 
-**[Reasoning, Hinglish and parallel work](docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Implement privacy scope and model planning beyond parser matches together. Carry the validated plan through concurrent execution, conversational corrections and grounded speech. Trace fallback outcomes and compare new turns in balanced order. Continue useful coding during builds and keep hardware evidence separate.
+**[Reasoning, memory and dynamic tasks](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** First resolve unnecessary clarification and lost Hindi clauses alongside corrected-fact memory and natural Hinglish. Connect model interpretation to safe parallel execution, selective cancellation and grounded narration. Then compare unseen turns with matched controls, verify first useful audio and continue the remaining V6 journeys.
 
 **[Hinglish, memory and first response](docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Implement missing-field and speaker-role fixes alongside task memory and cold initialization. Extend the full request handler, compare new conversations and continue independent research, UI and overlay work during slow runs.
 

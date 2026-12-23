@@ -1,6 +1,6 @@
 # Arman AI · V6 floating companion
 
-**[Reasoning, Hinglish and parallel work](../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Preserve current task scope and register on return from another app. A partial answer may report only the completed branch.
+**[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Allow the user to stop one task while other results continue. Keep one speech owner and discard delayed playback, captions and answers for the superseded revision.
 
 During [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md), resolve “that one” against the user's active selection. If multiple items fit, ask one short question. Keep the companion silent about private content until permitted.
 

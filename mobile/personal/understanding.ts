@@ -20,6 +20,8 @@ export const purposes={
   delivered:'find the complete cost of receiving the selected item',
   max:'identify the period with the highest value of a sheet metric',
   min:'identify the period with the lowest value of a sheet metric',
+  parallel:'independent read of personal notes, reminders or calendar plus a separate public explanation, even without punctuation. Never derive a query from personal material',
+  allocate:'apportion remaining time or money across groups, or revise quantities in an active budget calculation',
   research:'public information requiring current evidence or independent sources',
   compare:'new product comparison, price, stock or offer query',
   journey:'new travel, weather, schedule or combined plan',
@@ -40,7 +42,7 @@ const relations=['general','request'] as const;
 export type Decision={independent?:boolean;relation?:typeof relations[number];goal:Purpose;target:string;revision:string;register?:'en'|'hi'|'mixed'};
 export type Checked={goal:Purpose;reason:string;reference:string;original:string;target:string;
   cost?:{budget?:number;askBudget:boolean};constraints:string[];missing?:string;reads:string[];comparison?:Comparison};
-export const version='local-choice-17';
+export const version='local-choice-18';
 export function reference(f:Focus){
   return [f.publicResearch?version+'-public':version,f.turn,f.trip?.id,f.trip?.version,f.trip?.city,f.trip?.day,f.trip?.waitingFor,f.trip?.state,f.listing,f.sheet?.type,f.sheet?.name,f.sheet?.body.length].join('|');
 }
@@ -127,7 +129,7 @@ export function modelQuestion(text:string,f:Focus,prior=false){
   const listing=gate==='listing';
   const scoped=listing||!prior&&gate==='context';
   const blocked=outboundLimits(text);
-  const options=choices(f).filter(key=>offerInScope(key,text)).filter(key=>blocked?['chat','clarify'].includes(key):!scoped||['chat','clarify','rain','revise','delivered','max','min'].includes(key));
+  const options=choices(f).filter(key=>offerInScope(key,text)).filter(key=>blocked?['chat','clarify'].includes(key):!scoped||['chat','clarify','rain','revise','delivered','max','min','parallel','allocate'].includes(key));
   const available:Record<string,string>=Object.fromEntries(options.map(k=>[k,registry[k]]));
   if(scoped){
     available.chat='general knowledge, creative requests, explanations and discussion unrelated to this object';
@@ -184,7 +186,7 @@ export function modelQuestion(text:string,f:Focus,prior=false){
     {role:'user',content:text},
   ]:undefined;
   return {
-    messages:prompt??[{role:'system',content:'Classify the current user goal. Return JSON. Only choose a relevant available outcome. Use chat for discussion, quotes or unrelated speech. Copy an explicitly corrected destination into target, otherwise leave target empty. Do not act.'+scope+language+' /no_think'},
+    messages:prompt??[{role:'system',content:'Classify the current user goal. Return JSON. Only choose a relevant available outcome. Use chat for discussion, creative fiction, quotes or unrelated speech. Account for every requested operation. Prefer parallel over single tools when both a personal read and public explanation are requested. If one depends on personal results choose clarify. Copy an explicitly corrected destination into target, otherwise leave target empty. Do not act.'+scope+language+' /no_think'},
       {role:'user',content:JSON.stringify({language:f.language,revision:f.turn,pending:f.pending??f.trip?.waitingFor,context:facts,available,turn:text})}],
     format:{type:'object',additionalProperties:false,required:prior?['goal','target']:['goal','target','register'],properties:{
       goal:{type:'string',enum:Object.keys(available)},target:{type:'string',enum:['',...candidates]},

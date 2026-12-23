@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parallelReads} from './parallelReads.ts';
-import {researchGroup,groupAction,restoreGroup,groupProgress,runGroup} from './researchGroup.ts';
-import {executeReads,newReadTask} from './readTask.ts';
+import {researchGroup,groupAction,reviseQuestion,restoreGroup,groupProgress,runGroup} from './researchGroup.ts';
+import {beginBriefing,executeReads,newReadTask,receiptFor,restoreReads} from './readTask.ts';
 
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 function gate(){
@@ -67,6 +67,51 @@ test('faster results arrive first, failed questions retry without repeating succ
   assert.deepEqual(calls,['planet 2']);
   assert.equal(group.rows[0].report.query.terms,'planet 1');
 });
+test('editing a question drops the old evidence and cannot reuse private or dependent text',async()=>{
+  const group=researchGroup(queries(3));
+  await runGroup(group,base());
+  const updated=reviseQuestion(group,1,'Why do eclipses happen?');
+  assert.equal(updated.rows[1].report,undefined);
+  assert.equal(updated.rows[0],group.rows[0]);
+  assert.equal(updated.rows[2],group.rows[2]);
+  assert.equal(group.rows[1].report.query.terms,'planet 2');
+  const seen=[];
+  await runGroup(updated,{...base(),only:1,fetch:async query=>{seen.push(query.terms);return report(query);}});
+  assert.deepEqual(seen,['eclipses happen']);
+  for(const query of ['Why is my account locked?', 'Why do they happen there?', 'What is planet 3?',
+    'Why does it matter?', 'Read my notes and explain them', 'Where is the meeting?', 'How much is their share?'])
+    assert.equal(reviseQuestion(group,1,query),undefined,query);
+  assert.equal(restoreGroup({rows:[{...group.rows[1],paused:true}],selected:0}),null);
+});
+test('pause a running branch and a queued branch, restart and retry exactly one',async()=>{
+  const group=researchGroup(queries(4)),slow=gate(),seen=[],signals=[];
+  let pause,saved;
+  const running=runGroup(group,{...base(),workers:1,bind:fn=>{pause=fn;},
+    save:async state=>{saved=JSON.stringify(state);},
+    fetch:async(q,prior,signal,index)=>{
+      seen.push(index);signals[index]=signal;
+      if(!index)await slow.pending;
+      return report(q);
+    }});
+  await tick();
+  assert.equal(pause(2),true);assert.equal(pause(0),true);
+  assert.ok(signals[0].aborted);
+  await running;
+  assert.deepEqual(seen,[0,1,3]);
+  assert.equal(pause(3),false);
+  assert.equal(signals[1].aborted,false);
+  slow.release();await tick();
+  assert.equal(group.rows[0].report,undefined);
+  const resumed=restoreGroup(JSON.parse(saved));
+  assert.equal(resumed.rows[0].paused,true);
+  await runGroup(resumed,{...base(),fetch:()=>assert.fail('paused questions must not auto-resume')});
+  await runGroup(resumed,{...base(),only:2,fetch:async q=>{seen.push(q.terms);return report(q);}});
+  assert.deepEqual(seen,[0,1,3,'planet 3']);
+  assert.equal(resumed.selected,2);
+  assert.equal(groupProgress(resumed).ready,3);
+  assert.equal(resumed.rows[0].paused,true);
+  assert.equal(resumed.rows[2].paused,undefined);
+});
 test('offline stops dispatch and cancellation discards late replies',async()=>{
   for(const stop of [true,false]){
     const controller=new AbortController(),group=researchGroup(queries(20));
@@ -102,7 +147,45 @@ test('worker failure drains active jobs without starting the next queued job',as
   assert.deepEqual(calls,[1,2]);assert.equal(finished,true);
 });
 
-import {mixedReads} from './researchGroup.ts';
+import {mixedReads,semanticReads} from './researchGroup.ts';
+test('unfamiliar split, blocked private dependencies and public correction across a cold restore',async()=>{
+  const decision={dependency:'independent',source:'notes',order:'localFirst',boundary:6};
+  const raw=JSON.stringify(decision);
+  const plan=semanticReads('Could you look at my notes also explain how avalanches start').select(raw);
+  assert.deepEqual(plan.phone,['notes']);
+  assert.equal(plan.group.rows[0].query.terms,'avalanches start');
+  for(const suffix of ['why my passport expires','what those addresses mean','how their password changed',
+    'how to use my account','वहाँ का तापमान क्या है','usme kaunsa address hai']){
+    const input='Could you look at my notes also explain '+suffix;
+    const attempt=semanticReads(input);
+    for(let boundary=1;boundary<input.split(' ').length;boundary++)
+      assert.equal(attempt?.select(JSON.stringify({...decision,boundary})),undefined,suffix);
+  }
+  let stop,snapshot;
+  const blocked=gate(),network=[],events=[],local=beginBriefing(newReadTask(plan.phone,true));
+  const save=async group=>{snapshot=JSON.stringify(group);};
+  const work=runGroup(plan.group,{...base(),save,bind:fn=>{stop=fn;},fetch:async q=>{
+    network.push(q);events.push('public');await blocked.pending;return report(q);
+  }});
+  await tick();
+  await executeReads(local,{cancelled:()=>false,progress(){},save:async()=>{},
+    read:async step=>{events.push(step);return {tool:step,count:1,checked:Date.now(),preview:'PRIVATE_FIXTURE'};}});
+  const receipt=receiptFor(restoreReads(JSON.parse(JSON.stringify(local))),'notes');
+  assert.equal(receipt?.count,1);
+  assert.deepEqual(events,['public','notes']);
+  assert.equal(stop(0),true);
+  await work;
+  const rebooted=restoreGroup(JSON.parse(snapshot));
+  const edit=reviseQuestion(rebooted,0,'Why do glaciers retreat?');
+  assert.ok(edit);
+  await runGroup(edit,{...base(),only:0,save,fetch:async q=>{network.push(q);return report(q);}});
+  const final=snapshot;
+  blocked.release();await tick();
+  assert.equal(snapshot,final);
+  assert.equal(restoreGroup(JSON.parse(snapshot)).rows[0].report.query.terms,'glaciers retreat');
+  assert.deepEqual(network.map(q=>q.terms),['avalanches start','glaciers retreat']);
+  assert.doesNotMatch(JSON.stringify([network,snapshot]),/PRIVATE_FIXTURE|notes|look at/i);
+});
 test('mixed tasks isolate explicit local checks from each public question',()=>{
   const plan=mixedReads('What is ocean acidification and my reminders and what time is it?');
   assert.deepEqual(plan.phone,['reminders','clock']);

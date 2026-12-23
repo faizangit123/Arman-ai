@@ -1,6 +1,6 @@
 # Intelligence, natural voice and autonomous execution
 
-**[Reasoning, Hinglish and parallel work](REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Give the model a bounded way to interpret unfamiliar wording when existing functions produce no candidate. Verify constraints, dependencies, source facts and actual tool outcomes independently.
+**[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Use the on-device model to infer goals, actors, facts and dependencies even when a parser misses. Validate a typed proposal before execution. Remove scripted conversational shortcuts and preserve exact arithmetic, approval boundaries and truthful receipts.
 
 Use [natural conversation and implied requests](NATURAL_CONVERSATION.md) to implement INT-01 and INT-04. Let the model identify missing information needed to answer the user, then validate relevance, inputs and authorization before dispatch. Keep access controls independent of language understanding.
 

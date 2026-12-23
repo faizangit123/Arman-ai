@@ -1,6 +1,6 @@
 # Arman AI V6 · React Native design handoff
 
-**[Reasoning, Hinglish and parallel work](../../../docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work)** Show the difference between an unresolved clause, a blocked disclosure and a live result. Retain the verified branch when another needs clarification.
+**[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Map one utterance to multiple independently tracked results. Show which task needs a detail and which has a verified answer. Preserve the original task identity when the user replaces a target.
 
 Map [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md) to the existing conversation and clarification variants. Keep known details when asking for a missing location, time or target.
 

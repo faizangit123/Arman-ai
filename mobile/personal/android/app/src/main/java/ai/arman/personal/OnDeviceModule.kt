@@ -104,7 +104,13 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
             return
         }
         Thread {
-            try { promise.resolve(phoneModels.baseline()) }
+            try {
+                promise.resolve(phoneModels.baseline {
+                    context.lifecycleState == com.facebook.react.common.LifecycleState.RESUMED
+                })
+            } catch (paused: java.util.concurrent.CancellationException) {
+                promise.reject("PAUSED", "Local model preparation interrupted.", paused)
+            }
             catch (error: Exception) {
                 promise.reject("MODEL", "Could not prepare the bundled model. Check that at least 300 MB is free.", error)
             }

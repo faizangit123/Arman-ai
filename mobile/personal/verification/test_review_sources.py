@@ -19,6 +19,7 @@ class ReviewSources(unittest.TestCase):
             return buf
 
         bridge = b'dex\nreserveChannel\0revokeChannel\0notificationReply\0communicate\0'
+        bridge += b'questionTiming\0readQuestion\0stopQuestion\0completedVoicePath\0'
         pair = {'classes.dex': bridge, 'classes2.dex': b'dex\nother'}
         with zipfile.ZipFile(apk(pair)) as signed:
             check_native('fixture', signed, apk(pair))
@@ -26,7 +27,9 @@ class ReviewSources(unittest.TestCase):
                             {**pair, 'assets/alt.dex': bridge}]:
                 with self.assertRaises(AssertionError):
                     check_native('fixture', signed, apk(entries))
-        for bad in (b'dex\nother', bridge.replace(b'reserveChannel', b'old'), bridge[4:]):
+        for bad in (b'dex\nother', bridge.replace(b'reserveChannel', b'old'), bridge[4:],
+                    bridge.replace(b'stopQuestion', b'stopQuestionLater'),
+                    bridge.replace(b'completedVoicePath', b'queued')):
             with zipfile.ZipFile(apk({'classes.dex': bad})) as signed:
                 with self.assertRaises(AssertionError):
                     check_native('fixture', signed, apk({'classes.dex': bad}))

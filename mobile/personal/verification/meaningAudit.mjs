@@ -30,7 +30,7 @@ const sequenceCheck=bilingual||dialogue||continuation||transfer||evidence||accur
 const isolated=sequenceCheck||boundaryCheck||turnCheck||costCheck||focusCheck||process.env.ARMAN_TALK_REV==='decision-v3-meaning-isolated';
 const snapshot=process.env.ARMAN_FROZEN;
 if(isolated&&!/^D:[\\/]AV7-build[\\/]tmp[\\/]arman-frozen-[a-f0-9]+$/i.test(snapshot))throw Error('Use a frozen D snapshot');
-const spanTrial=['spans','transfer','agreement','inflection','concord'].some(s=>process.env.ARMAN_TALK_REV==='decision-v3-outcome-'+s);
+const spanTrial=['spans','transfer','agreement','inflection','concord','reasoning','continuity','perspective','retention','alignment'].some(s=>process.env.ARMAN_TALK_REV==='decision-v3-outcome-'+s);
 if(spanTrial&&!/^D:[\\/]AV7-build[\\/]tmp[\\/]arman-frozen-[a-f0-9]+$/i.test(snapshot))throw Error('Use a frozen D snapshot');
 const prior=isolated||spanTrial?pathToFileURL(join(snapshot,'onDevice.ts')):undefined;
 const old=prior?await import(new URL('understanding.ts',prior)):undefined;
@@ -306,9 +306,10 @@ async function generate({compiled,replyPrompt,checkedReply,meaningCheck,replyGra
       body:JSON.stringify({messages,max_tokens:n_predict,temperature,response_format,grammar:params.grammar,stream:false}),
     });
     if(!response.ok)throw Error('local inference '+response.status);
-    const text=(await response.json()).choices[0].message.content;
+    const choice=(await response.json()).choices[0];
+    const text=choice.message.content;
     requests.push({kind:response_format?'assessment':'draft',text,ms:Math.round(performance.now()-requested)});
-    return {text};
+    return {text,stopped_limit:Number(choice.finish_reason==='length')};
   }};
   const exports={};
   let enabled=false,issue;
@@ -330,6 +331,25 @@ async function generate({compiled,replyPrompt,checkedReply,meaningCheck,replyGra
 // Separate outcome diagnostic. No paired quality claim.
 if(spanTrial||['decision-v3-outcome-probe','decision-v3-outcome-roles','decision-v3-outcome-delivery','decision-v3-outcome-units','decision-v3-outcome-paired'].includes(process.env.ARMAN_TALK_REV)){
   const {probeOutcomes}=await import('./probeOutcomes.mjs');
+  const continuity=process.env.ARMAN_TALK_REV==='decision-v3-outcome-continuity';
+  const perspective=process.env.ARMAN_TALK_REV==='decision-v3-outcome-perspective';
+  const retention=['decision-v3-outcome-retention','decision-v3-outcome-alignment'].includes(process.env.ARMAN_TALK_REV);
+  if(retention||perspective||continuity||process.env.ARMAN_TALK_REV==='decision-v3-outcome-reasoning'){
+    const {groups,auditDialogue}=await import('./dialogueAudit.mjs');
+    const records=[];
+    for(const [i,turns] of groups.entries()){
+      const order=[['current','disabled','frozen'],['disabled','frozen','current'],['frozen','current','disabled']][(i+(continuity?2:perspective?1:0))%3];
+      const row={order,dialogue:{}};
+      for(const mode of order){
+        const prev=mode==='frozen',base=prev?new URL('./',prior):new URL('../',import.meta.url);
+        row[mode]=await probeOutcomes(mode==='disabled'?null:port,mode==='disabled'?async()=>({text:null}):
+          (lang,data,cold)=>generate(prev?baseline:current,lang,data,cold&&i===0&&mode===(continuity||perspective?'frozen':'current')),prev?base:undefined,turns);
+        if(mode!=='disabled')row.dialogue[mode]=await auditDialogue(port,base,i,retention?(lang,fact)=>generate(prev?baseline:current,lang,fact,false):undefined);
+      }
+      records.push(row);
+    }
+    process.stdout.write(JSON.stringify(records));
+  }else{
   const disabled=await probeOutcomes(null,async()=>({text:null}));
   const rows=await probeOutcomes(port,(language,data,cold)=>generate(current,language,data,cold));
   rows.forEach((row,index)=>{row.disabled={matches:disabled[index].matches,actual:disabled[index].actual,
@@ -339,6 +359,7 @@ if(spanTrial||['decision-v3-outcome-probe','decision-v3-outcome-roles','decision
     rows.forEach((row,i)=>{row.frozen=frozen[i];});
   }
   process.stdout.write(JSON.stringify(rows));
+  }
 }else{
 // Regression-only mode for quick wording iteration. Never report this
 // diagnostic as a matched full comparison, a decision or Android evidence.
