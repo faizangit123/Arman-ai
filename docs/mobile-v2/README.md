@@ -45,3 +45,5 @@ Treat Android system chrome, provider sign-in, third-party app backgrounds and t
 Keep the functional requirements of the historical desktop plan, including reviewed edits, cancellation, persistent task state and appropriate access checks. The desktop build sequence, palette and proposed web stack do not dictate Android presentation.
 
 [Existing Android entry points](ANDROID_ENTRY_POINTS.md) · [Route map](ROUTES.md) · [Acceptance checks](ACCEPTANCE.md) · [Implementation plan](../../PLAN.md)
+
+**[Voice coverage and delivery](../ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Use the same model eligibility, meaning checks and voice recovery in the app and floating companion. Verify short, ordinary and document requests on each surface.

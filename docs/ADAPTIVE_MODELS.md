@@ -126,3 +126,37 @@ Test both promotion and rejection through the production loader. Cover missing e
 ### MODEL-13 · Close every remaining conversational route
 
 Apply [the voice completion audit](NATURAL_CONVERSATION.md#voice-completion-audit) across all V6 surfaces. Track real generated speech, failures and remaining shortcuts per route. Preserve the user's ability to stop, review and decline. Continue independent implementation if the required hardware is unavailable.
+
+## Voice coverage and delivery
+
+Treat MODEL-14 through MODEL-19 as the next implementation batch within MODEL-10 through MODEL-13. This refines the existing V6 goal. Continue the full product backlog alongside these fixes. Keep each hardware, provider and language claim open until its own evidence exists.
+
+### MODEL-14 · Match the task actually served
+
+Trace requested, routed and completed task, inferred language, model ID, eligibility decision and fallback reason separately for interpretation and generation. Cover plan, chat, short and document across English, Hindi and Hinglish in both the app and floating companion. Check both sides of 40 and 650 characters and test equivalent requests with different lengths. Resolve language from context, recognizer and meaning, including Romanized Hindi without familiar keywords. Avoid using the language label or serialized prompt length as the task.
+
+Start in mobile/personal/adaptive.ts (classify, decide), onDevice.ts (timedDecision, auditionAnswer, readProfile, localChat) and audioEvidence.ts (restoreAudio). Today the foreground exercise pairs plan with chat and restoration accepts only those tasks. Give each genuinely distinct route a bounded trial and a matching persistence and reload path. If multiple callers use an identical measured path, make that correspondence explicit and verify it. Never relabel an unmeasured task, copy a voice flag between tasks or let one valid pair erase another. Keep an exact record of which model completed each stage even if a load fails or selection changes.
+
+Derive eligibility from two distinct intelligible, correct listener reviews with the required timing, integrity, safety, language and device checks. Distinguish cold from resident samples and retain both for inspection. Two warm trials cannot establish cold startup performance. Verify independent invalidation when the route, speech pack, model, runtime, profile, device state or language changes. Enforce the existing 3200 ms voice threshold including recognition. Preserve explicit manual preferences and truthful, recoverable fallback under memory, battery and thermal pressure.
+
+### MODEL-15 · Check the meaning of the answer
+
+Carry the intended speech act, requested field, known facts, speaker, recipient, timing, units, polarity, approval status and action receipt through the shared generation and validation path. Compare the answer with that contract before captions or speech. A question requesting a station must elicit the station name. Asking what the term means, reversing requester and recipient, inventing permission, asking for information already supplied or presenting a draft as sent must fail. Accept faithful paraphrases and local date forms when unambiguous. Use independent semantic evaluation alongside deterministic checks on facts and execution. Keep examples in tests. Never patch production with a blacklist of these phrases or a library of canned replies.
+
+Compare model-enabled and disabled runs on matched contexts. Use fresh withheld utterances, changed evidence and negative controls for English, Hindi and Hinglish. Report independent meaning review, automated acceptance, false acceptance, latency and end-to-end usefulness separately. Include first attempt and at most one wording repair within the turn budget. Count cold starts, missed deadlines, rejected generations and unavailable replies. A passing text validator alone is insufficient.
+
+### MODEL-16 · Replace residual scripted conversation
+
+Inventory actual entry points, branch conditions, approval callbacks, return values and delivery sinks. Start with App.tsx reviewLead, recheckReminder, processReminder, resumePhoneAction, memory decisions, rename, travel cancellation, Google search, navigation, article handoff, inbox summaries and WhatsApp access recovery. Include success, no results, partial results, revoked access, cancellation, stale review, ambiguity, unsupported actions and failures. Replace phrase-driven dialogue and button-to-fake-utterance bridges with shared semantic decisions, typed commands and grounded observations. Keep explicit controls, accessibility labels, verbatim requested content, safety constraints, permission checks and receipt verification deterministic. Bind approvals to the visible revision and recheck the target before execution.
+
+### MODEL-17 · Deliver one useful voice outcome
+
+Trace finishReply, approvedText, speak, saved replies and overlay handoffs. Every eligible voice turn needs a validated spoken result, a focused clarification or a truthful generated explanation of what remains. Keep the same validated words, captions and mascot timing across surfaces. For missing observations, invalid wording, timeout or unavailable synthesis, preserve the verified result and expose the precise recovery state. Try safe language recovery within budget when available. If no verified utterance is possible, show an accessible status and count the missing speech as a failure. Never vocalize unchecked tool output or fabricate completion. Respect explicit mute, privacy, audio focus, interruption and cancellation. Distinguish intentional silence from failure. Resume from the receipt without repeating an action.
+
+### MODEL-18 · Prove Android execution
+
+On a supported physical ARM64 phone verify the pinned Qwen3 4B file, Automatic mode, matching measurements, post-restart choice and actual inference with the PC off. Keep Qwen3 as the language model when qualified and winning. Identify recognition and synthesis providers independently. Record real first useful audio, correctness, completion, interruption, route continuity and resource pressure across all task classes and languages. Exercise spoken corrections, floating mode, returning from another app and a valid fallback and recovery. Run network-dependent checks using the phone connection with current sources. Separate phone, emulator, simulated selector and workstation results. Keep sensitive transcripts, weights, signed packages and private recordings out of Git.
+
+### MODEL-19 · Keep the full V6 implementation moving
+
+Deliver connected production changes across selector, model, voice and task handlers. In the same work cycle advance independent V6 UI, responsive layouts, live research, tool execution, overlay and recovery work from the active checklist. Use nonblocking builds where resources permit. During a build, work on another independent item, record the source revision and check whether edits made the build stale. Avoid concurrent heavy jobs on a constrained machine. Run focused checks for affected paths, integrate once per meaningful batch and investigate real failures. Record changed files, evidence, blockers and the next executable step. Continue after each milestone while authorized work remains. Hardware, credentials or unavailable services block only the checks that require them. Never simulate a production success, bypass approvals or repeat an uncertain side effect to make progress.

@@ -38,21 +38,34 @@ def check():
         reset_activity()
         request = f"Schedule a meeting called {title} on {day} at 3 am for 30 minutes in my {name} calendar"
         enter(request)
-        find("Say “save it”")
+        find("Save event")
         seed("Busy appointment", start + 5 * minute, start + 25 * minute)
         enter("Save it")
-        find("Your calendar changed. That overlaps Busy appointment")
+        find("Conflict · Busy appointment")
         assert count_saved() == 0
         enter("Save it")
-        find("There is a calendar conflict")
+        find("Save despite conflict")
         assert count_saved() == 0
         enter("Cancel")
-        find("Cancelled the calendar event")
+        find("Event review dismissed")
         enter(request)
-        find("That overlaps Busy appointment")
+        find("Conflict · Busy appointment")
+        enter("Actually, 4:15 am for 45 minutes")
+        find("45 minutes")
+        find("Save event")
+        assert count_saved() == 0
+        enter("Cancel")
+        find("Event review dismissed")
+        assert count_saved() == 0
+        enter(request)
+        find("Conflict · Busy appointment")
         enter("Save anyway")
-        find("Saved and verified on your calendar")
+        find("Event verified · ")
         assert count_saved() == 1
+        saved = content("query", events, "--projection", "dtstart:dtend", "--where",
+                        "calendar_id=" + cid + " AND title='" + title + "'")
+        bounds = re.search(r"dtstart=(\d+), dtend=(\d+)", saved)
+        assert bounds and tuple(map(int, bounds.groups())) == (start, start + 30 * minute)
         print("The installed app ignored free and adjoining events, caught a change after review, "
               "preserved cancellation and saved exactly once after an explicit conflict override.", flush=True)
     finally:

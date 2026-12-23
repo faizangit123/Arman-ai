@@ -70,3 +70,5 @@ Choose fresh questions at run time. Include unfamiliar non-news subjects and pub
 | Drop a source, then the network, and reconnect | Observe accurate partial and stale states and recovery without duplicate narration. |
 
 For each supported regular Android edition, record build, route, device, query category, discovery provider, public sources, checked times and observed answer. Keep private evidence outside Git. Distinguish workstation connectivity, simulated responses, browser launch, connected Android page reading and confirmed physical audio. On hardware, measure time to first audible answer, caption alignment and interruption in English and Hinglish. Record missing access precisely, leave incomplete checks open and continue independent work.
+
+**[Voice coverage and delivery](ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Route short follow-ups and long source questions through the corresponding measured model path. Preserve query intent, source dates, conflicting evidence and uncertainty in spoken answers. Check browser handoff and return without duplicate execution or lost speech.

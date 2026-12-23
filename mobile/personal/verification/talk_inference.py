@@ -1,0 +1,122 @@
+"""Compare installed GGUFs on synthetic tasks. No pairing, public endpoint or download."""
+import json
+import os
+from pathlib import Path
+import shutil
+import socket
+import subprocess
+import time
+import urllib.request
+import urllib.error
+
+
+def run():
+    root = Path(__file__).resolve().parents[3]
+    scratch = Path(os.environ["TEMP"]).resolve() / "int-engine"
+    if scratch.drive.upper() != "D:" or os.environ.get("OLLAMA_NO_CLOUD") != "1":
+        raise RuntimeError("Use the isolated D profile with cloud disabled.")
+    scratch=scratch/("talk-"+os.environ["ARMAN_TALK_REV"])
+    if os.environ["ARMAN_TALK_REV"]=="decision-v3-reviews" and (scratch/"direct-results.json").exists():
+        scratch=scratch.with_name(scratch.name+"-"+str(time.time_ns()))
+    print(scratch,flush=True)
+    scratch.mkdir(exist_ok=True)
+    cache = Path(os.environ["OLLAMA_MODELS"]).resolve()
+    if cache.drive.upper() != "D:":
+        raise RuntimeError("Use the D model cache")
+    baseline = root/".arman-android/models/SmolLM2-360M-Instruct-Q4_K_M.gguf"
+    runtime = Path(shutil.which("ollama")).parent/"lib/ollama"
+    os.environ.update(LLAMA_CACHE=str(scratch/"llama-cache"),CUDA_CACHE_PATH=str(scratch/"cuda"),
+                      GGML_BACKEND_PATH=str(runtime))
+    live = os.environ["ARMAN_TALK_REV"] == "live"
+    paired = os.environ["ARMAN_TALK_REV"].startswith("decision-")
+    reviews=os.environ["ARMAN_TALK_REV"]=="decision-v3-reviews"
+    script = "replyScore.mjs" if reviews else "decisionScore.mjs" if paired else "talkEvaluation.mjs"
+    audit=os.environ["ARMAN_TALK_REV"]=="decision-v3-audit"
+    cases=[] if live else json.loads(subprocess.check_output(["node","--experimental-strip-types",str(Path(__file__).with_name(script))]))
+    if audit:
+        frozen=Path(os.environ['ARMAN_FROZEN']).resolve()
+        if frozen.drive.upper()!='D:' or not frozen.name.startswith('arman-frozen-'):
+            raise RuntimeError('Use the source snapshot on D')
+        cases=json.loads(subprocess.check_output(['node','--experimental-strip-types',str(frozen/'verification/decisionScore.mjs')],
+                          env=dict(os.environ,ARMAN_TALK_REV='decision-v2')))
+        cases+=json.loads(subprocess.check_output(['node','--experimental-strip-types',str(Path(__file__).with_name('replyScore.mjs'))]))
+    client=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    results=[]
+    models=[("SmolLM2-360M",baseline,0)]
+    if paired:
+        import hashlib
+        candidate = Path("D:/AV7-build/cache/arman-candidates/qwen2.5-0.5b-instruct-q4_k_m.gguf")
+        if not reviews:
+            with candidate.open("rb") as f:
+                if hashlib.file_digest(f,"sha256").hexdigest() != "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db":
+                    raise RuntimeError("Candidate digest mismatch")
+            models.append(("Qwen2.5-0.5B",candidate,0))
+        if os.environ["ARMAN_TALK_REV"].startswith("decision-v3"):
+            four=candidate.with_name("Qwen3-4B-Q4_K_M.gguf")
+            with four.open("rb") as f:
+                if hashlib.file_digest(f,"sha256").hexdigest()!="7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5":
+                    raise RuntimeError("4B digest mismatch")
+            models.insert(0,("Qwen3-4B",four,99))
+    if audit or reviews:
+        models=models[:1]
+    for name,model,layers in models:
+        result={"model":name,"outputs":[]}
+        results.append(result)
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1",0))
+            port=sock.getsockname()[1]
+        url=f"http://127.0.0.1:{port}"
+        with (scratch/(name+".log")).open("w") as log:
+            command=[runtime/"llama-server.exe","--offline","--no-webui","--host","127.0.0.1","--port",str(port),
+                "-m",model,"-c","2048" if paired else "1536","-t","4","-np","1","-ngl",str(layers),
+                "--chat-template-kwargs",'{"enable_thinking":false}']
+            if not layers:
+                command.extend(["--device","none"])
+            env=os.environ.copy()
+            if layers:
+                cuda=runtime/"cuda_v13"
+                env.update(GGML_BACKEND_PATH=str(cuda/"ggml-cuda.dll"),PATH=os.pathsep.join([str(cuda),str(runtime),env["PATH"]]))
+            started=time.monotonic()
+            process=subprocess.Popen(command,env=env,cwd=scratch,stdout=log,stderr=log,creationflags=subprocess.CREATE_NO_WINDOW)
+            try:
+                while time.monotonic()-started<(420 if reviews else 180):
+                    if process.poll() is not None:
+                        raise RuntimeError("runner exited")
+                    try:
+                        with client.open(url+"/health",timeout=2) as response:
+                            if json.load(response).get("status")=="ok":
+                                break
+                    except OSError:
+                        time.sleep(2)
+                else:
+                    raise TimeoutError("model startup")
+                result["load_ms"]=round((time.monotonic()-started)*1000)
+                if live:
+                    subprocess.run(["node","--experimental-strip-types",str(Path(__file__).with_name("livePlanner.mjs")),str(port)],
+                                   cwd=root,check=True,timeout=90)
+                for case in cases:
+                    start=time.monotonic()
+                    if "format" not in case:
+                        data=dict(messages=case["messages"],temperature=case["temperature"],max_tokens=108,stream=False)
+                    else:
+                        data=dict(messages=case["messages"],temperature=0,max_tokens=64 if paired else 156,stream=False,
+                              response_format={"type":"json_schema","json_schema":{"name":"plan","strict":True,"schema":case["format"]}})
+                    req=urllib.request.Request(url+"/v1/chat/completions",data=json.dumps(data).encode(),
+                                               headers={"Content-Type":"application/json"})
+                    with client.open(req,timeout=100) as response:
+                        payload=json.load(response)
+                    elapsed=round((time.monotonic()-start)*1000)
+                    result["outputs"].append({"raw":payload["choices"][0]["message"]["content"],"ms":elapsed})
+                    print(name,len(result["outputs"]),elapsed,flush=True)
+            except (OSError,RuntimeError,KeyError,ValueError) as error:
+                result["error"]=str(error)[:120]
+                print(name,result["error"],flush=True)
+            finally:
+                if process.poll() is None:
+                    process.terminate()
+                    process.wait(timeout=12)
+                (scratch/"direct-results.json").write_text(json.dumps(results))
+
+
+if __name__=="__main__":
+    run()

@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {interpret,decodeChoice,modelQuestion,contextTrip,orientation} from './understanding.ts';
+import {coordinate,reviseMission} from './mission.ts';
+const now=+new Date(2030,8,1,12);
+const trip=reviseMission('Weather in Kochi tomorrow',undefined,undefined,'fixture','Pune',now);
+const focus={trip,turn:6};
+test('no speculative read, save or speech while a previous trip revision is unresolved',async()=>{
+  const calls=[],signal=new AbortController();
+  let resume;
+  const pending=new Promise(resolve=>{resume=resolve;});
+  const record=()=>{calls.push('unexpected');throw Error('unexpected');};
+  const work=coordinate('Actually change the destination',trip,'',{signal:signal.signal,now:()=>now,
+    infer:()=>pending,save:record,progress:record,agenda:record,forecast:record,availability:record,schedule:record,readAlarm:record});
+  await new Promise(r=>setImmediate(r));
+  assert.deepEqual(calls,[]);signal.abort();resume({engine:'test'});
+  await assert.rejects(work,/Interrupted/);assert.deepEqual(calls,[]);
+});
+const choice=(goal,target='',f=focus)=>decodeChoice(JSON.stringify({goal,target}),f);
+test('a verified correction reaches the actual forecast argument, reply and stored result',async()=>{
+  for(const [q,city] of [['I switched to Madurai for the weekend','Madurai'],['अब पटना में रहूँगा','पटना'],['Ab Surat jaana hai kal','Surat']]){
+    const read=interpret(q,focus,choice('revise',city));
+    assert.equal(read.target,city);
+    const revised=contextTrip(read,focus);
+    assert.equal(revised.day,trip.day);
+    const calls=[],saved=[],speech=[];
+    const blocked=async()=>{calls.push('forbidden');throw Error('blocked');};
+    const result=await coordinate(q,trip,'Pune',{prepared:revised,
+      signal:new AbortController().signal,now:()=>now+2000,progress:()=>{},answer:v=>speech.push(v),
+      save:async v=>saved.push(structuredClone(v)),infer:async()=>({engine:'fixture'}),
+      forecast:async(c,d)=>{calls.push(c);return {city:c,day:d,checked:now+2000,mm:5};},
+      availability:blocked,agenda:blocked,schedule:blocked,readAlarm:blocked,
+    });
+    assert.deepEqual(calls,[city]);assert.equal(result.version,trip.version+1);
+    assert.equal(result.forecast.city,city);
+    assert.equal(saved.at(-1).forecast.city,city);
+    assert.deepEqual(speech,['forecast.found']);assert.equal(result.city,city);
+  }
+});
+test('a model cannot leak a target across turns, invent a new city or select an unavailable handler',()=>{
+  assert.equal(choice('pay'),undefined);
+  assert.equal(choice('max'),undefined);
+  const suggested=choice('revise','Miami');
+  assert.equal(interpret('Actually Mysuru',focus,suggested).target,'Mysuru');
+  assert.equal(interpret('Actually Mysuru',{...focus,turn:7},suggested).reason,'stale scope');
+  assert.equal(interpret('Would that work?',focus,suggested).target,'');
+  for(const text of ['Translate “check Jaipur”','Do not look up the weather','Send my plan','Book the train']){
+    assert.equal(interpret(text,focus,choice('rain')).reads.length,0);
+  }
+});
+test('current workbook is read only in scope and no file contents are included in the prompt',()=>{
+  const sheet={name:'Private',type:'xlsx',body:'Month\tExpense\nMarch\t42\nSeptember\t118'};
+  const state={turn:7,sheet};
+  const text='Where was the steepest expense?';
+  assert.equal(orientation(text,state),'context');
+  assert.equal(interpret(text,state).comparison,undefined);
+  assert.deepEqual(interpret(text,state,choice('max','',state)).comparison.periods,['September']);
+  for(const other of ['Which month is shortest?', 'Who is the greatest?', 'How many weeks in a month?'])
+    assert.deepEqual(interpret(other,state,choice('max','',state)).reads,[]);
+  const msg=JSON.stringify(modelQuestion(text,state));
+  assert.doesNotMatch(msg,/Private|September|118/);
+  assert.equal(interpret(text,{turn:8},choice('max','',state)).reads.length,0);
+});
+test('model choice can resolve an implicit total but cannot make a purchase',()=>{
+  const state={turn:2,listing:'local-id'};
+  const p=choice('delivered','',state);
+  const text='What would I be out of pocket at the very end?';
+  assert.deepEqual(interpret(text,state,p).reads,['shipping']);
+  assert.equal(interpret(text,state).reads.length,0);
+  assert.equal(interpret('Buy that one',state,p).reads.length,0);
+  assert.equal(interpret(text,{turn:2,listing:'other-id'},p).reads.length,0);
+});
+
+test('candidate places do not span sentence boundaries and sheet discussion is not a numeric request',()=>{
+  const prompt=modelQuestion('Switch to Chennai. How is the journey?',focus);
+  assert.ok(!prompt.format.properties.target.enum.some(city=>city.includes('.')));
+  const state={turn:8,sheet:{type:'xlsx',name:'data',body:'Month\\tCost\\nApril\\t10'}};
+  assert.equal(interpret('The worksheet is open. Let us talk.',state,choice('min','',state)).reads.length,0);
+});
+
+test('a topic postposition cannot disclose a common noun, while a directed revision preserves the date',()=>{
+  const text='Kahani mein kya hua?';
+  assert.deepEqual(modelQuestion(text,focus).format.properties.target.enum,['']);
+  const forecast=reviseMission('Ab Surat mein jaana hai, rain hogi kya?',trip,undefined,'test','',now);
+  assert.equal(forecast.city,'Surat');
+  assert.equal(forecast.day,trip.day);
+});
+
+test('cross-script worksheet requests select the referenced metric or ask for clarification on ambiguity',()=>{
+  const scope={turn:7,sheet:{name:'Report',type:'xlsx',body:'Month\tSales\tIncome\nMarch\t216\t20\nApril\t131\t92'}};
+  for(const question of ['बिक्री कब सबसे कम थी?', 'Bikri sabse kam kis month mein thi?', 'Which month had the lowest sales?']){
+    const result=interpret(question,scope,choice('min','',scope));
+    assert.equal(result.comparison?.status,'ranked',question);
+    assert.equal(result.comparison.metric,'Sales');
+    assert.equal(result.comparison.amount,131);
+    assert.deepEqual(result.comparison.periods,['April']);
+  }
+  const other={...scope,sheet:{...scope.sheet,body:'Month\tIncome\nMay\t3'}};
+  assert.equal(interpret('बिक्री कब सबसे कम थी?',other,choice('min','',other)).comparison.status,'metric required');
+  const ambiguous={...scope,sheet:{...scope.sheet,body:'Month\tNorth Sales\tSouth Sales\nJune\t3\t7'}};
+  assert.equal(interpret('बिक्री कब सबसे कम थी?',ambiguous,choice('min','',ambiguous)).comparison.status,'metric required');
+});

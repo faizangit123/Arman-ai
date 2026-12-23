@@ -103,3 +103,5 @@ python3 Source/brand.py
 node Motion/test.mjs
 python3 Source/verify.py
 ```
+
+**[Voice coverage and delivery](../../../../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** The character follows actual playback, attention and interruption events. Avoid embedding conversational lines in poses or animation assets. Keep listening and fallback states distinct.

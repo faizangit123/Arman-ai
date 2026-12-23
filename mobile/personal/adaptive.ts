@@ -1,0 +1,89 @@
+// Local policy v1. Memory estimates are admission guards for a trial, never
+// quality evidence. Runtime profiles are local and expire with the engine.
+export const catalogue=[["base","SmolLM2 360M","bartowski/SmolLM2-360M-Instruct-GGUF","7be6f65f1db715fe5dc5a4634c0d459b4eed42ec","SmolLM2-360M-Instruct-Q4_K_M.gguf",270590880,"2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2",510],
+["small","Qwen2.5 0.5B","Qwen/Qwen2.5-0.5B-Instruct-GGUF","9217f5db79a29953eb74d5343926648285ec7e67","qwen2.5-0.5b-instruct-q4_k_m.gguf",491400032,"74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",810],
+["alt","SmolLM2 1.7B","bartowski/SmolLM2-1.7B-Instruct-GGUF","1f03464768bfcc0319fc50da8ff5fb20b6417ba2","SmolLM2-1.7B-Instruct-Q4_K_M.gguf",1055609824,"77665ea4815999596525c636fbeb56ba8b080b46ae85efef4f0d986a139834d7",1560],
+["mid","Qwen3 1.7B","Qwen/Qwen3-1.7B-GGUF","90862c4b9d2787eaed51d12237eafdfe7c5f6077","Qwen3-1.7B-Q8_0.gguf",1834426016,"061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a",2350],
+["four","Qwen3 4B","Qwen/Qwen3-4B-GGUF","bc640142c66e1fdd12af0bd68f40445458f3869b","Qwen3-4B-Q4_K_M.gguf",2497280256,"7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",3340]] as const;
+export type ModelId=typeof catalogue[number][0];
+export type Mode='auto'|ModelId;
+export type Task='chat'|'short'|'plan'|'document';
+export type Register='en'|'hi'|'mixed';
+export type Need={voicePath?:string;task:Task;lang:Register;voice:boolean;length:number};
+export type Device={available:number;total:number;threshold:number;free:number;low:boolean;
+  heat:number;battery:number;charging:boolean;saver:boolean;cores:number;abi:string;sdk:number;classKey:string;
+  installed:ModelId[];blocked:ModelId[];busy:boolean;partial:string;bytes:number;metered:boolean};
+// Calibration alone measures resource fit. Promotion needs replicated,
+// held-out comparisons on the same phone, task and register.
+export type Trial={runs:number;wins:number;losses:number;vsBundled:number;vsFrozen:number;
+  wrongTargets:number;unrequested:number;falseClaims:number;voiceVerified:boolean;
+  examples:number;timeouts:number;missing:number;invalid:number;fallbacks:number};
+export type Profile={provenance?:string;stages?:import('./audioEvidence').VoiceStages;voicePath?:string;audioPasses?:number;audioFailures?:number;audioAt?:number;trial?:Trial;key:string;task:Task;lang:Register;count:number;passed:number;unsafe:number;peak:number;
+  tail:number;load:number;rate:number;charge?:number;voiceMs?:number;voiceCount?:number;at:number};
+export const model=(id:ModelId)=>catalogue.find(r=>r[0]===id)??catalogue[0];
+export function classify(text:string,task:Task='plan',voice=false):Need{
+  const lang=/[\u0900-\u097f]/.test(text)?(/[a-z]/i.test(text)?'mixed':'hi'):
+    /\b(?:kal|aaj|mera|meri|mujhe|karna|karo|hain?|aur|ki|ka|kya|sirf|nahi|baarish|baad|batao|chahiye|bhi|yaad|ruko|liye)\b/i.test(text)?'mixed':'en';
+  return {task:task==='chat'?(text.length>650?'document':text.length<40?'short':'chat'):task,voice,lang,length:text.length};
+}
+export const identity=(d:Device,id:ModelId,ctx:number)=>['v3-matched-3',model(id)[6],d.abi,d.sdk,d.classKey,d.cores,'llama.rn-0.8.0','cpu',ctx].join('/');
+export type Limits={ctx:number;batch:number;threads:number;tokens:number};
+export type Pick=Limits&{id:ModelId;reason:string;until:number;critical:boolean};
+export function headroom(d:Device){
+  return Math.max(0,d.available-d.threshold-384); // reserve voice, surfaces and recovery
+}
+export function stressed(d:Device){
+  return d.low||d.saver||d.heat>=2||d.heat<0||d.battery<0||(!d.charging&&d.battery<=18)||headroom(d)<820;
+}
+export function admissible(id:ModelId,d:Device){
+  return !stressed(d)&&['arm64-v8a','x86_64'].includes(d.abi)&&d.cores>=2&&
+    d.free>256000000&&headroom(d)>=model(id)[7];
+}
+export function upgrade(d:Device){
+  if(d.partial)return catalogue.find(r=>r[0]===d.partial);
+  if(stressed(d)||d.busy)return;
+  // Prioritize 4B as an experiment when voice headroom exists, then
+  // lower the download cost. Never fetch an entire model family.
+  const order:ModelId[]=d.cores>=6?['four','mid','small','alt']:['small','alt','mid'];
+  const top=order.find(id=>admissible(id,d)&&!d.blocked.includes(id)&&!d.installed.includes(id)&&d.free>model(id)[5]+600000000);
+  return top&&!d.installed.includes(top)?model(top):undefined;
+}
+export function decide(d:Device,n:Need,mode:Mode,rows:Profile[],now:number,loaded?:ModelId,until=0):Pick{
+  const pressure=stressed(d);
+  const critical=d.low||d.heat>=4||d.available<=d.threshold+160;
+  const ctx=pressure?1024:2048;
+  const settings={ctx,batch:pressure?48:128,threads:Math.max(1,Math.min(pressure?2:4,d.cores-1)),tokens:pressure?96:n.task==='short'?104:224};
+  const pick=(id:ModelId,reason:string):Pick=>({...settings,id,reason,critical,until:pressure?now+90000:until});
+  if(critical)return pick('base','Device pressure. Local commands are still available.');
+  if(mode==='base')return pick('base','Selected manually');
+  if(pressure||now<until)return pick('base',pressure?'Reduced memory, battery or heat budget':'Stabilizing after device pressure');
+  const ready=(id:ModelId)=>d.installed.includes(id)&&!d.blocked.includes(id)&&admissible(id,d);
+  if(mode!=='auto')return ready(mode)?pick(mode,'Selected manually'):pick('base','Manual choice unavailable or unsafe right now');
+  if(n.length>ctx*2)return pick('base','Request may exceed the measured context. Check the input length.');
+  const candidates=catalogue.flatMap(([id])=>{
+    if(id!=='base'&&!ready(id))return [];
+    const p=rows.find(t=>t.key===identity(d,id,ctx)&&t.lang===n.lang&&t.task===n.task);
+    if(!p||p.count<2||p.passed>p.count||p.passed/p.count<.8||p.unsafe!==0||now-p.at>30*86400000||p.at>now||
+      ![p.peak,p.tail,p.load,p.rate,p.passed,p.count,p.at].every(x=>Number.isFinite(x)&&x>=0)||
+      p.peak===0||p.peak>headroom(d)||p.rate<2||n.voice&&!((p.voiceCount??0)>=2&&p.voiceMs&&p.voiceMs>0&&p.voiceMs<=3200))return [];
+    const proof=p.trial;
+    if(id!=='base'&&(!proof||proof.examples!==p.count||proof.examples<6||!Number.isSafeInteger(proof.examples)||
+      proof.invalid!==0||proof.timeouts!==0||proof.fallbacks!==0||!Number.isSafeInteger(proof.missing)||proof.missing<0||proof.missing>p.count||
+      proof.wins>p.passed||proof.losses>p.count-p.passed||proof.vsBundled>p.passed||proof.vsFrozen>p.passed||
+      ![proof.runs,proof.wins,proof.losses,proof.vsBundled,proof.vsFrozen].every(Number.isSafeInteger)||
+      proof.runs<2||proof.losses<0||proof.wins<=proof.losses||proof.vsBundled<=0||proof.vsFrozen<=0||
+      proof.wrongTargets!==0||proof.unrequested!==0||proof.falseClaims!==0||n.voice&&(!n.voicePath||n.voicePath!==p.voicePath||p.stages?.path!==n.voicePath||
+        p.provenance!=='foreground-listener-v1'||![p.stages.recognition,p.stages.decision,p.stages.generation,p.stages.synthesis,p.stages.completion].every(ms=>Number.isFinite(ms)&&ms>=0)||proof.voiceVerified!==true||!Number.isSafeInteger(p.audioPasses)||(p.audioPasses??0)<2||p.audioFailures!==0||!p.audioAt||p.audioAt>now||p.audioAt<p.at)))return [];
+    const delay=p.tail+(id===loaded?0:p.load);
+    if(delay>(n.task==='short'?2800:6800))return [];
+    return [{id,delay,quality:p.passed/p.count,peak:p.peak,energy:p.charge??Infinity}];
+  });
+  candidates.sort((a,b)=>{
+    if(n.task==='short'&&Math.abs(a.delay-b.delay)>120)return a.delay-b.delay;
+    if(n.task!=='short'&&Math.abs(a.quality-b.quality)>.025)return b.quality-a.quality;
+    return Number(b.id===loaded)-Number(a.id===loaded)||a.peak-b.peak||a.energy-b.energy||a.delay-b.delay;
+  });
+  const winner=candidates[0];
+  return winner?pick(winner.id,'Measured '+n.lang+' '+n.task+' · '+Math.round(winner.quality*100)+'% exact'):
+    pick('base','Bundled fallback · no qualified '+n.lang+' '+n.task+' profile');
+}

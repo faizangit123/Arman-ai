@@ -17,6 +17,16 @@ export function speechChunks(text:string,limit=1800){
   if(rest)chunks.push(rest);return chunks;
 }
 
+// A progress utterance belongs to the live voice surface. It must never
+// stand in for the answer saved in chat, even if the two have the same text.
+export type ReplyCaption<T>={message:T;playing:boolean};
+export function transcriptCaption<T extends {role:string;body:string}>(message:T,last:boolean,
+    binding:ReplyCaption<T>|null,target:string,spoken:string){
+  if(!last||message.role!=='model')return message.body;
+  if(binding)return binding.message!==message?message.body:binding.playing?spoken:'';
+  return target&&target===message.body.trim()?spoken:message.body;
+}
+
 // Range offsets refer to the original chunk. Reveal complete words, including
 // combining marks and punctuation, and never roll back a previous boundary.
 export function captionPlayback(text:string){

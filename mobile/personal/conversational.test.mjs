@@ -30,7 +30,7 @@ test('mail readback skips attachment payloads and chunks long speech without los
   assert.ok(chunks.length>1 && chunks.every(c=>c.length<=1800));
 });
 
-import {captionPlayback} from './conversational.ts';
+import {captionPlayback,transcriptCaption} from './conversational.ts';
 test('captions wait for playback, use UTF-16 ranges and finish the last word',()=>{
   const c=captionPlayback('अगली मीटिंग 📅 3:30 बजे।');
   assert.equal(c.range(2),'');
@@ -51,4 +51,17 @@ test('estimated captions stay monotone and long tokens preserve surrogate pairs'
   assert.equal(c.tick(),'One  दो  15');
   assert.equal(c.finish(),'One  दो  15 minutes');
   assert.deepEqual(speechChunks('abc📅xyz',4),['abc','📅xy','z']);
+});
+
+test('progress and spoken summaries are scoped to one response, full transcript survives interruption',()=>{
+  const message={role:'model',body:'Detailed reply with all supporting observations.'};
+  const copy={...message};
+  const queued={message,playing:false},playing={message,playing:true};
+  assert.equal(transcriptCaption(message,true,queued,'Checking sources','Checking'),'');
+  assert.equal(transcriptCaption(message,true,playing,'Short reply','Short'),'Short');
+  assert.equal(transcriptCaption(copy,true,playing,'Short reply','Short'),copy.body);
+  assert.equal(transcriptCaption(message,false,playing,'Short reply','Short'),message.body);
+  assert.equal(transcriptCaption(message,true,null,'','Short'),message.body);
+  assert.equal(transcriptCaption(message,true,null,message.body,'Detailed'),'Detailed');
+  assert.equal(transcriptCaption({role:'user',body:'Hello'},true,null,'Hello',''),'Hello');
 });

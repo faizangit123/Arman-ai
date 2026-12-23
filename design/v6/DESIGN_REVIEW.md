@@ -56,3 +56,5 @@ Filter [ANDROID_REVIEW.csv](ANDROID_REVIEW.csv) by status or ID. The review grou
 Start at 412 × 892 dp. Check the Home body near (206, 437) with a 210 × 234 dp silhouette and voice control near (206, 801). Compare at the same animation time. Repeat at 320 × 568, 360 × 640, 432 × 960, 600 × 960 and 892 × 412 dp. Check TalkBack, 2× text, 48 dp targets, keyboard, cutouts and rotation. Distinguish the system bars from app content.
 
 Sources in the private archive include `Reference/DECISIONS.md`, `V7_STATUS.md`, `Design/SYSTEM.md`, `Design/MOTION.md`, `Design/ANDROID_MATRIX.csv` and `V7_DEVICE_CHECKS.csv`. The GitHub snapshots inside the archive predate approval.
+
+**[Voice coverage and delivery](../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Review the first useful spoken phrase, caption timing, interruption, readable fallback and return to the correct task in compact and expanded layouts. Check English, Hindi and Hinglish.

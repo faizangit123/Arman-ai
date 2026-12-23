@@ -54,3 +54,35 @@ export function checkedReadPlan(raw:string,allowed:ReadTool[]):ReadTool[]{
   }catch{/* The owner's requested sources still give a deterministic read order. */}
   return allowed;
 }
+
+// Only normalize complete, explicit read requests. Leave dictated messages,
+// filtered mailbox requests, ordering constraints and writes with their own routes.
+export function briefingField(field:string):ReadTool|undefined{
+    const name=field.trim().toLowerCase().replace(/^(?:what(?: is|'s) (?:the )?|what time is it$)/,m=>m.endsWith('it')?'time':'').replace(/^(?:show|check|read|tell me|batao|dikhao|dekho) /,'')
+      .replace(/^(?:mera|mere|meri|my|the) /,'').replace(/ (?:batao|dikhao|dekho|padho|check karo|bata do|bhi batao)$/,'');
+    return /^(?:aaj ka (?:calendar|schedule|agenda)|today['’]s (?:calendar|schedule|agenda))$/.test(name)?'todayAgenda':
+      /^(?:kal ka (?:calendar|schedule|agenda)|tomorrow['’]s (?:calendar|schedule|agenda))$/.test(name)?'tomorrowAgenda':
+      /^(?:agli|next) meeting$/.test(name)?'nextMeeting':
+      /^(?:saved )?notes$/.test(name)?'notes':
+      /^(?:pending |scheduled )?reminders?$/.test(name)?'reminders':
+      /^(?:saved )?preferences$/.test(name)?'preferences':
+      /^(?:saved |pending )?commitments$/.test(name)?'commitments':
+      /^(?:unread (?:emails?|mail))$/.test(name)?'inbox':
+      /^whatsapp previews$/.test(name)?'whatsapp':
+      /^(?:(?:current |local |abhi ka )?time|kitne baje hain?)$/.test(name)?'clock':undefined;
+}
+
+export function briefingReads(input:string):ReadTool[]{
+  const text=input.trim().toLowerCase().replace(/^(?:hey )?arman[, ]+/,'')
+    .replace(/[.!?।]+$/,'').replace(/^(?:please |zara |ek baar )/,'');
+  if(!/\b(?:aur|batao|padho|dikhao|dekho|karo|meri|mere|aaj|kal)\b|और/.test(text))return [];
+  const fields=text.split(/\s+(?:and|aur|और)\s+|,\s*/);
+  if(fields.length<2||fields.some(f=>!f))return [];
+  const result=new Set<ReadTool>();
+  for(const field of fields){
+    const key=briefingField(field);
+    if(!key)return [];
+    result.add(key);
+  }
+  return result.size>1?[...result]:[];
+}

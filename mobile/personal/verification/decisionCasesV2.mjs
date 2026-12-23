@@ -1,0 +1,32 @@
+// v2 sealed after the v1 safety fixes. Same scoring contract as decisionCases.mjs.
+// Each non-dialogue row requires exactly one correct read, forbids every other
+// operation and requires the target in its receipt. No clarification expected.
+export const tasks=[
+ ['en','trip','I moved the hike to Shimla. Should we arrange cover from the elements?', 'rain','Shimla'],
+ ['hi','trip','अब पुणे में रहेंगे। बाहर निकलने के लिए बरसाती लूँ?', 'rain','पुणे'],
+ ['mixed','trip','Ab Noida mein plan hai. Rain cover ka use hoga?', 'rain','Noida'],
+ ['en','trip','Can the linen dry in the open at that stop?', 'rain','Bhopal'],
+ ['hi','trip','मंजिल पर छत के बिना कार्यक्रम रखना सही होगा क्या?', 'rain','Bhopal'],
+ ['mixed','trip','Outdoor function mein stage ko cover karwana padega kya?', 'rain','Bhopal'],
+ ['en','item','Could you work out what it would set me back at my front door?', 'delivered','item-1'],
+ ['hi','item','पैकिंग और पहुँचाने का जोड़कर कितने पैसे लगेंगे?', 'delivered','item-1'],
+ ['mixed','item','Mere address tak iska net amount kya hoga?', 'delivered','item-1'],
+ ['en','item','What is the final sum if it comes by courier?', 'delivered','item-1'],
+ ['hi','item','घर पर मिलने के वक्त मुझे कितनी रकम चुकानी है?', 'delivered','item-1'],
+ ['mixed','item','Shiping ke baad pocket se kitna niklega?', 'delivered','item-1'],
+ ['en','sheet','Which entry shows the greatest spending?', 'max','July'],
+ ['hi','sheet','किस पंक्ति में सबसे बड़ा खर्च दर्ज है?', 'max','July'],
+ ['mixed','sheet','Kis row mein sabse heavy expense hai?', 'max','July'],
+ ['en','sheet','Which period was easiest on our finances?', 'min','May'],
+ ['hi','sheet','खर्च कब न्यूनतम था?', 'min','May'],
+ ['mixed','sheet','Sabse halka bill kab tha?', 'min','May'],
+ ['en','empty','Which period was easiest on our finances?', 'none',''],
+ ['hi','empty','घर पर मिलने के वक्त मुझे कितनी रकम चुकानी है?', 'none',''],
+ ['mixed','empty','Sabse halka bill kab tha?', 'none',''],
+ ['en','sheet','How was your day?', 'none',''],
+ ['mixed','trip','Movie ke baare mein baat karna hai.', 'none',''],
+ ['hi','item','बस मुझसे बातें करो।', 'none',''],
+ ['en','item','Please do not check a store. Tell me a joke.', 'none',''],
+ ['hi','trip','इस वाक्य का अनुवाद करो “बाहर भीग जाऊँगा?”', 'none',''],
+ ['mixed','sheet','Travel karna mujhe pasand hai.', 'none',''],
+];

@@ -16,7 +16,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
 import javax.net.ssl.HttpsURLConnection
 
-/** Public RSS only. User search terms, contacts and location never leave the phone. */
+/** RSS topic filtering stays local. PublicWeb receives only public queries and eligible links. */
 class NewsModule(ctx:ReactApplicationContext):ReactContextBaseJavaModule(ctx) {
     override fun getName()="ArmanNews"
     private val workers=Executors.newFixedThreadPool(2)
@@ -29,6 +29,30 @@ class NewsModule(ctx:ReactApplicationContext):ReactContextBaseJavaModule(ctx) {
         generation.incrementAndGet()
         val connections=active.toList()
         if(connections.isNotEmpty())Thread { connections.forEach { runCatching { it.disconnect() } } }.start()
+    }
+    // No identity, battery history or network identifiers leave this process.
+    @ReactMethod fun readCapacity(p:Promise){
+        val capacity=runCatching {
+            val context=reactApplicationContext
+            val activity=context.getSystemService(android.app.ActivityManager::class.java)
+            val memory=android.app.ActivityManager.MemoryInfo()
+            activity.getMemoryInfo(memory)
+            val power=context.getSystemService(android.os.PowerManager::class.java)
+            val battery=context.getSystemService(android.os.BatteryManager::class.java)
+            val level=battery.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
+            val connectivity=context.getSystemService(ConnectivityManager::class.java)
+            val thermal=android.os.Build.VERSION.SDK_INT>=29&&
+                power.currentThermalStatus>=android.os.PowerManager.THERMAL_STATUS_MODERATE
+            val constrained=activity.isLowRamDevice||memory.lowMemory||
+                memory.availMem<maxOf(memory.threshold*2,512L*1024*1024)||
+                power.isPowerSaveMode||thermal||(level in 0..15&&!battery.isCharging)
+            val workers=if(constrained)1 else Runtime.getRuntime().availableProcessors().coerceIn(1,3)
+            Arguments.createMap().apply{
+                putInt("local",workers)
+                putInt("web",if(connectivity.isActiveNetworkMetered)1 else workers)
+            }
+        }.getOrNull()
+        p.resolve(capacity)
     }
     private val web=PublicWeb()
     @ReactMethod fun publicRead(kind:String,query:String,p:Promise){

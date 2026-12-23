@@ -40,7 +40,7 @@ test('greetings use actual local periods, preferences and suppression intervals'
   assert.equal(greeting(morning,0,'unlock','visit',0),undefined);
   assert.equal(greeting(morning,0,'unlock','unlock',0).period,'morning');
   assert.equal(greeting(evening,+morning,'daily','visit',4),undefined);
-  assert.match(greeting(evening,+morning,'period','visit',4).detail,/4 upcoming reminders/);
+  assert.equal(greeting(evening,+morning,'period','visit',4).reminders,4);
   assert.equal(greeting(morning,0,'important','visit',0),undefined);
   assert.equal(greeting(evening,+evening-30000,'unlock','unlock',0),undefined);
   assert.equal(greeting(evening,+morning,'inactivity','visit',0,+evening-300000),undefined);

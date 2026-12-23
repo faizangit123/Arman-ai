@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {collectEvent,noteRequest,savedNumber,stopPhrase,playbackRequest} from './dialogue.ts';
-import {calendarRequest} from './calendarRequest.ts';
+import {collectEvent,reviseEventTime,noteRequest,savedNumber,stopPhrase,playbackRequest} from './dialogue.ts';
+import {eventFromFields} from './calendarRequest.ts';
 import {deviceIntent} from './deviceIntent.ts';
 import {whatsappList} from './conversational.ts';
 const today=new Date(2026,11,6,8);
@@ -15,11 +15,12 @@ test('a new addressed turn during playback preserves content and excludes echoes
 });
 test('event details survive a conversation and resolve tomorrow when the user says it',()=>{
   let step=collectEvent('Schedule a meeting tomorrow',null,today);
-  assert.match(step.prompt,/call the event/);
+  assert.equal(step.missing,'event title');
   step=collectEvent('Design review',JSON.parse(JSON.stringify(step.details)),today);
-  assert.match(step.prompt,/What time/);
+  assert.equal(step.missing,'event start time');
   step=collectEvent('at noon for 45 minutes',step.details,new Date(2026,11,7,8));
-  const event=calendarRequest(step.command,today);
+  assert.equal(step.missing,undefined);
+  const event=eventFromFields(step.details,today);
   assert.equal(event.title,'Design review');assert.equal(event.start,+new Date(2026,11,7,12));
   assert.equal(event.end-event.start,45*60000);
   assert.ok(collectEvent('cancel',{title:'A'}).cancel);
@@ -48,4 +49,15 @@ test('only a current meeting review allows a short playback correction, never an
   assert.equal(playbackRequest('Actually thirty','Actually thirty minutes',true),undefined);
   for(const phrase of ['Arman, set it','Arman, schedule it','Arman, कर दो','Arman, haan kar do','Arman, save it'])
     assert.equal(playbackRequest(phrase,reading,true),undefined,phrase);
+});
+
+test('time corrections preserve event fields and invalidate the previous conflict override',()=>{
+  const start=+new Date(2026,11,7,12);
+  const before={title:'Day plan',start,end:start+1800000,calendar:'Team',selected:1,conflictSignature:'old'};
+  const after=reviseEventTime('Actually, 4:15 pm for 45 minutes',before,today);
+  assert.deepEqual(after,{title:'Day plan',calendar:'Team',start:+new Date(2026,11,7,16,15),end:+new Date(2026,11,7,17)});
+  assert.equal(reviseEventTime('cancel the event',before,today),undefined);
+  assert.equal(reviseEventTime('translate tomorrow at noon',before,today),undefined);
+  assert.equal(reviseEventTime('save it at 4pm',before,today),undefined);
+  assert.ok(reviseEventTime('at 25:00',before,today).error);
 });

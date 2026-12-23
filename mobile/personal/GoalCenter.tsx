@@ -7,13 +7,14 @@ import {MeetingAlertReview} from './MeetingAlertReview';
 import type {MeetingEdit} from './meetingAlerts';
 import {describeInstruction} from './actionProgram';
 import {design} from './design';
-import {canNarrow,labels,stateOf,type Goal,type GoalPerson} from './goalPlan';
+import {taskLabel,canControl,readOnlyGoal} from './taskControl';
+import {canNarrow,taskOnHold,labels,stateOf,type Goal,type GoalPerson} from './goalPlan';
 const c=design.color;
 export type BriefChannel='email'|'sms'|'whatsapp';
 type Props={goals:Goal[];id?:string;close:()=>void;select:(id:string|undefined)=>void;draft:(g:Goal,channel:BriefChannel,to:string)=>void;search:(g:Goal,name:string)=>Promise<void>;call:(person:GoalPerson)=>void;
   meetingEdit:(id:string,change:MeetingEdit)=>Promise<unknown>;meetingConfirm:(id:string)=>Promise<void>;meetingMap:(place:string)=>Promise<string>;
   programReview:(g:Goal)=>void;
-  action:(g:Goal,op:'approve'|'cancel'|'retry'|'calendar'|'contacts'|'notifications'|'connections'|'time'|'book'|'narrow'|'refreshMeetings',at?:number)=>Promise<void>};
+  action:(g:Goal,op:'pause'|'resume'|'prioritize'|'normal'|'limit'|'unlimit'|'approve'|'cancel'|'retry'|'calendar'|'contacts'|'notifications'|'connections'|'time'|'book'|'narrow'|'refreshMeetings',at?:number)=>Promise<void>};
 const status={done:'Verified',blocked:'Needs attention',review:'Needs you',running:'Working',queued:'Waiting',skipped:'Skipped'};
 export function GoalProgress({goal,open}:{goal:Goal;open:()=>void}){
   const current=goal.nodes.find(n=>n.state==='running');
@@ -33,14 +34,30 @@ export function GoalCenter({goals,id,select,close,action,draft,search,call,meeti
     if(!g||(pending&&op!=='cancel'))return;setPending(true);issue('');
     try{await action(g,op,at);}catch(e){issue(e instanceof Error?e.message:'Could not update this goal.');}finally{setPending(false);}
   }
+  const [,tick]=useState(0);
+  React.useEffect(()=>{
+    const future=goals.flatMap(row=>row.deadline&&!row.paused&&!row.cancelled?[row.deadline]:[]).filter(t=>t>Date.now());
+    if(!future.length)return;
+    const timer=setTimeout(()=>tick(v=>v+1),Math.max(1,Math.min(...future)-Date.now()+10));
+    return ()=>clearTimeout(timer);
+  });
   const stages=g?.program?.steps??g?.nodes??[];
   const completed=stages.filter(n=>n.state==='done').length;
   const reminder=g?.nodes.find(n=>n.tool==='remind'&&n.state==='review');
   return <Sheet fullHeight title={g?'Task detail':'Your goals'} close={g?()=>{expand('');issue('');select(undefined);}:close}>
-    {g&&<VoiceArt size={154} phase={stateOf(g)==='Completed'&&!g.program?.delivery&&!g.draft?'Complete':g.cancelled||g.nodes.some(n=>n.state==='review'||n.state==='blocked')?'Paused':g.nodes.some(n=>n.state==='running')?'Executing':'Working'} progress={completed/Math.max(1,stages.length)}/>}
+    {g&&<VoiceArt size={154} phase={stateOf(g)==='Completed'&&!g.program?.delivery&&!g.draft?'Complete':g.cancelled||taskOnHold(g)||g.nodes.some(n=>n.state==='review'||n.state==='blocked')?'Paused':g.nodes.some(n=>n.state==='running')?'Executing':'Working'} progress={completed/Math.max(1,stages.length)}/>}
     {!g?<>{!goals.length&&<Text style={s.copy}>Ask Arman to prepare your day or combine your calendar and unfinished work in a briefing.</Text>}
-      {goals.map(row=><Action key={row.id} title={row.request} detail={stateOf(row)+' · '+new Date(row.created).toLocaleDateString()} onPress={()=>select(row.id)}/>)}</>:
-    <><Text style={s.kicker}>{stateOf(g)}</Text><Text style={s.title}>{g.request}</Text><Text style={s.copy}>{g.origin} · {completed} of {stages.length} steps finished</Text>
+      {!!goals.length&&<Text style={s.copy}>Say “status of task two”, “prioritize task two” or “cancel task two”. Use the number shown on your task.</Text>}
+      {goals.map(row=><Action key={row.id} title={taskLabel(row)+' · '+row.request} detail={stateOf(row)+' · '+new Date(row.created).toLocaleDateString()} onPress={()=>select(row.id)}/>)}</>:
+    <><Text style={s.kicker}>{taskLabel(g)} · {stateOf(g)}</Text><Text style={s.title}>{g.request}</Text><Text style={s.copy}>{g.origin} · {completed} of {stages.length} steps finished</Text>
+      {g.reviewedPlan&&readOnlyGoal(g)&&!g.cancelled&&!stateOf(g).startsWith('Completed')&&<>
+        {taskOnHold(g)?
+          <Action primary title="Resume task" detail={g.deadline&&g.deadline<=Date.now()?'Continue without the expired time limit':'Keep completed steps and retry unfinished reads'} disabled={pending} onPress={()=>void act('resume')}/>:
+          <Action title="Pause task" detail="Discard any read in progress and keep completed steps" disabled={pending} onPress={()=>void act('pause')}/>}
+        <Action title={g.priority==='high'?'Restore normal priority':'Give high priority'} detail="Applies to the next group of queued reads" disabled={pending} onPress={()=>void act(g.priority==='high'?'normal':'prioritize')}/>
+        {g.deadline?<Action title="Remove time limit" detail={new Date(g.deadline).toLocaleString()} disabled={pending} onPress={()=>void act('unlimit')}/>:
+          !taskOnHold(g)&&<Action title="Set a five-minute limit" detail="Pause unfinished reads when time runs out" disabled={pending} onPress={()=>void act('limit')}/>}
+      </>}
       {g.program?.steps.map((step,i)=><View key={i} style={s.row}><View style={[s.dot,{backgroundColor:step.state==='done'?c.success:step.state==='failed'?c.warning:c.accent}]}/>
         <View style={s.info}><Text style={s.label}>{i+1}. {step.label}</Text><Text style={s.copy}>{describeInstruction(step.instruction)}</Text>
         <Text selectable style={s.evidence}>{step.result??step.state}</Text>
@@ -53,10 +70,10 @@ export function GoalCenter({goals,id,select,close,action,draft,search,call,meeti
       {g.nodes.filter(n=>n.tool!=='program'||n.state==='blocked').map(n=><Pressable accessibilityRole="button" accessibilityLabel={labels[n.tool]+', '+status[n.state]} accessibilityState={{expanded:expanded===n.tool}}
         key={n.tool} onPress={()=>expand(expanded===n.tool?'':n.tool)} style={s.row}>
         <View style={[s.dot,{backgroundColor:n.state==='done'?c.success:n.state==='blocked'||n.state==='review'?c.warning:c.accent}]}/>
-        <View style={s.info}><Text style={s.label}>{labels[n.tool]}</Text><Text style={s.copy}>{g.cancelled&&n.state==='queued'?'Cancelled':status[n.state]}</Text>
+        <View style={s.info}><Text style={s.label}>{labels[n.tool]}</Text><Text style={s.copy}>{g.cancelled&&n.state==='queued'?'Cancelled':taskOnHold(g)&&['running','queued'].includes(n.state)?'On hold':status[n.state]}</Text>
         {g.queries?.some(q=>q.source===n.tool)&&<Text style={s.copy}>Matching {g.queries.find(q=>q.source===n.tool)?.match}</Text>}
         {expanded===n.tool&&<Text selectable style={s.evidence}>{n.text||(n.needs.length?'Depends on '+n.needs.map(k=>labels[k]).join(', '):'Reads the authorized source on this phone.')}</Text>}</View></Pressable>)}
-      {!g.cancelled&&g.nodes.some(n=>n.tool==='contacts'&&n.state==='blocked')&&<>
+      {!g.cancelled&&!taskOnHold(g)&&g.nodes.some(n=>n.tool==='contacts'&&n.state==='blocked')&&<>
         <TextInput accessibilityLabel="Search name in address book" value={contactName} onChangeText={typeName} maxLength={100} placeholder="Contact name" placeholderTextColor={c.secondary} style={{backgroundColor:c.raised,borderRadius:14,padding:14,color:c.text}}/>
         <Action title="Find this contact" disabled={pending||!contactName.trim()} onPress={async()=>{setPending(true);issue('');try{await search(g,contactName);}catch(e){issue(e instanceof Error?e.message:'Contact search failed.');}finally{setPending(false);}}}/></>}
       {!g.cancelled&&g.people?.map(p=><Action key={p.id+'-'+p.number} title={'Review call to '+p.name} detail={p.number} onPress={()=>call(p)}/>)}
@@ -69,8 +86,8 @@ export function GoalCenter({goals,id,select,close,action,draft,search,call,meeti
         {g.nodes.some(n=>n.state==='blocked'&&(n.tool==='remind'||n.tool==='meetingAlerts'&&n.text.startsWith('Allow notifications')))&&<Action title="Check reminder permission" disabled={pending} onPress={()=>void act('notifications')}/>}
         {g.nodes.some(n=>n.state==='blocked'&&n.text.startsWith('Allow contacts'))&&<Action title="Allow contact lookup" onPress={()=>void act('contacts')}/>}
         {g.nodes.some(n=>n.state==='blocked'&&(['alerts','mail','whatsapp'].includes(n.tool)||n.tool==='program'&&/mailbox|notification access|WhatsApp previews/i.test(n.text)))&&<Action title="Manage connections" onPress={()=>void act('connections')}/>}
-        {g.nodes.some(n=>n.state==='blocked')&&<Action title="Retry unfinished steps" disabled={pending} onPress={()=>void act('retry')}/>}
-        {stateOf(g)!=='Completed'&&<Action title="Cancel remaining work" onPress={()=>void act('cancel')}/>}</>}
+        {!taskOnHold(g)&&g.nodes.some(n=>n.state==='blocked')&&<Action title="Retry unfinished steps" disabled={pending} onPress={()=>void act('retry')}/>}
+        {!canControl(g,'cancel')&&<Action title="Cancel remaining work" onPress={()=>void act('cancel')}/>}</>}
       {!g.cancelled&&!!g.slot&&g.slot>Date.now()&&g.nodes.some(n=>n.tool==='slot'&&n.state==='done')&&<Action primary title="Review preparation time" detail={new Date(g.slot).toLocaleString()+' · 30 min'} onPress={()=>void act('book')}/>}
       {g.draft&&g.nodes.some(n=>n.tool==='draft'&&n.state==='done')&&<Action primary title={'Review '+g.draft.kind+' to '+g.draft.recipient} onPress={()=>draft(g,g.draft!.kind,g.draft!.recipient)}/>}
       {g.nodes.some(n=>n.tool==='brief'&&n.state==='done')&&

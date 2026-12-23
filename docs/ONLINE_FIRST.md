@@ -78,3 +78,5 @@ Use a connected Android build and permitted public read-only queries for live ac
 | Responsive V6 | Record screen ID, edition, build, device or emulator, window size, text scale, posture, input state and observed comparison for each tested state. |
 
 For each check record the revision or local build identifier, route, evidence type, observed result, unresolved limits and next action in the [handoff](../HANDOFF.md) and relevant checklist row. Keep historical evidence. A passing fixture, offline check or build alone cannot close a live requirement.
+
+**[Voice coverage and delivery](ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Use the phone network for live information while keeping eligible language decisions local. Verify cited facts, freshness, missing access and partial results before speaking. Distinguish interrupted playback from failed retrieval and keep completed reads available for follow-up.

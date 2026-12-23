@@ -33,6 +33,15 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
 
     @ReactMethod
     fun secureRequest(url: String, pin: String, token: String, body: String, promise: Promise) {
+        request(url, pin, token, body, false, promise)
+    }
+
+    @ReactMethod
+    fun chatRequest(url: String, pin: String, token: String, body: String, promise: Promise) {
+        request(url, pin, token, body, true, promise)
+    }
+
+    private fun request(url: String, pin: String, token: String, body: String, chat: Boolean, promise: Promise) {
         Thread {
             var connection: HttpsURLConnection? = null
             try {
@@ -54,8 +63,8 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
                     conn.sslSocketFactory = tls.socketFactory
                 }
                 conn.instanceFollowRedirects = false
-                conn.connectTimeout = 7000
-                conn.readTimeout = 150000
+                conn.connectTimeout = if (chat) 2500 else 7000
+                conn.readTimeout = if (chat) 6000 else 150000
                 conn.requestMethod = "POST"
                 conn.setRequestProperty("Content-Type", "application/json")
                 conn.setRequestProperty("Authorization", "Bearer " + token)
@@ -86,27 +95,63 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
         }.start()
     }
 
+    private val phoneModels by lazy { PhoneModels(context) }
+
     @ReactMethod
     fun modelPath(promise: Promise) {
         if (!Process.is64Bit()) {
             promise.reject("ARCH", "On-device chat needs a 64-bit phone. Calendar, notes and reminders are available here.")
             return
         }
-        try {
-            val name = "SmolLM2-360M-Instruct-Q4_K_M.gguf"
-            val target = File(context.noBackupFilesDir, name)
-            if (target.length() != 270590880L) {
-                val partial = File.createTempFile("arman-model-", ".tmp", context.noBackupFilesDir)
-                try {
-                    context.assets.open(name).use { source -> partial.outputStream().use { source.copyTo(it) } }
-                    check(partial.length() == 270590880L && partial.renameTo(target))
-                } finally { partial.delete() }
+        Thread {
+            try { promise.resolve(phoneModels.baseline()) }
+            catch (error: Exception) {
+                promise.reject("MODEL", "Could not prepare the bundled model. Check that at least 300 MB is free.", error)
             }
-            promise.resolve(target.absolutePath)
-        } catch (error: Exception) {
-            promise.reject("MODEL", "Could not prepare the on-device model. Check that at least 300 MB of phone storage is free.", error)
-        }
+        }.start()
     }
+
+    @ReactMethod
+    fun samplePhone(promise: Promise) {
+        // Only sampled during a user-started local evaluation. No identifiers or logs.
+        Thread {
+            try {
+                val battery = context.getSystemService(Context.BATTERY_SERVICE) as android.os.BatteryManager
+                val power = context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+                val charge = battery.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER)
+                val heat = if (android.os.Build.VERSION.SDK_INT >= 29) power.currentThermalStatus else -1
+                promise.resolve(com.facebook.react.bridge.Arguments.createMap().apply {
+                    putDouble("pssMiB", android.os.Debug.getPss() / 1024.0)
+                    putInt("heat", heat)
+                    if (charge > 0 && !battery.isCharging) putInt("charge", charge)
+                })
+            } catch (e: Exception) { promise.reject("SAMPLE", "Device counters unavailable.", e) }
+        }.start()
+    }
+
+    @ReactMethod
+    fun modelStatus(promise: Promise) {
+        try { promise.resolve(phoneModels.status()) }
+        catch (e: Exception) { promise.reject("MODEL", "Could not check storage or connectivity.", e) }
+    }
+
+    @ReactMethod
+    fun optionalModelPath(id:String,promise: Promise) {
+        try { promise.resolve(phoneModels.prepare(id)) }
+        catch (e: Exception) { promise.reject("MODEL", "Optional model unavailable.", e) }
+    }
+
+    @ReactMethod
+    fun manageModel(id:String, op:String, promise:Promise) {
+        try { phoneModels.manage(id,op);promise.resolve(true) }
+        catch (e: Exception) { promise.reject("MODEL","Finish the active download or check storage.",e) }
+    }
+
+    @ReactMethod
+    fun downloadModel(id:String,metered: Boolean, promise: Promise) = phoneModels.download(id,metered,promise)
+
+    @ReactMethod
+    fun pauseModelDownload() = phoneModels.pause()
 
     @ReactMethod
     fun describePhoto(uri: String, promise: Promise) {

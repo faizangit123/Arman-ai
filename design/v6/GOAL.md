@@ -50,3 +50,5 @@ A spoken request should carry across an app switch. Gaze follows touch within Ar
 Ask where to put new work. Offer to create a folder, save revisions separately and verify bytes before saying “saved”. When shopping or travelling, distinguish search results from checked prices, supplier availability, payment and issued tickets. A WhatsApp rule needs a named contact, an exact reply, a duration and a stop command. Distinguish submission from delivery.
 
 Accept the journey after English and Hinglish trials on a microphone-equipped device, including muted speech, denied access, a duplicate filename, an interrupted save, an unavailable provider and an expired reply. The scripted V6 Companion preview records the design intent.
+
+**[Voice coverage and delivery](../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Keep the assistant voice-first through short commands, natural conversation and extended document tasks. The same approved V6 companion should reflect real listening, thinking, speaking and recovery states.

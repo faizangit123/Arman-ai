@@ -78,3 +78,4 @@ Primary controls are deep coral with light type. Use bright coral for imagery an
 
 The gallery is a design review surface. Voice lines, source results and transitions are written direction for the later Arman AI V1 and React Native work.
 
+**[Voice coverage and delivery](../../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Preserve the approved V6 layout at small widths and larger text scales. Keep voice status and recovery readable when a long result or permission panel appears.

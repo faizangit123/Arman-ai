@@ -25,7 +25,7 @@ export function openDatabase() {
   })().catch(error => { database = undefined; throw error; });
 }
 
-export type Message = {role: 'user' | 'model'; body: string; at?:number; receipt?:{task:string;outcome:string;listId?:number;goalId?:string;deskKey?:string;routineId?:number;proposal?:import('./deviceCall').DeviceCall}};
+export type Message = {interfaceOnly?:boolean;role: 'user' | 'model'; body: string; at?:number; receipt?:{task:string;outcome:string;listId?:number;goalId?:string;deskKey?:string;routineId?:number;proposal?:import('./deviceCall').DeviceCall}};
 export async function messages(): Promise<Message[]> {
   const db = await openDatabase();
   return db.getAllAsync('SELECT role,body FROM (SELECT * FROM chat ORDER BY id DESC LIMIT 60) ORDER BY id');
@@ -58,12 +58,13 @@ export async function remindBeforeMeeting(title:string,when:number,key:string){
 }
 // Sequential check and write prevents two overlapping approvals creating two alerts.
 let scheduleQueue=Promise.resolve();
-export function scheduleReminder(spec:ReminderSpec):Promise<void>{
-  const result=scheduleQueue.then(()=>commitReminder(spec));
+export function scheduleReminder(spec:ReminderSpec,current:()=>boolean=()=>true):Promise<void>{
+  const result=scheduleQueue.then(()=>commitReminder(spec,current));
   scheduleQueue=result.catch(()=>{});
   return result;
 }
-async function commitReminder(spec:ReminderSpec) {
+async function commitReminder(spec:ReminderSpec,current:()=>boolean) {
+  if(!current())throw Error('Reminder request interrupted.');
   if('at' in spec && spec.at<=Date.now())throw Error('The original reminder time has passed. Please choose a new time.');
   await Notifications.setNotificationChannelAsync('reminders', {name:'Reminders', importance:Notifications.AndroidImportance.HIGH});
   let access=await Notifications.getPermissionsAsync();
@@ -84,6 +85,7 @@ async function commitReminder(spec:ReminderSpec) {
     :spec.weekday?{type:types.WEEKLY,weekday:spec.weekday,hour:spec.hour,minute:spec.minute,channelId}
     :{type:types.DAILY,hour:spec.hour,minute:spec.minute,channelId};
   const timing='at' in spec?{at:spec.at}:{hour:spec.hour,minute:spec.minute,...(spec.weekday?{weekday:spec.weekday}:{})};
+  if(!current())throw Error('Reminder request interrupted.');
   const id = await Notifications.scheduleNotificationAsync({...(spec.key?{identifier:spec.key}:{}),content:{title:'Arman reminder',body:spec.body,data:{...timing,...(spec.key?{repeatKey:spec.key}:{}),...('goalId' in spec&&spec.goalId?{goalId:spec.goalId}:{})}},trigger});
   const result=await Notifications.getAllScheduledNotificationsAsync();
   if (reviewed ? id!==reviewed.key||!matchingAlert(result,reviewed) : !result.some(item=>item.identifier===id)) {
@@ -92,7 +94,7 @@ async function commitReminder(spec:ReminderSpec) {
 }
 
 export async function conversation(text: string, history: Message[], confirm:(summary:string)=>Promise<boolean>, onMeetingQueued?:(id:string)=>void, permissionDialog?:(open:boolean)=>void, onText?:(text:string)=>void) {
-  if (/^(?:hey[, ]+)?(?:arman[, ]+)?what can you (?:do|help (?:me )?with)(?: for me)?[?!. ]*$/i.test(text)) return 'I can prepare your next meeting, save a note, set reminders, look up contacts, and help you review a message. What would you like to start with?';
+
   if (/^what time is it\??$/i.test(text)) return new Date().toLocaleTimeString();
   if (/^read my notes[.!?]?$/i.test(text)) return recall();
   const note = /^remember (?:that )?(.+)$/is.exec(text);

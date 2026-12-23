@@ -22,6 +22,18 @@ For [intelligence, natural voice and autonomous execution](INTELLIGENCE.md), com
 
 For [open-web voice research](WEB_RESEARCH.md), document the configured discovery provider, quota and required access. Verify an unfamiliar question. Keep service credentials outside the app and preserve the zero-paid default.
 
+### Local controls in the current V6 source
+
+See the [phone model catalogue](PHONE_MODEL_CATALOGUE.md) for the exact downloads, selection limits, and evidence still needed.
+
+Open **AI Engine** and select **On this phone**. The bundled SmolLM2 360M runs without a model download. Speech recognition and spoken replies use separate Android language resources. If a voice is missing, use **Open speech settings** to install a local voice. You can keep typing. **Use system speech** is optional and may send microphone audio to the Android speech provider.
+
+**Automatic on this phone** selects locally by default. **Check phone model** runs seven synthetic planning examples on the handset. It shows raw decisions, results after validation, timing and available device counters. This check does not run the proposed tools. Device charge changes include other apps. Physical microphone and playback tests are separate.
+
+The optional [Qwen2.5 0.5B Instruct GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) uses the [Q4_K_M file](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/blob/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf) under Apache 2.0. Allow about 492 MB for the download and keep free space for the bundled engine. Downloads pause when you leave the screen. Return to **AI Engine** to resume. The app checks the file size and SHA-256 before offering manual selection. Choose the model to run a local structured inference probe. Repeat the same check after switching. Use **SmolLM2 360M · bundled** to restore the bundled option. This candidate has no verified handset quality advantage yet.
+
+To resume a mixed request after a dropped connection, use **Refresh plan**. If more than one city matches, choose a region before using its forecast. Check **Reminders** before taking any action on an uncertain previous reminder. **Forget active plan** clears the local plan and leaves scheduled reminders and chat history intact.
+
 ## Connected feature setup
 
 Review [online-first behavior](ONLINE_FIRST.md) before checking live features. Use a connected Android device and a permitted source. Verify provider access separately from model installation. Keep credentials outside the APK and repository. Ask before using a new service for speech or private information. If offline, preserve local work and label old results until a fresh check succeeds.
@@ -230,3 +242,5 @@ To repeat the live provider checks from the source checkout, use the configured 
 ```
 
 On Windows, keys saved through Connect Gemini or the setup command use Windows Data Protection for the current Windows user. Existing manually configured environment keys remain readable. Keep the zero-paid lock enabled for local inference. For an attendance sheet with Date, Employee and Status columns, try **In Attendance.csv, count distinct employees marked Absent in December 2026**.
+
+**[Voice coverage and delivery](ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** For physical verification choose a supported ARM64 phone, retain Automatic mode, check the installed candidate and opt into foreground listening checks. Confirm the model that actually ran after restart with the PC off. Repeat across short questions, chat and document work before reporting coverage.

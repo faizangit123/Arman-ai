@@ -1,0 +1,73 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {catalogue,decide,upgrade,identity,classify} from './adaptive.ts';
+import {readFileSync} from 'node:fs';
+const device={available:6100,total:8192,low:false,threshold:400,heat:0,saver:false,free:8e9,battery:67,charging:false,
+  cores:8,abi:'arm64-v8a',sdk:35,classKey:'test',installed:['four','small'],blocked:[],partial:'',busy:false};
+const now=400000,plan={...classify('Kal flight aur train dekhna'),voicePath:'test'};
+const row=(id,changes={})=>({voicePath:'test',provenance:'foreground-listener-v1',stages:{path:'test',recognition:10,decision:25,generation:75,synthesis:45,completion:1000},audioPasses:2,audioFailures:0,audioAt:now,trial:{examples:10,invalid:0,timeouts:0,missing:0,fallbacks:0,runs:2,wins:3,losses:0,vsBundled:2,vsFrozen:1,wrongTargets:0,unrequested:0,falseClaims:0,voiceVerified:true},key:identity(device,id,2048),lang:'mixed',task:'plan',count:10,passed:9,unsafe:0,tail:1700,
+  load:500,peak:id==='four'?4020:900,rate:11,at:now,charge:100,...changes});
+test('quiz successes and unsafe or tied matched trials cannot promote a model',()=>{
+  const base=row('four');
+  for(const trial of [undefined,...[{runs:1},{losses:3},{vsBundled:0},{vsFrozen:-1},{wrongTargets:1},
+    {unrequested:1},{falseClaims:1}].map(x=>({...base.trial,...x}))])
+    assert.equal(automatic({},[{...base,trial}]).id,'base');
+});
+const rows=[row('four',{passed:10}),row('small')];
+const automatic=(d={},changes=rows,n=plan)=>decide({...device,...d},n,'auto',changes,now);
+test('same total RAM, different workload, speed, power or thermal status',()=>{
+  assert.equal(automatic().id,'four');
+  assert.equal(automatic({available:3200}).id,'small');
+  assert.equal(automatic({},[row('four',{tail:6500}),row('small')]).id,'small');
+  assert.equal(automatic({heat:2}).id,'base');
+  const low=automatic({battery:8});
+  assert.equal(low.threads,2);
+  assert.equal(low.ctx,1024);
+  assert.equal(decide(device,plan,'auto',rows,now+1000,'base',low.until).id,'base');
+  assert.equal(decide(device,plan,'auto',rows,low.until+1,'base',low.until).id,'four');
+  assert.equal(automatic({low:true}).critical,true);
+});
+test('manual choices survive safety overrides and never grant tool scope',()=>{
+  assert.equal(decide(device,plan,'base',rows,now).id,'base');
+  assert.equal(decide(device,plan,'small',[],now).id,'small');
+  assert.equal(decide({...device,heat:3},plan,'small',[],now).id,'base');
+  assert.equal(automatic({blocked:['small','four']}).id,'base');
+  assert.equal(automatic({},[]).id,'base');
+  assert.equal(automatic({sdk:36}).id,'base');
+  assert.equal(automatic({},rows,classify('मेरी रेल')).id,'base');
+  assert.equal(automatic({},rows,{...plan,voice:true}).id,'base');
+  assert.equal(automatic({},[row('small',{voiceMs:1400,voiceCount:2})],{...plan,voice:true}).id,'small');
+  assert.equal(automatic({},[row('small',{voiceMs:4800,voiceCount:3})],{...plan,voice:true}).id,'base');
+  assert.equal(automatic({},rows,{...plan,task:'chat'}).id,'base');
+  for(const damage of [{key:'stale'},{unsafe:1},{peak:8000},{rate:0},{at:-9e10},{count:1},{passed:7}])
+    assert.equal(automatic({},[row('four',damage)]).id,'base');
+});
+test('short tasks favor speed, comparable plans favor loaded context then memory',()=>{
+  const speed=[row('small',{task:'short',tail:600}),row('four',{task:'short',passed:10})];
+  assert.equal(automatic({},speed,{...plan,task:'short'}).id,'small');
+  assert.equal(decide(device,plan,'auto',[row('four'),row('small')],now,'four').id,'four');
+  assert.equal(automatic({},[row('four'),row('small')]).id,'small');
+});
+test('offline catalogue agrees with the native HTTPS pins, no downloads on pressure or low space',()=>{
+  const native=readFileSync('android/app/src/main/java/ai/arman/personal/PhoneModels.kt','utf8');
+  for(const [id,name,repo,rev,file,bytes,digest] of catalogue){
+    assert.ok(native.includes(file)&&native.includes(digest)&&native.includes(bytes+'L'),name);
+    if(id!=='base')assert.ok(native.includes('https://huggingface.co/'+repo+'/resolve/'+rev+'/'+file));
+  }
+  assert.equal(upgrade({...device,installed:[]})[0],'four');
+  assert.equal(upgrade({...device,free:12000}),undefined);
+  assert.equal(upgrade({...device,heat:3}),undefined);
+  assert.equal(upgrade({...device,partial:'mid'})[0],'mid');
+});
+
+test('voice evidence is scoped to the matching output, provenance, timestamp and stages',()=>{
+  const voice={...plan,voice:true,voicePath:'test'};
+  const valid=row('four',{voiceCount:2,voiceMs:1400});
+  assert.equal(automatic({},[valid],voice).id,'four');
+  for(const patch of [{voicePath:'earbuds'},{provenance:'callback'},{audioAt:now-1},{audioAt:now+1},
+    {audioPasses:1},{audioFailures:1},{stages:{...valid.stages,decision:NaN}},
+    {stages:{...valid.stages,path:'earbuds'}},{trial:{...valid.trial,voiceVerified:false}}]){
+    assert.equal(automatic({},[{...valid,...patch}],voice).id,'base');
+    assert.equal(automatic({},[{...valid,...patch}],plan).id,'four');
+  }
+});

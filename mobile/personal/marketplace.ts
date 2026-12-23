@@ -1,12 +1,17 @@
-type Site='Amazon'|'Flipkart';
+import {productName,offerTerms,describeTerms,type OfferTerms} from './offerReview.ts';
+import {checkedTime} from './liveResearch.ts';
+import {failure} from './webResearch.ts';
+import {productLink,productMatches} from './shopSearch.ts';
+type Site=string;
 type Page={url:string;site:Site};
-type Listing={name:string;price:number;shipping?:number;gtin?:string;restricted:boolean};
-export type Evidence=Page & {time:number;listing?:Listing};
-const limit=3500000;
+type Listing={name:string;price:number;shipping?:number;gtin?:string;restricted:boolean;terms?:OfferTerms};
+export type Evidence=Page & {time:number;listing?:Listing;reason?:string};
 
 function page(url:string):Page|undefined{
+  const canonical=productLink(url);
+  if(canonical?.access==='merchant')return {url:canonical.url,site:canonical.site};
   const host=/^https:\/\/(?:www\.)?(amazon\.in|flipkart\.com)\/[^\s\\\x00-\x1f]+$/i.exec(url);
-  if(!host||url.length>2048)return;
+  if(!host||url.length>1600||!/^https:\/\/(?:www\.)?(?:amazon\.in|flipkart\.com)\/(?:dp\/)?[\w-]+$/i.test(url)||/[?#@]|%(?:0a|0d|2e|2f|5c)|\/(?:login|signin|cart|checkout|redirect|order|pay|account|buy|add|remove|delete|auth|ap|gp\/redirect)\b|\/\.\.?\/|[\u202a-\u202e\u2066-\u2069]/i.test(url))return;
   return {url,site:host[1].toLowerCase()==='amazon.in'?'Amazon':'Flipkart'};
 }
 
@@ -50,7 +55,7 @@ export function readOffer(html:string):Listing|undefined{
   const products=[];
   for(const m of html.matchAll(/<script\b[^>]*\btype=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){
     let data;
-    try{data=JSON.parse(m[1])}catch{continue}
+    try{data=JSON.parse(m[1])}catch{return}
     for(const o of [data].flat().flatMap(x=>x?.['@graph']??x)){
       if(o?.['@type']==='Product')products.push(o);
     }
@@ -67,47 +72,61 @@ export function readOffer(html:string):Listing|undefined{
     const expiry=Date.parse(date+'T23:59:59+05:30');
     if(!Number.isFinite(expiry)||new Date(date).toISOString().slice(0,10)!==date||expiry<Date.now())return;
   }
-  const restricted=['eligibleRegion','ineligibleRegion','eligibleCustomerType','eligibleQuantity','eligibleTransactionVolume',
-    'validForMemberTier','priceSpecification','validFrom','validThrough','itemCondition'].some(k=>k in f);
-  return {name:o.name.replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,' ').trim().slice(0,80),
-    price,shipping:shipping(f.shippingDetails),gtin:productId(o),restricted};
+  const name=productName(o.name);
+  if(!name)return;
+  const rate=shipping(f.shippingDetails);
+  const terms=offerTerms(o,f,rate!==undefined);
+  if(terms.stock===0)return;
+  return {name,price,shipping:rate,gtin:productId(o),restricted:terms.restrictions.length>0,terms};
 }
 
-export async function checkPage(source:Page,signal:AbortSignal):Promise<Evidence>{
+export type ProductRead=(url:string)=>Promise<{checked:number;html?:string}>;
+export async function checkPage(source:Page,signal:AbortSignal,read?:ProductRead,model=''):Promise<Evidence>{
+  const {site,url}=source;
+  const missing=(reason:string):Evidence=>({site,url,time:Date.now(),reason});
+  if(signal.aborted)return missing('stopped');
+  if(site==='Amazon'||site==='Flipkart')return missing('approved merchant access unavailable');
+  const allowed=productLink(url);
+  if(!allowed||allowed.url!==url||allowed.site!==site||allowed.access||!read||!model)return missing('unavailable');
   try{
-    const res=await fetch(source.url,{credentials:'omit',redirect:'error',signal});
-    if(res.ok&&!res.redirected&&(!res.url||res.url===source.url)&&
-      Number(res.headers.get('content-length')??0)<=limit&&res.headers.get('content-type')?.includes('text/html')){
-      const text=await res.text();
-      if(text.length<=limit&&!signal.aborted)return {...source,time:Date.now(),listing:readOffer(text)};
-    }
-  }catch{/* Keep an unavailable source separate from the other listing. */}
-  return {...source,time:Date.now()};
+    const data=await read(url);
+    if(signal.aborted)return missing('stopped');
+    if(!data.html||data.html.length>220000||!Number.isFinite(data.checked)||data.checked>Date.now()||Date.now()-data.checked>=120000)
+      return missing('no current structured offer');
+    const listing=readOffer(data.html);
+    if(!listing)return missing('no single in-stock INR offer verified');
+    if(!productMatches(model,listing.name))return missing('model or variant mismatch');
+    return {site,url,time:data.checked,listing};
+  }catch(e:any){return missing(failure(e?.code));}
 }
 
 const rupees=(n:number)=>'₹'+n.toLocaleString('en-IN',{maximumFractionDigits:2});
-function subtotal(l:Listing){
+export function subtotal(l:Listing){
   if(l.shipping!==undefined&&!l.restricted)return (Math.round(l.price*100)+Math.round(l.shipping*100))/100;
 }
 
-export function describePrices(rows:Evidence[]){
-  const lines=rows.map(({site,time,listing:l})=>{
-    const source=site+' at '+new Date(time).toLocaleTimeString();
-    if(!l)return source+': price unverified.';
+export function describePrices(rows:Evidence[],hi=false){
+  const lines=rows.map(({site,time,listing:l,reason})=>{
+    const source=site+(hi?' par ':' at ')+checkedTime(time);
+    if(!l)return source+' · price unverified.'+(reason?' '+reason+'.':'');
     const total=subtotal(l);
-    return source+' listed '+l.name+' at '+rupees(l.price)+
+    return source+(hi?' · ':' listed ')+l.name+(hi?' ka price ':' at ')+rupees(l.price)+
+      (hi?', stock mein listed hai':', listed in stock')+
       (l.shipping===undefined?', shipping unknown':', shipping '+rupees(l.shipping))+
-      (l.restricted?'. Check the offer conditions':total===undefined?'':', subtotal '+rupees(total))+'.';
+      (l.restricted?'. Check the offer conditions':total===undefined?'':', subtotal '+rupees(total))+'.'+
+      (l.terms?' '+describeTerms(l.terms,hi):'');
   });
   if(rows.length===2){
     const [a,b]=rows.map(r=>r.listing);
     if(a&&b){
       const x=subtotal(a),y=subtotal(b);
       if(!a.gtin||a.gtin!==b.gtin)lines.push('I couldn’t confirm the same product variant.');
-      else if(x!==undefined&&y!==undefined)lines.push(x===y?'The listed subtotals match.':
+      else if(a.terms?.condition!==b.terms?.condition)lines.push('The listed conditions do not match.');
+      else if(rows[0].site!==rows[1].site&&x!==undefined&&y!==undefined)lines.push(x===y?'The listed subtotals match.':
         rows[x<y?0:1].site+' has the lower listed subtotal by '+rupees(Math.abs(x-y))+'.');
     }
-    lines.push('Eligibility and checkout totals are unverified. Say “show Amazon” or “show Flipkart”.');
-  }else lines.push('Eligibility and checkout totals are unverified. Shall I show you the page?');
+  }
+  lines.push(hi?'Discount, fees, eligibility aur final checkout total confirm nahi hue.':
+    'Eligibility and checkout totals are unverified. Discounts and fees may change the total.');
   return lines.join(' ');
 }

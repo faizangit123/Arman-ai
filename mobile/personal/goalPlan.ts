@@ -11,7 +11,7 @@ export type Selection={tools:Source[];queries:ToolQuery[];operations:Operation[]
 export type Plan={sources:Source[];day:0|1;save:boolean;remind:boolean;origin:string;queries:ToolQuery[];slot:boolean};
 export type Node={tool:Operation;needs:Operation[];state:'queued'|'running'|'done'|'blocked'|'review'|'skipped';text:string;attempts:number;retryAfter?:number;finished?:number};
 export type GoalPerson={id:string;name:string;number:string};
-export type Goal={id:string;request:string;created:number;day:number;origin:string;nodes:Node[];cancelled:boolean;at?:number;approved?:boolean;mailbox?:string;reviewedPlan:boolean;conflict?:boolean;slot?:number;queries?:ToolQuery[];people?:GoalPerson[];meetingAlerts?:import('./meetingAlerts').MeetingBatch;program?:import('./actionProgram').Program;draft?:{kind:'email'|'sms'|'whatsapp';recipient:string}};
+export type Goal={id:string;number?:number;priority?:'normal'|'high';paused?:boolean;deadline?:number;revision?:number;request:string;created:number;day:number;origin:string;nodes:Node[];cancelled:boolean;at?:number;approved?:boolean;mailbox?:string;reviewedPlan:boolean;conflict?:boolean;slot?:number;queries?:ToolQuery[];people?:GoalPerson[];meetingAlerts?:import('./meetingAlerts').MeetingBatch;program?:import('./actionProgram').Program;draft?:{kind:'email'|'sms'|'whatsapp';recipient:string}};
 export function availableSlot(day:number,events:{start:number;end:number}[],now=Date.now()){
   const start=new Date(day),end=new Date(day);start.setHours(9);end.setHours(17);
   let cursor=Math.max(+start,Math.ceil((now+60000)/900000)*900000);
@@ -21,10 +21,6 @@ export function availableSlot(day:number,events:{start:number;end:number}[],now=
     cursor=Math.ceil(event.end/900000)*900000;
   }
   return cursor+1800000<=+end?cursor:undefined;
-}
-export function slotCommand(at:number){
-  const date=new Date(at),p=(n:number)=>String(n).padStart(2,'0');
-  return 'Schedule a meeting called Preparation time on '+date.getFullYear()+'-'+p(date.getMonth()+1)+'-'+p(date.getDate())+' at '+p(date.getHours())+':'+p(date.getMinutes())+' for 30 minutes';
 }
 export function draftTarget(text:string):Goal['draft']{
   const m=/\b(?:then |and )?(?:draft|prepare|compose) (?:an? )?(email|sms|text|whatsapp)(?: (?:summary|message|briefing|draft))? (?:for|to) ([^,;!?]{1,100}?)[.!?]*$/i.exec(text);
@@ -110,8 +106,13 @@ export function makeGoal(text:string,plan:Plan,now=Date.now()):Goal{
   const draft=draftTarget(text);if(draft)add('draft',['brief']);
   return {id:now.toString(36)+'-'+Math.random().toString(36).slice(2,9),request:text,created:now,day:+date,origin:plan.origin,nodes,cancelled:false,reviewedPlan:explicitSources(text).length>0,draft,queries:plan.queries};
 }
+export function taskOnHold(goal:Goal,now=Date.now()){
+  return !!goal.paused||goal.deadline!==undefined&&now>=goal.deadline&&
+    goal.nodes.some(n=>n.state!=='done'&&n.state!=='skipped');
+}
 export function stateOf(goal:Goal){
   if(goal.cancelled)return 'Cancelled';
+  if(taskOnHold(goal))return goal.paused?'Paused':'Time limit reached';
   if(!goal.reviewedPlan)return 'Review proposed sources';
   if(goal.nodes.some(n=>n.state==='running'||n.state==='queued'))return 'In progress';
   if(goal.nodes.some(n=>n.state==='review'))return 'Waiting for reminder review';
@@ -123,7 +124,7 @@ export function stateOf(goal:Goal){
   return goal.nodes.some(n=>n.state==='skipped'&&n.text.startsWith('Omitted'))?'Completed with omissions':'Completed';
 }
 export function canNarrow(g:Goal){
-  return g.reviewedPlan&&!g.cancelled&&g.nodes.some(n=>n.tool in sources&&n.state==='blocked')&&g.nodes.some(n=>n.tool in sources&&n.state==='done');
+  return g.reviewedPlan&&!g.cancelled&&!taskOnHold(g)&&g.nodes.some(n=>n.tool in sources&&n.state==='blocked')&&g.nodes.some(n=>n.tool in sources&&n.state==='done');
 }
 /** Rebuild dependent work from observed results, keeping submitted actions final. */
 export function narrowPlan(g:Goal){

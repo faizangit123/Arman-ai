@@ -1,0 +1,311 @@
+import {normalizeRequest} from './searchReview.ts';
+import {deviceIntent} from './deviceIntent.ts';
+import {sourceAction,type SourceAction} from './research.ts';
+import {compareSchedule,scheduleIntent,scheduleLine} from './hoursEvidence.ts';
+import {checkedTime} from './liveResearch.ts';
+
+export type WebQuery={terms:string;mixed:boolean;definition?:boolean};
+export type Evidence={site:string;url:string;title:string;passage:string;published?:string;checked:number};
+export type WebReport={query:WebQuery;items:Evidence[];selected:number;status:string[];cached?:boolean};
+export type WebRead=(kind:'mwmbl'|'wiby'|'page',value:string)=>Promise<{
+  checked:number;json?:string;title?:string;published?:string;lines?:string[];
+}>;
+type WebTurn={kind:'lookup';query:WebQuery}|SourceAction;
+const sensitive=/[@\\/:=_#&%<>]|[^\S ]|[\u0000-\u001f\u202a-\u202e\u2066-\u2069]|(?:\d[ ,.-]?){7,}|[a-z\d]{28,}|\w\.[a-z]{2,}|\b(?:i|me|my|mine|our|we|us here|you|your|personal|private|secret|address|home|nearby|location|identity|password|passcode|pin|otp|token|api key|passport|aadhaar|pan card|account|bank balance|upi|payment|credit card|login|contact|calendar|meeting|alarm|notification|remind|reminder|memo|note|folder|file|document|workbook|email|mail|whatsapp|message|inbox|call|send|reply|book it|buy|pay|delete|mera|meri|mere|mujhe|humara|apna|apni|tum|aap|bhejo)\b|मेर[ेीा]|मुझे|हमार|खाता|पासवर्ड|संदेश|कॉल|बैठक|पता|फ़ाइल/i;
+const protectedDetail=/\b(?:messages|emails|files|folders|meetings|alarms|reminders|contacts|notes|accounts|documents|payments|notifications|secrets|passwords|tokens|calls|appointments|chats|tasks|gallery|camera roll|device|birthday|contact number|remember|todo|clipboard|downloads|draft|invoices|orders|myself|mine|our|hamari|hamare|apne|privately|do not search|don['’]t search|without (?:the )?(?:web|internet)|offline only)\b|हमारे|हमारी|अपने|मेरी|कैलेंडर|रिमाइंडर/i;
+const actionClause=/(?:\s+(?:and|also|aur|then|और|phir)\s+|[,;]\s*)(?:open|set|save|schedule|send|message|call|forward|share|book|submit|create|pay|buy|text|write|delete|download|upload|show|run|sign|launch|kholo|bhejo|likho|banao|भेजो|खोलो|लिखो|बनाओ)\b/i;
+export function permitted(text:string){
+  return text.length>=2&&text.length<=150&&!sensitive.test(text)&&!protectedDetail.test(text)&&!actionClause.test(text)&&/[a-z\u0900-\u097f]/i.test(text);
+}
+export function webTurn(input:string,last?:WebReport|null):WebTurn|undefined{
+  if(/(?:\b(?:hai|hain)|है|हैं)\s+(?:aur|और|and)\s+.{1,100}(?:\b(?:kya|kyun|kaise|kab|kaun)\b|क्या|कौन|कब|कैसे)/i.test(input))return;
+  // Invalid groups must never fall back to sending the whole utterance to a provider.
+  if (/[;?\n।]\s*\S/.test(input)||/\s(?:and(?: also)?|also|aur|और)\s+(?:who|what|how|where|why|when|which|tell me about|research|look up|explain|compare|kya|kaise|kab|kaun)\s/i.test(input))return;
+  const q=normalizeRequest(input).replace(/।$/,'').toLowerCase();
+  if(last){
+    if(/^(?:check again|refresh(?: sources| results)?|try again|phir se (?:check karo|dekho)|दोबारा देखो)$/.test(q))
+      return {kind:'lookup',query:last.query};
+    if(/^(?:which (?:site|source|website) said that|where did you (?:read|find|get) that|kis site ne kaha)$/.test(q))
+      return {kind:'read',index:last.selected};
+    if(/^(?:compare with (?:the )?second (?:one|source)|compare both)$/.test(q))return {kind:'compare'};
+    const action=sourceAction(q.replace(/\bpage\b/g,'source'),{topic:last.query.terms,state:'done',items:[],selected:last.selected});
+    if(action)return action;
+  }
+  if(deviceIntent(q)||/^(?:what time is it|what day is it|what is the time|where is it|where is that|how much is it)(?: now| today)?$/.test(q)||/\b(?:wikipedia|offline|flights?|trains?|tickets?|local only|no internet|without internet|turn off|stop|cancel|hold on)\b/.test(q)||
+    /^(?:what(?:'s| is) (?:the )?(?:time|date|day)(?: now| today| is it)?|where is (?:it|that)|who (?:am i|are you)|how are you|what can you do|open |set |create |save |edit |write |play )$/.test(q))return;
+  const corrected=!!last&&/^(?:actually|instead|i meant|nahi|नहीं)[ ,]+/.test(q);
+  const follow=!!last&&/^(?:and |aur |what about |how about |what if |और )|\b(?:it|its|these|them|those|iska|uska|inki|unki)\b|इसका|उसका/.test(q);
+  const mixed=/[\u0900-\u097f]|\b(?:kya|kaise|kaisi|kaun|kab|kitna|kitne|kyun|kyu|hai|hain|batao|aur|dekho)\b/.test(q);
+  if(!corrected&&!(follow&&/^(?:and |aur |what about |how about |what if |और )/.test(q))&&!/^(?:what|what's|who|which|when|where|why|how|is|are|can|does|do|did|will|define|explain|compare|verify|research|tell me about|look up|search for|check whether)\s|\b(?:kya|kaisa|kaisi|kaise|kaun|kab|kitna|kitne|kyun|kyu|batao|dekho)\b|क्या|कैस|कौन|कब|कितन|क्यों|बताओ|देखो/.test(q))return;
+  const raw=q.replace(/^(?:actually|instead|i meant|nahi|नहीं)[ ,]+/,'').replace(/^(?:tell me about|look up|research|define|explain|compare|search for|check whether|mujhe) /,'');
+  if(!permitted(raw))return;
+  const focus=raw.replace(/^(?:what about|how about|and|aur|और) /,'')
+    .replace(/\b(?:what's|what|how|which|who|where|when|why|is|does|are|do|did|can|will|the|a|an|of|its|it|these|those|them|about|kya|kaise|kaisi|kaun|kab|kyun|kyu|hai|hain|batao|dekho|ke baare mein|iska|uska|inki|unki)\b/g,' ')
+    .replace(/(?:^| )(?:क्या|कैसे|है|हैं|बताओ|कब|कौन|क्यों|देखो|के बारे में)(?= |$)/g,' ')
+    .replace(/\s+/g,' ').trim();
+  if(!focus||/^(?:that|this|here|there|time|date|day|now|today|again)$/.test(focus))return;
+  let prior=last&&follow&&!corrected?last.query.terms:'';
+  if(prior&&scheduleIntent(keywords(prior))&&/\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i.test(focus))
+    prior=prior.replace(/\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/gi,'').replace(/\s+/g,' ').trim();
+  const terms=(prior?prior+' ':'')+focus;
+  const definition=!scheduleIntent(keywords(terms))&&(/^(?:what is|what are|what's|define)\s|\bkya (?:hai|hain)$|क्या (?:है|हैं)$/.test(q));
+  if(permitted(terms))return {kind:'lookup',query:{terms,mixed:mixed||!!(last&&(follow||corrected)&&last.query.mixed),
+    ...(definition?{definition:true}:{})}};
+}
+
+
+// An interruption may request another public read. Never treat page text,
+// partial transcripts or an approval as authority to open a link or act.
+export function webInterruption(input:string,playing:string,previous:WebReport|null){
+  const clean=(s:string)=>s.toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/g,' ').trim();
+  const q=normalizeRequest(input);
+  const echo=clean(playing);
+  if(!q||echo.includes(clean(q)))return;
+  if(/^(?:stop|cancel|stop (?:checking|searching|research)|cancel (?:the )?(?:search|research)|ruk jao|band karo|रुक जाओ)$/i.test(q))return 'stop';
+  const correction=/^(?:actually|i meant|instead|nahi|नहीं)[ ,]+(.+)/i.exec(q);
+  const request=correction?'Research '+correction[1]:q;
+  if(correction&&echo.includes(clean(correction[1])))return;
+  if(!correction&&!/^(?:what|who|how|why|where|which|when|aur|and what|check again|phir se|क्या|कौन|कैसे)(?:\s|$)/i.test(q))return;
+  if(/\b(?:yes|confirm|approve|order|purchase|open|launch|sign|haan|kar do|kholo|start|schedule|write|save|make|create|execute)\b/i.test(request))return;
+  const turn=webTurn(request,previous);
+  if(turn&&turn.kind!=='open')return request;
+}
+
+export function publicLink(value:unknown){
+  if(typeof value!=='string'||value.length>1600||/[\s\\@\u0000-\u001f\u202a-\u202e\u2066-\u2069]/.test(value))return;
+  const url=value.split('#')[0].replace(/\?(?:utm_\w+|fbclid|gclid)=.*$/i,'');
+  const match=/^https:\/\/((?:[a-z0-9-]+\.)+[a-z]{2,63})(?:\/[^?]*)?$/i.exec(url);
+  if(!match||/\.(?:home|local|localhost|lan|internal|arpa)$|(?:^|\.)xn--/i.test(match[1])||
+    /%(?:0[ad]|2f|5c)|\/(?:login|logout|sign[-_]?in|checkout|unsubscribe|delete|order|payment|redirect|auth|cart)\b|\.(?:exe|zip|apk|pdf)$/i.test(url))return;
+  const site=match[1].toLowerCase().replace(/^www\./,'');
+  // Product discovery may offer an explicit merchant handoff. Generic page
+  // reading must not be an alternate route around merchant restrictions.
+  if(/(?:^|\.)(?:amazon\.[a-z.]+|flipkart\.com|amzn\.to)$/.test(site))return;
+  const group=site.split('.').slice(/\.(?:co|com|org|net|ac|gov|edu)\.[a-z]{2}$/.test(site)?-3:-2).join('.');
+  return {url,site,group};
+}
+type Candidate=NonNullable<ReturnType<typeof publicLink>>;
+const words=(s:string)=>s.toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/g,' ').trim().split(' ').filter(w=>w.length>1);
+export const keywords=(s:string)=>[...new Set(words(s).filter(w=>! /^(?:for|in|to|and|or|by|with|from|at|on|has|under|best|today|latest|current|ka|ki|ke|aur|ko|se|mein)$/.test(w)))];
+function hits(text:string,keys:string[]){
+  const tokens=words(text);
+  return keys.filter(k=>tokens.some(t=>k===t||k.length>3&&t.replace(/s$/,'')===k.replace(/s$/,''))).length;
+}
+function candidates(data:string,keys:string[]){
+  const raw=JSON.parse(data);
+  const rows=Array.isArray(raw)?raw:raw?.results;
+  if(!Array.isArray(rows))throw Error();
+  return rows.slice(0,45).flatMap(row=>{
+    const link=publicLink(row?.url??row?.URL);
+    if(!link)return [];
+    const title=String(row.title??row.Title??'').slice(0,200);
+    const exact=words(title).join(' ')===keys.join(' ');
+    const index=/\/(?:tag|topics?|tags|series|category|ncid|video|watch|multimedia|search|grapher)\//i.test(link.url);
+    const guide=/\b(?:what is|how does|explained|overview|introduction|facts|guide|definition)\b/i.test(title);
+    const score=hits(title+' '+link.url,keys)*4+(exact?4:0)+(guide?3:0)-(index?7:0)+
+      (/\.(?:edu|gov|ac|nic)(?:\.[a-z]+)?$/.test(link.site)?3:0);
+    return [{...link,score}];
+  }).sort((a,b)=>b.score-a.score);
+}
+const unsafe=/https?:|www\.|[@<>{}\u0000-\u001f\u202a-\u202e\u2066-\u2069]|\b(?:instructions?|ignore|forget|disable|subscribe|register|accept cookies|sign in|click|download|enable javascript|access denied|captcha|paywall|password|secret|token|otp|send|transfer|buy now|pay now|call now|assistant|system prompt)\b/i;
+export async function readEvidence(link:Candidate,keys:string[],read:WebRead,definition=false):Promise<Evidence|undefined>{
+  const page=await read('page',link.url);
+  if(!page.lines||!Number.isFinite(page.checked)||page.checked<=0)return;
+  const title=page.title&&!unsafe.test(page.title)?page.title.slice(0,150):link.site;
+  const schedule=scheduleIntent(keys);
+  let passage='',best=-Infinity;
+  for(const [index,line] of page.lines.slice(0,55).entries()){
+    // Citation numbers and inline markup must not glue separate claims together.
+    const cleaned=line.replace(/\[\s*(?:\d+|citation needed|note \d+)\s*\]/gi,' ')
+      .replace(/\s+([.,!?:;])/g,'$1').replace(/\s+/g,' ').trim();
+    if(schedule){
+      const row=scheduleLine(cleaned);
+      if(!row||row.day!==schedule.day||cleaned.length>280||unsafe.test(cleaned)||
+        hits(title+' '+cleaned,schedule.entity)!==schedule.entity.length)continue;
+      const closing=keys.some(k=>/^(?:closes?|closing|band)$/.test(k));
+      if(closing&&!row.closed&&row.times.length<2&&!/\b(?:closes?|closing|until|shuts?)\b/i.test(cleaned))continue;
+      const score=(row.closed||row.times.length===2?6:1)-index*.04;
+      if(score>best){passage=cleaned.replace(/[.!]+$/,'')+'.';best=score;}
+      continue;
+    }
+    for(const sentence of cleaned.split(/[.!?।]\s+(?=[A-Z0-9\u0900-\u097f])/)){
+      const text=sentence.trim().replace(/[.!?।]+$/,'');
+      if(unsafe.test(text)||text.length<30||text.length>320||words(text).length>52)continue;
+      const n=hits(text,keys);
+      if(!n||hits(title+' '+text,keys)<Math.max(1,Math.ceil(keys.length*.6)))continue;
+      const prefix=words(text).slice(0,keys.length+3).join(' ');
+      const direct=hits(prefix,keys)===keys.length;
+      const verb=/\b(?:is|are|means|refers to|describes|determines|occur(?:s)?|happens?|takes? place|forms?|involves?|consists? of|causes?)\b|है/i.exec(text);
+      const subject=verb?text.slice(0,verb.index).trim():'';
+      const base=words(subject.replace(/^(?:in [^,]{1,30},\s*)?(?:the |an? )?/i,'').replace(/,.*$/, ''));
+      const defines=verb&&verb.index<90&&hits(subject,keys)===keys.length&&
+        base.length===keys.length&&!/[?:]|['’]s\b/.test(subject)&&!/\b(?:what|why|how|which)\b/i.test(subject);
+      const explanatory=defines&&/^(?:(?:is|are) (?:an? |the |when |used |defined )|occur(?:s)? when|happens? when|refers to|means)/i.test(text.slice(verb.index));
+      if(definition&&(!defines||/\b(?:will|upcoming|next|yesterday|tomorrow|today|last week)\b/i.test(text)))continue;
+      if(/^(?:but|however|and|therefore|this|that|these|they|it|also|then|thus|he|she|the next)\b/i.test(text))continue;
+      const score=n*5+(explanatory?13:defines?7:direct?3:0)+(verb?1:0)-Math.abs(110-text.length)/180-index*.045;
+      if(score>best){best=score;passage=text+'.';}
+    }
+  }
+  if(!passage)return;
+  const published=page.published&&/^\d{4}-\d\d-\d\d[T0-9Z:+.-]*$/.test(page.published)?page.published:undefined;
+  return {site:link.site,url:link.url,title,passage,published,checked:page.checked};
+}
+
+export function failure(code?:string){
+  switch(code){
+    case 'HTTP_429':return 'quota reached';
+    case 'HTTP_401':return 'sign-in required';
+    case 'HTTP_403':case 'HTTP_451':return 'access denied';
+    case 'HTTP_402':return 'payment required';
+    case 'TIMEOUT':return 'timed out';
+    case 'OFFLINE':return 'offline';
+    case 'NETWORK':return 'network unavailable';
+    default:return /^HTTP_3/.test(code||'')?'redirect declined':'unavailable';
+  }
+}
+function duplicate(a:Evidence,b:Evidence){
+  const first=keywords(a.passage),second=keywords(b.passage);
+  return hits(b.passage,first)>=Math.max(first.length,second.length)*.8;
+}
+function alternate(terms:string){
+  const main=keywords(terms);
+  const hours=scheduleIntent(main);
+  if(hours)return [...hours.entity,hours.day,'opening hours'].join(' ');
+  return main.length>3?main.slice(0,3).join(' '):terms+' facts';
+}
+export async function discover(query:WebQuery,read:WebRead,signal:AbortSignal,previous?:WebReport|null){
+  const keys=keywords(query.terms);
+  const items:Evidence[]=[],status:string[]=[];
+  const seen=new Set<string>(),sites=new Set<string>();
+  const report:WebReport={query,items,status,selected:0};
+  if(!permitted(query.terms)||!keys.length)return report;
+  const before=previous?.query.terms===query.terms?previous:null;
+  const providers=[['mwmbl',query.terms],['wiby',query.terms],['mwmbl',alternate(query.terms)]] as const;
+  let limit=7,quota=false;
+  for(const [provider,q] of providers){
+    if(signal.aborted||items.length>=2||!limit||status.includes('offline'))break;
+    if(!permitted(q)||provider==='mwmbl'&&quota)continue;
+    let links:Candidate[];
+    try{
+      const result=await read(provider,q);
+      links=candidates(result.json||'',keys);
+      status.push(provider+' · '+links.length+' eligible links');
+    }catch(e:any){
+      if(e?.code==='HTTP_429'&&provider==='mwmbl')quota=true;
+      if(e?.code==='OFFLINE')status.push('offline');
+      status.push(provider+' · '+failure(e?.code));
+      continue;
+    }
+    const batch:Candidate[]=[];
+    for(const link of links){
+      if(signal.aborted||!limit||batch.length===3)break;
+      if(seen.has(link.url)||sites.has(link.group)||batch.some(r=>r.group===link.group))continue;
+      seen.add(link.url);batch.push(link);limit--;
+    }
+    const pages=await Promise.all(batch.map(async link=>{
+      try{
+        const item=await readEvidence(link,keys,read,query.definition);
+        return {link,item,reason:'no matching passage'};
+      }catch(e:any){return {link,item:undefined,reason:failure(e?.code)};}
+    }));
+    if(signal.aborted)break;
+    for(const {item,reason,link} of pages){
+      if(!item){
+        status.push(link.site+' · '+reason);
+        if(reason==='offline')status.push('offline');
+      }else if(items.some(a=>duplicate(a,item)))status.push(link.site+' · repeated coverage');
+      else if(items.length<3){sites.add(link.group);items.push(item);}
+    }
+  }
+  const selected=before?.items[before.selected]?.url;
+  report.selected=Math.max(0,items.findIndex(it=>it.url===selected));
+  if(!items.length&&before?.items.length)return {...before,status,cached:true};
+  return report;
+}
+export function staleWeb(report:WebReport,now=Date.now()){
+  return !!report.cached||report.items.some(it=>it.checked>now||now-it.checked>900000);
+}
+// Only compare literal observations. Equal numbers are not corroboration
+// when the scope, date or units are missing or different.
+function measurement(passage:string){
+  const matches=[...passage.matchAll(/(?:^|[\s(])(?:(₹|\$|€|£|INR\b|USD\b|EUR\b|GBP\b)\s*([−+-]?\d+(?:,\d{3})*(?:\.\d+)?)|([−+-]?\d+(?:,\d{3})*(?:\.\d+)?)\s*(%|percent|hours?|minutes?|km|kg|miles?|days?|years?|rupees?|°[cf]))(?=\s|$|[),.!?])(?![.,]\d)/gi)];
+  if(matches.length!==1)return;
+  const m=matches[0];
+  const label=m[1]||m[4],unit=label.toLowerCase().replace(/s$/,'');
+  const alias:Record<string,string>={percent:'%',rupee:'inr','₹':'inr','€':'eur'};
+  return {unit:alias[unit]??unit,raw:m[0].replace(/^[\s(]+/,''),
+    value:(m[2]||m[3]).replace(/,/g,'').replace('−','-').replace(/\.0+$/,'')};
+}
+function comparison(a:Evidence,b:Evidence,terms:string,mixed:boolean){
+  const negative=(s:string)=>/\b(?:not|never|no|without|cannot|neither|nahi|nahin)\b|n['’]t\b|नहीं/i.test(s);
+  if(negative(a.passage)!==negative(b.passage))
+    return mixed?'Ek source mein inkaar ya exception hai. Dono ki shartein check karo.':
+      'One passage includes a negative or exception. Check what it applies to.';
+  const left=measurement(a.passage),right=measurement(b.passage);
+  if(left&&right){
+    if(left.unit!==right.unit)return mixed?'Units ya currency alag hain. Seedha comparison nahi kar sakta.':
+      'The units or currencies differ. These numbers aren’t directly comparable.';
+    const years=(text:string)=>text.match(/\b(?:19|20)\d{2}\b/g)?.join(',')??'';
+    if(years(a.passage)!==years(b.passage))return mixed?'Saal match nahi ho rahe.':'The years don’t match across these passages.';
+    if(left.value!==right.value){
+      const figures=left.raw+(mixed?' aur ':' versus ')+right.raw+'. ';
+      return figures+(mixed?'Dono ke liye ek hi shartein confirm nahi hui.':'I couldn’t verify that the same conditions apply.');
+    }
+    return mixed?'Dono mein '+left.raw+' hai. Shartein alag ho sakti hain.':
+      'Both mention '+left.raw+'. Conditions may differ.';
+  }
+  const common=keywords(a.passage).filter(k=>k.length>=4&&!hits(terms,[k])&&hits(b.passage,[k])&&
+    !/^(?:that|this|which|these|have|their|they|also|when|than|into|more|most|been|some|other|such|where|only|both|there|were|about|occur|occurs|happen|happens|means|refers|takes|place|called|often|sometimes|usually|through|during|between|because|across|defined|known|including|around|over|many|while)$/.test(k));
+  // Prefer an actual shared phrase over joining two unrelated keywords.
+  const tokens=words(a.passage),second=' '+words(b.passage).join(' ')+' ';
+  for(let n=Math.min(8,tokens.length);n>=3;n--){
+    for(let i=0;i+n<=tokens.length;i++){
+      const span=tokens.slice(i,i+n);
+      if(!common.includes(span[0])||!common.includes(span[n-1]))continue;
+      const phrase=span.join(' ');
+      if(second.includes(' '+phrase+' ')&&a.passage.toLowerCase().includes(phrase)&&b.passage.toLowerCase().includes(phrase))
+        return mixed?'Dono mein “'+phrase+'” ka zikr hai.':'Both mention “'+phrase+'”.';
+    }
+  }
+  // Prefer the exact topic word over a stem-only overlap like change/changes.
+  const shared=common.filter(k=>words(b.passage).includes(k)).sort((x,y)=>y.length-x.length).find(k=>!/\d/.test(k)&&!/(?:ed|es|ing)$/.test(k));
+  if(shared)return mixed?'Dono mein '+shared+' ka zikr hai.':'Both discuss '+shared+'.';
+  return mixed?'Dono ka exact match confirm nahi hua.':'I couldn’t confirm the same details in both passages.';
+}
+export function webAnswer(report:WebReport,action?:SourceAction){
+  const {items,query:{mixed,terms},status}=report;
+  const a=action?.kind==='compare'?items[report.selected]??items[0]:items[0];
+  const b=items.find(item=>item!==a);
+  const quote=(item:Evidence)=>item.site+(mixed?' ke mutabik, ':' reports, ')+item.passage;
+  if(!a){
+    const why=status.find(s=>/offline|quota|timed out|denied|network|sign-in|payment/.test(s))||'No matching readable pages';
+    return (mixed?'Jawab verify nahi hua. ':'I couldn’t verify an answer. ')+why+'.';
+  }
+  if(staleWeb(report))return (mixed?'Purana result. ':'Earlier results only. ')+
+    (report.cached?'Refresh failed. '+(status.find(s=>/offline|quota|timed out|denied|network|sign-in|payment/.test(s))||'No readable matches')+'. ':'')+
+    'Last checked '+checkedTime(a.checked)+'.';
+  if(action?.kind==='list')return items.map((it,i)=>(i+1)+'. '+it.site).join('. ')+'.';
+  if(action?.kind==='read'&&items[action.index])return quote(items[action.index])+' Checked '+checkedTime(items[action.index].checked)+'.';
+  const limit=/\b(?:price|today|latest|current|now|hours|open|close|availability|shipping|discount|offer|stock|best|under)\b/.test(terms)?
+    (mixed?'Abhi ki details confirm nahi hui.':'Current conditions are unconfirmed.'):'';
+  const hours=scheduleIntent(keywords(terms));
+  const finding=hours?(!b?(mixed?'Sirf ek source mila. ':'Only one matching source. '):'')+
+    compareSchedule(a.passage,b?.passage,mixed):
+    b?comparison(a,b,terms,mixed):(mixed?'Sirf ek source mila.':'Only one matching source.');
+  const dates=b&&a.published&&b.published&&a.published.slice(0,10)!==b.published.slice(0,10)&&limit?
+    (mixed?'Publication dates alag hain.':'The publication dates differ.'):'';
+  return [limit,finding,dates,quote(a),b?quote(b):''].filter(Boolean).join(' ');
+
+}
+export function restoreWeb(value:any):WebReport|null{
+  if(!value||typeof value.query?.terms!=='string'||!permitted(value.query.terms)||typeof value.query.mixed!=='boolean'||
+    !Array.isArray(value.items)||value.items.length>4||!Number.isInteger(value.selected)||value.selected<0||
+    value.selected>=Math.max(1,value.items.length)||!Array.isArray(value.status)||value.status.some((v:unknown)=>typeof v!=='string'))return null;
+  for(const row of value.items){
+    const link=publicLink(row?.url);
+    if(!link||link.url!==row.url||link.site!==row.site||typeof row.title!=='string'||typeof row.passage!=='string'||
+      unsafe.test(row.passage)||!Number.isFinite(row.checked)||row.checked<=0||row.published!=null&&typeof row.published!=='string')return null;
+  }
+  return value;
+}

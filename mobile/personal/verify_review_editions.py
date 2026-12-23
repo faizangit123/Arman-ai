@@ -1,4 +1,8 @@
 """Check permissions and component visibility in the built x86_64 review pair."""
+import argparse
+import hashlib
+import json
+import zipfile
 import os
 import re
 import subprocess
@@ -15,7 +19,73 @@ def manifest(edition):
         text=True, encoding="utf-8", errors="replace")
 
 
-def check():
+def current_modules(mapping, directory, required):
+    sources, contents = mapping["sources"], mapping["sourcesContent"]
+    if len(sources) != len(contents):
+        raise AssertionError("Source map is incomplete")
+    found = set()
+    for source, bundled in zip(sources, contents):
+        path = source.replace("\\", "/")
+        if path.endswith("checkoutEntry.tsx"):
+            raise AssertionError("Fixture entry bundled")
+        if not re.fullmatch(r"/?[\w.-]+\.tsx?", path):
+            continue
+        name = path.lstrip("/")
+        if name in found or not isinstance(bundled, str):
+            raise AssertionError("Duplicate or unreadable source " + name)
+        file = directory / name
+        if not file.is_file() or file.read_text(encoding="utf8").strip() != bundled.replace("\r\n", "\n").strip():
+            raise AssertionError("Source mismatch for " + name)
+        found.add(name)
+    if required - found:
+        raise AssertionError("Missing production modules " + ", ".join(sorted(required - found)))
+    return found
+
+
+def check_bundle(edition, archive):
+    directory = Path(__file__).resolve().parent
+    generated = directory / "android/app/build/generated"
+    variant = "createBundle" + edition.capitalize() + "ReleaseJsAndAssets"
+    bundle = generated / "assets" / variant / "index.android.bundle"
+    if archive.read("assets/index.android.bundle") != bundle.read_bytes():
+        raise AssertionError("APK differs from generated bundle in " + edition)
+    path = generated / "sourcemaps/react" / (edition + "Release") / "index.android.bundle.map"
+    required = set("""
+        App.tsx calendarRequest.ts EventComposer.tsx dialogue.ts draftReview.ts communication.ts
+        mission.ts understanding.ts semanticReply.ts adaptive.ts qualification.ts PhoneTrialPanel.tsx
+        PhoneModelPanel.tsx onDevice.ts contextFacts.ts productReview.ts phoneTrial.ts presence.ts
+        assistant.ts turnTiming.ts goalPlan.ts marketplace.ts conversationPlan.ts webResearch.ts
+        liveResearch.ts meaning.ts deviceCall.ts companionTurn.ts goalRunner.ts forecastRain.ts
+        useAssistantWindow.ts audioEvidence.ts
+    """.split())
+    matched = current_modules(json.loads(path.read_bytes()), directory, required)
+    print(edition, len(matched), "top-level production sources match the map and APK bundle matches Gradle")
+
+
+def standalone_assets(edition, current=False):
+    directory = Path(__file__).resolve().parents[2] / "design/v6/review-apks"
+    apk = directory / ("Arman-V7-" + edition + "-emulator.apk")
+    with zipfile.ZipFile(apk) as z:
+        name = "assets/SmolLM2-360M-Instruct-Q4_K_M.gguf"
+        expected = "2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2"
+        if [p for p in z.namelist() if p.lower().endswith(".gguf")] != [name]:
+            raise AssertionError("Missing or unexpected phone model in " + edition)
+        if z.getinfo(name).file_size != 270590880 or z.getinfo("assets/index.android.bundle").file_size < 100000:
+            raise AssertionError("Invalid GGUF or missing local JavaScript bundle")
+        if current:
+            check_bundle(edition, z)
+        h = hashlib.sha256()
+        with z.open(name) as source:
+            for chunk in iter(lambda: source.read(1048576), b""):
+                h.update(chunk)
+        if h.hexdigest() != expected:
+            raise AssertionError("Phone model digest mismatch in " + edition)
+        print(edition, "bundled SmolLM2 digest and offline JavaScript verified")
+
+
+def check(current=False):
+    for edition in ("full", "shared"):
+        standalone_assets(edition, current)
     full, shared = manifest("full"), manifest("shared")
     for name in ("android.permission.SYSTEM_ALERT_WINDOW", "android.permission.SEND_SMS",
                  "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE",
@@ -36,4 +106,7 @@ def check():
 
 
 if __name__ == "__main__":
-    check()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--current-sources", action="store_true",
+                        help="Compare the APK to local Gradle assets and all top-level Metro TypeScript sources")
+    check(parser.parse_args().current_sources)

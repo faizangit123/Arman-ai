@@ -6,7 +6,7 @@ import {mailJobs} from './mailJobs';
 import {routines,routineTime} from './routines';
 import {notifyFollowUp} from './deskAlerts';
 import {goalHistory,recoverAvailableGoals} from './goalRunner';
-import {labels,stateOf,type Goal} from './goalPlan';
+import {labels,stateOf,taskOnHold,type Goal} from './goalPlan';
 import type {Appointment} from './DayAgenda';
 
 const worker=NativeModules.ArmanMailWork;
@@ -22,7 +22,7 @@ export function goalItem(goal:Goal):DeskItem|undefined{
   const current=goal.nodes.find(n=>n.state==='running'||n.state==='queued');
   const finished=goal.nodes.filter(n=>n.state==='done');
   const at=Math.max(goal.created,...finished.map(n=>n.finished??0));
-  const detail=!goal.reviewedPlan?'Review the proposed data sources':current?labels[current.tool]:waiting?waiting.text:
+  const detail=taskOnHold(goal)?status+' · Resume in Activity':!goal.reviewedPlan?'Review the proposed data sources':current?labels[current.tool]:waiting?waiting.text:
     finished.filter(n=>['save','remind','draft'].includes(n.tool)).map(n=>n.text).join(' · ')||finished.length+' steps verified';
   const group=status.startsWith('Completed')?'Completed':status==='In progress'?'In progress':'Needs attention';
   return {key:'goal-'+goal.id+'-'+status,title:goal.request,detail:detail.slice(0,240),group,rank:group==='Needs attention'?75:group==='In progress'?55:5,at,goal:goal.id};

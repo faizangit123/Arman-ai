@@ -84,3 +84,5 @@ The Android patch requests a GLES3 TextureView and a prepared private asset stre
 | X20 | Touch | Compression, wink and return |
 
 Additional takes are Gaze, Turntable, Blink, Alert, Tired and Drowsy. File name case matters. The viewer and patch share the same motionDirector.ts. Normal playback is event driven and does not cycle through every expression for decoration.
+
+**[Voice coverage and delivery](../../../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Start speaking motion from playback events. Stop on interruption or lost audio focus and preserve reduced motion settings. Recovery must not animate as successful playback.

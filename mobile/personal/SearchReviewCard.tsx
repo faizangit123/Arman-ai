@@ -116,6 +116,10 @@ export function SearchReview({value,fares,previous,openTrip,pause,busy,save,city
       </View>
     </>:<Text selectable style={s.query}>{searchQuery(value)}</Text>}
     {!editing&&fares}
+    {!editing&&value.kind!=='web'&&!fares&&<Text style={d.subtitle} accessibilityLiveRegion="polite">
+      {value.kind==='rail'?'No live rail connection. Seats, waitlist, cancellation terms and total fare are unverified.':
+        'No live flight connection. Seats, baggage, refund rules and total fare are unverified.'}
+    </Text>}
     <Text style={d.muted}>{editing?'Only the reviewed search will be used.':'Opening Google sends the displayed search to Google. Verify results there.'}
       {edit.kind!=='web'?' Check live fares, payment and ticket status with the provider.':''}</Text>
     {!!(status||(!editing&&previous))&&<Text accessibilityLiveRegion="polite" style={d.subtitle}>{status||previous}</Text>}

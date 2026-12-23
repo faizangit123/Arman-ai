@@ -57,3 +57,5 @@ The existing verify_design.py and verify_motion.py target earlier labels, naviga
 - Use a real current public question. Open supporting sources and verify timestamps. Repeat with lost network and a depleted free quota. Show the real limitation.
 - Exercise provider-approved test checkout or a sandbox with no real charge. Cover explicit voice approval, refusal, stale approval, changed fees, interrupted authentication, duplicate taps and timeout after submission. Reconcile with the provider before retry. Never call a sandbox outcome a live purchase.
 - Save a preference, correct it by voice, relaunch, forget it and verify derived lookups no longer return it. Verify temporary sessions leave no chat or fact history after restart. Review request payloads and logs using synthetic data. Distinguish on-device storage from information sent to enabled providers.
+
+**[Voice coverage and delivery](../ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Exercise plan, chat, short and document turns in all three language modes. Check speech intent, correct facts, single delivery, interruption and continuity after process restart. Record missing physical checks explicitly.

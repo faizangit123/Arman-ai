@@ -86,31 +86,75 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
     @ReactMethod fun play(id:String,text:String,language:String,rate:Double,result:Promise) {
         main.post {
             finish("stopped",true)
-            val handoff=id.startsWith("overlay-") && FloatingControl.visible() &&
-                VoiceLifecycle.consumeHandoff() &&
-                text in setOf("I opened it. Tap me to continue.","Khol diya. Main yahin hoon.")
-            if(id.startsWith("overlay-") && !handoff){result.resolve("stopped");return@post}
+            if(id.startsWith("overlay-")){result.resolve("stopped");return@post}
             if(ctx.getSystemService(KeyguardManager::class.java).isDeviceLocked ||
                 !ctx.getSystemService(PowerManager::class.java).isInteractive){result.resolve("background");return@post}
-            if(!handoff && (ctx.lifecycleState!=com.facebook.react.common.LifecycleState.RESUMED || ctx.currentActivity==null)){
+            if((ctx.lifecycleState!=com.facebook.react.common.LifecycleState.RESUMED || ctx.currentActivity==null)){
                 result.resolve("background");return@post
             }
             active=Turn(id,text,language,rate.toFloat(),result)
             main.postDelayed(deadline,6500L)
-            try {
-                if(engine==null) {
-                    val current=++generation
-                    engine=TextToSpeech(ctx.applicationContext){ status -> main.post {
-                        if(generation!=current)return@post
-                        if(status!=TextToSpeech.SUCCESS){releaseEngine();finish("engineError",false);return@post}
-                        ready=true
-                        engine?.setAudioAttributes(attrs)
-                        engine?.setOnUtteranceProgressListener(listener)
-                        synthesize()
-                    } }
-                } else if(ready)synthesize()
+            try{
+                if(ready)synthesize() else initializeSpeechEngine()
             }catch(_:RuntimeException){releaseEngine();finish("engineError",false)}
         }
+    }
+    private var pendingPath:(()->Unit)?=null
+    private fun initializeSpeechEngine(){
+        if(engine!=null)return
+        val current=++generation
+        engine=TextToSpeech(ctx.applicationContext){ status -> main.post {
+            if(generation!=current)return@post
+            if(status!=TextToSpeech.SUCCESS){
+                releaseEngine();finish("engineError",false)
+            }else{
+                ready=true
+                engine?.setAudioAttributes(attrs)
+                engine?.setOnUtteranceProgressListener(listener)
+            }
+            pendingPath?.invoke();pendingPath=null
+            if(ready)synthesize()
+        } }
+    }
+
+    // Query the speech stack without recording or producing sound. Multiple
+    // routes, missing packs and indeterminate outputs have no portable proof.
+    private fun offlineVoice(tts:TextToSpeech,language:Locale)=tts.voices.orEmpty().filter { voice ->
+        !voice.isNetworkConnectionRequired && voice.locale.language==language.language &&
+            TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in voice.features.orEmpty()
+    }.maxWithOrNull(compareBy<android.speech.tts.Voice>(
+        {it.locale==language},{it.locale.country==language.country},
+        {it.quality},{-it.latency},{it.name}))
+
+    private fun path(tag:String,rate:Float):String? {
+        if(Build.VERSION.SDK_INT<33||!ready||audio.isStreamMute(AudioManager.STREAM_MUSIC))return null
+        val tts=engine?:return null
+        val voice=offlineVoice(tts,Locale.forLanguageTag(tag))?:return null
+        val route=audio.getAudioDevicesForAttributes(attrs).singleOrNull()?:return null
+        val provider=tts.defaultEngine?:return null
+        val version=ctx.packageManager.getPackageInfo(provider,0).longVersionCode
+        // No Bluetooth names, addresses, microphone samples or transcripts.
+        return listOf("Android-on-device",Build.VERSION.INCREMENTAL,provider,version,voice.name,tag,rate,
+            route.type,route.id).joinToString("|")
+    }
+    @ReactMethod fun voicePath(tag:String,rate:Double,result:Promise){
+        main.post {
+            if(ctx.lifecycleState!=com.facebook.react.common.LifecycleState.RESUMED||pendingPath!=null){
+                result.resolve(null);return@post
+            }
+            val resolve:()->Unit={result.resolve(runCatching{path(tag,rate.toFloat())}.getOrNull())}
+            if(ready){resolve();return@post}
+            pendingPath=resolve
+            main.postDelayed({
+                if(pendingPath===resolve){pendingPath=null;result.resolve(null)}
+            },2200)
+            try{initializeSpeechEngine()}catch(_:RuntimeException){pendingPath=null;result.resolve(null)}
+        }
+    }
+    private var startPath:String?=null
+    private var completedPath:Pair<String,String>?=null
+    @ReactMethod fun completedVoicePath(id:String,result:Promise){
+        main.post {result.resolve(completedPath?.takeIf{it.first==id}?.second)}
     }
     private fun synthesize(){
         val turn=active?:return
@@ -130,7 +174,13 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
             }
             if(granted!=AudioManager.AUDIOFOCUS_REQUEST_GRANTED){finish("focusDenied",false);return}
             val language=if(turn.locale.isBlank())Locale.getDefault() else Locale.forLanguageTag(turn.locale)
-            if(tts.setLanguage(language)<TextToSpeech.LANG_AVAILABLE){finish("languageUnavailable",false);return}
+            // Android may choose a network voice even for an installed language.
+            // Keep private replies offline and never request a pack while speaking.
+            val selected=offlineVoice(tts,language)
+            if(selected==null || tts.setVoice(selected)!=TextToSpeech.SUCCESS ||
+                tts.voice?.let { it.name==selected.name && !it.isNetworkConnectionRequired }!=true){
+                finish("languageUnavailable",false);return
+            }
             tts.setSpeechRate(turn.rate.coerceIn(.6f,1.6f))
             if(tts.speak(turn.text,TextToSpeech.QUEUE_FLUSH,null,turn.id)!=TextToSpeech.SUCCESS)finish("engineError",false)
         }catch(_:RuntimeException){finish("engineError",true)}
@@ -144,6 +194,8 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
                 FloatingControl.phase("Speaking")
                 FloatingControl.caption(turn.text.substringBefore(" "))
             }
+            startPath=runCatching { path(turn.locale,turn.rate) }.getOrNull()
+            completedPath=null
             turn.started=true;SpeechPulse.last=android.os.SystemClock.uptimeMillis()
             main.removeCallbacks(deadline)
             main.postDelayed(deadline,(turn.text.length*135L+9000L).coerceAtLeast(15000L))
@@ -169,6 +221,10 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
     }
     private fun finish(reason:String,stop:Boolean){
         val turn=active?:return
+        val before=startPath
+        if(turn.started&&reason=="done"&&before!=null&&before==runCatching{path(turn.locale,turn.rate)}.getOrNull())
+            completedPath=turn.id to before
+        startPath=null
         active=null;main.removeCallbacks(deadline)
         if(turn.id.startsWith("overlay-")){
             FloatingControl.phase("Idle")

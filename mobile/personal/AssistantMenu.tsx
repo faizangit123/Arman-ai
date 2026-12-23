@@ -1,5 +1,6 @@
 import React,{useState} from 'react';
-import {Modal,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
+import {Modal,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import {useAssistantWindow} from './useAssistantWindow';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {X,type LucideIcon} from './icons';
 import {Wordmark,paper,inkText} from './Ivory';
@@ -9,13 +10,13 @@ import {design} from './design';
 export type DestinationRow={disabled?:boolean;title:string;detail:string;icon:LucideIcon;open:()=>void;group:'Your day'|'Actions'|'Settings'};
 export function AssistantMenu({rows,close,initial='Your day'}:{rows:DestinationRow[];close:()=>void;initial?:DestinationRow['group']}){
   const [group,select]=useState(initial),[query,search]=useState('');
-  const {width,fontScale}=useWindowDimensions(),safe=useSafeAreaInsets(),reduce=useReducedMotion();
+  const {width,fontScale}=useAssistantWindow(),safe=useSafeAreaInsets(),reduce=useReducedMotion();
   const term=query.trim().toLocaleLowerCase();
   const shown=rows.filter(r=>term?(r.title+' '+r.detail).toLocaleLowerCase().includes(term):r.group===group);
   return <Modal transparent visible animationType={reduce===false?'fade':'none'} onRequestClose={close}>
     <View style={s.scrim} accessibilityViewIsModal>
       <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={close}/>
-      <View style={[s.sheet,{width:Math.min(fontScale>1.3?420:344,width*(fontScale>1.3?.97:.84)),paddingLeft:14+safe.left,paddingTop:8+safe.top,paddingBottom:6+safe.bottom}]}>
+      <View style={[s.sheet,{width:Math.min(fontScale>1.3?420:344,width*(fontScale>1.3?.97:.84)),paddingLeft:14+safe.left,paddingRight:14+safe.right,paddingTop:8+safe.top,paddingBottom:6+safe.bottom}]}>
         <View style={s.head}><Wordmark/><Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={close} style={s.close}><X size={22} color={inkText}/></Pressable></View>
         <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{paddingBottom:20}}>
           <TextInput accessibilityLabel="Search Arman menu" placeholder="Find a tool or setting" placeholderTextColor="#75675E"

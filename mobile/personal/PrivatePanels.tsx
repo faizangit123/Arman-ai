@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {AppState,Image,KeyboardAvoidingView,Modal,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
+import {AppState,Image,KeyboardAvoidingView,Modal,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import {useAssistantWindow} from './useAssistantWindow';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {ArrowLeft} from './icons';
 import {inkText,paper} from './Ivory';
@@ -41,7 +42,7 @@ export function PickPhoto({close,select}:{close:()=>void;select:(library:boolean
   </Panel>;
 }
 export function ReviewPhoto({uri,retake,remove,replace,describe,busy}:{uri:string;retake:()=>void;remove:()=>void;replace:()=>void;describe:(question:string)=>void;busy:boolean}){
-  const {height}=useWindowDimensions();
+  const {height}=useAssistantWindow();
   const [loaded,load]=useState<'loading'|'ready'|'failed'>('loading');
   const [question,edit]=useState(''),[review,showReview]=useState(false);
   const list=useRef<ScrollView>(null);

@@ -7,6 +7,8 @@ import {CalendarDays} from './icons';
 import {design} from './design';
 import {d} from './Dashboard';
 
+import type {CalendarDraft} from './calendarRequest';
+
 type Draft={title:string;at?:number;minutes:number};
 const key='calendar.manualDraft.v1';
 let write=Promise.resolve();
@@ -14,7 +16,7 @@ function persist(value:Draft|null){
   write=write.catch(()=>{}).then(()=>value?SecureStore.setItemAsync(key,JSON.stringify(value)):SecureStore.deleteItemAsync(key));
   return write;
 }
-export function EventComposer({close,review}:{close:()=>void;review:(command:string)=>void}){
+export function EventComposer({close,review}:{close:()=>void;review:(event:CalendarDraft)=>void}){
   const [draft,setDraft]=useState<Draft>({title:'',minutes:30}),latest=useRef(draft);
   const [ready,setReady]=useState(false),[issue,setIssue]=useState(''),saving=useRef(false);
   useEffect(()=>{
@@ -41,8 +43,7 @@ export function EventComposer({close,review}:{close:()=>void;review:(command:str
     try{
       await persist(draft);
       if(!submit){close();return;}
-      const pad=(n:number)=>String(n).padStart(2,'0');
-      review('Schedule a meeting called '+draft.title.trim()+' on '+at.getFullYear()+'-'+pad(at.getMonth()+1)+'-'+pad(at.getDate())+' at '+pad(at.getHours())+':'+pad(at.getMinutes())+' for '+draft.minutes+' minutes');
+      review({title:draft.title.trim(),start:+at,end:+at+draft.minutes*60000});
     }catch{setIssue('Could not save this draft on the phone.');saving.current=false;}
   }
   return <Sheet fullHeight title="New event" close={()=>{if(ready)void finish(false);else close();}}>

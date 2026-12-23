@@ -2,53 +2,16 @@ import {NativeModules} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import * as FS from 'expo-file-system/legacy';
 import {travelBudget,travelBudgetEmpty,saveInNewFolder} from './travelBudget';
-import {checkPage,describePrices,priceRequest,type Evidence} from './marketplace';
 import {newFile,editDraft,webTarget,revision,type Creation} from './companionLogic';
 
 const api=NativeModules.ArmanApps;
 const scope='voice.workspace.v1';
-type State={saved?:{id:string;tree:string;name:string;checksum:string};last?:Creation;pending?:Creation;until?:number;folder?:string;busy?:boolean;products?:Evidence[];checking?:AbortController};
+type State={saved?:{id:string;tree:string;name:string;checksum:string};last?:Creation;pending?:Creation;until?:number;folder?:string;busy?:boolean};
 export async function companionTurn(s:State,input:string,hinglish:boolean):Promise<string|undefined>{
   const q=input.trim(),cmd=q.replace(/[.!?]+$/,'');
   if(s.busy)return "I’m still working on the previous file.";
   if((s.until??0)<Date.now()){s.pending=undefined;s.last=undefined;s.folder=undefined;s.saved=undefined}
   const pick=(a:string,b:string)=>hinglish?b:a;
-  const previous=s.products;
-  s.products=undefined;
-  s.checking?.abort();
-  s.checking=undefined;
-  const pages=priceRequest(q);
-  if(pages){
-    if(!pages.length)return 'Use one public Amazon India or Flipkart product link, or compare one link from each store.';
-    const controller=new AbortController();
-    s.checking=controller;
-    const timer=setTimeout(()=>controller.abort(),10000);
-    try{
-      const rows=await Promise.all(pages.map(page=>checkPage(page,controller.signal)));
-      if(s.checking!==controller)return 'I stopped the price check.';
-      s.products=rows;
-      return describePrices(rows);
-    }finally{
-      if(s.checking===controller)s.checking=undefined;
-      clearTimeout(timer);
-    }
-  }
-  if(previous){
-    const choice=/^(?:show|open) (?:me )?(?:the )?(amazon|flipkart|first|second|pehla|doosra)(?: one| page| offer)?$/i.exec(cmd)?.[1].toLowerCase();
-    const generic=/^(?:yes|show (?:me|it)(?: to me)?|open (?:the )?(?:offer|page)|dikhao|haan dikhao)$/i.test(cmd);
-    if(choice||generic){
-      if(previous.some(row=>Date.now()<row.time||Date.now()-row.time>=120000))return 'That price check expired. Please check the links again.';
-      const selected=generic?(previous.length===1?previous[0]:undefined):
-        choice==='first'||choice==='pehla'?previous[0]:choice==='second'||choice==='doosra'?previous[1]:
-        previous.find(row=>row.site.toLowerCase()===choice);
-      if(!selected){
-        s.products=previous;
-        return 'Which page? Say '+previous.map(row=>'“show '+row.site+'”').join(' or ')+'.';
-      }
-      await api.openWebsite(selected.url);
-      return pick('Opened the '+selected.site+' page. Confirm the final total and eligibility there.',selected.site+' khol diya. Final price aur eligibility wahin check karein.');
-    }
-  }
   const rule=/^(?:when |next time )(.{1,60}?) (?:next )?(?:messages|texts)(?: me)?(?: on whatsapp)?[, ]+(?:auto[- ]?reply|reply automatically)(?: with)?[, ]+(.{1,500})$/i.exec(q);
   const act=rule?'review':/^enable this auto reply$/i.test(cmd)?'enable':/^(?:stop|cancel|disable) auto ?repl(?:y|ies)$/i.test(cmd)?'stop':/^auto ?reply status$/i.test(cmd)?'status':null;
   if(act){

@@ -18,6 +18,30 @@ For [intelligence, natural voice and autonomous execution](../../docs/INTELLIGEN
 
 Follow [the build workflow](../../docs/IMPLEMENTATION_WORKFLOW.md). Track each background build by edition, input revision, local changes, output and log. Keep Metro inputs stable while bundling, continue independent coding, and confirm which sources an artifact contains before attributing device results to it.
 
+## Connected public research
+
+Use the D environment on Windows. Build the normal editions before starting an empty read-only emulator. The checkout test entry is excluded from these builds. Use a dedicated emulator serial, check the AVD name and confirm there are no accounts, real personal inputs or retained workflows on the boot. The commands below exercise public, read-only questions through the keyboard. The app may speak if its settings and Android permit. Neither the UI nor a callback proves audible speech.
+
+~~~powershell
+Set-Location -LiteralPath 'D:\Projects\Arman-AI-V6' -ErrorAction Stop
+. .\scripts\Use-ArmanD.ps1
+$env:PYTHONUTF8='1'
+$env:ARMAN_TEST_SUBJECT='solar eclipse'
+$env:ARMAN_TEST_REFRESH='1'
+python -B -u mobile/personal/verify_public_web.py adb $serial design/v6/review-apks/Arman-V7-full-emulator.apk
+~~~
+
+Set the subject to a new non-sensitive topic containing letters and spaces. Set ARMAN_TEST_MIXED to 1 for a Hinglish question. On an isolated boot initially in airplane mode with Wi-Fi off, set ARMAN_TEST_RECONNECT to 1 to restore the network between keyboard onboarding and the first question. This option changes connectivity on the chosen test emulator. Leave it unset for a connected start. Use a fresh boot for Shared with Arman-V7-shared-emulator.apk. Keep any captures and provider errors private. Record build, window, provider, source URLs, UTC times, scoped observation and any missing check in the handoff.
+
+The grouped check in mobile/personal/verify_research_group.py accepts the same three command arguments. Confirm source attribution for each question by inspecting the active result after “read question two”. A grouped count alone cannot show that both were independently verified. For interruption, consider the read unfinished until a replacement answer or an explicit stopped state appears. Validate physical speech separately with the microphone permission and the owner's active recognition preference. Do not repeat a failed language download.
+
+The connected evidence reader checks the publisher on each source button against the displayed link, the source's UTC time and a single answer with both attributions. Refresh needs two newer source checks. Use ARMAN_TEST_CORRECTION for a different public subject without overlapping words. Set ARMAN_TEST_TIMING to 1 for the optional typed timing panel. ARMAN_TEST_GROUP accepts two distinct public topics separated by a comma. Use only test subjects suitable for public disclosure. Swipe coordinates come from the current app scroll container.
+
+For hardware verification, use the normal voice entry and the user's existing recognition preference. “Show turn timing” displays elapsed milliseconds after request acceptance, including progress, result readiness and available Android playback callbacks. A returned stop call does not show when sound stopped. Record actual audible onset, caption alignment and audible interruption separately for English and Hinglish. The app keeps one timing sample in memory and never stores audio in that sample. Keep any personal session details and device captures outside Git.
+
+For the local synthetic workload use Node 24 with --experimental-strip-types --test mobile/personal/parallelReads.test.mjs. It reports peak jobs in progress and queue and settlement times. It makes no web requests. Run node --experimental-strip-types mobile/personal/verification/researchEvaluation.mjs for the language routing cases. Treat previously evaluated examples as regressions and use new unseen cases to measure subsequent improvements.
+
+
 Verify [open-web voice research](../../docs/WEB_RESEARCH.md) on a normal connected Android build. Choose an unfamiliar non-news question. Record discovered domains and checked times separately from audible playback.
 
 ## Connected acceptance
@@ -133,7 +157,7 @@ The script handles keyboard setup, grants Calendar read and Notifications on the
 
 ## One WhatsApp reply
 
-From the prepared Windows checkout run `& .\mobile\personal\verify_one_reply.ps1`. This invokes the Kotlin compiler in the existing Gradle 8.14.3 distribution. The fake in verification/OneReplyTest.kt supplies clocks, permission checks, status storage and the submission callback. The test never requests notification access or sends a message. It covers the production OneReply decision. After both review builds, run `python -B mobile/personal/verify_review_editions.py`. It uses aapt to check the packaged Full receiver and listener visibility and Shared exclusions. The Android listener, system action and persistence adapter need separate execution evidence.
+From the prepared Windows checkout run `& .\mobile\personal\verify_one_reply.ps1`. This invokes the Kotlin compiler in the existing Gradle 8.14.3 distribution. The fake in verification/OneReplyTest.kt supplies clocks, permission checks, status storage and the submission callback. The test never requests notification access or sends a message. It covers the production OneReply decision. After both review builds, run `python -B mobile/personal/verify_review_editions.py --current-sources`. This checks that the local APK bundles match the generated Gradle assets and verifies the top-level Metro TypeScript source contents against the working tree. It requires the local source maps. The verifier also checks the bundled model digest and uses aapt to check Full receiver and listener visibility and Shared exclusions. Omit the flag only when inspecting APKs without their generated outputs. That inspection cannot establish source correspondence. The Android listener, system action and persistence adapter need separate execution evidence.
 
 For the negative Android test, use a fresh disposable Full ArmanV6 profile in airplane mode with Wi-Fi off, no WhatsApp installation and no listener grant. The check requests a review and verifies the disabled status. It never issues the enable command.
 
@@ -180,3 +204,5 @@ For Calendar denial and return from Android Settings, use a profile with no remi
 ~~~powershell
 python -B mobile/personal/verify_meeting_lookup_access.py adb emulator-5568 design/v6/review-apks/Arman-V7-shared-emulator.apk
 ~~~
+
+**[Voice coverage and delivery](../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Record source revision, edition, ABI and bundled model for each artifact. Verify actual inference and voice separately on hardware. Work on independent routes during builds and reconcile any source drift.

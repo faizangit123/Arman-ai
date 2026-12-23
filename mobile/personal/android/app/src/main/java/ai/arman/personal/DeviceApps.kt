@@ -222,7 +222,7 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
             val keys=arrayOf(id,title,start.toString(),end.toString())
             val exists=resolver.query(events,arrayOf("_id"),filter,keys,null)?.use { it.moveToFirst() }
                 ?: error("Calendar query unavailable")
-            if(exists){p.resolve("Already on your calendar.");return}
+            if(exists){p.resolve(Arguments.createMap().apply { putString("state","present") });return}
             val conflicts=calendarConflicts(resolver,calendar,title,start,end)
             if(conflicts.signature.isNotEmpty() && conflicts.signature!=reviewedSignature){
                 p.resolve(conflicts.response());return
@@ -237,7 +237,7 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
                 it.moveToFirst() && it.getLong(0)==calendar && it.getString(1)==title && it.getLong(2)==start && it.getLong(3)==end
             }
             check(verified==true)
-            p.resolve("Saved and verified on your calendar.")
+            p.resolve(Arguments.createMap().apply { putString("state","inserted") })
         } catch(e:Exception){
             p.reject("CALENDAR_WRITE",if(inserted) "Android accepted the event but verification failed. Check your calendar." else "Could not save this event. Check the time, calendar and permissions.",e)
         }

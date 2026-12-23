@@ -23,12 +23,14 @@ export function homeFrame(size:number,center:number,headerBottom:number,viewport
   return {side,frame,top:heroOffset(center,headerBottom,frame,viewport)};
 }
 export function dockLayout(width:number,kind:'home'|'result'|'compact'){
-  const gutter=width<=360?18:24;
+  const nominal=kind==='home'?68:kind==='result'?64:58;
+  // Two 50dp side keys and the 1.5dp outline on either side of the rail.
+  const dial=Math.max(48,Math.min(nominal,Math.floor(width-103)));
+  const gutter=Math.min(width<=360?18:24,Math.max(0,Math.floor((width-103-dial-12)/2)));
   const content=Math.min(480,Math.max(0,width-2*gutter));
-  const dial=kind==='home'?68:kind==='result'?64:58;
   const offset=Math.min(118,Math.round(content*.324));
   // Keep the outer targets inside the rail even in a narrow split window.
-  const gap=Math.max(0,Math.min(offset-(dial+50)/2,(content-dial-100)/2));
+  const gap=Math.max(0,Math.min(offset-(dial+50)/2,(content-dial-103)/2));
   return {gutter,content,dial,gap};
 }
 export function stageSize(width:number,height:number,fontScale:number,session:boolean,hasCard:boolean) {

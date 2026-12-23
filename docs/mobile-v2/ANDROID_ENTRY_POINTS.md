@@ -58,3 +58,5 @@ Personal overview is available from Home and the Your day menu. Upcoming events,
 | 30 · Floating assistant | Full edition → Connections → floating assistant | Opens compact conversation; expand, minimize, hide, show, quit or drag to an edge. Android accessibility actions also move it between edges or heights. |
 
 Voice quality depends on the installed Android recognizer and audio route. Mail reads and submissions require authorized accounts. Live WhatsApp replies require a current notification with a reply action. The sharing APK omits the notification listener, direct SMS and overlay.
+
+**[Voice coverage and delivery](../ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Trace microphone, overlay, app return, notification and permission callbacks into the same task revision and voice outcome. Revalidate pending approval and restore the receipt safely after recreation.

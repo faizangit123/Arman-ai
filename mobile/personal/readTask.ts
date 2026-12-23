@@ -1,33 +1,50 @@
+import {parallelReads} from './parallelReads.ts';
 import {readTools,type ReadTool} from './devicePlan.ts';
 
 export type ReadTask={steps:ReadTool[];results:Partial<Record<ReadTool,string>>;errors:Partial<Record<ReadTool,string>>;cancelled:boolean;meeting?:string};
-export function newReadTask(steps:ReadTool[]):ReadTask{
-  if(steps.length<2 || steps.length>Object.keys(readTools).length || new Set(steps).size!==steps.length ||
+export function newReadTask(steps:ReadTool[],pairedWithResearch=false):ReadTask{
+  if(steps.length<(pairedWithResearch?1:2) || steps.length>Object.keys(readTools).length || new Set(steps).size!==steps.length ||
     !steps.every(step=>Object.prototype.hasOwnProperty.call(readTools,step)))throw Error('Invalid phone task.');
   return {steps:[...steps],results:{},errors:{},cancelled:false};
 }
 export function taskPending(task:ReadTask){return !task.cancelled && task.steps.some(step=>task.results[step]===undefined);}
 export async function executeReads(task:ReadTask,options:{
   save:(task:ReadTask)=>Promise<void>;cancelled:()=>boolean;
-  only?:ReadTool;
+  only?:ReadTool;workers?:number;
   read:(step:ReadTool)=>Promise<string>;progress:(step:ReadTool,index:number)=>void;
 }){
-  for(const [i,step] of task.steps.entries()){
-    if(task.cancelled || options.cancelled())break;
-    if(options.only && options.only!==step)continue;
-    if(task.results[step]!==undefined)continue;
-    options.progress(step,i);
-    try{
-      const result=await options.read(step);
-      if(options.cancelled())break;
-      task.results[step]=result.length>8000?result.slice(0,8000)+'\n(Preview shortened.)':result;
-      delete task.errors[step];
-    }catch(error){
-      if(options.cancelled())break;
-      task.errors[step]=error instanceof Error?error.message:'This source is unavailable.';
+  const stopped=()=>task.cancelled||options.cancelled();
+  const jobs=task.steps.filter(step=>(!options.only||options.only===step)&&task.results[step]===undefined);
+  // The model can order sources, but cannot add tools or authorize writes.
+  // Serialize access to calendar UI and the active message selection separately.
+  const lanes:Partial<Record<ReadTool,string>>={
+    nextMeeting:'calendar',todayAgenda:'calendar',tomorrowAgenda:'calendar',
+    inbox:'messages',whatsapp:'messages',commitments:'facts',preferences:'facts',
+  };
+  let saves=Promise.resolve();
+  const save=()=>{
+    const snapshot={...task,steps:[...task.steps],results:{...task.results},errors:{...task.errors}};
+    // Never let a pending snapshot from before cancellation revive this task.
+    saves=saves.then(()=>stopped()?undefined:options.save(snapshot));
+    return saves;
+  };
+  await parallelReads(jobs,{
+    workers:options.workers??3,stopped,lane:step=>lanes[step],
+    run:async step=>{
+      options.progress(step,task.steps.indexOf(step));
+      if(stopped())return;
+      try{
+        const result=await options.read(step);
+        if(stopped())return;
+        task.results[step]=result.length>8000?result.slice(0,8000)+'\n(Preview shortened.)':result;
+        delete task.errors[step];
+      }catch(error){
+        if(stopped())return;
+        task.errors[step]=error instanceof Error?error.message:'This source is unavailable.';
+      }
+      await save();
     }
-    await options.save(task);
-  }
+  });
   if(options.cancelled()){task.cancelled=true;await options.save(task);}
   return task;
 }

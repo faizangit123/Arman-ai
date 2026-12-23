@@ -1,5 +1,9 @@
 # Arman AI development
 
+## Active implementation batch
+
+On startup, resume and compaction apply [MODEL-14 through MODEL-19](docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery) together with MODEL-10 through MODEL-13 and the full checklist. This is the current delivery order for implementation. Repair short and document voice eligibility, semantic accuracy and speech recovery while advancing typed reminder approvals and permission returns. Continue other independent V6 production work during builds or blocked device checks. Move from each completed batch to the next open item without waiting for another prompt. Keep cold and warm evidence, device proof and host tests distinct.
+
 ## Natural conversation and implied requests
 
 On startup, resume and compaction apply [natural conversation and implied requests](docs/NATURAL_CONVERSATION.md) within the active intelligence and phone model work. Implement TALK-01 through TALK-06 through the real Android conversation path. Infer the user's goal and necessary reads beyond exact phrase matches. Preserve authorization, explicit exclusions and verified outcomes. Evaluate unseen language independently from regression examples. Continue the adaptive selector and other V6 work without discarding active changes.

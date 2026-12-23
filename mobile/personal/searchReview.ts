@@ -1,3 +1,5 @@
+import {privateTripClause,travelPhrase} from './tripLanguage.ts';
+
 type TripFields={from:string;to:string;day:string;time:string;travellers:number;travelClass?:string;budget?:string};
 export type Flight=TripFields&{kind:'flight'};
 export type Trip=Flight|(TripFields&{kind:'rail'});
@@ -13,7 +15,7 @@ export function withDeparture(v:SearchDraft,city:string):SearchDraft{
 }
 const weekdays=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 const hourWords=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
-const dayPattern=/^(today|tomorrow|(?:next |this )?(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)|\d{4}-\d\d-\d\d)$/i;
+const dayPattern=/^(today|tomorrow|day after tomorrow|(?:next |this )?(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)|\d{4}-\d\d-\d\d)$/i;
 export function localDate(d:Date){
   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 }
@@ -26,7 +28,7 @@ export function dayOfTravel(raw:string,now=new Date()){
   }
   const date=new Date(now);
   const dow=weekdays.indexOf(s.replace(/^(?:next|this) /,''));
-  const offset=s==='today'?0:s==='tomorrow'?1:((dow-now.getDay()+7)%7||(s.startsWith('this ')?0:7));
+  const offset=s==='today'?0:s==='tomorrow'?1:s==='day after tomorrow'?2:((dow-now.getDay()+7)%7||(s.startsWith('this ')?0:7));
   date.setDate(now.getDate()+offset);
   return localDate(date);
 }
@@ -79,6 +81,7 @@ export function validDraft(value:unknown):value is SearchDraft{
 }
 export function reviewIssue(v:SearchDraft,now=new Date()){
   if(v.kind==='web')return v.query.trim()?'':'What would you like to search for?';
+  if([v.from,v.to,v.time].some(privateTripClause))return 'Keep only public travel details. Remove personal identifiers, payment details and other actions.';
   if(v.budget==='invalid')return 'Give a total budget in whole rupees, like 5000.';
   if(v.travelClass==='invalid')return v.kind==='rail'?'Which rail class, such as Sleeper or 3A?':'Which cabin, such as Economy or Business?';
   if(!v.from.trim())return 'Which city are you leaving from?';
@@ -108,8 +111,8 @@ export function searchUrl(v:SearchDraft,now=new Date()){
   return 'https://www.google.com/search?q='+encodeURIComponent(searchQuery(v));
 }
 export function searchTurn(text:string,active:SearchDraft|null,now=new Date()):SearchDraft|null|undefined{
-  const q=normalizeRequest(text)
-    .replace(/[०-९]/g,d=>String(d.charCodeAt(0)-0x966))
+  const original=normalizeRequest(text).replace(/[०-९]/g,d=>String(d.charCodeAt(0)-0x966));
+  const q=(travelPhrase(original,active&&active.kind!=='web'?active:undefined)??original)
     .replace(/^(?:मुझे )?(.{2,55}?) से (.{2,55}?) (?:की |के लिए )?(ट्रेन|फ्लाइट)(?: टिकट)? (?:दिखाओ|ढूंढो|खोजो)$/u,
       (_,from,to,mode)=>'find '+(mode==='ट्रेन'?'train':'flight')+' from '+from+' to '+to)
     .replace(/^(.+?) रुपये तक$/u,'budget $1')
@@ -143,9 +146,12 @@ export function searchTurn(text:string,active:SearchDraft|null,now=new Date()):S
     const when=/\s+(?:(?:in the )?(?:morning|afternoon|evening|night)|after (?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?:\s*(?:in the )?(?:am|pm|morning|evening))?)$/i.exec(destination);
     const time=when?searchTurn(when[0].trim(),emptyTrip(),now):null;
     if(when&&time?.kind==='flight')destination=destination.slice(0,when.index);
+    // Do not attach a conflicting preference to the city and hand it to a browser.
+    if(/\b(?:under|up to|within|budget|for (?:\d+|one|two|three|four|five|six|seven|eight|nine) (?:people|adults?|passengers?)|tomorrow .+ tomorrow)\b/i.test(destination))
+      return {...emptyTrip(),kind,from:request[2]??'',to:'',budget:'invalid'};
     const words=destination.split(/\s+/);
     let day='';
-    for(let n=2;n>=1;n--){
+    for(let n=3;n>=1;n--){
       if(words.length<=n)continue;
       const parsed=dayOfTravel(words.slice(-n).join(' '),now);
       if(parsed){day=parsed;words.splice(-n);if(words.at(-1)?.toLowerCase()==='on')words.pop();break;}

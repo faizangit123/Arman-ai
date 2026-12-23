@@ -52,7 +52,16 @@ def install_release():
     if path.startswith("/data/app/") and last == [boot,path,expected]:
         return
     known_install = isinstance(last, list) and len(last) == 3 and last[:2] == [boot, path]
-    if not known_install and path.startswith("/data/app/") and call("shell", "sha256sum", path).split()[0] == expected:
+    # A different length proves the installed APK needs replacing. On a cold
+    # emulator, hashing an obsolete 490 MB APK can take several minutes.
+    # Equal lengths still require a full digest before reusing the installation.
+    same_size = False
+    if not known_install and path.startswith("/data/app/"):
+        try:
+            same_size = int(shell("stat", "-c", "%s", path)) == Path(apk).stat().st_size
+        except (subprocess.CalledProcessError, ValueError):
+            same_size = True  # Keep the original digest check if stat is unavailable.
+    if same_size and call("shell", "sha256sum", path).split()[0] == expected:
         marker.write_text(json.dumps([boot,path,expected]))
         return
     assert "Success" in call("install","--no-incremental","-r",apk)

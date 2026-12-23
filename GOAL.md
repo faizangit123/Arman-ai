@@ -1,5 +1,7 @@
 # Arman AI | Voice-first Android assistant
 
+**[Voice coverage and delivery](docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** A user can speak a short follow-up, a normal request or a long document question in English, Hindi or Hinglish and hear a correct, timely response from the best qualified local model. Require evidence for the actual task, spoken outcome and handset. Continue every unfinished V6 journey in parallel with repairs.
+
 Success in [natural conversation and implied requests](docs/NATURAL_CONVERSATION.md) means users can explain a situation in their own words. Arman should identify what matters, check relevant facts within scope, handle corrections and speak a useful answer without teaching the user command syntax.
 
 The release goal for [LLM-01 through LLM-05](docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) is a repeatable advantage from the local model on unfamiliar English, Hindi and Hinglish requests across domains. A corrected target must survive execution and speech, and an implied question must never create an unwanted commitment.

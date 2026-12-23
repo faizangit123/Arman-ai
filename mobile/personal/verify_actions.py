@@ -7,7 +7,18 @@ from verify_local_chat import screenshot
 
 
 def foreground():
-    return next((line for line in shell('dumpsys','activity','activities').splitlines() if 'topResumedActivity=' in line),'')
+    # Android can report a resumed launcher in a second task area. The
+    # target for keyboard input is the window that actually has focus.
+    windows = shell('dumpsys', 'window', 'windows').splitlines()
+    current = [s for s in windows if 'mCurrentFocus=Window{' in s]
+    if len(current) == 1:
+        return current[0]
+    resumed = [s for s in shell('dumpsys', 'activity', 'activities').splitlines()
+               if 'topResumedActivity=' in s]
+    if len(resumed) == 1:
+        return resumed[0]
+    focus = [s for s in shell('dumpsys', 'window').splitlines() if 'mCurrentFocus=Window{' in s]
+    return focus[0] if len(focus) == 1 else ''
 
 def wait_foreground(expected):
     deadline=time.monotonic()+90

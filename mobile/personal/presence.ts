@@ -17,5 +17,5 @@ export function greeting(now:Date,previous:number,mode:GreetingMode,kind:'visit'
   if(mode==='off' || now.getTime()-previous<60000 || (mode==='daily' && sameDay) ||
     (mode==='period' && sameDay && period===priorPeriod) || (mode==='inactivity' && lastVisit>0 && now.getTime()-lastVisit<4*3600000) ||
     (mode==='unlock' && kind!=='unlock') || (mode==='important' && (!reminders || sameDay && priorPeriod===period)))return;
-  return {period,detail:reminders?'You have '+reminders+' upcoming reminder'+(reminders===1?'':'s')+'. Would you like a brief?':'What can I take care of for you?'};
+  return {period,reminders};
 }

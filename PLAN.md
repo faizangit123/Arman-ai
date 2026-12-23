@@ -1,5 +1,7 @@
 # Android V6 delivery plan
 
+**[Voice coverage and delivery](docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** In one connected batch repair task classification and evidence reload, strengthen meaning checks, migrate reminder and permission continuations, and close missing speech paths. Overlap builds with independent overlay, responsive layout, live research and tool work. Verify each milestone against the current source and proceed to the next open item.
+
 ## Conversation and execution milestone
 
 Integrate [natural conversation and implied requests](docs/NATURAL_CONVERSATION.md) with the phone model selector. Trace an indirect request from voice to validated plan, actual retrieval and spoken answer. Carry the same interpretation across follow-ups and other domains. Compare fresh paraphrases, negatives and corrections before declaring success.

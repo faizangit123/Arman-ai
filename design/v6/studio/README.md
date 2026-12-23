@@ -27,3 +27,5 @@ python -c "from pathlib import Path; from pack_stage import pack; pack(Path.cwd(
 ~~~
 
 The colors and textures in the gallery are reference material. Production builds should bundle only the resources they need.
+
+**[Voice coverage and delivery](../../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Review responsive surfaces with generated content and long localized captions. Preserve the approved mascot, motion and accessible alternatives while the underlying task changes.

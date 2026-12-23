@@ -1,5 +1,13 @@
 # Android V6 implementation handoff
 
+**[Voice coverage and delivery](docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Resume the selector and semantic checks alongside reminder review and permission recovery. Prioritize the missing short and document evidence paths and wrong-purpose clarifications. Preserve verified calendar and communication work. The implementation checkpoint below predates the independent audit. Use the current checklist for the next action.
+
+## Current Android review batch
+
+The local work builds on d7762ab. Job 62187 packaged Full C78B7C8FC440 and Shared 372896AD60EA. Both local x86_64 review builds passed source, signature, model and permission checks. TypeScript and 303 host tests passed. Seven of 16 new Qwen3 4B workstation cases passed automatic wording checks after at most one repair. A reversed request in an accepted Hinglish draft led to a stricter validator. New prompt quality remains unverified. Automatic voice eligibility now requires two matching foreground listener reviews over both text-qualified stages. A changed model, comparison, recognition locale or output configuration requires fresh evidence. The current exercise covers worksheet planning and response only. The Qwen3 4B artifact remains on D outside Git. No Android hardware has supplied physical proof. Keep MODEL-10 through MODEL-13 open.
+
+Calendar form, time slot and follow-up review now share a typed draft. The native provider rechecks conflicts and distinguishes an existing event from a verified insert. Communication controls bind the visible draft directly. A listener can request verbatim readback separately from model-generated review wording. See ASTRA_CHECKLIST.md for current batch builds and the capability audit for outstanding routes. Next trace reminder controls, article handoff, navigation and remaining recovery text in App.tsx. Do not repeat a possibly submitted action.
+
 ## Conversation implementation handoff
 
 Apply [natural conversation and implied requests](docs/NATURAL_CONVERSATION.md) within the current phone and model batch. Trace why an umbrella question can lose its forecast after planning. Correct the shared route, validation and execution path, preserve negative instructions, and verify unrelated examples. Keep running jobs and uncommitted work intact. Record remaining physical speech and provider gaps.
@@ -20,6 +28,18 @@ Follow [automatic free model selection](docs/ADAPTIVE_MODELS.md) next within the
 
 Apply [independent Android operation](docs/INTELLIGENCE.md#independent-android-use) before earlier task sequencing. Start inside the current INT flow by checking for implicit desktop waits, remote inference requirements and missing local speech or model assets. Carry the corrected goal through local execution, evidence and spoken feedback. Preserve existing draft code and reusable results. Leave physical-device gaps open and continue independent coding.
 
+## Automatic selection on 90db554
+
+See [the phone catalogue](docs/PHONE_MODEL_CATALOGUE.md) for the new default, eligible files and provisional limits. Keep the manual local override and the separate remote chat preference independent. Test the local planning profile on hardware with speech active. Until dedicated chat and document measurements are available, those tasks use the bundled fallback in Automatic. Do not count phone eligibility from the host policy tests.
+
+## Handset implementation on c9ee796
+
+The normal phone path now uses local tool selection and app-private planning state. Optional chat services need an explicit selection. AI Engine offers the bundled SmolLM2, a metered-data-aware Qwen2.5 0.5B download and a local seven-example check. The examples measure planning decisions. They cannot establish speech quality, live provider success or battery life.
+
+In mobile/personal, the planner runs through App.tsx, onDevice.ts, mission.ts, forecastRain.ts, placeChoice.ts and the Android public client. It checks calendar access, handles ambiguous cities, and records reminder intent before dispatch. It reconciles the exact notification when refreshed. A forecast can supply a rain condition. No train or flight inventory provider is connected. The search controls prepare handoffs only.
+
+Review evidence and job status are in [the resume record](ASTRA_CHECKLIST.md#resume-record). The emulator-only verify_phone_plan.py requires a fresh unpaired profile. Use [the independent Android acceptance matrix](docs/INTELLIGENCE.md#standalone-acceptance) separately for hardware. No physical voice, cellular, battery, rollback or verified Android reminder pass has been recorded for this batch.
+
 ## Start here for the next implementation turn
 
 Use [intelligence, natural voice and autonomous execution](docs/INTELLIGENCE.md) for current priorities. Inspect the active checkout for changes in App.tsx, assistant.ts, onDevice.ts, goal execution, research, speech and the relay. Reuse the local work. Wire an unfamiliar conversation through actual model choice, a validated tool plan, a corrected action, its receipt and spoken response. Keep the earlier device and provider rechecks queued separately. Retain the prior review build evidence without counting it as proof of audible conversation.
@@ -28,11 +48,43 @@ Use [intelligence, natural voice and autonomous execution](docs/INTELLIGENCE.md)
 
 Use [the implementation workflow](docs/IMPLEMENTATION_WORKFLOW.md). At handoff, record the active IDs, last working outcome, artifact and source revision, outstanding job and log, deferred checks, retry conditions and next independent change. Resume useful work without duplicating a running build or redoing verified checks.
 
-## Next implementation batch
+## Integrated Android review on 46a75b3
+
+The current working tree includes both local sessions. Retain untracked source and tests. No active build or device job remains. The latest regular x86_64 debug review artifacts are Full 540DA982B113 and Shared 8443D13A8ECE, from design/v6/review-build.ps1 -Edition both. The log is D:/AV7-build/tmp/arman-connected-journeys.log. Both passed signature and edition checks. All 33 inspected inputs matched each Metro map, and the sandbox checkout entry was absent. TypeScript and 230 mobile tests passed. The 26 held-out routing checks and three evidence parser tests are host results.
+
+This batch connects task controls and deadlines, research comparisons and turn timing, venue hours, product discovery, shipping refresh and travel corrections. The app now uses the measured frame for compact surfaces. A callback cannot prove audible speech. Approved Amazon and Flipkart access and live rail and flight inventory are missing. A Google search or merchant page is only a handoff.
+
+Resume WEB-08 and MULTI-04 with [the device procedure](design/v6/BUILD.md#connected-public-research) when a stable profile or hardware is available. Test a fresh non-news subject and a correction on Full and Shared. Collect physical English and Hinglish audio observations separately. The last ADB inventory was empty. Keep the earlier Shared typed observation scoped to its original build. Until device availability changes, continue independent work on source-specific comparison quality and recovery of interrupted question batches. See [the latest resume record](ASTRA_CHECKLIST.md#resume-record).
+
+## Earlier requirements handoff
 
 Continue [MULTI-01 through MULTI-05](docs/MULTITASKING.md) alongside LIVE-02 and WEB-01 through WEB-08. This update publishes requirements only. Inspect any local drafts before coding. A local prototype passed 194 host tests and a Full review build. Its Android check was stopped before confirming live results or speech. No model was trained. Verify the checked-out implementation independently before marking any target complete.
 
 For [open-web voice research](docs/WEB_RESEARCH.md), checkpoint which provider actually discovered sites, what Android retrieved, which facts were compared and whether the answer played automatically. Record the first missing step separately from news and browser evidence.
+
+## Shared live answer and task recovery on 46a75b3
+
+Normal emulator builds Full 9335D20875C9 and Shared CFE010BFD8B1 contain the corrected extraction and Hinglish grouping on db68442 plus local changes. The D build log is TEMP/arman-public-review.log. Both packaged maps matched the implementation before the later numbered task controls. Both passed asset, test-entry isolation, debug signature and edition checks. The Full connected definition recheck remains open.
+
+On Shared CFE010BFD8B1, read-only API 37, 412 × 892 dp, the typed question “Solar eclipse kya hai” returned 38 eligible Mwmbl links. The [BBC Newsround page](https://www.bbc.co.uk/newsround/68655817) checked 2026-12-19 11:23:55 UTC and [Wikipedia](https://en.wikipedia.org/wiki/Solar_eclipse) checked at 11:23:56 UTC both explained the Moon passing between Earth and the Sun. NASA reported a network failure. Hinglish attribution appeared incrementally with English source passages. The comparison wording remained mechanical. Actual audio, timing, microphone interruption and automatic Hinglish voice remain unverified.
+
+After the two linked attributions passed, verify_public_web.py failed its final foreground assertion. Android reported both a launcher task and Arman resumed. The focused window was Arman. Changed verify_actions.py to check focus and reran just that assertion against the same result. It passed. No public query was repeated. Closed the test boot. System UI stalled at launch across two fresh boots, then continued with Wait. Defer additional cold-boot checks until a stable profile, improved resources or physical hardware is available. No signing, payment or external communication was requested.
+
+## Combined working tree on db68442
+
+The local implementation includes the grouped research and phone task prototypes, paged goal storage, public web queries and the adaptive scheduler. The current read limits use Android memory, battery, thermal and metered-network signals. The UI reports overlapping question workers. A worker may be waiting on provider access. The value cannot establish simultaneous network traffic.
+
+TypeScript and 200 mobile host tests passed. One local scheduling test ran 100 simulated reads with three simultaneous workers. This does not establish device capacity or 100 independent capabilities. The first Full C93F2BA42E49 attempt installed on the isolated API 37 emulator. Android logged startup failures in Arman and multiple system processes, restarted system services and lost shared storage before keyboard entry. No connected answer or speech was established on that boot. See the [resume record](ASTRA_CHECKLIST.md#resume-record) for subsequent checks.
+
+## Full 7E24819F3BAD · connected Android observations
+
+API 37, disposable ArmanV6, 412 × 892 dp. Typed in Chat after onboarding. A System UI stall cleared with Wait. The keyboard inserted a second space. Checked the draft and submitted it once. Mwmbl returned 38 eligible links. The app showed checked times of 2026-12-19 10:53:51 UTC on [Wikipedia](https://en.wikipedia.org/wiki/Solar_eclipse) and [BBC Newsround](https://www.bbc.co.uk/newsround/68655817). NASA was unavailable. “Read source two” selected the BBC page. “Check again” obtained new results at 10:55:33–36 UTC through Wiby and refined Mwmbl discovery. These initial answers failed relevance. An event date lacked context and the fallback included an unrelated discussion.
+
+The grouped question about gravity and friction reported two question workers active at peak and a 3.0 s group check. Android showed source times of 10:56:36 and 10:56:37 UTC. After “read question two” the heading was initially outside the verification viewport. Scrolling to it confirmed friction. Some results referred to a software product or unrelated writing. These are connected retrieval and selection observations only. The new definition filter passed the workstation sample and awaits its own device evidence. An Android Stop speaking control was visible, with no microphone, audible playback or physical latency claim.
+
+## General web implementation on f95286b
+
+The [public research route](docs/mobile-v2/ROUTES.md#public-reference-follow-ups) connects English and Hinglish public questions to anonymous discovery, Android page reads, source controls and the existing voice session. Windows returned candidates for non-news subjects through Mwmbl and a prior Wiby probe. TypeScript and 178 mobile host tests passed, including seven simulated web checks. The [resume record](ASTRA_CHECKLIST.md#resume-record) distinguishes Android observations and actual speech. No merchant, rail or flight inventory contract was added.
 
 ## Online-first continuation
 
@@ -78,7 +130,7 @@ On Full C416073B9A76, verify_trip_review.py passed via keyboard in airplane mode
 
 ## Latest local review builds
 
-Full C0527CEC4E85 and Shared 2F9D845D9423 are the current debug-signed x86_64 emulator APKs. Assembly, assets, Metro source comparison and edition permission checks passed. The [Home checks](design/v6/BUILD.md#home-viewport-checks) cover dock bounds and reduced-motion character measurements separately.
+Full C0527CEC4E85 and Shared 2F9D845D9423 were earlier debug-signed x86_64 emulator APKs. Assembly, assets, Metro source comparison and edition permission checks passed. The [Home checks](design/v6/BUILD.md#home-viewport-checks) cover dock bounds and reduced-motion character measurements separately.
 
 ## Product links
 

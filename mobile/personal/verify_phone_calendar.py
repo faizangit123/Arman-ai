@@ -25,16 +25,16 @@ def check():
         reset_activity()
         request='Schedule a meeting called '+title+' tomorrow at 3 pm for 45 minutes in my '+source+' calendar'
         enter(request)
-        find('45 minutes.')
+        find('45 minutes')
         enter('Save it')
-        find('Saved and verified on your calendar')
+        find('Event verified · ')
         where="calendar_id="+calendar_id+" AND title='"+title+"'"
         rows=content('query',provider+'/events','--projection','_id:dtstart:dtend','--where',where)
         start,end=map(int,re.search(r'dtstart=(\d+), dtend=(\d+)',rows).groups())
         assert end-start==45*60000
         enter(request)
         enter('Save it')
-        find('Already on your calendar')
+        find('Already scheduled · ')
         assert content('query',provider+'/events','--projection','_id','--where',where).count('Row:')==1
         print('Verified one 45-minute event in the selected Android calendar after two approved submissions.',flush=True)
         content('insert',raw,'--bind','account_name:s:'+account,'--bind','account_type:s:local')

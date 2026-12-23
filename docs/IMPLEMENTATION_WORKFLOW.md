@@ -41,3 +41,5 @@ For example, connect a live question through source selection, spoken comparison
 ## Keep continuity concise
 
 Read mandatory startup material once per recovery. Within that session, use the checklist and changed sections instead of repeatedly scanning the repository. Save a compact checkpoint at meaningful transitions. Include active IDs, the user-visible change, evidence tied to its build, outstanding jobs and log paths, blocked checks with retry conditions, and the next independent coding action. Exclude private content and credentials. Report new outcomes and blockers without replaying logs or earlier summaries. Continue to the next connected batch without waiting for another user prompt.
+
+**[Voice coverage and delivery](ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Track the source revision and changed files for every build. Use waiting time for independent production work. Reconcile stale artifacts once, record narrow blockers and move immediately to another open V6 item. Keep one checklist across fixes and feature delivery.

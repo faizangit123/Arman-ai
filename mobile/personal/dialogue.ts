@@ -1,3 +1,4 @@
+import {eventFromFields,type CalendarDraft} from './calendarRequest.ts';
 import {completeFollowUp} from './voiceTurns.ts';
 import {leadMinutes} from './meetingReminder.ts';
 export type EventDetails={title?:string;day?:string;time?:string;duration?:string};
@@ -22,8 +23,22 @@ export function collectEvent(text:string,previous:EventDetails|null,now=new Date
   if(clock){details.time=clock[1]?clock[1]+(clock[2]??''):clock[3]??clock[4];rest=rest.replace(clock[0],' ');}
   rest=rest.replace(/^(?:(?:called|named|with the title|for|on|actually|at)\s+)+/i,'').replace(/\s+(?:on|at|for)\s*$/i,'').trim();
   if(rest && !/^(?:on|for|at|actually)$/i.test(rest) && (!details.title || start || /^actually|^called|^named/i.test(text)))details.title=rest.slice(0,160);
-  if(!details.title || !details.day || !details.time)return {details,prompt:!details.title?'What should I call the event?':!details.day?'Which day should I schedule '+details.title+'?':'What time should '+details.title+' start?'} as const;
-  return {details,command:'Schedule a meeting called '+details.title+' '+details.day+' at '+details.time+(details.duration?' for '+details.duration:'')} as const;
+  const missing=!details.title?'event title':!details.day?'event date':!details.time?'event start time':undefined;
+  return {details,missing} as const;
+}
+
+// A time correction is a new proposal. Never carry a selected account,
+// conflict signature or an earlier approval through a changed time.
+export function reviseEventTime(text:string,current:CalendarDraft,now=new Date()){
+  const body=text.trim().replace(/^(?:actually|instead|make it|change (?:it|the time) to)[,\s]+/i,'').replace(/[.!?]+$/,'');
+  if(!/^(?:(?:on )?(?:today|tomorrow|\d{4}-\d{2}-\d{2})\s*)?(?:(?:at )?(?:noon|midnight|\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\s*)?(?:(?:for )?\d{1,3}\s*(?:minutes?|hours?))?$/i.test(body)||!body)return;
+  const start=new Date(current.start);
+  const pad=(n:number)=>String(n).padStart(2,'0');
+  const prior={title:current.title,day:[start.getFullYear(),pad(start.getMonth()+1),pad(start.getDate())].join('-'),
+    time:pad(start.getHours())+':'+pad(start.getMinutes()),duration:(current.end-current.start)/60000+' minutes'};
+  const next=collectEvent(body,prior,now)?.details;
+  if(!next||next.day===prior.day&&next.time===prior.time&&next.duration===prior.duration)return;
+  return eventFromFields({...next,calendar:current.calendar},now);
 }
 
 export function noteRequest(text:string){

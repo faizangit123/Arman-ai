@@ -1,0 +1,109 @@
+import React,{useEffect,useRef,useState} from 'react';
+import {AppState,Linking,NativeModules,Text,View} from 'react-native';
+import {Action} from './AssistantUI';
+import {d} from './Dashboard';
+import {PhoneTrial} from './PhoneTrialPanel';
+import {requestAudition,discardAudition,reviewAudio,phoneState,choosePhoneModel,setSaver,allowQualification,qualificationEnabled,qualificationStatus} from './onDevice';
+import {catalogue,upgrade,model,admissible,headroom,type Mode} from './adaptive';
+
+const native=NativeModules.ArmanOnDevice;
+const mb=(v:number)=>Math.ceil(v/1000000)+' MB';
+export function PhoneModelPanel(){
+  const [info,set]=useState<Awaited<ReturnType<typeof phoneState>>>();
+  const [message,tell]=useState(''),[changing,lock]=useState(false);
+  const [trialActive,setTrialActive]=useState(false);
+  const [metered,allow]=useState(false),[remove,confirm]=useState<Mode>();
+  const [sources,showSources]=useState(false);
+  const mounted=useRef(true);
+  const [calibrate,enable]=useState(true),[comparison,display]=useState('');
+  async function refresh(){
+    try{
+      const [state,enabled,status]=await Promise.all([phoneState(),qualificationEnabled(),qualificationStatus()]);
+      if(mounted.current){set(state);enable(enabled);display(status);}
+    }
+    catch{if(mounted.current)tell('Could not read device limits.');}
+  }
+  useEffect(()=>{
+    mounted.current=true;
+    void refresh();
+    const sub=AppState.addEventListener('change',state=>{
+      if(state==='active')void refresh();
+      else if(state==='background'){native.pauseModelDownload();allow(false);}
+    });
+    return ()=>{mounted.current=false;sub.remove();native.pauseModelDownload();};
+  },[]);
+  useEffect(()=>{
+    if(!info?.d.busy&&!changing)return;
+    const tick=setInterval(()=>void refresh(),1600);
+    return ()=>clearInterval(tick);
+  },[info?.d.busy,changing]);
+  async function apply(action:()=>Promise<unknown>,report:string){
+    if(changing||trialActive)return;
+    lock(true);tell('');confirm(undefined);
+    try{await action();if(mounted.current)tell(report);}
+    catch(e){if(mounted.current)tell(e instanceof Error?e.message:'Model change failed.');}
+    finally{if(mounted.current){lock(false);allow(false);void refresh();}}
+  }
+  const choose=(id:Mode)=>void apply(()=>choosePhoneModel(id),'Local preference saved.');
+  if(!info)return <Text style={d.muted}>{message||'Checking local models…'}</Text>;
+  const {mode,loaded,limits,reason,d:device,saver}=info;
+  const disabled=changing||trialActive||device.busy;
+  const offer=upgrade(device);
+  const mark=(id:Mode)=>mode===id?' · Selected':'';
+  const selected=loaded?model(loaded)[1]:'Idle';
+  return <View style={{gap:10}}>
+    <Text style={d.section}>Local model · {selected}</Text>
+    <Text style={d.muted}>Mode · {mode==='auto'?'Automatic':model(mode)[1]}{'\n'}Last decision · {info.lastDecision||'None this session'}{'\n'}Last response · {info.lastAnswer||'None this session'}</Text>
+    <Text style={d.muted}>{comparison}</Text>
+    {mode==='auto'&&<View style={{gap:6}}>
+      <Text style={d.muted}>Optional offline listening check · use the microphone in the next two minutes to ask which month has the highest or lowest sales. Test data · April 215, May 398, June 126. Only an installed model qualified for planning and replies can participate. Return after playback to review. No recording or transcript is saved.</Text>
+      {info.review?<View style={{gap:6}}>
+        <Text style={d.label}>{model(info.review.uses[0].id)[1]} · {info.review.uses[0].lang} · {info.review.ms} ms to playback callback</Text>
+        <Text style={d.muted}>{info.review.stages.loadState==='load'?'Model load':'Resident model'} · Recognition {info.review.stages.recognition} ms · Decision {info.review.stages.decision} ms · Reply {info.review.stages.generation} ms · Synthesis {info.review.stages.synthesis} ms · Playback complete {info.review.stages.completion} ms after recognition</Text>
+        <Text style={d.muted}>Only confirm on a physical phone if the answer was accurate, audible once, matched its captions and language, and started within 3.2 seconds.</Text>
+        {[true,false].map(ok=><Action key={String(ok)} title={ok?'I heard and verified this reply':'Incorrect, late or missing audio'} disabled={disabled}
+          onPress={()=>void apply(async()=>{if(!await reviewAudio(ok,info.review!.turn))throw Error('Review expired or no matching device profile.');},'Listener review recorded')}/>)}
+      </View>:<Action title={info.auditionPending?'Cancel listening check':'Enable one isolated listening check'} disabled={disabled}
+        onPress={()=>void apply(async()=>info.auditionPending?discardAudition():requestAudition(),info.auditionPending?'Cancelled':'Listening check ready')}/>}
+    </View>}
+    <Action title={calibrate?'Pause idle comparisons':'Allow idle comparisons while charging'} disabled={changing}
+      onPress={()=>void apply(()=>allowQualification(!calibrate),calibrate?'Paused':'Enabled')}/>
+    <Text style={d.muted}>{reason}{'\n'}CPU · {device.cores} cores · {Math.floor(headroom(device))} MiB headroom
+      {loaded&&limits?' · '+limits.threads+' threads · '+limits.ctx+' context':''}</Text>
+    <Text style={d.muted}>All five catalogue entries use Apache 2.0. Model details and notices are available from the publishers.</Text>
+    <Action title="Model sources and licenses" onPress={()=>showSources(!sources)}/>
+    {sources&&catalogue.map(([id,name,repo,revision])=><Action key={id} title={name+' · Hugging Face'}
+      onPress={()=>void Linking.openURL('https://huggingface.co/'+repo+'/tree/'+revision).catch(()=>tell('Could not open the model source.'))}/>)}
+    <Action title={'Automatic on this phone'+mark('auto')} disabled={disabled} onPress={()=>choose('auto')}/>
+    <Action title={'SmolLM2 360M · bundled'+mark('base')} disabled={disabled} onPress={()=>choose('base')}/>
+    <Action title={'Model battery saver · '+(saver?'On':'Off')} disabled={disabled}
+      onPress={()=>void apply(()=>setSaver(!saver),'Applies at the next local request.')}/>
+    {catalogue.slice(1).map(([id,name])=>{
+      if(id==='base')return null;
+      const installed=device.installed.includes(id);
+      const blocked=device.blocked.includes(id);
+      if(!installed&&!blocked&&device.partial!==id)return null;
+      return <View key={id} style={{gap:6}}>
+        {blocked?<Action title={'Clear failed check for '+name} disabled={disabled}
+          onPress={()=>void apply(()=>choosePhoneModel(id,'retry'),'Ready for a manual retry.')}/>:
+        installed&&<Action title={name+mark(id)+(admissible(id,device)?'':' · limited by device conditions')}
+          disabled={disabled||!admissible(id,device)} onPress={()=>choose(id)}/>}
+        <Action title={remove===id?'Confirm removal of '+name:'Remove '+name} disabled={disabled}
+          onPress={()=>remove===id?void apply(()=>choosePhoneModel(id,'remove'),'Removed optional weights.'):confirm(id)}/>
+      </View>;
+    })}
+    <Text style={d.muted}>Downloads require a tap. Automatic uses installed models with qualifying local checks. Chat and voice need their own evidence. Keep SmolLM2 available offline.</Text>
+    {offer&&<View style={{gap:6}}>
+      <Text style={d.label}>{offer[1]} · {offer[0]==='mid'?'Q8_0':'Q4_K_M'} · Apache 2.0</Text>
+      <Text style={d.muted}>Optional planning trial for more accurate answers. Benefit unverified. From Hugging Face · {mb(device.bytes)} of {mb(offer[5])}. Keep {mb(offer[5]+600000000)} free before starting. Leaving pauses the download.</Text>
+      {device.busy?<Action title="Pause transfer" onPress={()=>native.pauseModelDownload()}/>:
+        device.metered&&!metered?<Action title="Allow carrier data once · charges may apply" disabled={disabled} onPress={()=>allow(true)}/>:
+        <Action title={(device.bytes?'Resume ':'Download ')+offer[1]+(metered?' · metered allowed':' · unmetered only')}
+          disabled={disabled||!admissible(offer[0],device)}
+          onPress={()=>void apply(()=>native.downloadModel(offer[0],metered),'File verified. Select it for an offline inference check.')}/>}
+    </View>}
+    <PhoneTrial disabled={changing||device.busy} active={v=>{setTrialActive(v);if(!v)void refresh();}}/>
+    <Action title="Check phone again" disabled={disabled} onPress={()=>void refresh()}/>
+    {!!message&&<Text accessibilityLiveRegion="polite" style={d.muted}>{message}</Text>}
+  </View>;
+}

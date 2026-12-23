@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
-import {AppState,Keyboard,PermissionsAndroid,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
+import {AppState,Keyboard,PermissionsAndroid,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import {useAssistantWindow} from './useAssistantWindow';
 import {appointments,type Appointment} from './DayAgenda';
 import {ArrowLeft,Mic,ChevronRight,type LucideIcon} from './icons';
 import {LinearGradient} from 'expo-linear-gradient';
@@ -21,7 +22,7 @@ function Button({label,press,secondary=false,disabled=false}:{label:string;press
   </Pressable>;
 }
 export function SetupScreen(p:{speaking:boolean;replay:()=>void;talk:()=>void;takingName:boolean;speakName:()=>void;settings?:()=>void;stage:SetupStage;back:()=>void;connect:(which:'mail'|'alerts'|'phone')=>void;name:string;setName:(s:string)=>void;locale:string;setLocale:(s:string)=>void;spoken:boolean;toggle:()=>void;next:()=>void;skip:()=>void;error:string;saving:boolean}){
-  const {height,width,fontScale}=useWindowDimensions(),first=p.stage==='welcome',personal=p.stage==='personalize',ready=p.stage==='ready';
+  const {height,width,fontScale}=useAssistantWindow(),first=p.stage==='welcome',personal=p.stage==='personalize',ready=p.stage==='ready';
   const [ime,setIme]=useState(false);
   const [room,measure]=useState(0);
   useEffect(()=>{

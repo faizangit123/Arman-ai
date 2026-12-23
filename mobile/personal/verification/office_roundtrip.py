@@ -1,0 +1,53 @@
+"""Execute the app's own language parser and Kotlin writer on synthetic local data."""
+from pathlib import Path
+import os
+import subprocess
+import tempfile
+import xml.etree.ElementTree as ET
+import zipfile
+
+
+def exercise():
+    mobile=Path(__file__).resolve().parents[1]
+    lib=next(Path(os.environ["GRADLE_USER_HOME"]).glob("wrapper/dists/gradle-8.14.3-*/*/gradle-8.14.3/lib"))
+    java=Path(os.environ["JAVA_HOME"])/"bin"/"java.exe"
+    stdlib=next(lib.glob("kotlin-stdlib-2*.jar"))
+    workspace=Path(tempfile.mkdtemp(prefix="arman-office-roundtrip-"))
+    if workspace.drive.upper()!="D:":
+        raise RuntimeError("Use the project D environment")
+    draft=subprocess.check_output(["node","--experimental-strip-types","--input-type=module","-e", """
+      import {newFile,editDraft,normalizeTurn} from './companionLogic.ts';
+      const original=newFile('Create an Excel workbook named Supplies with rows Item,Amount; Pens & paper,950; Labels,75');
+      const fixed=editDraft(original,normalizeTurn('B 2 ko 1250 kar do'));
+      if(!fixed||fixed.body===original.body||!original.body.includes('950'))throw Error('Correction failed');
+      process.stdout.write(fixed.body);
+    """],cwd=mobile)
+    (workspace/"body.txt").write_bytes(draft)
+    entry=workspace/"RoundTrip.kt"
+    entry.write_text('''package ai.arman.personal
+import java.io.File
+fun main(){
+    val value=OfficeArchive.create(File("body.txt").readText(),true)
+    File("Supplies.xlsx").writeBytes(value)
+}
+''')
+    writer=mobile/"android/app/src/main/java/ai/arman/personal/OfficeArchive.kt"
+    cmd=[java,"-Xmx320m","-Djava.io.tmpdir="+str(workspace)]
+    subprocess.run(cmd+["-cp",str(lib/"*"),"org.jetbrains.kotlin.cli.jvm.K2JVMCompiler",
+        "-no-stdlib","-no-reflect","-classpath",str(stdlib),str(writer),str(entry),"-d","office.jar"],
+        cwd=workspace,check=True,timeout=180)
+    subprocess.run(cmd+["-cp","office.jar"+os.pathsep+str(stdlib),"ai.arman.personal.RoundTripKt"],
+        cwd=workspace,check=True,timeout=40)
+    with zipfile.ZipFile(workspace/"Supplies.xlsx") as package:
+        assert package.testzip() is None
+        for member in package.namelist():
+            ET.fromstring(package.read(member))
+        sheet=ET.fromstring(package.read("xl/worksheets/sheet1.xml"))
+        values={cell.get("r"):"".join(cell.itertext()) for cell in sheet.findall(".//{*}c")}
+        assert values=={"A1":"Item","B1":"Amount","A2":"Pens & paper","B2":"1250","A3":"Labels","B3":"75"}
+        assert not sheet.findall(".//{*}f")
+        print("Reopened",workspace/"Supplies.xlsx","B2 corrected from 950 to 1250. All six values verified.")
+
+
+if __name__=="__main__":
+    exercise()

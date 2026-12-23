@@ -1,5 +1,6 @@
 import React,{memo,useEffect,useMemo,useState,useRef} from 'react';
-import {Platform,requireNativeComponent,UIManager,type ViewProps,ActivityIndicator,Animated,AppState,Image,Pressable,ScrollView,StyleSheet,Text,useWindowDimensions,View} from 'react-native';
+import {Platform,requireNativeComponent,UIManager,type ViewProps,ActivityIndicator,Animated,AppState,Image,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import {useAssistantWindow} from './useAssistantWindow';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Adjust,AudioLines,Camera,Keyboard,Menu,Mic,Pause,Square,X,type LucideIcon} from './icons';
 import {useReducedMotion} from './useReducedMotion';
@@ -41,7 +42,7 @@ const art={
   Waking:require('./ivoryMedia/Waking.webp'),
 };
 export function Wordmark({stacked=false,small=false}:{stacked?:boolean;small?:boolean}){
-  const {width,height}=useWindowDimensions();
+  const {width,height}=useAssistantWindow();
   const w=small?96:stacked?Math.min(width*.64,height*.54,312):Math.min(width*.44,178,Math.max(84,width-140));
   return <Image accessible accessibilityLabel="Arman AI" source={stacked?require('./ivoryMedia/stacked.png'):require('./ivoryMedia/horizontal.png')}
     resizeMode="contain" fadeDuration={0} style={{width:w,height:w*(stacked?448:152)/680,alignSelf:'center'}}/>;
@@ -49,7 +50,7 @@ export function Wordmark({stacked=false,small=false}:{stacked?:boolean;small?:bo
 const Film=Platform.OS==='android'&&UIManager.getViewManagerConfig('ArmanRibbonFilm')
   ?requireNativeComponent<ViewProps>('ArmanRibbonFilm'):null;
 export function ColdOpen({finish}:{finish:()=>void}){
-  const {width,height}=useWindowDimensions();
+  const {width,height}=useAssistantWindow();
   const size=Math.min(width,height*.84,590);
   const [fallback,setFallback]=useState(!Film);
   const [decoded,mark]=useState(false);
@@ -147,7 +148,7 @@ function Key({icon:Icon,label,press,main,disabled=false,badge=false,diameter=68,
   </Pressable>;
 }
 export function IvoryHeader({menu,settings,pending,end}:{menu:()=>void;settings:()=>void;pending:boolean;end?:()=>void}){
-  const {width,height}=useWindowDimensions();
+  const {width,height}=useAssistantWindow();
   const insets=useSafeAreaInsets();
   const usableWidth=width-insets.left-insets.right;
   const {barHeight,marginTop}=headerLayout(usableWidth,height,insets.top);
@@ -175,7 +176,7 @@ type DockProps=Pick<Props,'write'|'photo'|'voice'|'busy'|'meter'|'session'>&{
   speaking:boolean;paused?:boolean;kind:'home'|'result'|'compact';draft?:boolean;
 };
 export function VoiceDock(p:DockProps){
-  const {width}=useWindowDimensions();
+  const {width}=useAssistantWindow();
   const insets=useSafeAreaInsets();
   const {dial,gap,content}=dockLayout(Math.min(480,width-insets.left-insets.right),p.kind);
   const ctrl=controlState(!!p.session,p.speaking,!!p.paused,p.busy);
@@ -189,7 +190,7 @@ export function VoiceDock(p:DockProps){
   </View>;
 }
 export function IvoryStage(p:Props){
-  const {width,height,fontScale}=useWindowDimensions();
+  const {width,height,fontScale}=useAssistantWindow();
   const insets=useSafeAreaInsets();
   const usableWidth=width-insets.left-insets.right;
   const {size,short,rail,tiny,measures}=stageSize(usableWidth,height,fontScale,!!p.session,!!p.hasCard);

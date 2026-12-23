@@ -55,15 +55,20 @@ test('reject conflicting products, invalid dates and unsupported prices',()=>{
   }
 });
 
-test('an aborted, redirected or oversized result cannot supply a price',async t=>{
+test('unavailable merchant access does not trigger a fallback, and public reads reject partial or late data',async()=>{
   const controller=new AbortController();
-  const response={ok:true,url:amazon,headers:new Headers({'content-type':'text/html'}),text:async()=>page()};
-  const fake=t.mock.method(globalThis,'fetch',async()=>response);
-  for(const patch of [{redirected:true},{url:other},{text:async()=>' '.repeat(3500001)+page()}]){
-    fake.mock.mockImplementation(async()=>({...response,...patch}));
-    assert.equal((await checkPage(pair[0],controller.signal)).listing,undefined);
+  let requests=0;
+  const read=async()=>{requests++;return {checked:Date.now(),html:page()};};
+  for(const p of pair)assert.match((await checkPage(p,controller.signal,read,'Fixture')).reason,/merchant access/);
+  assert.equal(requests,0);
+  const external={site:'example.in',url:'https://example.in/products/fixture'};
+  for(const html of [' '.repeat(220001)+page(),page()+'<script type="application/ld+json">{</script>']){
+    const row=await checkPage(external,controller.signal,async()=>({checked:Date.now(),html}),'Fixture');
+    assert.equal(row.listing,undefined);
   }
-  fake.mock.mockImplementation(async()=>response);
-  controller.abort();
-  assert.equal((await checkPage(pair[0],controller.signal)).listing,undefined);
+  const changed=await checkPage(external,controller.signal,async()=>{throw {code:'HTTP_302'};},'Fixture');
+  assert.equal(changed.reason,'redirect declined');
+  const interrupted=await checkPage(external,controller.signal,async()=>{controller.abort();return read();},'Fixture');
+  assert.equal(interrupted.listing,undefined);
+  assert.equal(requests,1);
 });

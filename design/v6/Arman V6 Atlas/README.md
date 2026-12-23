@@ -79,3 +79,4 @@ The inventory records all 25 declared Android menu destinations, including the c
 
 The gallery was checked in a local browser with 51 assertions covering representative control paths and viewport changes. The archive check verifies referenced files, SVG parsing and archive integrity. Native accessibility, rendering, audio, real speech interruption, permissions, provider results and persistent state require separate validation in the running app.
 
+**[Voice coverage and delivery](../../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Annotate every voice journey with pending, partial, approved, interrupted and recovered states. Reuse the approved visual language across short and document tasks.

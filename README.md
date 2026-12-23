@@ -1,5 +1,7 @@
 # Arman AI
 
+**[Voice coverage and delivery](docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** The current Android builds bundle SmolLM2. Qwen3 4B is an optional local candidate. Physical Android voice selection, coverage of short and document turns, and consistently correct generated speech remain open. The checklist distinguishes simulated tests from device proof.
+
 The V6 goal for [natural conversation and implied requests](docs/NATURAL_CONVERSATION.md) is to understand the user's situation even when they omit the tool name. See [the checklist](ASTRA_CHECKLIST.md) for measured progress and remaining phone verification.
 
 The project tracks [LLM-01 through LLM-05](docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) as open requirements. Evidence must show where the phone model improves understanding over the same application running with model decisions disabled. Verified Android voice results are tracked separately.

@@ -42,3 +42,5 @@ node "design/v6/Arman V6 Companion/Checks/companion-tests.cjs"
 [Goals](GOAL.md) · [Implementation and open checks](PLAN.md) · [Code ownership](HANDOFF.md) · [Emulator helper](BUILD.md)
 
 The repository's [ownership terms](../../README.md#ownership-and-distribution) apply. Retain third-party notices, including the Jost OFL in the asset folders.
+
+**[Voice coverage and delivery](../../docs/ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Keep the approved V6 visual system throughout model selection, spoken clarifications, interruptions and recovery. Use actual runtime events to drive the companion.

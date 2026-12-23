@@ -3,39 +3,23 @@ import {AppRegistry,AppState,NativeModules,PermissionsAndroid} from 'react-nativ
 import {remember} from './assistant';
 import {describeInstruction,inputText,type Program} from './actionProgram';
 import {accountKey,selectedMailbox} from './mailbox';
-import {assemble,labels,makeGoal,narrowPlan,stateOf,type Goal,type Node,type Plan,type Selection} from './goalPlan';
+import {taskOnHold,assemble,labels,makeGoal,narrowPlan,stateOf,type Goal,type Node,type Plan,type Selection} from './goalPlan';
 import {liveMeetingOccurrences,observe,reminderBody,scheduleOccurrence} from './goalTools';
 import {editMeetingBatch,leadMinutes,meetingCandidates,occurrenceKey,reviewMeetingAlerts,wantsMeetingAlerts,type MeetingEdit} from './meetingAlerts';
 import {chooseRecoveryRead,selectEvidence} from './onDevice';
 
-const key='agent.goals.v1',worker=NativeModules.ArmanMailWork;
+import {readCapacity} from './parallelReads';
+import {applyControl,mayCommitRead,readOnlyGoal,canControl,targetGoal,taskStatus,type TaskCommand} from './taskControl';
+import {goalQueue,recoveryQueue} from './goalQueue';
+
+const worker=NativeModules.ArmanMailWork;
 const listeners=new Set<(goals:Goal[])=>void>();
 const flights=new Map<string,Promise<Goal>>();
-let sequence:Promise<unknown>=Promise.resolve();
-async function storage<T>(fn:(rows:Goal[])=>T,write=false):Promise<T>{
-  const op=sequence.then(async()=>{
-    const raw=await SecureStore.getItemAsync(key);
-    const rows:Goal[]=raw?JSON.parse(raw):[];
-    const result=fn(rows);
-    if(write){await SecureStore.setItemAsync(key,JSON.stringify(rows));for(const listener of listeners)listener(rows);}
-    return result;
-  });
-  sequence=op.catch(()=>{});return op;
-}
+const {read:storage,change,insert:insertGoal}=goalQueue(SecureStore,rows=>{
+  for(const listener of listeners)listener(rows);
+});
 export const goalHistory=()=>storage(rows=>rows);
 export function subscribeGoals(listener:(rows:Goal[])=>void){listeners.add(listener);return ()=>{listeners.delete(listener);};}
-function change(id:string,fn:(goal:Goal)=>void){return storage(rows=>{
-  const goal=rows.find(r=>r.id===id);if(!goal)throw Error('This goal is no longer saved.');fn(goal);return goal;
-},true);}
-async function insertGoal(goal:Goal){
-  return storage(rows=>{
-    const prior=rows.find(row=>row.id===goal.id);
-    if(prior)return prior;
-    for(let index=rows.length-1;rows.length>=12&&index>=0;index--)if(['Completed','Completed with omissions','Cancelled'].includes(stateOf(rows[index])))rows.splice(index,1);
-    if(rows.length>=12)throw Error('Resolve or cancel an unfinished goal before starting another.');
-    rows.unshift(goal);return goal;
-  },true);
-}
 export async function createGoal(request:string,selection:Selection,origin:string){
   const plan=assemble(request,selection,origin);
   const appointments=wantsMeetingAlerts(request);
@@ -174,7 +158,7 @@ export function createRoutineGoal(id:string,request:string,plan:Plan,mailbox:str
   goal.id=id;goal.reviewedPlan=true;goal.mailbox=mailbox;
   return insertGoal(goal);
 }
-export const cancelGoal=(id:string)=>change(id,g=>{g.cancelled=true;});
+export const cancelGoal=(id:string)=>change(id,g=>applyControl(g,{id,action:'cancel',hi:false}));
 export async function useAvailableSources(id:string){
   await change(id,narrowPlan);
   return executeGoal(id);
@@ -183,6 +167,7 @@ export async function useAvailableSources(id:string){
 // start an outgoing action from a background permission change.
 export async function recoverAvailableGoals(){
   for(const g of await goalHistory()){
+    if(taskOnHold(g))continue;
     if(g.cancelled||!g.reviewedPlan||flights.has(g.id))continue;
     const ready=new Set<Node['tool']>();
     for(const n of g.nodes.filter(n=>!n.needs.length&&n.state==='blocked')){
@@ -197,7 +182,7 @@ export async function recoverAvailableGoals(){
     }
     if(!ready.size)continue;
     await change(g.id,current=>{
-      if(current.cancelled)return;
+      if(current.cancelled||taskOnHold(current)||current.revision!==g.revision)return;
       for(const n of current.nodes){
         if(ready.has(n.tool)&&n.state==='blocked'||n.needs.some(k=>ready.has(k))&&(n.state==='blocked'||n.tool==='brief')){
           n.state='queued';delete n.retryAfter;ready.add(n.tool);
@@ -211,7 +196,7 @@ export async function searchGoalContact(id:string,name:string){
   const match=name.trim();
   if(!match||match.length>100)throw Error('Enter a contact name of up to 100 characters.');
   await change(id,g=>{
-    if(g.cancelled||g.nodes.find(n=>n.tool==='contacts')?.state!=='blocked')throw Error('There is no waiting contact lookup.');
+    if(g.cancelled||taskOnHold(g)||g.nodes.find(n=>n.tool==='contacts')?.state!=='blocked')throw Error('There is no waiting contact lookup.');
     g.queries=[...(g.queries??[]).filter(q=>q.source!=='contacts'),{source:'contacts',match}];
   });
   return retryGoal(id);
@@ -244,6 +229,11 @@ export async function retryGoal(id:string){
   const mailbox=await selectedMailbox();
   await change(id,g=>{
     if(g.cancelled)throw Error('This goal was cancelled.');
+    if(taskOnHold(g))throw Error('Resume the paused task in Activity.');
+    if(readOnlyGoal(g)){
+      const issue=canControl(g,'resume');
+      if(issue)throw Error(issue);
+    }
     if(!g.mailbox&&mailbox)g.mailbox=accountKey(mailbox);
     const launch=g.program?.steps.find(s=>s.state==='running'&&s.instruction.tool==='open');
     if(launch)launch.state='waiting';
@@ -257,16 +247,19 @@ export async function retryGoal(id:string){
 function nodeOf(g:Goal,tool:Node['tool']){return g.nodes.find(n=>n.tool===tool)!;}
 async function execute(id:string,interactive:boolean){
   let g=await change(id,()=>{});
-  if(!g.reviewedPlan||g.cancelled)return g;
+  if(!g.reviewedPlan||g.cancelled||taskOnHold(g))return g;
+  const revision=g.revision??0;
+  const readOnly=readOnlyGoal(g);
+  const valid=(row:Goal)=>readOnly?mayCommitRead(row,revision):!row.cancelled;
   // New read-only steps can become relevant after observing the real calendar.
   // Reload each checkpoint so a new dependency runs before its consumer.
-  while(!g.cancelled){
+  while(valid(g)){
     const waiting=g.nodes.filter(n=>n.state==='queued'||n.state==='running');
     const planned=waiting.find(n=>n.needs.every(k=>!waiting.some(d=>d.tool===k)))??waiting[0];
     if(!planned)break;
     g=await change(id,goal=>{
       const n=nodeOf(goal,planned.tool);
-      if(goal.cancelled||!['queued','running'].includes(n.state))return;
+      if(!valid(goal)||!['queued','running'].includes(n.state))return;
       const dependencies=goal.nodes.filter(other=>n.needs.includes(other.tool));
       if(n.tool!=='brief'&&dependencies.some(d=>d.state!=='done')){
         n.text='Waiting for '+dependencies.filter(d=>d.state!=='done').map(d=>labels[d.tool]).join(', ');n.state='blocked';return;
@@ -287,7 +280,7 @@ async function execute(id:string,interactive:boolean){
       }
       n.state='running';n.attempts++;
     });
-    if(g.cancelled)break;
+    if(!valid(g))break;
     const node=nodeOf(g,planned.tool);if(node.state!=='running')continue;
     try{
       let value:string;
@@ -310,12 +303,13 @@ async function execute(id:string,interactive:boolean){
       }else try{value=await observe(g,node);}catch(first){
         const transient=first instanceof Error&&/could not reach|provider is busy|HTTP 50[234]|SQLITE_BUSY/i.test(first.message);
         if(!transient||node.tool==='save'||node.tool==='remind')throw first;
-        g=await change(id,current=>{nodeOf(current,node.tool).attempts++;});
-        if(g.cancelled)break;
         await new Promise(resolve=>setTimeout(resolve,450));
+        g=await change(id,current=>{if(valid(current))nodeOf(current,node.tool).attempts++;});
+        if(!valid(g))break;
         value=await observe(g,node);
       }
       g=await change(id,current=>{
+        if(readOnly&&!valid(current))return;
         const n=nodeOf(current,node.tool);
         if(n.tool==='agenda'){
           current.slot=g.slot;
@@ -329,13 +323,16 @@ async function execute(id:string,interactive:boolean){
         n.text=value.length>6000?value.slice(0,5980)+'… (preview shortened)':value;n.state='done';n.finished=Date.now();delete n.retryAfter;
       });
     }catch(e){
-      g=await change(id,current=>{const n=nodeOf(current,node.tool);n.text=e instanceof Error?e.message:'Tool was unavailable.';n.state='blocked';
+      g=await change(id,current=>{
+        if(readOnly&&!valid(current))return;
+        const n=nodeOf(current,node.tool);n.text=e instanceof Error?e.message:'Tool was unavailable.';n.state='blocked';
         if(!n.needs.length&&n.attempts<6&&/network|could not reach|temporarily|provider is busy|HTTP (429|50[234])|SQLITE_BUSY/i.test(n.text))n.retryAfter=Date.now()+Math.min(60,n.attempts*5)*60000;
         else delete n.retryAfter;});
-      if(!node.needs.length&&!g.cancelled){
+      if(!node.needs.length&&valid(g)){
         const candidates=g.nodes.filter(n=>!n.needs.length&&n.state==='queued').map(n=>n.tool);
         const next=await chooseRecoveryRead(g.request,node.tool,candidates);
         if(next&&next!==candidates[0])g=await change(id,current=>{
+          if(!valid(current))return;
           const from=current.nodes.findIndex(n=>n.tool===next&&n.state==='queued');
           const to=current.nodes.findIndex(n=>!n.needs.length&&n.state==='queued');
           if(from>to&&to>=0)current.nodes.splice(to,0,current.nodes.splice(from,1)[0]);
@@ -353,16 +350,41 @@ export function executeGoal(id:string,foreground=true){
   })().finally(()=>flights.delete(id));
   flights.set(id,job);return job;
 }
+// Cold starts, the expanded panel and headless recovery can overlap. They
+// share one bounded pass. A subsequent activation can pick up newer work.
+const scheduleRecovery=recoveryQueue(goalHistory,id=>executeGoal(id,false),
+  async()=>(await readCapacity(()=>NativeModules.ArmanNews.readCapacity())).local);
+export function resumePendingGoals(){return scheduleRecovery();}
+
+export async function controlTask(command:TaskCommand){
+  const goal=targetGoal(await goalHistory(),command);
+  if(!goal)return {message:command.hi?'Activity mein task number check karo.':'Choose the exact task number in Activity. I couldn’t identify a single task.'};
+  const issue=canControl(goal,command.action);
+  if(issue)return {id:goal.id,message:issue,issue:true};
+  if(command.action==='status')return {id:goal.id,message:taskStatus(goal,command.hi)};
+  const updated=await change(goal.id,row=>applyControl(row,command));
+  if(command.action==='resume'){
+    const old=flights.get(updated.id);
+    // Keep the reply immediate. A stale in-flight read must drain before its
+    // replacement starts so two requests never run against the same source.
+    void worker.armGoals().catch(()=>{});
+    void Promise.resolve(old).catch(()=>{}).then(()=>scheduleRecovery(updated.id)).catch(()=>{});
+  }
+  const note=command.action==='cancel'?(command.hi?' Pehle ke actions badle nahi.':' Previous actions remain unchanged.'):
+    command.action==='prioritize'?(command.hi?' Agli baar isko pehle dekhoonga.':' Priority applies to the next queue pass.'):
+    command.action==='pause'?(command.hi?' Purana result save nahi hoga.':' Any read already in progress will be discarded.'):'';
+  return {id:updated.id,message:taskStatus(updated,command.hi)+note};
+}
+
 AppRegistry.registerHeadlessTask('ArmanGoalWork',()=>async({token}:{token:string})=>{
   let retry=false;
   try{
-    for(const goal of await goalHistory()){
-      if(!goal.cancelled&&goal.reviewedPlan&&goal.nodes.some(n=>n.state==='queued'||n.state==='running'))await executeGoal(goal.id,false);
-    }
+    retry=await resumePendingGoals();
   }catch{retry=true;}finally{worker.finish(token,retry);}
 });
 export function goalReport(g:Goal){
   if(g.cancelled)return 'Cancelled. Previously verified actions remain in the task history.';
+  if(taskOnHold(g))return taskStatus(g);
   if(g.program){
     if(!g.reviewedPlan)return g.program.steps.map((s,i)=>(i+1)+'. '+describeInstruction(s.instruction)).join('\n')+'\nSay “start this plan” to use these tools.';
     const detail=g.program.steps.map((s,i)=>(i+1)+'. '+s.label+' · '+(s.result??s.state));

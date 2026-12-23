@@ -10,6 +10,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.net.InetAddress
+import java.io.IOException
 import java.net.Proxy
 import java.net.UnknownHostException
 import java.util.concurrent.ConcurrentHashMap
@@ -22,6 +23,13 @@ import java.util.concurrent.atomic.AtomicLong
 internal class PublicWeb {
     private val io=Executors.newFixedThreadPool(4)
     private val generation=AtomicLong()
+    private var lastSearch=0L
+    @Synchronized private fun pace(ticket:Long){
+        val gap=1050L-(android.os.SystemClock.elapsedRealtime()-lastSearch)
+        if(gap>0)Thread.sleep(gap)
+        check(ticket==generation.get())
+        lastSearch=android.os.SystemClock.elapsedRealtime()
+    }
     private val active=ConcurrentHashMap.newKeySet<Call>()
     private val client=OkHttpClient.Builder()
         .proxy(Proxy.NO_PROXY).followRedirects(false).followSslRedirects(false)
@@ -52,10 +60,45 @@ internal class PublicWeb {
             raw.none { it.isISOControl()||it.isWhitespace()||it=='\\' })
         return url
     }
-    private fun read(url:HttpUrl,json:Boolean,ticket:Long):String{
+    private fun merchantRestricted(host:String)=Regex("""(?:^|\.)(?:amazon\.[a-z.]+|flipkart\.com|amzn\.to)$""").containsMatchIn(host)
+
+    // A missing robots file (404) is distinct from an inaccessible policy.
+    // For product discovery, decline unsupported patterns rather than guessing.
+    private fun permittedOffer(url:HttpUrl,ticket:Long):Boolean{
+        val rules=try{
+            read(url.newBuilder().encodedPath("/robots.txt").query(null).build(),false,ticket,policy=true)
+        }catch(e:HttpFailure){if(e.code==404)return true else throw e}
+        var active=false
+        var hasRule=false
+        val path=url.encodedPath
+        for(line in rules.lineSequence()){
+            val part=line.substringBefore('#').trim()
+            val name=part.substringBefore(':').trim().lowercase()
+            val value=part.substringAfter(':',"").trim()
+            if(name=="user-agent"){
+                if(hasRule){active=false;hasRule=false}
+                active=active||value=="*"||value.equals("ArmanPersonal",true)
+            }else if(name=="allow"||name=="disallow"||name=="crawl-delay"){
+                hasRule=true
+                if(!active||value.isEmpty())continue
+                if(name=="crawl-delay")return false
+                if(name!="disallow")continue
+                val prefix=value.substringBefore('*').removeSuffix("$")
+                if(path.startsWith(prefix))return false
+            }
+        }
+        return true
+    }
+
+    private fun read(url:HttpUrl,json:Boolean,ticket:Long,offer:Boolean=false,policy:Boolean=false):String{
+        require(!merchantRestricted(url.host))
+        if(offer){
+            require(url.query==null && Regex("""/(?:products?|p|item|shop|buy|store)/""",RegexOption.IGNORE_CASE).containsMatchIn(url.encodedPath))
+        }
+        if(offer&&!permittedOffer(url,ticket))throw HttpFailure(403)
         val request=Request.Builder().url(url)
             .header("User-Agent","ArmanPersonal/1.25.1 (Android public research reader)")
-            .header("Accept",if(json)"application/json" else "text/html,application/xhtml+xml")
+            .header("Accept",if(policy)"text/plain" else if(json)"application/json" else "text/html,application/xhtml+xml")
             .header("Cache-Control","no-cache").build()
         val call=client.newCall(request)
         active.add(call)
@@ -65,19 +108,21 @@ internal class PublicWeb {
                 if(r.code!=200)throw HttpFailure(r.code)
                 val body=requireNotNull(r.body)
                 val mime=body.contentType()
-                if(json)require(mime?.subtype=="json"||url.host=="wiby.me")
+                if(policy)require(mime?.type=="text"&&mime.subtype=="plain")
+                else if(json)require(mime?.subtype=="json"||url.host=="wiby.me")
                 else require(mime?.subtype=="html"||mime?.subtype=="xhtml+xml")
-                val limit=if(json)512000L else 1600000L
+                val limit=if(policy)256000L else if(json)512000L else if(offer)3500001L else 1600000L
                 val source=body.source()
                 source.request(limit)
                 val size=minOf(limit,source.buffer.size)
-                if(json)require(size<limit)
+                if(json||offer||policy)require(size<limit)
                 source.readString(size,mime?.charset()?:Charsets.UTF_8)
             }
         }finally{active.remove(call)}
     }
     private class HttpFailure(val code:Int):Exception()
     private val hidden=Regex("""(?is)<(script|style|nav|footer|form|aside|noscript|svg)\b[^>]*>.*?</\1\s*>""")
+    private val shortHours=Regex("""(?i)\b(?:mon|tue|wed|thu|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?\b""")
     private val paragraphs=Regex("""(?is)<(p|li|dd|h1|title|tr)\b[^>]*>(.{1,5000}?)</\1\s*>""")
     private val date=Regex("""(?i)["']?datePublished["']?\s*:\s*["']([0-9T:+.Z-]{10,35})""")
     private val tag=Regex("""<[^>]{0,500}>""")
@@ -87,18 +132,52 @@ internal class PublicWeb {
         val ticket=generation.get()
         io.execute {
             try{
-                val page=kind=="page"
+                val offer=kind=="offer"
+                val page=kind=="page"||offer
                 require(page||query.length in 2..150)
                 val url=when(kind){
                     "mwmbl"->target("https://api.mwmbl.org/api/v2/search/").newBuilder().addQueryParameter("q",query).build()
                     "wiby"->target("https://wiby.me/json/").newBuilder().addQueryParameter("q",query).build()
-                    "page"->target(query)
+                    "geocode"->{
+                        require(Regex("""[\p{L}\p{M} .'-]{2,54}""").matches(query))
+                        val language=if(query.any { it.code in 0x900..0x97f })"hi" else "en"
+                        target("https://geocoding-api.open-meteo.com/v1/search").newBuilder()
+                            .addQueryParameter("name",query).addQueryParameter("count","5")
+                            .addQueryParameter("language",language).build()
+                    }
+                    "forecast"->{
+                        val point=query.split(',')
+                        require(point.size==2 && point.all { Regex("""-?\d{1,3}\.\d{3}""").matches(it) })
+                        require(point[0].toDouble() in -90.0..90.0 && point[1].toDouble() in -180.0..180.0)
+                        target("https://api.open-meteo.com/v1/forecast").newBuilder()
+                            .addQueryParameter("latitude",point[0]).addQueryParameter("longitude",point[1])
+                            .addQueryParameter("daily","rain_sum,showers_sum").addQueryParameter("timezone","auto")
+                            .addQueryParameter("forecast_days","3").build()
+                    }
+                    "page","offer"->target(query)
                     else->throw IllegalArgumentException()
                 }
-                val body=read(url,!page,ticket)
+                if(kind=="mwmbl")pace(ticket)
+                val body=read(url,!page,ticket,offer)
                 val result=Arguments.createMap()
                 result.putDouble("checked",System.currentTimeMillis().toDouble())
-                if(!page)result.putString("json",body)
+                if(offer){
+                    // Only pass bounded metadata to JS. Never forward page scripts,
+                    // cookies or a partial set of potentially conflicting products.
+                    val metadata=StringBuilder()
+                    val scripts=Regex("""<script\b[^>]{0,1024}\btype\s*=\s*["']application/ld\+json["'][^>]{0,1024}>([\s\S]*?)</script\s*>""",RegexOption.IGNORE_CASE)
+                    for(script in scripts.findAll(body)){
+                        check(ticket==generation.get())
+                        val block=script.groupValues[1]
+                        require(metadata.length+block.length<200000)
+                        metadata.append("<script type=\"application/ld+json\">").append(block).append("</script>")
+                    }
+                    // A malformed/truncated block could conceal a second price.
+                    val markers=Regex("""application/ld\+json""",RegexOption.IGNORE_CASE)
+                    require(markers.findAll(body).count()==markers.findAll(metadata).count())
+                    result.putString("html",metadata.toString())
+                }
+                else if(!page)result.putString("json",body)
                 else{
                     val clean=hidden.replace(body," ")
                     val lines=Arguments.createArray()
@@ -109,7 +188,7 @@ internal class PublicWeb {
                         val text=plain(m.groupValues[2])
                         if(m.groupValues[1].lowercase() in setOf("title","h1")){
                             if(title.isEmpty())title=text.take(160)
-                        }else if(text.length>=35){
+                        }else if(text.length>=30||text.length>=8&&shortHours.containsMatchIn(text)){
                             lines.pushString(text.take(1000))
                             if(++n>=55)break
                         }
@@ -124,6 +203,7 @@ internal class PublicWeb {
                     is HttpFailure->"HTTP_"+e.code
                     is java.io.InterruptedIOException->"TIMEOUT"
                     is UnknownHostException->"NETWORK"
+                    is IOException->"NETWORK"
                     else->"UNAVAILABLE"
                 }
                 p.reject(reason,"No verified public content")

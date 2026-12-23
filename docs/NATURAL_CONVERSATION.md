@@ -172,3 +172,20 @@ Use [MODEL-10 through MODEL-13](ADAPTIVE_MODELS.md#android-voice-qualification) 
 - Update finishReply and its callers so a legacy detail string cannot silently suppress a valid spoken result. Keep static navigation labels, accessibility text, native disclosures, permissions and receipt controls. Keep no-audio behavior for intentional mute, cancellation, lost focus and unverified content. Log unintended silence as an unresolved failure. A safe interface status is not a completed voice response.
 - Limit repair to one wording-only retry against the unchanged observation. Do not run the underlying tool twice. Stream approved clauses to speech and captions together, bind mascot motion to audio and cancel stale chunks immediately when interrupted. Prevent duplicate playback after generation ends, on resume and across handoffs.
 - Test with new inputs and changed evidence. Include a successful action, missing permission, declined review, interruption, stale target and unavailable provider. Record evidence for each migrated route in [the capability audit](capability-audit.md). Keep MODEL-13 open for any scripted shortcut, spurious silence, wrong language, duplicate response or missing Android verification.
+
+## Independent voice audit
+
+The December 2026 audit used eight new synthetic observations with the pinned Qwen3 4B on Windows and the app's reply prompt and acceptance checks. Six met automated wording checks. Five also met the eight-second generation budget. Four of those five served the correct purpose in manual review. This small diagnostic sample estimates neither general model accuracy nor Android speech quality.
+
+| Case | Observed outcome | Regression requirement |
+| --- | --- | --- |
+| English workbook | Correct maximum, first request took 77 seconds | Separate cold latency from warm runs and count the missed deadline |
+| Calendar review | Both attempts rejected | Accept equivalent dates and names only when all material facts and the proposed action survive |
+| WhatsApp review | Passed | Preserve the intended recipient and distinguish review from sending |
+| Hinglish pickup station | The validator accepted a definition request | Ask which station to use and verify that the answer would fill the field |
+| Hinglish permission recovery | Both attempts rejected | Explain the missing access in the requested language without claiming it was granted |
+| Hindi workbook | Passed | Preserve metric, direction, period and amount with natural wording |
+| Hindi return date | Passed | Elicit only the missing date |
+| Reminder receipt | Passed | Preserve the verified time and completion state |
+
+Use these as regression cases only. Hold out fresh domains and languages for subsequent evaluation. Include unsupported claims, swapped roles, inverted intent, equivalent dates, incorrect units and corrections during speech. Score the final validated words and actual audible outcome independently. See [MODEL-14 through MODEL-19](ADAPTIVE_MODELS.md#voice-coverage-and-delivery).

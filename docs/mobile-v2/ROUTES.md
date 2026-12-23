@@ -87,6 +87,8 @@ Voice and language and the microphone error sheet use OfflineLanguagePanel → A
 
 I01–I11 use the reviewed trip in App.tsx. Keep the current search available without a provider. With an explicitly connected test service, bind selection, terms and approval to the reviewed trip. Use a separate encrypted attempt record before dispatch. Read status after interruption. No payment, password or OTP belongs in conversation.
 
+For a route with several constraints, tripLanguage.ts keeps date, local time, class, people and total budget separate. A short correction changes the reviewed fields. The normal editions disclose missing live rail or flight inventory. A seat, baggage or refund question stays on the reviewed trip. “Search now” or the search button opens the reviewed query explicitly. A current Google result still cannot show provider acceptance.
+
 
 | Entry | Execution | State and recovery |
 | --- | --- | --- |
@@ -111,10 +113,22 @@ I01–I11 use the reviewed trip in App.tsx. Keep the current search available wi
 
 ## Product comparison
 
-App.tsx → companionTurn.ts → marketplace.ts handles “compare [Amazon India product URL] with [Flipkart product URL]” or “check price [URL]”. The app requests the supplied public HTTPS pages without credentials. It rejects a changed response URL and accepts one in-stock Product offer per page in INR. Each result gives the store and time. Shipping requires one countrywide India rate. Matching GTINs and unrestricted subtotals allow a price difference. The buyer still needs to confirm eligibility, fees and total at checkout.
+App.tsx routes public offer requests to productReview.ts, shopSearch.ts, marketplace.ts and offerReview.ts. “Compare offers for [model and variant]” uses anonymous Mwmbl and Wiby discovery. Naming stores restricts the results. “Amazon aur Flipkart pe is phone ka best offer dekho” asks for missing model details first. Private clauses and account details stay out of the query. A search hit provides only a candidate link. The card shows access status, the exact destination and UTC check times.
 
-The current process keeps source URLs for the next selection for up to two minutes. “Show Flipkart” and “show the second one” open the requested page through DeviceApps.openWebsite. An ambiguous “yes” requests a store. A new task or expired choice clears the selection. A page can be opened even if the app could not verify its price. Launching a product page does not authorize a purchase. Search by name continues to open the merchant search without claiming inventory.
+For other eligible public product pages, PublicWeb.kt checks the site's robots rules and accepts bounded structured data from direct HTTPS responses. A single in-stock INR offer must match the requested model. Shipping needs one flat rate for India. A matching GTIN and comparable conditions allow a subtotal comparison. Separate terms cover delivery, seller, inventory, condition, expiry, fees, tax and discount eligibility where available. A subtotal cannot establish the final checkout amount.
+
+The normal build has no approved Amazon India or Flipkart inventory connection. [Flipkart restricts automated collection](https://www.flipkart.com/pages/terms). Supplied public links and matching search hits remain unverified handoffs. “Open Flipkart search” explicitly opens a store search. “Show the second one” chooses the second listing. A bare “yes” does not open a page. The active comparison is held in memory. A selection expires after two minutes. Refresh checks the requested variant again. A changed price, seller, eligibility or other recorded term stops a verified listing handoff for review. Arman never submits a purchase.
+
+“Shipping mila ke kitna?” and “How much including delivery?” recheck the same links. An unknown charge, condition or unmatched variant prevents an unconditional subtotal. The final amount and buyer eligibility still require the merchant.
 
 ## Public reference follow-ups
 
-H03–06 use App.tsx → researchTopic → research.ts publicLookup and the existing Wikipedia search endpoint. Only the requested public topic is sent. Results belong to the active conversation and can be stopped, refreshed or opened through Android. Keep spoken selections tied to that result list and its retrieval time. Excerpts from one publisher do not independently verify a current claim.
+H03–06 accept typed or recognized public questions in App.tsx. The webTurn function in webResearch.ts keeps the current public topic and selection. The ArmanNews bridge in NewsModule.kt passes eligible reads to PublicWeb.kt. Explicit news uses the separate publisher adapter. Temporary chat remains local. Public terms go to the discovery services and the selected websites receive direct anonymous requests. The terms, passages, links, timestamps and selected index stay in the existing encrypted conversation checkpoint.
+
+Discovery starts with [Mwmbl v2](https://developer.mwmbl.org/) on its anonymous plan of 1 request per second and 1,000 per month per IP. If coverage is weak, the app tries the [Wiby JSON interface](https://wiby.me/about/) and a refined Mwmbl search. No API credential or automatic paid tier is configured. The app limits each turn to three searches and seven page attempts within 30 seconds. A quota response stops further calls to that provider for the turn. Search results supply candidates only. The native client rejects redirects, credentials, nonpublic addresses and non-HTML page responses. It reads up to 1.6 MB per page without running scripts or using browser cookies.
+
+The page comparison uses short matching passages from distinct site groups. It can identify overlapping terms and flag different measurements. It cannot establish publisher ownership, verify every condition or confirm inventory. “Which site said that?” repeats the selected finding and checked time. “Open the second source” requires a fresh matching passage and persists the selection before the DeviceApps handoff. “Check again” runs a new read. A failed refresh labels earlier results with their original times. Interrupting the active turn cancels pending reads. Hardware voice checks and typed emulator checks are tracked separately in the [handoff](../../HANDOFF.md).
+
+Explicit Wikipedia lookups use App.tsx → researchTopic → research.ts publicLookup and the existing Wikipedia search endpoint. Only the requested public topic is sent. Results belong to the active conversation and can be stopped, refreshed or opened through Android. Keep spoken selections tied to that result list and its retrieval time. Excerpts from one publisher do not independently verify a current claim.
+
+**[Voice coverage and delivery](../ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** Extend the execution map with requested task, actual model, language, structured outcome, approval revision, playback and fallback reason. Start with reminder review and permission return, then cover handoffs, inbox and memory.
