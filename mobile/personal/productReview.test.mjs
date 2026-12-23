@@ -133,3 +133,31 @@ test('budget follow-up rechecks delivery totals without opening the store or gue
   assert.ok(selected.unknown.includes("discount eligibility"));
   assert.ok(!selected.opened);
 });
+
+import {decodeChoice,interpret} from './understanding.ts';
+test('delivered-cost interpretations reach only the seller links and never infer a missing budget',async()=>{
+  const prior=(await turn(query)).review;
+  const focus={turn:81,listing:'listing-'+prior.checked};
+  const p=decodeChoice(JSON.stringify({goal:'delivered',target:''}),focus);
+  for(const q of ['Can you give me the final figure with postage on top?',
+    'Ghar par milne tak ka poora kharcha kitna baithta hai?', 'ढुलाई के साथ कुल कितने रुपये लगेंगे?']){
+    const plan=interpret(q,focus,p);
+    assert.equal(plan.target,focus.listing,q);
+    assert.equal(plan.cost.askBudget,false);
+    const calls=[];
+    const result=await reviewTurn({kind:'shipping',hi:false,...plan.cost},prior,false,context({
+      read:async url=>{calls.push(url);return fixture();},web:async()=>assert.fail('No rediscovery'),
+    }));
+    assert.deepEqual(calls,[one,two]);
+    assert.equal(result.review.awaitingBudget,false);
+    assert.equal(result.totals[0].amount,15999);
+    assert.ok(!result.opened);
+  }
+  for(const q of ['How much is rent per month?', 'Who had the most profit?', 'Why does transport cost so much?',
+    'Does shipping include my postal address?', 'How many days does shipping usually take?', 'What is freight?',
+    'How much would delivery to 560001 cost?', 'Translate “how much is shipping?”', 'Skip delivery, how much is the total?']){
+    assert.deepEqual(interpret(q,focus,p).reads,[],q);
+  }
+  const chat=decodeChoice(JSON.stringify({goal:'clarify',target:''}),focus);
+  assert.equal(interpret('Why do some birds migrate?',focus,chat).goal,'chat');
+});

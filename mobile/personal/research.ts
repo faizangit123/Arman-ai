@@ -49,16 +49,17 @@ export function sourceAction(text:string,current:LookupResult):SourceAction|unde
 }
 export function sourceResponse(current:LookupResult,action:SourceAction,now=Date.now()){
   const {items,checkedAt}=current;
-  if(current.state!=='done'||!checkedAt||!items.length)return {text:'Look up a topic first.'};
-  const age=now-checkedAt;
-  const time='Wikipedia · Retrieved '+new Date(checkedAt).toLocaleString()+'.';
-  const context=age<0||age>15*60000?time+' These results may be outdated. Say “refresh sources” to check again.':time;
-  if(!('index' in action)){
-    if(action.kind==='compare'&&items.length<2)return {text:'Only one Wikipedia result was available. I need another result to compare.'};
-    const rows=items.map((r,i)=>(i+1)+'. '+r.title+(action.kind==='compare'?' — '+r.excerpt:''));
-    return {text:[context,...rows,'These are search excerpts from one publisher.'].join('\n')};
-  }
-  const item=items[action.index];
-  if(!item)return {text:'I found only '+items.length+' Wikipedia result'+(items.length===1?'':'s')+'. Say “list sources”.'};
-  return {text:item.title+' — '+item.excerpt+'\n'+context,item};
+  const valid=current.state==='done'&&checkedAt!==undefined&&Number.isSafeInteger(checkedAt)&&
+    checkedAt>0&&checkedAt<=now&&now-checkedAt<900000;
+  const index='index' in action?action.index:current.selected??0;
+  const chosen=Number.isInteger(index)&&index>=0?items[index]:undefined;
+  const item=valid&&chosen&&/^https:\/\/en\.wikipedia\.org\/wiki\/[^/?#\\\s]+$/.test(chosen.url)?chosen:undefined;
+  return {item,valid,index};
+}
+// A second provider response can reorder rows. Preserve the user's selected
+// source by immutable URL, title and excerpt. Never substitute the new rank.
+export function refreshedSource(items:Reference[],prior:Reference){
+  const sameUrl=items.filter(r=>r.url===prior.url);
+  if(sameUrl.length!==1||sameUrl[0].title!==prior.title||sameUrl[0].excerpt!==prior.excerpt)return;
+  return items.indexOf(sameUrl[0]);
 }

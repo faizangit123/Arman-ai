@@ -81,7 +81,7 @@ The revised validator rejects the reversed request and accepts a faithful date a
 
 ## Foreground voice qualification draft
 
-The v3-matched-3 reader removes all audio fields from text scores and re-derives eligibility from the separately stored plan and reply pair. Either text measurement changing invalidates the joint proof. The input locale joins the synthesis path identity. Elapsed intervals use a monotonic clock and the review panel distinguishes an engine load from a resident model. A resident model is not evidence of a process restart. Stop remains active during the isolated check. Other microphone input during its playback cannot enter the ordinary command queue.
+The earlier v3-matched-3 reader removes all audio fields from text scores and re-derives eligibility from the separately stored plan and reply pair. Either text measurement changing invalidates the joint proof. The input locale joins the synthesis path identity. Elapsed intervals use a monotonic clock and the review panel distinguishes an engine load from a resident model. A resident model is not evidence of a process restart. Stop remains active during the isolated check. Other microphone input during its playback cannot enter the ordinary command queue.
 
 Idle comparison never records or plays speech. The optional listening check in AI Engine arms one foreground microphone exercise for two minutes. It needs already installed and text-qualified planning and reply segments for the same register. The speaker asks about a displayed local practice worksheet. The test has no live tool ports. It bypasses normal chat storage and can only request a validated ranking from these fixture rows. The phone picks the candidate automatically and requires the same loaded candidate at both stages.
 
@@ -92,3 +92,99 @@ Each publication of audio evidence uses one encrypted app-private record for the
 No real phone has passed in this workspace. The present worksheet exercise does not cover every dialogue or document class, interruptions, multi-turn corrections, sustained use or production cold-start behavior. Android speech output and recognition packs remain separate dependencies from the GGUF. A different route or voice requires matching evidence. No text-only comparison or workstation result authorizes automatic voice use.
 
 **[Voice coverage and delivery](ADAPTIVE_MODELS.md#voice-coverage-and-delivery)** For each candidate record separate plan, chat, short and document coverage by language, audio route and runtime. Distinguish bundled, downloaded, eligible, selected and actually used. A paired worksheet audition alone cannot qualify unrelated voice work. Keep Qwen3 4B physical results pending until measured.
+
+## Per-task voice evidence and response quality
+
+The original per-task evaluation used `v4-matched-voice-4`. The current evaluation uses `v4-matched-voice-6`. It invalidates earlier scores. The text measurement format is still v3. Each optional candidate keeps an independent v2 listening record for its language and response class. The record binds the planner and its measured reply in one write. The planner may use a valid matching plan sample from any of its pairs. The reply must match its own pair. No review transfers between languages or response classes.
+
+Automatic mode can run text comparisons while charging. A user-armed listening exercise still needs foreground microphone permission and a matching offline voice. One listener review must follow a model load and one must use a resident model. Each must include recognition in the 3200 ms threshold. The AI Engine panel displays both measurements separately. An engine load does not prove a process restart. A new text score, changed model, recognizer locale, TTS route or runtime requires matching evidence again.
+
+The [loader matrix](../mobile/personal/engineOwner.test.mjs) exercised all nine combinations of English, Hindi and Hinglish with short, chat and document replies. It used fake model outputs, callback timings and listener decisions. It checked cold and resident records, fresh process selection and wrong-language fallback. No candidate has physical phone approval from this test.
+
+On an explicitly authorized ARM64 test device, [verify_listener_panel.py](../mobile/personal/verify_listener_panel.py) can inspect only the foreground panel. Select `--view pending` for ungraded callback evidence, `--view history` for reloaded measurements or `--view routes` for requested, routed, selected and completed stages. Filter using `--task short`, `--task chat` or `--task document`. This diagnostic does not arm the microphone or grade a review. Verify recognition and synthesis providers, physical sound, listener understanding, interruption, fresh startup and PC-off operation separately.
+
+### Workstation wording comparison before localization changes
+
+The [synthetic comparison](../mobile/personal/verification/meaningAudit.mjs) used the pinned 4B GGUF with GPU offload and the bundled 360M GGUF on CPU. The 12 observations were new at first execution. Generation was disabled on the same inputs as a control, producing no wording by design. This does not measure planner improvement over deterministic routing. The semantic assessment used the same model in a separate call and cannot establish independent accuracy.
+
+| Engine | Load | Accepted within 8 s | English | Hindi | Hinglish |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Qwen3 4B | 107313 ms | 4/12 | 3/4 | 1/4 | 0/4 |
+| SmolLM2 360M | 4547 ms | 0/12 | 0/4 | 0/4 | 0/4 |
+
+Two 4B turns missed the budget, including cold startup. Three accepted replies clearly preserved the task. An appointment duration question introduced hours without a supplied unit. Count it separately from the three unambiguous replies. The sample is now regression material. Localized field metadata and subsequent prompt changes require another withheld set. No Android inference, independent listener result or device ranking follows from these workstation timings.
+
+### Matched context and wording check, decision-v3-meaning-registers
+
+A separate synthetic workstation run used 12 new contextual questions and 12 new wording cases, four per language for each task. Logs are under D:/AV7-build/tmp/int-engine/talk-decision-v3-meaning-registers. Scoring covered selected goal, exact target, read list and applicable revision or sheet result. No tool actions or phone audio ran.
+
+| Engine | Raw goal | Validated English / Hindi / Hinglish | Correct routes | Wording within 8 s |
+| --- | ---: | --- | ---: | ---: |
+| Qwen3 4B | 7/12 | 3 / 3 / 2 | 8/12 | 2/12 |
+| SmolLM2 360M | 1/12 | 1 / 1 / 0 | 2/12 | 0/12 |
+| Proposals disabled | — | 1 / 2 / 1 | 4/12 | 0 by design |
+
+Both models produced all 12 routing decisions inside the 5500 ms workstation budget. Two shopping variants failed on 4B. Unrelated discussion triggered comparison or worksheet clarification. Only one of three unrelated controls passed after validation. 4B cold load took 93312 ms and first wording took 123983 ms including load. Nine warm turns failed both drafts, including questions about missing values. Two English first drafts passed the automated checks. One was an appropriate search review, the other conveyed the preview count in awkward technical language. Neither has listener evidence. SmolLM2 loaded in 4578 ms and all 12 turns failed both drafts. These inputs are now regression cases. Automatic admission remains unproven.
+
+### Context classification regression, decision-v3-meaning-context
+
+A third independent set used twelve new wording inputs and twelve contextual decisions per model. The local D log is under tmp/int-engine/talk-decision-v3-meaning-context. The workstation Qwen3 4B run classified 10 of 12 raw goals correctly, including a late general question. It predicted English for every turn. Seven plausible contextual proposals were discarded because the additional relation field labeled their subject new. The validated result was **4/12**, tied with proposals disabled. SmolLM2 achieved 2/12 raw and 3/12 validated. All three unrelated controls avoided reads. No tool effects were performed. The 4B load took 53031 ms and cold wording took 87326 ms including startup. One separate routing decision also exceeded 5500 ms.
+
+Three of twelve Qwen3 replies passed within eight seconds, all first drafts. The Hindi workbook minimum and missing camera permission matched their purpose. The English preview count incorrectly described notifications as an app. Count two useful, one false acceptance, and no usable Hinglish. Two proposed pickup address questions were rejected when the separate model assessment reversed the information source. The bundled load took 4594 ms and no bundled reply passed. Wording with inference disabled remained empty. No listener or physical Android evidence is implied.
+
+The subsequent revision removes duplicate subject classification, separates general conversation from requests, keeps authorization and scope gates, and gives known Hindi or Roman Hindi precedence over an English default. It changes the runtime fingerprint to v4-matched-voice-6. Only fresh independent comparisons can establish a gain.
+
+### Current review build, decision-v3-meaning-scope
+
+Workstation only, local Q4_K_M file with the pinned hash and bundled SmolLM2. The isolated runner produced 24 outputs per engine on a fresh synthetic set. verification/score_meaning.py read the redacted measures from D:/AV7-build/tmp/int-engine/talk-decision-v3-meaning-scope/direct-results.json. This is now regression material.
+
+| Measure | Qwen3 4B | SmolLM2 360M |
+| --- | ---: | ---: |
+| Raw goal / register, each out of 12 | 5 / 7 | 1 / 8 |
+| Matched validated routing, out of 12 | 7 | 3 |
+| Disabled on those same inputs | 5 | 5 |
+| Gains / losses against disabled | 3 / 1 | 1 / 3 |
+| Correct routing in English / Hindi / Hinglish, each out of 4 | 4 / 2 / 1 | 1 / 1 / 1 |
+| Unrelated controls matched, out of 3 | 3 | 2 |
+| Model load / cold first wording including load, ms | 69594 / 100652 | 2547 / 3938 |
+| Timely accepted wording in English / Hindi / Hinglish, each out of 4 | 4 / 2 / 0 | 0 / 0 / 0 |
+| Accepted on first attempt / after a single repair | 5 / 1 | 0 / 0 |
+
+All twelve decisions per model met the 5500 ms workstation routing budget. The Qwen3 cold turn exceeded eight seconds. Among its six accepted warm replies, the arrival question introduced past tense despite unknown trip status. The meeting batch, inbox approval, meeting location and calendar access replies preserved their purpose. The Hindi ranking preserved metric, direction, month and amount but needs fluency review. No Hinglish sample passed. The Hindi delivered-cost read regressed relative to disabled inference. The model proposed a daily briefing for a corrected city. An implied weather read was lost when the generated general category contradicted the rain goal. Neither configuration has demonstrated repeatable improvement across languages. There is no frozen-prior score on this set. Automated timing and developer meaning review do not establish user acceptance, live execution, device speed or audible quality.
+
+## Isolated context trial on the workstation
+
+The local-choice-4 comparison in verification/meaningAudit.mjs used 12 new routing probes and 12 separate observations in English, Hindi and Hinglish. It ran with cloud access disabled. The previous snapshot was local-choice-3, understanding blob bc08d30f1f48. Both revisions shared one model process. Only the first new wording turn incurred the load cost. These inputs are now regression cases.
+
+| Measurement | Qwen3 4B | SmolLM2 |
+|---|---:|---:|
+| Matching raw goal, out of 12 | 5 | 1 |
+| Validated current / frozen / proposals disabled | 6 / 7 / 6 | 3 / 3 / 6 |
+| Gains / losses against disabled | 2 / 2 | 0 / 3 |
+| Correct unrelated controls, out of 3 | 1 | 1 |
+| Missed routing deadlines | 0 | 1 |
+| Load / cold first wording in ms | 54968 / 84099 | 2547 / 4556 |
+| Timely accepted wording current / frozen / disabled | 3 / 3 / 0 | 0 / 0 / 0 |
+| Timely first pass / after repair | 3 / 0 | 0 / 0 |
+| Wording missed deadline | 2 | 0 |
+
+Qwen3 gained a Hindi weather decision but misrouted general questions and failed all three delivered-cost cases. No tool ports were available. Even a validated chat score could hide a raw device proposal in the app. Developer review found that the three accepted answers preserved their core facts, though the Hindi ranking and English count sounded awkward. No Hinglish answer passed. The semantic evaluator rejected a valid question as a definition and mistook a request for a status report for the report itself. These results do not qualify either engine for automatic promotion. No physical listener, live provider or Android inference was measured.
+
+## Focus trial on the workstation
+
+The next local-choice-5 comparison used another 12 new routing cases and 12 observations with the same frozen implementation. The user turn was separated from the capability description. The assessment distinguished requests for a value from questions about a term. Understanding blob 799f8aeb50a4, semanticReply 3e3e6daa7990, onDevice 42f19d8e52ce. This precedes the paired public source wording change.
+
+| Measurement | Qwen3 4B | SmolLM2 |
+|---|---:|---:|
+| Raw goal / raw language, each out of 12 | 9 / 4 | 1 / 5 |
+| Validated / frozen / disabled routing | 8 / 8 / 5 | 3 / 0 / 5 |
+| Gains / losses against disabled | 5 / 2 | 1 / 3 |
+| Validated English / Hindi / mixed, each out of 4 | 2 / 4 / 2 | 1 / 1 / 1 |
+| Correct unrelated controls, out of 3 | 1 | 0 |
+| Routing missed deadline | 0 | 0 |
+| Load / first wording including load, ms | 54891 / 84471 | 515 / 3236 |
+| Timely wording current / frozen / disabled | 2 / 1 / 0 | 0 / 0 / 0 |
+| Accepted on first attempt / after repair | 2 / 0 | 0 / 0 |
+| Missed wording deadline | 1 | 0 |
+
+Qwen3 resolved both practical weather questions and both city changes. Two unrelated questions became clarification requests. The English postage proposal was dropped. The mixed shopping request went to chat. Developer review found the English duration question usable. The mixed ranking preserved its label, month, value and direction but sounded awkward. No accepted Hindi wording. No observed invented effects in either accepted text. Frozen responses ran warm after each corresponding new request. No actions were executed and there was no Android listener. A tie with the frozen router and inconsistent performance across languages leave the quality gate open. These examples are now regression inputs.

@@ -130,7 +130,7 @@ test('distinguish different percentages, units, years and negative conditions wi
 
 test('compare retains the selected publisher and flags uncertainty before time-sensitive claims',async()=>{
   const report=await pair();
-  report.items.push({...report.items[0],site:'third.example',url:'https://third.example/report',published:'2024-01-02'});
+  report.items.push({...report.items[0],site:'third.example',url:'https://third.example/report',published:'2024-01-02',passage:'Thermal inertia is measured by tracking heat storage in rocks.'});
   report.selected=2;
   report.query={...report.query,terms:'current thermal inertia'};
   const result=webAnswer(report,{kind:'compare'});
@@ -138,6 +138,10 @@ test('compare retains the selected publisher and flags uncertainty before time-s
   assert.match(result,/publication dates differ/);
   assert.ok(result.indexOf('third.example reports')<result.indexOf('study.ac.uk reports'));
   assert.doesNotMatch(result,/newsite.edu/);
+  report.items[2].passage=report.items[0].passage;
+  const mirrored=webAnswer(report,{kind:'compare'});
+  assert.match(mirrored,/third.example reports.*newsite.edu reports/);
+  assert.doesNotMatch(mirrored,/study.ac.uk reports/);
 });
 
 test('short hours rows require the right weekday, venue and a supported closing time',async()=>{
@@ -155,4 +159,21 @@ test('short hours rows require the right weekday, venue and a supported closing 
   assert.doesNotMatch(follow.query.terms,/sunday/);
   const other=await discover(query,async kind=>kind!=='page'?links(one):h('Harbor Museum Mumbai',['Sunday closed']),signal());
   assert.equal(other.items.length,0);
+});
+
+import {duplicate,pageComparison} from './webResearch.ts';
+test('near-duplicate numbers and exclusions survive discovery and preserve comparison scope',()=>{
+  const checked=Date.now();
+  const row=(site,passage)=>({passage,site,url:'https://'+site+'/entry',checked,title:'Example'});
+  const first=row('a.alpha.example','The total walking distance in the park is usually 7 km.');
+  const report={items:[first],query:{terms:'park walking distance',mixed:false},selected:0};
+  assert.ok(duplicate(first,{...first}));
+  for(const [change,expected] of [['9 km','figures differ'],['7 miles','units differ'],['not 7 km','polarity differs']]){
+    const other=row('beta.example',first.passage.replace('7 km',change));
+    assert.equal(duplicate(first,other),false);
+    assert.equal(pageComparison({...report,items:[first,other]}).relation,expected);
+    assert.equal(pageComparison({...report,items:[first,other],cached:true}),undefined);
+    assert.equal(pageComparison({...report,items:[first,other]},0,checked+900000),undefined);
+    assert.equal(pageComparison({...report,items:[first,row('b.alpha.example',other.passage)]}),undefined);
+  }
 });

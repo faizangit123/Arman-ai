@@ -79,21 +79,37 @@ export function validDraft(value:unknown):value is SearchDraft{
     &&[v.travelClass,v.budget].every(x=>x===undefined||typeof x==='string'&&x.length<=32)
     &&Number.isInteger(v.travellers)&&v.travellers>=1&&v.travellers<=9;
 }
-export function reviewIssue(v:SearchDraft,now=new Date()){
-  if(v.kind==='web')return v.query.trim()?'':'What would you like to search for?';
-  if([v.from,v.to,v.time].some(privateTripClause))return 'Keep only public travel details. Remove personal identifiers, payment details and other actions.';
-  if(v.budget==='invalid')return 'Give a total budget in whole rupees, like 5000.';
-  if(v.travelClass==='invalid')return v.kind==='rail'?'Which rail class, such as Sleeper or 3A?':'Which cabin, such as Economy or Business?';
-  if(!v.from.trim())return 'Which city are you leaving from?';
-  if(!v.to.trim())return v.kind==='rail'?'Which city or station are you travelling to?':'Where are you flying to?';
-  if(!cityName(v.from)||!cityName(v.to))return 'Check the departure and destination names. Keep fare and class in separate fields.';
-  if(v.budget&&!tripLimit(v.budget))return 'Give a total budget in whole rupees, like 5000.';
-  if(v.travelClass&&!travelClass(v.kind,v.travelClass))return v.kind==='rail'?'Which rail class, such as Sleeper or 3A?':'Which cabin, such as Economy or Business?';
-  if(v.from.trim().toLowerCase()===v.to.trim().toLowerCase())return 'Choose two different cities.';
-  if(!v.day||dayOfTravel(v.day,now)!==v.day)return 'Which day would you like to travel?';
-  if(v.day<localDate(now))return 'That date has passed. Choose a new travel date.';
-  if(/^(?:(?:after|before|at) )?(?:[1-9]|1[0-2])(?::\d\d)?$/i.test(v.time.trim()))return 'Did you mean '+v.time+' in the morning or evening?';
+export function missingSearchField(v:SearchDraft,now=new Date()){
+  if(v.kind==='web')return v.query.trim()?'':'public search topic';
+  if([v.from,v.to,v.time].some(privateTripClause))return 'public travel details';
+  if(v.budget==='invalid')return 'total budget';
+  if(v.travelClass==='invalid')return 'travel class';
+  if(!v.from.trim())return 'departure city';
+  if(!v.to.trim())return 'destination city';
+  if(!cityName(v.from)||!cityName(v.to))return 'departure or destination city';
+  if(v.budget&&!tripLimit(v.budget))return 'total budget';
+  if(v.travelClass&&!travelClass(v.kind,v.travelClass))return 'travel class';
+  if(v.from.trim().toLowerCase()===v.to.trim().toLowerCase())return 'different destination city';
+  if(!v.day||dayOfTravel(v.day,now)!==v.day)return 'travel date';
+  if(v.day<localDate(now))return 'future travel date';
+  if(/^(?:(?:after|before|at) )?(?:[1-9]|1[0-2])(?::\d\d)?$/i.test(v.time.trim()))return 'departure time';
   return '';
+}
+export function reviewIssue(v:SearchDraft,now=new Date()){
+  switch(missingSearchField(v,now)){
+    case 'public search topic':return 'What would you like to search for?';
+    case 'public travel details':return 'Keep only public travel details. Remove personal identifiers, payment details and other actions.';
+    case 'total budget':return 'Give a total budget in whole rupees, like 5000.';
+    case 'travel class':return v.kind==='rail'?'Which rail class, such as Sleeper or 3A?':'Which cabin, such as Economy or Business?';
+    case 'departure city':return 'Which city are you leaving from?';
+    case 'destination city':return v.kind==='rail'?'Which city or station are you travelling to?':'Where are you flying to?';
+    case 'departure or destination city':return 'Check the departure and destination names. Keep fare and class in separate fields.';
+    case 'different destination city':return 'Choose two different cities.';
+    case 'travel date':return 'Which day would you like to travel?';
+    case 'future travel date':return 'That date has passed. Choose a new travel date.';
+    case 'departure time':return v.kind==='web'?'':'Did you mean '+v.time+' in the morning or evening?';
+    default:return '';
+  }
 }
 export function changedDetails(previous:SearchDraft,current:SearchDraft){
   if(previous.kind==='web'&&current.kind==='web')return previous.query===current.query?[]:['Search query'];

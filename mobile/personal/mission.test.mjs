@@ -296,3 +296,22 @@ test('a pending conditional follow-up can be withdrawn without granting any effe
   assert.equal(cancel.tools.includes('umbrella'),false);
   assert.ok(!calls.includes('write'));
 });
+test('reviewed city control uses one provider identifier without another inference or additional tools',async()=>{
+  const {calls,ask,hooks}=rig();
+  const old=await ask('Weather in Jaipur tomorrow');
+  old.locations=[{id:83,name:'Jaipur',region:'Rajasthan',country:'India',code:'IN'}];
+  calls.length=0;
+  hooks.infer=async()=>{calls.push('infer');throw Error('Unexpected inference');};
+  hooks.forecast=async(city,date,signal,place)=>{calls.push(place.id);return {city,day:date,checked:now,mm:0};};
+  hooks.control={kind:'choose',id:82};
+  await assert.rejects(ask('',old),/Expired/);
+  assert.deepEqual(calls,[]);
+  hooks.control.id=83;
+  const revised=await ask('',old);
+  assert.deepEqual(calls,[83]);assert.equal(revised.version,old.version+1);
+  assert.deepEqual(revised.tools,old.tools);
+  hooks.control={kind:'refresh'};
+  await assert.rejects(ask('also add a reminder',revised),/Conflicting/);
+  await ask('',revised);
+  assert.deepEqual(calls,[83,83]);
+});

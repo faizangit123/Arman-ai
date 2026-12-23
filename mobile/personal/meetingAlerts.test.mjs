@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {editMeetingBatch,leadMinutes,meetingCandidates,parseMeetingEdit,wantsMeetingAlerts} from './meetingAlerts.ts';
+import {sameMeetingReview,editMeetingBatch,leadMinutes,meetingCandidates,parseMeetingEdit,wantsMeetingAlerts} from './meetingAlerts.ts';
 import {meetingFollowUp} from './voiceTurns.ts';
 
 test('a mixed-language connector preserves a grounded meeting question after Android transcription',()=>{
@@ -28,4 +28,16 @@ test('a meeting selection binds to a specific occurrence and excludes elapsed le
   assert.deepEqual(batch.rows.map(r=>r.selected),[true,false]);
   batch.approved=true;
   assert.throws(()=>editMeetingBatch(batch,{kind:'skip',index:0},0));
+});
+test('the same meeting id and lead after an edit cannot silently restore approval',()=>{
+  const before=meetingCandidates([{id:'x',title:'demo',start:9000000,end:9200000,place:'here',allDay:false}],15,1);
+  const after=structuredClone(before);
+  assert.ok(sameMeetingReview(before,after));
+  after.rows[0].event.place='elsewhere';
+  assert.ok(!sameMeetingReview(before,after));
+  after.rows[0].event.place='here';
+  editMeetingBatch(after,{kind:'skip',index:0},1);
+  editMeetingBatch(after,{kind:'include',index:0},1);
+  assert.ok(!sameMeetingReview(before,after));
+  assert.ok(!sameMeetingReview(after,{...after,approved:true}));
 });

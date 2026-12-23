@@ -1,8 +1,8 @@
 import {AppState,NativeModules,type NativeEventSubscription} from 'react-native';
 import {audition,gradeAudio,restoreAudio,textOnly,type InferenceUse,type Audition} from './audioEvidence';
 import type {TurnSample} from './turnTiming';
-import {compareOnPhone,segments,type Run} from './qualification';
-import {admissible,classify,decide,catalogue,model,identity,type ModelId,type Device,type Mode,type Need,type Profile,type Register,type Task,type Pick} from './adaptive';
+import {compareOnPhone,segments,dialogueSystem,documentFixture,type Run} from './qualification';
+import {admissible,classify,decide,catalogue,model,identity,type ModelId,type Device,type Mode,type Need,type AnswerTask,type Profile,type Register,type Task,type Pick} from './adaptive';
 import type {LlamaContext} from 'llama.rn';
 import type {Message} from './assistant';
 import * as SecureStore from 'expo-secure-store';
@@ -12,8 +12,10 @@ import {desktopPair} from './desktopPair';
 import {labels,validSelection,explicitSources,type Selection} from './goalPlan';
 import {actions as deviceActions,groundedCall} from './deviceCall';
 
+import type {RankRequest} from './mailReading';
+import {meaningCheck} from './meaningCheck';
 import {checkedReply,replyPrompt,type Observation} from './semanticReply';
-import {decodeChoice,interpret,modelQuestion,type Focus} from './understanding';
+import {resolveDecision,interpret,type Focus} from './understanding';
 import {planningInstruction,planningPrompt,planSchema,parseSelection,type Tool} from './conversationPlan';
 
 export async function composeReply(data:Observation,language:string,signal:AbortSignal){
@@ -21,51 +23,91 @@ export async function composeReply(data:Observation,language:string,signal:Abort
   const live=()=>turn===epoch&&!signal.aborted&&AppState.currentState==='active';
   if(!live())return;
   const quick=data.kind==='progress';
+  const until=performance.now()+(quick?1700:8000);
   const register: Register=/hinglish|mixed/i.test(language)?'mixed':/^hi/i.test(language)?'hi':'en';
-  const result=await timedDecision(language,quick?1700:8000,async model=>{
+  const receipt:Completion={};
+  const result=await timedDecision(data.kind==='source'?data.passage:'',quick?1700:8000,async model=>{
     if(!live())return;
     const stop=()=>{void model.stopCompletion().catch(()=>{});};
     signal.addEventListener('abort',stop);
     try{
-      for(let attempt=0;attempt<(quick?1:2)&&live();attempt++){
-        const draft=await model.completion({messages:replyPrompt(data,language,attempt>0),
-          n_predict:quick?32:data.kind==='source'?200:108,temperature:attempt?0.25:0.1,
+      let issue:'execution'|'grounding'|'meaning'|undefined;
+      const compact=['clarification','followup','summaryCount','progress','workbook','status'].includes(data.kind);
+      for(let attempt=0;attempt<(quick?1:2)&&live()&&performance.now()<until;attempt++){
+        const draft=await model.completion({messages:replyPrompt(data,language,attempt>0,issue),
+          n_predict:quick?32:data.kind==='source'?200:compact?72:108,temperature:attempt?0.25:0.1,
           enable_thinking:false,stop:['<|im_end|>','<|im_start|>']});
         if(!live())return;
-        const accepted=!executionClaim(draft.text)&&checkedReply(data,draft.text,Date.now(),language);
-        if(accepted)return accepted;
+        if(executionClaim(draft.text)){issue='execution';continue;}
+        const accepted=checkedReply(data,draft.text,Date.now(),language);
+        if(performance.now()>=until)return;
+        if(!accepted){issue='grounding';continue;}
+        const verify=meaningCheck(data,accepted,language);
+        if(!verify)return accepted;
+        const assessment=await model.completion({messages:verify.messages,temperature:0,n_predict:78,
+          response_format:{type:'json_schema',json_schema:{strict:true,schema:verify.schema}},
+          enable_thinking:false,stop:['<|im_end|>','<|im_start|>']});
+        if(live()&&performance.now()<until&&verify.accepts(assessment.text))return accepted;
+        issue='meaning';
       }
     }finally{signal.removeEventListener('abort',stop);}
-  },'chat',register).catch(()=>undefined);
-  if(live()&&result&&data.kind!=='progress')used('chat',register);
-  if(live()&&loaded&&data.kind!=='progress')lastAnswer=[model(loaded)[1],'chat',register,result?'validated':'withheld'].join(' · ');
+  },'chat',register,receipt).catch(()=>undefined);
+  if(live()&&receipt.use&&data.kind!=='progress'){
+    if(result)used(receipt);
+    lastAnswer=[model(receipt.use.id)[1],receipt.use.task,register,result?'validated':'withheld'].join(' · ');
+  }
   return live()?result:undefined;
 }
 
-export async function decideTurn(text:string,focus:Focus,signal:AbortSignal){
-  const {messages,format}=modelQuestion(text,focus);
+// Rank private statements as local document work. The index list is
+// never a spoken completion, a paired request or a tool authorization.
+export async function rankMail(request:RankRequest,body:string,signal:AbortSignal){
   const turn=epoch;
+  const current=()=>!signal.aborted&&turn===epoch&&AppState.currentState==='active';
+  if(!current()||auditionActive())return;
+  const deadline=performance.now()+4500;
+  const value=await timedDecision(body,4500,async engine=>{
+    if(!current())return;
+    const counts=await Promise.all(request.messages.map(async row=>(await engine.tokenize(row.content)).tokens.length));
+    if(!current()||performance.now()>=deadline||counts.reduce((sum,n)=>sum+n,0)+96>(limits?.ctx??1024))return;
+    const stop=()=>void engine.stopCompletion().catch(()=>{});
+    signal.addEventListener('abort',stop);
+    try{
+      const result=await engine.completion({messages:request.messages,n_predict:38,temperature:0,enable_thinking:false,
+        response_format:{type:'json_schema',json_schema:{strict:true,schema:request.format}},stop:['<|im_end|>']});
+      return result.text;
+    }finally{signal.removeEventListener('abort',stop);}
+  },'document',route(body,'document').lang);
+  return current()&&performance.now()<deadline?value:undefined;
+}
+
+export async function decideTurn(text:string,focus:Focus,signal:AbortSignal){
+  const live=()=>!signal.aborted&&turn===epoch&&AppState.currentState==='active';
+  const turn=epoch;
+  const need=route(text,'plan'),receipt:Completion={};
   const value=await timedDecision(text,5500,async engine=>{
     if(signal.aborted||turn!==epoch)return;
     const stop=()=>{void engine.stopCompletion().catch(()=>{});};
     signal.addEventListener('abort',stop);
     try{
-      return await engine.completion({messages,enable_thinking:false,temperature:0,n_predict:64,
-        response_format:{type:'json_schema',json_schema:{strict:true,schema:format}},stop:['<|im_end|>']});
+      return await resolveDecision(text,focus,async({messages,format})=>{
+        const result=await engine.completion({messages,enable_thinking:false,temperature:0,n_predict:64,
+          response_format:{type:'json_schema',json_schema:{strict:true,schema:format}},stop:['<|im_end|>']});
+        return result.text;
+      },live);
     }finally{signal.removeEventListener('abort',stop);}
-  }).catch(()=>undefined);
-  if(value&&turn===epoch&&loaded&&limits&&!signal.aborted){
-    const need=classify(text,'plan',voice);
-    lastDecision=[model(loaded)[1],need.task,need.lang].join(' · ');
-    if(decodeChoice(value.text,focus))used(need.task,need.lang);
-    return decodeChoice(value.text,focus);
+  },'plan',need.lang,receipt).catch(()=>undefined);
+  if(value&&turn===epoch&&receipt.use&&!signal.aborted){
+    lastDecision=[model(receipt.use.id)[1],need.task,need.lang].join(' · ');
+    used(receipt);
+    return value;
   }
 }
 
 // Task planning always stays on this phone, even when ordinary chat is paired.
 // Never send personal requests, prior capabilities or calendar context to a relay.
 export async function inferMission(text:string,active:Tool[],signal:AbortSignal){
-  const prompt=planningPrompt(text,active);
+  const prompt=planningPrompt(text,active),receipt:Completion={};
   const turn=epoch;
   const result=await timedDecision(text,7000,async model=>{
     if(signal.aborted)return;
@@ -78,11 +120,10 @@ export async function inferMission(text:string,active:Tool[],signal:AbortSignal)
         n_predict:156,temperature:0,stop:['<|im_end|>'],
       });
     }finally{signal.removeEventListener('abort',stop);}
-  }).catch(()=>undefined);
-  const selection=result&&!signal.aborted?parseSelection(result.text):undefined;
-  if(turn===epoch&&voice&&selection&&loaded&&limits&&!signal.aborted)
-    used('plan',classify(text).lang);
-  return {selection,rate:result?.timings?.predicted_per_second??0,engine:selection?'Phone · '+loadedModel:'Local rules · model unavailable or invalid'};
+  },'plan',undefined,receipt).catch(()=>undefined);
+  const selection=result&&turn===epoch&&!signal.aborted?parseSelection(result.text):undefined;
+  if(selection)used(receipt);
+  return {selection,rate:result?.timings?.predicted_per_second??0,engine:selection&&receipt.use?'Phone · '+model(receipt.use.id)[1]:'Local rules · model unavailable or invalid'};
 }
 
 export async function interpretDeviceCall(request:string){
@@ -154,7 +195,7 @@ let idle:ReturnType<typeof setTimeout>|undefined;
 let watching:NativeEventSubscription|undefined;
 let releasing:Promise<void>=Promise.resolve();
 let inferenceQueue:Promise<unknown>=Promise.resolve();
-async function timedDecision<T>(request:string,budget:number,work:(model:LlamaContext)=>Promise<T>,task:Task="plan",register?:Register):Promise<T|undefined>{
+async function timedDecision<T>(request:string,budget:number,work:(model:LlamaContext)=>Promise<T>,task:Task="plan",register?:Register,receipt?:Completion):Promise<T|undefined>{
   let expired=false,active:LlamaContext|undefined,timer:ReturnType<typeof setTimeout>|undefined;
   const deadline=new Promise<undefined>(resolve=>{timer=setTimeout(()=>{
     expired=true;if(active)void active.stopCompletion().catch(()=>{});resolve(undefined);
@@ -163,7 +204,7 @@ async function timedDecision<T>(request:string,budget:number,work:(model:LlamaCo
     if(expired)return undefined;
     active=model;
     try{return await work(model);}finally{active=undefined;}
-  },{...classify(request,task,voice),...(register?{task,lang:register}:{})},()=>expired);
+  },{...route(request,task),...(register?{task,lang:register}:{})},()=>expired,receipt);
   try{return await Promise.race([inference,deadline]);}finally{clearTimeout(timer);}
 }
 function evictWhenIdle(){
@@ -192,6 +233,27 @@ let path='',voiceTag='',inputLocale='',voiceRate=0,recognitionMs=-1;
 const audioPath=(output:string|null)=>output&&inputLocale?inputLocale+'|'+output:'';
 let decisionMs=0,generationMs=0,synthesisAt=0,observedChunks=0;
 let candidate:ModelId|undefined;
+let exercise:AnswerTask='chat';
+type Attribution={requested:Task;routed:Task;lang:Register;selected?:ModelId;completed?:ModelId;reason:string};
+let decisionTrace:Attribution|undefined,answerTrace:Attribution|undefined;
+let turnLocale='',previousRegister:Register|undefined;
+function route(text:string,task:Task){
+  return classify(text,task,voice,{locale:turnLocale,recognizer:voice?inputLocale:undefined,previous:previousRegister});
+}
+export function resolveRegister(text:string,suggested?:Register):Register{
+  const actual=route(text,'plan').lang;
+  // A decoder defaulting every turn to English must not override a known
+  // Hindi script or a Roman Hindi turn recognized in the current session.
+  const value=actual==='hi'||actual==='mixed'&&suggested==='en'?actual:suggested??actual;
+  if(!testing)previousRegister=value;
+  return value;
+}
+export function registerTurn(text:string,locale:string){
+  turnLocale=locale;
+  const register=route(text,'plan').lang;
+  if(!testing)previousRegister=register;
+  return register;
+}
 export const auditionActive=()=>testing;
 export const auditionRequested=()=>auditionUntil>performance.now();
 export async function bindSpeechPath(tag:string,rate:number,local:boolean,recognition:number,recognizerTag=tag){
@@ -213,7 +275,8 @@ export async function auditionAnswer(text:string,lang:Register,signal:AbortSigna
   if(mode!=='auto'||d.abi!=='arm64-v8a'||/sdk|emulator|goldfish|ranchu/i.test(d.classKey))return;
   // Evaluate a single local worksheet. This scope has no access to a real
   // workbook, contact, network, notification, action registry or history.
-  const a:Need={task:'plan',lang,voice:false,length:0},b:Need={...a,task:'chat'};
+  const a:Need={task:'plan',lang,voice:false,length:text.length},b:Need={...a,task:exercise};
+  if(exercise==='short'&&route(text,'chat').task!=='short')return;
   const [plans,answers]=await Promise.all([profiles(d,a),profiles(d,b)]);
   const ready=plans.filter(plan=>answers.some(answer=>plan.key===answer.key&&
     decide(d,b,'auto',[answer],Date.now()).id!=='base'));
@@ -223,35 +286,66 @@ export async function auditionAnswer(text:string,lang:Register,signal:AbortSigna
     body:'Month\tSales\nApril\t215\nMay\t398\nJune\t126'}};
   isolated=true;candidate=id;
   try{
+    // A resident calibration context cannot stand in for a measured load.
+    const previous=answers.find(row=>row.key===identity(d,id,2048));
+    if(!previous?.cold||previous.voicePath!==path){
+      if(users||switching||seq!==epoch)return;
+      await releaseCurrent();
+    }
+    if(signal.aborted||seq!==epoch)return;
     needsLoad=!context||loaded!==id;
     const start=performance.now();
     const decision=await decideTurn(text,focus,signal);
     decisionMs=Math.round(performance.now()-start);
-    if(!decision||seq!==epoch||signal.aborted||loaded!==id)return;
+    if(!decision||decision.register&&decision.register!==lang||seq!==epoch||signal.aborted||loaded!==id)return;
     const {comparison}=interpret(text,focus,decision);
     if(comparison?.status!=='ranked'||decision.goal!==comparison.operation||decision.target)return;
     const generateAt=performance.now();
-    const answer=await composeReply({kind:'workbook',value:comparison},lang,signal);
+    const fact:Observation={kind:'workbook',value:comparison};
+    let answer:string|undefined;
+    if(exercise==='chat')answer=await composeReply(fact,lang,signal);
+    else{
+      // Run the actual free-dialogue path with a bounded local fixture. A
+      // document exercise includes a real long passage, not padded user text.
+      const sheet=focus.sheet!.body;
+      const context=exercise==='document'?documentFixture(sheet,lang):sheet;
+      const controller=new AbortController();
+      const interrupt=()=>controller.abort();
+      const timer=setTimeout(interrupt,Math.max(0,8000-(performance.now()-startedAt)));
+      signal.addEventListener('abort',interrupt);
+      const raw=await localChat(text,[],undefined,true,{task:exercise,lang,signal:controller.signal,source:context})
+        .catch(()=>undefined).finally(()=>{clearTimeout(timer);signal.removeEventListener('abort',interrupt);});
+      if(controller.signal.aborted)return;
+      if(raw)answer=checkedReply(fact,raw,Date.now(),lang);
+      if(answer&&answerTrace?.completed===id)lastAnswer=[model(id)[1],exercise,lang,'validated'].join(' · ');
+    }
     synthesisAt=performance.now();generationMs=Math.round(synthesisAt-generateAt);
     if(seq!==epoch||signal.aborted||loaded!==id||!answer||sampled.some(use=>use.id!==id||use.lang!==lang))return;
     return answer;
   }finally{isolated=false;candidate=undefined;}
 }
+let stopVoiceDecode:(()=>void)|undefined;
 export function voiceInUse(active:boolean){
+  // Only this foreground turn may cancel the current decoder. Never release
+  // a shared context while native completion is unwinding.
+  stopVoiceDecode?.();stopVoiceDecode=undefined;
   qualification?.abort();epoch++;voice=active;sampled=[];
   activeSince=Date.now();startedAt=performance.now();
   path='';observedChunks=0;isolated=false;candidate=undefined;decisionMs=0;generationMs=0;synthesisAt=0;
   testing=active&&startedAt<auditionUntil;
-  if(active){review=undefined;auditionUntil=0;}
+  if(active){review=undefined;auditionUntil=0;decisionTrace=answerTrace=undefined;lastDecision=lastAnswer='';}
 }
-export function requestAudition(){
+export function requestAudition(task:AnswerTask='chat'){
+  if(!['short','chat','document'].includes(task))throw Error('Unknown voice task');
   if(users||switching||voice)throw Error('Finish the active turn first.');
-  review=undefined;auditionUntil=performance.now()+120000;
+  exercise=task;review=undefined;auditionUntil=performance.now()+120000;
 }
 export function discardAudition(){auditionUntil=0;review=undefined;}
-function used(task:Task,lang:Register){
-  if(!voice||!loaded||!useKey)return;
-  sampled.push({id:loaded,task,lang,key:useKey,started:activeSince});
+// Bind evidence inside the serialized invocation, before another queued
+// request can replace the resident context or the active profile.
+type Completion={use?:InferenceUse;epoch?:number};
+function used(receipt:Completion){
+  if(voice&&receipt.epoch===epoch&&receipt.use)sampled.push(receipt.use);
 }
 export function observeUsefulSpeech(sample:TurnSample){
   if(!voice||!testing||!path||!observedChunks||!synthesisAt||!sample.points.reply||!sample.points.completed)return;
@@ -272,9 +366,11 @@ export async function reviewAudio(heard:boolean,turn:number){
     const changes:Profile[]=[];
     const id=item.uses[0]?.id;
     if(!id||id==='base'||!admissible(id,d)||!d.installed.includes(id)||d.blocked.includes(id))return false;
+    const response=item.uses.find(use=>use.task!=='plan')?.task;
+    if(!response||response==='plan')return false;
     for(const use of item.uses){
       if(use.id!==id||!pathIsValid(item.stages.path))return false;
-      const profile=await readProfile(d,use.id,use.task,use.lang);
+      const profile=await readProfile(d,use.id,use.task,use.lang,response);
       const next=profile&&gradeAudio(profile,use,item,heard,Date.now());
       if(!next)return false;
       changes.push({...next,peak:Math.max(next.peak,metrics.pssMiB)});
@@ -282,14 +378,14 @@ export async function reviewAudio(heard:boolean,turn:number){
     if(revision!==epoch||voice||users||AppState.currentState!=='active')return false;
     // Both uses are one encrypted transaction. A fresh text measurement
     // invalidates it through the matching key and measurement timestamp.
-    await SecureStore.setItemAsync(audioKey(id,item.uses[0].lang),JSON.stringify({version:1,changes}));
+    await SecureStore.setItemAsync(audioKey(id,item.uses[0].lang,response),JSON.stringify({version:2,changes}));
     return true;
   });
 }
 
 export function currentPhone(){
   return {loaded:context?loaded:undefined,reason:runtimeNote,limits,loadMs,lastDecision,lastAnswer,calibration,
-    auditionPending:auditionRequested(),review:review&&Date.now()-review.ended<=120000?review:undefined};
+    decisionTrace,answerTrace,exercise,auditionPending:auditionRequested(),review:review&&Date.now()-review.ended<=120000?review:undefined};
 }
 export async function phoneState(){
   const [device,choice,policy,cooldown]=await Promise.all([
@@ -307,26 +403,34 @@ function serialize<T>(action:()=>Promise<T>){
   profileQueue=work.catch(()=>{});
   return work;
 }
-const audioKey=(id:ModelId,lang:Register)=>'engine.listening.v1.'+id+'.'+lang;
+const audioKey=(id:ModelId,lang:Register,response:AnswerTask)=>'engine.listening.v2.'+id+'.'+lang+'.'+response;
 const pathIsValid=(value:string)=>!!value&&value.length<512;
 const profileKey=(id:ModelId,task:Task,lang:Register)=>'engine.profile.v3.'+id+'.'+task+'.'+lang;
-async function readProfile(d:Device,id:ModelId,task:Task,lang:Register){
+async function readScore(d:Device,id:ModelId,task:Task,lang:Register){
   try{
-    const [raw,audio]=await Promise.all([SecureStore.getItemAsync(profileKey(id,task,lang)),SecureStore.getItemAsync(audioKey(id,lang))]);
+    const raw=await SecureStore.getItemAsync(profileKey(id,task,lang));
     const saved=raw&&JSON.parse(raw);
     const p:Profile=saved?.value;
     if(saved?.version===3&&p?.task===task&&p.lang===lang&&p.key===identity(d,id,2048)&&
-       Number.isSafeInteger(p.at)&&p.at<=Date.now()&&Date.now()-p.at<30*86400000){
-      if(audio&&(task==='plan'||task==='chat')){
-        try{
-          const peer=await SecureStore.getItemAsync(profileKey(id,task==='plan'?'chat':'plan',lang));
-          const paired=peer&&JSON.parse(peer);
-          if(paired?.version===3)return restoreAudio(p,paired.value,JSON.parse(audio),Date.now());
-        }catch{/* Corrupted or partial proof cannot enable voice. */}
-      }
-      return textOnly(p);
-    }
-  }catch{/* Missing or damaged evidence never qualifies. */}
+       Number.isSafeInteger(p.at)&&p.at<=Date.now()&&Date.now()-p.at<30*86400000)return textOnly(p);
+  }catch{/* Ignore incomplete records. */}
+}
+const replies:AnswerTask[]=['chat','short','document'];
+async function readProfile(d:Device,id:ModelId,task:Task,lang:Register,response?:AnswerTask){
+  const p=await readScore(d,id,task,lang);
+  if(!p||!p.trial)return p;
+  // Every pair contains the same measured planner, but only its own
+  // response segment. Never reuse one response proof for another.
+  const tasks=task==='plan'?(response?[response]:replies):[task];
+  const candidates=await Promise.all(tasks.map(async reply=>{
+    try{
+      const raw=await SecureStore.getItemAsync(audioKey(id,lang,reply));
+      if(!raw)return;
+      const peer=await readScore(d,id,task==='plan'?reply:'plan',lang);
+      return restoreAudio(p,peer,JSON.parse(raw),Date.now());
+    }catch{return;}
+  }));
+  return candidates.find(x=>x?.trial?.voiceVerified&&x.voicePath===path)??candidates.find(x=>x?.voicePath)??p;
 }
 async function profiles(d:Device,n:Need){
   const rows=await Promise.all((['base',...d.installed] as ModelId[]).map(id=>readProfile(d,id,n.task,n.lang)));
@@ -335,6 +439,18 @@ async function profiles(d:Device,n:Need){
 async function replaceProfile(id:ModelId,profile:Profile){
   // A single encrypted value is the commit point for this entire segment.
   await SecureStore.setItemAsync(profileKey(id,profile.task,profile.lang),JSON.stringify({version:3,value:textOnly(profile)}));
+}
+// Display only measurements reloaded against both text scores. These are
+// historical listener reviews. Current route admission is checked on use.
+export async function listeningHistory(device:Device,task:AnswerTask){
+  const rows=await Promise.all(device.installed.flatMap(id=>
+    (['hi','en','mixed'] as const).map(async lang=>{
+      const score=await readProfile(device,id,task,lang,task);
+      if(!score?.voiceCount||!score.stages)return;
+      return {id,lang,task,load:score.cold?.ms,resident:score.warm?.ms,
+        failures:score.audioFailures??0,reviewed:score.trial?.voiceVerified===true};
+    })));
+  return rows.filter((r):r is NonNullable<typeof r>=>!!r);
 }
 export async function storeScore(id:ModelId,profile:Profile,signal?:AbortSignal){
   return serialize(async()=>{
@@ -477,6 +593,11 @@ async function ownContext(need:Need,manual?:Mode){
   const choice=decide(d,trial?{...need,voice:false}:{...need,voicePath:path},manual??mode,eligible,Date.now(),context?loaded:undefined,manual?0:until);
   if(isolated&&(!trial||choice.id!==candidate))throw Error('Candidate no longer available');
   runtimeNote=choice.reason;
+  if(!manual){
+    const trace:Attribution={requested:need.requested??need.task,routed:need.task,
+      lang:need.lang,selected:choice.id,reason:choice.reason};
+    if(need.task==='plan')decisionTrace=trace;else answerTrace=trace;
+  }
   if(choice.until>until){
     until=choice.until;
     await SecureStore.setItemAsync(untilKey,String(until)).catch(()=>{});
@@ -523,7 +644,7 @@ export async function choosePhoneModel(id:Mode,op:'select'|'remove'|'retry'='sel
     await SecureStore.setItemAsync(modeKey,id);
   }finally{switching=false;evictWhenIdle();}
 }
-async function useModel<T>(work:(model:LlamaContext)=>Promise<T>,need:Need=classify('','plan',voice),cancelled=()=>false){
+async function useModel<T>(work:(model:LlamaContext)=>Promise<T>,need:Need=classify('','plan',voice),cancelled=()=>false,receipt?:Completion){
   qualification?.abort();
   if(switching)throw Error('The local model is switching. Try again in a moment.');
   users++;clearTimeout(idle);
@@ -533,9 +654,23 @@ async function useModel<T>(work:(model:LlamaContext)=>Promise<T>,need:Need=class
       if(cancelled())throw Error('Interrupted');
       await releasing;
       watching??=AppState.addEventListener('change',evictWhenIdle);
-      const instance=await ownContext(need);
+      const instance=await ownContext(need).catch(error=>{
+        const trace=need.task==='plan'?decisionTrace:answerTrace;
+        if(trace&&!trace.completed)trace.reason+=' · Load unavailable';
+        throw error;
+      });
       if(cancelled()||need.voice&&turn!==epoch)throw Error('Interrupted');
-      return work(instance);
+      const trace=need.task==='plan'?decisionTrace:answerTrace;
+      const engine=loaded,key=useKey,started=activeSince;
+      const result=await work(instance);
+      if(trace&&result!==undefined&&!cancelled()&&turn===epoch){
+        trace.completed=engine;trace.reason=runtimeNote;
+        if(engine&&key&&receipt){
+          receipt.epoch=turn;
+          receipt.use={id:engine,key,started,task:need.task,lang:need.lang};
+        }
+      }
+      return result;
     });
     inferenceQueue=invocation.catch(()=>{});
     return await invocation;
@@ -555,8 +690,18 @@ function executionClaim(s:string){
 }
 
 
-export async function localChat(text: string, history: Message[], onText?: (text: string) => void, phoneOnly=false) {
-  const system = {role:'system', content:'You are Arman, a friendly personal assistant. Respond in the user’s language, including Hindi or Hinglish. Answer directly and briefly. You can draft and explain things. Never claim to have performed an external action.'};
+export async function localChat(text: string, history: Message[], onText?: (text: string) => void, phoneOnly=false,
+    scope?:{task:AnswerTask;lang:Register;source:string;signal:AbortSignal},register?:Register) {
+  const need=route(text,'chat');
+  if(register)need.lang=register;
+  if(scope){
+    if(scope.signal.aborted)throw Error('Interrupted');
+    const input=scope.task==='document'?scope.source+'\n'+text:text;
+    const actual=route(input,'chat');
+    if(actual.task!==scope.task)throw Error('Mismatched voice exercise');
+    need.task=actual.task;need.lang=scope.lang;need.length=actual.length;
+  }
+  const system={role:'system',content:dialogueSystem(need.task,need.lang)};
   const turns = history.filter(x=>!x.interfaceOnly).slice(-6).flatMap(row=>{
     const content=cleanReply(row.body).slice(0,700);
     if(row.role==='model' && (row.receipt || executionClaim(content)))return [];
@@ -564,7 +709,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
   });
   for(let i=turns.length-1;i>=0;i--)if(turns[i].role==='user' && turns[i+1]?.role!=='assistant')turns.splice(i,1);
   while (turns.length && turns[0].role !== 'user') turns.shift();
-  const preference=phoneOnly?'phone':await SecureStore.getItemAsync('inference.mode') ?? 'auto';
+  const preference=phoneOnly||scope?'phone':await SecureStore.getItemAsync('inference.mode') ?? 'auto';
   const onlineConfig=preference==='online'?await SecureStore.getItemAsync('relay.connection'):null;
   const mode=preference==='auto'?'phone':preference;
   let fallback=false;
@@ -590,12 +735,16 @@ export async function localChat(text: string, history: Message[], onText?: (text
       fallback=true;
     }
   }
-  let partial = '';
-  let approved = '';
+  const receipt:Completion={};
   const turn=epoch;
+  const voiceRequest=need.voice;
+  const deadline=performance.now()+8000;
+  let expired=false;
   const result = await useModel(async model=>{
     const available=limits?.ctx??1024;
-    const prompt=[system,...turns,{role:'user',content:text}];
+    const prompt=scope?[system,{role:'user',content:JSON.stringify({source:scope.source,question:text,language:scope.lang})+
+      '\nAnswer using the table. Include the exact metric label, month and amount, and the direction. No other numbers. /no_think'}]:
+      [system,...turns,{role:'user',content:text}];
     // Keep the latest request intact. Old tool readouts can otherwise crowd a
     // new question out of the small phone model's context.
     const tokenCounts=await Promise.all(prompt.map(async row=>(await model.tokenize(row.content)).tokens.length+12));
@@ -605,21 +754,31 @@ export async function localChat(text: string, history: Message[], onText?: (text
       while(prompt.length>2 && prompt[1].role!=='user'){used-=tokenCounts.splice(1,1)[0];prompt.splice(1,1);}
     }
     if(used+32>available)throw Error('This request is longer than the phone model can read at once. Send a shorter passage.');
-    return model.completion({
+    if(scope?.signal.aborted||turn!==epoch)throw Error('Interrupted');
+    const stop=()=>void model.stopCompletion().catch(()=>{});
+    const remaining=deadline-performance.now();
+    if(voiceRequest&&remaining<=0)throw Error('Voice response deadline exceeded');
+    const timer=voiceRequest?setTimeout(()=>{expired=true;stop();},remaining):undefined;
+    if(voiceRequest)stopVoiceDecode=stop;
+    scope?.signal.addEventListener('abort',stop);
+    try{return await model.completion({
     messages:prompt,enable_thinking:false,n_predict:Math.min(limits?.tokens??128,available-used), temperature:0.45, stop:['<|im_end|>','<|im_start|>'],
-  }, onText ? chunk => {
-    if(turn!==epoch)return;
-    partial += chunk.token;
-    // A partial token such as a verb stem cannot establish a safe clause.
-    const clause=partial.match(/^([\s\S]{12,}?[.!?।])\s/)?.[1];
-    if(clause&&!approved&&!executionClaim(clause)){approved=cleanReply(clause);onText(approved);}
-  } : undefined);
-  },classify(text,'chat',voice));
+  });}finally{
+    clearTimeout(timer);
+    if(stopVoiceDecode===stop)stopVoiceDecode=undefined;
+    scope?.signal.removeEventListener('abort',stop);
+  }
+  },need,()=>!!scope?.signal.aborted||expired||voiceRequest&&turn!==epoch,receipt);
+  if(expired||voiceRequest&&performance.now()>=deadline)throw Error('Voice response deadline exceeded');
   if(turn!==epoch)throw Error('Interrupted');
-  if(loaded){const n=classify(text,'chat',voice);used(n.task,n.lang);lastAnswer=[model(loaded)[1],n.task,n.lang].join(' · ');}
+
   const answer = cleanReply(result.text);
   if(executionClaim(answer))throw Error('Unsupported execution claim');
   if (!answer) throw Error('Empty local model response');
+  if(receipt.use){
+    used(receipt);
+    lastAnswer=[model(receipt.use.id)[1],need.task,need.lang,scope?'withheld':'validated'].join(' · ');
+  }
   const alreadyExplained=history.slice(-4).some(row=>row.role==='model' && row.body.includes(providerNotice));
   if(fallback&&!alreadyExplained)runtimeNote=providerNotice;
   onText?.(answer);

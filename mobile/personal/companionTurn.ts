@@ -1,3 +1,4 @@
+import type {Observation} from './semanticReply';
 import {NativeModules} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import * as FS from 'expo-file-system/legacy';
@@ -6,51 +7,63 @@ import {newFile,editDraft,webTarget,revision,type Creation} from './companionLog
 
 const api=NativeModules.ArmanApps;
 const scope='voice.workspace.v1';
-type State={saved?:{id:string;tree:string;name:string;checksum:string};last?:Creation;pending?:Creation;until?:number;folder?:string;busy?:boolean};
-export async function companionTurn(s:State,input:string,hinglish:boolean):Promise<string|undefined>{
-  const q=input.trim(),cmd=q.replace(/[.!?]+$/,'');
-  if(s.busy)return "I’m still working on the previous file.";
-  if((s.until??0)<Date.now()){s.pending=undefined;s.last=undefined;s.folder=undefined;s.saved=undefined}
-  const pick=(a:string,b:string)=>hinglish?b:a;
+type State={uncertain?:Creation;saved?:{id:string;tree:string;name:string;checksum:string};last?:Creation;pending?:Creation;until?:number;folder?:string;busy?:boolean};
+type Result={fact:Observation;details?:string[]};
+const problem=(state:'unverified'|'permission required'|'interrupted'='unverified',task='Workspace'):Result=>({fact:{kind:'failure',task,state}});
+const missing=(field:string,details?:string[]):Result=>({fact:{kind:'clarification',field},details});
+const status=(state:string,details?:string[]):Result=>({fact:{kind:'status',task:'Workspace',state},details});
+export async function companionTurn(s:State,input:string|{workspace:'choose'|'forget'},hinglish:boolean,current:()=>boolean):Promise<Result|undefined>{
+  const q=typeof input==='string'?input.trim():'',cmd=q.replace(/[.!?]+$/,'');
+  if(s.busy||!current())return problem('interrupted');
+  if((s.until??0)<Date.now()){s.pending=undefined;s.last=undefined;s.folder=undefined;s.saved=undefined;s.uncertain=undefined}
+
   const rule=/^(?:when |next time )(.{1,60}?) (?:next )?(?:messages|texts)(?: me)?(?: on whatsapp)?[, ]+(?:auto[- ]?reply|reply automatically)(?: with)?[, ]+(.{1,500})$/i.exec(q);
   const act=rule?'review':/^enable this auto reply$/i.test(cmd)?'enable':/^(?:stop|cancel|disable) auto ?repl(?:y|ies)$/i.test(cmd)?'stop':/^auto ?reply status$/i.test(cmd)?'status':null;
   if(act){
-    try{return await api.automaticReply(act,rule?.[1].trim()||'',rule?.[2].trim()||'')}
-    catch(e:any){return e?.message||'Check WhatsApp reply permissions.'}
+    try{
+      // Native review and status text may contain message content. Keep it
+      // visible as a private receipt and out of the generation context.
+      const detail=await api.automaticReply(act,rule?.[1].trim()||'',rule?.[2].trim()||'');
+      if(typeof detail!=='string'||!detail.trim())return problem('unverified','WhatsApp rule');
+      return {fact:{kind:'status',task:'WhatsApp rule',state:act==='review'?'review required':'status available'},details:[detail]};
+    }catch{return problem('unverified','WhatsApp rule');}
   }
-  const forget=/^forget (?:my )?workspace$/i.test(cmd);
-  const choose=/^choose (?:a |my |the )?(?:workspace|working folder|save folder)$/i.test(cmd);
+  const forget=typeof input==='object'?input.workspace==='forget':/^forget (?:my )?workspace$/i.test(cmd);
+  const choose=typeof input==='object'?input.workspace==='choose':/^choose (?:a |my |the )?(?:workspace|working folder|save folder)$/i.test(cmd);
   if(forget||choose){
     s.busy=true;
     try{
       const prior=await SecureStore.getItemAsync(scope);
+      if(!current())return problem('interrupted');
       if(forget){
         if(prior)await api.releaseWorkspace(prior);
         await SecureStore.deleteItemAsync(scope);
         s.pending=s.last=undefined;s.folder=undefined;s.saved=undefined;
-        return 'I disconnected this workspace.';
+        if(await SecureStore.getItemAsync(scope))return problem();
+        return status('disconnected');
       }
       const r=await FS.StorageAccessFramework.requestDirectoryPermissionsAsync();
-      if(!r.granted)return 'Folder selection cancelled. No new access was saved.';
+      if(!r.granted)return problem('interrupted');
       try{await SecureStore.setItemAsync(scope,r.directoryUri);}
       catch(error){
         if(prior!==r.directoryUri)await api.releaseWorkspace(r.directoryUri).catch(()=>{});
         throw error;
       }
+      if(await SecureStore.getItemAsync(scope)!==r.directoryUri)return problem();
       if(prior!==r.directoryUri){
         s.saved=undefined;s.last=undefined;s.folder=undefined;
         if(prior)await api.releaseWorkspace(prior).catch(()=>{});
         // A same-named source in another tree is a different document.
         if(prior&&s.pending?.source){
           s.pending=undefined;
-          return 'Workspace changed. Tell me which document to edit in the new folder.';
+          return missing('document name');
         }
       }
       if(s.pending&&(s.until??0)<Date.now())s.pending=undefined;
-      return s.pending?'Folder connected. Say “save here” or name a folder inside it.':'Workspace connected. You can open a folder or create a document here.';
+      return s.pending?missing('destination folder',[s.pending.name]):status('connected');
     }finally{s.busy=false}
   }
-  if(s.pending&&/^(?:cancel|discard draft|never mind)$/i.test(cmd)){s.pending=undefined;return 'I discarded the unsaved draft.'}
+  if(s.pending&&/^(?:cancel|discard draft|never mind)$/i.test(cmd)){s.pending=undefined;return status('draft discarded');}
   const createFolder=saveInNewFolder(cmd);
   const budget=createFolder?undefined:travelBudget(cmd,s.pending??s.last,hinglish);
   if(budget){
@@ -58,41 +71,43 @@ export async function companionTurn(s:State,input:string,hinglish:boolean):Promi
       s.pending=budget.draft;s.until=Date.now()+600000;
       if(travelBudgetEmpty(budget.draft))s.folder=undefined;
     }
-    return budget.message;
+    if(!budget.draft||travelBudgetEmpty(budget.draft))return missing('budget amount in rupees');
+    return missing('destination folder',[budget.draft.name,budget.draft.body]);
   }
   const next=revision(q)??newFile(q);
   if(next){
     s.pending=next;s.until=Date.now()+600000;s.folder=undefined;
-    if(next.source)return pick('I’ll edit a copy of '+next.source+'. Where should I save it? Say “save here” or “save in” and a folder name.',next.source+' ki nayi copy banaunga. Kahan save karun?');
-    return pick('I prepared '+next.name+'. Where should I save it? Say “save here”, “save in” and a folder name, or “create folder” and a name.',next.name+' ready hai. Kahan save karun? Naya folder bhi bana sakta hoon.');
+    return missing('destination folder',[next.name,next.type]);
   }
-  const current=s.pending??s.last;
-  if(current&&current.kind!=='travel'){
-    const edit=editDraft(current,q);
+  const draft=s.pending??s.last;
+  if(draft&&draft.kind!=='travel'){
+    const edit=editDraft(draft,q);
     if(edit){
       s.pending=s.pending?edit:{...edit,name:edit.name.replace(/ \(revision \d+\)$/,'')+' (revision '+Date.now().toString().slice(-6)+')'};
       s.until=Date.now()+600000;
-      return pick('Draft updated. Where should I save the new copy?','Draft update ho gaya. Nayi copy kahan save karun?');
+      return missing('destination folder',[s.pending.name]);
     }
   }
   const open=/^(?:find|open|show me)(?: my| the)? (folder|file|document|pdf|workbook) (.{1,120})$/i.exec(cmd);
   const make=/^(?:create|make)(?: a| new)* folder(?: named| called)? (.{1,90})$/i.exec(cmd);
-  if(createFolder&&!s.pending)return 'There is no unsaved draft. I did not create a folder.';
+  if(createFolder&&!s.pending)return missing('document name');
   const save=s.pending&&/^(?:save(?: it)? (?:here|in (?:the folder )?(.+))|yahin save kar do|(.+?) mein save kar do)$/i.exec(cmd);
   const reopen=s.saved&&/^(?:open|reopen) (?:it|the saved file|that file|the workbook|the saved copy)$/i.test(cmd);
   if((save||createFolder)&&s.pending&&travelBudgetEmpty(s.pending))
-    return 'Give me at least one cost in rupees before saving, like “hotel 4800”.';
+    return missing('budget amount in rupees');
   if(open||save||make||reopen||createFolder){
     s.busy=true;
     try{
       const tree=await SecureStore.getItemAsync(scope);
-      if(!tree)return pick('Say “choose workspace” and select a folder once. I can search and save inside it.','Pehle “choose workspace” bolo aur folder select karo. Phir main uske andar kaam kar sakta hoon.');
+      if(!tree)return problem('permission required');
+      if(!current())return problem('interrupted');
       if((s.until??0)<Date.now()&&(reopen||save||createFolder))
-        return 'That draft or saved reference expired. Tell me the file name or start a new draft.';
+        return problem('interrupted');
       if(reopen&&s.saved){
-        if(s.saved.tree!==tree)return 'That copy belongs to a different workspace.';
+        if(s.saved.tree!==tree)return problem('interrupted');
         try{
-          return await api.voiceFile(tree,'reopen',s.saved.name,s.saved.checksum,s.saved.id);
+          await api.voiceFile(tree,'reopen',s.saved.name,s.saved.checksum,s.saved.id);
+          return {fact:{kind:'handoff',destination:s.saved.name,state:'Android handoff'}};
         }catch(error:any){
           if(error?.code!=='OPEN'||s.last?.kind!=='travel')throw error;
           // Android checked every byte of the saved copy before requesting a viewer.
@@ -100,35 +115,43 @@ export async function companionTurn(s:State,input:string,hinglish:boolean):Promi
             const [label,value]=row.split('\t');
             return value?[label+' ₹'+value]:[];
           });
-          return 'I checked '+s.saved.name+' again. Android couldn’t open a viewer. '+rows.join(', ')+'.';
+          return {...problem('unverified','Android viewer'),details:[s.saved.name,...rows]};
         }
       }
       if(open){
         const suffix=({pdf:'.pdf',workbook:'.xlsx',document:'.docx'} as Record<string,string>)[open?.[1].toLowerCase()??'']||'';
         const name=open[2]+(open[2].toLowerCase().endsWith(suffix)?'':suffix);
         const folder=!!open&&open[1].toLowerCase()==='folder';
-        return await api.voiceFile(tree,folder?'folder':'file',name,'Workspace','');
+        await api.voiceFile(tree,folder?'folder':'file',name,'Workspace','');
+        return {fact:{kind:'handoff',destination:name,state:'Android handoff'}};
       }
       if(make&&!createFolder){
         const name=await api.voiceFile(tree,'mkdir',make[1],'Workspace','');
         s.folder=name;s.until=Date.now()+600000;
-        return 'Created '+name+'.'+(s.pending?' Say “save here” to use it.':'');
+        return status('folder created',[name]);
       }
       if((save||createFolder)&&s.pending){
         const d=s.pending,destination=createFolder||save?.[1]||save?.[2]||s.folder||'Workspace';
         const action=(createFolder?'create-and-save:':'verified:')+(d.source?'revise:'+d.source:'save');
-        const result=await api.voiceFile(tree,action,d.name+'.'+d.type,destination,d.body);
-        if(!result?.name||!result.folder||!result.id||!result.checksum)return 'I couldn’t verify that copy. Check your folder before saving again.';
+        if(s.uncertain===d)return problem('unverified','File write');
+        // Once Android starts a write, a lost callback is ambiguous. Retain
+        // the draft for inspection, but do not submit this revision again.
+        s.uncertain=d;
+        const result=await api.voiceFile(tree,action,d.name+'.'+d.type,destination,d.body).catch((error:any)=>{
+          if(error?.code==='ACCESS')s.uncertain=undefined;
+          throw error;
+        });
+        if(!result||![result.name,result.folder,result.id].every(x=>typeof x==='string'&&x.trim())||
+          !result.name.toLowerCase().endsWith('.'+d.type.toLowerCase())||typeof result.checksum!=='string'||
+          !/^[a-zA-Z0-9+/]{43}=$/.test(result.checksum))return problem('unverified','File write');
+        s.uncertain=undefined;
         const {name:saved,folder,id,checksum}=result;
         s.saved={tree,id,name:saved,checksum};s.last=d;
         s.pending=undefined;s.folder=destination;s.until=Date.now()+600000;
-        return pick('Saved and checked '+saved+' in '+folder+'.',saved+' ko '+folder+' mein save karke check kar liya.');
+        return {fact:{kind:'fileCopy',name:saved,folder,receipt:checksum},details:[folder,saved]};
       }
     }catch(error:any){
-      if(error?.code==='ACCESS'){
-        return s.pending?'I need folder access again. Your draft is still here. Say “choose workspace”, then tell me where to save it.'
-          :'I need folder access again. Say “choose workspace” and select the folder.';
-      }
+      if(error?.code==='ACCESS')return problem('permission required');
       throw error;
     }finally{s.busy=false}
   }
@@ -138,6 +161,6 @@ export async function companionTurn(s:State,input:string,hinglish:boolean):Promi
   const target=webTarget(q);
   if(target){
     await api.openWebsite(target.url);
-    return pick('Opened '+target.title+'. I haven’t verified prices or availability.',target.title+' khol diya. Price aur availability abhi verify nahi hui.');
+    return {fact:{kind:'handoff',destination:target.title,state:'Android handoff'}};
   }
 }

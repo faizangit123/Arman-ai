@@ -18,7 +18,9 @@ test('a follow-up spoken before calendar preparation finishes reads the same mee
   };
   const api={};
   runInNewContext(code,{exports:api,require:id=>id==='react-native'?{NativeModules:{MeetingPrep:bridge}}:{},setTimeout});
-  assert.equal(await api.answerMeetingFollowUp('meeting-42','location'),'It’s at Maple.');
+  const result=await api.answerMeetingFollowUp('meeting-42','location');
+  assert.equal(result.state,'available');
+  assert.equal(result.value,'Maple');
   assert.deepEqual(ids,['meeting-42','meeting-42','meeting-42']);
 });
 import {agendaChoice} from './agendaChoice.ts';

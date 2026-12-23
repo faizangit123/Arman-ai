@@ -8,6 +8,7 @@ import {runInNewContext} from 'node:vm';
 import * as policy from './adaptive.ts';
 import * as audio from './audioEvidence.ts';
 import * as qualification from './qualification.ts';
+import * as assessment from './meaningCheck.ts';
 import * as meaning from './understanding.ts';
 import * as replies from './semanticReply.ts';
 import * as contract from './conversationPlan.ts';
@@ -35,7 +36,7 @@ function handset(simulate){
   };
   let running=0,hold,ready=true;
   const ports={
-    './audioEvidence':audio,'./qualification':qualification,'./semanticReply':replies,'./understanding':meaning,'./adaptive':policy,'./conversationPlan':contract,
+    './meaningCheck':assessment,'./audioEvidence':audio,'./qualification':qualification,'./semanticReply':replies,'./understanding':meaning,'./adaptive':policy,'./conversationPlan':contract,
     './onlineSession':{endOnlineSession(){},startOnlineTurn(){return {history:[]};}},
     './desktopPair':{desktopPair:async()=>{calls.push('desktop');return null;}},
     'react-native':{AppState:{currentState:'active',addEventListener:()=>({remove(){}})},NativeModules:{ArmanOnDevice:native,ArmanSpeech:{voicePath:async()=>'test'}}},
@@ -55,7 +56,7 @@ function handset(simulate){
             timings:{predicted_per_second:14}};
           return {text:'A short local explanation.'};
         },
-        stopCompletion:async()=>{},tokenize:async()=>({tokens:[1,2,3]}),
+        stopCompletion:async()=>{calls.push('stop '+id);},tokenize:async()=>({tokens:[1,2,3]}),
         release:async()=>{running--;calls.push('release '+id);},
       };
     }},
@@ -117,6 +118,23 @@ test('retained planning profile can switch at the boundary but cannot qualify vo
   assert.equal(session.currentPhone().loaded,'base','unpaired evidence cannot enable voice');
   assert.equal(phone.calls.filter(v=>v.startsWith('invoke')).length,3);
 });
+test('stopping free dialogue cancels native decoding and drops late text and attribution',async()=>{
+  const phone=handset(),api=phone.state(),output=[];
+  let finish;
+  phone.hold(new Promise(resolve=>{finish=resolve;}));
+  api.voiceInUse(true);
+  const reply=api.localChat('How do clouds form?',[],value=>output.push(value));
+  await new Promise(resolve=>setImmediate(resolve));
+  api.voiceInUse(false);
+  assert.equal(phone.calls.at(-1),'stop base');
+  finish();
+  await assert.rejects(reply,/Interrupted/);
+  assert.deepEqual(output,[]);
+  assert.equal(api.currentPhone().answerTrace.completed,undefined);
+  api.voiceInUse(true);
+  assert.ok(await api.localChat('What about fog?',[],value=>output.push(value)));
+  assert.equal(output.length,1);
+});
 test('a pending turn owns its context, and pressure takes effect only between turns',async()=>{
   const phone=handset(),api=phone.state();
   await api.choosePhoneModel('four');
@@ -137,9 +155,10 @@ test('a pending turn owns its context, and pressure takes effect only between tu
 // Fixture completions exercise storage and scheduling, not model quality.
 function syntheticChoice(params,id){
   if(!params.response_format?.json_schema.schema.properties.goal)return;
-  const {available,turn}=JSON.parse(params.messages[1].content);
-  const proposed=(goal,target='')=>JSON.stringify({goal,target});
-  if(!available.journey||id==='base')return proposed('chat');
+  const current=params.response_format.json_schema.schema.properties.goal.enum.includes('independent');
+  const turn=current?params.messages[1].content:JSON.parse(params.messages[1].content).turn;
+  const proposed=(goal,target='')=>JSON.stringify({goal,target,...params.response_format.json_schema.schema.properties.register?{register:'en'}:{}});
+  if(!current||id==='base')return proposed('chat');
   if(turn.startsWith('Actually'))return proposed('revise',turn.split(' ')[1]);
   if(turn.includes('sales'))return proposed(turn.includes('lowest')?'min':'max');
   if(turn.includes('Price')||turn.includes('Cost'))return proposed('delivered');
@@ -189,7 +208,7 @@ test('stopped comparisons, opt out and thermal pressure cannot create eligibilit
   assert.equal([...phone.storage.keys()].some(k=>k.startsWith('engine.profile.')),false);
 });
 test('a failed matched comparison is recorded and excluded, even after a playback callback',async()=>{
-  const phone=handset((params,id)=>params.response_format?JSON.stringify({goal:'max',target:''}):undefined);
+  const phone=handset((params,id)=>params.response_format?JSON.stringify({goal:'max',target:'',register:'en'}):undefined);
   phone.device.charging=true;
   const api=phone.state(),signal=new AbortController().signal;
   const profile=await api.qualifyNext(signal);
@@ -202,7 +221,7 @@ test('a failed matched comparison is recorded and excluded, even after a playbac
 
 test('isolated microphone exercise binds planning and reply, requires two listener grades and survives reload',async()=>{
   const phone=handset((params,id)=>{
-    if(params.response_format)return JSON.stringify({goal:'min',target:''});
+    if(params.response_format)return JSON.stringify({goal:'min',target:'',register:'en'});
     return 'June had the lowest Sales at 126.';
   });
   const api=phone.state(),signal=new AbortController().signal;
@@ -255,7 +274,7 @@ test('isolated microphone exercise binds planning and reply, requires two listen
 test('an armed trial cannot accept unmatched output routes, failed generation or a stale voice revision',async()=>{
   const signal=new AbortController().signal;
   for(const kind of ['route','invalid','superseded','offline','interrupted','callback-only']){
-    const phone=handset(params=>params.response_format?JSON.stringify({goal:'max',target:''}):
+    const phone=handset(params=>params.response_format?JSON.stringify({goal:'max',target:'',register:'en'}):
       kind==='invalid'?'April had the highest Sales at 398.':'May had the highest Sales at 398.');
     const api=phone.state();
     const profile={trial:{examples:8,invalid:0,timeouts:0,missing:0,fallbacks:0,runs:2,wins:3,losses:0,vsBundled:1,vsFrozen:2,
@@ -275,4 +294,140 @@ test('an armed trial cannot accept unmatched output routes, failed generation or
     assert.equal([...phone.storage.keys()].some(k=>k.startsWith('engine.listening.')),false);
     assert.equal(phone.calls.includes('remote'),false);
   }
+});
+
+test('failed role check repairs wording once and cannot call a tool',async()=>{
+  let calls=0;
+  const phone=handset(params=>{
+    calls++;
+    return params.response_format?JSON.stringify({intent:'supply_information',focus:'exact',source:calls===2?'writer':'reader',language:'en',time:'planned'}):
+      'Which airport are you flying from?';
+  });
+  const api=phone.state();
+  const reply=await api.composeReply({kind:'clarification',field:'departure airport'},'en',new AbortController().signal);
+  assert.equal(reply,'Which airport are you flying from?');
+  assert.equal(calls,4);
+  assert.equal(phone.calls.includes('remote'),false);
+});
+test('calibration exercises route the actual final user content for every response segment',()=>{
+  for(const {task,lang} of qualification.segments){
+    if(task==='plan')continue;
+    for(const n of [0,1])for(const test of qualification.fixtures({task,lang},n)){
+      if(!test.messages){assert.equal(task,'chat');continue;}
+      const input=test.messages.at(-1).content;
+      assert.equal(policy.classify(input,'chat').task,task,lang+': '+input.slice(-80));
+    }
+  }
+});
+test('distinct reply workloads survive a restart and a damaged pair invalidates only its scope',async()=>{
+  const phone=handset(params=>params.response_format?JSON.stringify({goal:'min',target:'',register:'en'}):'June had the lowest Sales at 126.');
+  const api=phone.state(),signal=new AbortController().signal;
+  const score={trial:{examples:8,invalid:0,timeouts:0,missing:0,fallbacks:0,runs:2,wins:3,losses:0,vsBundled:1,vsFrozen:2,
+      wrongTargets:0,unrequested:0,falseClaims:0,voiceVerified:false},key:policy.identity(phone.device,'four',2048),lang:'en',
+      count:8,passed:8,unsafe:0,peak:1450,tail:900,rate:10,load:300,at:Date.now()-20};
+  for(const task of ['plan','chat','short','document'])await api.storeScore('four',{...score,task});
+  for(const task of ['short','document','chat']){
+    for(const phase of ['load','resident']){
+      api.requestAudition(task);api.voiceInUse(true);await api.bindSpeechPath('en-IN',1,true,125);
+      assert.ok(await api.auditionAnswer('Which month had lowest sales?','en',signal),task);
+      api.checkPlayback('test');
+      api.observeUsefulSpeech({input:'Speech result',points:{reply:1024,completed:2400}});
+      api.voiceInUse(false);
+      const review=api.currentPhone().review;
+      assert.equal(review.stages.loadState,phase);
+      assert.equal(review.uses[1].task,task);
+      assert.equal(await api.reviewAudio(true,review.turn),true);
+      await new Promise(r=>setTimeout(r,3));
+    }
+  }
+  const proofs=[...phone.storage.keys()].filter(k=>k.startsWith('engine.listening.'));
+  assert.equal(proofs.length,3);
+  phone.resetProcess();
+  const reopened=phone.state();
+  for(const task of ['short','chat','document']){
+    const [measurement]=await reopened.listeningHistory(phone.device,task);
+    assert.equal(measurement.reviewed,true);
+    assert.equal(measurement.load,1149);assert.equal(measurement.resident,1149);
+  }
+  for(const size of [39,40,650,651]){
+    reopened.voiceInUse(true);await reopened.bindSpeechPath('en-IN',1,true,125);
+    await reopened.localChat('x'.repeat(size),[],undefined,true);
+    assert.equal(reopened.currentPhone().answerTrace.completed,'four',String(size));
+    assert.equal(reopened.currentPhone().answerTrace.requested,'chat');
+    assert.equal(reopened.currentPhone().answerTrace.routed,size===39?'short':size===651?'document':'chat');
+    reopened.voiceInUse(false);
+  }
+  phone.storage.set(proofs.find(k=>k.endsWith('.short')),'{}');
+  reopened.voiceInUse(true);await reopened.bindSpeechPath('en-IN',1,true,90);
+  await reopened.localChat('Hello',[],undefined,true);
+  assert.equal(reopened.currentPhone().loaded,'base');
+  await reopened.localChat('z'.repeat(800),[],undefined,true);
+  assert.equal(reopened.currentPhone().loaded,'four');
+  assert.equal(phone.calls.includes('remote'),false);
+});
+
+test('restart matrix keeps each answer task and register independent across all nine microphone scopes',async()=>{
+  const signal=new AbortController().signal;
+  const cases=[
+    ['en','en-IN','When was Sales lowest?','June had the lowest Sales at 126.'],
+    ['hi','hi-IN','सबसे कम बिक्री कब थी?','June में सबसे कम Sales 126 थी।'],
+    ['mixed','en-IN-x-hinglish','Sabse kam Sales kab thi?','June mein sabse kam Sales 126 thi.'],
+  ];
+  for(const [lang,locale,text,reply] of cases){
+    for(const task of ['short','document','chat']){
+      const phone=handset(params=>params.response_format?JSON.stringify({goal:params.response_format.json_schema.schema.properties.goal.enum.includes('min')?'min':'chat',target:'',register:lang}):reply);
+      const api=phone.state();
+      const segment={trial:{examples:8,invalid:0,timeouts:0,missing:0,fallbacks:0,runs:2,wins:3,losses:0,vsBundled:1,vsFrozen:2,
+        wrongTargets:0,unrequested:0,falseClaims:0,voiceVerified:false},key:policy.identity(phone.device,'four',2048),lang,
+        count:8,passed:8,unsafe:0,peak:1450,tail:900,rate:10,load:300,at:Date.now()-50};
+      for(const scope of ['plan',task])await api.storeScore('four',{...segment,task:scope});
+      for(let i=0;i<2;i++){
+        api.requestAudition(task);api.voiceInUse(true);
+        await api.bindSpeechPath(locale,1,true,180,locale);
+        assert.equal(api.registerTurn(text,locale),lang);
+        assert.equal(await api.auditionAnswer(text,lang,signal),reply,task+' '+lang);
+        api.checkPlayback('test');
+        api.observeUsefulSpeech({input:'Speech result',points:{reply:i?500:1500,completed:3300}});
+        api.voiceInUse(false);
+        const review=api.currentPhone().review;
+        assert.equal(review.stages.loadState,i?'resident':'load');
+        assert.equal(await api.reviewAudio(true,review.turn),true);
+        await new Promise(r=>setTimeout(r,3));
+      }
+      phone.resetProcess();
+      const boot=phone.state();
+      const [record]=await boot.listeningHistory(phone.device,task);
+      assert.equal(record.lang,lang);
+      assert.equal(record.load,1680);
+      assert.equal(record.resident,680);
+      assert.ok(record.reviewed);
+      boot.voiceInUse(true);await boot.bindSpeechPath(locale,1,true,120,locale);
+      boot.registerTurn(text,locale);
+      await boot.decideTurn(text,{language:lang,turn:1},signal);
+      assert.equal(boot.currentPhone().decisionTrace.completed,'four');
+      const input=task==='short'?text:task==='document'?text.repeat(40):text.repeat(3);
+      await boot.localChat(input,[],undefined,true,undefined,lang);
+      const trace=boot.currentPhone().answerTrace;
+      assert.equal(trace.routed,task);assert.equal(trace.completed,'four');
+      const other=lang==='hi'?'mixed':'hi';
+      await boot.localChat(input,[],undefined,true,undefined,other);
+      assert.equal(boot.currentPhone().answerTrace.completed,'base');
+      assert.equal(phone.calls.includes('remote'),false);
+    }
+  }
+});
+
+test('mail ranking is local and interruptible with no playback review or paired inference',async()=>{
+  const {rankRequest}=await import('./mailReading.ts');
+  const phone=handset(()=>'{"first":1,"second":0}');
+  phone.storage.set('inference.mode','online');
+  phone.storage.set('relay.connection',JSON.stringify({url:'https://example.invalid',token:'fixture'}));
+  const api=phone.state(),controller=new AbortController();
+  const lines=['First private line.','Another statement.','An ending.'];
+  const request=rankRequest(lines);
+  assert.equal(await api.rankMail(request,lines.join(' '),controller.signal),'{"first":1,"second":0}');
+  controller.abort();
+  assert.equal(await api.rankMail(request,lines.join(' '),controller.signal),undefined);
+  assert.deepEqual(phone.calls,['load base','invoke base']);
+  assert.ok(!api.currentPhone().review);
 });

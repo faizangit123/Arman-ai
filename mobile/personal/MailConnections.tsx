@@ -73,8 +73,8 @@ export function MailConnections({onAccessNeeded}:{onAccessNeeded:(error:PhoneAcc
       {j.state==='check Sent' && <><Action title={'Check Sent for '+j.review.subject} disabled={busy} onPress={()=>void taskAction(async()=>{
         const receipt=await checkSentFolder(j.review);setReceipts(previous=>({...previous,[j.id]:receipt}));
       })}/>{!!receipts[j.id]&&<Text selectable accessibilityLiveRegion="polite" style={d.muted}>{receipts[j.id]}</Text>}</>}
-      {j.state==='waiting' && <Action title={'Cancel mail task '+j.id} disabled={busy} onPress={()=>void taskAction(()=>cancelMailJob(j.id))}/>}
-      {j.kind==='follow' && j.state==='needs attention' && <Action title={'Retry reply check '+j.id} disabled={busy} onPress={()=>void taskAction(()=>retryReplyCheck(j.id))}/>}
+      {j.state==='waiting' && <Action title={'Cancel mail task '+j.id} disabled={busy} onPress={()=>void taskAction(()=>cancelMailJob(j,()=>alive.current))}/>}
+      {j.kind==='follow' && j.state==='needs attention' && <Action title={'Retry reply check '+j.id} disabled={busy} onPress={()=>void taskAction(()=>retryReplyCheck(j,()=>alive.current))}/>}
     </View>)}
   </View>;
 }

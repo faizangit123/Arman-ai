@@ -60,6 +60,7 @@ def public_host(url):
 class WebObservation:
     subject: str
     previous: dict[str, str] = field(default_factory=dict)
+    requested: datetime | None = None
     providers: set[str] = field(default_factory=set)
     marker: bool = False
     unavailable: bool = False
@@ -70,15 +71,45 @@ class WebObservation:
     observed_order: dict[int, str] = field(default_factory=dict)
     last_page: tuple = ()
     repeated: int = 0
+    pair: tuple[str, tuple[tuple[str,str], ...]] | None = None
+
+    def comparison(self):
+        if not self.pair or not self.ready():
+            return None
+        relation, cards = self.pair
+        covered = self.coverage()
+        if len({publisher(host) for host, _ in cards}) != 2:
+            return None
+        if all(covered.get(host) == when for host, when in cards):
+            return relation
+        return None
+
+    def link_comparison(self, labels):
+        # Only retain public site names, UTC checks and the bounded label.
+        # Never stitch two halves of a comparison from different screens.
+        for i, label in enumerate(labels):
+            relation = re.fullmatch(
+                r'(figures differ|units differ|years differ|publication dates differ|polarity differs|same figure)'
+                r' · Scope unconfirmed|scope unverified', label)
+            if not relation:
+                continue
+            cards = []
+            for row in labels[i+1:i+3]:
+                item = re.fullmatch(r'([a-z0-9.-]+\.[a-z]{2,}) · (?:[^·\n]{1,60} · )?(' + STAMP + r')', row)
+                if item:
+                    cards.append(item.groups())
+            self.pair = (relation[1] or 'scope unverified', tuple(cards)) if len(cards) == 2 else None
 
     def see(self, labels):
         visible = "\n".join(labels)
         current = "web sources · " + self.subject
         if "Stop checking sources" in visible or "Finding public sources" in visible:
             return "checking"
-        if "Web sources · " in visible and current not in visible.lower():
+        headings = {label.casefold() for label in labels if label.startswith('Web sources · ')}
+        if headings and headings != {current}:
             return "different"
-        self.marker |= current in visible.lower()
+        self.marker |= current in headings
+        self.link_comparison(labels)
         self.unavailable |= any(word in visible for word in (
             "Earlier results only.", "Earlier results. Refresh", "Refresh failed.",
             "I couldn’t verify an answer.", "Jawab verify nahi hua.", "web check timed out"))
@@ -105,7 +136,9 @@ class WebObservation:
                 except ValueError:
                     stamp = None
                 else:
-                    stamp = time[1] if moment <= datetime.now(timezone.utc) else None
+                    now = datetime.now(timezone.utc)
+                    current = not self.requested or moment >= self.requested.replace(microsecond=0)
+                    stamp = time[1] if current and 0 <= (now - moment).total_seconds() < 900 else None
             if label.startswith("https://"):
                 site = public_host(label)
                 if site and (host is None or site == host):
@@ -116,7 +149,8 @@ class WebObservation:
             if label.startswith("Open source "):
                 host = stamp = None
             self.providers.update(re.findall(r"\b(mwmbl|wiby) · [1-9]\d* eligible links", label))
-        page = tuple(labels)
+        # Use a process-local comparison only. Do not retain screen contents.
+        page = (hash(tuple(labels)), len(labels))
         self.repeated = self.repeated + 1 if page == self.last_page else 0
         self.last_page = page
         return "observed"
@@ -125,16 +159,18 @@ class WebObservation:
         prior = max(self.previous.values(), default="")
         # Equal timestamps on independent pages are fine. An older answer
         # cannot establish a refresh of the current turn.
+        now = datetime.now(timezone.utc)
         return {host: stamp for host, stamp in self.checked.items()
-                if host in self.citations and host in self.linked
+                if 0 <= (now - datetime.strptime(stamp, '%Y-%m-%d %H:%M:%S UTC').replace(tzinfo=timezone.utc)).total_seconds() < 900
+                and host in self.citations and host in self.linked
                 and host in self.observed_order.values() and stamp > prior}
 
     def ready(self):
         return bool(self.marker and self.providers and not self.unavailable and
                     len({publisher(h) for h in self.coverage()}) >= 2)
 
-    def report(self):
+    def report(self, entry="typed Android"):
         return {"providers": sorted(self.providers), "source_cards": len(self.observed_order),
                 "matched_checks": self.coverage(), "topic": self.marker,
-                "unavailable": self.unavailable, "entry": "typed Android",
+                "unavailable": self.unavailable, "entry": entry, "comparison_card": self.comparison(),
                 "automatic_playback": "unverified", "audible_speech": "unverified"}

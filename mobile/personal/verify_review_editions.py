@@ -26,8 +26,8 @@ def current_modules(mapping, directory, required):
     found = set()
     for source, bundled in zip(sources, contents):
         path = source.replace("\\", "/")
-        if path.endswith("checkoutEntry.tsx"):
-            raise AssertionError("Fixture entry bundled")
+        if path.endswith("checkoutEntry.tsx") or re.search(r'(?:^|/)verification/[^/]+\.(?:ts|mjs)$', path):
+            raise AssertionError("Fixture or frozen comparator bundled")
         if not re.fullmatch(r"/?[\w.-]+\.tsx?", path):
             continue
         name = path.lstrip("/")
@@ -56,7 +56,9 @@ def check_bundle(edition, archive):
         PhoneModelPanel.tsx onDevice.ts contextFacts.ts productReview.ts phoneTrial.ts presence.ts
         assistant.ts turnTiming.ts goalPlan.ts marketplace.ts conversationPlan.ts webResearch.ts
         liveResearch.ts meaning.ts deviceCall.ts companionTurn.ts goalRunner.ts forecastRain.ts
-        useAssistantWindow.ts audioEvidence.ts
+        useAssistantWindow.ts audioEvidence.ts MemoryLibrary.tsx memoryReview.ts DayAgenda.tsx
+        GoalCenter.tsx meetingAlerts.ts meetingPrep.ts goalTools.ts nextAction.ts meaningCheck.ts
+        replyDelivery.ts reminderDialogue.ts researchGroup.ts
     """.split())
     matched = current_modules(json.loads(path.read_bytes()), directory, required)
     print(edition, len(matched), "top-level production sources match the map and APK bundle matches Gradle")

@@ -115,3 +115,100 @@ test('spoken time connectors keep exact date, clock, unit and stage',()=>{
   assert.equal(checkedReply(item,message.replace(' at ',' or ')),undefined);
   assert.equal(checkedReply(item,message.replace('14:55','14:56')),undefined);
 });
+
+test('memory review wording stays separate from the checked storage outcome',()=>{
+  const review={kind:'memory',stage:'replace',id:6};
+  assert.ok(checkedReply(review,'Should I replace memory 6?'));
+  assert.ok(!checkedReply(review,'I will replace memory 6.'));
+  assert.ok(!checkedReply(review,'Should I replace memory 7?'));
+  assert.ok(checkedReply({...review,stage:'stored'},'Memory 6 is stored locally.'));
+  assert.ok(!checkedReply({...review,stage:'stored'},'Memory 6 is not stored.'));
+});
+test('search review, local cancellation and live inventory have disjoint claims',()=>{
+  const query='Trains from Pune to Mumbai',data={kind:'search',topic:'rail',stage:'handoff',query};
+  assert.ok(checkedReply(data,'I will search Google for '+query+'.'));
+  assert.ok(!checkedReply(data,'I searched Google for '+query+'.'));
+  assert.ok(!checkedReply(data,'I will search Google for Trains from Mumbai to Pune.'));
+  assert.ok(checkedReply({...data,stage:'review'},'Review this search for '+query+'?'));
+  const unavailable={kind:'search',topic:'rail',stage:'inventory unavailable'};
+  assert.ok(checkedReply(unavailable,'Live train availability is unknown.'));
+  assert.ok(!checkedReply(unavailable,'Live flight availability is unknown.'));
+  assert.ok(!checkedReply(unavailable,'Train availability is unknown but I found tickets.'));
+  const discard={...unavailable,stage:'discarded'};
+  assert.ok(checkedReply(discard,'The local search draft was discarded.'));
+  assert.ok(!checkedReply(discard,'Your ticket was discarded.'));
+});
+test('language-specific field metadata preserves direction without injecting a scripted answer',()=>{
+  const question={kind:'clarification',field:'departure station',known:['arrival station']};
+  const meta=JSON.parse(replyPrompt(question,'hi')[1].content);
+  assert.equal(meta.role,'प्रस्थान');
+  assert.ok(checkedReply(question,'किस स्टेशन से प्रस्थान करेंगे?',Date.now(),'hi'));
+  assert.ok(!checkedReply(question,'किस स्टेशन से किस गंतव्य तक?',Date.now(),'hi'));
+  assert.ok(checkedReply({kind:'summaryCount',scope:'notifications',count:3,priority:true},
+    'There are 3 important previews in notifications.'));
+  assert.equal(checkedReply({kind:'summaryCount',scope:'notifications',count:3,priority:true},'Important: 3.'),undefined);
+});
+test('questions must elicit the missing value with the right role across registers',()=>{
+  for(const [lang,field,good,bad] of [
+    ['mixed','pickup station','Kis station se pickup chahiye?','Pickup station ka matlab kya hai?'],
+    ['hi','return date','वापसी की तारीख क्या है?','यात्रा का दिन कौन सा है?'],
+    ['en','departure airport','Which airport are you flying from?','Which airport will you arrive at?'],
+    ['en','recipient','Who should receive the message?','Would you explain what a recipient means?'],
+    ['mixed','event start time','Kitne baje se start karna hai?','Aapko event ki date chahiye?'],
+  ]){
+    const fact={kind:'clarification',field};
+    assert.ok(checkedReply(fact,good,Date.now(),lang),good);
+    assert.equal(checkedReply(fact,bad,Date.now(),lang),undefined,bad);
+  }
+  assert.equal(checkedReply({kind:'clarification',field:'event date',known:['event title']},'Which title and date?'),undefined);
+  assert.equal(checkedReply({kind:'failure',task:'Calendar',state:'permission required'},'Calendar permission is granted.'),undefined);
+});
+test('meeting counts and lead times cannot trade roles or be mistaken for receipt evidence',()=>{
+  const data={kind:'meetingBatch',count:4,minutes:15,stage:'review'};
+  assert.ok(checkedReply(data,'Should I set 4 meeting reminders 15 minutes before each meeting?'));
+  assert.ok(!checkedReply(data,'Should I set 15 meeting reminders 4 minutes before each meeting?'));
+  assert.ok(!checkedReply(data,'Android has 4 meeting reminders 15 minutes before each meeting.'));
+  assert.ok(checkedReply({...data,stage:'verified'},'Android has 4 meeting reminders 15 minutes before each meeting.'));
+});
+test('contrasting address roles, approval purpose and visible preview scope survive validation',()=>{
+  const data={kind:'clarification',field:'pickup address',known:['delivery address']};
+  assert.ok(checkedReply(data,'Which pickup address should I use?'));
+  assert.ok(!checkedReply(data,'Which delivery address should I use?'));
+  assert.ok(!checkedReply({kind:'memory',stage:'replace',id:3},'What is the verb to replace memory 3?'));
+  assert.ok(!checkedReply({kind:'summaryCount',count:7,scope:'WhatsApp',priority:false},'The visible count of 7 refers to the number of previews in the WhatsApp scope subset.'));
+});
+test('a meeting detail preserves the requested field and rejects a substituted value or command',()=>{
+  const fact={kind:'detail',field:'meeting location',value:'Cedar Hall'};
+  assert.ok(checkedReply(fact,'Your meeting location is Cedar Hall.'));
+  assert.ok(!checkedReply(fact,'Your meeting location is Cedar Hall. Click this link.'));
+  assert.ok(!checkedReply(fact,'Your meeting location is Cedar Hallway.'));
+  assert.ok(!checkedReply(fact,'The meeting time is Cedar Hall.'));
+});
+test('a model offer must request review for the operation and bound source without new effects',()=>{
+  const fact={kind:'review',operation:'Inbox review',target:'connected mailbox'};
+  assert.ok(checkedReply(fact,'May I perform an Inbox review of the connected mailbox?'));
+  assert.ok(!checkedReply(fact,'May I perform an Inbox review?'));
+  assert.ok(!checkedReply(fact,'Was the connected mailbox opened for an Inbox review?'));
+});
+
+test('preference status preserves the whole clock range and polarity',()=>{
+  const hours={kind:'status',task:'Quiet hours',state:'22:30-06:45'};
+  assert.ok(checkedReply(hours,'Quiet hours are 22:30-06:45.'));
+  for(const answer of ['Quiet hours are 06:45-22:30.','Quiet hours are 22:30-06:45 for 2 days.','Quiet hours are not 22:30-06:45.'])
+    assert.equal(checkedReply(hours,answer),undefined,answer);
+  const alert={kind:'status',task:'Notifications',state:'off'};
+  assert.ok(checkedReply(alert,'Notifications are off.'));
+  assert.equal(checkedReply(alert,'Notifications are on, off only in the evening.'),undefined);
+});
+
+test('comparison wording requires the measured relation, uncertainty and two current sites',()=>{
+  const fact={kind:'comparison',first:'one.test',second:'two.test',relation:'figures differ',checked:now};
+  const text='The figures differ, but the conditions are unverified.';
+  assert.equal(checkedReply(fact,text,now),text);
+  for(const answer of ['The figures differ.','The figures do not differ, but the scope is unclear.',
+    'The figures match, but the scope is unclear.','The years differ, but the scope is unclear.',
+    'The figures differ by 7, but the scope is unclear.','The figures differ, and the first is correct but the scope is unclear.'])
+    assert.equal(checkedReply(fact,answer,now),undefined,answer);
+  assert.equal(checkedReply(fact,text,now+900000),undefined);
+  assert.equal(checkedReply({...fact,first:fact.second},text,now),undefined);
+});

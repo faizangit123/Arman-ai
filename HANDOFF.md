@@ -4,6 +4,26 @@
 
 ## Current Android review batch
 
+Work from 2e041d9 with the current changes and untracked modules intact. The [focused comparison](docs/PHONE_MODEL_CATALOGUE.md#focus-trial-on-the-workstation) reached 8/12 validated Qwen3 4B routes, 8/12 frozen, 5/12 disabled and 3/12 bundled. Only two Qwen3 replies passed on time. Do not promote a candidate on these workstation results. Profile revision 8 requires new phone measurements.
+
+The verified local x86_64 Full B5B83D5CDFA6 and Shared F0F2302761D4 review packages contain 130 matched production modules each. TypeScript, 366 host tests and 21 Python checks passed. There was no ADB device. Actual native execution, microphone input, physical speech, standalone Qwen3 and live providers remain open.
+
+The new Android path checks active context, timing and roles, compares public measurements, rechecks private mail selections, binds scheduled actions to the reviewed row and verifies published workbook receipts. The read-only listener diagnostic accepts --view pair to cross-check the two pending callback timings against the recorded history. The separate restart view checks process continuity. verify_phone_research.py inspects authorized public comparison cards, optionally with a refresh. These diagnostics do not activate a microphone, make a listener decision, prove a live voice turn or demonstrate PC-off use.
+
+See the [resume record](ASTRA_CHECKLIST.md#resume-record) for build hashes, active routes and outstanding checks.
+
+## Earlier controls milestone
+
+The active D checkout is based on 2e041d9. Both updated x86_64 review builds (Full EEC92C33E8B3 and Shared FC7AAF160D23) matched 129 production sources each. See [the resume record](ASTRA_CHECKLIST.md#resume-record) for scope, exact hashes, local logs and next work. No hardware was connected during verification.
+
+Automatic now separates short, chat and document trials paired with planning. The v4-matched-voice-6 fingerprint invalidates earlier proof. The optional read-only listener verifier can compare Automatic history across an observed process change. Its restart view requires the visible original history, a fresh session with the same history, and the panel after an ordinary request. The verifier cannot establish physical speech or PC-off use.
+
+The controls batch removes the literal button-to-text bridges identified in the prior inventory. Model-generated suggestions require explicit review. A permission grant cannot approve meeting reminders, and mailbox authentication cannot execute an old command. The earlier daily briefing and suggestion ranker remain isolated as test comparison material. Legacy free-form handlers still require migration. Follow [the model catalogue](docs/PHONE_MODEL_CATALOGUE.md) for workstation evidence and remaining qualification gaps.
+
+The earlier [workstation comparison](docs/PHONE_MODEL_CATALOGUE.md#current-review-build-decision-v3-meaning-scope) yielded 7/12 Qwen3 routes versus 5/12 disabled and 3/12 bundled. No mixed-language wording passed. In the next pass isolate contradictory general versus context choices, preserve the actual time frame of clarifications, and check the resulting typed observation through delivery. All optional voice selection still requires physical evidence.
+
+## Prior Android review batch
+
 The local work builds on d7762ab. Job 62187 packaged Full C78B7C8FC440 and Shared 372896AD60EA. Both local x86_64 review builds passed source, signature, model and permission checks. TypeScript and 303 host tests passed. Seven of 16 new Qwen3 4B workstation cases passed automatic wording checks after at most one repair. A reversed request in an accepted Hinglish draft led to a stricter validator. New prompt quality remains unverified. Automatic voice eligibility now requires two matching foreground listener reviews over both text-qualified stages. A changed model, comparison, recognition locale or output configuration requires fresh evidence. The current exercise covers worksheet planning and response only. The Qwen3 4B artifact remains on D outside Git. No Android hardware has supplied physical proof. Keep MODEL-10 through MODEL-13 open.
 
 Calendar form, time slot and follow-up review now share a typed draft. The native provider rechecks conflicts and distinguishes an existing event from a verified insert. Communication controls bind the visible draft directly. A listener can request verbatim readback separately from model-generated review wording. See ASTRA_CHECKLIST.md for current batch builds and the capability audit for outstanding routes. Next trace reminder controls, article handoff, navigation and remaining recovery text in App.tsx. Do not repeat a possibly submitted action.

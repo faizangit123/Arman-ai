@@ -336,6 +336,7 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
     @ReactMethod fun notificationAction(kind:String,id:String,body:String,p:Promise){
         try {
             p.resolve(when(kind){
+                "priorityRows","previewRows"->MailPreview.previewRows(kind=="priorityRows")
                 "list"->MailPreview.messages()
                 "previews"->MailPreview.messages(false)
                 "target"->MailPreview.replyTarget()
@@ -474,6 +475,14 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
             (if(grant.isWritePermission)Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0))}
         result.resolve(true)
     }
+    @ReactMethod fun currentEmailAlerts(p:Promise) {
+        try {
+            val rows = MailPreview.summaries()
+            if (rows == null) { p.resolve(null); return }
+            p.resolve(Arguments.createArray().apply { rows.forEach { pushString(it) } })
+        } catch (e: Exception) { p.reject("PREVIEW", "Email previews unavailable", e) }
+    }
+
     @ReactMethod fun execute(kind:String,value:String,p:Promise) {
         try {
             val result=when(kind) {
@@ -507,17 +516,10 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
                 }
                 "calendar" -> if(launch(category(Intent.CATEGORY_APP_CALENDAR)) || launch(knownApp("com.google.android.calendar"))) "Opened your calendar app."
                     else if(launch(link("https://calendar.google.com/"))) "Opened Google Calendar in your browser." else throw IllegalStateException("Install a calendar app or browser to open your calendar.")
-                "inbox","mail" -> {
-                    val items=if(kind=="inbox") MailPreview.summaries() else null
-                    if(items!=null) {
-                        if(items.isEmpty()) "There are no active email alerts from supported mail apps. Say “Open email” to view your inbox."
-                        else "Recent email alerts:\n"+items.joinToString("\n")
-                    } else {
-                        val opened=launch(category(Intent.CATEGORY_APP_EMAIL)) || mailPackages.any { launch(knownApp(it)) }
-                        val where=if(opened) "Opened your mail app." else if(launch(link("https://mail.google.com/"))) "Opened Gmail in your browser." else throw IllegalStateException("No mail app or browser is available.")
-                        if(kind=="inbox" && !MailPreview.supported) "$where Share selected message text to Arman for a private summary."
-                        else if(kind=="inbox") "$where For recent email alerts here, enable Mail previews in Connections." else where
-                    }
+                "mail" -> {
+                    val opened=launch(category(Intent.CATEGORY_APP_EMAIL)) || mailPackages.any { launch(knownApp(it)) }
+                    if(opened) "Mail app" else if(launch(link("https://mail.google.com/"))) "Gmail browser"
+                    else throw IllegalStateException("No mail app or browser is available.")
                 }
                 "youtube","maps","web" -> {
                     val q=Uri.encode(value)

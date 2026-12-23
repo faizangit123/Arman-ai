@@ -40,6 +40,10 @@ test('a meeting reminder retains its authorized time after denial and only sched
   assert.equal(scheduled.length,1);
   assert.equal(+scheduled[0].trigger.date,at);
   assert.equal(scheduled[0].content.body,'Design review');
+  await assert.rejects(api.remindBeforeMeeting('Other meeting',at,'original-event'),/identity conflict/);
+  await assert.rejects(api.scheduleReminder({...pending.action.reminder,at:at+60000}),/identity conflict/);
+  await assert.rejects(api.scheduleReminder({...pending.action.reminder,key:'next'},()=>false),/interrupted/);
+  assert.equal(scheduled.length,1);
   await assert.rejects(api.scheduleReminder({body:'Expired',at:Date.now()-1}),/time has passed/);
 });
 
@@ -79,7 +83,7 @@ test('a corrected meeting review survives denial, duplicate taps and a lost Andr
   assert.equal(writes,1);
   assert.equal(scheduled[0].identifier,spec.key);
   assert.equal(+scheduled[0].trigger.date,spec.at);
-  assert.match(await meeting.meetingReceipt(scheduled,true,readOccurrence),/1 upcoming meeting reminder/);
+  assert.equal((await meeting.meetingReceipt(scheduled,true,readOccurrence)).count,1);
   event.start+=60000;
   await assert.rejects(app.scheduleReminder(spec),meeting.MeetingChanged);
   assert.equal(writes,1);

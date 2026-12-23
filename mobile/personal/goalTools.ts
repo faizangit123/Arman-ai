@@ -132,10 +132,12 @@ export async function liveMeetingOccurrences(day:number):Promise<MeetingOccurren
 export async function scheduleOccurrence(goal:Goal,row:MeetingAlert,live:MeetingOccurrence[]){
   const minutes=goal.meetingAlerts!.minutes,event=row.event,at=event.start-minutes*60000;
   const key='meeting-alert:'+occurrenceKey(event)+':'+minutes;
-  const scheduled=await Notifications.getAllScheduledNotificationsAsync();
-  if(scheduled.some(r=>r.content.data?.repeatKey===key&&r.content.data?.at===at))return {status:'scheduled' as const,detail:'Already registered with Android.'};
-  const match=live.find(e=>occurrenceKey(e)===occurrenceKey(event));
-  if(!match||match.title!==event.title||match.allDay||at<=Date.now())return {status:'unavailable' as const,detail:at<=Date.now()?'Reminder time has passed.':'Meeting changed or was removed. Review the current calendar.'};
+  if(!goal.meetingAlerts?.approved||!row.selected||row.status!=='pending')throw Error('Meeting review required.');
+  const matches=live.filter(e=>occurrenceKey(e)===occurrenceKey(event));
+  const match=matches[0];
+  if(matches.length!==1||!match||match.title!==event.title||match.place!==event.place||match.end!==event.end||match.allDay||at<=Date.now())
+    return {status:'unavailable' as const,detail:at<=Date.now()?'Reminder time has passed.':'Meeting changed or was removed. Review the current calendar.'};
+  // The serialized scheduler checks the complete Android receipt before any write.
   if(!(await Notifications.getPermissionsAsync()).granted)throw Error('Allow notifications to schedule the remaining meeting reminders.');
   await scheduleReminder({at,key,body:event.title+' starts in '+minutes+' minutes.',goalId:goal.id});
   return {status:'scheduled' as const,detail:'Verified with Android for '+new Date(at).toLocaleTimeString()+'.'};

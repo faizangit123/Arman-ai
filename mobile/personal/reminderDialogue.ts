@@ -11,11 +11,22 @@ export function noteWithReminder(text:string,now=Date.now()){
   // Interpret the second action on its own. Numbers and dates inside the saved
   // note must never silently select a reminder time.
   const explicitBody=/^(?:to|for)\s+(.+)/i.test(suffix);
-  const next=explicitBody?reminderTurn('remind me '+suffix,null,now):suffix?reminderTurn(suffix,draft,now):undefined;
+  const next=explicitBody?reminderTurn(suffix,{body:'',key:draft.key},now,true):suffix?reminderTurn(suffix,draft,now):undefined;
   if(next?.kind==='collect')return {note,draft:{...next.draft,key:draft.key}};
   return {note,draft};
 }
-type Turn={kind:'collect'|'approve'|'cancel';draft:ReminderDraft;message:string};
+type Turn={kind:'collect'|'approve'|'cancel';draft:ReminderDraft};
+export function reviewedReminder(current:ReminderDraft|null,shown:ReminderDraft,kind:Turn['kind'],now=Date.now()):Turn|undefined{
+  if(!current||current!==shown)return;
+  if(kind==='cancel')return {kind,draft:shown};
+  if(!shown.at||!Number.isSafeInteger(shown.at)||shown.at<=now)return {kind:'collect',draft:{...shown,at:undefined}};
+  if(!shown.body.trim()||!shown.key)return {kind:'collect',draft:shown};
+  return {kind,draft:shown};
+}
+export function sameReminder(a:ReminderDraft,b:ReminderDraft){
+  return a.key===b.key&&a.at===b.at&&a.body===b.body&&a.meeting?.id===b.meeting?.id&&
+    a.meeting?.start===b.meeting?.start&&a.meeting?.source===b.meeting?.source;
+}
 function timeWords(phrase:string){
   return phrase.replace(/^in (?:half an hour|half hour)$/i,'in 30 minutes')
     .replace(/^in (?:an|one) hour$/i,'in 1 hour').replace(/^in a minute$/i,'in 1 minute')
@@ -44,17 +55,17 @@ function parseTime(phrase:string,now:number){
   if(+date<=now){if(day)return;date.setDate(date.getDate()+1);}
   return +date;
 }
-export function reminderTurn(raw:string,previous:ReminderDraft|null,now=Date.now()):Turn|undefined{
+export function reminderTurn(raw:string,previous:ReminderDraft|null,now=Date.now(),newBody=false):Turn|undefined{
   const text=raw.trim().replace(/[.!?।]+$/,'');
   const start=/^(?:(?:please|can you|could you) )?(?:remind me|(?:set|create|add) (?:a |an? |my )?reminder)(?:\s+|$)(.*)$/i.exec(text);
   if(!start&&!previous)return;
   if(start && /\b(?:before (?:it|that|(?:the|my|my next) meeting)|every|daily|weekly)\b/i.test(start[1]))return;
   let draft:ReminderDraft=start?{body:'',key:'dialogue-'+now}: {...previous!};
-  if(!start && ((draft.meeting&&/^(?:no|no thanks|don’t|don't|decline|skip|nahin|nahi|नहीं|नही|no,? leave it|mat lagao|मत लगाओ)$/i.test(text))||/^(?:cancel(?: (?:the |my )?reminder)?|never mind|rehne do)$/i.test(text)))return {kind:'cancel',draft,message:'Reminder cancelled.'};
+  if(!start && ((draft.meeting&&/^(?:no|no thanks|don’t|don't|decline|skip|nahin|nahi|नहीं|नही|no,? leave it|mat lagao|मत लगाओ)$/i.test(text))||/^(?:cancel(?: (?:the |my )?reminder)?|never mind|rehne do)$/i.test(text)))return {kind:'cancel',draft};
   if(!start && /^(?:yes|do that|confirm|save it|set it|confirm reminder|schedule it|haan|kar do)$/i.test(text) && draft.at && draft.body){
-    if(draft.at>now)return {kind:'approve',draft,message:''};
+    if(draft.at>now)return {kind:'approve',draft};
     draft.at=undefined;
-    return {kind:'collect',draft,message:'That time has passed. When should I remind you?'};
+    return {kind:'collect',draft};
   }
   let content=(start?start[1]:text).replace(/^(?:actually[, ]+|make (?:that|it) |change (?:the )?time to )/i,'').trim();
   const changedBody=/^(?:change (?:the )?(?:text|message) to|remind me instead to) (.+)$/i.exec(content);
@@ -70,12 +81,10 @@ export function reminderTurn(raw:string,previous:ReminderDraft|null,now=Date.now
   }else if(match){
     draft.at=undefined;
     if(start)draft.body=content.replace(match[0],' ').trim().replace(/^(?:to|for|about) /i,'');
-    return {kind:'collect',draft,message:'What future time should I use? Include AM or PM, for example “tomorrow at 8 PM”.'};
+    return {kind:'collect',draft};
   }else if(!start && /^(?:open|send|call|check|show|read|what|where|when|schedule|make a note|cancel|connect|prepare|get me ready)\b/i.test(content))return;
-  else if(start || !draft.body){
+  else if(start || newBody || !draft.body){
     draft.body=content.replace(/^(?:to|for|about|that) /i,'');
   }else return;
-  const message=!draft.body?'What should I remind you to do?':!draft.at?'When should I remind you to '+draft.body+'?':
-    'Remind you to '+draft.body+' on '+new Date(draft.at).toLocaleString()+'? Say “set it” or change the time.';
-  return {kind:'collect',draft,message};
+  return {kind:'collect',draft};
 }

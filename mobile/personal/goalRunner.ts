@@ -5,7 +5,7 @@ import {describeInstruction,inputText,type Program} from './actionProgram';
 import {accountKey,selectedMailbox} from './mailbox';
 import {taskOnHold,assemble,labels,makeGoal,narrowPlan,stateOf,type Goal,type Node,type Plan,type Selection} from './goalPlan';
 import {liveMeetingOccurrences,observe,reminderBody,scheduleOccurrence} from './goalTools';
-import {editMeetingBatch,leadMinutes,meetingCandidates,occurrenceKey,reviewMeetingAlerts,wantsMeetingAlerts,type MeetingEdit} from './meetingAlerts';
+import {sameMeetingReview,editMeetingBatch,leadMinutes,meetingCandidates,occurrenceKey,reviewMeetingAlerts,wantsMeetingAlerts,type MeetingEdit} from './meetingAlerts';
 import {chooseRecoveryRead,selectEvidence} from './onDevice';
 
 import {readCapacity} from './parallelReads';
@@ -20,6 +20,15 @@ const {read:storage,change,insert:insertGoal}=goalQueue(SecureStore,rows=>{
 });
 export const goalHistory=()=>storage(rows=>rows);
 export function subscribeGoals(listener:(rows:Goal[])=>void){listeners.add(listener);return ()=>{listeners.delete(listener);};}
+export async function createMeetingReview(day:0|1,start:number){
+  const goal=makeGoal('Meeting reminders · '+new Date(start).toLocaleDateString(),{
+    day,sources:['agenda'],queries:[],save:false,remind:false,slot:false,origin:'Day agenda'});
+  if(goal.day!==start)throw Error('Expired day');
+  goal.reviewedPlan=true; // The selected calendar day authorizes reading only.
+  goal.meetingAlerts={minutes:15,rows:[],approved:false,overflow:0};
+  goal.nodes.push({tool:'meetingAlerts',needs:['agenda'],state:'queued',text:'',attempts:0});
+  return insertGoal(goal);
+}
 export async function createGoal(request:string,selection:Selection,origin:string){
   const plan=assemble(request,selection,origin);
   const appointments=wantsMeetingAlerts(request);
@@ -120,15 +129,19 @@ export function recordProgramDelivery(id:string,state:NonNullable<Program['deliv
     g.program!.delivery={state,detail:detail.slice(0,1500)};
   });
 }
-export function reviseMeetingAlerts(id:string,edit:MeetingEdit){
-  return change(id,g=>{
+export function reviseMeetingAlerts(shown:Goal,edit:MeetingEdit){
+  return change(shown.id,g=>{
+    if(!sameMeetingReview(g.meetingAlerts,shown.meetingAlerts))throw Error('Meeting selection changed. Review it again.');
     if(g.cancelled||!g.meetingAlerts||nodeOf(g,'meetingAlerts').state!=='review')throw Error('Open a pending meeting reminder review first.');
     editMeetingBatch(g.meetingAlerts,edit);
     nodeOf(g,'meetingAlerts').text=reviewMeetingAlerts(g.meetingAlerts);
   });
 }
-export async function confirmMeetingAlerts(id:string){
+export async function confirmMeetingAlerts(shown:Goal,active:()=>boolean){
+  const id=shown.id;
   await change(id,g=>{
+    if(!active()||taskOnHold(g)||!g.reviewedPlan||!sameMeetingReview(g.meetingAlerts,shown.meetingAlerts))
+      throw Error('Meeting selection changed. Review it again.');
     if(g.cancelled||!g.meetingAlerts||nodeOf(g,'meetingAlerts').state!=='review')throw Error('This review has already changed.');
     if(!g.meetingAlerts.rows.some(r=>r.selected&&r.status==='pending'))throw Error('Select a meeting with a future reminder time.');
     g.meetingAlerts.approved=true;nodeOf(g,'meetingAlerts').state='queued';
@@ -149,6 +162,7 @@ export async function refreshChangedMeetings(id:string){
     if(!latest.rows.length)throw Error('No replacement time for the affected meetings was found on this day.');
     // Replacements may have a new title or repeat more than once. Always ask
     // again and keep the receipts for meetings Android already accepted.
+    batch.revision=(batch.revision??0)+1;
     batch.rows=[...kept,...latest.rows];batch.approved=false;batch.overflow=latest.overflow;
     node.state='review';node.text=reviewMeetingAlerts(batch);delete node.finished;
   });
@@ -287,13 +301,14 @@ async function execute(id:string,interactive:boolean){
       if(node.tool==='program'){
         value=await runProgram(g,interactive);
       }else if(node.tool==='meetingAlerts'){
-        const live=await liveMeetingOccurrences(g.day);
+        if(!g.meetingAlerts?.approved)throw Error('Meeting review required.');
         for(let i=0;i<g.meetingAlerts!.rows.length;i++){
           g=await storage(rows=>rows.find(r=>r.id===id)!);
           const row=g.meetingAlerts!.rows[i];
           if(g.cancelled)break;
           if(!row.selected||row.status!=='pending')continue;
-          const receipt=await scheduleOccurrence(g,row,live);
+          if(!g.meetingAlerts?.approved||!valid(g))break;
+          const receipt=await scheduleOccurrence(g,row,await liveMeetingOccurrences(g.day));
           g=await change(id,current=>Object.assign(current.meetingAlerts!.rows[i],receipt));
         }
         if(g.cancelled)break;
@@ -326,6 +341,11 @@ async function execute(id:string,interactive:boolean){
       g=await change(id,current=>{
         if(readOnly&&!valid(current))return;
         const n=nodeOf(current,node.tool);n.text=e instanceof Error?e.message:'Tool was unavailable.';n.state='blocked';
+        if(n.tool==='meetingAlerts'&&current.meetingAlerts){
+          current.meetingAlerts.approved=false;
+          current.meetingAlerts.revision=(current.meetingAlerts.revision??0)+1;
+          n.state='review';
+        }
         if(!n.needs.length&&n.attempts<6&&/network|could not reach|temporarily|provider is busy|HTTP (429|50[234])|SQLITE_BUSY/i.test(n.text))n.retryAfter=Date.now()+Math.min(60,n.attempts*5)*60000;
         else delete n.retryAfter;});
       if(!node.needs.length&&valid(g)){

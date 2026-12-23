@@ -6,6 +6,7 @@ The optional second turn exercises a new lookup on the same topic.
 import os
 import re
 import time
+from datetime import datetime, timezone
 from verification.android_evidence import WebObservation, bounds, labels_of, swipe
 
 from verify_actions import enter, wait_foreground
@@ -48,11 +49,10 @@ def observe_timing():
     raise AssertionError("Typed timing panel not observed. Keep playback timing open.")
 
 
-def observe(subject, previous=None):
+def observe(subject, requested, previous=None):
     deadline = time.monotonic() + 240
-    evidence = WebObservation(subject, previous or {})
+    evidence = WebObservation(subject, previous or {}, requested=requested)
     earlier = True
-    seen = set()
     reversals = 0
     while time.monotonic() < deadline:
         tree = read_test_screen()
@@ -64,20 +64,8 @@ def observe(subject, previous=None):
         if state != "observed":
             time.sleep(1.5)
             continue
-        for label in labels:
-            if label not in seen and label.startswith((
-                "mwmbl ·", "wiby ·", "Web sources ·", "Checked ", "https://",
-                "Earlier results.", "I couldn’t verify an answer.", "Jawab verify nahi hua."
-            )):
-                print(label[:420], flush=True)
-                seen.add(label)
-            if (label not in seen and subject in label.lower() and
-                    (" reports, " in label or " ke mutabik, " in label)):
-                # Print the complete public comparison once, not each partial caption.
-                if evidence.citations and label.endswith((".", "।")):
-                    print(label[:950], flush=True)
-                    seen.add(label)
-        if evidence.ready():
+        # Only the redacted provider and timestamp summary may leave the capture.
+        if evidence.ready() and (os.getenv('ARMAN_TEST_COMPARISON') != '1' or evidence.comparison()):
             print(evidence.report(), flush=True)
             print("Two independently linked attributions. Check passage relevance separately.", flush=True)
             return evidence.coverage()
@@ -126,20 +114,23 @@ def check():
             raise AssertionError("No validated network after launch")
         print("Network restored before typing", flush=True)
     phrase = subject.capitalize() + " kya hai" if os.getenv("ARMAN_TEST_MIXED") else "What is " + subject
+    requested = datetime.now(timezone.utc)
     enter(phrase, chunk_size=1)
     print("Typed public question submitted", flush=True)
-    first = observe(subject)
+    first = observe(subject, requested)
     wait_foreground(package)
     if os.getenv("ARMAN_TEST_TIMING") == "1":
         observe_timing()
     if os.getenv("ARMAN_TEST_REFRESH") == "1":
+        requested = datetime.now(timezone.utc)
         enter("Check again", chunk_size=1)
-        first = observe(subject, first)
+        first = observe(subject, requested, first)
         wait_foreground(package)
         print("New checks for both linked sources", flush=True)
     if correction:
+        requested = datetime.now(timezone.utc)
         enter("Actually " + correction, chunk_size=1)
-        observe(correction, first)
+        observe(correction, requested, first)
         wait_foreground(package)
         print("Typed correction reached a new public topic and attributed sources", flush=True)
     print("Typed Android discovery and attributed page results observed. No audio assertion.", flush=True)

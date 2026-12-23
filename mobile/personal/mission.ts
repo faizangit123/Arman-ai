@@ -15,7 +15,17 @@ export type Mission={findings?:Finding[];id:string;version:number;city:string;fr
   focus?:Tool[];advice?:boolean;locations?:PlaceChoice[];location?:PlaceChoice;
   state?:'checking'|'paused'|'waiting'|'ready';waitingFor?:'location'|'date'|'city'|'clock'|'meeting'|'departure';
   meeting?:Meeting;meetingAt?:number;forecast?:Rain;clock?:string;alarm?:Alarm;engine:string;messages:string[]};
-type Inputs={prepared?:Mission;proposal?:{selection?:Selection;engine:string};signal:AbortSignal;now:()=>number;
+export type MissionControl={kind:'refresh'}|{kind:'choose';id:number};
+export function controlledMission(prior:Mission|undefined,control:MissionControl):Mission{
+  if(!prior)throw Error('Missing plan');
+  const matches=control.kind==='choose'?prior.locations?.filter(p=>p.id===control.id&&validPlace(p,prior.city)):undefined;
+  if(control.kind==='choose'&&matches?.length!==1)throw Error('Expired selection');
+  // Keep exactly the authorized tools and any prior receipt. Recheck availability.
+  return {...prior,version:prior.version+1,location:matches?.[0]??prior.location,locations:undefined,
+    alarm:prior.alarm&&{...prior.alarm},messages:[],findings:[],forecast:undefined,waitingFor:undefined,
+    state:'checking',engine:'Reviewed plan'};
+}
+type Inputs={control?:MissionControl;prepared?:Mission;proposal?:{selection?:Selection;engine:string};signal:AbortSignal;now:()=>number;
   infer:(text:string,prior:Tool[],signal:AbortSignal)=>Promise<{selection?:Selection;engine:string}>;
   save:(value:Mission)=>Promise<void>;agenda:(at:number)=>Promise<Meeting[]>;
   forecast:(city:string,day:string,signal:AbortSignal,place?:PlaceChoice)=>Promise<Rain>;
@@ -225,21 +235,23 @@ export async function coordinate(request:string,prior:Mission|undefined,departur
   const started=h.now();
   // Resolve the revision before saving or starting any dependent read.
   // A validated context update is already a plan. Never reinterpret it.
+  if(h.control&&(h.prepared||h.proposal||request.trim()))throw Error('Conflicting revision');
+  const controlled=h.control&&controlledMission(prior,h.control);
   const prepared=h.prepared;
   if(prepared&&(!prior||prepared.id!==prior.id||prepared.version!==prior.version+1||
       !prepared.city||prepared.tools.includes('umbrella')||prepared.day!==prior.day||
       prepared.tools.some(k=>k!=='forecast'&&!prior.tools.includes(k))))throw Error('Invalid revision');
   const infer=()=>within(Promise.resolve().then(()=>h.infer(request,prior?.tools??[],h.signal)),7300,h.signal)
     .catch(()=>({engine:'Local rules · model unavailable',selection:undefined}));
-  const initial=h.proposal??(prior&&!prepared?await infer():undefined);
+  const initial=h.proposal??(prior&&!prepared&&!controlled?await infer():undefined);
   check();
-  const job=prepared?{...prepared,messages:[] as string[],engine:initial?.engine??prepared.engine}:
-    reviseMission(request,prior,initial?.selection,initial?.engine??'Planning on this phone',departure,started);
-  if(interpretNeed(request,!!prior,h.proposal?.selection).prohibited)throw Error('Read excluded');
+  const job=controlled??(prepared?{...prepared,messages:[] as string[],engine:initial?.engine??prepared.engine}:
+    reviseMission(request,prior,initial?.selection,initial?.engine??'Planning on this phone',departure,started));
+  if(!controlled&&interpretNeed(request,!!prior,h.proposal?.selection).prohibited)throw Error('Read excluded');
   // Run explicitly authorized reads even if model initialization is slow.
   // Only a grounded, validated proposal may fill a missing slot.
-  const inference=initial||prepared?undefined:infer();
-  const which=prepared||locationReply(clean(request),prior)?undefined:ordinal.exec(clean(request))?.[1];
+  const inference=initial||prepared||controlled?undefined:infer();
+  const which=controlled||prepared||locationReply(clean(request),prior)?undefined:ordinal.exec(clean(request))?.[1];
   if(which||!job.tools.includes('agenda')){delete job.meeting;delete job.meetingAt;}
   const findings:Finding[]=[];job.findings=findings;
   const has=(key:Tool)=>job.tools.includes(key)&&(!job.focus||job.focus.includes(key));

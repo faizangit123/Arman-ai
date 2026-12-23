@@ -15,8 +15,26 @@ for(const name of readdirSync(directory).filter(n=>/\.tsx?$/.test(n)&&!n.endsWit
       const line=source.getLineAndCharacterOfPosition(node.getStart(source)).line+1;
       inventory.push({kind,name,owner,line});
     }
+    if(ts.isBinaryExpression(node)&&node.operatorToken.kind===ts.SyntaxKind.EqualsToken){
+      const left=node.left.getText(source);
+      if(left==='silenceReply.current'&&node.right.kind===ts.SyntaxKind.TrueKeyword)record('explicit silence');
+      if(left==='approvedText.current'&&!(ts.isStringLiteral(node.right)&&!node.right.text))record('speech approval');
+    }
     if(ts.isCallExpression(node)){
       const fn=node.expression.getText(source).split('.').at(-1);
+      if(['ask','send','resolveQuestion','runMission','mailboxRequest'].includes(fn)){
+        const first=node.arguments[0];
+        if(first){
+          let literal=false;
+          const visit=value=>{
+            if(ts.isFunctionLike(value))return;
+            if((ts.isStringLiteralLike(value)||ts.isTemplateLiteralToken(value))&&/[a-zA-Z\u0900-\u097f]/u.test(value.text))literal=true;
+            ts.forEachChild(value,visit);
+          };
+          visit(first);
+          if(literal)record('text dispatch');
+        }
+      }
       if(['speak','play','announce','composeReply','resolveQuestion','send','observed','saveExchange'].includes(fn))
         record(fn+(node.arguments[0]&&ts.isStringLiteralLike(node.arguments[0])?' literal':''));
     }
@@ -42,6 +60,7 @@ else{
   const group=(items,k)=>items.reduce((a,row)=>{a[row[k]]=(a[row[k]]??0)+1;return a;},{});
   const prose=inventory.filter(r=>r.kind==='return with prose');
   console.log(JSON.stringify({sites:group(inventory,'kind'),candidateFiles:Object.keys(group(prose,'name')).length,
+    dispatchByFile:group(inventory.filter(r=>r.kind==='text dispatch'),'name'),
     largest:Object.entries(group(prose,'name')).sort((a,b)=>b[1]-a[1]).slice(0,12),
     app:Object.entries(group(prose.filter(r=>r.name==='App.tsx'),'owner')).sort((a,b)=>b[1]-a[1]).slice(0,12)}));
 }

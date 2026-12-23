@@ -1,6 +1,6 @@
 export type MeetingOccurrence={id:string;title:string;start:number;end:number;place:string;allDay:boolean};
 export type MeetingAlert={event:MeetingOccurrence;selected:boolean;status:'pending'|'scheduled'|'unavailable';detail?:string};
-export type MeetingBatch={minutes:number;rows:MeetingAlert[];approved:boolean;overflow:number};
+export type MeetingBatch={revision?:number;minutes:number;rows:MeetingAlert[];approved:boolean;overflow:number};
 
 export function leadMinutes(text:string){
   const match=/(\d{1,3}|five|ten|fifteen|twenty|thirty|half an|one|an|ek|das|pandrah)\s*(min(?:ute)?s?|hours?|ghant[ae]|minute?)\s*(?:before|earl(?:y|ier)|ahead|pehle|पहले)/i.exec(text);
@@ -23,12 +23,24 @@ export function meetingCandidates(events:MeetingOccurrence[],minutes:number,now=
   const unique=[...new Map(eligible.map(e=>[occurrenceKey(e),e])).values()];
   return {minutes,approved:false,overflow:Math.max(0,unique.length-24),rows:unique.slice(0,24).map(event=>({event,selected:event.start-minutes*60000>now,status:'pending'}))};
 }
+// Compare the ordered review, even when the identifier stayed the same.
+// Legacy rows start at revision zero. A change and reversal still invalidates it.
+export function sameMeetingReview(a:MeetingBatch|undefined,b:MeetingBatch|undefined){
+  if(!a||!b||a.approved||b.approved||a.minutes!==b.minutes||a.overflow!==b.overflow||
+    (a.revision??0)!==(b.revision??0)||a.rows.length!==b.rows.length)return false;
+  return a.rows.every((row,i)=>{
+    const other=b.rows[i],event=other.event;
+    return row.selected===other.selected&&row.status===other.status&&row.event.id===event.id&&
+      row.event.start===event.start&&row.event.end===event.end&&row.event.title===event.title&&
+      row.event.place===event.place&&row.event.allDay===event.allDay;
+  });
+}
 export function reviewMeetingAlerts(batch:MeetingBatch){
   const selected=batch.rows.filter(r=>r.selected&&r.status==='pending').length;
   const list=batch.rows.map((r,i)=>(i+1)+'. '+r.event.title+' · '+new Date(r.event.start).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+
     ' · '+(r.status==='scheduled'?'scheduled':r.status==='unavailable'?r.detail:r.selected?'selected':'excluded'));
   if(batch.overflow)list.push(batch.overflow+' additional events are outside this review.');
-  if(selected)list.push('Say “confirm meeting reminders” to schedule '+selected+', or “skip meeting 2” to change the selection.');
+  if(selected)list.push('Pending review · '+selected);
   return [batch.minutes+' minutes before each selected meeting.',...list].join('\n');
 }
 export type MeetingEdit={kind:'lead';minutes:number}|{kind:'skip'|'only'|'include';index:number};
@@ -42,6 +54,8 @@ export function editMeetingBatch(batch:MeetingBatch,edit:MeetingEdit,now=Date.no
   if(batch.approved)throw Error('This batch has already been approved.');
   if(edit.kind==='lead'){
     if(!Number.isInteger(edit.minutes)||edit.minutes<1||edit.minutes>1440)throw Error('Choose a lead time between 1 minute and 24 hours.');
+    if(batch.rows.some(row=>row.status==='scheduled')&&batch.minutes!==edit.minutes)
+      throw Error('Existing Android reminders use the reviewed lead time.');
     batch.minutes=edit.minutes;
     for(const row of batch.rows)if(row.event.start-batch.minutes*60000<=now)row.selected=false;
   }else{
@@ -51,4 +65,5 @@ export function editMeetingBatch(batch:MeetingBatch,edit:MeetingEdit,now=Date.no
     if(edit.kind==='only')for(const entry of batch.rows)entry.selected=false;
     row.selected=edit.kind!=='skip';
   }
+  batch.revision=(batch.revision??0)+1;
 }

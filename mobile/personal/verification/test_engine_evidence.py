@@ -1,5 +1,5 @@
 import unittest
-from verification.engine_evidence import EnginePanel, ListeningPanel
+from verification.engine_evidence import EnginePanel, ListeningPanel, inspect_panel
 from verification.test_plan_evidence import CARD
 from verification.plan_evidence import PlanCard
 
@@ -10,8 +10,21 @@ class TestModelPanel(unittest.TestCase):
             "Mode · Automatic\nLast decision · Qwen3 4B · plan · mixed\nLast response · Qwen3 4B · chat · mixed · validated",
             "Qwen3 4B · mixed · 1800 ms to playback callback",
             "Resident model · Recognition 200 ms · Decision 650 ms · Reply 640 ms · Synthesis 150 ms · Playback complete 4200 ms after recognition",
+            "Listening check · chat · One model load and one resident response are required per language and task.",
         ]
         sample = ListeningPanel.read(labels)
+        traced = labels + ['plan → plan · mixed · Qwen3 4B → Qwen3 4B · Test',
+                           'chat → chat · mixed · Qwen3 4B → Qwen3 4B · Test']
+        self.assertEqual(inspect_panel(traced,'pending','chat'),sample)
+        self.assertIsNone(inspect_panel(labels,'pending','chat'))
+        for task in ('short', 'document'):
+            renamed = [label.replace('chat', task) for label in labels]
+            self.assertEqual(ListeningPanel.read(renamed).task, task)
+            panel = EnginePanel.read(renamed)
+            self.assertTrue(panel.observed_after(EnginePanel(None, None), 'Qwen3 4B', 'mixed', task))
+            self.assertFalse(panel.observed_after(EnginePanel(None, None), 'Qwen3 4B', 'mixed', 'chat'))
+        self.assertIsNone(ListeningPanel.read(labels[:-1]))
+        self.assertIsNone(ListeningPanel.read(labels + [labels[-1]]))
         self.assertEqual((sample.first_callback, sample.recognition, sample.load), (1800, 200, 'Resident model'))
         for index, old, new in [(0, 'validated', 'withheld'), (0, 'chat', 'document'),
                                 (1, 'Qwen3 4B', 'Qwen3 1.7B'), (1, 'mixed', 'en'),
@@ -21,6 +34,39 @@ class TestModelPanel(unittest.TestCase):
             self.assertIsNone(ListeningPanel.read(changed))
         self.assertIsNone(ListeningPanel.read(labels[:2]))
         self.assertIsNone(ListeningPanel.read(labels + [labels[1]]))
+
+    def test_restored_history_never_promotes_incomplete_or_over_budget_rows(self):
+        mode = "Mode · Automatic\nLast decision · None this session\nLast response · None this session"
+        for task in ('chat', 'short', 'document'):
+            for lang in ('hi', 'en', 'mixed'):
+                line = f'Qwen3 4B · {lang} · {task} · Load 3199 ms · Resident 901 ms · Both reviews recorded'
+                sample = inspect_panel([mode,line], 'history',task)
+                self.assertEqual((sample[0].load_ms,sample[0].resident_ms), (3199,901))
+                self.assertIsNone(inspect_panel([mode,line], 'pending', task))
+                for invalid in ('pending','0 ms','3201 ms'):
+                    self.assertIsNone(inspect_panel([mode,line.replace('3199 ms',invalid)],'history'))
+                self.assertIsNone(inspect_panel([mode,line,line],'history'))
+                self.assertIsNone(inspect_panel([mode.replace('Automatic','Manual'),line],'history'))
+
+    def test_trace_attribution_keeps_attempt_separate_from_completion(self):
+        labels = [
+            "Mode · Automatic\nLast decision · Qwen3 4B · plan · en\nLast response · SmolLM2 360M · short · en · validated",
+            "chat → short · en · Qwen3 4B → SmolLM2 360M · Load fallback",
+            "plan → plan · en · Qwen3 4B → Qwen3 4B · Measured",
+        ]
+        panel = EnginePanel.read(labels)
+        decision, answer = panel.matched_routes(labels)
+        self.assertEqual(inspect_panel(labels,'routes','short'),(decision,answer))
+        self.assertIsNone(inspect_panel(labels,'routes','document'))
+        self.assertIsNone(inspect_panel(labels,'pending','short'))
+        self.assertEqual((answer.selected, answer.completed), ('Qwen3 4B','SmolLM2 360M'))
+        self.assertEqual((answer.requested,answer.routed), ('chat','short'))
+        self.assertFalse(panel.observed_after(EnginePanel(None,None),'Qwen3 4B','en','short'))
+        for old, new in [('short','document'),('SmolLM2 360M','Incomplete'),('chat','plan'),('en ·','hi ·')]:
+            bad = labels.copy()
+            bad[1] = bad[1].replace(old,new)
+            self.assertIsNone(panel.matched_routes(bad))
+        self.assertIsNone(panel.matched_routes(labels + [labels[1]]))
 
     def test_selected_is_not_completed(self):
         start = EnginePanel.read(["Mode · Automatic\nLast decision · None this session\nLast response · None this session"])
@@ -39,3 +85,89 @@ class TestModelPanel(unittest.TestCase):
         labels = [CARD[0], CARD[1].replace('SmolLM2 360M', 'Qwen3 4B'), 'rail · unavailable', *CARD[2:]]
         self.assertEqual(PlanCard.read(labels, 'New Delhi', 0, 2100000000).engine, 'Qwen3 4B')
         self.assertIsNone(PlanCard.read(labels + [], 'Delhi', 0, 2100000000))
+
+
+class TestAutomaticRestart(unittest.TestCase):
+    @staticmethod
+    def panel(pid=1, task='short', lang='hi', selection=None, change='', extra=None):
+        from verification.engine_evidence import AutomaticSnapshot
+        label = 'None this session'
+        decision = answer = label
+        lines = [
+            f'Qwen3 4B · {lang} · {task} · Load 3170 ms · Resident 812 ms · Both reviews recorded',
+            f'Listening check · {task} · Details',
+            'Enable one isolated listening check',
+        ]
+        if extra:
+            lines.append(extra)
+        if selection:
+            decision = f'Qwen3 4B · plan · {lang}'
+            answer = f'{selection} · {task} · {lang} · validated'
+            lines.extend([f'plan → plan · {lang} · Qwen3 4B → Qwen3 4B · Test',
+                          f'chat → {task} · {lang} · Qwen3 4B → {selection} · sensitive explanation'])
+        lines.append(f'Mode · Automatic\nLast decision · {decision}\nLast response · {answer}')
+        if change:
+            lines = [line.replace(*change) for line in lines]
+        return AutomaticSnapshot.parse(lines, pid, task)
+
+    def test_process_transition_requires_clean_session_and_both_stages(self):
+        from verification.engine_evidence import RestartObservation
+        for lang in ('hi', 'en', 'mixed'):
+            for task in ('short', 'chat', 'document'):
+                first = self.panel(5, task, lang)
+                fresh = self.panel(6, task, lang)
+                result = self.panel(6, task, lang, 'Qwen3 4B')
+                record = RestartObservation.compare(first, fresh, result, 'Qwen3 4B', lang)
+                self.assertEqual(record.disposition, 'matching engine labels')
+                self.assertNotIn('sensitive', str(record))
+                self.assertIsNone(RestartObservation.compare(first, result, result, 'Qwen3 4B', lang))
+
+    def test_late_callbacks_fallback_and_mismatches_cannot_be_promoted(self):
+        from verification.engine_evidence import RestartObservation
+        first, fresh = self.panel(), self.panel(2)
+        def compare(after):
+            return RestartObservation.compare(first, fresh, after, 'Qwen3 4B', 'hi')
+        self.assertEqual(compare(self.panel(2, selection='SmolLM2 360M')).disposition, 'fallback observed')
+        for mutation in [('3170 ms', '3100 ms'), ('812 ms', 'pending'), ('validated', 'withheld'),
+                         ('Automatic', 'Manual'), ('short', 'chat'), ('hi', 'en'), ('3170', '3201')]:
+            self.assertIsNone(compare(self.panel(2, selection='Qwen3 4B', change=mutation)), mutation)
+        for bad in ['Cancel listening check', '3170 ms to playback callback', 'I heard and verified this reply']:
+            self.assertIsNone(compare(self.panel(2, selection='Qwen3 4B', extra=bad)))
+        self.assertIsNone(compare(self.panel(3, selection='Qwen3 4B')))
+        self.assertIsNone(compare(self.panel(2)))
+
+    def test_unchanged_process_stops_before_a_normal_request(self):
+        from unittest.mock import patch
+        import verify_listener_panel as cli
+        prompts = []
+        with patch.object(cli, 'inspect', return_value=self.panel()) as inspect:
+            self.assertIsNone(cli.restart('unused', 'unused', 'short', 'Qwen3 4B', 'hi', prompts.append))
+            self.assertEqual(inspect.call_count, 2)
+        self.assertEqual(len(prompts), 1)
+
+
+class TestPairedChecks(unittest.TestCase):
+    def test_only_distinct_load_states_in_the_displayed_scope_can_match_history(self):
+        from dataclasses import replace
+        from verification.engine_evidence import AutomaticSnapshot, ReviewHistory, MatchedCallbacks
+        from unittest.mock import patch
+        import verify_listener_panel as cli
+        for lang in ('en', 'hi', 'mixed'):
+            for task in ('short', 'chat', 'document'):
+                engine = 'Qwen3 4B'
+                cold = ListeningPanel(engine, lang, task, 'Model load', 3200, 260, 1800, 620, 220, 4900)
+                warm = replace(cold, load='Resident model', first_callback=1420, decision=210)
+                row = ReviewHistory(engine, lang, task, 3200, 1420, 'Both reviews recorded')
+                panel = AutomaticSnapshot(123, task, (row,), None)
+                with patch.object(cli, 'inspect', side_effect=[cold, warm, panel]):
+                    result = cli.paired_callbacks('adb', 'unused', task, engine, lang, lambda _: None)
+                    self.assertEqual(result.history, row)
+                for bad in [warm, replace(cold, first_callback=3201), replace(cold, engine='SmolLM2 360M'),
+                            replace(cold, task='plan'), replace(cold, language='other')]:
+                    self.assertIsNone(MatchedCallbacks.compare(bad, warm, panel))
+                for changed in [replace(row, status='Review pending'), replace(row, resident_ms=1419),
+                                replace(row, load_ms=3100), replace(row, task='plan')]:
+                    self.assertIsNone(MatchedCallbacks.compare(cold, warm, replace(panel, history=(changed,))))
+                with patch.object(cli, 'inspect', return_value=warm) as read:
+                    self.assertIsNone(cli.paired_callbacks('adb', 'unused', task, engine, lang, self.fail))
+                    self.assertEqual(read.call_count, 1)

@@ -40,7 +40,8 @@ function reminderEntry(item:Notifications.NotificationRequest,start:number,end:n
   if(typeof at!=='number'||at<start||at>=end)return null;
   return {key:'reminder-'+item.identifier,at,time:clock(at),label:item.content.body||'Reminder',detail:'Arman reminder'};
 }
-export function DayAgenda({close,brief,meeting,prepare,reminders,create,openList,meetingAlerts}:{close:()=>void;brief:()=>void;meeting:()=>void;prepare:(item:Appointment)=>void;reminders:()=>void;create:()=>void;openList:(id:number)=>void;meetingAlerts:(offset:number)=>void}){
+export function DayAgenda({close,brief,meeting,prepare,reminders,create,openList,meetingAlerts}:{close:()=>void;brief:()=>void;meeting:()=>void;prepare:(item:Appointment)=>void;reminders:()=>void;create:()=>void;openList:(id:number)=>void;meetingAlerts:(offset:number,start:number)=>void}){
+  const [loadedDay,setLoadedDay]=useState<number>();
   const [offset,selectDay]=useState(0),[revision,reload]=useState(0),[limit,setLimit]=useState(24);
   const [items,setItems]=useState<Entry[]>([]),[pending,setPending]=useState(true);
   const [calendarIssue,setCalendarIssue]=useState(''),[alertIssue,setAlertIssue]=useState(''),[denied,setDenied]=useState(false);
@@ -64,7 +65,7 @@ export function DayAgenda({close,brief,meeting,prepare,reminders,create,openList
         detail:[item.source,item.allDay?'All day':clock(item.start)+' – '+clock(item.end)].filter(Boolean).join(' · '),place:item.place,meeting:item});
       setAlertIssue(alerts.status==='rejected'?'Scheduled reminders could not be read.':'');
       if(alerts.status==='fulfilled')for(const item of alerts.value){const entry=reminderEntry(item,start,end);if(entry)entries.push(entry);}
-      setItems(entries.sort((a,b)=>a.at-b.at));setPending(false);
+      setLoadedDay(start);setItems(entries.sort((a,b)=>a.at-b.at));setPending(false);
     });
     return ()=>{active=false;};
   },[offset,revision]);
@@ -92,7 +93,7 @@ export function DayAgenda({close,brief,meeting,prepare,reminders,create,openList
         {items.length>limit&&<Action title="Show more entries" onPress={()=>setLimit(n=>n+24)}/>}
       </>}
       <Action primary icon={CalendarDays} title="New calendar event" onPress={create}/><Action icon={CalendarDays} title="Prepare my briefing" onPress={brief}/><Action title="Next meeting" onPress={meeting}/><Action title="Manage reminders" onPress={reminders}/>
-      {!!items.some(e=>e.meeting&&!e.meeting.allDay&&e.meeting.start>Date.now())&&<Action icon={Bell} title="Set reminders for these meetings" onPress={()=>meetingAlerts(offset)}/>}
+      {!pending&&loadedDay!==undefined&&loadedDay===bounds(offset).start&&!!items.some(e=>e.meeting&&!e.meeting.allDay&&e.meeting.start>Date.now())&&<Action icon={Bell} title="Set reminders for these meetings" onPress={()=>meetingAlerts(offset,loadedDay)}/>}
     </>}
   </Sheet>;
 }

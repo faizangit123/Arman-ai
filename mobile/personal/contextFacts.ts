@@ -1,17 +1,42 @@
+import {privateTripClause} from './tripLanguage.ts';
 import type {Creation} from './companionLogic.ts';
-import {discussionOnly,excludedLookup} from './meaning.ts';
+import {discussionOnly,excludedLookup,quotedRequest} from './meaning.ts';
 
 const money=/\b(?:budget|cost|price|afford|limit|spend|expenses?|loss|profit|kharcha|meh[ae]nga|sasta)\b|बजट|खर्च|लागत/i;
-const delivery=/\b(?:delivered|delivery|shipping|doorstep|freight|postage|courier|ghar tak|pahunch)\b|डिलीवरी|घर तक/i;
-const question=/[?？]|\b(?:will|does|is|can|which|what|how|would|could|kaun|kitna|kya)\b|क्या|कितना|कौन/i;
+
+const question=/[?？]|\b(?:will|does|is|can|which|what|how|would|could|kaun|kitn[aei]|kya)\b|क्या|कितन|कौन/i;
 const commitment=/\b(?:pay|send|order|buy|transfer|save|update|edit|delete|remove|book|place an order|laga do|kharid)\b|भेज|खरीद|हटा दो/i;
 const mixed=(q:string)=>/[\u0900-\u097f]|\b(?:kitna|kya|mera|ghar|lagega|mein|tak|sasta)\b/i.test(q);
 const safe=(q:string)=>!discussionOnly(q)&&!commitment.test(q)&&question.test(q);
 
+// A quote, private detail or reference to a different purchase must never
+// authorize a refresh. These checks are shared by speech and typed controls.
+const logistics=/\b(?:transport(?:ation)?|carriage|dispatch|shipping|courier|postage|freight|deliver\w*|door(?:step)?|ghar|pahunch\w*)\b|डिलीवरी|घर|पहुँच|पहुंच|ढुलाई/iu;
+const amount=/\b(?:amount|figure|cost|expense|total|price|fee|charge\w*|bill|pocket|wallet|rupees?|paise|daam|kharch\w*|jeb|rakam|kitn\w*|budget)\b|₹|रुपये|कुल|रकम|दाम|खर्च|कितन|बजट/iu;
+const summation=/\b(?:including|included|combined|added|total|altogether|overall|sum|plus|final|jod\w*|mila\w*|poora)\b|कुल|मिलाकर|जोड़/iu;
+const budgetScope=/\b(?:budget|limit|afford|ceiling|under|below|within|maximum)\b|बजट|सीमा|अंदर/iu;
+export function blockedCost(text:string){
+  return excludedLookup(text)||quotedRequest(text)||privateTripClause(text)||commitment.test(text)||
+    /\b(?:pin(?:code)?|postal|zip|postcode|apartment|password|phone|offline|skip|avoid|without|never|mat|usually|generally|typical|average|definition|meaning|history|why|distance|weight|salary|taxi|fare|passenger|rent|revenue|profit|loss|USD|EUR|GBP)\b|[$€£]|(?:\d[ -]?){6}|पता|पिनकोड|औसत|क्यों|मत\s/iu.test(text);
+}
+export function deliveredQuestion(text:string){
+  return question.test(text)&&!blockedCost(text)&&logistics.test(text)&&
+    (amount.test(text)||summation.test(text))&&(!discussionOnly(text)||summation.test(text));
+}
+export function costScope(text:string){
+  if(blockedCost(text))return 'blocked';
+  if(deliveredQuestion(text))return 'delivery';
+  if(discussionOnly(text)||!question.test(text))return 'none';
+  const personal=/\b(?:this|it|that|its|my|mera|iski|isko|iska|isme|mujhe|meri)\b|इसे|इसका|ये|मेरे|मेरी/iu.test(text);
+  if(amount.test(text)&&(summation.test(text)||personal&&money.test(text)||
+    /\b(?:pocket|wallet|jeb|bill)\b/i.test(text)))return 'amount';
+  return 'none';
+}
+
 export function deliveredBudget(q:string,waiting=false){
-  if(discussionOnly(q)||excludedLookup(q)||commitment.test(q)||/\b(?:usd|eur|dollar|pounds?)\b|[$€£]/i.test(q))return;
+  if(blockedCost(q)||/\b(?:dollar|pounds?)\b/i.test(q))return;
   const reply=waiting&&/^(?:(?:₹|rs\.?|inr)\s*)?[\d,]+(?:\.\d{1,2})?(?: rupees| रुपये)?[.!]?$/i.test(q.trim());
-  if(!reply&&(!safe(q)||!delivery.test(q)||!money.test(q)&&!/[₹\d]/.test(q)))return;
+  if(!reply&&(!deliveredQuestion(q)||!budgetScope.test(q)&&!/[₹\d]/.test(q)))return;
   const numbers=q.match(/[\d,]*\d(?:\.\d+)?/g)??[];
   const value=numbers.length===1&&/^(?:\d+|\d{1,3}(?:,\d{2})*,\d{3})(?:\.\d{1,2})?$/.test(numbers[0])?
     Number(numbers[0].replaceAll(',','')):NaN;

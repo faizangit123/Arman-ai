@@ -9,12 +9,12 @@ import re
 import subprocess
 import xml.etree.ElementTree as ET
 from verification.android_evidence import labels_of
-from verification.engine_evidence import ListeningPanel
+from verification.engine_evidence import MatchedCallbacks, AutomaticSnapshot, MODELS, RestartObservation, inspect_panel
 
 PACKAGE = 'ai.arman.personal'
 
 
-def inspect(adb, serial):
+def foreground_labels(adb, serial):
     def read(*cmd):
         return subprocess.check_output([adb, '-s', serial, 'exec-out', *cmd],
                                        stderr=subprocess.DEVNULL, timeout=20)
@@ -28,26 +28,93 @@ def inspect(adb, serial):
         raise ValueError
     if read('getprop', 'ro.product.cpu.abi').strip() != b'arm64-v8a' or not foreground():
         raise ValueError
+    def process():
+        pid = read('pidof', PACKAGE).strip()
+        if not re.fullmatch(rb'[1-9][0-9]{0,8}', pid):
+            raise ValueError
+        return int(pid)
+
+    start_pid = process()
     data = read('uiautomator', 'dump', '/dev/tty')
-    if not foreground():
+    if not foreground() or process() != start_pid:
         raise ValueError
     start, end = data.find(b'<hierarchy'), data.find(b'</hierarchy>')
     if start < 0 or end <= start:
         raise ValueError
     tree = ET.fromstring(data[start:end + len(b'</hierarchy>')])
-    return ListeningPanel.read(labels_of(tree, PACKAGE))
+    return start_pid, labels_of(tree, PACKAGE)
+
+
+def inspect(adb, serial, view='pending', task=None):
+    start_pid, labels = foreground_labels(adb, serial)
+    if view == 'restart':
+        return AutomaticSnapshot.parse(labels, start_pid, task)
+    return inspect_panel(labels, view, task)
+
+
+def paired_callbacks(adb, serial, task, engine, register, prompt=input):
+    # Never start a listening check, infer a grade or press a review control.
+    if not task or not register or engine not in MODELS - {'SmolLM2 360M'}:
+        raise ValueError
+    samples = []
+    for stage in ('Model load', 'Resident model'):
+        row = inspect(adb, serial, 'pending', task)
+        if (not row or row.load != stage or row.engine != engine or row.language != register
+                or row.first_callback > 3200):
+            return None
+        samples.append(row)
+        if stage == 'Model load':
+            prompt('After your own review, show the matching resident check if available. Press Enter. ')
+        else:
+            prompt('After your own review, show the same scope in Automatic history. Press Enter. ')
+    history = inspect(adb, serial, 'restart', task)
+    return MatchedCallbacks.compare(*samples, history)
+
+
+def restart(adb, serial, task, engine, register, prompt=input):
+    # Keep continuity in a single console session. Do not record the serial,
+    # run a force-stop, select a model, activate audio or approve a review.
+    if not task or not register or engine not in MODELS - {'SmolLM2 360M'}:
+        raise ValueError
+    before = inspect(adb, serial, 'restart', task)
+    if not before or not any(h.engine == engine and h.register == register and
+                             h.status == 'Both reviews recorded' for h in before.history):
+        return None
+    prompt('After restarting the app, show the same history before a new request. Press Enter. ')
+    reloaded = inspect(adb, serial, 'restart', task)
+    if not reloaded or reloaded.process == before.process or reloaded.routes or reloaded.history != before.history:
+        return None
+    prompt('After one ordinary request, show the same panel and both routes. Press Enter. ')
+    after = inspect(adb, serial, 'restart', task)
+    return RestartObservation.compare(before, reloaded, after, engine, register)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('serial', help='Explicitly authorized test-device serial')
     parser.add_argument('--adb', default='adb')
+    parser.add_argument('--view', choices=('pending','history','routes','restart','pair'), default='pending')
+    parser.add_argument('--task', choices=('short','chat','document'))
+    parser.add_argument('--engine', choices=sorted(MODELS - {'SmolLM2 360M'}), default='Qwen3 4B')
+    parser.add_argument('--register', choices=('en', 'hi', 'mixed'))
     args = parser.parse_args()
+    if args.view in {'pair','restart'} and not (args.task and args.register):
+        parser.error('This view requires a task and register.')
     try:
-        result = inspect(args.adb, args.serial)
-    except (OSError, ValueError, ET.ParseError, subprocess.SubprocessError):
+        check = paired_callbacks if args.view == 'pair' else restart
+        result = (check(args.adb, args.serial, args.task, args.engine, args.register)
+                  if args.view in {'pair','restart'} else inspect(args.adb, args.serial, args.view, args.task))
+    except (OSError, EOFError, ValueError, ET.ParseError, subprocess.SubprocessError):
         raise SystemExit('No eligible foreground ARM64 test panel could be observed.') from None
     if not result:
-        raise SystemExit('Missing, stale or inconsistent callback details. No listener decision recorded.')
-    print(result)
-    print('Pending review only. Physical audio, accuracy, restart and listener acceptance remain unverified.')
+        raise SystemExit('No matching panel details. No listener decision recorded.')
+    if isinstance(result, MatchedCallbacks):
+        print(result)
+        print('Matching callback and panel timings only. Listener identity, sound, meaning, restart and PC-off use remain unverified.')
+    elif isinstance(result, RestartObservation):
+        print(result.disposition)
+        print(result.history, result.decision, result.response)
+        print('Connected process transition only. No proof of input modality, a single turn, acoustic output or PC-off use.')
+    else:
+        print(result)
+        print('Foreground panel only. Physical audio, accuracy, restart and PC-off use remain unverified.')

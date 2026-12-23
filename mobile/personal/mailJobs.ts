@@ -5,7 +5,7 @@ import {AppRegistry,NativeModules} from 'react-native';
 import type {Review} from './communication';
 import {readReplyStatus,sendMail} from './mailbox';
 
-type Job={id:number;kind:'send'|'follow';due:number;state:'waiting'|'checking'|'submitted'|'reply received'|'follow up'|'check Sent'|'needs attention'|'cancelled';review:Review;thread?:string;message?:string;notification?:string;nextCheck?:number;attempts?:number;detail?:string};
+export type Job={id:number;kind:'send'|'follow';due:number;state:'waiting'|'checking'|'submitted'|'reply received'|'follow up'|'check Sent'|'needs attention'|'cancelled';review:Review;thread?:string;message?:string;notification?:string;nextCheck?:number;attempts?:number;detail?:string};
 type Store={next:number;items:Job[]};
 const key='mail.jobs.v1';
 const worker=NativeModules.ArmanMailWork;
@@ -34,19 +34,32 @@ export async function addMailJob(kind:Job['kind'],review:Review,due:number,threa
 export async function mailJobs(){
   return transaction(s=>s.items.slice().sort((a,b)=>b.id-a.id));
 }
-export async function cancelMailJob(id:number){
-  const prior=await transaction(s=>{const job=s.items.find(j=>j.id===id && j.state==='waiting');if(!job)return null;job.state='cancelled';return job;});
-  if(prior?.notification)await Notifications.cancelScheduledNotificationAsync(prior.notification).catch(()=>{});
-  if(prior)worker.cancel(id);
-  return prior?'Cancelled mail task '+id+'.':'That task has already started or is unavailable.';
+function reviewedJob(store:Store,shown:Job,active:()=>boolean){
+  const current=store.items.find(item=>item.id===shown.id);
+  if(!current||JSON.stringify(current)!==JSON.stringify(shown)||!active())throw Error('Mail task changed · Refresh required');
+  return current;
 }
-export async function retryReplyCheck(id:number){
+export async function cancelMailJob(shown:Job,active:()=>boolean){
+  const prior=await transaction(s=>{
+    const job=reviewedJob(s,shown,active);
+    if(job.state!=='waiting')throw Error('Only pending tasks can be cancelled');
+    job.state='cancelled';
+    return job;
+  });
+  if(prior.notification)await Notifications.cancelScheduledNotificationAsync(prior.notification).catch(()=>{});
+  worker.cancel(prior.id);
+  return prior;
+}
+export async function retryReplyCheck(shown:Job,active:()=>boolean){
   return transaction(async s=>{
-    const job=s.items.find(j=>j.id===id && j.kind==='follow' && j.state==='needs attention');
-    if(!job)return 'Choose a reply check marked “needs attention”.';
-    await worker.arm(id,Date.now());
-    job.state='waiting';job.nextCheck=Date.now();job.attempts=0;delete job.detail;
-    return 'Android has queued reply check '+id+'.';
+    const job=reviewedJob(s,shown,active);
+    if(job.kind!=='follow'||job.state!=='needs attention'||!job.thread||!job.message)
+      throw Error('Missing reply check reference');
+    const now=Date.now();
+    await worker.arm(job.id,now);
+    if(!active())throw Error('Review interrupted');
+    job.state='waiting';job.nextCheck=now;job.attempts=0;delete job.detail;
+    return job;
   });
 }
 export function restoreMailSchedule(){
@@ -61,16 +74,16 @@ export function restoreMailSchedule(){
     }
   });
 }
-export function runDueMailJobs(onUpdate:(s:string)=>void){
+export function runDueMailJobs(onUpdate:(id:number,state:Job['state'])=>void){
   if(!processing)processing=processDue(onUpdate).finally(()=>{processing=undefined;});
   return processing;
 }
-async function processDue(onUpdate:(s:string)=>void){
+async function processDue(onUpdate:(id:number,state:Job['state'])=>void){
     // A persisted in-flight send may already have reached the provider at process death.
     const due=await transaction(s=>{
       for(const j of s.items)if(j.state==='checking'){
         j.state=j.kind==='send'?'check Sent':'waiting';
-        if(j.kind==='send')j.detail='Arman restarted during submission. Check the sending account before preparing another email.';
+        if(j.kind==='send')j.detail='Submission interrupted · Check Sent';
       }
       return s.items.filter(j=>j.state==='waiting' && (j.nextCheck ?? j.due)<=Date.now()).map(j=>j.id);
     });
@@ -84,12 +97,12 @@ async function processDue(onUpdate:(s:string)=>void){
           state='submitted';update=receipt.text;
           if(j.review.watchHours && receipt.thread && receipt.message){
             try{await addMailJob('follow',j.review,Date.now()+j.review.watchHours*3600000,receipt.thread,receipt.message);}
-            catch{update+=' I could not save the reply check.';}
-          }else if(j.review.watchHours)update+=' The provider returned no verifiable reference for a reply check.';
+            catch{update+=' · Reply check unavailable';}
+          }else if(j.review.watchHours)update+=' · Missing provider reference';
         }else{
           const replied=await readReplyStatus(j.review,j.thread!,j.message!);
           state=replied?'reply received':'follow up';
-          update=replied?'The recipient replied to '+j.review.subject+'.':'No matching reply to '+j.review.subject+'. Ask to draft follow-up '+j.id+'.';
+          update=replied?'Matching reply':'No matching reply';
         }
       }catch(e){
         const msg=e instanceof Error?e.message:'Could not verify the mail task.';
@@ -102,9 +115,9 @@ async function processDue(onUpdate:(s:string)=>void){
           /^(?:Could not reach the mail provider\.|The mail provider is busy\. Try again later\.)$/.test(msg);
         if(attempt<=3 && transient && state!=='check Sent'){
           state='waiting';nextCheck=Date.now()+[5,15,60][attempt-1]*60000;
-          update+=' Android will check again when the network is available.';
+          update+=' · Retry pending';
         }else if(j.kind==='follow'){
-          update+=' After resolving it, say “retry reply check '+id+'”.';
+          update+=' · Reply check paused';
         }
       }
       await transaction(s=>{
@@ -113,7 +126,7 @@ async function processDue(onUpdate:(s:string)=>void){
       });
       if(nextCheck)await worker.arm(id,nextCheck);
       if(j.notification)await Notifications.cancelScheduledNotificationAsync(j.notification).catch(()=>{});
-      onUpdate(update);
+      onUpdate(id,state);
     }
     await transaction(s=>{
       if(!s.items.some(j=>j.state==='waiting' || j.state==='checking'))worker.clearRecovery();

@@ -105,13 +105,25 @@ class ScheduleWorkbook(private val ctx: ReactApplicationContext) : ReactContextB
                 check(MessageDigest.isEqual(bytes,saved)) { "The saved workbook could not be verified." }
                 check(resolver.update(uri,ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING,0) },null,null)==1)
             } catch (e: Exception) { resolver.delete(uri,null,null); throw e }
+            val publishedName = resolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME,
+                MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.IS_PENDING), null, null, null)?.use {
+                check(it.moveToFirst() && it.getLong(1) == bytes.size.toLong() && it.getInt(2) == 0)
+                it.getString(0)
+            } ?: throw IllegalStateException("Published workbook could not be checked.")
             val opened = try {
                 val activity = ctx.currentActivity
                 activity?.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,mime)
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).setPackage("com.microsoft.office.excel"))
                 activity != null
             } catch (_: android.content.ActivityNotFoundException) { false } catch (_: SecurityException) { false }
-            promise.resolve("Saved and verified " + filename + " in Downloads with " + (rows.size-1) + " calendar entries." + if(opened) " Opened it in Excel." else "")
+            promise.resolve(Arguments.createMap().apply {
+                putString("name", publishedName)
+                putString("receipt", uri.toString())
+                putString("range", period)
+                putInt("entries", rows.size - 1)
+                putInt("bytes", bytes.size)
+                putBoolean("viewerRequested", opened)
+            })
         } catch (e: Exception) { promise.reject("WORKBOOK", e.message ?: "Could not export the schedule.",e) }
     }
 }

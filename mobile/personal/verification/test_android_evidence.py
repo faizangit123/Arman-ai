@@ -3,8 +3,11 @@ import unittest
 import xml.etree.ElementTree as ET
 from verification.android_evidence import WebObservation, labels_of, swipe
 
-FIRST = "2025-02-01 04:30:00 UTC"
-SECOND = "2025-02-01 04:30:01 UTC"
+from datetime import datetime, timedelta, timezone
+
+NOW = datetime.now(timezone.utc).replace(microsecond=0)
+FIRST = (NOW - timedelta(seconds=2)).strftime('%Y-%m-%d %H:%M:%S UTC')
+SECOND = (NOW - timedelta(seconds=1)).strftime('%Y-%m-%d %H:%M:%S UTC')
 
 
 def frame(site="second.example", checked=SECOND):
@@ -67,6 +70,47 @@ class TestEvidence(unittest.TestCase):
         self.assertFalse(refreshed.ready())
         refreshed.see([entry.replace(FIRST, SECOND) for entry in frame()])
         self.assertTrue(refreshed.ready())
+
+    def test_request_boundary_and_exact_topic(self):
+        labels = frame()
+        for topic, requested in [('rain', NOW - timedelta(seconds=3)), ('rain shadows', NOW)]:
+            evidence = WebObservation(topic, requested=requested)
+            evidence.see(labels)
+            self.assertFalse(evidence.ready())
+        evidence = WebObservation('rain shadows', requested=NOW - timedelta(seconds=3))
+        evidence.see(labels)
+        self.assertTrue(evidence.ready())
+        self.assertNotIn('/one', str(evidence.report()))
+        self.assertNotIn('Rain shadows occur', str(evidence.last_page))
+        stale = (NOW - timedelta(minutes=15)).strftime('%Y-%m-%d %H:%M:%S UTC')
+        old = WebObservation('rain shadows')
+        old.see(frame(checked=stale))
+        self.assertFalse(old.ready())
+
+    def test_comparison_card_needs_both_domain_and_clock_matches(self):
+        card = ['figures differ · Scope unconfirmed', 'first.example · 42 km · '+FIRST, 'second.example · 77 km · '+SECOND]
+        for variant in (card, card[:2], [card[0], card[1], card[1]],
+                        [card[0], card[1], card[2].replace(SECOND, FIRST)]):
+            check = WebObservation('rain shadows')
+            check.see(frame()+variant)
+            self.assertTrue(check.ready())
+            self.assertEqual(check.comparison(), 'figures differ' if variant == card else None)
+            self.assertNotIn('42 km', repr(check))
+
+    def test_passive_reader_cannot_merge_processes_or_imply_typed_or_audible_input(self):
+        from unittest.mock import patch
+        import verify_phone_research as cli
+        moment = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')
+        rows = [v.replace(FIRST, moment).replace(SECOND, moment) for v in frame()]
+        card = ['scope unverified', 'first.example · '+moment, 'second.example · '+moment]
+        for pid in [98, 99]:
+            with patch.object(cli, 'foreground_labels', side_effect=[(98, card), (pid, rows)]):
+                summary = cli.observe('adb','fixture','rain shadows',lambda _:None)
+                if pid == 99:
+                    self.assertIsNone(summary)
+                else:
+                    self.assertEqual(summary['audible_speech'],'unverified')
+                    self.assertNotIn('typed',summary['entry'])
 
     def test_other_apps_and_non_scrollable_areas_are_ignored(self):
         tree = ET.fromstring('<root><node package="another" text="Other" scrollable="true" bounds="[0,0][800,900]"/>'

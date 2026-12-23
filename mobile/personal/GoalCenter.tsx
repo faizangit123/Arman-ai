@@ -12,7 +12,7 @@ import {canNarrow,taskOnHold,labels,stateOf,type Goal,type GoalPerson} from './g
 const c=design.color;
 export type BriefChannel='email'|'sms'|'whatsapp';
 type Props={goals:Goal[];id?:string;close:()=>void;select:(id:string|undefined)=>void;draft:(g:Goal,channel:BriefChannel,to:string)=>void;search:(g:Goal,name:string)=>Promise<void>;call:(person:GoalPerson)=>void;
-  meetingEdit:(id:string,change:MeetingEdit)=>Promise<unknown>;meetingConfirm:(id:string)=>Promise<void>;meetingMap:(place:string)=>Promise<string>;
+  meetingEdit:(shown:Goal,change:MeetingEdit)=>Promise<unknown>;meetingConfirm:(shown:Goal)=>Promise<void>;meetingMap:(place:string)=>Promise<string>;
   programReview:(g:Goal)=>void;
   action:(g:Goal,op:'pause'|'resume'|'prioritize'|'normal'|'limit'|'unlimit'|'approve'|'cancel'|'retry'|'calendar'|'contacts'|'notifications'|'connections'|'time'|'book'|'narrow'|'refreshMeetings',at?:number)=>Promise<void>};
 const status={done:'Verified',blocked:'Needs attention',review:'Needs you',running:'Working',queued:'Waiting',skipped:'Skipped'};
@@ -64,7 +64,7 @@ export function GoalCenter({goals,id,select,close,action,draft,search,call,meeti
         {step.instruction.tool==='review'&&g.program?.delivery&&<Text selectable style={s.copy}>{g.program.delivery.detail}</Text>}
         {step.state==='done'&&step.instruction.tool==='review'&&g.program?.delivery?.state==='review'&&!g.cancelled&&<Action title="Open recipient review" onPress={()=>programReview(g)}/>}</View></View>)}
       {!!g.meetingAlerts?.rows.length&&<MeetingAlertReview batch={g.meetingAlerts} editable={!g.cancelled&&g.nodes.some(n=>n.tool==='meetingAlerts'&&n.state==='review')}
-        edit={edit=>meetingEdit(g.id,edit)} confirm={()=>meetingConfirm(g.id)} map={meetingMap}/>}
+        edit={edit=>meetingEdit(g,edit)} confirm={()=>meetingConfirm(g)} map={meetingMap}/>}
       {!g.cancelled&&g.meetingAlerts?.rows.some(r=>r.status==='unavailable')&&
         <Action title="Recheck changed meetings" detail="Find replacement times on this day for a fresh review" onPress={()=>void act('refreshMeetings')}/>}
       {g.nodes.filter(n=>n.tool!=='program'||n.state==='blocked').map(n=><Pressable accessibilityRole="button" accessibilityLabel={labels[n.tool]+', '+status[n.state]} accessibilityState={{expanded:expanded===n.tool}}

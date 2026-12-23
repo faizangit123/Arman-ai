@@ -11,6 +11,12 @@ export function viewport(window:Bounds,frame:Bounds){
     (frame.width>window.width+1||frame.height>window.height+1))return window;
   return {width:Math.min(frame.width,window.width),height:Math.min(frame.height,window.height)};
 }
+// Use the actual card width inside the voice rail or floating surface.
+// Preserve source order when a resize changes the number of columns.
+export function sourceColumns(width:number,fontScale:number,items:number){
+  const min=Math.ceil(286*Math.max(1,fontScale));
+  return items>=2&&Number.isFinite(width)&&width>=2*min+12?2:1;
+}
 export function sheetGeometry(width:number,height:number,fontScale:number){
   const large=fontScale>1.35;
   const compact=width<350||height<430||large;

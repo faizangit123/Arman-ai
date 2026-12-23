@@ -1,12 +1,10 @@
 import type {SQLiteDatabase} from 'expo-sqlite';
 import {matchingAlert,reviewedTime,validateAlert} from './meetingReminder';
-import {isNextMeetingRequest, prepareMeeting,readOccurrence} from './meetingPrep';
+import {readOccurrence} from './meetingPrep';
 import * as Notifications from 'expo-notifications';
-import {repeatingReminder} from './repeatingReminder';
-import {clockReminder} from './reminderTime';
 import {PhoneAccessNeeded,type ReminderSpec} from './phoneAccess';
 
-import {localChat} from './onDevice';
+
 
 let database: Promise<SQLiteDatabase> | undefined;
 export function openDatabase() {
@@ -52,7 +50,7 @@ export async function remind(body: string, date: Date) {
 }
 export async function remindBeforeMeeting(title:string,when:number,key:string){
   if(when<=Date.now())throw Error('That reminder time has passed. Ask for a shorter lead time.');
-  if((await Notifications.getAllScheduledNotificationsAsync()).some(n=>n.content.data?.repeatKey===key))return 'That meeting reminder is already scheduled.';
+  // The serialized writer verifies the body and time as well as the key.
   await scheduleReminder({body:title,at:when,key});
   return 'Reminder scheduled for '+new Date(when).toLocaleString()+'.';
 }
@@ -62,6 +60,13 @@ export function scheduleReminder(spec:ReminderSpec,current:()=>boolean=()=>true)
   const result=scheduleQueue.then(()=>commitReminder(spec,current));
   scheduleQueue=result.catch(()=>{});
   return result;
+}
+function sameSchedule(row:Notifications.NotificationRequest,spec:ReminderSpec){
+  const data=row.content.data;
+  if(!data||row.content.body!==spec.body||data.repeatKey!==spec.key)return false;
+  if('at' in spec&&spec.goalId&&spec.key&&row.identifier!==spec.key)return false;
+  return 'at' in spec?data.at===spec.at&&data.goalId===spec.goalId:
+    data.hour===spec.hour&&data.minute===spec.minute&&data.weekday===spec.weekday;
 }
 async function commitReminder(spec:ReminderSpec,current:()=>boolean) {
   if(!current())throw Error('Reminder request interrupted.');
@@ -77,7 +82,13 @@ async function commitReminder(spec:ReminderSpec,current:()=>boolean) {
       throw Error('A different reminder was reviewed. Check your meeting again.');
     await validateAlert(reviewed.meeting,reviewed.at,readOccurrence);
     if(matchingAlert(existing,reviewed))return;
-  }else if(spec.key&&existing.some(r=>r.content.data?.repeatKey===spec.key))return;
+  }else if(spec.key){
+    const prior=existing.filter(r=>r.identifier===spec.key||r.content.data?.repeatKey===spec.key);
+    if(prior.length){
+      if(prior.length!==1||!sameSchedule(prior[0],spec))throw Error('Reminder identity conflict');
+      return;
+    }
+  }
   if('at' in spec&&spec.at<=Date.now())throw Error('That time has passed. Choose a future reminder time.');
   const channelId='reminders';
   const types=Notifications.SchedulableTriggerInputTypes;
@@ -88,41 +99,7 @@ async function commitReminder(spec:ReminderSpec,current:()=>boolean) {
   if(!current())throw Error('Reminder request interrupted.');
   const id = await Notifications.scheduleNotificationAsync({...(spec.key?{identifier:spec.key}:{}),content:{title:'Arman reminder',body:spec.body,data:{...timing,...(spec.key?{repeatKey:spec.key}:{}),...('goalId' in spec&&spec.goalId?{goalId:spec.goalId}:{})}},trigger});
   const result=await Notifications.getAllScheduledNotificationsAsync();
-  if (reviewed ? id!==reviewed.key||!matchingAlert(result,reviewed) : !result.some(item=>item.identifier===id)) {
+  if (reviewed ? id!==reviewed.key||!matchingAlert(result,reviewed) : result.filter(item=>item.identifier===id&&sameSchedule(item,spec)).length!==1) {
     throw Error('Android did not confirm the reminder schedule.');
   }
-}
-
-export async function conversation(text: string, history: Message[], confirm:(summary:string)=>Promise<boolean>, onMeetingQueued?:(id:string)=>void, permissionDialog?:(open:boolean)=>void, onText?:(text:string)=>void) {
-
-  if (/^what time is it\??$/i.test(text)) return new Date().toLocaleTimeString();
-  if (/^read my notes[.!?]?$/i.test(text)) return recall();
-  const note = /^remember (?:that )?(.+)$/is.exec(text);
-  if (note) return remember(note[1]);
-  if (isNextMeetingRequest(text)) return prepareMeeting(await openDatabase(),onMeetingQueued,permissionDialog);
-  if (/^remind me\b/i.test(text)) {
-    const repeat=repeatingReminder(text);
-    if(repeat){
-      const {weekday,hour,minute,body,label}=repeat;
-      const key=JSON.stringify([weekday,hour,minute,body.toLowerCase()]);
-      const current=await Notifications.getAllScheduledNotificationsAsync();
-      if(current.some(item=>item.content.data?.repeatKey===key))return 'That recurring reminder is already scheduled.';
-      if(!await confirm('Remind you '+label+'?\n'+body))return 'Reminder cancelled.';
-      await scheduleReminder({body,hour,minute,weekday,key});
-      return 'Recurring reminder scheduled '+label+'.';
-    }
-    const relative = /^remind me in (\d{1,4}) (minutes?|hours?|days?) to (.+)$/i.exec(text);
-    const tomorrow = /^remind me to (.+?) tomorrow at (\d{1,2})(?::(\d{2}))?\s*(am|pm)[.!?]?$/i.exec(text);
-    let due: Date | undefined, body='';
-    if(relative && Number(relative[1])>0) {
-      due=new Date(Date.now()+Number(relative[1])*(relative[2].toLowerCase().startsWith('day')?86400000:relative[2].toLowerCase().startsWith('hour')?3600000:60000));body=relative[3];
-    } else if(tomorrow && +tomorrow[2]>=1 && +tomorrow[2]<=12 && +(tomorrow[3] || 0)<60) {
-      due=new Date();due.setDate(due.getDate()+1);due.setHours(+tomorrow[2]%12+(tomorrow[4].toLowerCase()==='pm'?12:0),+(tomorrow[3] || 0),0,0);body=tomorrow[1];
-    }
-    if(!due){const local=clockReminder(text);if(local){due=local.due;body=local.body;}}
-    if(!due) return 'When should I remind you, and what should the reminder say?';
-    if(!await confirm('Schedule for '+due.toLocaleString()+'?\n'+body)) return 'Reminder kept off your schedule.';
-    return remind(body,due);
-  }
-  return localChat(text,history,onText);
 }

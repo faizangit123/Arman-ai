@@ -13,7 +13,7 @@ export function shoppingIntent(input:string,prior?:ProductReview):Intent|undefin
   const supplied=priceRequest(q);
   if(supplied)return {kind:'lookup',request:{model:'',hi:/\baur\b/i.test(q),stores:supplied.map(p=>p.site)},links:supplied};
   if(prior){
-    const cost=deliveredBudget(q,prior.awaitingBudget);
+    const cost=deliveredBudget(input.trim(),prior.awaitingBudget);
     if(cost)return {kind:'shipping',hi:cost.hi,budget:cost.ceiling,askBudget:cost.ceiling===undefined};
     if(/^(?:shipping (?:mila ke|milake|ke saath) kitna(?: hoga)?|delivery jod ke kitna|delivery mila ke kitna)$/i.test(q))
       return {kind:'shipping',hi:true};
@@ -71,6 +71,7 @@ export async function reviewTurn(intent:Intent,prior:ProductReview|undefined,hi:
   if(intent.kind==='clear')return {state:'cleared'};
   if(intent.kind==='shipping'){
     if(!prior?.rows.length)return {review:prior,state:'listing required'};
+    if(!prior.rows.some(row=>row.listing))return {review:prior,state:'listing required'};
     const review=await collectOffers(prior.request,prior.rows,h.web,h.read,h.signal);
     if(!review||!ready())return stopped;
     const totals=review.rows.map(row=>{

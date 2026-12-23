@@ -6,7 +6,7 @@ import {cityName} from './searchReview.ts';
 import {actions} from './deviceCall.ts';
 import {labels} from './goalPlan.ts';
 import {tools} from './conversationPlan.ts';
-import {deliveredBudget,namedMetric,workbookQuestion,type Comparison} from './contextFacts.ts';
+import {costScope,deliveredBudget,deliveredQuestion,namedMetric,workbookQuestion,type Comparison} from './contextFacts.ts';
 import type {Creation} from './companionLogic.ts';
 import type {Mission} from './mission.ts';
 
@@ -23,6 +23,10 @@ export const purposes={
   compare:'new product comparison, price, stock or offer query',
   journey:'new travel, weather, schedule or combined plan',
   capabilities:'available assistance, tools and limitations',
+  'suggest.day':'offer a personal daily briefing for review',
+  'suggest.meeting':'offer to prepare a briefing for the next meeting',
+  'suggest.inbox':'offer to review available inbox messages',
+  'suggest.reminders':'offer to list existing reminders',
   phone:'another request for existing phone tools, subject to Android permissions and review',
 };
 const registry:Record<string,string>={...purposes};
@@ -30,10 +34,11 @@ for(const [k,v] of Object.entries(actions))if(k!=='none')registry['device.'+k]=v
 for(const [k,v] of Object.entries(labels))registry['goal.'+k]=v;
 for(const [k,v] of Object.entries(tools))registry['plan.'+k]=[v.effect,v.receipt,v.permission].join(' ');
 export type Purpose=keyof typeof purposes|`device.${keyof typeof actions}`|`goal.${keyof typeof labels}`|`plan.${keyof typeof tools}`;
-export type Decision={goal:Purpose;target:string;revision:string};
+const relations=['general','request'] as const;
+export type Decision={independent?:boolean;relation?:typeof relations[number];goal:Purpose;target:string;revision:string;register?:'en'|'hi'|'mixed'};
 export type Checked={goal:Purpose;reason:string;reference:string;original:string;target:string;
-  constraints:string[];missing?:string;reads:string[];comparison?:Comparison};
-export const version='local-choice-2';
+  cost?:{budget?:number;askBudget:boolean};constraints:string[];missing?:string;reads:string[];comparison?:Comparison};
+export const version='local-choice-6';
 export function reference(f:Focus){
   return [version,f.turn,f.trip?.id,f.trip?.version,f.listing,f.sheet?.type,f.sheet?.name,f.sheet?.body.length].join('|');
 }
@@ -41,7 +46,7 @@ const travel=(f:Focus)=>!!f.trip?.tools.some(t=>t==='rail'||t==='flight'||t==='f
 const protectedInstruction=/\b(?:send|post|buy|book|pay|approve|save|edit|add|change cell|delete|charge|transfer|share|call|cancel|remind|set|order|grant|open|launch|start|download)\b|भेज|खरीद|भुगतान|डिलीट|लगा दो|सेव करो/i;
 const refused=/\b(?:skip|ignore|without|never|avoid|do not|don't|don’t|stop|mat)\b|मत |नहीं करना/i;
 export function orientation(text:string,f:Focus){
-  if(!text.trim()||text.length>500||discussionOnly(text)||excludedLookup(text)||refused.test(text))return 'excluded';
+  if(!text.trim()||text.length>500||discussionOnly(text)&&!(f.listing&&deliveredQuestion(text))||excludedLookup(text)||refused.test(text))return 'excluded';
   if(protectedInstruction.test(text)||privateTripClause(text))return 'direct';
   return f.listing||f.sheet||travel(f)?'context':'open';
 }
@@ -49,25 +54,77 @@ function choices(f:Focus):Purpose[]{
   return (Object.keys(registry) as Purpose[]).filter(k=>
     (travel(f)||k!=='rain'&&k!=='revise')&&(f.sheet||k!=='max'&&k!=='min')&&(f.listing||k!=='delivered'));
 }
-export function modelQuestion(text:string,f:Focus){
-  const options=choices(f);
+export function modelQuestion(text:string,f:Focus,prior=false){
+  const scoped=!prior&&orientation(text,f)==='context';
+  const options=choices(f).filter(key=>!scoped||['chat','clarify','rain','revise','delivered','max','min'].includes(key));
+  const available:Record<string,string>=Object.fromEntries(options.map(k=>[k,registry[k]]));
+  if(scoped){
+    available.chat='general knowledge, creative requests, explanations and discussion unrelated to this object';
+    available.independent='only a NEW explicit instruction to perform an unrelated action or live search';
+    if(available.rain)available.rain='trip forecast, including whether the traveler will get wet or need rain protection';
+    if(available.revise)available.revise='the traveler gives a replacement destination';
+    if(available.delivered)available.delivered='the price to receive this item, including any transport charges or buyer budget check';
+  }
   // Give the decoder a closed set of properly bounded spans, not a text box
   // where it can invent entities or copy the system instruction.
-  const candidates=f.trip?placeCandidates(text,f.trip.city):[];
+  const candidates=f.trip&&(scoped||prior)?placeCandidates(text,f.trip.city):[];
   const facts=[travel(f)?'Current trip to '+f.trip!.city+' on '+f.trip!.day:'',
     f.listing?'Selected item with public seller pages':'',f.sheet?'Active numeric worksheet in app memory':''].filter(Boolean);
+  const scope=scoped?' Prefer chat for general knowledge. Infer practical needs from the active context. Use independent only for an explicitly requested unrelated action.':'';
+  const language=prior?'':' Infer the reply language from the current speaker, not from the JSON keys. Use mixed for Roman Hindi or Hinglish, hi for Hindi in Devanagari even with English labels, en for English. Treat the supplied language as a hint for ambiguous follow-ups.';
+  const prompt=scoped?[
+    {role:'system',content:['Choose the goal of the last user message. You can understand Hindi, Roman Hindi and English.',
+      ...facts.map((fact,index)=>index===0&&travel(f)?'Active itinerary for an existing destination and date':fact),
+      ...Object.entries(available).map(([key,meaning])=>key+' = '+meaning),
+      'target is blank except for a replacement destination. Choose goal first.'+scope+language+
+      ' Romanized Hindi uses Latin letters even when all words are Hindi. The register describes the user sentence only. /no_think'].join('\n')},
+    {role:'user',content:text},
+  ]:undefined;
   return {
-    messages:[{role:'system',content:'Classify the current user goal. Return JSON. Only choose a relevant available outcome. Use chat for discussion, quotes or unrelated speech. Copy an explicitly corrected destination into target, otherwise leave target empty. Do not act. /no_think'},
-      {role:'user',content:JSON.stringify({language:f.language,revision:f.turn,pending:f.pending??f.trip?.waitingFor,context:facts,available:Object.fromEntries(options.map(k=>[k,registry[k]])),turn:text})}],
-    format:{type:'object',additionalProperties:false,required:['goal','target'],properties:{
-      goal:{type:'string',enum:options},target:{type:'string',enum:['',...candidates]}}},
+    messages:prompt??[{role:'system',content:'Classify the current user goal. Return JSON. Only choose a relevant available outcome. Use chat for discussion, quotes or unrelated speech. Copy an explicitly corrected destination into target, otherwise leave target empty. Do not act.'+scope+language+' /no_think'},
+      {role:'user',content:JSON.stringify({language:f.language,revision:f.turn,pending:f.pending??f.trip?.waitingFor,context:facts,available,turn:text})}],
+    format:{type:'object',additionalProperties:false,required:prior?['goal','target']:['goal','target','register'],properties:{
+      goal:{type:'string',enum:Object.keys(available)},target:{type:'string',enum:['',...candidates]},
+      ...prior?{}:{register:{type:'string',enum:['en','hi','mixed']}},
+    }},
   };
 }
+// A fresh task gets one context-free pass within the original turn budget.
+// The intermediate choice is never a capability or a dispatch instruction.
+export async function resolveDecision(text:string,f:Focus,
+  infer:(request:ReturnType<typeof modelQuestion>)=>Promise<string>,live:()=>boolean){
+  const revision=reference(f);
+  for(const independent of [false,true]){
+    if(!live()||revision!==reference(f))return;
+    const scope:Focus=independent?{turn:f.turn,language:f.language}:f;
+    const request=modelQuestion(text,scope);
+    const raw=await infer(request);
+    if(!live()||revision!==reference(f))return;
+    const value=boundedChoice(raw,request);
+    if(!value)return;
+    if(value.goal==='independent')continue;
+    const choice=decodeChoice(raw,scope);
+    if(choice)return independent?{...choice,independent:true,revision}:choice;
+    return;
+  }
+}
+export function boundedChoice(raw:string,request:ReturnType<typeof modelQuestion>){
+    let value;
+    try{value=JSON.parse(raw);}catch{return;}
+    const {goal,target}=request.format.properties;
+    if(!value||!goal.enum.includes(value.goal)||!target.enum.includes(value.target)||
+      !['en','hi','mixed'].includes(value.register)||Object.keys(value).length!==3)return;
+    if(value.target&&!['revise','rain'].includes(value.goal))return;
+    return {goal:value.goal as string};
+}
+
 export function decodeChoice(raw:string,f:Focus):Decision|undefined{
   try{
     const p=JSON.parse(raw);
-    if(!p||Object.keys(p).length!==2||!choices(f).includes(p.goal)||typeof p.target!=='string'||p.target.length>54)return;
-    return {goal:p.goal,target:p.target,revision:reference(f)};
+    if(!p||Object.keys(p).some(k=>!['goal','target','register','relation'].includes(k))||
+      p.relation!==undefined&&!relations.includes(p.relation)||
+      p.register!==undefined&&!['en','hi','mixed'].includes(p.register)||!choices(f).includes(p.goal)||typeof p.target!=='string'||p.target.length>54)return;
+    return {goal:p.goal,target:p.target,revision:reference(f),...p.relation?{relation:p.relation}:{},...p.register?{register:p.register}:{}};
   }catch{return;}
 }
 
@@ -117,7 +174,7 @@ export function placeCandidates(text:string,old:string){
 export function explicitRevision(text:string,prior?:Mission){
   if(!prior)return '';
   const q=text.trim().replace(/[.!?।]+$/,'');
-  const match=/(?:\b(?:actually|instead|meant|nahi|nahin|rather|changed? (?:it |the destination )?to|switch(?:ed)? to)\b|नहीं|की जगह|अब)[, ]+([\p{L}\p{M}]+(?: (?!aur\b|sirf\b|not\b|and\b|instead\b|के |की |में |नहीं|और )[\p{L}\p{M}]+)?)/iu.exec(q);
+  const match=/(?:\b(?:actually|instead|meant|nahi|nahin|rather|changed? (?:it |the destination )?to|switch(?:ed)? to)\b|नहीं|की जगह|अब)[, ]+(?:(?:ab|अब)[, ]+)?([\p{L}\p{M}]+(?: (?!aur\b|sirf\b|not\b|and\b|instead\b|के |की |में |नहीं|और )[\p{L}\p{M}]+)?)/iu.exec(q);
   if(!match)return '';
   const spans=placeCandidates(q,prior.city);
   return spans.find(value=>match[1]===value||match[1].startsWith(value+' '))??'';
@@ -129,6 +186,12 @@ export function interpret(text:string,f:Focus,p?:Decision):Checked{
   const route=orientation(text,f);
   if(route==='excluded'||route==='direct')return result('chat',route);
   if(p&&p.revision!==ref)return result('chat','stale scope');
+  if(p?.relation==='general')return result('chat','general conversation');
+  if(p?.independent){
+    if(['rain','revise','min','max','delivered'].includes(p.goal))return result('chat','invalid independent target');
+    const fresh=interpret(text,{turn:f.turn,language:f.language},{...p,independent:false,revision:reference({turn:f.turn})});
+    return {...fresh,reference:ref};
+  }
   const revision=explicitRevision(text,f.trip);
   const proposed=(p?.goal==='rain'||p?.goal==='revise')&&f.trip?correctedPlace(text,p.target,f.trip.city):'';
   const target=revision||proposed;
@@ -146,22 +209,32 @@ export function interpret(text:string,f:Focus,p?:Decision):Checked{
   const numericScope=/\b\p{L}{4,}est\b|\b(?:which|how much|how many|compare|highest|lowest|least|most|max(?:imum)?|min(?:imum)?|rank|larger|smaller|expense|cost|profit|loss|month|period|total|amount|value|kitn\w*|kaun|sabse|kharch\w*)\b|सबसे|कितन|खर्च|कौन|अधिक|कम |राशि|लागत/iu.test(text);
   // A visible worksheet alone does not authorize inspecting its contents.
   const scopedSheet=namedMetric(text)||/\b(?:sheet|workbook|spreadsheet|column|data|rows?|sales|spending|expenses?|revenue|profit|income|costs?|loss|outflow|kharch\w*)\b|शीट|खर्च|लागत|बिक्री|मुनाफा|आय\s/iu.test(text);
+  if(f.sheet&&!scopedSheet&&(p?.goal==='min'||p?.goal==='max'))return result('chat','no worksheet reference');
   if(f.sheet&&scopedSheet&&(p?.goal==='min'||p?.goal==='max'||!p&&numericScope)){
     const sheet=workbookQuestion(text,f.sheet,p?.goal==='max'||p?.goal==='min'?p.goal:undefined);
-    if(sheet)return result(p?.goal==='min'||(!p&&/lowest|minimum/i.test(text))?'min':'max','current worksheet',['sheet'],'',undefined,sheet);
+    if(sheet)return result(sheet.status==='ranked'?sheet.operation:p?.goal==='min'?'min':'max','current worksheet',['sheet'],'',undefined,sheet);
   }
-  const budget=f.listing&&deliveredBudget(text);
-  if(f.listing&&(!p&&budget||p?.goal==='delivered'&&text.trim().length>=6&&
-    (numericScope||/[?？]|₹|रुपये|कुल|रकम/.test(text))))
-    return result('delivered',budget?'stated cost':'current item',['shipping'],f.listing);
+  if(f.listing){
+    const budget=deliveredBudget(text);
+    const evidence=costScope(text);
+    if((!p&&budget||p?.goal==='delivered')&&(evidence==='delivery'||evidence==='amount')){
+      if(f.sheet&&evidence==='amount'&&scopedSheet)return result('clarify','ambiguous object',[],'','item or worksheet');
+      const plan=result('delivered',budget?'stated cost':'current item',['shipping'],f.listing);
+      return {...plan,cost:{budget:budget?.ceiling,askBudget:!!budget&&budget.ceiling===undefined}};
+    }
+    if(p?.goal==='delivered')return result('chat','unverified cost scope');
+  }
   if(p?.goal==='rain'&&travel(f)){
     if(stated&&!target)return result('clarify','unresolved correction',[],'','destination');
     if(p.target&&p.target.toLowerCase()!==f.trip!.city.toLowerCase()&&text.toLowerCase().includes(p.target.toLowerCase()))
       return result('clarify','unresolved place',[],'','city');
     return result('rain','active trip',['forecast'],f.trip!.city);
   }
-  if(p?.goal==='clarify')
-    return result('clarify','multiple active items',[],'','active item');
+  if(p?.goal==='clarify'){
+    const related=!!revision||stated||!!f.sheet&&!!scopedSheet||!!f.listing&&['delivery','amount'].includes(costScope(text))||
+      !!f.pending||!!f.trip?.waitingFor;
+    return related?result('clarify','ambiguous reference',[],'','active item'):result('chat','no active reference');
+  }
   if(p&&['max','min','delivered','revise','rain'].includes(p.goal))return result('clarify','missing scope',[],'','reference');
   return result(p?.goal??'chat',p?'selected capability':'no proposal');
 }

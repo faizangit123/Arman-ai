@@ -5,8 +5,9 @@ import {readFileSync} from 'node:fs';
 const device={available:6100,total:8192,low:false,threshold:400,heat:0,saver:false,free:8e9,battery:67,charging:false,
   cores:8,abi:'arm64-v8a',sdk:35,classKey:'test',installed:['four','small'],blocked:[],partial:'',busy:false};
 const now=400000,plan={...classify('Kal flight aur train dekhna'),voicePath:'test'};
-const row=(id,changes={})=>({voicePath:'test',provenance:'foreground-listener-v1',stages:{path:'test',recognition:10,decision:25,generation:75,synthesis:45,completion:1000},audioPasses:2,audioFailures:0,audioAt:now,trial:{examples:10,invalid:0,timeouts:0,missing:0,fallbacks:0,runs:2,wins:3,losses:0,vsBundled:2,vsFrozen:1,wrongTargets:0,unrequested:0,falseClaims:0,voiceVerified:true},key:identity(device,id,2048),lang:'mixed',task:'plan',count:10,passed:9,unsafe:0,tail:1700,
-  load:500,peak:id==='four'?4020:900,rate:11,at:now,charge:100,...changes});
+const timing=(loadState,at)=>({at,ms:1400,stages:{loadState,path:'test',recognition:10,decision:25,generation:75,synthesis:45,completion:1600}});
+const row=(id,changes={})=>({cold:timing('load',now-2),warm:timing('resident',now),voicePath:'test',provenance:'foreground-listener-v2',stages:{path:'test',recognition:10,decision:25,generation:75,synthesis:45,completion:1000},audioPasses:2,audioFailures:0,audioAt:now,trial:{examples:10,invalid:0,timeouts:0,missing:0,fallbacks:0,runs:2,wins:3,losses:0,vsBundled:2,vsFrozen:1,wrongTargets:0,unrequested:0,falseClaims:0,voiceVerified:true},key:identity(device,id,2048),lang:'mixed',task:'plan',count:10,passed:9,unsafe:0,tail:1700,
+  load:500,peak:id==='four'?4020:900,rate:11,at:now-10,charge:100,...changes});
 test('quiz successes and unsafe or tied matched trials cannot promote a model',()=>{
   const base=row('four');
   for(const trial of [undefined,...[{runs:1},{losses:3},{vsBundled:0},{vsFrozen:-1},{wrongTargets:1},
@@ -65,9 +66,21 @@ test('voice evidence is scoped to the matching output, provenance, timestamp and
   const valid=row('four',{voiceCount:2,voiceMs:1400});
   assert.equal(automatic({},[valid],voice).id,'four');
   for(const patch of [{voicePath:'earbuds'},{provenance:'callback'},{audioAt:now-1},{audioAt:now+1},
-    {audioPasses:1},{audioFailures:1},{stages:{...valid.stages,decision:NaN}},
+    {cold:undefined},{warm:undefined},{cold:timing('resident',now-2)},{audioPasses:1},{audioFailures:1},{stages:{...valid.stages,decision:NaN}},
     {stages:{...valid.stages,path:'earbuds'}},{trial:{...valid.trial,voiceVerified:false}}]){
     assert.equal(automatic({},[{...valid,...patch}],voice).id,'base');
     assert.equal(automatic({},[{...valid,...patch}],plan).id,'four');
   }
+});
+
+test('semantic task boundaries count normalized characters and language follows the turn context',()=>{
+  for(const [length,task] of [[39,'short'],[40,'chat'],[650,'chat'],[651,'document']]){
+    assert.equal(classify('x'.repeat(length),'chat').task,task);
+    assert.equal(classify('x'.repeat(length),'plan').task,'plan');
+    assert.equal(classify('x'.repeat(length),'document').task,'document');
+  }
+  assert.equal(classify('  ab     chalte    rahen  ','chat',true,{locale:'en-IN-x-hinglish'}).lang,'mixed');
+  assert.equal(classify('Pahunchenge udhar?','chat',true,{recognizer:'hi-IN'}).lang,'mixed');
+  assert.equal(classify('How does this work?','chat',true,{previous:'mixed'}).lang,'en');
+  assert.equal(classify('सबसे सुंदर जगह','chat').lang,'hi');
 });

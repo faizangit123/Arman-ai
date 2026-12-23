@@ -164,7 +164,13 @@ export function failure(code?:string){
     default:return /^HTTP_3/.test(code||'')?'redirect declined':'unavailable';
   }
 }
-function duplicate(a:Evidence,b:Evidence){
+const negation=(text:string)=>/\b(?:not|never|no|without|cannot|neither|nahi|nahin)\b|n['’]t\b|नहीं/i.test(text);
+const quantityTokens=(text:string)=>text.match(/(?:[₹$€£]|[−+-]?\d+(?:[.,:]\d+)*|%|°[cf])/gi)?.join('|')??'';
+export function duplicate(a:Evidence,b:Evidence){
+  // Similar passages with a changed digit, sign, unit or exception can be
+  // the most important part of a comparison.
+  if(quantityTokens(a.passage)!==quantityTokens(b.passage)||negation(a.passage)!==negation(b.passage)||
+    measurement(a.passage)?.unit!==measurement(b.passage)?.unit)return false;
   const first=keywords(a.passage),second=keywords(b.passage);
   return hits(b.passage,first)>=Math.max(first.length,second.length)*.8;
 }
@@ -224,7 +230,7 @@ export async function discover(query:WebQuery,read:WebRead,signal:AbortSignal,pr
   return report;
 }
 export function staleWeb(report:WebReport,now=Date.now()){
-  return !!report.cached||report.items.some(it=>it.checked>now||now-it.checked>900000);
+  return !!report.cached||report.items.some(it=>!Number.isSafeInteger(it.checked)||it.checked>now||now-it.checked>=900000);
 }
 // Only compare literal observations. Equal numbers are not corroboration
 // when the scope, date or units are missing or different.
@@ -237,9 +243,29 @@ function measurement(passage:string){
   return {unit:alias[unit]??unit,raw:m[0].replace(/^[\s(]+/,''),
     value:(m[2]||m[3]).replace(/,/g,'').replace('−','-').replace(/\.0+$/,'')};
 }
+export function independentPage(report:WebReport,selected:Evidence){
+  const origin=publicLink(selected.url);
+  if(!origin||origin.site!==selected.site||!report.items.includes(selected))return;
+  return report.items.find(other=>{
+    const link=publicLink(other.url);
+    return !!link&&other.site===link.site&&link.group!==origin.group&&!duplicate(selected,other);
+  });
+}
+export function pageComparison(report:WebReport,index=report.selected,now=Date.now()){
+  if(staleWeb(report,now))return;
+  const a=report.items[index],b=a&&independentPage(report,a);
+  if(!a||!b)return;
+  const left=measurement(a.passage),right=measurement(b.passage);
+  const years=(text:string)=>text.match(/\b(?:19|20)\d{2}\b/g)?.join(',')??'';
+  const relation=negation(a.passage)!==negation(b.passage)?'polarity differs':
+    a.published&&b.published&&a.published.slice(0,10)!==b.published.slice(0,10)?'publication dates differ':
+    years(a.passage)!==years(b.passage)?'years differ':
+    !left||!right?'scope unverified':
+    left.unit!==right.unit?'units differ':left.value===right.value?'same figure':'figures differ';
+  return {relation,first:a,second:b,left:left?.raw,right:right?.raw} as const;
+}
 function comparison(a:Evidence,b:Evidence,terms:string,mixed:boolean){
-  const negative=(s:string)=>/\b(?:not|never|no|without|cannot|neither|nahi|nahin)\b|n['’]t\b|नहीं/i.test(s);
-  if(negative(a.passage)!==negative(b.passage))
+  if(negation(a.passage)!==negation(b.passage))
     return mixed?'Ek source mein inkaar ya exception hai. Dono ki shartein check karo.':
       'One passage includes a negative or exception. Check what it applies to.';
   const left=measurement(a.passage),right=measurement(b.passage);
@@ -276,7 +302,7 @@ function comparison(a:Evidence,b:Evidence,terms:string,mixed:boolean){
 export function webAnswer(report:WebReport,action?:SourceAction){
   const {items,query:{mixed,terms},status}=report;
   const a=action?.kind==='compare'?items[report.selected]??items[0]:items[0];
-  const b=items.find(item=>item!==a);
+  const b=a&&independentPage(report,a);
   const quote=(item:Evidence)=>item.site+(mixed?' ke mutabik, ':' reports, ')+item.passage;
   if(!a){
     const why=status.find(s=>/offline|quota|timed out|denied|network|sign-in|payment/.test(s))||'No matching readable pages';

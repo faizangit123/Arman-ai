@@ -31,11 +31,12 @@ function DepartureCity({city,remember}:CityProps){
     {!!issue&&<Text accessibilityLiveRegion="polite" style={d.subtitle}>{issue}</Text>}
   </View>;
 }
-export function MemoryLibrary({ask,city,remember}:CityProps&{ask:(request:string)=>void}){
+export type MemoryAction={kind:'forgetLink';role:string;id:string}|{kind:'edit';item:StoredFact;text:string}|{kind:'remove';item:StoredFact};
+export function MemoryLibrary({act,city,remember}:CityProps&{act:(action:MemoryAction)=>void}){
   const [items,setItems]=useState<StoredFact[]>([]),[query,search]=useState('');
   const [error,setError]=useState(''),[loading,setLoading]=useState(true);
   const [editing,edit]=useState<number|null>(null),[draft,setDraft]=useState('');
-  const [section,select]=useState('All'),[people,setPeople]=useState<{role:string;name:string}[]>([]);
+  const [section,select]=useState('All'),[people,setPeople]=useState<{role:string;name:string;id:string}[]>([]);
   const [linkIssue,setLinkIssue]=useState(''),[readingPeople,setReadingPeople]=useState(false);
   useEffect(()=>{
     if(section!=='People')return;
@@ -47,9 +48,9 @@ export function MemoryLibrary({ask,city,remember}:CityProps&{ask:(request:string
         const id=await SecureStore.getItemAsync('contact.role.'+role.replace(/ /g,'.'));
         if(!id)return null;
         const contact=granted?await Contacts.getContactByIdAsync(id,[Contacts.Fields.Name]).catch(()=>null):null;
-        return {role,name:contact?.name??(granted?'Contact unavailable':'Contact access is off')};
+        return {role,id,name:contact?.name??(granted?'Contact unavailable':'Contact access is off')};
       }));
-      if(active)setPeople(links.filter((p):p is {role:string;name:string}=>p!==null));
+      if(active)setPeople(links.filter((p):p is {role:string;name:string;id:string}=>p!==null));
     })().catch(()=>{if(active)setLinkIssue('Could not read contact relationships.');}).finally(()=>{if(active)setReadingPeople(false);});
     return ()=>{active=false;};
   },[section]);
@@ -67,7 +68,7 @@ export function MemoryLibrary({ask,city,remember}:CityProps&{ask:(request:string
     {section==='People'?<>
       {!!(linkIssue||readingPeople||!peopleShown.length)&&<Text style={d.subtitle}>{linkIssue || (readingPeople?'Reading relationships…':query?'No matching relationships.':'No contact relationships saved. Say “Remember that my manager is” followed by their contact name.')}</Text>}
       {peopleShown.map(person=><View key={person.role} style={d.page}><Text style={d.muted}>{person.role}</Text><Text style={d.label}>{person.name}</Text>
-        <Action title={'Forget '+person.role+' relationship'} onPress={()=>Alert.alert('Forget this relationship?',person.role+' · '+person.name,[{text:'Keep',style:'cancel'},{text:'Forget',onPress:()=>ask('Forget who my '+person.role+' is')}])}/></View>)}
+        <Action title={'Forget '+person.role+' relationship'} onPress={()=>Alert.alert('Forget this relationship?',person.role+' · '+person.name,[{text:'Keep',style:'cancel'},{text:'Forget',onPress:()=>act({kind:'forgetLink',role:person.role,id:person.id})}])}/></View>)}
     </>:<>
     {['All','Places','Preferences'].includes(section)&&('departure city '+city).toLowerCase().includes(query.trim().toLowerCase())&&
       <DepartureCity city={city} remember={remember}/>}
@@ -77,8 +78,8 @@ export function MemoryLibrary({ask,city,remember}:CityProps&{ask:(request:string
       <Text selectable style={d.subtitle}>{item.source}</Text>
       {!!item.due && <Text style={d.muted}>Due {new Date(item.due).toLocaleString()}</Text>}
       {editing===item.id?<><TextInput accessibilityLabel="Revised memory" multiline style={field} maxLength={480} value={draft} onChangeText={setDraft}/>
-        <Action title="Review change" disabled={!draft.trim()} onPress={()=>ask('Edit memory '+item.id+' to '+draft.trim())}/><Action title="Keep original" onPress={()=>edit(null)}/></>:
-        <><Action title="Edit memory" onPress={()=>{edit(item.id);setDraft(item.source);}}/><Action title="Forget memory" onPress={()=>ask('Forget memory '+item.id)}/></>}
+        <Action title="Review change" disabled={!draft.trim()} onPress={()=>act({kind:'edit',item,text:draft.trim()})}/><Action title="Keep original" onPress={()=>edit(null)}/></>:
+        <><Action title="Edit memory" onPress={()=>{edit(item.id);setDraft(item.source);}}/><Action title="Forget memory" onPress={()=>act({kind:'remove',item})}/></>}
     </View>)}</>}
   </View>;
 }

@@ -52,9 +52,9 @@ export async function prepareMeeting(db: SQLiteDatabase, onQueued?: (id: string)
   const files = await db.getAllAsync<{label:string;text:string}>('SELECT name AS label, substr(body,1,4000) AS text FROM prep_files ORDER BY rowid DESC LIMIT 20');
   const material=JSON.stringify([...files,...notes]);
   const id = occurrence?await bridge.enqueueOccurrence(material,occurrence.id,occurrence.start):await bridge.enqueue(material);
+  if(typeof id!=='string'||!id.trim())throw Error('No meeting job receipt.');
   onQueued?.(id);
-  return alerts ? 'I’ll check your calendar and notify you when the brief is ready.'
-    : 'I’ll check your calendar. Notifications are off. You can open the latest meeting brief in Phone tools.';
+  return {id,alerts};
 }
 
 export type MeetingField='summary'|'location'|'start'|'agenda'|'brief';
@@ -72,11 +72,10 @@ export async function answerMeetingFollowUp(id: string, field: 'location' | 'sta
   const readFacts=async()=>JSON.parse(await bridge.readMeetingFacts(id) ?? 'null');
   let facts=await readFacts();
   if(facts?.pending && await waitForMeetingBrief(id))facts=await readFacts();
-  if (!facts) return field === 'brief' ? readMeetingBrief(id) : 'Please ask me to prepare a fresh brief for that meeting.';
-  if (field === 'brief' || !facts.start) return String(facts.message);
-  if (field === 'start') return 'It starts ' + facts.start + '.';
-  if (field === 'location') return facts.location ? 'It’s at ' + facts.location + '.' : 'The calendar entry doesn’t list a location.';
-  return facts.agenda || 'The calendar entry doesn’t include an agenda.';
+  if(facts?.pending)return {state:'pending' as const};
+  if(!facts||!facts.start)return {state:'unverified' as const};
+  const value=field==='brief'?facts.message:facts[field];
+  return typeof value==='string'&&value.trim()?{state:'available' as const,value}:{state:'missing' as const};
 }
 
 export async function readMeetingBrief(id: string | null = null) {

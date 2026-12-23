@@ -26,6 +26,30 @@ class Completion:
 
 
 @dataclass(frozen=True)
+class Route:
+    requested: str
+    routed: str
+    register: str
+    selected: str
+    completed: str
+
+    @classmethod
+    def parse(cls, label):
+        # Do not retain the free-text reason, which may be provider-specific.
+        match = re.fullmatch(
+            r'(plan|short|chat|document) → (plan|short|chat|document) · (en|hi|mixed) · '
+            r'([^·]+?) → ([^·]+?) · .+', label)
+        if not match:
+            return None
+        route = cls(*match.groups())
+        if route.completed not in MODELS or route.selected not in MODELS:
+            return None
+        if route.requested != route.routed and not (route.requested == 'chat' and route.routed in {'short','document'}):
+            return None
+        return route
+
+
+@dataclass(frozen=True)
 class EnginePanel:
     decision: Completion | None
     answer: Completion | None
@@ -41,16 +65,31 @@ class EnginePanel:
         values = [None if item == 'None this session' else Completion.read(item) for item in parts.groups()]
         if any(value is None and raw != 'None this session' for value, raw in zip(values, parts.groups())):
             return None
-        if values[0] and values[0].task != 'plan' or values[1] and values[1].task == 'plan':
+        if values[0] and (values[0].task != 'plan' or values[0].validation != 'not measured'):
+            return None
+        if values[1] and values[1].task == 'plan':
             return None
         return cls(*values)
 
-    def observed_after(self, start, engine, lang):
+    def matched_routes(self, labels):
+        rows = [label for label in labels if ' → ' in label]
+        if len(rows) != 2 or not self.decision or not self.answer or self.answer.validation != 'validated':
+            return None
+        routes = [Route.parse(label) for label in rows]
+        if any(r is None for r in routes):
+            return None
+        ordered = sorted(routes, key=lambda r: r.routed != 'plan')
+        for route, result in zip(ordered, (self.decision,self.answer)):
+            if (route.routed,route.register,route.completed) != (result.task,result.register,result.engine):
+                return None
+        return tuple(ordered)
+
+    def observed_after(self, start, engine, lang, task='chat'):
         # A cached preference, retained panel or loaded probe is insufficient.
         return bool(start == EnginePanel(None, None) and self.decision and self.answer and
                     self.decision.engine == self.answer.engine == engine and
                     self.decision.register == self.answer.register == lang and
-                    self.answer.validation == 'validated')
+                    self.answer.task == task and self.answer.validation == 'validated')
 
 
 @dataclass(frozen=True)
@@ -58,6 +97,7 @@ class ListeningPanel:
     """Only the pending foreground review. Never an acoustic or approval result."""
     engine: str
     language: str
+    task: str
     load: str
     first_callback: int
     recognition: int
@@ -71,7 +111,11 @@ class ListeningPanel:
         panel = EnginePanel.read(labels)
         if not panel or not panel.decision or not panel.answer:
             return None
-        if panel.answer.task != 'chat' or panel.answer.validation != 'validated':
+        scope = [label for label in labels if label.startswith('Listening check · ')]
+        if len(scope) != 1 or panel.answer.validation != 'validated':
+            return None
+        task = scope[0].split(' · ', 2)[1]
+        if task != panel.answer.task or task not in {'short', 'chat', 'document'}:
             return None
         headers = [line for line in labels if line.endswith(' ms to playback callback')]
         durations = [line for line in labels if ' · Recognition ' in line and ' · Playback complete ' in line]
@@ -89,11 +133,165 @@ class ListeningPanel:
                 or lang != panel.answer.register or lang != panel.decision.register):
             return None
         load, *stages = timing.groups()
-        row = cls(engine, lang, load, int(first), *map(int, stages))
+        row = cls(engine, lang, task, load, int(first), *map(int, stages))
         # Synthesis and planning use the app monotonic clock. Acquisition
         # and UI work can add time outside the measured intervals.
         elapsed = row.first_callback - row.recognition
-        if (elapsed <= 0 or row.recognition > 30000 or row.completion < elapsed or
+        if (min(row.decision,row.generation) <= 0 or elapsed <= 0 or row.recognition > 30000 or row.completion < elapsed or
                 row.decision + row.generation + row.synthesis > elapsed + 5):
             return None
         return row
+
+
+@dataclass(frozen=True)
+class ReviewHistory:
+    engine: str
+    register: str
+    task: str
+    load_ms: int | None
+    resident_ms: int | None
+    status: str
+
+    @classmethod
+    def read(cls, labels):
+        # Only measurements from the reloaded panel.
+        rows = []
+        seen = set()
+        for label in labels:
+            if ' · Load ' not in label or ' · Resident ' not in label:
+                continue
+            matched = re.fullmatch(
+                r'([^·]+) · (en|hi|mixed) · (short|chat|document) · Load (pending|\d+ ms)'
+                r' · Resident (pending|\d+ ms) · (Both reviews recorded|Review pending|[1-9]\d* unsuccessful)',
+                label)
+            if not matched:
+                return None
+            engine, lang, task, cold, warm, status = matched.groups()
+            key = (engine,lang,task)
+            if engine not in MODELS or engine == 'SmolLM2 360M' or key in seen:
+                return None
+            seen.add(key)
+            first, second = [None if value == 'pending' else int(value.split()[0]) for value in (cold,warm)]
+            if first is None and second is None or first == 0 or second == 0:
+                return None
+            if status == 'Both reviews recorded' and not (first and second and max(first,second) <= 3200):
+                return None
+            rows.append(cls(*key,first,second,status))
+        return tuple(rows) or None
+
+
+def inspect_panel(labels, view, requested=None):
+    # One foreground snapshot can report callbacks or labels, never audible output.
+    panel = EnginePanel.read(labels)
+    if not panel:
+        return None
+    if view == 'history':
+        rows = ReviewHistory.read(labels)
+        if rows and (requested is None or all(r.task == requested for r in rows)):
+            return rows
+        return None
+    routes = panel.matched_routes(labels)
+    if not routes or requested and routes[1].routed != requested:
+        return None
+    if view == 'routes':
+        return routes
+    if view != 'pending' or any(r.selected != r.completed for r in routes):
+        return None
+    pending = ListeningPanel.read(labels)
+    if pending and pending.task == routes[1].routed:
+        return pending
+
+
+@dataclass(frozen=True)
+class AutomaticSnapshot:
+    # Only structured labels, never user input.
+    process: int
+    task: str
+    history: tuple[ReviewHistory, ...]
+    routes: tuple[Route, Route] | None
+
+    @classmethod
+    def parse(cls, labels, process, task):
+        if type(process) is not int or process < 1 or task not in {'short', 'chat', 'document'}:
+            return None
+        # Keep an isolated audition or any timing-only screen out of normal usage.
+        if any(label.endswith(' ms to playback callback') or
+               label.startswith(('Cancel listening check', 'I heard and verified this reply',
+                                 'Incorrect, late or missing audio')) for label in labels):
+            return None
+        scope = [label for label in labels if label.startswith('Listening check · ')]
+        if len(scope) != 1 or not scope[0].startswith('Listening check · ' + task + ' · '):
+            return None
+        if sum(label.startswith('Enable one isolated listening check') for label in labels) != 1:
+            return None
+        history = inspect_panel(labels, 'history', task)
+        panel = EnginePanel.read(labels)
+        if not panel or not history:
+            return None
+        routes = None
+        if panel.decision or panel.answer:
+            routes = panel.matched_routes(labels)
+            if not routes or routes[1].routed != task:
+                return None
+        elif any(' → ' in label for label in labels):
+            return None
+        return cls(process, task, tuple(sorted(history, key=lambda r: (r.engine, r.register))), routes)
+
+
+@dataclass(frozen=True)
+class RestartObservation:
+    history: ReviewHistory
+    decision: Route
+    response: Route
+
+    @property
+    def disposition(self):
+        if any(r.selected != r.completed for r in (self.decision, self.response)):
+            return 'fallback observed'
+        if all(r.completed == self.history.engine for r in (self.decision, self.response)):
+            return 'matching engine labels'
+        return 'different selection'
+
+    @classmethod
+    def compare(cls, before, reloaded, after, engine, register):
+        if not all(isinstance(row, AutomaticSnapshot) for row in (before, reloaded, after)):
+            return None
+        if before.process == reloaded.process or reloaded.process != after.process:
+            return None
+        if reloaded.routes or not after.routes or before.task != reloaded.task or before.task != after.task:
+            return None
+        if before.history != reloaded.history or before.history != after.history:
+            return None
+        matched = [h for h in after.history if h.engine == engine and h.register == register
+                   and h.task == after.task and h.status == 'Both reviews recorded']
+        if len(matched) != 1 or any(route.register != register for route in after.routes):
+            return None
+        return cls(matched[0], *after.routes)
+
+
+@dataclass(frozen=True)
+class MatchedCallbacks:
+    # Foreground observations only. A human must independently judge audio.
+    load: ListeningPanel
+    resident: ListeningPanel
+    history: ReviewHistory
+
+    @classmethod
+    def compare(cls, cold, warm, panel):
+        if not isinstance(panel, AutomaticSnapshot):
+            return None
+        if not all(isinstance(row, ListeningPanel) for row in (cold, warm)):
+            return None
+        if cold.load != 'Model load' or warm.load != 'Resident model':
+            return None
+        scope = cold.engine, cold.language, cold.task
+        if scope != (warm.engine, warm.language, warm.task) or panel.task != cold.task:
+            return None
+        if any(not 0 < row.first_callback <= 3200 for row in (cold, warm)):
+            return None
+        recorded = [h for h in panel.history if (h.engine, h.register, h.task) == scope]
+        if len(recorded) != 1 or recorded[0].status != 'Both reviews recorded':
+            return None
+        if (recorded[0].load_ms, recorded[0].resident_ms) != (cold.first_callback, warm.first_callback):
+            return None
+        return cls(cold, warm, recorded[0])

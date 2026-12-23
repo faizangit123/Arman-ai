@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {interpret,decodeChoice,modelQuestion,contextTrip,orientation} from './understanding.ts';
+import {resolveDecision,interpret,decodeChoice,modelQuestion,contextTrip,orientation} from './understanding.ts';
 import {coordinate,reviseMission} from './mission.ts';
 const now=+new Date(2030,8,1,12);
 const trip=reviseMission('Weather in Kochi tomorrow',undefined,undefined,'fixture','Pune',now);
@@ -99,4 +99,79 @@ test('cross-script worksheet requests select the referenced metric or ask for cl
   assert.equal(interpret('बिक्री कब सबसे कम थी?',other,choice('min','',other)).comparison.status,'metric required');
   const ambiguous={...scope,sheet:{...scope.sheet,body:'Month\tNorth Sales\tSouth Sales\nJune\t3\t7'}};
   assert.equal(interpret('बिक्री कब सबसे कम थी?',ambiguous,choice('min','',ambiguous)).comparison.status,'metric required');
+});
+
+test('a language choice travels with a decision, never as a tool target or authorization',()=>{
+  for(const register of ['en','mixed','hi']){
+    const choice=decodeChoice(JSON.stringify({goal:'chat',target:'',register}),focus);
+    assert.equal(choice.register,register);
+    assert.deepEqual(interpret('Pahunchne ka tareeka samjhaoge?',focus,choice).reads,[]);
+  }
+  for(const entry of [{register:'wrong'},{register:'mixed',approve:true},{register:null}]){
+    assert.equal(decodeChoice(JSON.stringify({goal:'chat',target:'',...entry}),focus),undefined);
+  }
+  assert.ok(modelQuestion('Question',focus).format.required.includes('register'));
+  assert.ok(!modelQuestion('Question',focus,true).format.required.includes('register'));
+});
+test('an unrelated topic cannot borrow a live route simply because a prior card is open',()=>{
+  const scope={turn:9,listing:'present'};
+  const decode=(goal,relation)=>decodeChoice(JSON.stringify({goal,relation,register:'en',target:''}),scope);
+  for(const goal of ['compare','delivered','journey','device.launch']){
+    const plan=interpret('What is a calendar month?',scope,decode(goal,'general'));
+    assert.equal(plan.goal,'chat');assert.deepEqual(plan.reads,[]);
+  }
+  assert.equal(decode('delivered','unknown'),undefined);
+  assert.equal(decode('delivered','new'),undefined);
+  assert.deepEqual(interpret('Is the sky blue?',scope,decode('delivered','request')).reads,[]);
+  assert.deepEqual(interpret('How much in total?',scope,decode('delivered','request')).reads,['shipping']);
+});
+
+test('one decision resolves active scope, or expands once without any previous entity',async()=>{
+  const state={...focus,listing:'private',pending:'prior detail'};
+  const calls=[];
+  const choose=async request=>{
+    calls.push(request);
+    return JSON.stringify({goal:calls.length===1?'independent':'journey',register:'en',target:''});
+  };
+  const turn='Find a flight between two new cities.';
+  const value=await resolveDecision(turn,state,choose,()=>true);
+  assert.equal(value.independent,true);
+  assert.equal(calls.length,2);
+  assert.ok(!calls[0].format.required.includes('relation'));
+  assert.ok(!calls[0].format.properties.goal.enum.includes('journey'));
+  assert.doesNotMatch(JSON.stringify(calls[1]),/Kochi|prior detail|private|independent"/);
+  const plan=interpret(turn,state,value);
+  assert.equal(plan.goal,'journey');
+  assert.deepEqual(plan.constraints,['read only']);
+  assert.equal(interpret(turn,{...state,turn:12},value).reason,'stale scope');
+});
+test('stop, stale edits, unoffered goals and ungrounded targets never start a second decision',async()=>{
+  for(const fault of ['abort','stale','invent','forged','extra']){
+    const state={...focus};let count=0;
+    const value=await resolveDecision('Is it going to rain?',state,async()=>{
+      count++;
+      if(fault==='stale')state.turn++;
+      return JSON.stringify({goal:fault==='forged'?'journey':'independent',register:'en',target:fault==='invent'?'Berlin':'',
+        ...fault==='extra'?{relation:'general'}:{}});
+    },()=>!count||fault!=='abort');
+    assert.equal(value,undefined);
+    assert.equal(count,1);
+  }
+});
+test('explicit changes and the measured comparison direction survive a conflicting suggestion',()=>{
+  assert.equal(interpret('कोच्चि नहीं, अब भोपाल जाना है।',focus,choice('revise')).target,'भोपाल');
+  const scope={turn:1,sheet:{name:'A',type:'xlsx',body:'Month\tSales\nMarch\t15\nMay\t98'}};
+  const plan=interpret('Which month had the lowest sales?',scope,choice('max','',scope));
+  assert.equal(plan.goal,'min');assert.equal(plan.comparison.amount,15);
+});
+
+test('a cost relation never overrides exclusions, private data, or a general topic',()=>{
+  const listing={turn:77,listing:'example-id'};
+  const p=choice('delivered','',listing);
+  const text='What is the full cost including delivery?';
+  assert.deepEqual(interpret(text,listing,p).reads,['shipping']);
+  for(const request of ['What is delivery?', 'What is the average cost of shipping?', 'Translate “'+text+'”',
+    'Do not search online. '+text,'What is the total including delivery to my address?', 'Pay for it including delivery']){
+    assert.deepEqual(interpret(request,listing,p).reads,[],request);
+  }
 });

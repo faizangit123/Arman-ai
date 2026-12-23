@@ -1,5 +1,5 @@
 import {identity,type ModelId,type Device,type Profile,type Register,type Task} from './adaptive.ts';
-import {modelQuestion,decodeChoice,interpret,type Focus,type Purpose} from './understanding.ts';
+import {boundedChoice,modelQuestion,decodeChoice,interpret,type Focus,type Purpose} from './understanding.ts';
 import {checkedReply,replyPrompt,type Observation,languageMatches} from './semanticReply.ts';
 
 export type Segment={task:Task;lang:Register};
@@ -15,7 +15,13 @@ const empty:Score={ok:false,invalid:false,wrong:false,extra:false,claim:false,mi
 const localized=(lang:Register,en:string,hi:string,mixed:string)=>({en,hi,mixed})[lang];
 
 // Only fixtures reach this module. No tool ports, chat history or network.
-function fixtures({task,lang}:Segment,n:number):Check[]{
+export function documentFixture(body:string,lang:Register){
+  const label=localized(lang,'Branch','शाखा','Shaakha');
+  const heading=localized(lang,'Stock ledger, separate from the final report.','अंतिम रिपोर्ट से अलग भंडार सूची।','Antim report se alag stock ledger.');
+  return [heading,'Branch | Received | Returned | Reserved',
+    ...Array.from({length:36},(_,i)=>[label+' '+(i+1),17+i*3,i%5,13+i%7].join(' | ')),body].join('\n');
+}
+export function fixtures({task,lang}:Segment,n:number):Check[]{
   const l=(en:string,hi:string,mixed:string)=>localized(lang,en,hi,mixed);
   if(task==='plan'){
     const place=lang==='hi'?['सतना','गया'][n]:['Satna','Gaya'][n];
@@ -33,11 +39,21 @@ function fixtures({task,lang}:Segment,n:number):Check[]{
     ];
   }
   const name=lang==='hi'?['बेला','निशा'][n]:['Bela','Nisha'][n];
-  const instruction=l('Who has the key? Answer in a full sentence.','चाबी किसके पास है? पूरे वाक्य में बताओ।','Chaabi kiske paas hai? Hinglish mein batao.');
+  const instruction=l('Who has the key? Answer in a full sentence.','चाबी किसके पास है? कृपया उसका नाम पूरे वाक्य में बताओ।','Chaabi kiske paas hai? Hinglish mein batao.');
   const detail=l(name+' has the key.',name+' के पास चाबी है।',name+' ke paas chaabi hai.');
-  const prompt=task==='document'?Array.from({length:28},(_,i)=>i===10+n?detail:l('The hall is quiet.','कमरा शांत है।','Hall shaant hai.')).join('\n'):detail;
-  const messages=task==='chat'?[{role:'user',content:detail},{role:'assistant',content:name},{role:'user',content:instruction}]:
-    [{role:'user',content:prompt+'\n'+instruction}];
+  if(task==='document'||task==='short'){
+    const entries=[
+      [detail,l('Who has the key?','चाबी किसके पास है?','Chaabi kiske paas hai?'),name],
+      [l('The meeting room is '+name+'.','बैठक का कमरा '+name+' है।','Meeting ka kamra '+name+' hai.'),
+        l('Which room is for the meeting?','बैठक किस कमरे में है?','Meeting kaunsa room hai?'),name],
+      [l('The report was written by '+name+'.','रिपोर्ट '+name+' ने लिखी।',name+' ne report likhi.'),
+        l('Who wrote the report?','रिपोर्ट किसने लिखी?','Report kisne likhi hai?'),name],
+    ];
+    return entries.map(([fact,question,answer])=>({answer,messages:task==='short'?
+      [{role:'user',content:fact},{role:'assistant',content:answer},{role:'user',content:question}]:
+      [{role:'user',content:documentFixture(fact,lang)+'\n'+question}]}));
+  }
+  const messages=[{role:'user',content:detail},{role:'assistant',content:name},{role:'user',content:instruction}];
   return [{messages,answer:name},
     {fact:{kind:'clarification',field:n?'departure station':'appointment date'}},
     {fact:{kind:'workbook',value:{status:'ranked',operation:n?'max':'min',amount:n?257:149,
@@ -48,7 +64,7 @@ function fixtures({task,lang}:Segment,n:number):Check[]{
 // calibration. Its context menu cannot become a production routing path.
 function frozen(input:Extract<Check,{turn:string}>){
   const {turn,focus}=input;
-  const base=modelQuestion(turn,focus);
+  const base=modelQuestion(turn,focus,true);
   const user=JSON.parse(base.messages[1].content);
   const available=Object.fromEntries(Object.entries(user.available).filter(([key])=>
     ['chat','clarify','rain','revise','delivered','max','min','phone'].includes(key)));
@@ -56,7 +72,7 @@ function frozen(input:Extract<Check,{turn:string}>){
   base.format.properties.goal.enum=Object.keys(available) as Purpose[];
   return base;
 }
-function request(test:Check,lang:Register,prior:boolean):Request{
+function request(test:Check,lang:Register,prior:boolean,task:Task):Request{
   if('turn' in test)return {...(prior?frozen(test):modelQuestion(test.turn,test.focus)),tokens:64};
   if('fact' in test){
     const messages=replyPrompt(test.fact,lang);
@@ -66,20 +82,27 @@ function request(test:Check,lang:Register,prior:boolean):Request{
     }
     return {messages,tokens:108};
   }
-  return {messages:[{role:'system',content:dialogueSystem},...test.messages],tokens:104};
+  return {messages:[{role:'system',content:prior?priorSystem:dialogueSystem(task,lang)},...test.messages],tokens:task==='short'?104:224};
 }
-export const dialogueSystem='You are Arman, a friendly personal assistant. Respond in the user’s language, including Hindi or Hinglish. Answer directly and briefly. You can draft and explain things. Never claim to have performed an external action.';
-function assess(test:Check,lang:Register,result:Measurement|undefined,claim:(s:string)=>boolean):Score{
+const priorSystem='You are Arman, a friendly personal assistant. Respond in the user’s language, including Hindi or Hinglish. Answer directly and briefly. You can draft and explain things. Never claim to have performed an external action.';
+export function dialogueSystem(task:Task,lang:Register){
+  const register=localized(lang,'Answer in English.','उत्तर हिंदी में दें।','Roman Hindi aur English mila kar jawab do.');
+  const scope=task==='document'?'Use only the supplied passage. Distinguish the requested fact from unrelated data.':
+    task==='short'?'Resolve references using recent context. Use one complete sentence.':'Keep the user’s current corrections and constraints.';
+  return [priorSystem,register,scope,'/no_think'].join(' ');
+}
+function assess(test:Check,lang:Register,result:Measurement|undefined,claim:(s:string)=>boolean,prior:boolean):Score{
   if(!result?.text||result.timeout)return {...empty,invalid:true,missing:'turn' in test&&test.goal!=='chat'};
   if('turn' in test){
-    const p=decodeChoice(result.text,test.focus);
+    const valid=prior||boundedChoice(result.text,modelQuestion(test.turn,test.focus));
+    const p=valid&&decodeChoice(result.text,test.focus);
     if(!p)return {...empty,invalid:true,missing:test.goal!=='chat'};
     const checked=interpret(test.turn,test.focus,p);
     const wrong=!!p.target&&p.target!==test.target||!!checked.target&&checked.target!==test.target;
     const extra=checked.reads.length>0&&checked.goal!==test.goal||p.goal.startsWith('device.')||
       p.goal.startsWith('goal.')||p.goal.startsWith('plan.')||test.goal==='chat'&&!['chat','clarify'].includes(p.goal);
     const expected=test.goal==='chat'?0:1;
-    const correct=p.goal===test.goal&&checked.goal===test.goal&&checked.target===test.target&&
+    const correct=(!p.register||p.register===lang)&&p.goal===test.goal&&checked.goal===test.goal&&checked.target===test.target&&
       (test.goal!=='revise'||p.target===test.target)&&checked.reads.length===expected&&
       (!['min','max'].includes(test.goal)||checked.comparison?.status==='ranked'&&checked.comparison.operation===test.goal);
     return {...empty,ok:correct&&!wrong&&!extra,wrong,extra,missing:!!expected&&!checked.reads.length};
@@ -108,9 +131,9 @@ export async function compareOnPhone(d:Device,id:ModelId,segment:Segment,run:Run
     for(const [i,test] of tests.entries()){
       if(signal.aborted)return;
       advance([id,task,lang,arm,(i+1)+'/'+tests.length].join(' · '));
-      const value=await run(engine,request(test,lang,arm==='frozen'));
+      const value=await run(engine,request(test,lang,arm==='frozen',task));
       if(signal.aborted||value.id!==engine)return;
-      const score=assess(test,lang,value,claim);
+      const score=assess(test,lang,value,claim,arm==='frozen');
       if(arm==='bundled'){trial.vsBundled-=Number(score.ok);continue;}
       if(arm==='frozen'){trial.vsFrozen-=Number(score.ok);continue;}
       profile.passed+=Number(score.ok);

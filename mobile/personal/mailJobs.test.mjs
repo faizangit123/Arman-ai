@@ -65,5 +65,25 @@ test('Android registration failure never reports scheduling success and cancelle
   await assert.rejects(denied.api.addMailJob('send',review,Date.now()+60000),/declined/);
   assert.equal((await denied.api.mailJobs()).length,0);
   const f=fixture({stored:JSON.stringify(pending),send:()=>assert.fail('cancelled submission')});
-  await f.api.cancelMailJob(1);await f.fire();assert.equal((await f.api.mailJobs())[0].state,'cancelled');
+  await f.api.cancelMailJob((await f.api.mailJobs())[0],()=>true);await f.fire();assert.equal((await f.api.mailJobs())[0].state,'cancelled');
+});
+
+test('mail controls compare the displayed revision, fail closed after interruption and cannot replay a send',async()=>{
+  const follow={...pending.items[0],kind:'follow',thread:'chain',message:'ref',state:'needs attention'};
+  const arms=[];
+  const f=fixture({stored:JSON.stringify({next:3,items:[follow,{...pending.items[0],id:2}]}),arm:async id=>arms.push(id)});
+  const [send,check]=await f.api.mailJobs();
+  await assert.rejects(f.api.cancelMailJob({...send,due:send.due+1},()=>true));
+  await assert.rejects(f.api.cancelMailJob(send,()=>false));
+  await assert.rejects(f.api.retryReplyCheck(send,()=>true));
+  await assert.rejects(f.api.retryReplyCheck({...check,thread:'changed'},()=>true));
+  await assert.rejects(f.api.retryReplyCheck(check,()=>false));
+  assert.deepEqual(arms,[]);
+  const retry=await f.api.retryReplyCheck(check,()=>true);
+  assert.equal(retry.state,'waiting');
+  await assert.rejects(f.api.retryReplyCheck(check,()=>true));
+  assert.deepEqual(arms,[1]);
+  const removed=await f.api.cancelMailJob(send,()=>true);
+  assert.equal(removed.state,'cancelled');
+  await assert.rejects(f.api.cancelMailJob(send,()=>true));
 });

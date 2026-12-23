@@ -1,6 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {viewport,sheetGeometry} from './viewport.ts';
+import {viewport,sheetGeometry,sourceColumns} from './viewport.ts';
+test('source comparisons fit their own pane after rotation, split screen and font changes',()=>{
+  for(const [width,scale,n] of [[290,1,1],[580,1,1],[584,1,2],[900,1.5,2],[900,2,1],[325,2,1],[NaN,1,1]]){
+    assert.equal(sourceColumns(width,scale,2),n);
+    assert.equal(sourceColumns(width,scale,1),1);
+  }
+});
 import {dockLayout,stageSize} from './ivoryLogic.ts';
 
 test('Android window and measured frame reconcile rotation, keyboard and compact panel',()=>{

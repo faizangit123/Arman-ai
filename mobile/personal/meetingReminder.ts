@@ -75,10 +75,6 @@ export function reviewedTime(link:MeetingLink,at:number,now=Date.now()){
     throw Error('Choose a future alert within one day before the meeting.');
   return {body:link.title,meeting:link,at,key:alertKey(link,at)};
 }
-export function reviewText(spec:MeetingDraft){
-  return 'Remind you to attend '+spec.meeting.title+'? The meeting starts '+new Date(spec.meeting.start).toLocaleString()+
-    '. I’ll alert you at '+new Date(spec.at).toLocaleString()+'. Say “set it”, change the time or cancel.';
-}
 export function matchingAlert(rows:Scheduled[],spec:MeetingDraft){
   const matches=rows.filter(r=>r.identifier===spec.key||r.content.data?.repeatKey===spec.key);
   if(!matches.length)return false;
@@ -91,28 +87,33 @@ export function matchingAlert(rows:Scheduled[],spec:MeetingDraft){
 export function asksForReceipt(text:string){
   return /^(?:reminder (?:lag gaya|set hua)|रिमाइंडर लग गया|did you set (?:it|(?:my |the )?(?:meeting )?reminder)|(?:when is|check|verify|show(?: me)?) (?:my |the )?meeting reminders?|is (?:my |the )?meeting reminder (?:set|scheduled))[.!?]*$/i.test(text.trim());
 }
+export type ScheduleEvidence=
+  |{state:'unverified'}|{state:'empty'}
+  |{state:'listed';count:number;next:MeetingDraft;enabled:boolean;calendar:'current'|'changed'|'unverified'};
 // Read Android's schedule on every request, including a fresh process. Never recreate a missing entry.
-export async function meetingReceipt(rows:Scheduled[],enabled:boolean,lookup:Lookup,now=Date.now()){
+export async function meetingReceipt(rows:Scheduled[],enabled:boolean,lookup:Lookup,now=Date.now()):Promise<ScheduleEvidence>{
   const entries:MeetingDraft[]=[];
   for(const row of rows){
     const data=row.content.data;
     const key=data?.repeatKey;
-    if(typeof key!=='string'||!key.startsWith('meeting-'))continue;
+    if(typeof key!=='string'||!key.startsWith('meeting-')){
+      if(row.identifier.startsWith('meeting-'))return {state:'unverified'};
+      continue;
+    }
     const at=data?.at;
     if(typeof at==='number'&&at<=now)continue;
     const parts=/^meeting-(\d+)-(\d+)-[\d.]+$/.exec(key);
-    if(!parts||typeof at!=='number'||!row.content.body) return 'I can’t verify this alert. Check Reminders.';
+    if(!parts||typeof at!=='number'||!row.content.body) return {state:'unverified'};
     const meeting={id:parts[1],start:Number(parts[2]),title:row.content.body,source:'live:'+parts[1]+':'+parts[2]};
     const spec={key,at,body:meeting.title,meeting};
-    if(key!==alertKey(meeting,at)||!Number.isSafeInteger(at)||at>=meeting.start)return 'I can’t verify this alert. Check Reminders.';
-    matchingAlert(rows,spec);
+    if(key!==alertKey(meeting,at)||!Number.isSafeInteger(at)||at>=meeting.start)return {state:'unverified'};
+    try{if(!matchingAlert(rows,spec))return {state:'unverified'};}catch{return {state:'unverified'};}
     entries.push(spec);
   }
-  if(!entries.length)return 'I found no upcoming meeting reminder in Android. No new reminder was created.';
+  if(!entries.length)return {state:'empty'};
   const next=entries.sort((a,b)=>a.at-b.at)[0];
-  const label='Android lists '+entries.length+' upcoming meeting reminder'+(entries.length===1?'':'s')+'. Next is '+next.body+' at '+new Date(next.at).toLocaleString()+'. ';
-  const warning=enabled?'':'Notifications are off. ';
+  const evidence={state:'listed' as const,count:entries.length,enabled,next};
   try{await validateAlert(next.meeting,next.at,lookup,now);}
-  catch(error){return label+warning+(error instanceof MeetingChanged?'The meeting changed or is no longer visible. Review this alert in Reminders.':'I couldn’t recheck the calendar.');}
-  return label+warning+'Meeting starts '+new Date(next.meeting.start).toLocaleString()+'.';
+  catch(error){return {...evidence,calendar:error instanceof MeetingChanged?'changed':'unverified'};}
+  return {...evidence,calendar:'current'};
 }

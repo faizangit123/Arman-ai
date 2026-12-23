@@ -16,7 +16,7 @@ def run():
     if scratch.drive.upper() != "D:" or os.environ.get("OLLAMA_NO_CLOUD") != "1":
         raise RuntimeError("Use the isolated D profile with cloud disabled.")
     scratch=scratch/("talk-"+os.environ["ARMAN_TALK_REV"])
-    if os.environ["ARMAN_TALK_REV"]=="decision-v3-reviews" and (scratch/"direct-results.json").exists():
+    if os.environ["ARMAN_TALK_REV"] in {"decision-v3-reviews","decision-v3-meaning","decision-v3-meaning-registers","decision-v3-meaning-context","decision-v3-meaning-scope","decision-v3-meaning-isolated","decision-v3-meaning-focus","decision-v3-meaning-cost"} and (scratch/"direct-results.json").exists():
         scratch=scratch.with_name(scratch.name+"-"+str(time.time_ns()))
     print(scratch,flush=True)
     scratch.mkdir(exist_ok=True)
@@ -29,10 +29,11 @@ def run():
                       GGML_BACKEND_PATH=str(runtime))
     live = os.environ["ARMAN_TALK_REV"] == "live"
     paired = os.environ["ARMAN_TALK_REV"].startswith("decision-")
-    reviews=os.environ["ARMAN_TALK_REV"]=="decision-v3-reviews"
+    meaning=os.environ["ARMAN_TALK_REV"] in {"decision-v3-meaning","decision-v3-meaning-registers","decision-v3-meaning-context","decision-v3-meaning-scope","decision-v3-meaning-isolated","decision-v3-meaning-focus","decision-v3-meaning-cost"}
+    reviews=meaning or os.environ["ARMAN_TALK_REV"]=="decision-v3-reviews"
     script = "replyScore.mjs" if reviews else "decisionScore.mjs" if paired else "talkEvaluation.mjs"
     audit=os.environ["ARMAN_TALK_REV"]=="decision-v3-audit"
-    cases=[] if live else json.loads(subprocess.check_output(["node","--experimental-strip-types",str(Path(__file__).with_name(script))]))
+    cases=[] if live or meaning else json.loads(subprocess.check_output(["node","--experimental-strip-types",str(Path(__file__).with_name(script))]))
     if audit:
         frozen=Path(os.environ['ARMAN_FROZEN']).resolve()
         if frozen.drive.upper()!='D:' or not frozen.name.startswith('arman-frozen-'):
@@ -57,7 +58,7 @@ def run():
                 if hashlib.file_digest(f,"sha256").hexdigest()!="7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5":
                     raise RuntimeError("4B digest mismatch")
             models.insert(0,("Qwen3-4B",four,99))
-    if audit or reviews:
+    if (audit or reviews) and not meaning:
         models=models[:1]
     for name,model,layers in models:
         result={"model":name,"outputs":[]}
@@ -91,6 +92,12 @@ def run():
                 else:
                     raise TimeoutError("model startup")
                 result["load_ms"]=round((time.monotonic()-started)*1000)
+                if meaning:
+                    replay=Path(__file__).with_name('meaningAudit.mjs')
+                    observed=subprocess.check_output(['node','--experimental-strip-types',str(replay),str(port),str(result["load_ms"])],
+                                                     cwd=root,timeout=360)
+                    result['outputs']=json.loads(observed)
+                    print(name,len(result['outputs']),flush=True)
                 if live:
                     subprocess.run(["node","--experimental-strip-types",str(Path(__file__).with_name("livePlanner.mjs")),str(port)],
                                    cwd=root,check=True,timeout=90)

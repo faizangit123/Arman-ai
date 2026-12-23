@@ -9,7 +9,7 @@ export type ModelId=typeof catalogue[number][0];
 export type Mode='auto'|ModelId;
 export type Task='chat'|'short'|'plan'|'document';
 export type Register='en'|'hi'|'mixed';
-export type Need={voicePath?:string;task:Task;lang:Register;voice:boolean;length:number};
+export type Need={requested?:Task;voicePath?:string;task:Task;lang:Register;voice:boolean;length:number};
 export type Device={available:number;total:number;threshold:number;free:number;low:boolean;
   heat:number;battery:number;charging:boolean;saver:boolean;cores:number;abi:string;sdk:number;classKey:string;
   installed:ModelId[];blocked:ModelId[];busy:boolean;partial:string;bytes:number;metered:boolean};
@@ -18,15 +18,36 @@ export type Device={available:number;total:number;threshold:number;free:number;l
 export type Trial={runs:number;wins:number;losses:number;vsBundled:number;vsFrozen:number;
   wrongTargets:number;unrequested:number;falseClaims:number;voiceVerified:boolean;
   examples:number;timeouts:number;missing:number;invalid:number;fallbacks:number};
-export type Profile={provenance?:string;stages?:import('./audioEvidence').VoiceStages;voicePath?:string;audioPasses?:number;audioFailures?:number;audioAt?:number;trial?:Trial;key:string;task:Task;lang:Register;count:number;passed:number;unsafe:number;peak:number;
+export type VoiceSample={at:number;ms:number;stages:import('./audioEvidence').VoiceStages};
+export type Profile={cold?:VoiceSample;warm?:VoiceSample;provenance?:string;stages?:import('./audioEvidence').VoiceStages;voicePath?:string;audioPasses?:number;audioFailures?:number;audioAt?:number;trial?:Trial;key:string;task:Task;lang:Register;count:number;passed:number;unsafe:number;peak:number;
   tail:number;load:number;rate:number;charge?:number;voiceMs?:number;voiceCount?:number;at:number};
 export const model=(id:ModelId)=>catalogue.find(r=>r[0]===id)??catalogue[0];
-export function classify(text:string,task:Task='plan',voice=false):Need{
-  const lang=/[\u0900-\u097f]/.test(text)?(/[a-z]/i.test(text)?'mixed':'hi'):
-    /\b(?:kal|aaj|mera|meri|mujhe|karna|karo|hain?|aur|ki|ka|kya|sirf|nahi|baarish|baad|batao|chahiye|bhi|yaad|ruko|liye)\b/i.test(text)?'mixed':'en';
-  return {task:task==='chat'?(text.length>650?'document':text.length<40?'short':'chat'):task,voice,lang,length:text.length};
+export type AnswerTask=Exclude<Task,'plan'>;
+export type LanguageContext={locale?:string;previous?:Register;recognizer?:string};
+export function classify(text:string,task:Task='plan',voice=false,context:LanguageContext={}):Need{
+  const normalized=text.normalize('NFC').trim().replace(/\s+/g,' ');
+  const devanagari=/\p{Script=Devanagari}/u.test(normalized);
+  const latin=/[a-z]/i.test(normalized);
+  // Context helps resolve transliteration and terse corrections. Never infer
+  // document work from serialized chat templates, roles or language labels.
+  const hints=[context.locale,context.recognizer].filter(Boolean).join(' ');
+  const mixed=/\b(?:kal|aaj|mera|meri|mujhe|karna|karo|hain?|aur|ki|ka|kya|sirf|nahi|baarish|baad|batao|chahiye|bhi|yaad|ruko|liye|sabse|kitn\w*|kahan|kaun\w*|bata\w+|zara|sakte|sakogi|milega|mein|tha|thi|kab|kuch|dikha\w*|chalo|rakho)\b/i.test(normalized);
+  const english=/\b(?:what|when|why|which|where|please|would|could|does|should|the|your|their|this|that)\b/i.test(normalized);
+  const lang:Register=devanagari?(latin?'mixed':'hi'):mixed||latin&&!english&&
+    (/hinglish|mixed|(?:^|\s)hi(?:[-_ ]|$)/i.test(hints)||context.previous==='mixed')?'mixed':'en';
+  const length=Array.from(normalized).length;
+  return {requested:task,task:task==='chat'?(length>650?'document':length<40?'short':'chat'):task,voice,lang,length};
 }
-export const identity=(d:Device,id:ModelId,ctx:number)=>['v3-matched-3',model(id)[6],d.abi,d.sdk,d.classKey,d.cores,'llama.rn-0.8.0','cpu',ctx].join('/');
+export function measuredBoth(p:Profile){
+  const {cold,warm}=p;
+  if(!cold||!warm||cold.at===warm.at||!p.audioAt||Math.max(cold.at,warm.at)!==p.audioAt||
+     cold.stages?.loadState!=='load'||warm.stages?.loadState!=='resident')return false;
+  return [cold,warm].every(s=>Number.isSafeInteger(s.at)&&s.at>=p.at&&s.ms>0&&s.ms<=3200&&
+    s.ms<=p.voiceMs!&&s.ms>s.stages.recognition&&s.stages.path===p.voicePath&&
+    [s.stages.recognition,s.stages.decision,s.stages.generation,s.stages.synthesis,s.stages.completion].every(v=>Number.isFinite(v)&&v>=0)&&
+    s.stages.completion>=s.ms-s.stages.recognition);
+}
+export const identity=(d:Device,id:ModelId,ctx:number)=>['v4-matched-voice-9',model(id)[6],d.abi,d.sdk,d.classKey,d.cores,'llama.rn-0.8.0','cpu',ctx].join('/');
 export type Limits={ctx:number;batch:number;threads:number;tokens:number};
 export type Pick=Limits&{id:ModelId;reason:string;until:number;critical:boolean};
 export function headroom(d:Device){
@@ -73,7 +94,7 @@ export function decide(d:Device,n:Need,mode:Mode,rows:Profile[],now:number,loade
       ![proof.runs,proof.wins,proof.losses,proof.vsBundled,proof.vsFrozen].every(Number.isSafeInteger)||
       proof.runs<2||proof.losses<0||proof.wins<=proof.losses||proof.vsBundled<=0||proof.vsFrozen<=0||
       proof.wrongTargets!==0||proof.unrequested!==0||proof.falseClaims!==0||n.voice&&(!n.voicePath||n.voicePath!==p.voicePath||p.stages?.path!==n.voicePath||
-        p.provenance!=='foreground-listener-v1'||![p.stages.recognition,p.stages.decision,p.stages.generation,p.stages.synthesis,p.stages.completion].every(ms=>Number.isFinite(ms)&&ms>=0)||proof.voiceVerified!==true||!Number.isSafeInteger(p.audioPasses)||(p.audioPasses??0)<2||p.audioFailures!==0||!p.audioAt||p.audioAt>now||p.audioAt<p.at)))return [];
+        !measuredBoth(p)||p.provenance!=='foreground-listener-v2'||![p.stages.recognition,p.stages.decision,p.stages.generation,p.stages.synthesis,p.stages.completion].every(ms=>Number.isFinite(ms)&&ms>=0)||proof.voiceVerified!==true||!Number.isSafeInteger(p.audioPasses)||(p.audioPasses??0)<2||p.audioFailures!==0||!p.audioAt||p.audioAt>now||p.audioAt<p.at)))return [];
     const delay=p.tail+(id===loaded?0:p.load);
     if(delay>(n.task==='short'?2800:6800))return [];
     return [{id,delay,quality:p.passed/p.count,peak:p.peak,energy:p.charge??Infinity}];

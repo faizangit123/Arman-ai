@@ -138,6 +138,15 @@ internal object MailPreview {
             "${items.size} supported active alerts, ${readable} with preview text."
         } catch(_:Exception){"Android has not made the current alerts available."}
     }
+    fun previewRows(priorityOnly:Boolean):String {
+        val alerts=active()
+        val service=checkNotNull(MailAlerts.connected)
+        val rows=JSONArray()
+        alerts.filter { selected(service,it) && (!priorityOnly || needsAttention(it)) }.take(8).forEach {
+            rows.put(JSONObject().put("source",source(it)).put("title",title(it).take(140)).put("body",content(it).take(220)))
+        }
+        return rows.toString()
+    }
     fun messages(priorityOnly:Boolean=true):String {
         val alerts=active()
         val service=checkNotNull(MailAlerts.connected)

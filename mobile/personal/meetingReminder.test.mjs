@@ -46,7 +46,7 @@ test('Lead limits, expired times and invalid meeting keys',async()=>{
   await assert.rejects(prepareAlert('other',15,lookup,now));
 });
 
-import {matchingAlert,reviewedTime,reviewText,meetingReceipt,asksForReceipt} from './meetingReminder.ts';
+import {matchingAlert,reviewedTime,meetingReceipt,asksForReceipt} from './meetingReminder.ts';
 const draft=await prepareAlert(source,15,lookup,now);
 const row={identifier:draft.key,content:{body:item.title,data:{repeatKey:draft.key,at:draft.at}}};
 test('Explicit corrections are interpreted only during meeting review',()=>{
@@ -63,9 +63,8 @@ test('A revised clock time retains the original occurrence and replaces the old 
   assert.equal(moved.meeting,draft.meeting);
   assert.equal(moved.body,item.title);
   for(const t of [now,Infinity,item.start,item.start+1])assert.throws(()=>reviewedTime(draft.meeting,t,now));
-  const message=reviewText(moved);
-  assert.ok(message.includes(new Date(moved.at).toLocaleString()));
-  assert.ok(message.includes(new Date(item.start).toLocaleString()));
+  assert.equal(moved.meeting.start,item.start);
+  assert.equal(moved.at,now+1200000);
 });
 test('OS confirmation requires a single matching identifier, text, key and due time',()=>{
   assert.equal(matchingAlert([],draft),false);
@@ -77,12 +76,17 @@ test('OS confirmation requires a single matching identifier, text, key and due t
 });
 test('Restart verifies what Android still lists without scheduling or claiming delivery',async()=>{
   const restored=JSON.parse(JSON.stringify([row]));
-  assert.match(await meetingReceipt(restored,true,lookup,now),/Studio review/);
-  assert.match(await meetingReceipt(restored,false,lookup,now),/Notifications are off/);
-  assert.match(await meetingReceipt(restored,true,async()=>null,now),/changed/);
-  assert.match(await meetingReceipt(restored,true,async()=>{throw Error('denied')},now),/couldn’t recheck/);
-  assert.match(await meetingReceipt(restored,true,lookup,draft.at),/no upcoming/);
-  assert.match(await meetingReceipt([],true,lookup,now),/no upcoming/);
+  const verified=await meetingReceipt(restored,true,lookup,now);
+  assert.equal(verified.next.body,'Studio review');
+  assert.equal(verified.next.key,draft.key);
+  assert.equal(verified.calendar,'current');
+  assert.equal((await meetingReceipt(restored,false,lookup,now)).enabled,false);
+  assert.equal((await meetingReceipt(restored,true,async()=>null,now)).calendar,'changed');
+  assert.equal((await meetingReceipt(restored,true,async()=>{throw Error('denied')},now)).calendar,'unverified');
+  assert.equal((await meetingReceipt(restored,true,lookup,draft.at)).state,'empty');
+  assert.equal((await meetingReceipt([],true,lookup,now)).state,'empty');
+  for(const invalid of [[row,row],[{...row,content:{}}],[{...row,identifier:'another'}]])
+    assert.equal((await meetingReceipt(invalid,true,lookup,now)).state,'unverified');
   assert.deepEqual(restored,[row]);
 });
 test('Receipt checks are separate from permission, edit and approval commands',()=>{

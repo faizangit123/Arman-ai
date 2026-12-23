@@ -3,7 +3,7 @@ import {AppState,Linking,NativeModules,Text,View} from 'react-native';
 import {Action} from './AssistantUI';
 import {d} from './Dashboard';
 import {PhoneTrial} from './PhoneTrialPanel';
-import {requestAudition,discardAudition,reviewAudio,phoneState,choosePhoneModel,setSaver,allowQualification,qualificationEnabled,qualificationStatus} from './onDevice';
+import {listeningHistory,requestAudition,discardAudition,reviewAudio,phoneState,choosePhoneModel,setSaver,allowQualification,qualificationEnabled,qualificationStatus} from './onDevice';
 import {catalogue,upgrade,model,admissible,headroom,type Mode} from './adaptive';
 
 const native=NativeModules.ArmanOnDevice;
@@ -11,6 +11,14 @@ const mb=(v:number)=>Math.ceil(v/1000000)+' MB';
 export function PhoneModelPanel(){
   const [info,set]=useState<Awaited<ReturnType<typeof phoneState>>>();
   const [message,tell]=useState(''),[changing,lock]=useState(false);
+  const [exercise,selectExercise]=useState<'chat'|'short'|'document'>('chat');
+  const [measurements,displayHistory]=useState<Awaited<ReturnType<typeof listeningHistory>>>([]);
+  useEffect(()=>{
+    let current=true;displayHistory([]);
+    if(info?.mode==='auto'&&!info.d.busy)void listeningHistory(info.d,exercise)
+      .then(rows=>{if(current)displayHistory(rows);}).catch(()=>{});
+    return ()=>{current=false;};
+  },[info,exercise]);
   const [trialActive,setTrialActive]=useState(false);
   const [metered,allow]=useState(false),[remove,confirm]=useState<Mode>();
   const [sources,showSources]=useState(false);
@@ -56,6 +64,17 @@ export function PhoneModelPanel(){
     <Text style={d.muted}>Mode · {mode==='auto'?'Automatic':model(mode)[1]}{'\n'}Last decision · {info.lastDecision||'None this session'}{'\n'}Last response · {info.lastAnswer||'None this session'}</Text>
     <Text style={d.muted}>{comparison}</Text>
     {mode==='auto'&&<View style={{gap:6}}>
+      {[info.decisionTrace,info.answerTrace].map((trace,i)=>trace&&<Text key={i} style={d.muted}>
+        {trace.requested} → {trace.routed} · {trace.lang} · {trace.selected?model(trace.selected)[1]:'Pending'} → {trace.completed?model(trace.completed)[1]:'Incomplete'} · {trace.reason}
+      </Text>)}
+      {!info.review&&!info.auditionPending&&<View style={{gap:6}}>
+        {(['short','chat','document'] as const).map(task=><Action key={task} disabled={disabled} primary={task===exercise}
+          title={(task==='short'?'Short question':task==='document'?'Long document':'Grounded reply')+(exercise===task?' · Selected':'')} onPress={()=>selectExercise(task)}/>)}
+      </View>}
+      <Text style={d.muted}>Listening check · {info.review?.uses.find(u=>u.task!=='plan')?.task??(info.auditionPending?info.exercise:exercise)} · One model load and one resident response are required per language and task. For a short question use fewer than 40 characters.</Text>
+      {measurements.filter(row=>row.task===exercise).map(row=><Text key={row.id+row.lang} style={d.muted}>
+        {model(row.id)[1]} · {row.lang} · {row.task} · Load {row.load===undefined?'pending':row.load+' ms'} · Resident {row.resident===undefined?'pending':row.resident+' ms'} · {row.failures?row.failures+' unsuccessful':row.reviewed?'Both reviews recorded':'Review pending'}
+      </Text>)}
       <Text style={d.muted}>Optional offline listening check · use the microphone in the next two minutes to ask which month has the highest or lowest sales. Test data · April 215, May 398, June 126. Only an installed model qualified for planning and replies can participate. Return after playback to review. No recording or transcript is saved.</Text>
       {info.review?<View style={{gap:6}}>
         <Text style={d.label}>{model(info.review.uses[0].id)[1]} · {info.review.uses[0].lang} · {info.review.ms} ms to playback callback</Text>
@@ -64,7 +83,7 @@ export function PhoneModelPanel(){
         {[true,false].map(ok=><Action key={String(ok)} title={ok?'I heard and verified this reply':'Incorrect, late or missing audio'} disabled={disabled}
           onPress={()=>void apply(async()=>{if(!await reviewAudio(ok,info.review!.turn))throw Error('Review expired or no matching device profile.');},'Listener review recorded')}/>)}
       </View>:<Action title={info.auditionPending?'Cancel listening check':'Enable one isolated listening check'} disabled={disabled}
-        onPress={()=>void apply(async()=>info.auditionPending?discardAudition():requestAudition(),info.auditionPending?'Cancelled':'Listening check ready')}/>}
+        onPress={()=>void apply(async()=>info.auditionPending?discardAudition():requestAudition(exercise),info.auditionPending?'Cancelled':'Listening check ready')}/>}
     </View>}
     <Action title={calibrate?'Pause idle comparisons':'Allow idle comparisons while charging'} disabled={changing}
       onPress={()=>void apply(()=>allowQualification(!calibrate),calibrate?'Paused':'Enabled')}/>
