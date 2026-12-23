@@ -86,3 +86,20 @@ export function briefingReads(input:string):ReadTool[]{
   }
   return result.size>1?[...result]:[];
 }
+
+// A compound read cannot be reduced to one unrelated proposal. Apply this
+// only when every clause independently identifies an authorized read and
+// the entire request has been consumed. Do not inherit an object from chat.
+export function explicitBriefing(text:string):ReadTool[]{
+  const scoped=briefingReads(text);
+  const selected=scoped.length?scoped:requestedReads(text);
+  if(selected.length<2||/["“”‘’]|(?:^|\s)(?:if|except|unless|mat|don['’]t|not|without|नहीं|मत)(?=\s|$)/iu.test(text))return [];
+  const input=text.trim().replace(/[.!?।]+$/,'')
+    .replace(/^(?:hey )?arman[, ]+/i,'')
+    .replace(/^(?:(?:please|zara|can you|could you|would you)\s+)*/i,'')
+    .replace(/^(?:(?:read|list|show|check|give|tell)(?: me)?|walk me through|catch me up on)\s+/i,'');
+  const fields=input.split(/\s+(?:and|aur|और|then)\s+|,\s*(?:then\s+)?/i);
+  if(fields.length!==selected.length)return [];
+  const mapped=fields.map(field=>briefingField(field));
+  return selected.every((tool,i)=>mapped[i]===tool)?selected:[];
+}

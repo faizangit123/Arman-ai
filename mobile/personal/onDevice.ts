@@ -2,7 +2,7 @@ import {AppState,NativeModules,type NativeEventSubscription} from 'react-native'
 import {audition,gradeAudio,restoreAudio,textOnly,type InferenceUse,type Audition} from './audioEvidence';
 import type {TurnSample} from './turnTiming';
 import {compareOnPhone,segments,dialogueSystem,documentFixture,type Run} from './qualification';
-import {admissible,classify,decide,catalogue,model,identity,type ModelId,type Device,type Mode,type Need,type AnswerTask,type Profile,type Register,type Task,type Pick} from './adaptive';
+import {admissible,stressed,classify,decide,catalogue,model,identity,type ModelId,type Device,type Mode,type Need,type AnswerTask,type Profile,type Register,type Task,type Pick} from './adaptive';
 import type {LlamaContext} from 'llama.rn';
 import type {Message} from './assistant';
 import * as SecureStore from 'expo-secure-store';
@@ -110,7 +110,9 @@ export async function decideTurn(text:string,focus:Focus,signal:AbortSignal){
   if(value&&live()&&receipt.use){
     lastDecision=[model(receipt.use.id)[1],need.task,need.lang].join(' · ');
     used(receipt);
-    return value;
+    // The binding is supplied by the completing decoder, never its
+    // generated JSON or whichever context happens to be resident later.
+    return {...value,serving:receipt.use.id};
   }
 }
 
@@ -247,6 +249,15 @@ const modeKey='engine.local.v1',policyKey='engine.power.v1',untilKey='engine.coo
 let loaded:ModelId|undefined,loadedModel:string='SmolLM2 360M';
 let limits:Pick|undefined,voice=false,switching=false,until=0,loadMs=0;
 let runtimeNote='Ready for the first local request';
+type LoadPoint='queue'|'selection'|'file'|'context'|'probe'|'decoder';
+type LoadSample={task:Task;lang:Register;state:'first load'|'reload'|'switch'|'resident';
+  selected?:ModelId;serving?:ModelId;outcome:'pending'|'ready'|'fallback'|'cancelled'|'unavailable';
+  times:Partial<Record<LoadPoint,number>>};
+let hasLoaded=false;
+const launches:LoadSample[]=[];
+function duration(row:LoadSample|undefined,part:LoadPoint,from:number){
+  if(row)row.times[part]=(row.times[part]??0)+Math.max(0,Math.round(performance.now()-from));
+}
 // Only a completed live turn may be reviewed. Nothing survives a new turn
 // except aggregated timing and listener decisions under the exact profile.
 let epoch=0;
@@ -410,7 +421,7 @@ export async function reviewAudio(heard:boolean,turn:number){
 }
 
 export function currentPhone(){
-  return {loaded:context?loaded:undefined,reason:runtimeNote,limits,loadMs,lastDecision,lastAnswer,calibration,
+  return {launches:launches.map(row=>({...row,times:{...row.times}})),loaded:context?loaded:undefined,reason:runtimeNote,limits,loadMs,lastDecision,lastAnswer,calibration,
     decisionTrace,answerTrace,exercise,auditionPending:auditionRequested(),review:review&&Date.now()-review.ended<=120000?review:undefined};
 }
 export async function phoneState(){
@@ -458,8 +469,13 @@ async function readProfile(d:Device,id:ModelId,task:Task,lang:Register,response?
   }));
   return candidates.find(x=>x?.trial?.voiceVerified&&x.voicePath===path)??candidates.find(x=>x?.voicePath)??p;
 }
-async function profiles(d:Device,n:Need){
-  const rows=await Promise.all((['base',...d.installed] as ModelId[]).map(id=>readProfile(d,id,n.task,n.lang)));
+async function profiles(d:Device,n:Need,listening=true){
+  // No comparison is possible without an installed, admissible candidate.
+  // Never cache qualification past a change of voice, engine or permissions.
+  const candidates=d.installed.filter(id=>!d.blocked.includes(id)&&admissible(id,d));
+  if(!candidates.length)return [];
+  const rows=await Promise.all((['base',...candidates] as ModelId[]).map(id=>listening?
+    readProfile(d,id,n.task,n.lang):readScore(d,id,n.task,n.lang)));
   return rows.filter((p):p is Profile=>!!p);
 }
 async function replaceProfile(id:ModelId,profile:Profile){
@@ -526,7 +542,7 @@ export async function qualifyNext(signal:AbortSignal,manual=false,progress?:(val
             if(!pending()||state.mode!==mode||!manual&&!state.d.charging||state.d.busy||state.d.blocked.includes(id)||
               !state.d.installed.includes(id)||!admissible(id,state.d)||until>Date.now())throw Error('Qualification paused');
             const need:Need={...segment,voice:false,length:0};
-            const runtime=await ownContext(need,engine,()=>!pending());
+            const runtime=await ownContext(need,engine,()=>!pending(),undefined,undefined,state);
             if(!pending()||loaded!==engine||limits?.ctx!==2048)throw Error('Qualification paused');
             const before=await native.samplePhone();
             if(!pending()||before.heat<0||before.heat>=2)throw Error('Qualification paused');
@@ -599,37 +615,72 @@ async function releaseCurrent(){
   context=undefined;loaded=undefined;
   if(old)await old.then(m=>m.release()).catch(()=>{});
 }
-async function startModel(pick:Pick){
-  const {initLlama}=await import('llama.rn');
+class PreparationPaused extends Error {}
+async function startModel(pick:Pick,cancelled=()=>false,sample?:LoadSample){
   const id=pick.id;
-  const before=Date.now();
-  const path=id==='base'?await native.modelPath():await native.optionalModelPath(id);
+  const before=performance.now();
+  if(cancelled()||AppState.currentState!=='active')throw new PreparationPaused('Interrupted');
+  async function prepare(){
+    const runtime=import('llama.rn');
+    try{
+      // Overlap only the bundled digest check with binding import. An
+      // optional file acquires its loading marker after the import.
+      if(id==='base')return await Promise.all([runtime,native.modelPath()]);
+      const bindings=await runtime;
+      if(cancelled()||AppState.currentState!=='active')throw new PreparationPaused('Interrupted');
+      return [bindings,await native.optionalModelPath(id)] as const;
+    }finally{duration(sample,'file',before);}
+  }
+  const [{initLlama},path]=await prepare();
   let instance:LlamaContext|undefined;
+  const check=()=>{
+    if(cancelled()||AppState.currentState!=='active')throw new PreparationPaused('Interrupted');
+  };
   try{
-    instance=await initLlama({model:path,n_ctx:pick.ctx,n_batch:pick.batch,n_threads:pick.threads,n_gpu_layers:0,use_mlock:false});
+    check();
+    const creating=performance.now();
+    try{
+      instance=await initLlama({model:path,n_ctx:pick.ctx,n_batch:pick.batch,n_threads:pick.threads,n_gpu_layers:0,use_mlock:false});
+    }finally{duration(sample,'context',creating);}
+    check();
+    // Memory and thermal state can change while native initialization
+    // holds the queue. Test current headroom before the first decode.
+    // Do not require the full allocation twice after loading weights.
+    const pressure=await native.modelStatus().catch(()=>{throw new PreparationPaused('Resource sample unavailable');}) as Device;
+    check();
+    if(pressure.low||pressure.heat>=4||pressure.available<=pressure.threshold+160||
+       (id!=='base'&&stressed(pressure)))throw new PreparationPaused('Phone resources changed');
+    const verifyAt=performance.now();
     if(id!=='base'){
       // No user data. A process death before the success marker quarantines this file.
       const probe=await instance.completion({messages:[{role:'user',content:'Return JSON with the field ready set to true. /no_think'}],
         n_predict:26,temperature:0,enable_thinking:false,response_format:{type:'json_schema',json_schema:{strict:true,
           schema:{type:'object',properties:{ready:{type:'boolean'}},required:['ready'],additionalProperties:false}}}});
-      if(JSON.parse(probe.text).ready!==true||Date.now()-before>18000)throw Error('Model probe failed');
+      duration(sample,'probe',verifyAt);
+      if(JSON.parse(probe.text).ready!==true)throw Error('Model probe failed');
+      check();
+      if(performance.now()-before>18000)throw new PreparationPaused('Model startup exceeded the local limit');
       await native.manageModel(id,'passed');
+      check();
     }
-    loadMs=Date.now()-before;
+    loadMs=Math.round(performance.now()-before);
+    hasLoaded=true;
     loaded=id;loadedModel=model(id)[1];limits=pick;
     return instance;
   }catch(error){
     if(instance)await instance.release().catch(()=>{});
-    if(id!=='base')await native.manageModel(id,'failed').catch(()=>{});
+    if(id!=='base')await native.manageModel(id,error instanceof PreparationPaused?'interrupted':'failed').catch(()=>{});
     throw error;
   }
 }
-async function ownContext(need:Need,manual?:Mode,cancelled=()=>false,receipt?:Completion){
+async function ownContext(need:Need,manual?:Mode,cancelled=()=>false,receipt?:Completion,sample?:LoadSample,
+    snapshot?:Awaited<ReturnType<typeof phoneState>>){
+  const selecting=performance.now();
   const check=()=>{if(cancelled())throw Error('Interrupted');};
   check();
-  const {d,mode}=await phoneState();
+  const {d,mode}=snapshot??await phoneState();
   check();
-  const rows=(manual??mode)==='auto'?await profiles(d,need):[];
+  const rows=(manual??mode)==='auto'?await profiles(d,need,need.voice):[];
   check();
   // A time-limited, listener-requested test can use only text-qualified
   // segments. No persistent setting changes and no model download.
@@ -637,6 +688,8 @@ async function ownContext(need:Need,manual?:Mode,cancelled=()=>false,receipt?:Co
   const eligible=trial?rows.filter(p=>p.key===identity(d,candidate!,2048)):rows;
   const choice=decide(d,trial?{...need,voice:false}:{...need,voicePath:path},manual??mode,eligible,Date.now(),context?loaded:undefined,manual?0:until);
   if(isolated&&(!trial||choice.id!==candidate))throw Error('Candidate no longer available');
+  duration(sample,'selection',selecting);
+  if(sample)sample.selected=choice.id;
   runtimeNote=choice.reason;
   if(!manual){
     const trace:Attribution={requested:need.requested??need.task,routed:need.task,
@@ -657,19 +710,27 @@ async function ownContext(need:Need,manual?:Mode,cancelled=()=>false,receipt?:Co
     await releaseCurrent();
     check();
     const setup=performance.now();
-    try{context=Promise.resolve(await startModel(choice));}
+    try{context=Promise.resolve(await startModel(choice,cancelled,sample));}
     catch(error){
       check();
       if(choice.id==='base'||manual||isolated)throw error;
-      runtimeNote='Optional engine failed its probe. Using the bundled model.';
-      context=Promise.resolve(await startModel({...choice,id:'base'}));
+      if(AppState.currentState!=='active')throw error;
+      const state=await phoneState();
+      check();
+      const fallback=decide(state.d,need,'base',[],Date.now());
+      if(fallback.critical)throw Error(fallback.reason);
+      runtimeNote=error instanceof PreparationPaused?error.message+' · bundled fallback':
+        'Optional engine unavailable · bundled fallback';
+      context=Promise.resolve(await startModel(fallback,cancelled,sample));
     }
     if(receipt)receipt.loadMs=Math.round(performance.now()-setup);
   }else{
+    if(sample)sample.state='resident';
     if(receipt)receipt.loadMs=0;
     limits=choice;
   }
-  useKey=loaded?identity(d,loaded,choice.ctx):'';
+  if(sample)sample.serving=loaded;
+  useKey=loaded?identity(d,loaded,limits?.ctx??choice.ctx):'';
   return context;
 }
 export async function choosePhoneModel(id:Mode,op:'select'|'remove'|'retry'='select'){
@@ -700,6 +761,7 @@ export async function choosePhoneModel(id:Mode,op:'select'|'remove'|'retry'='sel
 async function useModel<T>(work:(model:LlamaContext)=>Promise<T>,need:Need=classify('','plan',voice),cancelled=()=>false,receipt?:Completion){
   qualification?.abort();
   if(switching)throw Error('The local model is switching. Try again in a moment.');
+  const enqueued=performance.now();
   users++;clearTimeout(idle);
   try{
     const turn=epoch;
@@ -709,16 +771,32 @@ async function useModel<T>(work:(model:LlamaContext)=>Promise<T>,need:Need=class
       await releasing;
       if(stale())throw Error('Interrupted');
       watching??=AppState.addEventListener('change',evictWhenIdle);
-      const instance=await ownContext(need,undefined,stale,receipt).catch(error=>{
+      const sample:LoadSample={task:need.task,lang:need.lang,state:context?'switch':hasLoaded?'reload':'first load',
+        outcome:'pending',times:{}};
+      duration(sample,'queue',enqueued);
+      launches.push(sample);
+      if(launches.length>6)launches.shift();
+      const instance=await ownContext(need,undefined,stale,receipt,sample).catch(error=>{
+        sample.outcome=stale()?'cancelled':'unavailable';
         if(stale())throw error;
         const trace=need.task==='plan'?decisionTrace:answerTrace;
         if(trace&&!trace.completed)trace.reason+=' · Load unavailable';
         throw error;
       });
-      if(cancelled()||need.voice&&turn!==epoch)throw Error('Interrupted');
+      if(stale()){sample.outcome='cancelled';throw Error('Interrupted');}
       const trace=need.task==='plan'?decisionTrace:answerTrace;
       const engine=loaded,key=useKey,started=activeSince;
-      const result=await work(instance);
+      const decodeAt=performance.now();
+      let result:T;
+      try{
+        result=await work(instance);
+        if(stale())throw Error('Interrupted');
+        sample.outcome=result===undefined?'unavailable':
+          sample.selected!==sample.serving?'fallback':'ready';
+      }catch(error){
+        sample.outcome=stale()?'cancelled':'unavailable';
+        throw error;
+      }finally{duration(sample,'decoder',decodeAt);}
       if(trace&&result!==undefined&&!cancelled()&&turn===epoch){
         trace.completed=engine;trace.reason=runtimeNote;
         if(engine&&key&&receipt){
@@ -740,6 +818,29 @@ async function useModel<T>(work:(model:LlamaContext)=>Promise<T>,need:Need=class
 // speech and the saved transcript, including after a provider fallback.
 const providerNotice='Answered on this phone because the selected provider was unavailable.';
 const cleanReply=(s:string)=>s.split(providerNotice).join('').trim();
+// Ordinary chat has no provider receipt, even when the text came from a
+// connected model. Never admit a self-reported operation as tool evidence.
+// Keep this stricter check independent of the typed, receipt-backed composer.
+function unsupportedChatClaim(text:string){
+  const plain=text.normalize('NFKC').replace(/[\u200b-\u200f\u2060\ufeff]/g,'')
+    .replace(/[*_~#]/g,'').replace(/\s+/gu,' ').trim();
+  if(executionClaim(plain))return true;
+  const statements=plain.split(/[.!।\n]+/u);
+  return statements.some(part=>{
+    const s=part.trim().replace(/^(?:and |so |yes[, ]+|ok(?:ay)?[, ]+|good news[,: ]+)+/i,'');
+    if(!s)return false;
+    const question=/^(?:is|are|has|have|was|were|did)\s+(?:your|the|my)\s+[^,;?!]{1,100}\?$/i.test(s);
+    const conditional=/^(?:if|unless|whether|what if|agar|यदि|अगर)\s/iu.test(s);
+    const performed=/\b(?:I|we)(?:['’]ve| have)? (?:just |already |successfully )?(?:searched|browsed|looked up|verified|checked|paid|purchased|reserved|transferred|refunded|downloaded|uploaded|cancelled|canceled|forwarded|emailed|messaged)\b/i;
+    const receipt=/\b(?:flight|train|hotel|ride|reservation|booking|ticket|order|payment|transfer|refund|message|email|appointment|reminder|file|document|form)s?\s*(?:[:–-]\s*)?(?:(?:has|have) been |(?:is|are|was|were) )?(?:now |successfully |already )*(?:booked|confirmed|issued|paid|processed|accepted|successful|completed|saved|sent|delivered|submitted|scheduled|cancelled|canceled|refunded|went through)\b/i;
+    const roman=/\b(?:book|confirm|cancel|pay|send|save|submit|transfer|complete|deliver|schedule|payment|booking|refund|order|message|ticket|kaam)\s+(?:ho (?:gayi|gai|gaya|gaye|gyi|gya|chuk[iaey]+)|kar (?:diya|di|diye))\b|\b(?:maine|humne)\b.{0,60}\b(?:bhej|kar|kharid|de) (?:diya|di|diye)\b/i;
+    const hindi=/(?:बुक|कन्फर्म|पुष्टि|रद्द|भुगतान|जमा|सेव|ट्रांसफर|ऑर्डर|मैसेज|टिकट|काम|पूरा)\s+(?:हो (?:गई|गयी|गया|गए|चुकी|चुका|चुके)|कर (?:दिया|दी|दिए))|(?:मैंने|हमने).{0,60}(?:भेज|कर|खरीद|दे) (?:दिया|दी|दिए)/u;
+    if(performed.test(s))return true;
+    if(question)return false;
+    const assertion=conditional?s.split(/[,;]+/u).slice(1).join(' '):s;
+    return receipt.test(assertion)||roman.test(assertion)||hindi.test(assertion);
+  });
+}
 function executionClaim(s:string){
   if(/(?:भेज दिया|भेज दी|बुक कर|लगा दिया|सेव कर दिया|कॉल कर दिया|भुगतान हो गया|शेड्यूल कर दिया)|\b(?:bhej di(?:ya)?|book kar di(?:ya)?|kar diya|laga diya|ho gaya|payment successful|booking confirmed)\b/iu.test(s))return true;
   return /\b(?:i(?:['’](?:ll|ve|m)| (?:will|have|am|already|just|can now))?|we(?:['’](?:ll|ve)| will| have)?)\s+(?:(?:already|just|now|also|successfully|going to|currently)\s+)*(?:check(?:ed|ing)? (?:your|the|my) (?:calendar|inbox|email|messages|reminders)|notify you|remind you|send(?:ing)? (?:it|the|that|a|an|your)|sent|schedul(?:e|ed|ing)|called|booked|submitted|saved|opened|updated|deleted|created|set (?:up |a |the |your )|added (?:it|that|a|the|your))\b|\b(?:email|message|reminder|appointment|event|meeting) (?:has been |was |is now )?(?:sent|scheduled|delivered|saved|booked|created|cancelled)\b/i.test(s);
@@ -760,7 +861,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
   const system={role:'system',content:dialogueSystem(need.task,need.lang)};
   const turns = history.filter(x=>!x.interfaceOnly).slice(-6).flatMap(row=>{
     const content=cleanReply(row.body).slice(0,700);
-    if(row.role==='model' && (row.receipt || executionClaim(content)))return [];
+    if(row.role==='model' && (row.receipt || unsupportedChatClaim(content)))return [];
     return content?[{role:row.role==='model'?'assistant':'user',content}]:[];
   });
   for(let i=turns.length-1;i>=0;i--)if(turns[i].role==='user' && turns[i+1]?.role!=='assistant')turns.splice(i,1);
@@ -782,7 +883,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
     const online=desktop?null:startOnlineTurn(text,relay?.followups===true);
     const reply=JSON.parse(await NativeModules.ArmanOnDevice.chatRequest(url,pin || '',token,JSON.stringify({text,history:online?online.history:[]})));
     if(typeof reply.text!=='string' || !reply.text.trim()) throw Error('The connected model returned an empty response.');
-    if(executionClaim(reply.text))throw Error('Unsupported execution claim');
+    if(unsupportedChatClaim(reply.text))throw Error('Unsupported execution claim');
     online?.finish(reply.text);
     onText?.(reply.text.trim());return reply.text.trim() as string;
     } catch {
@@ -829,7 +930,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
   if(turn!==epoch)throw Error('Interrupted');
 
   const answer = cleanReply(result.text);
-  if(executionClaim(answer))throw Error('Unsupported execution claim');
+  if(unsupportedChatClaim(answer))throw Error('Unsupported execution claim');
   if (!answer) throw Error('Empty local model response');
   if(receipt.use){
     used(receipt);

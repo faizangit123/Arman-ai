@@ -79,18 +79,20 @@ export function goalQueue(store:SecurePages,notify:(rows:Goal[])=>void){
 }
 
 // A write or app handoff is an ordering barrier. Only reviewed read-only goals
-// may overlap, and goals that share a data source run in separate rounds.
+// may overlap. Shared sources stay serialized even across multi-source goals.
 export async function resumeGoals(history:Goal[],execute:(id:string)=>Promise<unknown>,workers=3){
   let retry=false;
   async function run(goal:Goal){
     try{await execute(goal.id);}
     catch{retry=true;}
   }
-  let round:Goal[]=[];
-  const occupied=new Set<string>();
+  const pending:{goal:Goal;lanes:string[]}[]=[];
   async function flush(){
-    if(round.length)await parallelReads(round,{workers,stopped:()=>false,run});
-    round=[];occupied.clear();
+    if(!pending.length)return;
+    await parallelReads(pending,{
+      workers,stopped:()=>false,lane:item=>item.lanes,run:item=>run(item.goal),
+    });
+    pending.length=0;
   }
   const ids=new Set<string>();
   // Keep write and handoff barriers in place. Reorder only the independent
@@ -120,8 +122,7 @@ export async function resumeGoals(history:Goal[],execute:(id:string)=>Promise<un
       if(n.tool==='agenda'||n.tool==='slot')return 'calendar';
       return n.tool;
     }).filter(k=>k!=='brief');
-    if(round.length>=workers||lanes.some(k=>occupied.has(k)))await flush();
-    lanes.forEach(k=>occupied.add(k));round.push(goal);
+    pending.push({goal,lanes});
   }
   await flush();
   return retry;

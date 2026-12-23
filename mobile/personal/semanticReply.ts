@@ -1,3 +1,4 @@
+import {comparisonOrder,recipientAgreement} from './spokenForm.ts';
 import type {DraftObservation} from './draftReview.ts';
 import type {Comparison} from './contextFacts.ts';
 import type {Mission} from './mission.ts';
@@ -26,7 +27,7 @@ export type Observation=
   |{kind:'summaryCount';scope:'WhatsApp'|'inbox'|'reminders'|'notifications'|'memories'|'notes'|'apps'|'contacts'|'routines'|'questions'|'items'|'messages';count:number;priority?:boolean;important?:number}
   |{kind:'search';stage:'review'|'handoff'|'inventory unavailable'|'paused'|'discarded';topic:'flight'|'rail'|'web';query?:string}
   |{kind:'progress';task:string}
-  |{kind:'failure';task:string;state:'unverified'|'permission required'|'lookup refused'|'interrupted'}
+  |{kind:'failure';task:string;state:'unverified'|'permission required'|'lookup refused'|'sharing refused'|'interrupted'}
   |{kind:'workbook';value:Comparison}
   |{kind:'plan';destination:string;day:string;missing?:string;rain?:{source:string;mm:number;checked:number};
     inventory:string[];meetingEnd?:string;reminder?:string}
@@ -119,9 +120,9 @@ export function replyPrompt(data:Observation,language:string,repair=false,
         ' Do not claim external actions, prices, ticket status, booking or payment.';break;
     case 'followup':
       task='Write one polite question asking the recipient to share progress with the sender about a previous email. The recipient is the source of the information. Do not offer help or ask if the recipient wants updates. End with a question mark. No names, greeting, timing, subject or signature.';
-      if(hi||mixed)task=hi?'आपको अपने पिछले ईमेल का जवाब चाहिए। पाठक से प्रगति बताने का विनम्र अनुरोध करें। एक प्रश्न लिखें और अंत में ? लगाएँ।':
+      if(hi||mixed)task=hi?'ईमेल लिखने वाले की ओर से पाठक को संबोधित करें। उनसे अपनी पिछली ईमेल की स्थिति बताने का अनुरोध करें। वर्तमान काल में एक विनम्र प्रश्न लिखें।':
         'Write one short polite question in Roman Hindi asking the reader to provide a progress update to the writer. The reader supplies the update. Use English for the subject only.';
-      facts=hi?{विषय:'पिछला ईमेल',जानकारी:'प्रगति'}:{writer:'sender of original email',requestedFrom:'recipient',request:'share current status with writer'};break;
+      facts=hi?{विषय:'मेरे पिछले ईमेल की स्थिति',उत्तरदाता:'आप',जानकारी_किसे_चाहिए:'मुझे'}:{writer:'sender of original email',requestedFrom:'recipient',request:'share current status with writer'};break;
     case 'queuedMail':
       task='Report a locally queued email task. Keep the exact task number, proposed time and target. Say it is queued or pending. No delivery, acceptance, sending or timing guarantee.';break;
     case 'draft':
@@ -152,6 +153,11 @@ export function replyPrompt(data:Observation,language:string,repair=false,
     case 'setup':task='Introduce just this setup stage with one short invitation. Do not assume permission or access.';break;
     case 'progress':task='Describe only this ongoing activity in present progressive, without a result.';break;
     case 'failure':
+      if(data.state==='sharing refused'){
+        facts={operation:data.task,authorized:false,scope:'current request only'};
+        task='Acknowledge that information sharing is not authorized for this request. No details, names, claims about past activity or future promises.';
+        break;
+      }
       facts={operation:data.task,limitation:data.state};
       if(mixed&&data.state==='permission required'){
         facts={operation:data.task,access:'permission',status:'abhi zaroori'};
@@ -173,9 +179,10 @@ export function replyPrompt(data:Observation,language:string,repair=false,
         const connector=field?.type==='calendar date'?(hi?'की':'ki'):field?.type==='clock time'?(hi?'का':'ka'):undefined;
         const label=[directionName,directionName&&connector,target??data.field].filter(Boolean).join(' ');
         facts=hi?{आवश्यक_जानकारी:label,role:directionName,उद्देश्य:role?undefined:data.field}:
-          {required:label,role:directionName,purpose:role?undefined:data.field};
+          {missing:label,answerType:field?.type,tripRole:role?.name,answerFrom:'traveller',purpose:role?undefined:data.field};
+        if(data.known?.length)facts={...facts as object,alreadySupplied:data.known};
         task=hi?'दिए हुए पूरे विवरण को एक स्वाभाविक प्रश्न में बदलें। पहले दिशा सहित पूरा विवरण रखें, फिर प्रश्नवाचक शब्द रखें। हाँ या नहीं वाला प्रश्न न पूछें।':
-          'Ask one open question in Roman Hindi. Use the complete required noun phrase with its direction before the question word. Do not open with a yes/no particle. The person can respond with one name or value. Never ask for a definition or confirmation.';
+          'Write one short Roman Hindi question asking the traveller for the missing value. Keep the entire missing noun phrase, including any English direction and item. Put the interrogative after it. Ask only for the field labelled missing. Use present tense. No confirmation, definitions or past events.';
         break;
       }
       task='Ask the user for one concrete value they can provide to continue the task. The user knows the answer. Keep the question time-neutral or prospective. Ask directly which value to use, with its purpose. Do not request a definition, explanation, confirmation or an already known field. End with one question mark.';break;
@@ -245,7 +252,7 @@ export function replyPrompt(data:Observation,language:string,repair=false,
       const v=data.value;
       if(v.status!=='ranked'){task='Ask a question to resolve this worksheet comparison issue.';facts=v;break;}
       facts={metric:v.metric,period:v.periods,value:v.amount,direction:v.operation==='min'?'lowest':'highest'};
-      task='Explain the worksheet result. Keep metric and period labels verbatim and the exact numeric value. Say the direction. Never add units, currency or other numbers.';break;
+      task='Speak directly without field labels or technical preambles. Explain the worksheet result. Keep metric and period labels verbatim and the exact numeric value. Say the direction. Never add units, currency or other numbers.';break;
     }
     case 'plan':
       if(data.rain){
@@ -275,13 +282,13 @@ export function replyPrompt(data:Observation,language:string,repair=false,
   }
   if(data.kind==='workbook'&&data.value.status==='ranked'&&hi){
     const v=data.value;
-    facts={स्तंभ:v.metric,अवधि:v.periods,अंक:v.amount,तुलना:v.operation==='min'?'सबसे कम':'सबसे अधिक'};
-    task='तालिका का नतीजा एक छोटे पूरे वाक्य में बताएं। स्तंभ का नाम केवल एक बार लिखें। अवधि, तुलना और अंक ज्यों के त्यों रखें। केवल स्थिर तुलना करें। बदलाव, बढ़त, गिरावट, इकाई या मुद्रा न जोड़ें।';
+    facts={स्तंभ:v.metric,अवधि:v.periods,मान:v.amount,तुलना:v.operation==='min'?'सबसे कम':'सबसे अधिक'};
+    task='तालिका का नतीजा एक छोटे पूरे वाक्य में बताएं। स्तंभ का नाम केवल एक बार लिखें। अवधि, तुलना और संख्या ज्यों की त्यों रखें। संख्या के बाद क्रिया रखें। अवधि से शुरू करें। पूरे वाक्य में क्रिया और सबसे वाला तुलनात्मक रूप ज़रूरी हैं। बदलाव, बढ़त, गिरावट, इकाई या मुद्रा न जोड़ें।';
   }
   if(data.kind==='summaryCount'&&data.priority===undefined&&data.important===undefined&&(hi||mixed)){
     const noun=hi?countNames[data.scope][0]:data.scope;
     facts=hi?{वस्तु:noun,संख्या:data.count}:{items:noun,count:data.count};
-    task=hi?'दी गई संख्या और वस्तु का नाम ज्यों का त्यों रखकर एक छोटे वाक्य में गिनती बताएं। संख्या अंक में लिखें।':
+    task=hi?'दी गई संख्या और वस्तु का नाम ज्यों का त्यों रखकर एक पूर्ण वाक्य में गिनती बताएं। अंत में क्रिया ज़रूरी है। संख्या अंक में लिखें।':
       'Kitne '+noun+' dikh rahe hain? Answer in conversational Hindi with digits and the exact noun '+noun+'. Use a Hindi verb.';
   }
   const correction:Partial<Record<RevisionIssue,string>>={
@@ -299,6 +306,7 @@ export function replyPrompt(data:Observation,language:string,repair=false,
   if(hi){
     const retry=!repair?'':issue==='time'?' वर्तमान काल में सीधे प्रश्न पूछें। बीती घटना का संकेत न दें।':
       issue==='focus'||issue==='speaker'||issue==='intent'?' पाठक से सिर्फ माँगा गया विवरण पूछें। दिशा और भूमिका न बदलें।':
+      data.kind==='followup'?' उनसे जानकारी साझा करने के लिए पूछें। ईमेल आपका था।':
       data.kind==='clarification'?' आवश्यक जानकारी के सभी शब्दों से प्रश्न शुरू करें। दिशा स्पष्ट रखें।':
       data.kind==='summaryCount'?' वस्तु का नाम और अंक बिल्कुल वही रखें। किसी दूसरी वस्तु का ज़िक्र न करें।':
       ' भाषा और अर्थ सुधारें। प्रश्न का उद्देश्य या मूल तथ्य न बदलें।';
@@ -310,14 +318,15 @@ export function replyPrompt(data:Observation,language:string,repair=false,
     if(data.kind==='workbook'&&data.value.status==='ranked'){
       const v=data.value;
       task='Use a complete Roman Hindi sentence with a Hindi verb. State the static spreadsheet ranking without changes or causes. Keep the comparison, column name, period and digits exactly. No units.';
-      facts={column:v.metric,period:v.periods,comparison:v.operation==='min'?'sabse kam':'sabse zyada',value:v.amount};
+      facts={period:v.periods,metric:v.metric,ranking:v.operation==='min'?'sabse kam':'sabse zyada',amount:v.amount};
+      task+=' Begin with the period and mein. Finish the sentence with a Hindi verb such as tha or thi after the number. No lists.';
     }
     if(data.kind==='followup'){
-      facts={topic:'previous email',request:'current progress'};
-      task='You are waiting for an update on your previous email. Ask the reader for it politely in Hindi using the English words email and update. No greeting or signature.';
+      facts={topic:'mere pichhle email',information:'update',listener:'aap',writer:'mujhe'};
+      task='Write as the sender, asking the other person directly for a progress update about your previous email. Use a polite ability question in Roman Hindi. Use email and update. Use a present tense plural verb agreeing with the listener. The original email is mine.';
     }
     const instruction=['Reply in colloquial Hinglish. Write Hindi with Latin letters and keep English nouns.',
-      task,feedback,'One short sentence. No quotes, language labels, translations or explanations. /no_think'].filter(Boolean).join(' ');
+      task,repair&&data.kind==='followup'?'Use the second person and ask whether they can tell you the status. The email was yours. Use second person agreement with the listener. Keep the request in the present tense. Include a question verb.':feedback,'One short sentence. No quotes, language labels, translations or explanations. /no_think'].filter(Boolean).join(' ');
     return [{role:'system',content:instruction},{role:'user',content:JSON.stringify(facts)}];
   }
   const style='Use one concise natural sentence, speaking as the assistant.';
@@ -338,11 +347,31 @@ export function replyGrammar(data:Observation,language:string){
   const question=data.kind==='clarification'||data.kind==='followup';
   const mixed=/mixed|hinglish/i.test(language);
   if(mixed&&/[^\x20-\x7e]/.test(JSON.stringify(data)))return;
+  // Bind the one known period at the left edge. No generated label,
+  // invented date or extra field can lead the sentence. Multi-period
+  // ties and complex labels still use the unrestricted label path.
+  if(data.kind==='workbook'&&data.value.status==='ranked'&&data.value.periods.length===1&&
+    (mixed||/^hi/i.test(language))){
+    const period=data.value.periods[0];
+    if(/^[\p{L}\p{M}0-9 /-]{1,32}$/u.test(period)&&!/[,\n]/.test(data.value.metric)){
+      const terms=mixed?"[a-zA-Z0-9 .'/-]+":'[^"\\n\\r:?!]+';
+      return 'root ::= '+JSON.stringify(period+' ')+' '+terms;
+    }
+  }
+  if(data.kind==='followup'){
+    // Periods can turn a request into several statements or an endless
+    // suffix when the decoder is still waiting for a question mark.
+    if(mixed)return 'root ::= ("Kya" | "kya" | "Aap" | "Mere") " " [a-zA-Z ,\\x27-]+ "?"';
+    if(/^hi/i.test(language))return 'root ::= ("क्या" | "आप" | "मेरे") " " [^"\\n\\r?!？.।]+ "?"';
+    return 'root ::= [^"\\n\\r?!？.।]+ "?"';
+  }
+  if(mixed&&data.kind==='workbook'&&data.value.status==='ranked'&&!JSON.stringify(data.value.periods).includes(',')&&
+      !/[,]/.test(data.value.metric))return "root ::= [A-Za-z0-9] [a-zA-Z0-9 .'/-]*";
   if(mixed)return "root ::= [A-Za-z0-9] [a-zA-Z0-9 ,.'/-]*"+(question?' "?"':'');
   if(question)return 'root ::= [^"\\n\\r?!？]+ "?"';
 }
 export function languageMatches(text:string,language:string){
-  if(/mixed|hinglish/i.test(language))return !/\p{Script=Devanagari}/u.test(text)&&/[a-z]/i.test(text)&&/\b(?:hai|hain|ka|ki|ke|ko|aap|aapka|aapki|kya|par|liye|mein|se|tha|thi|nahi|nahin|sabse|raha|rahi|kaunsa|kaunsi|bataiye|karein|karu|karun|namaste|chahiye)\b/i.test(text);
+  if(/mixed|hinglish/i.test(language))return !/\p{Script=Devanagari}/u.test(text)&&/[a-z]/i.test(text)&&/\b(?:hai|hain|ka|ki|ke|ko|aap|aapka|aapki|kya|par|liye|mein|se|tha|thi|nahi|nahin|sabse|raha|rahi|kaunsa|kaunsi|konsa|konsi|bataiye|batayenge|bataaenge|karein|karenge|sakte|sakti|dijiye|rahe|karu|karun|namaste|chahiye)\b/i.test(text);
   if(/^hi/i.test(language))return /\p{Script=Devanagari}{2,}/u.test(text);
   return /[a-z]/i.test(text)&&!/\p{Script=Devanagari}|\b(?:hai|hain|kaunsa|kaunsi|aap|kya|nahi|nahin|karein|bataiye)\b/iu.test(text);
 }
@@ -350,7 +379,7 @@ const lower=(s:string)=>s.normalize('NFC').toLowerCase().replace(/(?<=\d),(?=\d)
 const numbers=(s:string)=>lower(s).match(/[-+]?\p{N}+(?:\.\p{N}+)?/gu)??[];
 const unsupported=/https?:|www\.|[<>[\]{}]|(?:\b(?:booked|scheduled|sent|saved|purchased|paid|ordered|approved|confirmed|delivered|opened|cancelled|deleted|called|verified|guaranteed|successful|completed|done|set up|successfully|reserved|updated|transferred|bhej diya|ho gaya|kar diya|laga diya)\b)|भेज दिया|कर दिया|हो गया|बुक हो|लग गया|पुष्टि|सफल/iu;
 const minimum=/\b(?:low(?:est)?|min(?:imum)?|least|smallest|kam)\b|कम|न्यूनतम/i;
-const maximum=/\b(?:high(?:est)?|max(?:imum)?|most|largest|jyada|zyada)\b|ज़?्यादा|अधिक|उच्चतम/i;
+const maximum=/\b(?:high(?:est)?|max(?:imum)?|most|largest|jyada|zyada)\b|ज़?्यादा|अधिक|उच्चतम|सर्वाधिक/i;
 const unknown=/\b(?:zaroori|chahiye|access|ijazat|unavailable|unable|cannot|can't|couldn.t|unknown|unverified|missing|need|nahi|permission|denied|declined)\b|नहीं|अनुमति|उपलब्ध नहीं/i;
 
 // Slot semantics are independent of tool selection. Validate the type of
@@ -365,17 +394,22 @@ const fields=[
   {type:'folder',hi:'फ़ोल्डर',mixed:'folder',field:/folder|directory/i,anchor:/folder|directory|फ़?ोल्डर/i},
   {type:'address',hi:'पता',mixed:'pata',field:/address/i,anchor:/address|pata|पता|पते/i},
   {type:'message',hi:'संदेश',mixed:'message',field:/reply text|reminder text/i,anchor:/wording|reply|message|say|text|लिख|जवाब|संदेश|बोल/i},
+  {type:'city',hi:'शहर',mixed:'city',field:/\bcity\b/i,anchor:/\b(?:city|town|shehar|shahar|where|kaha[n]?)\b|शहर|नगर|कहाँ|कहां/i},
   {type:'place',hi:'शहर या जगह',mixed:'shehar ya jagah',field:/destination|city|location/i,anchor:/\b(?:where|place|location|city|destination|kaha[n]?|shehar|shahar)\b|शहर|कहाँ|कहां|जगह/i},
   {type:'recipient',hi:'प्राप्तकर्ता',mixed:'recipient',field:/recipient|contact/i,anchor:/\b(?:who|whom|recipient|contact|number|kise|kisko)\b|किस|नंबर|सम्पर्क|प्राप्तकर्ता/i},
   {type:'name or subject',hi:'नाम या विषय',mixed:'naam ya subject',field:/title|name|subject/i,anchor:/\b(?:name|title|subject|naam|call)\b|नाम|शीर्षक|विषय/i},
 ];
 const fieldContract=(field:string)=>fields.find(x=>x.field.test(field));
 const direction=[
-  {name:'origin',hi:'प्रस्थान',mixed:'departure',field:/pickup|departure|origin|boarding|starting/i,role:/\b(?:pick(?:ing)?\s*up|depart\w*|from|origin|start\w*|boarding|se|chad\w*|shuru\w*)\b|(?:^|\s)से(?=\s|[?？])|प्रस्थान|चढ़|पिकअप/i},
-  {name:'destination',hi:'गंतव्य',mixed:'destination',field:/arrival|drop|destination|delivery/i,role:/\b(?:arriv\w*|drop\w*|destination|delivery|reach|manzil|utarn\w*)\b|गंतव्य|उतर|पहुंच/i},
+  {name:'origin',hi:'प्रस्थान',mixed:'departure',field:/pickup|departure|origin|boarding|starting|outbound/i,role:/\b(?:pick(?:ing)?\s*up|depart\w*|from|origin|outbound|start\w*|boarding|se|chad\w*|shuru\w*)\b|(?:^|\s)से(?=\s|[?？])|प्रस्थान|चढ़|पिकअप/i},
+  {name:'destination',hi:'गंतव्य',mixed:'destination',field:/arrival|drop|destination|delivery/i,role:/\b(?:arriv\w*|drop\w*|destination|delivery|reach|man[zj]il|utar\w*|pahunch\w*|pahuch\w*|poh?onch\w*)\b|गंतव्य|उतर|पहुँच|पहुंच/i},
   {name:'return',hi:'वापसी',mixed:'wapasi',field:/return/i,role:/\b(?:return\w*|back|wap\w*|vaap\w*)\b|वापस|वापसी/i},
 ];
 export function elicitsValue(field:string,question:string,known:string[]=[]){
+  // The suffix of a split interrogative adjective does not mean
+  // 'from'. Preserve any preposition following the actual noun.
+  question=question.replace(/\b(kaun|kon)\s+se(?=\s+\p{L})/giu,'$1se')
+    .replace(/कौन\s+से(?=\s+\p{L})/gu,'कौनसे');
   const value=fieldContract(field);
   const purpose=direction.find(d=>d.field.test(field));
   if(purpose&&purpose.name!=='return'&&direction.some(d=>d!==purpose&&d.role.test(question)&&!d.field.test(field)))return false;
@@ -515,10 +549,19 @@ export function checkedReply(data:Observation,raw:string,now=Date.now(),language
     }
     if(data.important!==undefined&&numbers(text)[0]!==String(data.count))return;
   }else if(data.kind==='followup'){
-    const asksForInformation=/\b(?:share|provide|give|tell|advise|hear|let me know|any|bata\w*|dein|denge|sakte|sakti)\b|बताएं|बताएँ|बता\s|साझा|दे\s|देंगे|दें/iu.test(s);
+    const asksForInformation=/\b(?:share|provide|give|tell|advise|hear|let me know|any|bata\w*|btaa\w*|dein|de[nm]ge|dijiye|bhej\w*|sakte|sakti)\b|बताएं|बताएँ|बता\s|साझा|दे\s|देंगे|दें/iu.test(s);
+    const reversed=/\b(?:aapko|tumhe|aap\s+ko|tumko|kya\s+main|kya\s+hum|would you prefer|do you know|are you aware|p(?:a)?ta\s+(?:hai|hain)|jaante|jaanti|maloom|maalum)\b|आपको|क्या मैं|क्या हम|जानते|जानती|पता है|मालूम/iu;
+    if(/\b(?:edit|amend|revise|update (?:the |your |my )?(?:email|mail)|update (?:karo|kijiye|kariye|kar do))\b|ईमेल बदल|अपडेट (?:करें|कीजिए)/iu.test(s))return;
+    const wrongAuthor=/\b(?:your|their|his|her|apn[aei]|aap\s*k[aei]|tumhar[aei])\s+(?:(?:earlier|previous|last|pich+h?l[aei])\s+)?(?:e-?mail|message)\b|(?:(?:आप|तुम|उन)क|अपन)[ेाी]\s+(?:पिछल[ेाी]\s+)?(?:ईमेल|मेल)/iu;
+    if(!recipientAgreement(s)||wrongAuthor.test(s)||!/\be-?mail\b|ईमेल|ई-मेल/iu.test(s)||/[.।]\s+\p{L}/u.test(s))return;
+    if(reversed.test(s)||!(/^[^?？!]+[?？]$/u.test(text)))return;
     const offersHelp=/\b(?:want|need|would you like|shall i|should i|can i|could i|may i|can we|shall we|help|offer|chahi\w*|chahte|chahati|doon|dun|bataun|bataaun)\b|चाहिए|चाहते|बताऊँ|बताऊं|दूँ|दूं|ज़रूरत|मदद/iu.test(s);
     if(!asksForInformation||offersHelp||!/[?？]$/.test(text)||text.length>180||digits.length||!/(?:\b(?:news|update|status|progress|reply|response|jawab)\b|अपडेट|जवाब|प्रगति|स्थिति)/iu.test(s)||
       /\b(?:promise|agree|deadline|tomorrow|today|urgent|asap|money|payment|transfer|approve|account|password|otp|click|immediately|kal|aaj)\b|भुगतान|खाता|आज|कल|तुरंत|पासवर्ड|[@₹%:]/iu.test(text)||/\s\p{Lu}[\p{L}\p{M}]+/u.test(text))return;
+  }else if(data.kind==='failure'&&data.state==='sharing refused'){
+    if(digits.length||/[?？@:/₹%]|sent|posted|shared|forwarded|will|always|already|never|भेजा|भेजी|दिया|हमेशा|करूँ|करूंगा|करेंगे/iu.test(s)||
+       !/\b(?:sharing|share|disclosure)\b|साझा|शेयर/iu.test(s)||
+       !/\b(?:denied|declined|refused|not (?:allowed|authorized|approved|permitted)|cannot|nahi|nahin)\b|नहीं|मना/iu.test(s))return;
   }else if(data.kind==='queuedMail'){
     if(!Number.isSafeInteger(data.id)||data.id<=0||!has(data.target)||!hasTime(data.when)||!matches(data.id,data.target,data.when)||
       !/email|ईमेल/i.test(s)||!/\b(?:queued|pending|queue)\b|कतार|लंबित/iu.test(s)||
@@ -605,6 +648,20 @@ export function checkedReply(data:Observation,raw:string,now=Date.now(),language
     // An extremum does not establish a trend, a cause or a change to
     // the sheet. Inspect only prose left after binding the labels.
     const changeClaim=/\b(?:rose|fell|dropped|grew|shr[aou]nk|changed|reduced|raised|increase[ds]?|decrease[ds]?|declined|because|caused|edited|badha|badhi|ghata|ghati|ghataya|badhaya)\b|(?:^|\s)(?:घट|बढ़|बढ|बदल|गिर|सुधर|किया|कर दी|कारण)[\p{L}\p{M}]*/iu;
+    const mixed=/mixed|hinglish/i.test(language);
+    const hi=/^hi(?:-|$)/i.test(language)&&!mixed;
+    if((mixed||hi)&&(!comparisonOrder(s,v.amount)||/[:：]/.test(outside)||v.metric.length>=3&&prose.includes(lower(v.metric))))return;
+    if(mixed&&v.periods.length===1&&/\b(?:mein|me|men)\b/i.test(s)){
+      const periodAt=s.indexOf(lower(v.periods[0]));
+      if(periodAt<0||!/^\s+(?:mein|me|men)\b/i.test(s.slice(periodAt+v.periods[0].length)))return;
+    }
+    if(mixed&&(!/\b(?:sabse|sab se|minimum|maximum|highest|lowest|least|most)\b/i.test(outside)||
+          !/\b(?:hai|hain|tha|thi|the|raha|rahi|rahe|nikla|nikli)\b/i.test(outside)))return;
+    if(hi&&(!/(?:सबसे|सर्वाधिक|न्यूनतम|अधिकतम|उच्चतम|सब से)/u.test(outside)||
+          !/(?:^|\s)(?:है|हैं|था|थी|थे|रहा|रही|रहे|निकला|निकली)(?=[\s।,.]|$)/u.test(outside)))return;
+    // Keep units that were part of the source label. A bare amount
+    // gives no authority to append a currency, score or magnitude.
+    if(/\b(?:points?|marks?|units?|percent|crores?|lakhs?|million|billion|thousand|dollars?|euros?|ank)\b|(?:^|[\s\d])(?:अंक|इकाई|इकाइयाँ|लाख|करोड़|हज़ार|हजार|डॉलर|यूरो)(?=[\s।,.]|$)|[$€£]/iu.test(outside))return;
     if(changeClaim.test(outside)||foreignPeriod.test(outside)||instruction.test(prose)||
       /[?？!]|[.।]\s+\p{L}/u.test(s))return;
     if(!has(v.metric)||v.periods.some(p=>!has(p))||v.ties>v.periods.length||!matches(...v.periods,v.amount)||

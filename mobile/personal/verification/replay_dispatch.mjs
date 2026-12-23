@@ -2,6 +2,8 @@
 // A simulated port is evidence about arguments, never a provider confirmation.
 import {readFileSync,statSync} from 'node:fs';
 import ts from 'typescript';
+import {runInNewContext} from 'node:vm';
+import {classify} from '../adaptive.ts';
 import {resolveDecision} from '../understanding.ts';
 import {excludedLookup,quotedRequest} from '../meaning.ts';
 import {restoreMission} from '../mission.ts';
@@ -10,13 +12,18 @@ function requireMatch(value){if(!value)throw Error('Unmatched continuation fixtu
 
 // Read only literal test inputs from the frozen fixture. Do not evaluate an
 // audit, archived prompt, generated answer, or user-controlled JavaScript.
-function fixtures(){
+function fixtures(suite){
   const src=readFileSync(new URL('meaningAudit.mjs',import.meta.url),'utf8');
   const tree=ts.createSourceFile('cases.mjs',src,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
   let rows;
   function visit(n){
-    if(ts.isVariableDeclaration(n)&&n.name.getText(tree)==='trials'&&ts.isConditionalExpression(n.initializer)
-      &&n.initializer.condition.getText(tree)==='continuation')rows=n.initializer.whenTrue.elements;
+    if(ts.isVariableDeclaration(n)&&n.name.getText(tree)==='trials'&&ts.isConditionalExpression(n.initializer)){
+      let set=n.initializer;
+      while(ts.isConditionalExpression(set)){
+        if(set.condition.getText(tree)===suite){rows=set.whenTrue.elements;break;}
+        set=set.whenFalse;
+      }
+    }
     ts.forEachChild(n,visit);
   }
   visit(tree);
@@ -32,15 +39,35 @@ function fixtures(){
   });
 }
 
+// Use the same register arbitration as the application. No expected
+// language is passed to it. Input locale is a fixed simulated recognizer
+// hint, not a microphone result or proof that a language was audible.
+const phoneSource=readFileSync(new URL('../onDevice.ts',import.meta.url),'utf8');
+const phoneTree=ts.createSourceFile('onDevice.ts',phoneSource,ts.ScriptTarget.Latest,true);
+const functions=phoneTree.statements.filter(node=>ts.isFunctionDeclaration(node)&&
+  ['registerTurn','resolveRegister','route'].includes(node.name?.text));
+requireMatch(functions.length===3);
+const registration=ts.transpile(functions.map(f=>f.getText(phoneTree)).join('\n'),{
+  target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,
+});
+function recognizerHint(){
+  const exports={};
+  runInNewContext(registration,{exports,classify,voice:true,testing:false,inputLocale:'en-IN',
+    previousRegister:undefined,turnLocale:''});
+  return exports;
+}
+
 async function run(conversation,rows,inputs,enabled){
   const tally={exact:0,wrongPlace:0,unexpected:0,unhandled:0,exceptions:0,delegated:[],unhandledCases:[],byRegister:{en:0,hi:0,mixed:0}};
-  let session;
+  let session,language;
+  tally.simulatedLanguage={correct:0,missed:[]};
   for(const [i,item] of inputs.entries()){
     const row=rows[i];
     requireMatch(row.language===item.language&&row.goal===item.goal&&row.target===item.target&&
       row.ordinal===i+1&&row.follow===item.follow&&row.attempts.length<=2);
     if(!item.follow){
       session=conversation();
+      language=recognizerHint();
       const p=session.port;
       Object.assign(p,{excludedLookup,quotedRequest});
       // Use a real relative day to avoid depending on the synthetic travel
@@ -57,7 +84,11 @@ async function run(conversation,rows,inputs,enabled){
     const {calls,answers,port}=session;
     calls.length=0;
     answers.length=0;
-    port.turnLanguage.current=item.language;
+    const first=language.registerTurn(item.text,'en-IN');
+    port.turnLanguage.current=first;
+    let selected;
+    port.resolveRegister=language.resolveRegister;
+    port.selectTurnVoice=async value=>{selected=value;port.turnLanguage.current=value;};
     port.handoffSequence.current=row.ordinal;
     let index=0;
     port.decideTurn=async(text,focus,signal)=>{
@@ -75,8 +106,17 @@ async function run(conversation,rows,inputs,enabled){
         throw unavailable;
       };
     }
-    try{handled=await port.resolveContext(item.text);}
-    catch(err){error=true;if(err!==unavailable)tally.exceptions++;}
+    // No later legacy executor is instrumented here. Record any
+    // fallthrough as unhandled rather than inventing a completion.
+    port.missionTurn=()=>{throw unavailable;};
+    port.shoppingIntent=()=>{throw unavailable;};
+    try{handled=await port.resolveQuestion(item.text);}
+    catch(err){
+      if(err!==unavailable){error=true;tally.exceptions++;}
+      else if(tally.delegated.some(([n])=>n===i+1))error=true;
+    }
+    if((selected??first)===item.language)tally.simulatedLanguage.correct++;
+    else tally.simulatedLanguage.missed.push([i+1,selected??first,item.language]);
     const result=answers.at(-1);
     const forecast=item.goal==='revise'||item.goal==='rain';
     const intended=forecast?item.target:item.goal==='delivered'?'shipping':undefined;
@@ -89,10 +129,12 @@ async function run(conversation,rows,inputs,enabled){
     if(error||handled===undefined||JSON.stringify(calls)!==JSON.stringify(expected))continue;
     const correct=forecast?result?.destination===item.target&&result?.rain?.mm===6:
       item.goal==='delivered'?true:
+      item.goal==='clarify'?result?.kind==='clarification'&&result.field==='destination'&&
+        port.missionRef.current?.waitingFor==='city'&&!port.missionRef.current?.city:
       item.goal==='clock'?result?.field==='time'&&Number.isSafeInteger(result.checked):
       item.kind==='sheet'&&item.goal!=='chat'?result?.kind==='workbook'&&
         result.value.operation===item.goal&&result.value.amount===item.amount:
-      item.goal==='chat'&&(!result||result.kind==='status'&&result.state==='paused'||result.kind==='failure'&&result.state==='lookup refused');
+      item.goal==='chat'&&(!result||result.kind==='status'&&result.state==='paused'||result.kind==='failure'&&['lookup refused','sharing refused'].includes(result.state));
     if(correct){tally.exact++;tally.byRegister[item.language]++;}
   }
   return tally;
@@ -101,7 +143,10 @@ async function run(conversation,rows,inputs,enabled){
 export async function replayDispatch(path,conversation){
   const file=statSync(path);
   requireMatch(file.isFile()&&file.size<2_000_000);
-  const logs=JSON.parse(readFileSync(path,'utf8')),inputs=fixtures(),summary={};
+  const logs=JSON.parse(readFileSync(path,'utf8')),summary={};
+  const suite=logs[0].outputs[0].observation?.scope==='apps'?'contrast':logs[0].outputs.some(row=>row.goal==='clarify')?
+    (logs[0].outputs[0].observation?.scope==='notes'?'bilingual':'dialogue'):'continuation';
+  const inputs=fixtures(suite);
   requireMatch(logs.length===2);
   for(const model of ['Qwen3-4B','SmolLM2-360M']){
     const rows=logs.find(item=>item.model===model)?.outputs.filter(row=>row.goal);

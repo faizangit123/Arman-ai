@@ -1,5 +1,7 @@
 # Voice journeys and missing design states
 
+**[Real conversation and verified execution](../REAL_EXECUTION.md)** Try a new mixed-language request with two independent reads. Correct one target, interrupt speech and verify that only the current results reach the next reply.
+
 Exercise [natural conversation and implied requests](../NATURAL_CONVERSATION.md) with an implied request, a brief correction and a refusal in the same conversation. Let the speaker switch language and refer to a prior result. Verify Arman stops speaking, keeps the right details and responds once.
 
 For [LLM-01 through LLM-05](../NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), speak an indirect request, change a key fact mid-reply, then refer back in another language. Check the new target, retained constraints, interrupted audio and confirmed answer. Repeat across shopping, travel and an authorized document.

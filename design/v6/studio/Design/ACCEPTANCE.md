@@ -1,5 +1,7 @@
 # Android comparison and acceptance
 
+**[Real conversation and verified execution](../../../../docs/REAL_EXECUTION.md)** Fail review if a success pose precedes confirmation, a stale caption survives cancellation or reduced motion hides an unresolved action.
+
 Review [natural conversation and implied requests](../../../../docs/NATURAL_CONVERSATION.md) on an interrupted follow-up. The prior spoken line and its animation must stop together while the revised request stays active.
 
 For [LLM-01 through LLM-05](../../../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), require evidence that the displayed selection, spoken target and actual tool arguments agree after a correction. Check both full-screen and floating modes with unfamiliar wording.

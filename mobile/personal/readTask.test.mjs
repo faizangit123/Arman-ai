@@ -44,3 +44,27 @@ test('resuming a briefing keeps its checked clock distinct from a live reading',
   assert.match(readLabel(saved,'clock'),/Local time · .*\d/);
   assert.equal(readLabel(saved,'reminders'),'Scheduled reminders');
 });
+
+test('blank live and restored results stay pending until a source returns evidence',async()=>{
+  const {restoreReads}=await import('./readTask.ts');
+  const task=newReadTask(['notes','reminders','clock']);
+  const base={save:async()=>{},cancelled:()=>false,progress(){}};
+  await executeReads(task,{...base,read:async step=>step==='notes'?'No saved notes.':' \n '});
+  assert.equal(taskPending(task),true);
+  assert.deepEqual(task.results,{notes:'No saved notes.'});
+  assert.match(task.errors.reminders,/No result/);
+  const old=JSON.parse(JSON.stringify(task));
+  old.results.clock='  ';
+  old.results.reminders=null;
+  assert.equal(taskPending(old),true);
+  const restored=restoreReads(old);
+  const retried=[];
+  await executeReads(restored,{...base,read:async step=>{
+    retried.push(step);
+    return step==='clock'?'09:15':'No reminders scheduled.';
+  }});
+  assert.deepEqual(retried.sort(),['clock','reminders']);
+  assert.equal(taskPending(restored),false);
+  assert.deepEqual(restored.errors,{});
+  assert.equal(restored.results.notes,'No saved notes.');
+});

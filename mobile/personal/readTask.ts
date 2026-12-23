@@ -15,13 +15,30 @@ export function newReadTask(steps:ReadTool[],pairedWithResearch=false):ReadTask{
     !steps.every(step=>Object.prototype.hasOwnProperty.call(readTools,step)))throw Error('Invalid phone task.');
   return {steps:[...steps],results:{},errors:{},cancelled:false};
 }
-export function taskPending(task:ReadTask){return !task.cancelled && task.steps.some(step=>task.results[step]===undefined);}
+// Empty content is not evidence. Adapters return an explicit empty-state
+// description when they actually checked a source and found zero items.
+function hasContent(value:unknown):value is string{
+  return typeof value==='string'&&value.trim().length>0;
+}
+export function restoreReads(task:ReadTask){
+  for(const step of task.steps){
+    if(Object.prototype.hasOwnProperty.call(task.results,step)&&!hasContent(task.results[step])){
+      delete task.results[step];
+      task.errors[step]||='No result received.';
+    }
+  }
+  return task;
+}
+export function taskPending(task:ReadTask){
+  return !task.cancelled&&(!task.steps.length||task.steps.some(step=>!hasContent(task.results[step])));
+}
 export async function executeReads(task:ReadTask,options:{
   save:(task:ReadTask)=>Promise<void>;cancelled:()=>boolean;
   only?:ReadTool;workers?:number;
   read:(step:ReadTool)=>Promise<string>;progress:(step:ReadTool,index:number)=>void;
 }){
   const stopped=()=>task.cancelled||options.cancelled();
+  restoreReads(task);
   const jobs=task.steps.filter(step=>(!options.only||options.only===step)&&task.results[step]===undefined);
   // The model can order sources, but cannot add tools or authorize writes.
   // Serialize access to calendar UI and the active message selection separately.
@@ -44,7 +61,9 @@ export async function executeReads(task:ReadTask,options:{
       try{
         const result=await options.read(step);
         if(stopped())return;
-        task.results[step]=result.length>8000?result.slice(0,8000)+'\n(Preview shortened.)':result;
+        if(!hasContent(result))throw Error('No result received.');
+        const clean=result.trim();
+        task.results[step]=clean.length>8000?clean.slice(0,8000)+'\n(Preview shortened.)':result;
         delete task.errors[step];
       }catch(error){
         if(stopped())return;

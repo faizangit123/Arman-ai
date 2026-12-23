@@ -186,11 +186,50 @@ def latency_profile(words, load):
     return reply
 
 
+def warm_pairs(words):
+    """Only like-for-like resident requests. Abstentions and deadlines stay in the count."""
+    pairs = {lang: dict(count=0, both=0, current_only=0, prior_only=0, neither=0)
+             for lang in REGISTERS}
+    for word in words:
+        other = word['frozen']
+        if (other['cold'] or word['language'] != other['language'] or
+                word['observation'] != other['observation']):
+            raise ValueError('Non-matching warm cases')
+        if word['cold']:
+            continue
+        def accepted(item):
+            return bool(item['text'] and item['timely'] and not item.get('issue'))
+        row = pairs[word['language']]
+        verdict = {(True,True): 'both', (True,False): 'current_only',
+                   (False,True): 'prior_only', (False,False): 'neither'}
+        row['count'] += 1
+        row[verdict[accepted(word),accepted(other)]] += 1
+    return pairs
+
+
+def exposed_controls(rows):
+    """An after-run speaker regression has no place in a held-out score."""
+    expected = [('mixed','followup'),('hi','followup'),('mixed','clarification'),
+                ('hi','workbook'),('mixed','workbook')]
+    if [(r['language'], r['observation']['kind']) for r in rows] != expected:
+        raise ValueError('Wrong role controls')
+    status = []
+    for r in rows:
+        drafts = [q['text'] for q in r['requests'] if q['kind'] == 'draft']
+        if (r['cold'] or r['disabled'] or type(r['elapsed']) is not int or r['elapsed'] < 0
+                or r['timely'] is not (r['elapsed'] <= 8000) or len(drafts) > 2
+                or r['text'] and (not drafts or drafts[-1].strip() != r['text'])):
+            raise ValueError('Inconsistent control evidence')
+        status.append(bool(r['text'] and r['timely'] and not r.get('issue')))
+    return dict(timely_automated=status, review=review_breakdown(rows))
+
+
 def score(models):
     if not isinstance(models, list) or len(models) != 2 or {m['model'] for m in models} != {'SmolLM2-360M', 'Qwen3-4B'}:
         raise ValueError('Require one matched run from each local model')
     paired_prior = any('frozen' in row for m in models for row in m['outputs'])
-    baseline = None
+    baseline = controls = None
+    include_controls = any('exposed_controls' in m for m in models)
     scores = {}
     for model in models:
         words = [r for r in model['outputs'] if 'observation' in r]
@@ -239,7 +278,15 @@ def score(models):
             'wording_by_language': {lang: sum(timely(r) and r['language']==lang for r in words)
                                     for lang in REGISTERS},
         }
+        if include_controls:
+            rows = model['exposed_controls']
+            observed = [(r['language'], r['observation']) for r in rows]
+            if controls is not None and observed != controls or any(key in paired[0] for key in observed):
+                raise ValueError('Mismatched or leaked regression controls')
+            controls = observed
+            scores[model['model']]['exposed_only'] = exposed_controls(rows)
         if paired_prior:
+            scores[model['model']]['warm_pairs'] = warm_pairs(words)
             scores[model['model']].update(compare_frozen(words + routes))
             scores[model['model']].update(conversation_scores(routes))
     return scores

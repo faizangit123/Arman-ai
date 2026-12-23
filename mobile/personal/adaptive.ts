@@ -33,7 +33,13 @@ export function classify(text:string,task:Task='plan',voice=false,context:Langua
   const hints=[context.locale,context.recognizer].filter(Boolean).join(' ');
   const mixed=/\b(?:kal|aaj|mera|meri|mujhe|karna|karo|hain?|aur|ki|ka|kya|sirf|nahi|baarish|baad|batao|chahiye|bhi|yaad|ruko|liye|sabse|kitn\w*|kahan|kaun\w*|bata\w+|zara|sakte|sakogi|milega|mein|tha|thi|kab|kuch|dikha\w*|chalo|rakho)\b/i.test(normalized);
   const english=/\b(?:what|when|why|which|where|please|would|could|does|should|the|your|their|this|that)\b/i.test(normalized);
-  const lang:Register=devanagari?(latin?'mixed':'hi'):mixed||latin&&!english&&
+  // A lone Latin label (such as a person's name or a column heading)
+  // does not change the script of an otherwise Hindi sentence. Keep
+  // multiple Latin words and brief code-switches eligible for Hinglish.
+  const embedded=devanagari&&latin&&!mixed&&!english&&
+    (normalized.match(/[a-z]+(?:['’-][a-z]+)*/gi)?.length??0)===1&&
+    (normalized.match(/[\p{Script=Devanagari}][\p{Script=Devanagari}\p{M}]*/gu)?.length??0)>=3;
+  const lang:Register=devanagari?(latin&&!embedded?'mixed':'hi'):mixed||latin&&!english&&
     (/hinglish|mixed|(?:^|\s)hi(?:[-_ ]|$)/i.test(hints)||context.previous==='mixed')?'mixed':'en';
   const length=Array.from(normalized).length;
   return {requested:task,task:task==='chat'?(length>650?'document':length<40?'short':'chat'):task,voice,lang,length};
@@ -47,7 +53,7 @@ export function measuredBoth(p:Profile){
     [s.stages.recognition,s.stages.decision,s.stages.generation,s.stages.synthesis,s.stages.completion].every(v=>Number.isFinite(v)&&v>=0)&&
     s.stages.completion>=s.ms-s.stages.recognition);
 }
-export const identity=(d:Device,id:ModelId,ctx:number)=>['v4-matched-voice-18',model(id)[6],d.abi,d.sdk,d.classKey,d.cores,'llama.rn-0.8.0','cpu',ctx].join('/');
+export const identity=(d:Device,id:ModelId,ctx:number)=>['v4-matched-voice-23',model(id)[6],d.abi,d.sdk,d.classKey,d.cores,'llama.rn-0.8.0','cpu',ctx].join('/');
 export type Limits={ctx:number;batch:number;threads:number;tokens:number};
 export type Pick=Limits&{id:ModelId;reason:string;until:number;critical:boolean};
 export function headroom(d:Device){

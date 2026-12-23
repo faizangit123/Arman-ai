@@ -1,5 +1,7 @@
 # Arman AI · V6 floating companion
 
+**[Real conversation and verified execution](../../../docs/REAL_EXECUTION.md)** Return from another app with the active task selected. Keep unresolved payment or permission visible until there is a verified outcome.
+
 Support [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md) through compact follow-ups after handoff. Keep the current task and prevent stale results from replacing a corrected answer.
 
 For [LLM-01 through LLM-05](../../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), test a follow-up after the assistant floats over another app. Preserve the task reference within granted scope and reflect corrected results in both voice and compact status.

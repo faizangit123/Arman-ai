@@ -1,5 +1,7 @@
 # Natural conversation and implied requests
 
+**[Real conversation and verified execution](REAL_EXECUTION.md)** Follow rejected model proposals to the final action and audible answer. Begin with the missing Hindi clock outcome and Roman Hindi language drift. Generalize across novel requests, preserve the call veto and test role direction after correction.
+
 Deliver this behavior in the production Android assistant across English, Hindi and Hinglish. Apply it within [INT-01 through INT-06](INTELLIGENCE.md), [independent phone use](INTELLIGENCE.md#independent-android-use) and [automatic local model selection](ADAPTIVE_MODELS.md). The user can describe what they need in their own words. Arman should understand the situation, do the authorized work and explain the outcome naturally.
 
 ## TALK-01 · Understand the goal before choosing a route

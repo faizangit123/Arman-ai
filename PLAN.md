@@ -1,5 +1,7 @@
 # Android V6 delivery plan
 
+**[Real conversation and verified execution](docs/REAL_EXECUTION.md)** First repair rejected decisions and language continuity in the shared handler. In the same batch bind spoken outcomes to receipts and extend independent Android reads across local and web sources. Compare fresh unseen conversation, then verify cold PC-off speech, interruption and restart. Continue executable V6 tasks while hardware or provider checks wait.
+
 **[Hinglish, memory and first response](docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Implement missing-field and speaker-role fixes alongside task memory and cold initialization. Extend the full request handler, compare new conversations and continue independent research, UI and overlay work during slow runs.
 
 **[Conversation accuracy](docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** First fix mistaken reply rejections and false destination changes together. Then compare matched multilingual conversations and optimize cold latency. Continue independent UI, tools, research and overlay work while evaluations run.

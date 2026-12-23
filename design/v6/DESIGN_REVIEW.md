@@ -1,5 +1,7 @@
 # Arman AI design review
 
+**[Real conversation and verified execution](../../docs/REAL_EXECUTION.md)** Review partial progress on two independent reads, a failed source and an external handoff. Check the outcome label against the recorded operation before accepting a success state.
+
 Review [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md) with incomplete speech, a change of mind and a correction. Check that captions, tool progress and the character reflect the latest turn consistently.
 
 Review [LLM-01 through LLM-05](../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) with a new paraphrase and a mid-answer correction. Check that the right result replaces the old one, that the mascot stops obsolete speech and that any clarification asks only for the missing detail.

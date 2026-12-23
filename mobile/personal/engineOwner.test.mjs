@@ -34,16 +34,18 @@ function handset(simulate,clock=performance){
     samplePhone:async()=>({pssMiB:1350,heat:device.heat}),
     chatRequest:async()=>{calls.push('remote');throw Error('Disconnected');},
   };
-  let running=0,hold,ready=true;
+  let running=0,hold,ready=true,creating;
+  const accesses=[];
   const ports={
     './meaningCheck':assessment,'./audioEvidence':audio,'./qualification':qualification,'./semanticReply':replies,'./understanding':meaning,'./adaptive':policy,'./conversationPlan':contract,
     './onlineSession':{endOnlineSession(){},startOnlineTurn(){return {history:[]};}},
     './desktopPair':{desktopPair:async()=>{calls.push('desktop');return null;}},
     'react-native':{AppState:{currentState:'active',addEventListener:()=>({remove(){}})},NativeModules:{ArmanOnDevice:native,ArmanSpeech:{voicePath:async()=>'test'}}},
-    'expo-secure-store':{getItemAsync:async k=>storage.get(k)??null,setItemAsync:async(k,v)=>storage.set(k,v)},
+    'expo-secure-store':{getItemAsync:async k=>{accesses.push(k);return storage.get(k)??null;},setItemAsync:async(k,v)=>storage.set(k,v)},
     'llama.rn':{initLlama:async options=>{
       const id=options.model;
       calls.push('load '+id);
+      if(creating)await creating;
       assert.equal(++running,1,'overlapping model contexts');
       return {
         completion:async params=>{
@@ -67,8 +69,36 @@ function handset(simulate,clock=performance){
       setTimeout:(fn,ms)=>setTimeout(fn,ms).unref()});
     return api;
   };
-  return {state,storage,calls,device,resetProcess:()=>{running=0;},setProbe:v=>{ready=v;},hold:p=>{hold=p;}};
+  return {accesses,native,creating:p=>{creating=p;},state,storage,calls,device,resetProcess:()=>{running=0;},setProbe:v=>{ready=v;},hold:p=>{hold=p;}};
 }
+test('free chat cannot speak or save unverified action or live lookup claims',async()=>{
+  const drafts=['Your **flight** is booked.', 'Your payment went through.', 'I searched the web and found a deal.',
+    'Aapki ticket confirm ho gayi hai.', 'आपकी टिकट बुक हो गई है।','Your WhatsApp message has been sent.'];
+  const delivered=[];
+  for(const text of drafts){
+    const phone=handset(()=>text);
+    await assert.rejects(phone.state().localChat('Any update?',[],s=>delivered.push(s)),/Unsupported execution claim/);
+  }
+  assert.deepEqual(delivered,[]);
+  for(const answer of ['Is your flight booked?', 'The payment was not completed.', 'If your flight is booked, check your email.',
+    'Ticket book nahi hui hai.', 'टिकट बुक नहीं हुई है।']){
+    assert.equal(await handset(()=>answer).state().localChat('What should I check?',[]),answer);
+  }
+});
+
+test('a connected model cannot create an action receipt or play the unsupported answer before fallback',async()=>{
+  const phone=handset(()=>'I cannot verify the booking.');
+  phone.storage.set('inference.mode','online');
+  phone.storage.set('relay.connection',JSON.stringify({url:'https://example.invalid',token:'fixture'}));
+  let calls=0;
+  phone.native.chatRequest=async()=>{calls++;return JSON.stringify({text:'Your reservation is confirmed.'});};
+  const spoken=[];
+  const result=await phone.state().localChat('Any update?',[],s=>spoken.push(s));
+  assert.equal(calls,1);
+  assert.equal(result,'I cannot verify the booking.');
+  assert.deepEqual(spoken,[result]);
+});
+
 test('fresh install and remembered endpoints keep all core reasoning local',async()=>{
   const phone=handset();
   phone.storage.set('relay.connection',JSON.stringify({url:'https://example.invalid',token:'fixture'}));
@@ -527,4 +557,100 @@ test('a slow first decision cannot use a delayed timer to launch an independent 
   assert.equal(result,undefined);
   assert.deepEqual(phone.calls,['load base','invoke base']);
   assert.equal(session.currentPhone().decisionTrace.completed,undefined);
+});
+
+test('a cold base load is shared and resident text avoids optional evidence reads',async()=>{
+  const phone=handset(),api=phone.state();
+  phone.device.installed=[];
+  let finish;
+  phone.creating(new Promise(resolve=>{finish=resolve;}));
+  const ask=()=>api.inferMission('Weather in Vienna tomorrow',[],new AbortController().signal);
+  const first=ask(),second=ask();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(phone.calls,['load base']);
+  finish();
+  await Promise.all([first,second]);
+  assert.deepEqual(phone.calls,['load base','invoke base','invoke base']);
+  assert.ok(!phone.accesses.some(k=>k.includes('profile')||k.includes('listening')));
+  const [cold,warm]=api.currentPhone().launches;
+  assert.equal(cold.state,'first load');assert.equal(cold.serving,'base');
+  for(const key of ['queue','selection','file','context','decoder'])assert.ok(cold.times[key]>=0);
+  assert.equal(warm.state,'resident');assert.equal(warm.times.file,undefined);
+  assert.equal(warm.outcome,'ready');
+  assert.doesNotMatch(JSON.stringify(cold),/Vienna|weather/i);
+});
+
+test('aborting context creation releases quarantine ownership without a false pass or a failed model',async()=>{
+  const phone=handset(),api=phone.state();
+  phone.storage.set('engine.local.v1','four');
+  const controller=new AbortController();
+  let finish;
+  phone.creating(new Promise(resolve=>{finish=resolve;}));
+  const first=api.inferMission('Rain tomorrow?',[],controller.signal);
+  await new Promise(resolve=>setImmediate(resolve));
+  controller.abort();
+  finish();
+  assert.equal((await first).selection,undefined);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(phone.calls,['load four','release four','interrupted four']);
+  assert.equal(api.currentPhone().launches.at(-1).outcome,'cancelled');
+  assert.equal(phone.device.blocked.length,0);
+  await api.inferMission('Rain in Paris?',[],new AbortController().signal);
+  assert.deepEqual(phone.calls.slice(-3),['load four','passed four','invoke four']);
+});
+
+test('an invalid optional probe retains quarantine and records the actual fallback decoder',async()=>{
+  const phone=handset(),api=phone.state();
+  phone.storage.set('engine.local.v1','four');
+  phone.setProbe(false);
+  await api.inferMission('Rain in Lima?',[],new AbortController().signal);
+  const latest=api.currentPhone().launches.at(-1);
+  assert.equal(latest.outcome,'fallback');
+  assert.equal(latest.selected,'four');assert.equal(latest.serving,'base');
+  assert.deepEqual(phone.device.blocked,['four']);
+  assert.ok(latest.times.probe>=0);
+  phone.device.low=true;
+  await api.inferMission('Rain in Lima?',[],new AbortController().signal);
+  assert.equal(api.currentPhone().loaded,undefined);
+  assert.equal(api.currentPhone().launches.at(-1).outcome,'unavailable');
+  phone.device.low=false;
+  await api.inferMission('Rain in Lima?',[],new AbortController().signal);
+  assert.equal(api.currentPhone().launches.at(-1).state,'reload');
+  assert.equal(api.currentPhone().launches.at(-1).serving,'base');
+});
+
+test('a slow, valid probe is not classified as a corrupt file',async()=>{
+  let ticks=0;
+  const phone=handset(undefined,{now:()=>ticks+=10000});
+  await assert.rejects(phone.state().choosePhoneModel('four'),/exceeded/);
+  assert.deepEqual(phone.calls,['load four','release four','interrupted four']);
+  assert.equal(phone.storage.has('engine.local.v1'),false);
+});
+
+test('critical memory loss during creation discards the model before decoding without poisoning its file',async()=>{
+  const phone=handset(),session=phone.state();
+  phone.storage.set('engine.local.v1','four');
+  let resume;
+  phone.creating(new Promise(resolve=>{resume=resolve;}));
+  const request=session.inferMission('Weather tomorrow?',[],new AbortController().signal);
+  await new Promise(resolve=>setImmediate(resolve));
+  phone.device.low=true;
+  resume();
+  assert.equal((await request).selection,undefined);
+  assert.deepEqual(phone.calls,['load four','release four','interrupted four']);
+  assert.equal(session.currentPhone().loaded,undefined);
+  assert.equal(session.currentPhone().launches.at(-1).serving,undefined);
+  assert.deepEqual(phone.device.blocked,[]);
+});
+
+test('decision attribution stays attached to the completing decoder through a later switch',async()=>{
+  const phone=handset(()=>JSON.stringify({goal:'chat',target:'',register:'en'}));
+  phone.storage.set('engine.local.v1','four');
+  const session=phone.state(),signal=new AbortController().signal;
+  const first=await session.decideTurn('How does a prism work?',{turn:1},signal);
+  assert.equal(first?.serving,'four');
+  phone.storage.set('engine.local.v1','base');
+  const next=await session.decideTurn('Why is the spectrum continuous?',{turn:2},signal);
+  assert.equal(next?.serving,'base');
+  assert.equal(first.serving,'four');
 });

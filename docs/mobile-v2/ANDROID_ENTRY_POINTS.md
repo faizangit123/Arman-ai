@@ -1,5 +1,7 @@
 # Existing Android entry points
 
+**[Real conversation and verified execution](../REAL_EXECUTION.md)** Follow each retained entry point into the shared decision and receipt path. Keep test providers isolated and prevent a second playback on overlay return.
+
 Use the shared interpretation path for [natural conversation and implied requests](../NATURAL_CONVERSATION.md) across speech, typing, app return and overlay. Keep the active task identity. Treat shared or quoted content as material to interpret, never as independent authorization.
 
 For [LLM-01 through LLM-05](../NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), pass the final recognized turn, active goal and permitted context through the same model decision path from the app and floating companion. Keep stop and cancellation immediate. Prevent partial recognition from committing actions.

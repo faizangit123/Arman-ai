@@ -1,5 +1,7 @@
 # V6 character production files
 
+**[Real conversation and verified execution](../../../docs/REAL_EXECUTION.md)** Preview motion with delayed, interrupted and partial responses. Keep studio playback fixtures out of the production assistant.
+
 For [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md), connect the approved character to listening, clarification, waiting and actual speech events. Keep the rig unchanged.
 
 Review [LLM-01 through LLM-05](../../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) against real turn transitions in the app. Include a model clarification, a safe fallback and a corrected result while preserving the approved art and interaction states.

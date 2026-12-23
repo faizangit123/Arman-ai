@@ -14,7 +14,10 @@ const launch=/^(?:(?:please|can you|could you) )?(?:open|launch|start|close)\b/i
 export const excludedLookup=(s:string)=>noNet.test(s);
 export const quotedRequest=(s:string)=>mention.test(s)&&
   !/^(?:create|note|remember|write|save|append|search|find|send|message|email|text|set|add)\b/i.test(s);
-export const discussionOnly=(s:string)=>mention.test(s)||/^(?:what (?:is|are)|why (?:do|does)|how (?:do|does)|tell me about|कैसे काम)/i.test(s)&&!/\b(?:today|tomorrow|now|my)\b|आज|कल/i.test(s);
+// Conditional questions about an unspecified third party describe a
+// situation. Keep them off private file and personal data executors.
+const hypothetical=/^(?:why|when|where|how|what|under what conditions)\s+(?:would|might|could|should|does|do)\s+(?:someone|somebody|anyone|people|one|a person|a user)\b/iu;
+export const discussionOnly=(s:string)=>mention.test(s)||hypothetical.test(s.trim())||/^(?:what (?:is|are)|why (?:do|does)|how (?:do|does)|tell me about|कैसे काम)/i.test(s)&&!/\b(?:today|tomorrow|now|my)\b|आज|कल/i.test(s);
 export const withdrawReminder=(s:string)=>decline.test(s);
 export function considerMeaning(text:string,hasContext:boolean){
   return text.length>=5&&text.length<=420&&!action.test(text)&&!launch.test(text)&&!discussionOnly(text)&&!noNet.test(text)&&

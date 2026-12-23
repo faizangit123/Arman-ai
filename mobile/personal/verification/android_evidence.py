@@ -103,6 +103,17 @@ class WebObservation:
     repeated: int = 0
     pair: tuple[str, tuple[tuple[str,str], ...]] | None = None
 
+    def prior_offline(self, labels, prior):
+        # An offline mention in the transcript and a single surviving
+        # source are insufficient. Bind both prior publishers to their
+        # own checked links, plus the application's stale report marker.
+        offline = any(line == 'offline' for label in labels for line in label.splitlines())
+        return bool(offline and self.marker and self.unavailable and
+                    'Earlier results. Refresh to check for changes.' in labels and
+                    len({publisher(host) for host in prior}) >= 2 and
+                    all(self.checked.get(host) == when and host in self.observed_order.values()
+                        and host in self.linked for host, when in prior.items()))
+
     def comparison(self):
         if not self.pair or not self.ready():
             return None
@@ -142,6 +153,15 @@ class WebObservation:
             self.pair = (relation[1] or 'scope unverified', tuple(cards)) if len(cards) == 2 else None
 
     def see(self, labels):
+        # A complete refresh can replace an earlier generation on one
+        # screen. Reprocess that screen once, with no inherited evidence.
+        had_sources = bool(self.checked or self.observed_order)
+        result = self._frame(labels)
+        if result == 'different' and had_sources and any(label.startswith('Web sources · ') for label in labels):
+            return self._frame(labels)
+        return result
+
+    def _frame(self, labels):
         visible = "\n".join(labels)
         current = "web sources · " + self.subject
         if self.refinement:
@@ -174,7 +194,11 @@ class WebObservation:
             heading = SOURCE.match(label)
             if heading:
                 host = heading[2].lower()
-                self.observed_order[int(heading[1])] = host
+                index = int(heading[1])
+                if self.observed_order.get(index, host) != host:
+                    self.discard()
+                    return "different"
+                self.observed_order[index] = host
                 stamp = None
             time = re.match(r"Checked (" + STAMP + r")", label)
             if time:
@@ -191,6 +215,9 @@ class WebObservation:
                 if site and (host is None or site == host):
                     self.linked.add(site)
                     if stamp:
+                        if self.checked.get(site, stamp) != stamp:
+                            self.discard()
+                            return "different"
                         self.checked[site] = stamp
                 host = stamp = None
             if label.startswith("Open source "):

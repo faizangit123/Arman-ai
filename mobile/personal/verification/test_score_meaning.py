@@ -120,3 +120,25 @@ class TestRoleScores(unittest.TestCase):
         for invalid in [dict(issue='injected content'), dict(expected=False), dict(accepted=True)]:
             with self.assertRaises(ValueError):
                 summarize([dict(model,outputs=[dict(rows[0], **invalid)]+rows[1:])])
+
+
+class TestBilingualPairing(unittest.TestCase):
+    def test_language_pairs_exclude_first_load_only(self):
+        from verification.score_meaning import warm_pairs
+        a=dict(language='mixed',observation={'kind':'summaryCount'},text='output',timely=True,cold=False)
+        rows=[dict(a,cold=True,frozen=a),dict(a,frozen=dict(a,text=None)),
+              dict(a,timely=False,frozen=a),dict(a,issue='timeout',frozen=dict(a,text=None))]
+        self.assertEqual(warm_pairs(rows)['mixed'],dict(count=3,both=0,current_only=1,prior_only=1,neither=1))
+        with self.assertRaises(ValueError):
+            warm_pairs([dict(a,frozen=dict(a,language='hi'))])
+
+    def test_controls_are_warm_and_never_print_text(self):
+        from verification.score_meaning import exposed_controls
+        rows = [dict(language=lang,observation={'kind':kind},text='sample',disabled=None,
+                requests=[dict(kind='draft',text='sample')],timely=True,cold=False,elapsed=521)
+                for lang,kind in [('mixed','followup'),('hi','followup'),('mixed','clarification'),
+                                  ('hi','workbook'),('mixed','workbook')]]
+        self.assertNotIn('sample',str(exposed_controls(rows)))
+        for modified in [dict(cold=True),dict(elapsed=8001),dict(text='unverified'),dict(language='en')]:
+            with self.assertRaises(ValueError):
+                exposed_controls([dict(rows[0],**modified),*rows[1:]])

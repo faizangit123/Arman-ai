@@ -1,6 +1,8 @@
 # Arman AI
 
-**[Hinglish, memory and first response](docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** The latest local workstation comparison accepted 10 of 12 warm replies, including two of four Hinglish replies. First-use delay, conversation continuity and physical Android speech remain open.
+**[Real conversation and verified execution](docs/REAL_EXECUTION.md)** The V6 Android assistant is in development. The latest fresh workstation contrast run scored 6/12 validated decisions and 9/12 timely wording checks. The subsequent 11/12 was a replay. Independent phone speech, live provider coverage and concurrent Android execution remain open.
+
+**[Hinglish, memory and first response](docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** An earlier local workstation comparison accepted 10 of 12 warm replies, including two of four Hinglish replies. First-use delay, conversation continuity and physical Android speech remain open.
 
 **[Conversation accuracy](docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Correct routing and timely natural replies remain open. On a matched workstation sample, local wording improved from 5 to 6 of 12 while routing fell from 7 to 6. Android speech still needs hardware evidence.
 

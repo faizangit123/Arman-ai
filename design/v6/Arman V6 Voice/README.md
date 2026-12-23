@@ -1,5 +1,7 @@
 # Arman AI · V6 Voice
 
+**[Real conversation and verified execution](../../../docs/REAL_EXECUTION.md)** Drive speech and captions from the same validated clause. Test interruption before a result arrives and ensure the cancelled answer stays silent in both surfaces.
+
 Verify [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md) with hesitation, mid-sentence language changes, natural pauses and interruption. Never commit an external action from partial recognition.
 
 For [LLM-01 through LLM-05](../../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), test spontaneous English, Hindi and Hinglish speech. Interrupt with a correction and verify the next audible sentence and synchronized captions refer to the revised result.

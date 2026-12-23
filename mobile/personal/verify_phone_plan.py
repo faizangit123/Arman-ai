@@ -72,7 +72,9 @@ def check():
     result = ask("Refresh my plan", "Jaipur")
     if result.day != corrected.day or result.tools != corrected.tools or result.checked <= corrected.checked:
         raise AssertionError("Restart failed to recover and refresh the corrected request")
-    if any(r.engine == "Local rules" for r in (first, corrected, result)):
+    if first.location == corrected.location or corrected.location != result.location:
+        raise AssertionError("Forecast coordinates did not follow the correction and refresh")
+    if any(r.engine in {"Local rules", "Local correction", "Reviewed plan"} for r in (first, corrected)) or result.engine in {"Local rules", "Local correction"}:
         raise AssertionError("Typed recovery observed but model inference degraded")
     print("Typed emulator only. Physical speech, cellular and provider inventory remain open.")
 

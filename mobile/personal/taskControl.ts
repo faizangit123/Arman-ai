@@ -1,4 +1,4 @@
-import {stateOf,sources,taskOnHold,type Goal} from './goalPlan.ts';
+import {stateOf,sources,taskOnHold,hasStepResult,type Goal} from './goalPlan.ts';
 
 export type TaskCommand={action:'status'|'cancel'|'resume'|'prioritize'|'normal'|'pause'|'limit'|'unlimit';minutes?:number;id?:string;number?:number;name?:string;hi:boolean};
 const numbers=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
@@ -39,7 +39,7 @@ export function readOnlyGoal(goal:Goal){
     Object.prototype.hasOwnProperty.call(sources,n.tool)||n.tool==='slot'||n.tool==='brief');
 }
 export function taskSnapshot(goal:Goal){
-  const done=goal.nodes.filter(n=>n.state==='done').length;
+  const done=goal.nodes.filter(hasStepResult).length;
   const state=stateOf(goal);
   const status=state==='In progress'?(goal.nodes.some(n=>n.state==='running')?'Running':'Queued'):
     state==='Cancelled'?'Stopped':state==='Completed'?'Finished':state==='Completed with omissions'?'Finished with omissions':state;
@@ -72,6 +72,18 @@ export function canControl(goal:Goal,action:TaskCommand['action'],now=Date.now()
 export function mayCommitRead(goal:Goal,revision:number,now=Date.now()){
   return !goal.cancelled&&!taskOnHold(goal,now)&&(goal.revision??0)===revision;
 }
+// Only a reviewed read may be retried to repair missing legacy evidence.
+// Leave uncertain writes and handoffs untouched for explicit reconciliation.
+export function recoverMissingReads(goal:Goal){
+  if(!goal.reviewedPlan||!readOnlyGoal(goal)||goal.cancelled)return;
+  const missing=new Set(goal.nodes.filter(n=>n.state==='done'&&!hasStepResult(n)).map(n=>n.tool));
+  if(!missing.size)return;
+  for(const n of goal.nodes){
+    if(n.state==='done'&&(missing.has(n.tool)||n.needs.some(id=>missing.has(id)))){
+      n.state='queued';n.text='';delete n.finished;missing.add(n.tool);
+    }
+  }
+}
 export function applyControl(goal:Goal,command:TaskCommand,now=Date.now()){
   if(targetGoal([goal],command)!==goal)throw Error('The selected task changed.');
   const issue=canControl(goal,command.action,now);
@@ -93,6 +105,7 @@ export function applyControl(goal:Goal,command:TaskCommand,now=Date.now()){
   if(command.action==='cancel')goal.cancelled=true;
   if(command.action==='normal'||command.action==='prioritize')goal.priority=command.action==='prioritize'?'high':'normal';
   if(command.action==='resume'){
+    recoverMissingReads(goal);
     delete goal.paused;
     if(goal.deadline&&goal.deadline<=now)delete goal.deadline;
     const blocked=goal.nodes.filter(n=>n.state==='blocked').map(n=>n.tool);

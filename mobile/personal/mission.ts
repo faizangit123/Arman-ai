@@ -1,5 +1,5 @@
 import {AmbiguousWeatherCity,choosePlace,placeLabel,validPlace,type PlaceChoice} from './placeChoice.ts';
-import {explicitRevision,correctedPlace,placeCandidates,pauseTripRead} from './understanding.ts';
+import {explicitRevision,correctedPlace,placeCandidates,pauseTripRead,nonPlaceArgument} from './understanding.ts';
 import {interpretNeed,withdrawReminder} from './meaning.ts';
 import {tools,type Selection,type Tool} from './conversationPlan.ts';
 import {cityName,localDate} from './searchReview.ts';
@@ -188,6 +188,11 @@ export function reviseMission(text:string,old:Mission|undefined,selection:Select
     meeting:previous?.day===date?previous.meeting:undefined,meetingAt:previous?.day===date?previous.meetingAt:undefined};
 }
 
+// Use the same lifetime in a resident process and after a restart.
+export function missionExpired(row:Mission,now=Date.now()){
+  const started=parseInt(row.id,36);
+  return !Number.isSafeInteger(started)||now-Math.max(started,row.alarm?.at??0)>48*3600000;
+}
 export function restoreMission(raw:string|null,now=Date.now()):Mission|undefined{
   try{
     const row=JSON.parse(raw??'null') as Mission;
@@ -195,6 +200,11 @@ export function restoreMission(raw:string|null,now=Date.now()):Mission|undefined
       !row.tools.every(t=>Object.hasOwn(tools,t))||!Array.isArray(row.messages)||row.messages.some(s=>typeof s!=='string')||
       typeof row.city!=='string'||typeof row.from!=='string'||row.city&&row.city!==place(row.city)||row.from&&row.from!==place(row.from)||
       row.day&&!/^\d{4}-\d\d-\d\d$/.test(row.day)||row.clock&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(row.clock))return;
+    if(nonPlaceArgument(row.city)){
+      row.city='';row.waitingFor='city';row.state='waiting';
+      delete row.forecast;delete row.location;delete row.locations;
+      row.messages=[];row.findings=[];
+    }
     if(row.alarm&&(!Number.isSafeInteger(row.alarm.at)||(row.alarm.key!=='rain-'+row.alarm.at&&row.alarm.key!=='rain-'+row.id+'-'+row.alarm.at)||!place(row.alarm.city)))return;
     if(row.focus&&(!Array.isArray(row.focus)||!row.focus.every(k=>Object.hasOwn(tools,k)&&tools[k].effect==='read')))return;
     if(row.location&&!validPlace(row.location,row.city))return;
@@ -209,7 +219,7 @@ export function restoreMission(raw:string|null,now=Date.now()):Mission|undefined
     if(row.forecast&&!freshRain(row,row.forecast,now)){
       delete row.forecast;row.messages=[];row.state='waiting';
     }
-    if(now-Math.max(parseInt(row.id,36),row.alarm?.at??0)>48*3600000)return;
+    if(missionExpired(row,now))return;
     return row;
   }catch{return;}
 }
@@ -239,7 +249,7 @@ export async function coordinate(request:string,prior:Mission|undefined,departur
   const controlled=h.control&&controlledMission(prior,h.control);
   const prepared=h.prepared;
   if(prepared&&(!prior||prepared.id!==prior.id||prepared.version!==prior.version+1||
-      !prepared.city||prepared.tools.includes('umbrella')||prepared.day!==prior.day||
+      !prepared.city||nonPlaceArgument(prepared.city)||prepared.tools.includes('umbrella')||prepared.day!==prior.day||
       prepared.tools.some(k=>k!=='forecast'&&!prior.tools.includes(k))))throw Error('Invalid revision');
   const infer=()=>within(Promise.resolve().then(()=>h.infer(request,prior?.tools??[],h.signal)),7300,h.signal)
     .catch(()=>({engine:'Local rules · model unavailable',selection:undefined}));
@@ -316,6 +326,9 @@ export async function coordinate(request:string,prior:Mission|undefined,departur
   // dispatch. A model cannot add a write or repeat any prior side effect.
   const reads=new Map<Tool,Promise<Finding|undefined>>();
   const ensureReads=()=>{
+    if(job.city&&nonPlaceArgument(job.city)){
+      job.city='';delete job.location;delete job.locations;delete job.forecast;
+    }
     if(!valid||!job.city)return;
     for(const key of ['forecast','rail','flight'] as const){
       if(!has(key)||reads.has(key))continue;

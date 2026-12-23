@@ -1,5 +1,7 @@
 # V6 Android implementation notes
 
+**[Real conversation and verified execution](../../docs/REAL_EXECUTION.md)** Pass the active goal, revision and evidence state through app and overlay boundaries. Discard delayed results belonging to a superseded turn.
+
 For [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md), include the clarification, interruption, corrected task and grounded answer states. Preserve the same voice session across the main stage and floating companion.
 
 For [LLM-01 through LLM-05](../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), hand off a trace from spoken turn to visible and audible result. Identify the current goal, corrected target, pending authorization and observed receipt. Label sample copy and any unverified states.

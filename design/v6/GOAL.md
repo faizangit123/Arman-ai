@@ -1,5 +1,7 @@
 # Arman AI Android goal
 
+**[Real conversation and verified execution](../../docs/REAL_EXECUTION.md)** The character should make listening, work in progress, partial results and confirmed completion distinguishable even with speech muted or motion reduced.
+
 The approved V6 character should support [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md) by listening through pauses, asking only for missing details and speaking the practical result without requiring a command menu.
 
 The experience goal for [LLM-01 through LLM-05](../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) is a companion that understands a change of mind in the user’s own language and carries it into the visible result and spoken answer without teaching command phrases.

@@ -72,7 +72,17 @@ class EnginePanel:
         return cls(*values)
 
     def matched_routes(self, labels):
-        rows = [label for label in labels if ' → ' in label]
+        # Both panels use an arrow. Only exclude a complete, validated
+        # startup section. An unrelated arrow or a clipped trace still
+        # invalidates a claimed match.
+        attempts = ()
+        scope = labels
+        if START_LABEL in labels or END_LABEL in labels:
+            attempts = startup_samples(labels)
+            if not attempts:
+                return None
+            scope = labels[:labels.index(START_LABEL)] + labels[labels.index(END_LABEL)+1:]
+        rows = [label for label in scope if ' → ' in label]
         if len(rows) != 2 or not self.decision or not self.answer or self.answer.validation != 'validated':
             return None
         routes = [Route.parse(label) for label in rows]
@@ -82,6 +92,18 @@ class EnginePanel:
         for route, result in zip(ordered, (self.decision,self.answer)):
             if (route.routed,route.register,route.completed) != (result.task,result.register,result.engine):
                 return None
+        if attempts:
+            # A cancelled / withheld last decoder must not inherit the
+            # name and validation of the last successful turn.
+            if attempts[-1].task != self.answer.task or not any(r.task == 'plan' for r in attempts):
+                return None
+            decision_index = max(i for i,r in enumerate(attempts) if r.task == 'plan')
+            for run in attempts[decision_index:]:
+                route = ordered[0 if run.task == 'plan' else 1]
+                if (run.outcome not in {'ready','fallback'} or
+                        (run.task,run.register,run.selected,run.serving) !=
+                        (route.routed,route.register,route.selected,route.completed)):
+                    return None
         return tuple(ordered)
 
     def observed_after(self, start, engine, lang, task='chat'):
@@ -295,3 +317,87 @@ class MatchedCallbacks:
         if (recorded[0].load_ms, recorded[0].resident_ms) != (cold.first_callback, warm.first_callback):
             return None
         return cls(cold, warm, recorded[0])
+
+
+@dataclass(frozen=True)
+class StartupSample:
+    """Latest local decoder stages. No response, user input or speech grade."""
+    task: str
+    register: str
+    phase: str
+    selected: str
+    serving: str
+    outcome: str
+    durations: tuple
+
+    @classmethod
+    def parse(cls, label):
+        if len(label) > 310:
+            return None
+        match = re.fullmatch(
+            r'(plan|short|chat|document) · (en|hi|mixed) · (first load|switch|reload|resident) · '
+            r'([^·\n]+) → ([^·\n]+) · (ready|fallback|cancelled|unavailable)\n([^\n]+)', label)
+        if not match:
+            return None
+        task, register, phase, selected, serving, outcome, stages = match.groups()
+        if selected not in MODELS | {'Selecting'} or serving not in MODELS | {'Pending'}:
+            return None
+        times = {}
+        order = ('queue', 'selection', 'file', 'context', 'probe', 'decoder')
+        for entry in stages.split(' · '):
+            pair = re.fullmatch(r'([a-z]+) (0|[1-9][0-9]{0,5})', entry)
+            if not pair or pair[1] not in order or pair[1] in times:
+                return None
+            times[pair[1]] = int(pair[2])
+        if 'queue' not in times or tuple(times) != tuple(name for name in order if name in times):
+            return None
+        if (selected == 'Selecting') != ('selection' not in times):
+            return None
+        if (serving == 'Pending') != ('decoder' not in times):
+            return None
+        base = 'SmolLM2 360M'
+        if outcome in ('ready','fallback') and serving == 'Pending':
+            return None
+        if selected == 'Selecting' and len(times) != 1:
+            return None
+        if outcome == 'ready' and selected != serving:
+            return None
+        if outcome == 'fallback' and (selected == base or serving != base):
+            return None
+        if serving != 'Pending' and serving not in {selected, base}:
+            return None
+        if phase == 'resident':
+            if selected != serving or set(times) != {'queue','selection','decoder'}:
+                return None
+        else:
+            if 'context' in times and 'file' not in times:
+                return None
+            if 'probe' in times and ('context' not in times or selected == base):
+                return None
+            if serving != 'Pending' and ('context' not in times or serving != base and 'probe' not in times):
+                return None
+        return cls(task, register, phase, selected, serving, outcome, tuple(times.items()))
+
+
+START_LABEL = 'Recent local requests · milliseconds'
+END_LABEL = 'Decoder includes validation. Playback timing is separate.'
+
+
+def startup_samples(labels):
+    # Bound to one contiguous panel. Reject clipping, pending rows and any
+    # unrecognized field. Durations are per stage, never an audible latency.
+    start, end = START_LABEL, END_LABEL
+    if labels.count(start) != 1 or labels.count(end) != 1:
+        return None
+    rows = labels[labels.index(start)+1:labels.index(end)]
+    if not 1 <= len(rows) <= 3:
+        return None
+    samples = tuple(StartupSample.parse(row) for row in rows)
+    if not all(samples):
+        return None
+    loaded = False
+    for sample in samples:
+        if sample.phase == 'first load' and loaded:
+            return None
+        loaded |= sample.phase != 'first load' or sample.serving != 'Pending'
+    return samples

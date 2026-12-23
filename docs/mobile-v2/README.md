@@ -1,5 +1,7 @@
 # Android requirements and earlier V2 decisions
 
+**[Real conversation and verified execution](../REAL_EXECUTION.md)** Treat older screens as historical references. Evaluate migrated routes with the current V6 conversation, concurrency and evidence requirements.
+
 For [natural conversation and implied requests](../NATURAL_CONVERSATION.md), let people ask naturally without naming a command. Preserve the user’s language, context and privacy choices across Android entry points.
 
 Use [LLM-01 through LLM-05](../NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) for all supported entry points. Track real model contributions and fallbacks for dialogue, implied requests and cross-domain follow-ups, including changes of language mid-task.

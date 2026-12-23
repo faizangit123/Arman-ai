@@ -1,5 +1,5 @@
 import unittest
-from verification.engine_evidence import EnginePanel, ListeningPanel, inspect_panel
+from verification.engine_evidence import EnginePanel, ListeningPanel, inspect_panel, startup_samples
 from verification.test_plan_evidence import CARD
 from verification.plan_evidence import PlanCard
 
@@ -215,3 +215,50 @@ class TestVisibleSpeechTiming(unittest.TestCase):
         for labels in [[typed], [typed,label], [label,label], [label, line+' extra text']]:
             with patch.object(cli,'foreground_labels', return_value=(7, labels)):
                 self.assertIsNone(cli.inspect('adb', 'test', 'timing'))
+
+
+class StartupEvidenceTest(unittest.TestCase):
+    start = 'Recent local requests · milliseconds'
+    end = 'Decoder includes validation. Playback timing is separate.'
+    cold = ('plan · mixed · first load · Qwen3 4B → Qwen3 4B · ready\n'
+            'queue 2 · selection 18 · file 750 · context 1452 · probe 601 · decoder 262')
+    warm = 'short · mixed · resident · Qwen3 4B → Qwen3 4B · ready\nqueue 0 · selection 6 · decoder 477'
+    reload = ('chat · hi · reload · Qwen3 4B → SmolLM2 360M · fallback\n'
+              'queue 0 · selection 22 · file 187 · context 430 · decoder 158')
+
+    def test_phases_and_serving_engine_are_separate(self):
+        rows = startup_samples(['unrelated message',self.start,self.cold,self.warm,self.reload,self.end])
+        self.assertEqual([row.phase for row in rows],['first load','resident','reload'])
+        self.assertEqual(rows[-1].serving,'SmolLM2 360M')
+        self.assertEqual(dict(rows[0].durations)['probe'],601)
+        self.assertNotIn('unrelated',repr(rows))
+        stopped = 'document · en · switch · Qwen3 4B → Pending · cancelled\nqueue 12 · selection 45 · file 50'
+        self.assertEqual(startup_samples([self.start,stopped,self.end])[0].outcome,'cancelled')
+
+    def test_reject_partial_or_inconsistent_stage_labels(self):
+        for line in [self.cold.replace(' · probe 601',''),self.cold.replace('750','-4'),
+                     self.cold.replace('750','50 · file 40'),self.cold.replace('ready','pending'),
+                     self.cold.replace('Qwen3','a name'),self.cold.replace('plan','private'),
+                     self.warm.replace('resident','reload'),self.reload.replace('fallback','ready'),
+                     self.warm.replace('decoder 477','file 177 · decoder 100'),
+                     self.cold.replace('queue 2 · selection 18','selection 18 · queue 2'),
+                     self.cold.replace('first load','resident'),self.cold+' · text private']:
+            self.assertIsNone(startup_samples([self.start,line,self.end]),line)
+        for lines in [[self.start,self.warm,self.cold,self.end],[self.start,self.cold],
+                      [self.start,self.warm,self.end,self.start],[self.start,self.end],
+                      [self.start]+[self.warm]*4+[self.end]]:
+            self.assertIsNone(startup_samples(lines))
+
+    def test_startup_arrows_are_distinct_from_actual_automatic_route_traces(self):
+        labels = ['Mode · Automatic\nLast decision · Qwen3 4B · plan · mixed\nLast response · Qwen3 4B · short · mixed · validated',
+                  self.start, self.cold, self.warm, self.end,
+                  'plan → plan · mixed · Qwen3 4B → Qwen3 4B · Measured',
+                  'chat → short · mixed · Qwen3 4B → Qwen3 4B · Measured']
+        panel = EnginePanel.read(labels)
+        self.assertEqual(panel.matched_routes(labels)[1].routed,'short')
+        for other in [self.warm.replace('ready','cancelled'),self.warm.replace('mixed','en'),
+                      self.warm.replace('Qwen3 4B','SmolLM2 360M')]:
+            self.assertIsNone(panel.matched_routes(labels[:3]+[other]+labels[4:]))
+        self.assertIsNone(panel.matched_routes(labels[:2]+labels[3:]))
+        self.assertIsNone(panel.matched_routes(labels+['untrusted → extra']))
+        self.assertIsNone(panel.matched_routes(labels[:4]+labels[5:]))

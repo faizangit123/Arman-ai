@@ -70,6 +70,10 @@ class TestEvidence(unittest.TestCase):
         self.assertFalse(refreshed.ready())
         refreshed.see([entry.replace(FIRST, SECOND) for entry in frame()])
         self.assertTrue(refreshed.ready())
+        refreshed.see(['Web sources · rain shadows', 'Read source 1 · other.example, New'])
+        self.assertFalse(refreshed.ready())
+        self.assertFalse(refreshed.providers)
+        self.assertFalse(refreshed.citations)
 
     def test_request_boundary_and_exact_topic(self):
         labels = frame()
@@ -155,6 +159,8 @@ class TestEvidence(unittest.TestCase):
         warning = [v.replace(SECOND,FIRST) for v in frame()]+['Earlier results. Refresh to check for changes.','offline']
         self.assertIsNone(run(52,warning,SECOND))
         self.assertIsNone(run(51,warning[:-1],SECOND))
+        self.assertIsNone(run(51,warning[:-1]+['I can work offline'],SECOND))
+        self.assertIsNone(run(51,warning[:6]+warning[-2:],SECOND))
         self.assertIsNone(run(51,warning,FIRST))
         report=run(51,warning,SECOND)
         self.assertTrue(report['prior_offline_warning'])
@@ -282,3 +288,26 @@ class TestFollowUpEvidence(unittest.TestCase):
         self.assertEqual(report['discovery_status']['wiby'],['0 eligible links'])
         row.see(['Web sources · other matter'])
         self.assertEqual(row.report()['discovery_status'],{})
+
+
+class RecoveryEvidenceTest(unittest.TestCase):
+    def test_reordered_or_updated_results_break_a_partial_comparison(self):
+        for replacement in [[frame()[2].replace('first.example','other.example')],
+                            ['Checked '+SECOND,'https://first.example/new']]:
+            row=WebObservation('rain shadows')
+            row.see(frame())
+            self.assertEqual(row.see(replacement),'different')
+            self.assertFalse(row.ready())
+            self.assertEqual(row.checked,{})
+
+    def test_split_recovery_keeps_both_original_publishers_and_requires_a_status(self):
+        labels=frame()
+        warning='Earlier results. Refresh to check for changes.'
+        prior={'first.example':FIRST,'second.example':SECOND}
+        row=WebObservation('rain shadows')
+        row.see([labels[0],warning]+labels[2:6])
+        self.assertFalse(row.prior_offline([warning,'offline'],prior))
+        row.see(labels[6:9])
+        self.assertFalse(row.prior_offline([warning,'offline discussion'],prior))
+        self.assertTrue(row.prior_offline([warning,'mwmbl · offline\noffline'],prior))
+        self.assertFalse(row.prior_offline([warning,'offline'],dict(prior,**{'second.example':FIRST})))

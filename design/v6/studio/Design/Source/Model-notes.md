@@ -1,5 +1,7 @@
 # Arman AI · Character studio
 
+**[Real conversation and verified execution](../../../../../docs/REAL_EXECUTION.md)** The rig consumes listening, speaking and verified outcome states. A finished animation has no authority to mark a task complete.
+
 For [natural conversation and implied requests](../../../../../docs/NATURAL_CONVERSATION.md), map the existing character poses to session events. Keep animation independent of exact user phrases or a specific language model.
 
 For [LLM-01 through LLM-05](../../../../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), keep the approved mascot assets unchanged. Drive expression and speech cues from current interaction events. A proposed plan alone cannot trigger completion cues.

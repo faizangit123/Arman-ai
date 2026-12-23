@@ -1,5 +1,7 @@
 # Arman capability summary
 
+**[Real conversation and verified execution](REAL_EXECUTION.md)** For each advertised capability record its normal entry point, real dependency, evidence type, verified outcome and remaining restriction. Distinguish unconnected providers and simulated regressions from demonstrated execution.
+
 For [natural conversation and implied requests](NATURAL_CONVERSATION.md), record implied reads recovered, unintended calls, clarification quality and verified effects. Separate model inference, validation, simulated evidence and observed device behavior. Multiple phrasings of one task count as one capability.
 
 For [LLM-01 through LLM-05](NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), record each capability family, language, actual engine, raw decision, accepted arguments, dispatched target, receipt and spoken outcome. Show model-only and rules-only wins on paired cases. Keep families reached only by explicit command marked partial.

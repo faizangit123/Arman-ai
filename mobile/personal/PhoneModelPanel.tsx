@@ -63,6 +63,14 @@ export function PhoneModelPanel(){
     <Text style={d.section}>Local model · {selected}</Text>
     <Text style={d.muted}>Mode · {mode==='auto'?'Automatic':model(mode)[1]}{'\n'}Last decision · {info.lastDecision||'None this session'}{'\n'}Last response · {info.lastAnswer||'None this session'}</Text>
     <Text style={d.muted}>{comparison}</Text>
+    {!!info.launches.length&&<View style={{gap:5}}>
+      <Text style={d.label}>Recent local requests · milliseconds</Text>
+      {info.launches.slice(-3).map((row,index)=><Text key={index} style={d.muted}>
+        {row.task} · {row.lang} · {row.state} · {row.selected?model(row.selected)[1]:'Selecting'} → {row.serving?model(row.serving)[1]:'Pending'} · {row.outcome}{'\n'}
+        {Object.entries(row.times).map(([part,ms])=>part+' '+ms).join(' · ')}
+      </Text>)}
+      <Text style={d.muted}>Decoder includes validation. Playback timing is separate.</Text>
+    </View>}
     {mode==='auto'&&<View style={{gap:6}}>
       {[info.decisionTrace,info.answerTrace].map((trace,i)=>trace&&<Text key={i} style={d.muted}>
         {trace.requested} → {trace.routed} · {trace.lang} · {trace.selected?model(trace.selected)[1]:'Pending'} → {trace.completed?model(trace.completed)[1]:'Incomplete'} · {trace.reason}

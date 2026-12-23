@@ -20,6 +20,9 @@ test('revising a partial plan keeps its evidence, omits missing dependencies and
   assert.equal(step('save').state,'queued');
   assert.equal(goal.approved,undefined);
   step('brief').state='done';step('save').state='done';
+  assert.equal(stateOf(goal),'Needs attention');
+  step('brief').text='Planning meeting at 11';
+  step('save').text='Saved and verified in phone notes.';
   assert.equal(stateOf(goal),'Completed with omissions');
   assert.throws(()=>narrowPlan(goal));
 });

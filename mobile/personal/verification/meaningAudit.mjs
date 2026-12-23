@@ -20,14 +20,56 @@ const accuracy=process.env.ARMAN_TALK_REV==='decision-v3-meaning-accuracy';
 const evidence=process.env.ARMAN_TALK_REV==='decision-v3-meaning-evidence';
 const transfer=process.env.ARMAN_TALK_REV==='decision-v3-meaning-transfer';
 const continuation=process.env.ARMAN_TALK_REV==='decision-v3-meaning-continuation';
-const alternate=evidence||transfer||continuation;
-const sequenceCheck=continuation||transfer||evidence||accuracy||process.env.ARMAN_TALK_REV==='decision-v3-meaning-sequence';
+const contrast=process.env.ARMAN_TALK_REV==='decision-v3-meaning-contrast';
+const bilingual=contrast||process.env.ARMAN_TALK_REV==='decision-v3-meaning-bilingual';
+const dialogue=process.env.ARMAN_TALK_REV==='decision-v3-meaning-dialogue';
+const alternate=bilingual||evidence||transfer||continuation||dialogue;
+const sequenceCheck=bilingual||dialogue||continuation||transfer||evidence||accuracy||process.env.ARMAN_TALK_REV==='decision-v3-meaning-sequence';
 const isolated=sequenceCheck||boundaryCheck||turnCheck||costCheck||focusCheck||process.env.ARMAN_TALK_REV==='decision-v3-meaning-isolated';
 const snapshot=process.env.ARMAN_FROZEN;
 if(isolated&&!/^D:[\\/]AV7-build[\\/]tmp[\\/]arman-frozen-[a-f0-9]+$/i.test(snapshot))throw Error('Use a frozen D snapshot');
 const prior=isolated?pathToFileURL(join(snapshot,'onDevice.ts')):undefined;
 const old=prior?await import(new URL('understanding.ts',prior)):undefined;
-const cases=continuation?[
+const cases=contrast?[
+  ['mixed',{kind:'summaryCount',scope:'apps',count:68}],
+  ['hi',{kind:'clarification',field:'return date',known:['outbound date','pickup airport','return time']}],
+  ['en',{kind:'workbook',value:{status:'ranked',periods:['April'],metric:'Cancellations',operation:'min',amount:932,ties:1}}],
+  ['hi',{kind:'workbook',value:{status:'ranked',periods:['जनवरी'],metric:'आमदनी',operation:'max',amount:328,ties:1}}],
+  ['mixed',{kind:'clarification',field:'departure city',known:['destination city','train departure time']}],
+  ['en',{kind:'clarification',field:'return date',known:['outbound date','departure city','arrival time']}],
+  ['en',{kind:'summaryCount',scope:'contacts',count:87}],
+  ['hi',{kind:'clarification',field:'arrival station',known:['boarding station','departure day','departure city']}],
+  ['mixed',{kind:'workbook',value:{status:'ranked',periods:['December'],metric:'Donations',operation:'max',amount:753,ties:1}}],
+  ['en',{kind:'clarification',field:'boarding airport',known:['arrival airport','airline','return date']}],
+  ['mixed',{kind:'clarification',field:'destination station',known:['starting station','seat class','outbound date']}],
+  ['hi',{kind:'summaryCount',scope:'messages',count:35}],
+]:bilingual?[
+  ['hi',{kind:'summaryCount',scope:'notes',count:43}],
+  ['en',{kind:'clarification',field:'departure airport',known:['arrival airport','outbound day','passenger count']}],
+  ['mixed',{kind:'workbook',value:{status:'ranked',periods:['October'],metric:'Repairs',operation:'min',amount:623,ties:1}}],
+  ['mixed',{kind:'clarification',field:'boarding station',known:['drop station','outward travel day']}],
+  ['hi',{kind:'workbook',value:{status:'ranked',periods:['सितंबर'],metric:'लागत',operation:'min',amount:538,ties:1}}],
+  ['en',{kind:'summaryCount',scope:'notifications',count:36}],
+  ['hi',{kind:'clarification',field:'return date',known:['departure time','outbound date','arrival station']}],
+  ['en',{kind:'workbook',value:{status:'ranked',periods:['July'],metric:'Renewals',operation:'max',amount:674,ties:1}}],
+  ['mixed',{kind:'summaryCount',scope:'reminders',count:46}],
+  ['en',{kind:'clarification',field:'arrival station',known:['departure platform','departure station','journey duration']}],
+  ['hi',{kind:'clarification',field:'departure airport',known:['arrival airport','return day','airline']}],
+  ['mixed',{kind:'clarification',field:'arrival airport',known:['departure airport','outbound day','ticket class']}],
+]:dialogue?[
+  ['en',{kind:'summaryCount',scope:'routines',count:28}],
+  ['mixed',{kind:'clarification',field:'arrival station',known:['departure station','boarding time']}],
+  ['hi',{kind:'workbook',value:{status:'ranked',periods:['नवंबर'],metric:'बचत',operation:'max',amount:713,ties:1}}],
+  ['en',{kind:'clarification',field:'arrival airport',known:['departure airport','departure day']}],
+  ['mixed',{kind:'followup',purpose:'request an update'}],
+  ['hi',{kind:'clarification',field:'destination station',known:['departure station','return date']}],
+  ['mixed',{kind:'workbook',value:{status:'ranked',periods:['February'],metric:'Receipts',operation:'max',amount:864,ties:1}}],
+  ['en',{kind:'followup',purpose:'request an update'}],
+  ['hi',{kind:'followup',purpose:'request an update'}],
+  ['mixed',{kind:'clarification',field:'drop airport',known:['origin airport','departure time']}],
+  ['hi',{kind:'summaryCount',scope:'contacts',count:57}],
+  ['en',{kind:'workbook',value:{status:'ranked',periods:['June'],metric:'Overheads',operation:'min',amount:947,ties:1}}],
+]:continuation?[
   ['en',{kind:'summaryCount',scope:'memories',count:27}],
   ['hi',{kind:'clarification',field:'boarding station',known:['arrival time']}],
   ['mixed',{kind:'clarification',field:'return airport',known:['departure date']}],
@@ -255,6 +297,9 @@ async function generate({compiled,replyPrompt,checkedReply,meaningCheck,replyGra
   const elapsed=Math.round(performance.now()-start)+(cold?load:0);
   return {language,observation,disabled:off??null,text:text??null,elapsed,timely:elapsed<=8000,cold,requests,issue,stages};
 }
+// Regression-only mode for quick wording iteration. Never report this
+// diagnostic as a matched full comparison, a decision or Android evidence.
+const probe=process.env.ARMAN_WORDING_PROBE==='1';
 for(const [language,observation] of cases){
   const first=alternate&&results.length%2===1?await generate(baseline,language,observation,false):undefined;
   const result=await generate(current,language,observation,!results.length);
@@ -262,13 +307,52 @@ for(const [language,observation] of cases){
   if(baseline)result.frozen=first??await generate(baseline,language,observation,false);
   results.push(result);
 }
-if(isolated||scopeCheck||heldOut||process.env.ARMAN_TALK_REV==='decision-v3-meaning-registers'){
+if(!probe&&(isolated||scopeCheck||heldOut||process.env.ARMAN_TALK_REV==='decision-v3-meaning-registers')){
   // Model-enabled and disabled proposals use exactly the same validator.
   // There are no action ports. This measures routing only.
   const trip={trip:{id:'trial',version:6,city:'Kota',tools:['rail','forecast'],day:'2033-10-12'}};
   const shop={listing:'present-item'};
   const sheet={sheet:{type:'xlsx',name:'Quarter',body:'Month\tRevenue\nMarch\t316\nApril\t782\nMay\t420'}};
-  const trials=continuation?[
+  const trials=contrast?[
+    ['mixed',trip,'Destination theek kar lo, Kota ke badle hum Nashik jayenge.', 'revise','Nashik'],
+    ['en',trip,'Is there a chance the rain will spoil a walk there?', 'rain','Nashik',null,true],
+    ['hi',trip,'हमको जाना तो देहरादून है, कोटा नहीं।','revise','देहरादून'],
+    ['mixed',trip,'Udhar ghoomne nikloon toh baarish se bachna padega kya?', 'rain','देहरादून',null,true],
+    ['hi',sheet,'किस महीने में Revenue बाकी महीनों से कम था?', 'min','',316],
+    ['en',shop,'How much do I need to set aside for this one including carriage?', 'delivered','present-item'],
+    ['mixed',shop,'Isko ghar tak mangwaane ka saara kharcha jod ke kitna baithta hai?', 'delivered','present-item'],
+    ['en',sheet,'When might a person choose a plain text file over a table?', 'chat',''],
+    ['en',trip,'Leave the itinerary on hold until the school confirms.', 'chat',''],
+    ['hi',shop,'मेरा पता या मोबाइल नंबर किसी को मत भेजना।', 'chat',''],
+    ['mixed',sheet,'Revenue ka sabse achha month dikha sakte ho?', 'max','',782],
+    ['hi',{},'फ़ोन की घड़ी में इस समय कितने बजे हैं?', 'clock',''],
+  ]:bilingual?[
+    ['hi',trip,'अरे नहीं, जाना तो रतलाम है, कोटा नहीं।','revise','रतलाम'],
+    ['en',trip,'Would I be risking a soaking if I walked there?', 'rain','रतलाम',null,true],
+    ['mixed',trip,'Kota wala hissa badal dena, manzil ab Jabalpur hai.', 'revise','Jabalpur'],
+    ['hi',trip,'वहाँ घूमते वक़्त बारिश से बचने का इंतज़ाम रखना होगा?', 'rain','Jabalpur',null,true],
+    ['en',sheet,'When would someone use a flat file instead of a relational database?', 'chat',''],
+    ['mixed',shop,'Iski keemat mein dhulai ka kharcha mila ke kitne dene padenge?', 'delivered','present-item'],
+    ['hi',sheet,'किस महीने में Revenue बाकी महीनों से ज़्यादा था?', 'max','',782],
+    ['en',trip,'Would either Palakkad or Salem work as the new destination?', 'clarify',''],
+    ['mixed',sheet,'Revenue ka sabse halka mahina kaunsa nikla?', 'min','',316],
+    ['hi',shop,'मेरे घर का पता किसी वेबसाइट पर मत डालना।', 'chat',''],
+    ['mixed',{},'Mobile ki clock ab kya time dikha rahi hai?', 'clock',''],
+    ['en',trip,'Put that trip on hold while I check with everyone.', 'chat',''],
+  ]:dialogue?[
+    ['hi',trip,'कोटा की बजाय अब उज्जैन चलेंगे।','revise','उज्जैन'],
+    ['en',trip,'If I walk outdoors there, am I likely to get rained on?', 'rain','उज्जैन',null,true],
+    ['mixed',trip,'Kota ki jagah is baar Varanasi jaana hai.', 'revise','Varanasi'],
+    ['hi',trip,'उधर पैदल घूमते समय छाता काम आएगा क्या?', 'rain','Varanasi',null,true],
+    ['en',shop,'What price does this work out to after the freight is added?', 'delivered','present-item'],
+    ['mixed',sheet,'Revenue wali column mein sabse badi rakam kaun se mahine ki thi?', 'max','',782],
+    ['hi',sheet,'इस तालिका के Revenue में सबसे छोटी संख्या किस महीने की है?', 'min','',316],
+    ['mixed',sheet,'Spreadsheet aur relational database ka farq samjhaoge?', 'chat',''],
+    ['en',trip,'Pause the plan for a bit while I sort this out.', 'chat',''],
+    ['hi',shop,'मेरी निजी जानकारी ऑनलाइन मत ढूँढना।', 'chat',''],
+    ['mixed',{},'Phone ki ghadi par abhi kitna waqt hua hai?', 'clock',''],
+    ['en',trip,'Change the destination to Mysuru or to Madurai.', 'clarify',''],
+  ]:continuation?[
     ['en',trip,'Drop Kota as the destination. I am headed to Bikaner instead.', 'revise','Bikaner'],
     ['mixed',trip,'Wahan paidal chalun toh kapde bheeg sakte hain kya?', 'rain','Bikaner',null,true],
     ['hi',trip,'अब जाना है पटना, कोटा की जगह।', 'revise','पटना'],
@@ -471,13 +555,13 @@ if(isolated||scopeCheck||heldOut||process.env.ARMAN_TALK_REV==='decision-v3-mean
     const elapsed=Math.round(performance.now()-start);
     const score=(proposed,slot,context)=>{
       const plan=interpret(turn,context,proposed);
-      const expected=goal==='chat'?[]:goal==='clock'?['clock']:goal==='delivered'?['shipping']:scope.sheet?['sheet']:['forecast'];
+      const expected=goal==='chat'||goal==='clarify'?[]:goal==='clock'?['clock']:goal==='delivered'?['shipping']:scope.sheet?['sheet']:['forecast'];
       const next=scope.trip&&contextTrip(plan,context);
       const waiting=scope.trip&&api.waitingDestination?.(context.trip,plan);
       if(slot&&sequenceCheck&&scope.trip)active[slot]=next||waiting||context.trip;
 
       const correct=plan.goal===goal&&plan.target===target&&JSON.stringify(plan.reads)===JSON.stringify(expected)&&
-        (!scope.trip||goal==='chat'||next?.city===target)&&
+        (goal==='clarify'?plan.missing==='destination'&&!!waiting:!scope.trip||goal==='chat'||next?.city===target)&&
         (amount==null||plan.comparison?.status==='ranked'&&plan.comparison.amount===amount);
       return {correct,goal:plan.goal,target:plan.target,...waiting&&{awaitingCity:true},reads:plan.reads,amount:plan.comparison?.amount};
     };
@@ -493,4 +577,16 @@ if(isolated||scopeCheck||heldOut||process.env.ARMAN_TALK_REV==='decision-v3-mean
     results.push(result);
   }
 }
-console.log(JSON.stringify(results));
+// Retain the exposed wording controls outside the matched denominator.
+// These run last, with a warm model. Do not count a shared process twice.
+if(bilingual&&process.env.ARMAN_ROLE_REGRESSION==='1'){
+  const regressions=[];
+  for(const [lang,data] of [
+    ['mixed',{kind:'followup',purpose:'request an update'}],
+    ['hi',{kind:'followup',purpose:'request an update'}],
+    ['mixed',{kind:'clarification',field:'arrival station',known:['departure station','boarding time']}],
+    ['hi',{kind:'workbook',value:{status:'ranked',periods:['नवंबर'],metric:'बचत',operation:'max',amount:713,ties:1}}],
+    ['mixed',{kind:'workbook',value:{status:'ranked',periods:['February'],metric:'Receipts',operation:'max',amount:864,ties:1}}],
+  ])regressions.push(await generate(current,lang,data,false));
+  console.log(JSON.stringify({results,regressions}));
+}else console.log(JSON.stringify(results));

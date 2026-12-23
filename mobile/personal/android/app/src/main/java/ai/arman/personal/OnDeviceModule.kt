@@ -137,14 +137,20 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
 
     @ReactMethod
     fun optionalModelPath(id:String,promise: Promise) {
-        try { promise.resolve(phoneModels.prepare(id)) }
-        catch (e: Exception) { promise.reject("MODEL", "Optional model unavailable.", e) }
+        // Acquiring the crash marker is a synchronous disk commit. Keep
+        // it off the React Native module queue used by foreground controls.
+        Thread {
+            try { promise.resolve(phoneModels.prepare(id)) }
+            catch (e: Exception) { promise.reject("MODEL", "Optional model unavailable.", e) }
+        }.start()
     }
 
     @ReactMethod
     fun manageModel(id:String, op:String, promise:Promise) {
-        try { phoneModels.manage(id,op);promise.resolve(true) }
-        catch (e: Exception) { promise.reject("MODEL","Finish the active download or check storage.",e) }
+        Thread {
+            try { phoneModels.manage(id,op);promise.resolve(true) }
+            catch (e: Exception) { promise.reject("MODEL","Finish the active download or check storage.",e) }
+        }.start()
     }
 
     @ReactMethod

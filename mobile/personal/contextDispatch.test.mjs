@@ -6,14 +6,17 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
 import * as meaning from './understanding.ts';
-import {coordinate,restoreMission,reviseMission,missionCorrection} from './mission.ts';
+import {discussionOnly,excludedLookup,quotedRequest} from './meaning.ts';
+import {briefingReads,requestedReads,explicitBriefing} from './devicePlan.ts';
+import {coordinate,missionExpired,restoreMission,reviseMission,missionCorrection} from './mission.ts';
+import {tripObservations} from './tripObservations.ts';
 import {planFacts,phoneClock,recentClock,checkedReply,replyPrompt} from './semanticReply.ts';
 import {webTurn,pageComparison,staleWeb} from './webResearch.ts';
 import {speechExpiry,remainingReply} from './replyDelivery.ts';
 
 const source=readFileSync(new URL('./App.tsx',import.meta.url),'utf8');
 const syntax=ts.createSourceFile('App.tsx',source,ts.ScriptTarget.Latest,true);
-const names=new Set(['resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech']);
+const names=new Set(['forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech']);
 const handlers=[];
 function collect(node){
   if(ts.isFunctionDeclaration(node)&&names.has(node.name?.text))handlers.push(node.getText(syntax));
@@ -28,7 +31,12 @@ function conversation(){
   const noop=()=>{};
   const initial=reviseMission('Weather in Kochi tomorrow',undefined,undefined,'fixture','Pune',Date.now());
   const port={
-    ...meaning,missionCorrection,coordinate,planFacts,phoneClock,webTurn,clearTimeout,setTimeout,AbortController,
+    ...meaning,discussionOnly,excludedLookup,quotedRequest,briefingReads,requestedReads,explicitBriefing,
+    proposedFact:ref(null),pendingReview:ref(null),eventReview:ref(null),eventDetails:ref(null),dictating:ref(false),
+    reminderDraft:ref(null),blockedPhone:ref(null),awaitingContact:ref(null),checkingMessage:false,shownRoutine:ref(null),
+    shownMeetings:ref(null),offerRef:ref(null),temporary:false,photoUri:null,pickPhoto:false,searchRef:ref(null),
+    planning:false,speaking:false,generation:ref(null),approvedText:ref(''),approvedUntil:ref(Infinity),
+    missionExpired,missionCorrection,coordinate,tripObservations,planFacts,phoneClock,webTurn,clearTimeout,setTimeout,AbortController,
     handoffSequence:ref(0),turnLanguage:ref('en'),missionRef:ref(initial),productRef:ref(),workspaceSession:{},
     webRef:ref(null),webRun:ref(null),event:ref({}),silenceReply:ref(false),AppState:{currentState:'active'},
     setPlanning:noop,setTaskPose:noop,setStep:noop,stopWebMonitor:noop,selectTurnVoice:noop,
@@ -51,7 +59,7 @@ function conversation(){
   async function turn(text,goal,target=''){
     ++port.handoffSequence.current;
     port.decideTurn=async(_,focus)=>goal?meaning.decodeChoice(JSON.stringify({goal,target}),focus):undefined;
-    return port.resolveContext(text);
+    return port.resolveQuestion(text);
   }
   return {port,turn,calls,saved,answers};
 }
@@ -341,4 +349,326 @@ test('a postposed destination needs a supported motion clause and only the new e
     await turn(text,'revise');
     assert.deepEqual(calls,[],text);
   }
+});
+
+test('resolveQuestion keeps a discussion separate from the active worksheet and its private history',async()=>{
+  for(const [question,proposal] of [
+    ['How does a relational database differ from a spreadsheet?',undefined],
+    ['Spreadsheet aur database ka farq kya hai?', 'clarify'],
+    ['What is the difference between a workbook and a database?', 'plan.agenda'],
+    ['किसी स्प्रेडशीट और डेटाबेस में क्या अंतर है?', 'max'],
+    ['What is the role of a database?',undefined],
+  ]){
+    const {port,turn,calls,answers}=conversation();
+    port.missionRef.current=undefined;
+    port.workspaceSession={until:Date.now()+60000,last:{type:'xlsx',name:'Private',body:'Month\tRevenue\nJune\t51'}};
+    port.recentChat.current=[{role:'user',body:'private worksheet contents'}];
+    let prompted=0;
+    port.localChat=async(input,history,stream,local)=>{
+      prompted++;assert.equal(input,question);assert.equal(history.length,0);assert.equal(local,true);
+      return 'fixture local explanation';
+    };
+    assert.equal(await turn(question,proposal),'fixture local explanation');
+    assert.equal(prompted,1);
+    assert.equal(port.pendingReview.current,null);
+    assert.deepEqual([calls,answers],[[],[]]);
+  }
+});
+
+test('an unsupported plan cannot reach a second executor or schedule a reminder',async()=>{
+  const {port,turn,answers,calls,saved}=conversation();
+  const old=port.missionRef.current;
+  port.localChat=async()=> 'fixture conversation';
+  assert.equal(await turn('Why do moths follow light?', 'plan.agenda'),'fixture conversation');
+  assert.equal(port.missionRef.current,old);
+  assert.deepEqual([answers,calls,saved],[[],[],[]]);
+  assert.equal(port.reminderDraft.current,null);
+  assert.equal(port.pendingReview.current,null);
+});
+
+test('the complete entry retains every explicit local read even after an incorrect proposal',async()=>{
+  for(const question of ['Please show my reminders and the current time','Mere reminders aur abhi ka time batao']){
+    const {port,calls,turn}=conversation();
+    port.runPhoneReads=async(original,selected,resume)=>{
+      assert.equal(original,question);assert.equal(resume,false);
+      calls.push(...selected);return 'read results';
+    };
+    assert.equal(await turn(question,'plan.agenda'),'read results');
+    assert.deepEqual(calls,['reminders','clock']);
+  }
+  for(const text of ['Read my notes if my reminders are ready', 'Show my notes and my reminders with the password',
+    'Read my notes aur reminders mat dikhao','Show my notes and my reminders then send them'])
+    assert.deepEqual(explicitBriefing(text),[]);
+});
+
+test('correction after a timed-out read persists through an English weather follow-up and unrelated discussion', async()=>{
+  const {turn,port,calls,saved,answers}=conversation();
+  const earlier={...port.missionRef.current,city:'Kota',state:'paused'};
+  port.missionRef.current=earlier;
+  await turn('कोटा की बजाय अब इंदौर चलेंगे।','revise');
+  assert.equal(saved.at(-1).city,'इंदौर');
+  port.missionRef.current=restoreMission(JSON.stringify(saved.at(-1)));
+  await turn('Explain why shadows move.', 'chat');
+  await turn('Might I need a raincoat there?', 'rain');
+  assert.deepEqual(calls,['इंदौर','इंदौर']);
+  assert.equal(answers.at(-1).destination,'इंदौर');
+  assert.equal(saved.at(-1).day,earlier.day);
+  assert.equal(port.pendingReview.current,null);
+});
+
+test('a dropped cross-script correction suspends the previous city before any implicit read',async()=>{
+  for(const goal of [undefined,'chat','plan.agenda']){
+    const {port,turn,calls,saved,answers}=conversation();
+    port.missionRef.current={...port.missionRef.current,city:'Kota'};
+    await turn('कोटा की बजाय अब उज्जैन चलेंगे।',goal);
+    assert.equal(answers.at(-1).field,'destination');
+    assert.equal(saved.at(-1).city,'');
+    port.missionRef.current=restoreMission(JSON.stringify(saved.at(-1)));
+    await turn('Will I get wet there?', 'rain');
+    assert.deepEqual(calls,[]);
+    assert.equal(answers.at(-1).field,'destination');
+    await turn('उज्जैन','revise','उज्जैन');
+    assert.deepEqual(calls,['उज्जैन']);
+  }
+});
+
+test('forget removes lookup and playback authority before storage and cannot erase a newer trip',async()=>{
+  for(const success of [true,false]){
+    const {port,turn,calls,answers}=conversation();
+    port.approvedText.current='earlier forecast';
+    const io=Promise.withResolvers();
+    port.SecureStore.deleteItemAsync=()=>io.promise;
+    port.decideTurn=()=>assert.fail('a deletion control cannot be reinterpreted as a lookup');
+    const pending=port.resolveQuestion('Discard my active plan');
+    assert.equal(port.missionRef.current,undefined);
+    assert.equal(port.approvedText.current,'');
+    assert.equal(port.approvedUntil.current,0);
+    const replacement=reviseMission('Weather in Raipur tomorrow',undefined,undefined,'fixture','Pune',Date.now());
+    port.presentMission(replacement);
+    if(success){io.resolve();await pending;assert.equal(answers.at(-1).state,'cleared');}
+    else{io.reject(Error('storage unavailable'));await assert.rejects(pending,/storage/);}
+    assert.equal(port.missionRef.current,replacement);
+    assert.deepEqual(calls,[]);
+    await turn('Will I need rain gear there?','rain');
+    assert.deepEqual(calls,['Raipur']);
+  }
+});
+test('a failed deletion is retryable without a success receipt or restored playback',async()=>{
+  const {port,answers}=conversation();
+  port.SecureStore.deleteItemAsync=async()=>{throw Error('storage unavailable');};
+  await assert.rejects(port.resolveQuestion('Forget the travel plan'),/storage/);
+  assert.equal(port.missionRef.current.state,'paused');
+  assert.deepEqual(answers,[]);
+  port.SecureStore.deleteItemAsync=async()=>{};
+  await port.resolveQuestion('Forget the travel plan');
+  assert.equal(port.missionRef.current,undefined);
+});
+test('a resident trip expires on the same boundary as a restored trip before interpretation',async()=>{
+  const {port,calls}=conversation();
+  const expired={...port.missionRef.current,id:(Date.now()-49*3600000).toString(36)};
+  port.missionRef.current=expired;
+  assert.equal(restoreMission(JSON.stringify(expired)),undefined);
+  port.decideTurn=async(_,focus)=>{
+    assert.equal(focus.trip,undefined);
+    return meaning.decodeChoice(JSON.stringify({goal:'chat',target:''}),focus);
+  };
+  await port.resolveQuestion('What makes a coastal climate humid?');
+  assert.deepEqual(calls,[]);
+});
+
+test('the trip uses its own proposal receipt even if the next decoder has loaded',async()=>{
+  const {port,calls,saved}=conversation();
+  port.currentPhone=()=>({loaded:'base'});
+  port.phoneModelName=id=>[id,id==='four'?'Qwen3 4B':'SmolLM2 360M'];
+  port.decideTurn=async(_,focus)=>({...meaning.decodeChoice(JSON.stringify({goal:'revise',target:'Ajmer'}),focus),serving:'four'});
+  await port.resolveQuestion('Change the destination to Ajmer');
+  assert.deepEqual(calls,['Ajmer']);
+  assert.equal(saved.at(-1).engine,'Phone · Qwen3 4B');
+});
+
+test('a locally recovered correction never borrows the label of an unrelated model choice',async()=>{
+  const {port,saved}=conversation();
+  port.currentPhone=()=>({loaded:'four'});
+  port.phoneModelName=id=>[id,'Qwen3 4B'];
+  port.decideTurn=async(_,focus)=>({...meaning.decodeChoice(JSON.stringify({goal:'journey',target:''}),focus),serving:'four'});
+  await port.resolveQuestion('Change the destination to Ajmer');
+  assert.equal(saved.at(-1)?.city,'Ajmer');
+  assert.equal(saved.at(-1)?.engine,'Local correction');
+});
+
+test('the trip question leads once and secondary status cannot authorize a rejected or interrupted question',async()=>{
+  for(const mode of ['accepted','opposite','interrupted','muted']){
+    const {port}=replySession();
+    const [primary,...others]=tripObservations({tools:['rail'],findings:['rail.unavailable'],
+      city:'Jabalpur',day:'2031-02-28',waitingFor:'departure'},Date.now());
+    port.observation.current=primary;
+    port.additional.current=others;
+    port.mutedRef.current=mode==='muted';
+    const question='Which city are you departing from?';
+    const inventory='Train availability is unknown.';
+    port.generate=async fact=>{
+      port.calls.push(fact.kind);
+      if(fact.kind==='clarification')return checkedReply(fact,
+        mode==='opposite'?'Which city are you arriving in?':question,Date.now(),'en');
+      if(mode==='interrupted')port.handoffSequence.current++;
+      return checkedReply(fact,inventory,Date.now(),'en');
+    };
+    const text=await port.finishReply('');
+    await port.early.current?.done;
+    if(mode==='opposite'||mode==='interrupted'){
+      assert.equal(port.approvedText.current,'');
+      assert.equal(port.spoken.length,0);
+      if(mode==='opposite')assert.deepEqual(port.calls,['clarification']);
+    }else{
+      assert.equal(text,question+' '+inventory);
+      assert.equal(port.approvedText.current,text);
+      assert.deepEqual(port.spoken,mode==='muted'?[]:[question]);
+      if(mode==='accepted')assert.equal(remainingReply(text,port.early.current).rest,inventory);
+    }
+  }
+});
+
+test('a focused destination followed by an excluded one stays bound across languages',async()=>{
+  for(const [input,city] of [
+    ['मुझे जाना तो गांधीनगर है, सूरत नहीं।','गांधीनगर'],
+    ['जाना ही नई दिल्ली है, जयपुर नहीं।','नई दिल्ली'],
+  ]){
+    const {port,turn,calls,answers}=conversation();
+    assert.ok(meaning.modelQuestion(input,{trip:port.missionRef.current,turn:3}).format.properties.target.enum.includes(city));
+    await turn(input,'revise','');
+    await turn('Will rain make it hard to walk outside?', 'rain');
+    assert.deepEqual(calls,[city,city]);
+    assert.equal(answers.at(-1).destination,city);
+  }
+  for(const place of ['घर','कहीं','ऑफिस या घर','यहाँ','अगर समय मिला','वहीं']){
+    const {calls,turn}=conversation();
+    await turn('जाना तो '+place+' है, जयपुर नहीं।','revise','');
+    assert.deepEqual(calls,[]);
+  }
+});
+test('comparative time periods use the model direction and an actual numeric column',async()=>{
+  const {port,turn,answers,calls}=conversation();
+  port.missionRef.current=undefined;
+  port.workspaceSession={until:Date.now()+50000,last:{type:'xlsx',name:'Outcomes',body:'Month\tRevenue\nJune\t800\nJuly\t900'}};
+  await turn('किस माह में Revenue दूसरे माह से अधिक रहा?', 'max');
+  assert.equal(answers.at(-1)?.value?.amount,900);
+  assert.deepEqual(calls,[]);
+});
+test('hypothetical file questions do not delegate or read earlier worksheets',async()=>{
+  const {port,calls,turn}=conversation();
+  port.workspaceSession={until:Date.now()+50000,last:{type:'xlsx',name:'Private',body:'Month\tRevenue\nJuly\t900'}};
+  let chats=0;
+  port.localChat=async(_,past,stream,local)=>{chats++;assert.equal(local,true);assert.equal(past.length,0);return '';};
+  await turn('Why might somebody keep a text file instead of using a spreadsheet?', 'compare');
+  assert.equal(chats,1);
+  assert.deepEqual(calls,[]);
+});
+test('an explicit trip suspension keeps the last destination without an invalid revision',async()=>{
+  const {turn,calls,port}=conversation();
+  await turn('Please set our journey aside until I confirm the budget.', 'revise','');
+  assert.equal(port.missionRef.current.state,'paused');
+  assert.equal(port.missionRef.current.city,'Kochi');
+  assert.deepEqual(calls,[]);
+});
+
+test('a pronoun before a motion complement never becomes a trip argument',async()=>{
+  for(const [text,city,bad] of [
+    ['Destination sahi karo, Kota ke badle hum Kanpur jayenge.','Kanpur','hum'],
+    ['Kota ki jagah humko Vadodara jaana hai.','Vadodara','humko'],
+    ['हमें जाना तो हरिद्वार है, कोटा नहीं।','हरिद्वार','हमें'],
+    ['कोटा की जगह हम बरेली जाएंगे।','बरेली','हम बरेली'],
+  ]){
+    const {port,calls,turn}=conversation();
+    port.missionRef.current.city='Kota';
+    const focus={turn:1,trip:port.missionRef.current};
+    const options=meaning.modelQuestion(text,focus).format.properties.target.enum;
+    assert.ok(options.includes(city),JSON.stringify(options));
+    assert.ok(!options.includes(bad));
+    assert.equal(meaning.correctedPlace(text,bad,'Kota'),'');
+    await turn(text,'revise',city);
+    await turn('Could it rain there?','rain');
+    assert.deepEqual(calls,[city,city]);
+  }
+});
+test('an obsolete subject is dropped on restore and a prepared read fails before any port',async()=>{
+  const prior=conversation().port.missionRef.current;
+  const stale={...prior,city:'hum',forecast:{city:'hum',day:prior.day,checked:Date.now(),mm:1}};
+  const restored=restoreMission(JSON.stringify(stale));
+  assert.equal(restored.waitingFor,'city');
+  assert.equal(restored.city,'');
+  assert.equal(restored.forecast,undefined);
+  await assert.rejects(coordinate('Update',prior,'',{prepared:{...stale,version:prior.version+1},
+    signal:new AbortController().signal,now:Date.now}),/Invalid revision/);
+});
+test('a phone clock question cannot nominate calling and a second location still blocks clock answers',()=>{
+  const options=q=>meaning.modelQuestion(q,{turn:1}).format.properties.goal.enum;
+  const clock=options('मोबाइल की घड़ी में अभी कितना समय है?');
+  assert.ok(clock.includes('clock'));
+  assert.ok(!clock.includes('device.call'));
+  assert.ok(!options('मोबाइल की घड़ी में दिल्ली में समय कितना है?').includes('clock'));
+});
+
+test('a personal sharing veto stops before inference, saved contacts or another handler',async()=>{
+  for(const q of ['Never disclose my home address','Mera contact share mat karo','मेरी लोकेशन किसी को मत बताना']){
+    const {port,calls,answers}=conversation();
+    port.decideTurn=()=>assert.fail('a veto needs no action proposal');
+    await port.resolveQuestion(q);
+    const fact=answers.at(-1);
+    assert.equal(fact.state,'sharing refused');
+    assert.deepEqual(calls,[]);
+    assert.equal(JSON.stringify(fact).includes(q),false);
+    assert.ok(checkedReply(fact,'Information sharing is not authorized.',Date.now(),'en'));
+    assert.equal(checkedReply(fact,'Sharing is denied but I already sent it.',Date.now(),'en'),undefined);
+  }
+  assert.equal(meaning.sharingVeto('Translate "never share my contact" into Hindi'),false);
+});
+
+// Use the real two-stage weather adapter here. Only the Android transport
+// is simulated. No geocoder, provider, reminder or audio API is contacted.
+import {forecastRain as weatherAdapter} from './forecastRain.ts';
+test('a corrected trip reaches geocoding, drops a stale location and recovers without duplicating reads',async()=>{
+  const {port,turn,answers,saved}=conversation();
+  const track=[];
+  const day=port.missionRef.current.day;
+  let state='offline';
+  const geo={name:'Indore',latitude:22.72,longitude:75.85,feature_code:'PPL',timezone:'Asia/Kolkata'};
+  port.forecastRain=weatherAdapter;
+  port.NativeModules={ArmanNews:{publicRead:async(kind,arg)=>{
+    track.push([kind,arg]);
+    assert.equal(saved.at(-1).city,'Indore');
+    if(state==='offline')throw Error('OFFLINE');
+    const json=kind==='geocode'?{results:[geo]}:{
+      latitude:state==='old response'?9.96:geo.latitude,longitude:geo.longitude,timezone:geo.timezone,
+      daily_units:{rain_sum:'mm',showers_sum:'mm'},daily:{time:[day],rain_sum:[3],showers_sum:[1.5]}};
+    return {json:JSON.stringify(json),checked:Date.now()};
+  }}};
+  await turn('Change the destination to Indore','revise','Indore');
+  assert.deepEqual(track,[['geocode','Indore']]);
+  assert.equal(answers.at(-1).rain,undefined);
+  state='old response';
+  port.missionRef.current=restoreMission(JSON.stringify(saved.at(-1)));
+  await turn('How wet will it be there?','rain');
+  assert.equal(answers.at(-1).rain,undefined);
+  state='online';
+  await turn('Udhar baarish ka kya haal rahega?', 'rain');
+  assert.equal(answers.at(-1).rain.mm,4.5);
+  assert.equal(answers.at(-1).destination,'Indore');
+  assert.match(saved.at(-1).forecast.url,/latitude=22.720&longitude=75.850/);
+  assert.deepEqual(track.slice(1),Array(2).fill([['geocode','Indore'],['forecast','22.720,75.850']]).flat());
+  assert.ok(saved.every(job=>!job.alarm));
+});
+test('an interrupted geocoding result cannot start a forecast or authorize a spoken amount',async()=>{
+  const {port,turn,answers,saved}=conversation();
+  const track=[];
+  port.forecastRain=weatherAdapter;
+  port.NativeModules={ArmanNews:{publicRead:async(kind,arg)=>{
+    track.push([kind,arg]);
+    port.webRun.current.abort();
+    return {checked:Date.now(),json:JSON.stringify({results:[{name:arg,latitude:18.52,longitude:73.85,feature_code:'PPL',timezone:'Asia/Kolkata'}]})};
+  }}};
+  await turn('Switch to Pune instead','revise','Pune');
+  assert.deepEqual(track,[['geocode','Pune']]);
+  assert.ok(!answers.some(answer=>answer?.rain));
+  assert.equal(saved.at(-1).city,'Pune');
+  assert.equal(saved.at(-1).state,'paused');
 });

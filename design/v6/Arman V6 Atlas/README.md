@@ -1,5 +1,7 @@
 # Arman AI V6 · React Native design handoff
 
+**[Real conversation and verified execution](../../../docs/REAL_EXECUTION.md)** Map queued, active, partial, waiting for access, uncertain and verified outcomes to the same task ID across the atlas. Include recovery after an interrupted write.
+
 Map [natural conversation and implied requests](../../../docs/NATURAL_CONVERSATION.md) to the existing conversation and clarification variants. Keep known details when asking for a missing location, time or target.
 
 Map [LLM-01 through LLM-05](../../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) to the existing views for ambiguous references, corrected selections and verified results. Confirm that a changed target replaces stale content at every supported width.

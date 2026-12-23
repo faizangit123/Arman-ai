@@ -1,5 +1,7 @@
 # Online-first research and real-time conversation
 
+**[Real conversation and verified execution](REAL_EXECUTION.md)** Mark changing information with retrieval time and verified scope. When a live source fails, say which result is missing while independent tasks continue. Preserve useful local operation during outages.
+
 Within [natural conversation and implied requests](NATURAL_CONVERSATION.md), infer whether the answer depends on fresh facts. Resolve location and time from authorized context, obtain the minimum relevant evidence and disclose stale data. Respect requests to avoid online checks.
 
 For [LLM-01 through LLM-05](NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), let the local model infer when current facts are needed. Enforce offline requests and disclosure limits before dispatch. Validate the revised target and freshness again before speaking. Keep paired simulations separate from connected evidence.

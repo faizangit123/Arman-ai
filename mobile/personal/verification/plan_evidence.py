@@ -1,5 +1,5 @@
 """Read only the task card, never infer a phone or spoken pass from text."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import re
 from urllib.parse import urlparse, parse_qs
@@ -13,6 +13,9 @@ class PlanCard:
     offline: bool
     checked: int | None
     ambiguous: bool
+    # Only compare within this observation. No origin, coordinate pair
+    # or public URL goes into a report.
+    location: tuple | None = field(default=None, repr=False)
 
     @classmethod
     def read(cls, labels, city, earliest, latest):
@@ -36,6 +39,8 @@ class PlanCard:
         engine, *tools = rows[1].split(" · ")
         if engine == "Phone" and tools and tools[0] in {"SmolLM2 360M", "Qwen2.5 0.5B", "Qwen3 4B", "Qwen3 1.7B", "SmolLM2 1.7B"}:
             engine = tools.pop(0)
+        elif engine in {"Reviewed plan", "Local correction"}:
+            pass
         elif engine == "Local rules" and len(tools) >= 2:
             tools.pop(0)
         else:
@@ -48,6 +53,7 @@ class PlanCard:
         if any("Previous forecast only." in s or "Plan paused." in s for s in rows):
             return None
         stamps = []
+        location = None
         for label in rows:
             m = re.fullmatch(r"Open-Meteo · GeoNames · [A-Za-z_/+-]+\s+\d+(?:\.\d+)? mm forecast · checked "
                              r"(20\d\d-\d\d-\d\d \d\d:\d\d:\d\d UTC)\s+(https://\S+)", label)
@@ -65,9 +71,12 @@ class PlanCard:
                             for key, limit in (("latitude", 90), ("longitude", 180))) or
                         not earliest <= stamp <= latest):
                     return None
+                if "forecast" not in kinds:
+                    return None
+                location = tuple(float(args[k][0]) for k in ("latitude", "longitude"))
                 stamps.append(stamp)
             except ValueError:
                 return None
         if pending + ambiguous + len(stamps) != 1:
             return None
-        return cls(day, engine, kinds, pending, stamps[0] if stamps else None, ambiguous)
+        return cls(day, engine, kinds, pending, stamps[0] if stamps else None, ambiguous, location)

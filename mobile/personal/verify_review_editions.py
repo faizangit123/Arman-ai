@@ -52,7 +52,7 @@ def check_bundle(edition, archive):
     path = generated / "sourcemaps/react" / (edition + "Release") / "index.android.bundle.map"
     required = set("""
         App.tsx calendarRequest.ts EventComposer.tsx dialogue.ts draftReview.ts communication.ts
-        mission.ts understanding.ts semanticReply.ts adaptive.ts qualification.ts PhoneTrialPanel.tsx
+        mission.ts tripObservations.ts spokenForm.ts understanding.ts semanticReply.ts adaptive.ts qualification.ts PhoneTrialPanel.tsx
         PhoneModelPanel.tsx onDevice.ts contextFacts.ts productReview.ts phoneTrial.ts presence.ts
         assistant.ts turnTiming.ts goalPlan.ts marketplace.ts conversationPlan.ts webResearch.ts
         liveResearch.ts meaning.ts deviceCall.ts companionTurn.ts goalRunner.ts forecastRain.ts

@@ -16,8 +16,10 @@ def run():
     if scratch.drive.upper() != "D:" or os.environ.get("OLLAMA_NO_CLOUD") != "1":
         raise RuntimeError("Use the isolated D profile with cloud disabled.")
     scratch=scratch/("talk-"+os.environ["ARMAN_TALK_REV"])
-    if os.environ["ARMAN_TALK_REV"] in {"decision-v3-role-check","decision-v3-reviews","decision-v3-meaning","decision-v3-meaning-registers","decision-v3-meaning-context","decision-v3-meaning-scope","decision-v3-meaning-isolated","decision-v3-meaning-focus","decision-v3-meaning-cost","decision-v3-meaning-turns","decision-v3-meaning-boundary","decision-v3-meaning-sequence","decision-v3-meaning-accuracy","decision-v3-meaning-evidence","decision-v3-meaning-transfer","decision-v3-meaning-continuation"} and (scratch/"direct-results.json").exists():
+    if os.environ["ARMAN_TALK_REV"] in {"decision-v3-role-check","decision-v3-reviews","decision-v3-meaning","decision-v3-meaning-registers","decision-v3-meaning-context","decision-v3-meaning-scope","decision-v3-meaning-isolated","decision-v3-meaning-focus","decision-v3-meaning-cost","decision-v3-meaning-turns","decision-v3-meaning-boundary","decision-v3-meaning-sequence","decision-v3-meaning-accuracy","decision-v3-meaning-evidence","decision-v3-meaning-transfer","decision-v3-meaning-continuation","decision-v3-meaning-dialogue","decision-v3-meaning-bilingual","decision-v3-meaning-contrast"} and (scratch/"direct-results.json").exists():
         scratch=scratch.with_name(scratch.name+"-"+str(time.time_ns()))
+    if os.environ.get('ARMAN_WORDING_PROBE') == '1':
+        scratch=scratch.with_name('wording-regression-'+str(time.time_ns()))
     print(scratch,flush=True)
     scratch.mkdir(exist_ok=True)
     cache = Path(os.environ["OLLAMA_MODELS"]).resolve()
@@ -29,7 +31,7 @@ def run():
                       GGML_BACKEND_PATH=str(runtime))
     live = os.environ["ARMAN_TALK_REV"] == "live"
     paired = os.environ["ARMAN_TALK_REV"].startswith("decision-")
-    meaning=os.environ["ARMAN_TALK_REV"] in {"decision-v3-meaning","decision-v3-meaning-registers","decision-v3-meaning-context","decision-v3-meaning-scope","decision-v3-meaning-isolated","decision-v3-meaning-focus","decision-v3-meaning-cost","decision-v3-meaning-turns","decision-v3-meaning-boundary","decision-v3-meaning-sequence","decision-v3-meaning-accuracy","decision-v3-meaning-evidence","decision-v3-meaning-transfer","decision-v3-meaning-continuation"}
+    meaning=os.environ["ARMAN_TALK_REV"] in {"decision-v3-meaning","decision-v3-meaning-registers","decision-v3-meaning-context","decision-v3-meaning-scope","decision-v3-meaning-isolated","decision-v3-meaning-focus","decision-v3-meaning-cost","decision-v3-meaning-turns","decision-v3-meaning-boundary","decision-v3-meaning-sequence","decision-v3-meaning-accuracy","decision-v3-meaning-evidence","decision-v3-meaning-transfer","decision-v3-meaning-continuation","decision-v3-meaning-dialogue","decision-v3-meaning-bilingual","decision-v3-meaning-contrast"}
     roles=os.environ['ARMAN_TALK_REV']=='decision-v3-role-check'
     if roles and (scratch/'direct-results.json').exists():
         raise ValueError('Use a fresh output location for the role diagnostic')
@@ -61,6 +63,10 @@ def run():
                 if hashlib.file_digest(f,"sha256").hexdigest()!="7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5":
                     raise RuntimeError("4B digest mismatch")
             models.insert(0,("Qwen3-4B",four,99))
+    if os.environ.get('ARMAN_WORDING_PROBE') == '1':
+        if not meaning or models[0][0] != 'Qwen3-4B':
+            raise RuntimeError('Wording probe requires local Qwen3')
+        models = models[:1]
     if (audit or reviews) and not meaning:
         models=models[:1]
     for name,model,layers in models:
@@ -99,7 +105,14 @@ def run():
                     replay=Path(__file__).with_name('roleAudit.mjs' if roles else 'meaningAudit.mjs')
                     observed=subprocess.check_output(['node','--experimental-strip-types',str(replay),str(port),str(result["load_ms"])],
                                                      cwd=root,timeout=360)
-                    result['outputs']=json.loads(observed)
+                    decoded = json.loads(observed)
+                    if isinstance(decoded, dict):
+                        if (os.environ['ARMAN_TALK_REV'] not in {'decision-v3-meaning-bilingual','decision-v3-meaning-contrast'} or
+                                set(decoded) != {'results','regressions'} or len(decoded['regressions']) != 5):
+                            raise ValueError('Unmatched diagnostic controls')
+                        result['exposed_controls'] = decoded['regressions']
+                        decoded = decoded['results']
+                    result['outputs'] = decoded
                     print(name,len(result['outputs']),flush=True)
                 if live:
                     subprocess.run(["node","--experimental-strip-types",str(Path(__file__).with_name("livePlanner.mjs")),str(port)],

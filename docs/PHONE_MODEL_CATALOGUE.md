@@ -1,5 +1,7 @@
 # Android model catalogue and decision record
 
+**[Real conversation and verified execution](REAL_EXECUTION.md)** Keep the revision 22 fresh contrast run separate from revision 23 replay. Record candidate, actual serving engine, hardware, fallback reason, language and first audible response for the next phone qualification.
+
 ## Qwen3 4B Android artifact
 
 Use the exact artifact below for the [Android qualification path](ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection). Check the publisher revision, license, size and complete digest before activation.
@@ -251,3 +253,53 @@ Manual review found a Hindi ranking that invented a change in output, a terse mi
 A follow-up diagnostic isolated the bundled exception to a missing second planning inference for the clock case. The replay does not fabricate that inference. All three arms exited the shared resolver for the unrelated discussion case. The downstream handling of that question remains unverified. The passive Android web diagnostic keeps status codes separate from eligible links, passage review and audible delivery.
 
 **[Hinglish, memory and first response](NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Revision 18 improved warm wording on the independent comparison but Hinglish remained at 2/4. Track startup, first inference and actual engine per phone separately. A warm desktop score cannot qualify a candidate.
+
+## TALK-13 through TALK-18 workstation diagnostics
+
+The dialogue comparison froze 377c842 as the control. Revision 19 used a new 12-item set, four per register. These figures measure workstation decoding and validation on synthetic input. The first request includes loading. Warm attempts alternate order. The existing eight-second desktop cutoff does not replace the Android listener requirement.
+
+| Measure | Qwen3 4B revision 19 | Qwen3 4B frozen | Bundled | Proposals disabled |
+| --- | ---: | ---: | ---: | ---: |
+| Validated decisions | 12/12 | 9/12 | 6/12 | 5/12 |
+| Timely wording | 6/12 | 7/12 | 1/12 | No generation |
+| Warm Qwen wording | 6/11 | 6/11 | — | — |
+
+Revision 19 passed two wording checks per language. The first attempt took 83,604 ms, including 52,937 ms loading. Another took 8,045 ms. One of five repairs recovered a reply and two repeated the same draft. A correct airport question was classified as an offer. The mixed ranking and two requests for email progress failed. The two corrected trips survived validation, compared with one on frozen code and none with proposals disabled. A separate replay showed that absent bundled inference could still leak the previous city. Revision 21 replay through resolveQuestion and simulated ports reached 12/12 Qwen3, 6/12 bundled and 4/12 disabled with zero wrong-place or unexpected reads. Six disabled cases and one bundled case left the observed resolver without a handled outcome. No provider received those requests.
+
+The same wording items are now exposed regressions. An intermediate revision accepted an invented unit after a Hindi value, prompting a unit check outside known source labels. The independently reported revision 18 warm 10/12 used other items. No reliable gain in conversational wording or phone readiness has been shown.
+
+On a consented foreground ARM64 handset the read-only verify_listener_panel.py --view startup diagnostic uses the visible recent requests list. It rejects partial or inconsistent durations and retains only model, task, register, phase, outcome and milliseconds. A first load identifies the first engine load in this runtime. It cannot prove a cold OS process. Fallback durations include both attempts. A decoder can finish before validation or speech succeeds. Verify a process transition, actual listener outcome, interruption, language, network state, memory and power separately. No timing record grants automatic eligibility.
+
+### Bilingual comparison and trip delivery
+
+The next frozen comparison used 12 new decision cases and 12 wording cases per model. All five earlier controls ran afterward and stayed outside that denominator. Revision 21 compared to 377c842.
+
+| Observation | Qwen3 4B | Frozen Qwen3 4B | Bundled SmolLM2 |
+| --- | ---: | ---: | ---: |
+| Across 12 wording checks | 9 | 8 | 0 |
+| Matched warm wording out of 11 | 9 | 7 | 0 |
+| Validated decisions out of 12 | 7 | 8 | 2 |
+| Correct trip pairs out of 2 | 1 | 1 | 0 |
+
+The disabled path reached 4/12 decisions. Current Qwen3 wording split 4 English, 2 Hindi and 3 mixed. The Hindi return date was rejected despite asking about a different leg. A mixed station question was misclassified as an offer. The cold first attempt took 412,192 ms including 379,812 ms of workstation loading during concurrent APK packaging. This contention prevents a valid startup comparison. One accepted mixed ranking had broken word order. A separate exposed email control had conflicting subject and verb agreement.
+
+On the same saved decisions the App handler replay progressed from 6/12 to 11/12 Qwen3 after changes to the target syntax, pause control, numeric question and discussion paths. Bundled progressed from 1/12 to 5/12 and disabled from 2/12 to 4/12. Both replays had zero unexpected reads or wrong cities. These were simulated dispatches with known decoder outputs. The delivery cost remained unresolved. Rechecking the text alone rejected the previous ranking and email mistakes. Timeliness and the separate meaning review cannot be inferred from that recheck.
+
+The Android trip card now takes its serving model from the inference receipt when the decision agrees with the validated destination. The app separates fresh rain evidence, unverified inventory, scoped reminder receipts and the next missing detail for generation. The read-only verify_trip_memory.py diagnostic compares the initial, corrected and follow-up forecast cards on a foreground ARM64 device. It rejects an unchanged lookup location after a city change, a changed location on the follow-up, stale checks, a changed process and unrelated tool additions. A matching card sequence cannot prove the actual voice input, real provider inventory, audible output or PC-off use.
+
+### Contrast comparison and wrong destination regression
+
+Revision 22 used the next independent contrast set against the same frozen 377c842 implementation. The earlier five regression controls remained outside the new sample. The workstation model was pinned Qwen3 4B Q4_K_M with thinking disabled. Packaging had finished before the run.
+
+| Measure | Qwen3 4B | Frozen Qwen3 4B | Bundled |
+| --- | ---: | ---: | ---: |
+| Timely automated wording | 9/12 | 9/12 | 1/12 |
+| Matched warm wording | 9/11 | 8/11 | 1/11 |
+| Validated decisions | 6/12 | 5/12 | 4/12 |
+| Correct trip pairs | 0/2 | 0/2 | 0/2 |
+
+Disabled proposals reached 3/12 decisions. The first Qwen3 attempt took 148,691 ms including 111,469 ms loading. The Hindi return question also ran late. English, Hindi and mixed wording scored 4/4, 3/4 and 2/4. A mixed ranking still had broken word order and the Hindi count was a fragment. The exposed English-to-Hinglish and Hindi email drafting controls were withheld. An arrival question and Hindi ranking passed. This run does not establish a reliable gain.
+
+The decoder selected a subject pronoun instead of a city. Two simulated forecast calls used it. In revision 23, subject and modifier checks apply to candidates and the resulting plan, including restored and prepared targets. The same archive through App.resolveQuestion reached 11/12 Qwen3, 5/12 bundled and 4/12 disabled, with zero unexpected or wrong-place calls. The Hindi clock proposal was rejected and its ultimate reply remains open. The first Roman Hindi turn was classified as English in the simulated recognizer path. These are regression outcomes only. A new run must establish model quality after the changes.
+
+The separate synthetic weather transport tests execute the real two-stage adapter. They check the committed destination at geocoding, rejection of old coordinates, recovery on a later explicit request and interruption before a second read. No live availability, Android voice or physical network transition was measured.

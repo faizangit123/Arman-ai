@@ -104,8 +104,10 @@ test('follow-up must request information from the recipient in the selected lang
     'Kya aapko ek update chahiye?', 'क्या मैं आपको अपडेट दूँ?', 'Could you share an update on the Payment?',
     'Could you share an update on the � email?'])
     assert.equal(checkedReply(task,text),undefined);
-  assert.ok(checkedReply(task,'Kya aap update de sakte hain?',Date.now(),'mixed'));
-  assert.ok(checkedReply(task,'क्या आप स्थिति बता सकते हैं?',Date.now(),'hi'));
+  assert.ok(!checkedReply(task,'Kya aap update de sakte hain?',Date.now(),'mixed'));
+  assert.ok(checkedReply(task,'Kya aap mere email ka update de sakte hain?',Date.now(),'mixed'));
+  assert.ok(!checkedReply(task,'क्या आप स्थिति बता सकते हैं?',Date.now(),'hi'));
+  assert.ok(checkedReply(task,'क्या आप मेरे ईमेल की स्थिति बता सकते हैं?',Date.now(),'hi'));
   assert.ok(checkedReply(task,'Could you provide an update on my email?',Date.now(),'en'));
 });
 test('spoken time connectors keep exact date, clock, unit and stage',()=>{
@@ -331,4 +333,63 @@ test('a period ranking cannot establish a trend, change or cause',()=>{
   const en={kind:'workbook',value:{...value,metric:'Returns',periods:['April']}};
   assert.ok(!checkedReply(en,'Returns fell to their minimum of 879 in April.',now,'en'));
   assert.ok(!checkedReply(en,'April mein Returns ghata, sabse kam 879 tha.',now,'mixed'));
+});
+
+test('a known origin cannot supply the missing arrival or invert the reader and writer',()=>{
+  const to={kind:'clarification',field:'arrival station',known:['departure station']};
+  for(const line of ['Aap kis station par utarenge?', 'Kaunsa station aapki manzil hai?',
+    'Aap kaun se station par pahunchna chahte hain?']){
+    assert.ok(checkedReply(to,line,now,'mixed'),line);
+  }
+  for(const line of ['Kahan se jaa raha ho?', 'Kahan pahuncha?', 'Aap kis station se chalenge?'])
+    assert.ok(!checkedReply(to,line,now,'mixed'));
+  const mail={kind:'followup',purpose:'request an update'};
+  for(const line of ['Kya aapko email ka update chahiye?', 'Kya aapko email ke update ka pta hai?',
+    'Kya main aapko update de sakta hoon?', 'Kya aapko update de sakte hain?'])
+    assert.ok(!checkedReply(mail,line,now,'mixed'));
+  assert.ok(checkedReply(mail,'Kya aap pichhle email ka update de sakte hain?',now,'mixed'));
+});
+
+test('a clipped list of cells is not a spoken ranking',()=>{
+  const data={kind:'workbook',value:{status:'ranked',periods:['June'],metric:'Returns',operation:'min',amount:812,ties:1}};
+  assert.ok(!checkedReply(data,'812 sabse kam Returns June.',now,'mixed'));
+  assert.ok(checkedReply(data,'June mein Returns sabse kam 812 tha.',now,'mixed'));
+  assert.ok(!checkedReply(data,'June में Returns 812 कम है।',now,'hi'));
+  assert.ok(checkedReply(data,'June में Returns सबसे कम 812 था।',now,'hi'));
+});
+
+test('the prior message belongs to the writer, and only one question is drafted',()=>{
+  const data={kind:'followup',purpose:'request an update'};
+  for(const [lang,line] of [
+    ['en','Could you share the status of your last email?'],
+    ['mixed','Aap apne email ko badaliye. Update de sakte hain?'],
+    ['mixed','Kya aap ke pichhle email ka update de sakte hain?'],
+    ['hi','क्या आप अपने खाते की स्थिति बता सकते हैं?'],
+    ['hi','क्या आप आपके पिछले ईमेल की स्थिति बता सकते हैं?'],
+  ])assert.equal(checkedReply(data,line,Date.now(),lang),undefined,line);
+  assert.ok(checkedReply(data,'क्या आप मेरे पिछले ईमेल की स्थिति बता सकते हैं?',Date.now(),'hi'));
+});
+test('reject scrambled period attachments and echoed metric headings',()=>{
+  const data={kind:'workbook',value:{status:'ranked',operation:'max',metric:'Sales',amount:146,periods:['March'],ties:1}};
+  for(const [lang,line] of [['mixed','Sabse zyada Sales mein March tha 146.'],
+    ['hi','Sales: March में सबसे अधिक Sales 146 थी।']])
+    assert.equal(checkedReply(data,line,Date.now(),lang),undefined);
+});
+
+test('a ranking carries only units present in the label',()=>{
+  const value={status:'ranked',operation:'max',metric:'उपज',periods:['मई'],amount:346,ties:1};
+  const check=(metric,line,lang)=>checkedReply({kind:'workbook',value:{...value,metric}},line,Date.now(),lang);
+  assert.ok(!check('उपज','मई में उपज सबसे अधिक 346 अंक थी।','hi'));
+  assert.ok(!check('Yield','The highest Yield in मई was 346 points.','en'));
+  assert.ok(check('अंक','मई में सबसे अधिक अंक 346 थे।','hi'));
+});
+
+test('the outbound date must not invalidate the date for a return leg',()=>{
+  const data={kind:'clarification',field:'return date',known:['departure time','outbound date','arrival station']};
+  assert.ok(checkedReply(data,'वापसी की तारीख क्या है?',Date.now(),'hi'));
+  assert.equal(checkedReply(data,'प्रस्थान की तारीख क्या है?',Date.now(),'hi'),undefined);
+});
+test('reject a first-person auxiliary on a second-person follow-up before review',()=>{
+  assert.equal(checkedReply({kind:'followup',purpose:'request an update'},
+    'Kya aap mujhe mere email ka update de sakti hoon?',Date.now(),'mixed'),undefined);
 });

@@ -1,5 +1,7 @@
 # Intelligence, natural voice and autonomous execution
 
+**[Real conversation and verified execution](REAL_EXECUTION.md)** Require the model to generalize beyond trigger phrases. Resolve new goals and corrections from meaning, constrain execution to authorized tools and generate natural replies from current evidence. Audit bypasses and false confirmations across all modes.
+
 Use [natural conversation and implied requests](NATURAL_CONVERSATION.md) to implement INT-01 and INT-04. Let the model identify missing information needed to answer the user, then validate relevance, inputs and authorization before dispatch. Keep access controls independent of language understanding.
 
 Treat [LLM-01 through LLM-05](NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) as required evidence for INT-01 through INT-06. The selected local model must infer the goal, resolve relevant context, propose necessary steps and help express the grounded answer. Validate and authorize each step independently. Track when the app overrides a correct model decision.

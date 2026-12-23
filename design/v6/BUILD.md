@@ -1,5 +1,7 @@
 # Private Android review build
 
+**[Real conversation and verified execution](../../docs/REAL_EXECUTION.md)** Check each review edition for the production entry point and absence of simulated checkout or canned responses. Record the packaged engine separately from the one observed serving a turn.
+
 For [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md), identify the exact model, active route and build used for unseen requests. Verify local interpretation independently of live provider and microphone evidence.
 
 For [LLM-01 through LLM-05](../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), identify the exact app build and effective model used for each comparison. Pair model-enabled and disabled runs under identical conditions. Label emulated tools, connected checks and physical speech separately.

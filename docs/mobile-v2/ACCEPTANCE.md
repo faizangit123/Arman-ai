@@ -1,5 +1,7 @@
 # Android V2 acceptance checks
 
+**[Real conversation and verified execution](../REAL_EXECUTION.md)** For carried-forward routes, test a missing result and a late reply after cancellation. Verify the normal V6 app never treats either as completion.
+
 Verify [natural conversation and implied requests](../NATURAL_CONVERSATION.md) with unseen speech, changed context and matched negative cases. Capture which tools actually ran, which effects were withheld and what the user heard. Keep typed results separate from real audio evidence.
 
 Require [LLM-01 through LLM-05](../NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) for conversational acceptance. Compare new multilingual turns with and without model proposals, verify the corrected argument used by the real handler, and capture the actual spoken outcome on Android. Keep per-language failures visible.

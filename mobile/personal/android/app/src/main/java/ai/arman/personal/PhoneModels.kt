@@ -48,7 +48,10 @@ internal class PhoneModels(private val context: Context) {
         val prior=if(id=="small")prefs.getLong("verified",-1) else -1L
         return file.length()==asset(id).size && prefs.getLong(asset(id).digest,prior)==file.lastModified()
     }
-    private fun blocked(id:String)=prefs.getBoolean("failed-$id",false)||prefs.getString("loading","")==id
+    // A previous process may have left the legacy single marker. Retain
+    // it for that model until explicit recovery, independent of other files.
+    private fun loading(id:String)=prefs.getBoolean("loading-$id",false)||prefs.getString("loading","")==id
+    private fun blocked(id:String)=prefs.getBoolean("failed-$id",false)||loading(id)
     fun status(): WritableMap = Arguments.createMap().apply {
         val info=ActivityManager.MemoryInfo()
         (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(info)
@@ -107,7 +110,7 @@ internal class PhoneModels(private val context: Context) {
             if (!verify(file, 270590880L, hash)) {
                 val tmp = File.createTempFile("arman-model-", ".tmp", root)
                 try {
-                    context.assets.open(name).use { source -> tmp.outputStream().use { source.copyTo(it) } }
+                    context.assets.open(name).use { source -> tmp.outputStream().use { source.copyTo(it, 131072) } }
                     check(verify(tmp, 270590880L, hash) && tmp.renameTo(file))
                 } finally { tmp.delete() }
             }
@@ -118,14 +121,20 @@ internal class PhoneModels(private val context: Context) {
 
     @Synchronized fun prepare(id:String):String {
         check(available(id)&&!blocked(id))
-        check(prefs.edit().putString("loading",id).commit())
+        check(prefs.edit().putBoolean("loading-$id",true).commit())
         return weight(id).absolutePath
     }
     @Synchronized fun manage(id:String,op:String){
         asset(id)
         val edit=prefs.edit()
+        val ownsLoad = loading(id)
+        if(op=="passed" || op=="failed" || op=="interrupted")check(ownsLoad)
+        if(ownsLoad)edit.remove("loading-$id")
         if(prefs.getString("loading","")==id)edit.remove("loading")
         when(op){
+            // Explicit cancellation only clears this active loading marker.
+            // A crash still leaves the marker, and failed files stay blocked.
+            "interrupted" -> Unit
             "passed","retry" -> edit.remove("failed-$id")
             "failed" -> edit.putBoolean("failed-$id",true)
             "remove" -> {

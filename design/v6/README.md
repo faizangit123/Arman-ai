@@ -1,5 +1,7 @@
 # Arman AI · V6 design and implementation
 
+**[Real conversation and verified execution](../../docs/REAL_EXECUTION.md)** Keep the approved visuals. Bind each result, source link and completion cue to the same verified task outcome used for speech.
+
 Support [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md) through the approved voice-first layout. Show the interpreted result and any essential question. Keep internal planning details out of the normal conversation.
 
 For [LLM-01 through LLM-05](../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), retain the approved V6 visual language. Bind existing states to actual interpretation, clarification, permission, progress and verified outcomes. Treat sample dialogue as illustrative copy.

@@ -84,3 +84,12 @@ test('semantic task boundaries count normalized characters and language follows 
   assert.equal(classify('How does this work?','chat',true,{previous:'mixed'}).lang,'en');
   assert.equal(classify('सबसे सुंदर जगह','chat').lang,'hi');
 });
+
+test('the language of a full Hindi sentence survives one Latin label without consuming mixed turns',()=>{
+  for(const text of ['इस महीने Returns का कुल कितना था?', 'मुझे Patna के लिए मौसम देखना है।',
+                     'मेरी कितनी deliveries अभी बाकी हैं?']){
+    for(const task of ['plan','chat','document'])assert.equal(classify(text,task,true,{recognizer:'en-IN',previous:'mixed'}).lang,'hi');
+  }
+  for(const mixed of ['Flight कब?', 'किस दिन flight और train दोनों हैं?', 'What समय जाना सही होगा?', 'Kal wahan baarish hogi?'])
+    assert.equal(classify(mixed,'plan',true,{recognizer:'en-IN'}).lang,'mixed');
+});

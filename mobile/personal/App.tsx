@@ -84,9 +84,9 @@ import {design} from './design';
 import {VoiceArt,useReducedMotion,type Phase} from './VoiceArt';
 import {readSelection} from './mailReading';
 import {rankMail,describeLocalPhoto,localChat,planReads} from './onDevice';
-import {readTools,requestedReads,briefingReads} from './devicePlan';
+import {readTools,requestedReads,briefingReads,explicitBriefing} from './devicePlan';
 import {statusQuestion,activitySnapshot} from './goalQueue';
-import {newReadTask,taskPending,executeReads,readLabel,type ReadTask} from './readTask';
+import {newReadTask,restoreReads,taskPending,executeReads,readLabel,type ReadTask} from './readTask';
 import * as SecureStore from 'expo-secure-store';
 import {VoiceStage,VoiceControls} from './VoiceStage';
 import {ReminderStudio} from './ReminderStudio';
@@ -98,15 +98,16 @@ import {taskCommand,taskSnapshot,type TaskCommand} from './taskControl';
 import {controlTask,resumePendingGoals,goalHistory,subscribeGoals,createGoal,createMeetingReview,executeGoal,approveGoal,cancelGoal,retryGoal,timeGoal,goalReport,askAboutGoal,searchGoalContact} from './goalRunner';
 import {verifyGoalPerson} from './goalTools';
 import {liveMeetingOccurrences} from './goalTools';
-import {contextTrip,waitingDestination,explicitRevision,pauseTripRead,interpret,modelQuestion,orientation,type Focus} from './understanding';
+import {sharingVeto,contextTrip,waitingDestination,explicitRevision,pauseTripRead,interpret,modelQuestion,orientation,type Focus} from './understanding';
 
 import {placeLabel} from './placeChoice';
-import {considerMeaning,excludedLookup,interpretNeed,quotedRequest} from './meaning';
-import {controlledMission,type MissionControl,coordinate,missionCorrection,missionTurn,restoreMission,reviseMission,type Mission} from './mission';
+import {considerMeaning,discussionOnly,excludedLookup,interpretNeed,quotedRequest} from './meaning';
+import {controlledMission,type MissionControl,coordinate,missionCorrection,missionTurn,missionExpired,restoreMission,reviseMission,type Mission} from './mission';
 import {forecastRain} from './forecastRain';
 import {model as phoneModelName} from './adaptive';
+import {tripObservations} from './tripObservations';
 import {registerTurn,resolveRegister} from './onDevice';
-import {planFacts,offerFacts,phoneClock,recentClock,type Observation} from './semanticReply';
+import {offerFacts,phoneClock,recentClock,type Observation} from './semanticReply';
 import {discardAudition,auditionActive,auditionRequested,auditionAnswer,bindSpeechPath,checkPlayback,currentPhone,qualifyNext,composeReply,type WordingTrace,decideTurn,observeUsefulSpeech,voiceInUse,inferMission,chooseGoalTools,interpretDeviceCall} from './onDevice';
 import {canInterpret,type DeviceCall} from './deviceCall';
 import {checklistReply} from './listDialogue';
@@ -647,9 +648,22 @@ function Assistant({desk}:{desk?:TripDesk}) {
   const missionKey='conversation.activePlan.v1';
   function presentMission(value?:Mission){missionRef.current=value;setMission(value);}
   async function forgetPlan(){
-    if(planning)return;
-    await conversationWrites.write(()=>SecureStore.deleteItemAsync(missionKey));
+    const prior=missionRef.current;
+    if(planning||!prior)return false;
+    // Revoke before awaiting storage. The write queue orders a new plan
+    // after this deletion. Never clear a newer plan when the IO finishes.
     presentMission();
+    approvedText.current='';approvedUntil.current=0;
+    if(speaking||generation.current)void interruptSpeech();
+    try{
+      await conversationWrites.write(()=>SecureStore.deleteItemAsync(missionKey));
+      return true;
+    }catch(error){
+      // Keep the existing record visible for a retry, never reactivate
+      // its reads or approvals when deletion did not persist.
+      if(!missionRef.current)presentMission({...prior,state:'paused',version:prior.version+1});
+      throw error;
+    }
   }
   // A generated proposal can only prepare a review. The tap is bound to
   // the originating in-memory turn and is consumed before any native call.
@@ -689,6 +703,19 @@ function Assistant({desk}:{desk?:TripDesk}) {
     webRun.current=token;setPlanning(true);setTaskPose('Planning');setStep('Understanding your request…');
     event.current={task:'Local interpretation',outcome:'Checking active context'};
     try{
+      // A public refusal or a quotation is terminal. Reject it before
+      // the tool decoder and never pass it through a second executor.
+      if(sharingVeto(question)){
+        event.current={task:'Information sharing',outcome:'Declined by user'};
+        return observed({kind:'failure',task:'Information sharing',state:'sharing refused'});
+      }
+      if(scope==='excluded'&&excludedLookup(question))return observed({kind:'failure',task:'online lookup',state:'lookup refused'});
+      if(scope==='excluded'&&quotedRequest(question)){
+        const register=resolveRegister(question);
+        await selectTurnVoice(register);
+        if(!same())return interruptedControl('Local interpretation');
+        return localChat(question,[],streamAnswer,true,undefined,register);
+      }
       if(trip&&scope!=='direct'&&pauseTripRead(question)){
         const paused:Mission={...trip,state:'paused',version:trip.version+1};
         presentMission(paused);
@@ -699,13 +726,23 @@ function Assistant({desk}:{desk?:TripDesk}) {
       const proposal=await decideTurn(question,focus,token.signal);
       if(!same()){silenceReply.current=true;return '';}
       if(scope==='excluded'){
-        if(excludedLookup(question))return observed({kind:'failure',task:'online lookup',state:'lookup refused'});
-        if(quotedRequest(question))return localChat(question,[],streamAnswer,true);
+        // Exclusions can also be direct local controls. Preserve those
+        // and explicitly scoped multi-reads for the normal review gates.
+        if(discussionOnly(question)&&!requestedReads(question).length&&!briefingReads(question).length){
+          const register=resolveRegister(question,proposal?.register);
+          await selectTurnVoice(register);
+          if(!same())return interruptedControl('Local interpretation');
+          return localChat(question,[],streamAnswer,true,undefined,register);
+        }
         return;
       }
       const register=resolveRegister(question,proposal?.register);
       await selectTurnVoice(register);
       if(!same())return interruptedControl('Local interpretation');
+      // Do not let a single tool proposal discard part of a verified
+      // compound request. The read executor still checks each permission.
+      const reads=explicitBriefing(question);
+      if(reads.length)return await runPhoneReads(question,reads,false);
       const plan=interpret(question,focus,proposal);
       // Only a validated capability or a direct instruction independently
       // checked by the device decoder may reach the Android review.
@@ -767,7 +804,10 @@ function Assistant({desk}:{desk?:TripDesk}) {
         const revised=contextTrip(plan,focus);
         if(!revised)return observed({kind:'clarification',field:'destination'});
         const city=revised.city;
-        return await runMission(question,{engine:proposal?'Phone · '+(currentPhone().loaded?phoneModelName(currentPhone().loaded!)[1]:'local decision'):'Local correction',
+        const matched=proposal?.goal===plan.goal&&
+          (proposal.goal==='rain'?!proposal.target||proposal.target===city:proposal.target===city);
+        const engine=matched&&proposal.serving?'Phone · '+phoneModelName(proposal.serving)[1]:'Local correction';
+        return await runMission(question,{engine,
           selection:{city,tools:revised.tools,outcome:plan.goal==='rain'?'exposure':'itinerary',evidence:question,from:'',day:'keep',language:trip.language}},trip,revised);
       }
       if(plan.goal==='research'){
@@ -791,10 +831,12 @@ function Assistant({desk}:{desk?:TripDesk}) {
         if(intent&&(!proposal?.independent||intent.kind==='lookup'))return checkOffers(intent);
         return observed({kind:'clarification',field:'product and variant'});
       }
-      if(plan.goal==='chat'&&(proposal||trip&&plan.reason==='stale scope')){
+      if(plan.goal==='chat'&&(proposal||trip&&plan.reason==='stale scope'||discussionOnly(question))){
         if(plan.reason==='stale scope')return interruptedControl('Local interpretation');
         event.current={task:'Local conversation',outcome:'No tool requested'};
-        return await localChat(question,recentChat.current,streamAnswer,!!(trip||item||sheet),undefined,register);
+        const detached=!!(trip||item||sheet||report)&&
+          (plan.reason==='no comparison requested'||plan.reason==='unsupported plan scope'||discussionOnly(question));
+        return await localChat(question,detached?[]:recentChat.current,streamAnswer,!!(trip||item||sheet||report),undefined,register);
       }
     }finally{
       if(webRun.current===token){webRun.current=null;stopWebMonitor();}
@@ -817,7 +859,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     }
   }
   async function runMission(question:string,proposal?:Pick<Awaited<ReturnType<typeof inferMission>>,'engine'|'selection'>,context:Mission|null|undefined=missionRef.current,prepared?:Mission,control?:MissionControl){
-    if(control&&(!context||context!==missionRef.current||AppState.currentState!=='active'))
+    if(control&&(!context||missionExpired(context)||context!==missionRef.current||AppState.currentState!=='active'))
       return interruptedControl('Plan');
     const request=new AbortController();
     const active=()=>webRun.current===request&&!request.signal.aborted&&AppState.currentState==='active';
@@ -876,14 +918,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
       });
       if(!active())return observed({kind:'failure',task:'plan',state:'interrupted'});
       event.current.outcome=result.alarm?.state==='verified'?'Android reminder verified':'Results and missing checks available';
-      const facts=planFacts(result,Date.now());
-      if(facts.kind==='plan'){
-        if(facts.rain&&facts.inventory.length)additional.current.push({...facts,rain:undefined,missing:undefined});
-        if(facts.rain&&facts.missing)additional.current.push({kind:'clarification',field:facts.missing});
-        if(facts.reminder==='verified'&&result.alarm)additional.current.push({kind:'reminder',status:'verified',
-          when:new Date(result.alarm.at).toLocaleString('en-IN'),receipt:result.alarm.key});
-      }
-      return observed(facts);
+      const [primary,...more]=tripObservations(result,Date.now(),!!prepared);
+      additional.current.push(...more);
+      return observed(primary);
     }catch{
       event.current.outcome=active()?'Plan needs attention':'Interrupted';
       return observed({kind:'failure',task:'plan and reminder',state:active()?'unverified':'interrupted'});
@@ -947,8 +984,10 @@ function Assistant({desk}:{desk?:TripDesk}) {
     try{
       const capacity=await readCapacity(()=>NativeModules.ArmanNews.readCapacity());
       if(!current())return interruptedControl('Research');
+      const previousPhoneTask=currentTask.current;
+      let phoneFailed=false;
       const local=phone.length?runPhoneReads('',phone,false,undefined,request.signal)
-        .catch(()=>'Phone checks need attention. Review the briefing in Activity.'):Promise.resolve('');
+        .catch(()=>{phoneFailed=true;return 'Phone checks need attention. Review the briefing in Activity.';}):Promise.resolve('');
       await runGroup(batch,{
         signal:request.signal,workers:capacity.web,
         measured:metrics=>{if(current())setWebMetrics(metrics);},
@@ -979,7 +1018,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(remaining)additional.current.push({kind:'failure',task:'Remaining questions',state:'unverified'});
       if(phone.length){
         const task=currentTask.current;
-        additional.current.push(!task||task.cancelled||taskPending(task)?
+        additional.current.push(phoneFailed||!task||task===previousPhoneTask||task.cancelled||taskPending(task)||
+          phone.some(step=>!task.steps.includes(step))?
           {kind:'failure',task:'Phone checks',state:'unverified'}:
           recentClock(task.results.clock,task.clockAt)??
           {kind:'status',task:'Phone checks',state:'results available'});
@@ -2271,7 +2311,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       offer(null);
       systemConsent.current=consent==='yes';setServiceAllowed(systemConsent.current);
       if(storedTask && active){
-        const task:ReadTask=JSON.parse(storedTask);
+        const task=restoreReads(JSON.parse(storedTask));
         currentTask.current=task;setReadTask(task);
       }
       if(storedReview){
@@ -3890,6 +3930,11 @@ function Assistant({desk}:{desk?:TripDesk}) {
       offer(null);
     }
     if(freeToPlan&&!temporary&&!photoUri&&!pickPhoto){
+      if(!searchRef.current&&missionRef.current&&/^(?:forget|clear|discard) (?:the |my )?(?:weather plan|travel plan|active plan)[.!?]*$/i.test(question.trim())){
+        if(!await forgetPlan())return interruptedControl('Active plan');
+        return observed({kind:'status',task:'Active plan',state:'cleared'});
+      }
+      if(missionRef.current&&missionExpired(missionRef.current))presentMission();
       const semantic=await resolveContext(question);
       if(semantic!==undefined)return semantic;
       const trip=searchRef.current;
@@ -3900,9 +3945,6 @@ function Assistant({desk}:{desk?:TripDesk}) {
       }
     }
     if(freeToPlan&&!temporary&&!photoUri&&!pickPhoto&&!searchRef.current){
-      if(missionRef.current&&/^(?:forget|clear|discard) (?:the |my )?(?:weather plan|travel plan|active plan)[.!?]*$/i.test(question.trim())){
-        await forgetPlan();return observed({kind:'status',task:'Active plan',state:'cleared'});
-      }
       const explicitTrip=missionTurn(question,missionRef.current);
       const explicitOffer=shoppingIntent(question,productRef.current);
       if(explicitTrip)return runMission(question);

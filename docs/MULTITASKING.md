@@ -1,5 +1,7 @@
 # Many tasks in one voice conversation
 
+**[Real conversation and verified execution](REAL_EXECUTION.md)** Report saved capacity, queued work and observed simultaneous operations separately. Verify mixed local and web reads, a blocked shared source, ordered writes and scoped cancellation through the Android entry point.
+
 For [natural conversation and implied requests](NATURAL_CONVERSATION.md), connect each inferred dependency to its parent goal. Resolve follow-ups against the correct active task, clarify conflicting references and cancel only work invalidated by a correction.
 
 Under [LLM-01 through LLM-05](NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), scope references and model proposals to a goal, account and revision. A correction in one goal must invalidate only its dependent work. Test ambiguous references across concurrent goals and prevent stale results from taking over the current spoken reply.

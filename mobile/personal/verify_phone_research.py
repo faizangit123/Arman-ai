@@ -67,11 +67,25 @@ def sequence(adb, serial, subject, correction=None, refresh=False, recovery=Fals
             return None
     if recovery:
         prompt('After a disconnected refresh, show the earlier results warning and original cards. Press Enter. ')
-        pid, labels = foreground_labels(adb, serial)
         old = WebObservation(subject, refinement=refinement or '')
-        if (pid != chain[0] or old.see(labels) != 'observed' or not old.marker or not old.unavailable or
-                not any('offline' in label.casefold() for label in labels) or
-                not old.checked or any(before['matched_checks'].get(host) != when for host, when in old.checked.items())):
+        # The heading, cards and status may occupy different viewports.
+        # Require the old pair in this process before accepting recovery.
+        markers = set()
+        for page in range(8):
+            if page:
+                prompt('Show the next part of the same earlier result and its offline status. Press Enter. ')
+            pid, labels = foreground_labels(adb, serial)
+            if pid != chain[0] or old.see(labels) != 'observed' or old.repeated:
+                return None
+            if page == 0 and not (old.marker and old.unavailable):
+                return None
+            markers.update(line for label in labels for line in label.splitlines()
+                           if line in {'Earlier results. Refresh to check for changes.', 'offline'})
+            if old.prior_offline(markers, before['matched_checks']):
+                break
+            if old.providers or any(before['matched_checks'].get(host, at) != at for host, at in old.checked.items()):
+                return None
+        else:
             return None
         prompt('After restoring connectivity, press Enter before starting a new check. ')
     if refresh or recovery:

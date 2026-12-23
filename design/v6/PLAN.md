@@ -1,5 +1,7 @@
 # Android implementation plan
 
+**[Real conversation and verified execution](../../docs/REAL_EXECUTION.md)** Integrate task status, voice and overlay recovery together. Check a mid-sentence correction and a delayed second source against the actual Android state.
+
 Implement [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md) through the existing conversation, tool progress, correction and handoff surfaces. Keep secondary controls available without making taps necessary for routine authorized work.
 
 Integrate [LLM-01 through LLM-05](../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) into existing V6 states for listening, deciding, clarifying and reporting. Walk a correction across the full screen and floating surfaces, then repeat the interaction in another domain with unfamiliar wording.

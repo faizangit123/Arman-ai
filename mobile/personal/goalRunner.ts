@@ -10,7 +10,7 @@ import {sameMeetingReview,editMeetingBatch,leadMinutes,meetingCandidates,occurre
 import {chooseRecoveryRead,selectEvidence} from './onDevice';
 
 import {readCapacity} from './parallelReads';
-import {applyControl,mayCommitRead,readOnlyGoal,canControl,targetGoal,taskStatus,type TaskCommand} from './taskControl';
+import {applyControl,mayCommitRead,readOnlyGoal,recoverMissingReads,canControl,targetGoal,taskStatus,type TaskCommand} from './taskControl';
 import {goalQueue,recoveryQueue} from './goalQueue';
 
 const worker=NativeModules.ArmanMailWork;
@@ -81,6 +81,7 @@ async function runProgram(initial:Goal,interactive:boolean){
           output=await read(2);
         }
         if(observation.people)await change(id,c=>{c.people=observation.people;});
+        if(!output.trim()&&op.source!=='work')throw Error('No source result received.');
         result=output||'The source returned no entries.';
       }else if(op.tool==='note'){
         output=inputText(op.input,g.program!.steps);
@@ -249,6 +250,7 @@ export async function retryGoal(id:string){
     if(readOnlyGoal(g)){
       const issue=canControl(g,'resume');
       if(issue)throw Error(issue);
+      recoverMissingReads(g);
     }
     if(!g.mailbox&&mailbox)g.mailbox=accountKey(mailbox);
     const launch=g.program?.steps.find(s=>s.state==='running'&&s.instruction.tool==='open');
@@ -325,6 +327,7 @@ async function execute(id:string,interactive:boolean){
         if(!valid(g))break;
         value=await observe(g,node);
       }
+      if(!value.trim()&&node.tool!=='work')throw Error('No result received for this step.');
       g=await change(id,current=>{
         if(readOnly&&!valid(current))return;
         const n=nodeOf(current,node.tool);

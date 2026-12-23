@@ -1,5 +1,7 @@
 # Automatic free model selection on Android
 
+**[Real conversation and verified execution](REAL_EXECUTION.md)** Verify which candidate actually served speech after restart and under memory pressure. Track wrong targets, withheld answers and first useful audio per language before promoting a model.
+
 Evaluate [natural conversation and implied requests](NATURAL_CONVERSATION.md) when ranking models. Measure raw goal and argument quality on unseen indirect requests, follow-ups, negation and code-switching. Separate model performance from rule-based recovery so a model never receives credit for a correction made entirely by the app.
 
 For [LLM-01 through LLM-05](NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), compare eligible local engines on matched conversations and measure their incremental gains over rules alone per language and task. Exclude guesses, invalid outputs and fallback successes from model credit. Preserve a responsive safe engine when the stronger candidate cannot run sustainably.

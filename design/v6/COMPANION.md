@@ -1,5 +1,7 @@
 # Arman AI · V6 floating companion
 
+**[Real conversation and verified execution](../../docs/REAL_EXECUTION.md)** Keep a single audio owner across overlay and app. Ignore stale task revisions after a correction and announce only the outcome the active provider returned.
+
 During [natural conversation and implied requests](../../docs/NATURAL_CONVERSATION.md), resolve “that one” against the user's active selection. If multiple items fit, ask one short question. Keep the companion silent about private content until permitted.
 
 For [LLM-01 through LLM-05](../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), preserve the active task and permitted references when switching to the floating companion. An interruption cancels stale speech and captions on both surfaces. Resume only the current answer without repeating completed actions.

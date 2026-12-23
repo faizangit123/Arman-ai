@@ -1,5 +1,7 @@
 # Screen and component specification
 
+**[Real conversation and verified execution](../../../../docs/REAL_EXECUTION.md)** Keep the identity of each task stable as results arrive out of order. Show which source failed and make only that branch eligible for a safe retry.
+
 For [natural conversation and implied requests](../../../../docs/NATURAL_CONVERSATION.md), reuse the same voice controls for a clarification, a correction and a completed answer. Distinguish an inferred check from a confirmed external effect.
 
 For [LLM-01 through LLM-05](../../../../docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), drive transcript, active selection and feedback from the same task revision. Support mixed-script clarifications and distinguish model suggestions, pending approval and confirmed outcomes.

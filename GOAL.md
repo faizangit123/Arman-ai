@@ -1,5 +1,7 @@
 # Arman AI | Voice-first Android assistant
 
+**[Real conversation and verified execution](docs/REAL_EXECUTION.md)** A user can speak naturally, correct one of several requests and hear exactly what succeeded. Arman should finish authorized work independently, preserve task boundaries and distinguish verified outcomes, partial results and handoffs in the user's language.
+
 **[Hinglish, memory and first response](docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response)** Arman should answer naturally in the language the person uses, remember a corrected task, and deliver useful speech promptly from a cold phone. Measure Hinglish direction and speaker roles independently.
 
 **[Conversation accuracy](docs/NATURAL_CONVERSATION.md#reply-accuracy-and-conversation-memory)** Success requires a natural answer that preserves intended meaning, language and corrected context across turns. Require matched gains on unseen tasks without extra actions or stale targets.

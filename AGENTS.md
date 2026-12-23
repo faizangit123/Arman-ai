@@ -1,5 +1,11 @@
 # Arman AI development
 
+## Current implementation order
+
+On implementation startup, resume and compaction follow the recovery steps below and apply [REAL-01 through REAL-06](docs/REAL_EXECUTION.md) with the existing V6 backlog. This is the current order where earlier priority lists overlap. Start with the failed Hindi clock handoff, Roman Hindi context and evidence-backed outcomes in the shared production handler. Continue independent local and web work, phone startup and voice integration in the same batch. Preserve the D-drive setup, authorization boundaries and approved V6 design.
+
+Trace new language through actual decisions and results. Replace scripted conversational bypasses and simulated production success. Preserve isolated tests and deterministic safeguards. Report saved capacity, observed concurrency, model inference, handler replay and audible Android delivery separately. Keep any unverified requirement open. After a batch, record the next concrete change and continue available implementation without waiting for another prompt.
+
 ## Active implementation batch
 
 On startup, resume and compaction start with [TALK-13 through TALK-18](docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response) alongside the existing V6 checklist. Implement the shared language, task memory and model startup changes together. Confirm each result against the active task, language and evidence. Extend the handler checks through App.resolveQuestion and continue independent V6 work during builds. Keep TALK-07 through TALK-12, MODEL-14 through MODEL-19 and outstanding phone checks active. Use the latest next action in ASTRA_CHECKLIST.md.

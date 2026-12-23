@@ -110,12 +110,18 @@ export function taskOnHold(goal:Goal,now=Date.now()){
   return !!goal.paused||goal.deadline!==undefined&&now>=goal.deadline&&
     goal.nodes.some(n=>n.state!=='done'&&n.state!=='skipped');
 }
+export function hasStepResult(node:Node){
+  // The work query deliberately returns an empty string for zero open items.
+  return node.state==='done'&&typeof node.text==='string'&&
+    (!!node.text.trim()||(node.tool==='work'&&node.attempts>0&&!!node.finished));
+}
 export function stateOf(goal:Goal){
   if(goal.cancelled)return 'Cancelled';
   if(taskOnHold(goal))return goal.paused?'Paused':'Time limit reached';
   if(!goal.reviewedPlan)return 'Review proposed sources';
   if(goal.nodes.some(n=>n.state==='running'||n.state==='queued'))return 'In progress';
   if(goal.nodes.some(n=>n.state==='review'))return 'Waiting for reminder review';
+  if(!goal.nodes.some(hasStepResult)||goal.nodes.some(n=>n.state==='done'&&!hasStepResult(n)))return 'Needs attention';
   if(goal.meetingAlerts?.rows.some(r=>r.status==='unavailable')&&!goal.nodes.some(n=>n.state==='blocked'))return 'Completed with omissions';
   if(goal.nodes.some(n=>n.state==='blocked'))return 'Needs attention';
   if(goal.program?.delivery?.state==='review')return 'Waiting for recipient review';

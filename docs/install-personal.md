@@ -1,5 +1,7 @@
 # Install Arman
 
+**[Real conversation and verified execution](REAL_EXECUTION.md)** After setup, try a new spoken request, correct one detail and ask what finished. Check the result against the source and repeat after restart with the PC off. Avoid purchases or messages as setup tests.
+
 To check [natural conversation and implied requests](NATURAL_CONVERSATION.md), use your own wording after setting a destination and time. Ask whether to take an umbrella, then change the destination. Verify the answer uses the new location and that no reminder was created.
 
 For [LLM-01 through LLM-05](NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), verify the active engine after installation and with the PC off. Check an unfamiliar request, a correction and a follow-up by voice. Record any fallback, download constraint or missing permission separately from model quality.

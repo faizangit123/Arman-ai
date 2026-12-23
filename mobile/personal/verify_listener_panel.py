@@ -10,7 +10,7 @@ import subprocess
 import xml.etree.ElementTree as ET
 from verification.android_evidence import labels_of, voice_timing
 from verification.panel_evidence import focused_panel, visible_reading
-from verification.engine_evidence import MatchedCallbacks, AutomaticSnapshot, MODELS, RestartObservation, inspect_panel
+from verification.engine_evidence import MatchedCallbacks, AutomaticSnapshot, MODELS, RestartObservation, inspect_panel, startup_samples
 
 PACKAGE = 'ai.arman.personal'
 
@@ -78,6 +78,8 @@ def panel_continuity(adb, serial, register, prompt=input):
 
 def inspect(adb, serial, view='pending', task=None):
     start_pid, labels = foreground_labels(adb, serial)
+    if view == 'startup':
+        return startup_samples(labels)
     if view == 'timing':
         return voice_timing(labels)
     if view == 'restart':
@@ -155,7 +157,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('serial', help='Explicitly authorized test-device serial')
     parser.add_argument('--adb', default='adb')
-    parser.add_argument('--view', choices=('pending','history','routes','restart','pair','timing','journey','handoff'), default='pending')
+    parser.add_argument('--view', choices=('pending','history','routes','restart','pair','timing','journey','handoff','startup'), default='pending')
     parser.add_argument('--task', choices=('short','chat','document'))
     parser.add_argument('--engine', choices=sorted(MODELS - {'SmolLM2 360M'}), default='Qwen3 4B')
     parser.add_argument('--register', choices=('en', 'hi', 'mixed'))
@@ -173,7 +175,11 @@ if __name__ == '__main__':
         raise SystemExit('No eligible foreground ARM64 test panel could be observed.') from None
     if not result:
         raise SystemExit('No matching panel details. No listener decision recorded.')
-    if isinstance(result, MatchedCallbacks):
+    if args.view == 'startup':
+        for row in result:
+            print(row)
+        print('Local stage durations only. Fallback includes both attempts. No start-to-speech or qualification result.')
+    elif isinstance(result, MatchedCallbacks):
         print(result)
         print('Matching callback and panel timings only. Listener identity, sound, meaning, restart and PC-off use remain unverified.')
     elif isinstance(result, RestartObservation):
