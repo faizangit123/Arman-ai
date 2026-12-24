@@ -444,3 +444,22 @@ test('one participant with a shared action needs a unique object or day, even ac
   assert.equal(object.select(recall('s2 | silk scarf'),days,until+1),undefined);
   assert.equal(lookup('Will Avi buy the red kite on Saturday?').ambiguousDay,true);
 });
+
+test('withdrawal retires an event across languages without removing another owner of the same object',()=>{
+  const days=s=>/Monday/.test(s)?[1]:/Friday/.test(s)?[5]:[];
+  const prior=['My friend Min will bring a brass bell on Friday.',
+    'My cousin Sami will bring a brass bell on Monday.',
+    'Min will not bring the brass bell anymore.']
+    .map((body,i)=>({role:'user',body,at:10+i,validUntil:900010+i,listenerScope:'day',listenerOnly:i===2}));
+  const fromDisk=JSON.parse(JSON.stringify(prior));
+  const read=actor=>listenerRecall(fromDisk,actor+' kya layega aur kab?',80,'recall',days);
+  const retired=read('Min'),active=read('Sami');
+  assert.deepEqual(retired.schema.properties.choice.enum,['']);
+  assert.equal(JSON.parse(retired.messages[1].content).availableEvents,undefined);
+  assert.deepEqual(JSON.parse(active.messages[1].content).availableEvents,['s2 | brass bell']);
+  const pick=JSON.stringify({actor:'Sami',mode:'recall',choice:'s2 | brass bell',changes:''});
+  assert.equal(retired.select(pick,days,80),undefined);
+  const selected=active.select(pick,days,80);
+  assert.deepEqual(selected.current.map(f=>f.turn),[2,2]);
+  assert.equal(active.select(pick,days,900011),undefined);
+});

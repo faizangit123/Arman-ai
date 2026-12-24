@@ -1,6 +1,6 @@
 # Arman capability summary
 
-**[Grounded language generation](NATURAL_CONVERSATION.md#grounded-language-generation)** Record selection, complete recall, useful advice, naturalness and actual delivery separately. The revision 75 comparison contains a gain and a regression despite the unchanged direct reply total.
+**[Multilingual understanding and natural Hinglish](NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Report revision 79 direct delivery separately from useful answers. Track semantic routing, requested attributes, unsupported advice, withheld replies, speed and actual phone speech per language and model.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Record each capability’s actual inference path, corrected memory, planned branches, observed effects and final delivery. Distinguish an unnecessary clarification, a lost clause and an unresolved provider from successful execution.
 

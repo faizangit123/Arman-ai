@@ -102,6 +102,7 @@ def peak_mib(process):
 # Local archived controls, pinned separately from the model weights. Hash
 # the complete source set, including names, before and after an evaluation.
 CONTROL_DIGESTS = {
+    '2dd524a': '16e1964ffa387a915ae1f6a05c07df21ecbc3dffca8ae4f013d041fa46f68b08',
     '69aa': '63518b611d274d33767f97156bc01490cd799bc12d3c53db823cb3006f12a021',
     'c37b121': 'cc33e154d382589492ed5fd2b6e250292fb4524a9650cc07f11e7155c75831a8',
     '188f19c': '8e6ccc959f80d9bd7f0dceb579e9c4c23fab02bb053c517056757a065b077915',
@@ -142,7 +143,7 @@ def run(tag,paired=False,confirm=None):
         raise RuntimeError('Isolated D profile required')
     root = Path('D:/AV7-build/cache/arman-candidates')
     artifact = root/name
-    prior_id = '69aa' if confirm in ('listener70','listener71','listener72','regression73','anchor74') else 'c37b121' if confirm in ('transfer65','wording66','continuation67','spoken68','review69','warm69') else '61aa' if confirm in ('pilot62','pilot63') else '188f19c' if paired else '8bf5367'
+    prior_id = '2dd524a' if confirm in ('grounded76','followup77','repair78','bounded79') else '69aa' if confirm in ('listener70','listener71','listener72','regression73','anchor74') else 'c37b121' if confirm in ('transfer65','wording66','continuation67','spoken68','review69','warm69') else '61aa' if confirm in ('pilot62','pilot63') else '188f19c' if paired else '8bf5367'
     prior = scratch/('arman-frozen-'+prior_id)
     if paired and control_digest(prior)!=CONTROL_DIGESTS[prior_id]:
         raise RuntimeError('Unmatched frozen application sources')
@@ -157,8 +158,12 @@ def run(tag,paired=False,confirm=None):
         raise FileExistsError('Existing comparison. Inspect the prior report or partial log before a new run.')
     sources=fingerprint()
     if paired:
-        for filename in ('pairedCases.mjs','confirmationCases.mjs','holdoutCases.mjs','mixedCases.mjs','registerCases.mjs','transferCases.mjs','wordingCases.mjs','continuationCases.mjs','spokenCases.mjs','listenerCases.mjs','confirmation71.mjs','listenerFollowup.mjs','pairedDialogue.mjs','dialogueAudit.mjs','meaningAudit.mjs','probeOutcomes.mjs'):
+        for filename in ('pairedCases.mjs','confirmationCases.mjs','holdoutCases.mjs','mixedCases.mjs','registerCases.mjs','transferCases.mjs','wordingCases.mjs','continuationCases.mjs','spokenCases.mjs','listenerCases.mjs','confirmation71.mjs','listenerFollowup.mjs','groundedCases.mjs','groundedFollowup.mjs','pairedDialogue.mjs','dialogueAudit.mjs','meaningAudit.mjs','probeOutcomes.mjs'):
             sources[filename]=hashlib.sha256(Path(__file__).with_name(filename).read_bytes()).hexdigest()
+    if confirm in ('followup77','repair78','bounded79') and sources['groundedFollowup.mjs']!='ce4cb254779a43141d09cf71efdf51521e117d8644c6ce481fdab2ec00bf1013':
+        raise ValueError('Changed follow-up fixture')
+    if confirm in ('grounded76','repair78','bounded79') and sources['groundedCases.mjs']!='2cc6fa29e196d3ab1a445330cc4a008c892e73576192f86ba203b6d0030ab26c':
+        raise ValueError('Changed grounded fixture')
     control=None
     if tag!='four':
         [control]=json.loads((panel/'direct-results.json').read_text())
@@ -270,8 +275,12 @@ def run(tag,paired=False,confirm=None):
                 start,_=sessions[-1]['dialogue']['current']
                 if start.get('saved') or start.get('published') or start.get('returnedToCaption'):
                     raise ValueError('Stopped draft escaped')
-            expected={'anchor74':(3,4),'regression73':(4,4),'listener72':(5,5),'listener71':(5,5),'listener70':(6,7),'warm69':(0,0),'review69':(0,0),'spoken68':(5,5),'continuation67':(5,5),'wording66':(5,5),'transfer65':(9,10)}.get(confirm,(4,4) if confirm else (8,10))
-            if paired and (len(sessions),sum(len(s['dialogue']['current'] if confirm in ('regression73','anchor74') else s['raw']) for s in sessions))!=expected:
+            if confirm in ('repair78','bounded79'):
+                result['regression_only']=True
+                if any(row['order']!=['current'] or set(row['dialogue'])!={'current'} or 'raw' in row for row in sessions):
+                    raise ValueError('Unexpected repair arms')
+            expected={'bounded79':(4,4),'repair78':(6,6),'followup77':(8,8),'grounded76':(11,12),'anchor74':(3,4),'regression73':(4,4),'listener72':(5,5),'listener71':(5,5),'listener70':(6,7),'warm69':(0,0),'review69':(0,0),'spoken68':(5,5),'continuation67':(5,5),'wording66':(5,5),'transfer65':(9,10)}.get(confirm,(4,4) if confirm else (8,10))
+            if paired and (len(sessions),sum(len(s['dialogue']['current'] if confirm in ('regression73','anchor74','repair78','bounded79') else s['raw']) for s in sessions))!=expected:
                 raise RuntimeError('Incomplete paired trial')
             if control is not None and len(sessions)!=len(control['outputs']):
                 raise RuntimeError('Missing controls')
@@ -313,6 +322,10 @@ if __name__=='__main__':
     panel.add_argument('--holdout', dest='confirm', action='store_const', const='holdout')
     panel.add_argument('--mixed', dest='confirm', action='store_const', const='pilot62')
     panel.add_argument('--warm-review', dest='confirm', action='store_const', const='warm69')
+    panel.add_argument('--bounded-regression', dest='confirm', action='store_const', const='bounded79')
+    panel.add_argument('--repair-regression', dest='confirm', action='store_const', const='repair78')
+    panel.add_argument('--grounded-followup', dest='confirm', action='store_const', const='followup77')
+    panel.add_argument('--grounded', dest='confirm', action='store_const', const='grounded76')
     panel.add_argument('--check-anchor', dest='confirm', action='store_const', const='anchor74')
     panel.add_argument('--listener-regression', dest='confirm', action='store_const', const='regression73')
     panel.add_argument('--listener-followup', dest='confirm', action='store_const', const='listener72')

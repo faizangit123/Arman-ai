@@ -1,6 +1,6 @@
 # Arman AI Android goal
 
-**[Grounded language generation](../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** The companion should answer naturally and keep the details the listener asked for. Preserve the approved V6 visual direction while evaluating complete spoken turns.
+**[Multilingual understanding and natural Hinglish](../../docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Preserve the approved V6 appearance. The listener should hear a relevant answer in their own register and only see action progress for genuine tasks.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** A spoken correction should update only the intended task. The companion should remember unaffected details and respond naturally in the current language without requiring command syntax.
 

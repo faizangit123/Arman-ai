@@ -1,6 +1,6 @@
 # Private Android review build
 
-**[Grounded language generation](../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Match the reviewed package to the generation code under evaluation. Check long answers and interrupted speech on both editions before recording device evidence.
+**[Multilingual understanding and natural Hinglish](../../docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Record source identity, edition, runtime, model and language when comparing builds. A verified package alone cannot establish the quality of a spoken conversation.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Record the serving model and source revision. Keep packaging separate from cold latency comparisons. Verify the correct source, speech and research bridges in both review editions.
 

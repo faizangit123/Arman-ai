@@ -1,6 +1,6 @@
 # Many tasks in one voice conversation
 
-**[Grounded language generation](NATURAL_CONVERSATION.md#grounded-language-generation)** Bind each generated answer to its task and evidence revision. A correction in one conversation must invalidate its stale drafts while unrelated tasks continue. Language repair cannot replay an action.
+**[Multilingual understanding and natural Hinglish](NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Resolve exclusions per task. A prohibition on one action must survive paraphrase and interruption while independent safe questions can proceed. Keep each reply tied to its task and evidence.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Validate a variable number of proposed tasks with explicit dependencies. Prevent duplicate or cyclic work, run unrelated reads together and retain sibling results when a user cancels, corrects or retries one branch.
 

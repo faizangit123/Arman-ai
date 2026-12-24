@@ -1,6 +1,6 @@
 # Arman AI | Voice-first Android assistant
 
-**[Grounded language generation](docs/NATURAL_CONVERSATION.md#grounded-language-generation)** A listener who asks what someone will bring should hear the complete item from the correct plan, even after a correction or language switch. Generate natural, useful answers from evidence without canned dialogue.
+**[Multilingual understanding and natural Hinglish](docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Understand the speaker’s intent, answer the requested detail and offer a workable next step in natural English, Hindi or Hinglish. Measure actual listener outcomes and preserve genuine prohibitions.
 
 **[Reasoning, memory and dynamic tasks](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** A user can revise one fact, switch language and ask for several things at once. Arman remembers who said what, keeps unchanged details, respects privacy and reports verified outcomes naturally. Judge the model by its contribution on unseen requests and actual delivered replies.
 

@@ -21,7 +21,7 @@ class ReviewSources(unittest.TestCase):
         bridge = b'dex\nreserveChannel\0revokeChannel\0notificationReply\0communicate\0'
         bridge += b'questionTiming\0readQuestion\0stopQuestion\0completedVoicePath\0'
         bridge += b'Lai/arman/personal/SpeechSession;\0ArmanSpeechStarted\0ArmanSpeechRange\0'
-        bridge += b'ArmanVoiceStopped\0offlineLanguage\0voicePath\0optionalModelPath\0'
+        bridge += b'ArmanVoiceStopped\0offlineLanguage\0offlineVoiceStatus\0voicePath\0optionalModelPath\0'
         bridge += b'Lai/arman/personal/SpeechSession$Probe;\0ArmanModelProgress\0'
         bridge += b'outputLost\0recheckOutput\0onAudioDevicesRemoved\0lastFrame\0'
         pair = {'classes.dex': bridge, 'classes2.dex': b'dex\nother'}
@@ -34,6 +34,7 @@ class ReviewSources(unittest.TestCase):
         for bad in (b'dex\nother', bridge.replace(b'reserveChannel', b'old'), bridge[4:],
                     bridge.replace(b'stopQuestion', b'stopQuestionLater'),
                     bridge.replace(b'SpeechSession;', b'SpeechSessionLegacy;'),
+                    bridge.replace(b'offlineVoiceStatus', b'offlineVoiceStatusOld'),
                     bridge.replace(b'ArmanSpeechRange', b'ArmanSpeechRangeLegacy'),
                     bridge.replace(b'SpeechSession$Probe;', b'SpeechSession$Unused;'),
                     bridge.replace(b'optionalModelPath', b'optionalModelPathLegacy'),

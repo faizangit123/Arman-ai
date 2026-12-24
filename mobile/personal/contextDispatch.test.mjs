@@ -252,7 +252,7 @@ test('Home only displays and speaks a generated greeting while its visit and eli
 
 function playback(){
   const noop=()=>{},labels=[],notices=[],events=new Map(),outputs=[],timing=turnTiming('Speech result');
-  const port={captionPlayback,speechChunks,replyLocale,setWelcome:noop,savedReply:ref(null),approvedText:ref(''),setStatus:noop,setInterval,clearInterval,setTimeout,clearTimeout,speechRate:1,
+  const port={failedVoice:ref(''),captionPlayback,speechChunks,replyLocale,setWelcome:noop,savedReply:ref(null),approvedText:ref(''),setStatus:noop,setInterval,clearInterval,setTimeout,clearTimeout,speechRate:1,
     locale:'en-IN',mode:ref('talk'),playbackRegister:ref('hi'),turnLanguage:ref('hi'),
     timing:ref(timing),recordPoint:(turn,point)=>turn?.mark(point),speechWindow:ref(1),utterance:ref(0),
     mutedRef:ref(false),silenceReply:ref(false),approvedUntil:ref(Infinity),partialSpeech:ref(''),
@@ -314,7 +314,11 @@ test('mute, expiry and missing offline voice do not trigger fallback speech or f
     await port.speak('पूछें','',{body:'पूछें'});
     assert.equal(outputs.length,condition==='missing'?1:0);
     assert.equal(timing.snapshot().points.completed,undefined);
-    if(condition==='missing')assert.match(notices.at(-1),/offline voice/);
+    assert.equal(port.failedVoice.current,condition==='missing'?outputs[0]:'');
+    if(condition==='missing'){
+      assert.equal(outputs[0],'hi-IN');
+      assert.match(notices.at(-1),/offline voice/);
+    }
   }
 });
 
@@ -2183,5 +2187,22 @@ test('private text has a bounded replay lifetime and cannot reappear on a late b
       assert.equal(port.approvedText.current,'');
     }
     assert.deepEqual(port.journal.current,[]);
+  }
+});
+
+test('an event with a discussion topic stays local and literal quotations remain detached',async()=>{
+  for(const [q,select] of [['रीना कहानी किस दिन पढ़ेगी?',true],['“रीना कहानी किस दिन पढ़ेगी?” इसका अर्थ क्या है?',false]]){
+    const {port,turn}=conversation();
+    port.missionRef.current=undefined;
+    const at=Date.now()-100;
+    port.recentChat.current=[{role:'user',body:'रीना बुधवार को कहानी पढ़ेगी।',at,listenerScope:'reading',validUntil:at+900000}];
+    port.checkWeb=()=>assert.fail('no public fallback');
+    let received;
+    port.localChat=async (_q,history,_stream,local,_scope,_register,_trace,_purpose,_concern,selectionOnly)=>{
+      received={count:history.length,local,selectionOnly};
+      return 'synthetic';
+    };
+    assert.equal(await turn(q),'synthetic');
+    assert.deepEqual(received,{count:select?1:0,local:true,selectionOnly:select});
   }
 });

@@ -1,6 +1,6 @@
 # Existing Android entry points
 
-**[Grounded language generation](../NATURAL_CONVERSATION.md#grounded-language-generation)** Keep the active turn and corrected evidence consistent when entering from a shortcut or switching to the floating assistant. Cancel stale speech and prevent duplicate delivery.
+**[Multilingual understanding and natural Hinglish](../NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Carry the speaker’s purpose and constraints from every entry point. Mentioning an app or action during a conversation must not create an execution request.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Feed retained entry points into the same task-scoped memory and planning rules. An older fallback must preserve active constraints and cannot silently drop a requested branch.
 

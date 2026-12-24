@@ -1,6 +1,6 @@
 # Intelligence, natural voice and autonomous execution
 
-**[Grounded language generation](NATURAL_CONVERSATION.md#grounded-language-generation)** Separate the supported meaning from the language used to express it. Carry the requested facts and original constraints through one generation and, if needed, one targeted repair. Keep model interpretation free of scripted answers.
+**[Multilingual understanding and natural Hinglish](NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Infer the user’s purpose, requested property, negation scope and practical limits together. Use model-led interpretation, grounded generation and independent review of relevance. Avoid phrase-specific routes and fixed responses.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Use the on-device model to infer goals, actors, facts and dependencies even when a parser misses. Validate a typed proposal before execution. Remove scripted conversational shortcuts and preserve exact arithmetic, approval boundaries and truthful receipts.
 

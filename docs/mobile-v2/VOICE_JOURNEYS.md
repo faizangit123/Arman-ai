@@ -1,6 +1,6 @@
 # Voice journeys and missing design states
 
-**[Grounded language generation](../NATURAL_CONVERSATION.md#grounded-language-generation)** Try an unfamiliar relative, two similarly timed plans and a corrected item. Switch languages after another question. Listen for the right detail and natural phrasing without a repeated question.
+**[Multilingual understanding and natural Hinglish](../NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Try an implied request, a corrected item, an attribute question, an unrelated negative statement and an explicit refusal. Switch languages and check that the spoken reply responds to the actual goal.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Change one fact in a conversation, insert an unrelated Hinglish question and recall both the changed and unchanged facts. Test a multi-goal request with a dependency and a separately cancelled lookup.
 

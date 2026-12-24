@@ -1,6 +1,6 @@
 # Android route and state map
 
-**[Grounded language generation](../NATURAL_CONVERSATION.md#grounded-language-generation)** Preserve the request, source revision and approved response through route changes. A resumed screen must not start a second generation or resurrect an interrupted draft.
+**[Multilingual understanding and natural Hinglish](../NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Keep informational questions in conversation. Route explicit tasks only after resolving intent, target, scope and authority. Recheck corrections and genuine vetoes at the action boundary.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Map goals and dependencies to stable task IDs. Keep each corrected fact and receipt tied to its revision. Restore only eligible work and reject delayed completions for an earlier target.
 

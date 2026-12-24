@@ -23,6 +23,74 @@ def fixture():
 
 
 class Review(unittest.TestCase):
+    def test_each_rendering_stays_with_the_right_draft(self):
+        from verification.paired_review import wording_attempts
+        row=dict(raw=['one','two'],rendered='second',stages=[
+            dict(stage='script'),dict(stage='repair'),dict(stage='script')])
+        self.assertEqual(wording_attempts(row),[None,'second'])
+        row['renderings']={'0':'first','1':'second'}
+        self.assertEqual(wording_attempts(row),['first','second'])
+        row['renderings']['1']='first'
+        with self.assertRaises(ValueError):
+            wording_attempts(row)
+
+    def test_replay_requires_matching_snapshot_permissions_and_selection(self):
+        from verification.paired_review import replay_stages
+        sample=fixture()
+        sample['regression_only']=True
+        group=sample['outputs'][0]
+        row=group['dialogue']['current'][0]
+        group.update(snapshot='snapshot',order=['current'],dialogue={'current':[row]})
+        row['stages']=[dict(stage='evidence',sources=[3,2],reason='recall')]
+        self.assertEqual(replay_stages(sample,sample)[0]['after']['positions'],[3,2])
+        self.assertNotIn('first draft',str(replay_stages(sample,sample)))
+        for edit in (dict(history=2),dict(deniedPort=True),dict(stages=[dict(stage='evidence',sources=[2,3])])):
+            changed=copy.deepcopy(sample)
+            changed['outputs'][0]['dialogue']['current'][0].update(edit)
+            with self.assertRaises(ValueError):
+                replay_stages(sample,changed)
+
+    def test_event_audit_binds_omissions_to_one_selection_and_omits_text(self):
+        from verification.paired_review import event_trace
+        row=fixture()['outputs'][0]['dialogue']['current'][0]
+        row.update(stages=[dict(stage='evidence',reason='recall',sources=[2,1]),
+                           dict(stage='writer',sources=[2,1]),
+                           dict(stage='omission',reason='object'),
+                           dict(stage='repair',reason='private data'),
+                           dict(stage='protectedSpans',sources=[2,1])],
+                   decodes=[dict(phase='draft'),dict(phase='repair',truncated=True)],
+                   writerFields=[dict(keys=['object'],completeObject=False)])
+        result=event_trace(row)
+        self.assertEqual(result['positions'],[2,1])
+        self.assertTrue(result['attempts'][0]['object_supplied'])
+        self.assertTrue(result['attempts'][1]['truncated'])
+        self.assertNotIn('private data',str(result))
+        self.assertNotIn('first draft',str(result))
+        row['stages'][-1]['sources']=[1,2]
+        with self.assertRaises(ValueError):
+            event_trace(row)
+
+    def test_script_conversion_belongs_to_its_own_attempt_only(self):
+        from verification.paired_review import wording_attempts
+        row=dict(raw=['one','two'],rendered='converted',stages=[dict(stage='script'),dict(stage='repair')])
+        self.assertEqual(wording_attempts(row),['converted','two'])
+        row['stages'].reverse()
+        self.assertEqual(wording_attempts(row),['one','converted'])
+        row['raw'].pop()
+        with self.assertRaises(ValueError):
+            wording_attempts(row)
+
+    def test_pre_review_repair_is_not_automatically_delivered(self):
+        result=fixture()
+        row=result['outputs'][0]['dialogue']['current'][0]
+        row.update(raw=['first draft','second draft'],selectionOnly=False,stages=[dict(stage='repair')],
+                   published=None,returned=False,returnedToCaption=False)
+        marks={s['key']:('UN' if s['text']=='second draft' else 'P') for s in sheet(result)}
+        report=score(result,marks)
+        self.assertEqual(report['changes']['content_withheld'],1)
+        self.assertEqual(report['changes']['content_recovered'],0)
+        self.assertEqual(report['counts']['current']['all']['useful'],0)
+
     def test_interventions_demand_the_same_first_draft_and_never_use_a_tool_or_journal(self):
         from verification.local_candidate import intervention_inputs
         prior=[dict(id=str(i),row=dict(controlled=True,engine='four',lang='mixed',history=0,raw=[str(i)]))

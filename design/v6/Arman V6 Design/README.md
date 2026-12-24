@@ -1,6 +1,6 @@
 # Arman AI · V6 design handoff
 
-**[Grounded language generation](../../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Review flexible caption widths and larger type with natural bilingual answers. Keep the full item and qualifying detail accessible on narrow screens.
+**[Multilingual understanding and natural Hinglish](../../../docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Review Roman Hindi, Devanagari and mixed English with flexible text size. Keep names, negation and the requested property readable on compact screens.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Verify the approved V6 layout with an unpunctuated multi-part request, a short Hinglish clarification and a corrected Hindi answer on small and large screens.
 

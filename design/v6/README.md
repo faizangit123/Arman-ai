@@ -1,6 +1,6 @@
 # Arman AI · V6 design and implementation
 
-**[Grounded language generation](../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Use complete model-generated answers to evaluate V6. Keep the approved design and distinguish visual samples from evidence of real conversation quality.
+**[Multilingual understanding and natural Hinglish](../../docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Use authentic candidate replies to check V6 layouts, voice states and continuity. Keep example copy out of production reasoning and distinguish visual review from verified language quality.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep the approved character and styling. Drive feedback from actual branch status and validated playback as conversation changes language or focus.
 

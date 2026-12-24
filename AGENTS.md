@@ -2,9 +2,9 @@
 
 ## Current implementation order
 
-On implementation startup, resume and compaction follow the recovery procedure below. [REAL-67 through REAL-72](docs/NATURAL_CONVERSATION.md#grounded-language-generation) take precedence over earlier sequencing. Preserve REAL-01 through REAL-66, the V6 design, D-drive setup, phone independence and open device checks.
+On implementation startup, resume and compaction recover the full brief and checklist. [REAL-73 through REAL-78](docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish) take precedence over older ordering. Keep prior requirements, the approved V6 design, D-drive setup and phone independence active. Read the [independent revision 79 check](docs/PHONE_MODEL_CATALOGUE.md#revision-79-independent-check).
 
-Start with the latest checklist action. Freeze revision 75 and unfamiliar comparison cases. Trace the loss of a correctly selected event in the writer and repair path. Implement stronger model-led generation for complete recall and useful natural Hinglish advice within the same batch. Preserve the selected facts, original concern and constraints across wording changes. Remove brittle phrase gates and avoid canned answers or case-specific fixes. Keep authorization, privacy and execution safeguards. Verify what the user actually receives and record any new failures.
+Start with the latest checklist action. Freeze revision 79 and unseen cases, launch matched multilingual comparisons and implement semantic routing, requested-detail recall and natural Hinglish generation in the real application. Keep coding while models load. Separate model gains from handler changes. No canned conversation, keyword routing shortcuts or test-specific logic. Preserve action authorization and explicit refusals. Verify real delivered answers before reporting progress.
 
 Verify the final user-visible outcome in unfamiliar English, Hindi and Hinglish. Inspect actual generated meaning, speaker perspective, fluency, withheld turns and late callbacks. Track model gains and losses separately from rule-only results. Never use live communication, purchases or private disclosures for evaluation. Continue independent production work during slow jobs, isolate benchmarks from packaging and record the next concrete action before handoff.
 
@@ -12,7 +12,7 @@ Trace new language through actual decisions and results. Replace scripted conver
 
 ## Active implementation batch
 
-On startup, resume and compaction start with [TALK-13 through TALK-18](docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response) alongside the existing V6 checklist. Implement the shared language, task memory and model startup changes together. Confirm each result against the active task, language and evidence. Extend the handler checks through App.resolveQuestion and continue independent V6 work during builds. Keep TALK-07 through TALK-12, MODEL-14 through MODEL-19 and outstanding phone checks active. Use the latest next action in ASTRA_CHECKLIST.md.
+Within the current batch continue [TALK-13 through TALK-18](docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response) alongside the existing V6 checklist. Implement the shared language, task memory and model startup changes together. Confirm each result against the active task, language and evidence. Extend the handler checks through App.resolveQuestion and continue independent V6 work during builds. Keep TALK-07 through TALK-12, MODEL-14 through MODEL-19 and outstanding phone checks active. Use the latest next action in ASTRA_CHECKLIST.md.
 
 ## Natural conversation and implied requests
 

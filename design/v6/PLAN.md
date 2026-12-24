@@ -1,6 +1,6 @@
 # Android implementation plan
 
-**[Grounded language generation](../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Review recall and constrained advice with variable-length generated Hinglish. Verify caption layout, interruptions and floating handoff after the production writer changes.
+**[Multilingual understanding and natural Hinglish](../../docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Review real outputs from the multilingual comparison across narrow and large screens. Include short attribute answers, longer advice, interruptions and transitions to the floating companion.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Exercise a request with three goals and one dependency. Show one unresolved branch, cancel a second and verify the remaining result through spoken delivery and restart.
 

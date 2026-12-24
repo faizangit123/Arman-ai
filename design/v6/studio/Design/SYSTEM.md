@@ -1,6 +1,6 @@
 # Screen and component specification
 
-**[Grounded language generation](../../../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Keep the caption, speech and companion bound to one approved turn. Handle bilingual wrapping and cancellation without exposing intermediate wording.
+**[Multilingual understanding and natural Hinglish](../../../../docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Render the approved answer consistently across scripts, font sizes and surfaces. Preserve language preference and cancellation without exposing model choices during ordinary conversation.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Support variable task counts with individually addressable status and recovery controls. A local clarification cannot hide a verified result from an unrelated branch.
 

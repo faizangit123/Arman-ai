@@ -1,6 +1,6 @@
 # Android requirements and earlier V2 decisions
 
-**[Grounded language generation](../NATURAL_CONVERSATION.md#grounded-language-generation)** Exercise full spoken answers in English and Hinglish across the Android surfaces. Compare actual phone output separately from the revision 75 workstation findings.
+**[Multilingual understanding and natural Hinglish](../NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Compare English, Hindi and Hinglish conversation on both surfaces, preserving approved navigation. Record the real phone model identity, speech locale and delivery separately from emulator checks.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Apply current V6 reasoning, memory and delivery criteria to retained journeys. Keep historical flows as regression examples and verify new utterances through the production path.
 

@@ -1,6 +1,6 @@
 # Arman AI · V6 floating companion
 
-**[Grounded language generation](../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Keep the mascot in the appropriate working state while an omission is repaired. Drive its speaking state from actual speech and stop promptly on interruption.
+**[Multilingual understanding and natural Hinglish](../../docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Keep listening, thinking and speaking motion tied to real events. A mention of an action during a request for advice must not animate an execution or completion.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Allow the user to stop one task while other results continue. Keep one speech owner and discard delayed playback, captions and answers for the superseded revision.
 

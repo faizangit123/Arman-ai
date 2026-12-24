@@ -1,6 +1,6 @@
 # Arman AI · Character studio
 
-**[Grounded language generation](../../../../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Keep the approved rig independent of the language model. Use real playback events to drive the character across short and long generated answers.
+**[Multilingual understanding and natural Hinglish](../../../../../docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Keep character rigging independent of model choice. Drive mouth timing from playback and verify mixed-language cues without phrase-specific animation rules.
 
 **[Reasoning, memory and dynamic tasks](../../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Cancel speech and caption cues associated with superseded turns. Completed gestures must never become evidence for task completion.
 

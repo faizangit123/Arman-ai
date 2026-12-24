@@ -25,3 +25,27 @@ export function matchesModel(locale:string,installed:string[]) {
   const normalize=(value:string)=>value.toLowerCase().replace(/_/g,'-');
   return installed.some(code=>normalize(code)===normalize(locale));
 }
+
+export type OfflineVoiceState='installed'|'regional'|'missing'|'busy'|'unknown';
+
+// Checking inventory is never evidence that the selected pack will
+// synthesize a particular reply or that any audio was heard.
+export function voiceInventory(read:(tag:string,refresh:boolean)=>Promise<unknown>,show:(state:OfflineVoiceState)=>void){
+  let revision=0;
+  let pending=false;
+  return {
+    clear(){revision++;pending=false;},
+    async check(tag:string,refresh=false){
+      if(pending)return;
+      const id=++revision;
+      pending=true;
+      let result:unknown;
+      try{
+        if(/^[a-z]{2,3}-[A-Z]{2}$/.test(tag))result=await read(tag,refresh);
+      }catch{result=undefined;}
+      if(id!==revision)return;
+      pending=false;
+      show(result==='installed'||result==='regional'||result==='missing'||result==='busy'?result:'unknown');
+    },
+  };
+}

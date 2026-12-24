@@ -1,6 +1,6 @@
 # Implementation batches and verification
 
-**[Grounded language generation](NATURAL_CONVERSATION.md#grounded-language-generation)** Before editing, freeze the revision 75 handler and unseen cases. Change generation and recall together. Compare first drafts, repairs and delivery on matched histories and keep independent implementation moving during builds.
+**[Multilingual understanding and natural Hinglish](NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Freeze revision 79, unseen inputs and evaluation criteria. Track candidate and handler changes separately. Implement routing and generation during comparisons, then compare delivered outcomes on the untouched set and record the next change.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Work in connected production batches across interpretation, memory, execution and delivery. Keep timing runs separate from packaging and continue independent coding. Preserve failed trials and document unverified prerequisites.
 

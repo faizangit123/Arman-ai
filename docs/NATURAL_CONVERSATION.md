@@ -1,8 +1,46 @@
 # Natural conversation and implied requests
 
+## Multilingual understanding and natural Hinglish
+
+REAL-73 through REAL-78 govern the next implementation batch. Start with the [independent revision 79 check](PHONE_MODEL_CATALOGUE.md#revision-79-independent-check). The original eight cases are regressions. Keep them out of prompts and fresh evaluation.
+
+### REAL-73 · Compare multilingual candidates fairly
+
+Freeze the revision 79 source and a new, balanced set of unseen English, Hindi and conversational Hinglish turns before changing the handler. Include Roman Hindi, Devanagari, code switches, indirect requests, self-corrections, similar people, competing events, ordinary advice and genuine refusals. Judge one change of meaning at a time using close pairs. Keep expected facts, acceptable alternatives and evaluation notes out of model input. Separate development, replay and untouched final evaluation.
+
+Use the pinned Qwen3 4B as the reference. Evaluate Qwen3 4B Instruct 2507 and Phi-4 Mini Instruct from verified local files under the same conditions. If none qualifies, compare another promising multilingual model that fits an intended phone tier. Verify license, provenance, integrity, tokenizer, native chat template and runtime compatibility. Use comparable quantization, context, time budgets and device conditions. Record unavoidable differences and any unavailable candidates. A larger parameter count or a familiar benchmark cannot establish an upgrade.
+
+### REAL-74 · Understand what the speaker means
+
+Use a shared model-led decision across conversation, recall and tools. Infer the goal, requested detail, relevant person, evidence, constraints, uncertainty and the scope of each negation. A missing household item and an instruction forbidding a call are different propositions. Distinguish advice about using a tool from authorization to use it. Trace outboundLimits and its callers, including history filtering. Check punctuation, paraphrases, quoted instructions, code switches, ambiguous references, explicit prohibitions and unrelated second requests.
+
+Preserve the deterministic action boundary. A model cannot cancel a veto, grant consent or invent a receipt. If scope remains uncertain, withhold the side effect and answer any separable safe request. Verify genuine prohibitions remain effective across multiple tasks and interruptions. Do not solve this by adding a synonym list, a punctuation exception alone or a route for each example.
+
+### REAL-75 · Recall the requested detail
+
+In the shared representation support a requested property or relation beyond the fixed actor, activity and time choices. Bind it to the correct current event and source. Generate only the detail needed, with enough context for clarity. A question about colour does not require a weekday. A compound question may require both an object and its date. Keep corrections, ownership, expiry, deletion and privacy checks intact. Ask a short clarification if two eligible memories genuinely conflict.
+
+Track failures separately for wrong routing, requested detail, selected source, generated claim, validation, deadline and delivery. Avoid discarding a correct concise answer solely because it omits an unrelated property. Include corrections across turns, interrupted tasks and permitted restore in the comparison.
+
+### REAL-76 · Give the model freedom to speak naturally
+
+Compare free multilingual generation and revision 79 constrained repair on the same authorized evidence. Isolate model choice from handler changes. Evaluate native mixed-language writing, including ordinary Hindi grammar with familiar English words, before considering script conversion. Keep names and meanings accurate without forcing particular connecting words, word order, literal translations or a fixed pattern of alternating scripts. Match the speaker's tone, perspective, politeness, tense and language preference.
+
+Preserve a correct fluent first answer. Allow one targeted repair for a demonstrated problem within the existing budget using the same authorized facts. Never replan, rerun actions or expose failed drafts. Keep deterministic checks for evidence validity and side effects. Replace brittle conversational restrictions where paired evidence shows harm. No canned answers, benchmark-specific prompts, example-name branches, phrase-to-intent tables or scripted conversational fallbacks. Script conversion alone cannot establish naturalness.
+
+### REAL-77 · Judge usefulness at delivery
+
+For advice, identify the desired outcome and limits. Check whether the proposed step can actually help within the available time and materials. Reject invented differences, a restatement of the worry or advice that contradicts the request. For memory, score the requested facts and the relationships between them. Review anonymized output in shuffled order without model labels. Judge factuality, relevance, practical usefulness and spoken fluency independently. A model's own verdict cannot substitute for reading the delivered answer.
+
+Compare raw model, full handler, initial draft, repaired text and actual caption. Include inference-disabled and planner-disabled controls. Publish denominators by language and task, paired gains and regressions, false accepts and vetoes, withheld responses, cold start, time to first useful output, tail latency and peak memory. Count missed deadlines as failures. Verify original successes alongside unfamiliar cases. Do not infer general quality from a single small panel.
+
+### REAL-78 · Qualify real phone delivery
+
+Advance a candidate only with repeatable gains in useful, accurate and fluent delivered answers on held-out tasks, preserved safety and privacy, and evidence it fits the phone. Report uncertainty or retain the existing qualified choice if inconclusive. Keep experimental candidates out of Automatic until actual Android qualification. Verify the selected model identity after restart, memory pressure, thermal behavior, first audible reply, speech recognition, correct voice, synchronized captions, interruption and single delivery in the app and floating assistant. Separate host inference, emulator packaging and independent physical ARM64 operation with the PC off. Record blockers and continue other V6 work during slow comparisons.
+
 ## Grounded language generation
 
-REAL-67 through REAL-72 set the immediate implementation order. In the [revision 75 comparison](PHONE_MODEL_CATALOGUE.md#revision-75-independent-comparison), the selector found a valid event but both drafts repeated the question and omitted the object. A correct memory selection is only one step. The listener must receive a complete, accurate answer in the requested language.
+REAL-67 through REAL-72 remain active within the multilingual work. In the [revision 75 comparison](PHONE_MODEL_CATALOGUE.md#revision-75-independent-comparison), the selector found a valid event but both drafts repeated the question and omitted the object. A correct memory selection is only one step. The listener must receive a complete, accurate answer in the requested language.
 
 ### REAL-67 · Trace the regression through delivery
 

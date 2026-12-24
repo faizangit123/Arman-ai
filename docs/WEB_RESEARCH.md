@@ -1,6 +1,6 @@
 # Open-web research and automatic voice answers
 
-**[Grounded language generation](NATURAL_CONVERSATION.md#grounded-language-generation)** Retain relevant comparisons, units, source disagreements and dates in the spoken answer. Check whether the advice still satisfies the original question after language changes.
+**[Multilingual understanding and natural Hinglish](NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Preserve the comparison requested by the speaker, including units, dates and exclusions. Judge the spoken conclusion against the sources and user constraints across language changes.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Build a minimal public query only after validating independence from private data. Confirm the requested subject is intact, request framing is removed and no private text enters any provider attempt.
 

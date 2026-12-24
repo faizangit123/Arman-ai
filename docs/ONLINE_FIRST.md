@@ -1,6 +1,6 @@
 # Online-first research and real-time conversation
 
-**[Grounded language generation](NATURAL_CONVERSATION.md#grounded-language-generation)** Keep the time, scope and uncertainty of live evidence intact through Hinglish generation. Recheck freshness before delivery and avoid another network action solely to change wording.
+**[Multilingual understanding and natural Hinglish](NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Distinguish a request for current evidence from an ordinary language question. Keep network availability separate from on-device language quality and retain freshness and uncertainty across language switches.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep the private conversation on the phone while a public lookup runs independently. Surface partial results accurately and refresh only branches whose evidence is missing or outdated.
 

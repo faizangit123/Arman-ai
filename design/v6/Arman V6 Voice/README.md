@@ -1,6 +1,6 @@
 # Arman AI · V6 Voice
 
-**[Grounded language generation](../../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Listen for direct, fluent replies that keep the intended action, object and timing. Reject echoes and wording that reverses a practical constraint.
+**[Multilingual understanding and natural Hinglish](../../../docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Listen for natural code switching, correct perspective, useful advice and complete requested facts. Grade phrasing independently from voice availability and script conversion.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Listen for the right speaker, revised topic and preserved date after the user switches languages. Check pronunciation, brevity and natural code switching independently of text validation.
 

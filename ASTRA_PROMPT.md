@@ -1,5 +1,7 @@
 # Arman AI · Codex GPT-6.3 Astra implementation prompt
 
+**Current implementation order** On startup, resume and compaction follow [REAL-73 through REAL-78](docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish) and the latest checklist action. This order supersedes earlier sequencing. Keep the full V6 requirements active.
+
 You are the lead implementation engineer for Arman AI. Work in faizangit123/Arman-ai on branch **codex/arman-v6-voice-companion** or an up-to-date implementation descendant. Start from this branch even if the default checkout opens main. Check the remote, branch, commit and existing changes. Preserve unrelated work. If a checkout change risks losing local edits, use a clean checkout of this branch. Work directly on the real application in mobile/personal, its Android native modules, and the backend or connected clients where the user journeys require them.
 
 The owner approved **V6**. Keep that visual design. V7 denotes an implementation workspace. It does not authorize a redesign. Your assignment is a substantial end-to-end implementation. Write production code in this session, run it, fix it, continue to the next incomplete journey and leave a usable build. A plan, a visual prototype, a test suite, an isolated screen or a single successful action is insufficient.
@@ -500,8 +502,16 @@ Evaluate new multilingual conversations against revision 64 with paired raw, dra
 
 ## Grounded language generation
 
-On startup, resume and compaction prioritize [REAL-67 through REAL-72](docs/NATURAL_CONVERSATION.md#grounded-language-generation). Follow the current checklist action. Freeze the source and new evaluation cases, then implement production changes across model interpretation, memory, generation and repair. Fix the revision 75 recall regression where the right event was selected but the answer lost the object and repeated the question. Preserve successful corrected plans, dates and relative recalls across topic changes and interruptions.
+Retain [REAL-67 through REAL-72](docs/NATURAL_CONVERSATION.md#grounded-language-generation) as continuing requirements across model interpretation, memory, generation and repair. Fix the revision 75 recall regression where the right event was selected but the answer lost the object and repeated the question. Preserve successful corrected plans, dates and relative recalls across topic changes and interruptions.
 
 Separate the intended answer from its phrasing. Carry the complete authorized event or the user's actual concern and constraints into the writer. Generate natural Hinglish without fixed replies, phrase gates, literal substitution or test-specific branches. Repair an omitted detail from the same evidence within the existing budget. Never repeat tools or actions. Verify complete meaning, practical relevance, naturalness, privacy and single delivery independently.
 
 Compare the changed handler against revision 75 on fresh multilingual conversations. Record helpful and harmful changes, complete recall, unanswered turns and latency. Keep actual phone speech separate from workstation checks. Refresh review packages when the source stabilizes, verify them against that source and continue other V6 work while slow jobs run.
+
+## Multilingual understanding and natural Hinglish
+
+Use the [independent revision 79 check](docs/PHONE_MODEL_CATALOGUE.md#revision-79-independent-check) as a regression record. Freeze the current revision 79 code and an unseen panel. Compare pinned Qwen3 4B with Qwen3 4B Instruct 2507 and Phi-4 Mini Instruct, then evaluate another compatible free multilingual model if the evidence warrants it. Follow [REAL-73 through REAL-78](docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish). Separate model changes from handler changes and compare direct generation with what the listener receives.
+
+While comparisons run, implement the shared semantic path in mobile/personal. Resolve the speaker's goal, requested attribute, person, negation scope, practical constraints and authority. Avoid routing discussion to actions. Protect real prohibitions and keep side effects behind deterministic checks. Carry only the relevant supported facts into a freely generated reply. Compare with constrained repair. Preserve useful responses, natural word order and code switching without hardcoded conversation. Fix failures that approve irrelevant advice or reject correct answers.
+
+Record wins and losses by language on untouched input. Keep workstation, emulator and physical phone evidence separate. No automatic model promotion on host evidence. Keep prior V6 work moving during long jobs and leave an exact recovery checkpoint.

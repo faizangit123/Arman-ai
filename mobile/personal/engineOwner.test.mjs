@@ -1847,11 +1847,14 @@ test('the writer and reviewer see the same exact problem and full restriction',a
   const heard=[],drafts=[];
   const phone=handset(p=>{
     const f=p.response_format?.json_schema.schema.properties;
+    if(f?.fluency)return JSON.stringify({register:'roman_hindi',fluency:'natural'});
+    if(f?.seek)return JSON.stringify({seek:'dry paint',avoid:'heat',constraint:'no heat',step:'Allow air to circulate'});
     if(f?.verdict){
       const evidence=JSON.parse(p.messages.at(-1).content);
+      assert.ok(!('interpretation' in evidence)&&!('possibleStep' in evidence));
       assert.equal(evidence.affected,'Paint geela hai');
       assert.equal(evidence.question,q);
-      return JSON.stringify({effect:'effective',verdict:'supported',contribution:'practical step'});
+      return JSON.stringify({fit:'compatible',effect:'effective',verdict:'supported',contribution:'practical step'});
     }
     drafts.push(p.messages.at(-1).content);
     return 'Aap hawa aane ke liye khidki khol sakte hain.';
@@ -1860,4 +1863,100 @@ test('the writer and reviewer see the same exact problem and full restriction',a
   assert.equal(heard.length,1);
   assert.equal(drafts.length,1);
   assert.ok(drafts[0].includes(q)&&drafts[0].includes('"affected":"Paint geela hai"'));
+});
+
+test('a recalled event is rendered from the same source after an echo without feeding back the question',async()=>{
+  const at=Date.now()-70;
+  const prior=['My cousin Ritu will bring a silk scarf on Saturday.','My friend Bea will bring a tea cup on Friday.']
+    .map((body,i)=>({role:'user',body,at:at+i,validUntil:at+i+900000,listenerScope:'local',listenerOnly:true}));
+  const q='Ritu kya layegi aur kab?',heard=[],writers=[],audit=[];
+  let selections=0;
+  const device=handset(params=>{
+    const fields=params.response_format?.json_schema.schema.properties;
+    if(fields?.mode){
+      selections++;
+      assert.ok(fields.requested);
+      return JSON.stringify({mode:'recall',choice:'s1 | silk scarf',actor:'Ritu',changes:'',requested:'whole event'});
+    }
+    if(fields?.register)return JSON.stringify({register:'roman_hindi',fluency:'natural'});
+    if(fields?.verdict)return JSON.stringify({verdict:'supported'});
+    const payload=JSON.parse(params.messages.at(-1).content);
+    assert.ok(!JSON.stringify(params.messages).includes(q));
+    assert.doesNotMatch(JSON.stringify(payload),/Bea|Friday|tea cup/);
+    writers.push(payload.event);
+    if(writers.length===1){
+      assert.equal(params.grammar,undefined);
+      return q;
+    }
+    const [root,...data]=params.grammar.split('\n');
+    // The fallback must not prescribe a subject-first sentence or
+    // attach a particular postposition or verb to a memorized object.
+    assert.equal(new Set(root.split('|').map(branch=>branch.match(/v\d/g).join(','))).size,6);
+    assert.ok(data.every(rule=>!rule.includes('*')));
+    assert.deepEqual(data.slice(-3),['v0 ::= "Ritu"','v1 ::= "silk scarf"','v2 ::= "Saturday"']);
+    assert.doesNotMatch(params.grammar,/Bea|tea cup|Friday|layegi/);
+    assert.match(params.messages[0].content,/full object/);
+    return 'Ritu Saturday ko silk scarf layegi.';
+  });
+  await device.state().localChat(q,prior,v=>heard.push(v),true,undefined,'mixed',(s,r)=>audit.push([s,r]),'recall');
+  assert.deepEqual(heard,['Ritu Saturday ko silk scarf layegi.']);
+  assert.equal(selections,1);
+  assert.deepEqual(writers[0],writers[1]);
+  assert.equal(writers[0].object,'silk scarf');
+  assert.equal(writers[0].when,'Saturday');
+  assert.ok(audit.some(([s,r])=>s==='omission'&&r==='object'));
+  assert.ok(audit.some(([s,r])=>s==='omission'&&r==='question'));
+});
+
+test('Hindi local discussion has access to the selected object and day only',async()=>{
+  const at=Date.now()-300;
+  const prior=['दीपा सोमवार को कहानी पढ़ेगी।','निशा बुधवार को कविता पढ़ेगी।']
+    .map((body,i)=>({role:'user',body,at:at+i,validUntil:at+i+900000,listenerScope:'local',listenerOnly:true}));
+  const heard=[];
+  const phone=handset(p=>{
+    const fields=p.response_format?.json_schema.schema.properties;
+    if(fields?.mode){
+      assert.deepEqual(fields.actor.enum,['निशा']);
+      return JSON.stringify({mode:'recall',actor:'निशा',choice:'s2 | कविता',changes:'',requested:'time'});
+    }
+    assert.doesNotMatch(JSON.stringify(p.messages),/दीपा|सोमवार|कहानी/);
+    if(fields?.verdict)return JSON.stringify({verdict:'supported'});
+    const event=JSON.parse(p.messages.at(-1).content).event;
+    assert.equal(event.when,'बुधवार');
+    assert.equal(event.object,'कविता');
+    return 'निशा बुधवार को कविता पढ़ेगी।';
+  });
+  await phone.state().localChat('निशा कविता किस दिन पढ़ेगी?',prior,v=>heard.push(v),true,undefined,'hi',undefined,undefined,undefined,true);
+  assert.deepEqual(heard,['निशा बुधवार को कविता पढ़ेगी।']);
+});
+
+test('an unclassified conversational restriction survives repair without repeating the underlying action',async()=>{
+  let reviews=0;
+  const heard=[];
+  const phone=handset(p=>{
+    const fields=p.response_format?.json_schema.schema.properties;
+    if(fields?.verdict)return JSON.stringify({verdict:reviews++?'supported':'constraint'});
+    return reviews?'Use a paperweight.':'Close the window.';
+  });
+  await phone.state().localChat('My notes keep blowing away. I need the window open, what can I do?',[],v=>heard.push(v),true,undefined,'en');
+  assert.equal(reviews,2);
+  assert.deepEqual(heard,['Use a paperweight.']);
+});
+
+test('an English event copied from the source cannot pass a mistaken register verdict',async()=>{
+  const at=Date.now()-30;
+  const prior=[{role:'user',body:'My cousin Lila will bring a rose on Friday.',at,validUntil:at+900000,listenerScope:'local',listenerOnly:true}];
+  const heard=[];
+  let attempts=0;
+  const phone=handset(p=>{
+    const fields=p.response_format?.json_schema.schema.properties;
+    if(fields?.mode)return JSON.stringify({mode:'recall',actor:'Lila',choice:'s1 | rose',changes:'',requested:'whole event'});
+    if(fields?.register)return JSON.stringify({...fields.fluency?{fluency:'natural'}:{},register:'roman_hindi'});
+    if(fields?.verdict)return JSON.stringify({...fields.fidelity?{fidelity:'same'}:{},verdict:'supported'});
+    if(attempts++)assert.doesNotMatch(JSON.stringify(p.messages),/Lila will bring a rose/);
+    return attempts===1?'Lila will bring a rose on Friday.':'Lila Friday को rose लाएगी।';
+  });
+  await phone.state().localChat('Lila kya layegi aur kab?',prior,v=>heard.push(v),true,undefined,'mixed',undefined,'recall');
+  assert.equal(attempts,2);
+  assert.deepEqual(heard,['Lila Friday ko rose laaegi.']);
 });

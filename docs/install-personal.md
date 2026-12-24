@@ -1,6 +1,6 @@
 # Install Arman
 
-**[Grounded language generation](NATURAL_CONVERSATION.md#grounded-language-generation)** Check which source revision the installed package contains before evaluating spoken recall. The revision 69 review builds predate the revision 75 comparison. Keep handset evidence separate.
+**[Multilingual understanding and natural Hinglish](NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Verify the installed package, active model identity and language profile after restart. Record an actual spoken mixed-language turn with the PC off before claiming independent phone quality.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Try a harmless plan in one language, replace the activity in another and ask what you are doing and when. Check the subject and unchanged day. Then try two independent read-only requests together.
 

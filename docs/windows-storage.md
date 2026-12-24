@@ -1,6 +1,6 @@
 # Windows storage for Arman V6
 
-**[Grounded language generation](NATURAL_CONVERSATION.md#grounded-language-generation)** Keep frozen source snapshots, synthetic comparison inputs, model caches and review packages on D. Exclude local outputs and personal conversation data from publication.
+**[Multilingual understanding and natural Hinglish](NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Keep pinned multilingual weights, candidate caches, isolated comparison outputs, frozen sources and Android builds on D. Reuse verified artifacts and keep large files and conversation traces local.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Use D for temporary model artifacts, benchmarks and build caches. Record contention explicitly. Keep raw transcripts, private identifiers and weights outside Git and avoid competing large model processes.
 

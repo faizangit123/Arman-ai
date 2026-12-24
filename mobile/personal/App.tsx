@@ -1,5 +1,5 @@
 import {normalizeTurn,spokenLocale} from './companionLogic';
-import {OfflineLanguagePanel} from './OfflineLanguagePanel';
+import {OfflineLanguagePanel,OfflineVoicePanel} from './OfflineLanguagePanel';
 import {matchesModel} from './offlineLanguage';
 import {companionTurn} from './companionTurn';
 import {SearchHandoff,handoffStatus,readHandoff,type TravelHandoff} from './travelHandoff';
@@ -770,12 +770,12 @@ function Assistant({desk}:{desk?:TripDesk}) {
     };
     let purpose:import('./understanding').ConversationPurpose|undefined;
     let concern:string|undefined;
-    const converse=async(register:ReturnType<typeof resolveRegister>,detached=false,local=false)=>{
+    const converse=async(register:ReturnType<typeof resolveRegister>,detached=false,local=false,selectionOnly=false)=>{
       if(!same()||silenceReply.current)return '';
       event.current={task:'Local conversation',outcome:'No tool requested'};
       const answer=await localChat(question,detached?[]:conversationContext(recentChat.current),
         (text,until)=>{if(same()&&!silenceReply.current)streamAnswer(text,until);},
-        local||!!(trip||item||sheet||report||focus.listener?.length),undefined,register,undefined,detached?undefined:purpose,detached?undefined:concern);
+        local||!!(trip||item||sheet||report||focus.listener?.length),undefined,register,undefined,detached?undefined:purpose,detached?undefined:concern,selectionOnly);
       return same()&&!silenceReply.current?answer:'';
     };
     webRun.current=token;setPlanning(true);setTaskPose('Planning');setStep('Understanding your request…');
@@ -793,7 +793,12 @@ function Assistant({desk}:{desk?:TripDesk}) {
         const register=resolveRegister(question);
         await selectTurnVoice(register);
         if(!same())return retire('Local interpretation');
-        return await converse(register,true,true);
+        // A discussion topic can also be the object in a local
+        // event. Keep literal quotations detached. For an explicit
+        // participant shared with a statement, permit only the private
+        // evidence selector to read it. Never reopen tool routing.
+        const isolate=!focus.localSubject||/["“”‘«»]|(?:^|\s)'[^']+'/u.test(question);
+        return await converse(register,isolate,true,!isolate);
       }
       if(trip&&scope!=='direct'&&pauseTripRead(question)){
         const paused:Mission={...trip,state:'paused',version:trip.version+1};
@@ -1799,6 +1804,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
   const [liveTranscript,setLiveTranscript]=useState(false);
   const [micHint,setMicHint]=useState('');
   const [speechIssue,setSpeechIssue]=useState('');
+  const failedVoice=useRef('');
   const [speaking,setSpeaking]=useState(false);
   const [offerSystem,setOfferSystem]=useState(false);
   const heard=useRef(false);
@@ -2116,6 +2122,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
           }finally{settled=true;clearInterval(fallback);clearTimeout(expiry);sub.remove();word.remove();range.remove();}
         }
         const voiceLocale=replyLocale(locale,register,chunk);
+        failedVoice.current=voiceLocale;
         const outcome=await play(voiceLocale);
 
         if(id!==utterance.current||!currentSpeech(until)||mutedRef.current)break;
@@ -2131,7 +2138,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
         if(finished)previousWords+=chunk+' ';
         if(outcome!=='done'){
           setSpeechIssue(outcome==='languageUnavailable'?
-            'No installed offline voice for '+voiceLocale+'. Open speech settings, install a matching voice, then tap Read reply aloud.':
+            'No usable offline voice for '+voiceLocale+'. Check the installed voice before replaying.':
             outcome==='focusDenied'||outcome==='focusLost'?'Android gave audio to another app. Tap Read reply aloud to retry.':'Android speech stopped before the reply finished. Check the installed voice or tap Read reply aloud.');
           break;
         }
@@ -3165,7 +3172,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     const recognized=speechEndedAt.current?Math.round(performance.now()-speechEndedAt.current):-1;
     recognitionDelay.current=recognized;
     partialSpeech.current='';approvedUntil.current=Infinity;
-    setSpeechIssue('');setPreviewRows([]);early.current=null;silenceReply.current=false;
+    failedVoice.current='';setSpeechIssue('');setPreviewRows([]);early.current=null;silenceReply.current=false;
     handoff.current=null;
     lock.current=true;
     void SecureStore.setItemAsync('presence.lastVisit',String(Date.now())).catch(()=>{});
@@ -5889,7 +5896,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
       {mayReadStatus(playbackText(),approvedText.current,muted,busy)&&!speaking&&
         <Button title="Read verified reply" onPress={repeatVerified}/>}
       <Button title="AI Engine" onPress={()=>openTool('AI Engine')}/>
-      <Button title="Open speech settings" onPress={()=>void Linking.sendIntent('com.android.settings.TTS_SETTINGS').catch(()=>Linking.openSettings())}/></View>;
+      <OfflineVoicePanel key={failedVoice.current||spokenLocale(locale)}
+        tag={failedVoice.current||spokenLocale(locale)}/></View>;
   const sessionCopy=captionTarget?speechCaption:captionBinding?step:phase==='Listening'?partial||micHint:step||status||pending||'';
   const plainListening=phase==='Listening'&&!micHint&&!hasActions&&voiceMode==='talk'&&!paused;
   const groupCard=group&&(!checkingWeb||groupStop.current)&&<View style={{gap:8}}>

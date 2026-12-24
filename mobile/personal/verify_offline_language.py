@@ -8,19 +8,17 @@ from verify_meeting import (
     install_release, package, read_test_screen, reduced_motion, reset_activity, shell, tap,
 )
 from verify_meeting_reminder import enter_keyboard_path
+from verification.offline_status import offline_status
 
 
-def wait_status():
-    outcomes = ("Android lists ", "Android offers ", "Android queued ", "Download requested.",
-                "Android reported a download.", "Android could not ", "Android is still handling ",
-                "Use Android speech settings")
+def wait_status(channel='recognition'):
     for attempt in range(36):
         tree = read_test_screen()
         if tree is not None:
-            text = [n.get("text", "") for n in tree.iter("node")]
-            status = next((value for value in text if value.startswith(outcomes)), None)
+            text = [n.get("text", "") for n in tree.iter("node") if n.get("package")==package]
+            status = offline_status(text,channel,'en-US')
             if status:
-                print(status, flush=True)
+                print(channel, status, flush=True)
                 return status
             if attempt in (1, 3) and not any(value.startswith(("Checking offline", "Requesting ", "Downloading ")) for value in text):
                 shell("input", "swipe", "420", "1460", "420", "740", "320")
@@ -46,18 +44,23 @@ def check():
             print("Prior attempt on this boot. Checking status only.", flush=True)
             state = initial
         else:
-            tap("Download offline speech · en-US", scroll=True, exact_text=True)
+            tap("Download offline recognition · en-US", scroll=True, exact_text=True)
             time.sleep(1)
             state = wait_status()
     else:
         state = initial
     if not state.startswith("Use Android speech settings"):
-        tap("Check offline speech", scroll=True, exact_text=True)
+        tap("Check offline recognition", scroll=True, exact_text=True)
         time.sleep(1)
         state = wait_status()
+    # The recognition catalogue and the selected TTS engine are
+    # independent. Never preview speech or request microphone access.
+    tap("Check offline voice", scroll=True, exact_text=True)
+    output = wait_status('output')
+    print("Offline voice inventory", output, "· synthesis and audibility unverified", flush=True)
     assert "android.permission.RECORD_AUDIO: granted=true" not in shell("dumpsys", "package", package)
     print("Model check left microphone access denied.", flush=True)
-    if not state.startswith("Android lists en-US "):
+    if state != "Android lists en-US for offline recognition.":
         raise AssertionError("Offline en-US installation remains unverified")
 
 

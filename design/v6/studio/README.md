@@ -1,6 +1,6 @@
 # V6 character production files
 
-**[Grounded language generation](../../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Preview real approved replies of different lengths. Keep demonstration dialogue out of runtime prompts and report simulated delivery separately from phone speech.
+**[Multilingual understanding and natural Hinglish](../../../docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Compare authentic approved multilingual replies at different lengths. Keep preview fixtures isolated from production prompts and model qualification.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Exercise an interrupted multilingual sequence with out-of-order results. Compare studio cues with actual runtime playback before recording acceptance.
 

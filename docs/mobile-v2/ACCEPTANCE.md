@@ -1,6 +1,6 @@
 # Android V2 acceptance checks
 
-**[Grounded language generation](../NATURAL_CONVERSATION.md#grounded-language-generation)** Ask for a detail after a digression and a corrected plan. Check the complete item and its relationships in the delivered answer. Count a question echo or withheld answer as a missed turn.
+**[Multilingual understanding and natural Hinglish](../NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Compare what the listener receives across matched language switches. Score requested details, correction handling, feasibility, fluent speech and single delivery independently.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Verify the corrected subject and actor across a language switch. Exercise scoped cancellation, an unanswered branch and a late result through each retained entry point.
 

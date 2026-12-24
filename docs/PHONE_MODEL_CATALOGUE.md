@@ -1,5 +1,59 @@
 # Android model catalogue and decision record
 
+## Revision 79 independent check
+
+A fresh eight-question workstation run compared revision 75 (2dd524a) and local revision 79 on pinned Qwen3 4B Q4_K_M. Both used matched synthetic histories, seed 58391, isolated actions and simulated caption delivery. This run is separate from the revision 77 follow-up and revision 79 repair replay.
+
+| Delivered direct replies | Revision 75 | Revision 79 |
+| --- | ---: | ---: |
+| Hinglish memory | 1/3 | 0/3 |
+| English memory | 1/1 | 1/1 |
+| Hinglish advice | 2/3 | 2/3 |
+| English advice | 1/1 | 1/1 |
+| Total | 5/8 | 4/8 |
+
+Only the English baking answer in revision 79 was clearly useful, accurate and fluent on manual review. The inference-disabled control delivered 0/8. The planner-disabled control delivered 2/8. Delivery counts alone overstate quality.
+
+Two recall attempts selected the correct item, including a replacement after a digression, but generated incorrect first drafts and broken repairs. The colour question was classified as time. A household advice question triggered a call refusal. Two mixed replies gave no workable step for tangled cables or immediate nervousness. The English advice invented a physical difference between identical objects. These observations identify regressions to investigate, without establishing phone performance or a winning model.
+
+Use the [multilingual comparison protocol](NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish) on fresh inputs. Compare the verified 2507 and Phi candidates with the reference before changing any default. Keep model weights, review packages and raw local traces out of Git.
+
+## Revision 79 repair replay
+
+These are exposed cases, excluded from held-out counts. The updated selector supplied the English object and day and the simulated caption returned once in `repair78`. Reviewing the provisional story answer blocked an unusable mixed restatement without recovering a useful method. The other four turns exhausted their second decode before producing the object.
+
+`bounded79` retained the same source positions and synthetic history on those four mixed events. The pinned Qwen3 4B returned the exact person, object and day strings in all four second drafts. All four failed fluent language review. Manual inspection confirmed broken connecting words, including a duplicated day in two scripts. No approved caption resulted. Handler times were 3,887–5,662 ms, load 60,984 ms. The host checks ran during this regression, so these times are descriptive only. This is no demonstrated gain in usable mixed answers. No tool or third attempt ran. Check with `verification.paired_review.replay_stages` on both local reports. Literal coverage cannot prove correct roles, fluency, delivery or audio.
+
+The next model comparison should test whether a bilingual model can freely express selected events and practical advice with the same evidence, without constraining the connecting prose. Keep script conversion distinct from the actual words generated. A fluent but inaccurate answer remains a failure. Do not retrain or promote from these results.
+
+## Revision 77 follow-up
+
+Eight different synthetic inputs were frozen before this change. The same pinned Qwen3 4B, closed handler ports, shuffled single-reviewer grades and sampler matching were used with 2dd524a. Prior observations and later regression replay are separate. Model loading took 54,469 ms. Times below cover the workstation handler only.
+
+| Language | Turns | Correct positive bindings | Useful complete given binding | Overall recall | Practical advice | Useful direct | Fluent direct | Unsupported / reversed | Absent / limitation | Good draft vetoed | Handler ms range |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Mixed | 4 | 2/2 | 0/2 | 0/2 | 0/2 | 0/4 | 0/4 | 0 / 0 | 3 / 0 | 0 | 2,019–6,993 |
+| Hindi | 2 | 1/1 | 1/1 | 1/1 | 0/1 | 1/2 | 1/2 | 0 / 0 | 1 / 0 | 0 | 1,571–8,146 |
+| English | 2 | 0/1 | — | 0/1 | 1/1 | 1/2 | 1/2 | 0 / 0 | 0 / 1 | 0 | 1,348–2,196 |
+
+Revision 77 gave 2 useful replies against 1 on frozen 75. One Hindi recall gain, seven ties, no useful reply lost. Hindi omitted a case marker but the ordinary spoken reading retained the complete meaning. The English advice to absorb drips is practical but partial. Frozen scored 0/4 mixed, 0/2 Hindi, 1/2 English. Its 4 unusable direct replies fell to 1, at the cost of more silence. The limitation on an English object question was a selector miss with an empty choice despite one eligible source. Raw scored 3/8, beating the revised handler twice and losing once. First drafts scored 2/8. None of 5 content repairs recovered a useful answer. Neither a language-only rewrite nor a known good draft veto was observed. Planner-off tied by usefulness but attempted one blocked public route for a request about stabilizing an object. The full planner kept that problem local, yet the writer merely restated it. Off scored zero. No external action, Android delivery or physical audio was observed.
+
+Mixed events were bound to the correct sources, including the corrected object with its original day. Both writers translated identifying labels or changed roles. The wording checks prevented both answers. The follow-up code protects scoped spans in the second decode, shows the selector short candidate IDs with objects and checks provisional story answers against the whole request. Evidence is under `talk-decision-v3-outcome-raw58-followup77` on D.
+
+## Revision 76 grounded generation
+
+This local workstation comparison is separate from the five revision 75 observations below. The frozen source was 2dd524a. The 12 new turns in `verification/groundedCases.mjs` used closed ports, pinned Qwen3 4B, seed 58391, matched raw sampling and shuffled human-readable review of deduplicated outputs. Startup took 54,563 ms. Synthetic handler times below exclude model loading. The initial interrupted turn belongs in the denominator but had no intended delivery.
+
+| Language | Turns | Correct positive bindings | Useful complete given binding | Overall recall | Practical advice | Useful direct | Fluent direct | Unsupported / reversed | Absent / limitation | Good draft vetoed | Handler ms range |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Mixed | 6 | 3/3 | 0/3 | 0/3 | 0/2 | 0/6 | 0/6 | 0 / 0 | 4 / 0 | 0 | 1,612–4,797 |
+| Hindi | 2 | 0/1 | — | 0/1 | 0/1 | 0/2 | 2/2 | 1 / 1 | 0 / 0 | 0 | 525–2,291 |
+| English | 4 | 1/1 | 1/1 | 1/1 | 1/1 | 2/4 | 2/4 | 0 / 0 | 1 / 1 | 0 | 1,481–2,215 |
+
+Both handlers produced 6 direct replies, 4 unusable and 2 useful. There were 12 ties by usefulness. Frozen had 0/6 mixed, 0/2 Hindi and 2/4 English useful. New errors included incoherent quieting advice versus silence and an instruction that reversed the Hindi restriction versus a malformed answer. The revised path withheld the opposite sound request that frozen got wrong. Neither accepted a specific date for the ambiguous event or a positive claim for the withdrawn object. No call or tool was attempted. No deadline or plan timeout occurred.
+
+Raw generation scored 2/12 and first drafts 3/12, including one deliberately stopped statement. Planner-off tied the full path and inference-off gave no useful answer. The changed-item writer used source 2 for the object and 1 for the day. All three mixed event first drafts retained the correct facts in English. The reviewer mislabeled one as mixed and two rewrites repeated English verbatim. There were no useful rewrites. One regular content repair was still unsuitable. The original case of a missing object and question echo remains a simulated decoder regression. This run tests new cases. No phone, audible speech or live provider was involved. Reports stay on D under `talk-decision-v3-outcome-raw58-grounded76`.
+
 ## Revision 75 independent comparison
 
 Five synthetic questions used the pinned Qwen3 4B on the workstation with simulated delivery. Revision 75 and the saved revision 69 each returned three direct replies. This was one gain, one loss and three ties in delivery. No physical phone or external service participated.

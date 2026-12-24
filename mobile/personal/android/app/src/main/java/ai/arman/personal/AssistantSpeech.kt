@@ -176,7 +176,8 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
 
     // Query the speech stack without recording or producing sound. Multiple
     // routes, missing packs and indeterminate outputs have no portable proof.
-    private fun offlineVoice(tts:TextToSpeech,language:Locale)=tts.voices.orEmpty().filter { voice ->
+    private fun offlineVoice(tts:TextToSpeech,language:Locale,
+        catalogue:Collection<android.speech.tts.Voice> = tts.voices.orEmpty())=catalogue.filter { voice ->
         !voice.isNetworkConnectionRequired && voice.locale.language==language.language &&
             TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in voice.features.orEmpty()
     }.maxWithOrNull(compareBy<android.speech.tts.Voice>(
@@ -205,16 +206,28 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         return listOf("Android-on-device",Build.VERSION.INCREMENTAL,provider,version,voice.name,voice.locale.toLanguageTag(),tag,rate,
             route.first,route.second).joinToString("|")
     }
-    @ReactMethod fun voicePath(tag:String,rate:Double,result:Promise){
+    // Share the bounded initialization path. An inventory check cannot
+    // select a voice, acquire focus, start synthesis or create a receipt.
+    private fun inspectEngine(result:Promise,inventory:Boolean,refresh:Boolean=false,read:()->String?){
         val ticket=session.ticket()
         main.post {
             retireProbe()
-            if(!session.current(ticket)||!foreground()||session.probing()||!rate.isFinite()||rate !in 0.6..1.6){
+            if(!session.current(ticket)||!foreground()){
                 result.resolve(null);return@post
             }
+            if(session.probing()||inventory&&active!=null){
+                result.resolve(if(inventory)"busy" else null);return@post
+            }
+            // Android settings can change the default engine as well
+            // as its packs. Rebind only after an explicit settings trip,
+            // while idle. Never cancel active playback or a pending check.
+            if(inventory&&refresh){
+                completedPath=null
+                releaseEngine()
+            }
             val resolve:()->Unit={
-                result.resolve(if(session.current(ticket)&&foreground())
-                    runCatching{path(tag,rate.toFloat())}.getOrNull() else null)
+                result.resolve(if(session.current(ticket)&&foreground()&&(!inventory||active==null))
+                    runCatching{read()}.getOrNull() else null)
             }
             if(ready){resolve();return@post}
             val probe=SpeechSession.Probe(ticket){ available ->
@@ -223,12 +236,29 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
             if(!session.begin(probe)){result.resolve(null);return@post}
             main.postDelayed({
                 if(session.settle(false,probe)){
-                    // A voice availability query can be the only owner of
-                    // a hung initialization. Let the next request retry.
                     if(!ready&&active==null)releaseEngine()
                 }
             },2200)
             try{initializeSpeechEngine()}catch(_:RuntimeException){session.settle(false,probe)}
+        }
+    }
+    @ReactMethod fun voicePath(tag:String,rate:Double,result:Promise){
+        if(!rate.isFinite()||rate !in 0.6..1.6){result.resolve(null);return}
+        inspectEngine(result,false){path(tag,rate.toFloat())}
+    }
+    @ReactMethod fun offlineVoiceStatus(tag:String,refresh:Boolean,result:Promise){
+        if(!tag.matches(Regex("[a-z]{2,3}-[A-Z]{2}"))){result.resolve(null);return}
+        val locale=Locale.forLanguageTag(tag)
+        inspectEngine(result,true,refresh){
+            val tts=engine?:return@inspectEngine null
+            val voices=tts.voices?:return@inspectEngine null
+            if(voices.isEmpty())return@inspectEngine null
+            val selected=offlineVoice(tts,locale,voices)
+            when {
+                selected==null -> "missing"
+                selected.locale.country.equals(locale.country,true) -> "installed"
+                else -> "regional"
+            }
         }
     }
     private var startPath:String?=null

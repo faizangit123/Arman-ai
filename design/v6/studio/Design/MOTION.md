@@ -1,6 +1,6 @@
 # Motion, rig and physical direction
 
-**[Grounded language generation](../../../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Use the approved utterance and its real speech boundaries for animation. Never time a gesture to a fixed example phrase or an internal draft.
+**[Multilingual understanding and natural Hinglish](../../../../docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Follow real audio timing across language switches, hesitations and interruptions. Keep rejected drafts and rephrasing attempts out of visible speech motion.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Tie speech motion to the active audio turn. A late branch can update its result without restarting an old speaking animation. Preserve reduced-motion behavior.
 

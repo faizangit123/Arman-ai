@@ -772,6 +772,16 @@ export async function auditDialogue(port,base,index,recover,condition,fixture){
       }else {
         (row.generation??=[]).push({temperature:params.temperature,budget:params.n_predict,...sampler});
         if(row.stages?.at(-1)?.stage==='rewrite')row.rewrite=text;
+        if(fixture){
+          // Only synthetic inputs, only presence and identity metadata.
+          // Never record the writer prompt or any private history.
+          let payload;
+          try{payload=JSON.parse(params.messages.at(-1).content);}catch{}
+          const event=payload?.event;
+          if(event)(row.writerFields??=[]).push({requested:payload.focus,keys:Object.keys(event),
+            completeObject:!!event.object&&text.toLowerCase().includes(event.object.toLowerCase()),
+            question:/[?？]/u.test(text)});
+        }
         row.raw.push(text);
         if(row.injected&&fixture?.stopAfterDraft){
           ctx.silenceReply.current=true;
@@ -843,6 +853,8 @@ export async function auditDialogue(port,base,index,recover,condition,fixture){
       const active=row;
       dispatch.trace.target='dialogue';
       const start=performance.now();
+      active.inputCount=args[1]?.length??0;
+      active.selectionOnly=!!args[9];
       args[6]=(stage,reason,sources)=>(active.stages??=[]).push({
         stage,reason,sources,atMs:Math.round(performance.now()-start),
       });
@@ -859,7 +871,13 @@ export async function auditDialogue(port,base,index,recover,condition,fixture){
   // Only record the rendering for the isolated synthetic review.
   if(fixture&&typeof ctx.romanSpeech==='function'){
     const render=ctx.romanSpeech;
-    ctx.romanSpeech=t=>{const output=render(t);row.rendered=output;return output;};
+    ctx.romanSpeech=t=>{
+      const output=render(t),attempt=row.raw.length-1;
+      if(attempt<0||attempt>1||row.renderings?.[attempt])throw Error('Unbound synthetic rendering');
+      (row.renderings??={})[attempt]=output;
+      row.rendered=output;
+      return output;
+    };
   }
   let begin;
   if(fixture?.prior){
