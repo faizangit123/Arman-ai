@@ -1,6 +1,6 @@
 # Arman AI Android goal
 
-**[Natural replies and multilingual models](../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** The companion should respond to everyday language with useful, natural speech. Preserve user control and the approved character while allowing replies of different lengths and scripts.
+**[Raw model and app comparison](../../docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** The companion should answer informal questions naturally without requiring command phrases. Display only approved speech and preserve meaningful comparisons, caveats and corrections.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** A spoken correction should update only the intended task. The companion should remember unaffected details and respond naturally in the current language without requiring command syntax.
 

@@ -1,6 +1,6 @@
 # Voice journeys and missing design states
 
-**[Natural replies and multilingual models](../NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Ask for practical help, introduce an obstacle in Hinglish and change the desired outcome. Check whether advice adapts naturally without forced repetition or unnecessary clarification.
+**[Raw model and app comparison](../NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Ask for help, introduce a constraint and switch languages. Check that the answer changes appropriately and that a legitimate negative clause survives delivery.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Change one fact in a conversation, insert an unrelated Hinglish question and recall both the changed and unchanged facts. Test a multi-goal request with a dependency and a separately cancelled lookup.
 

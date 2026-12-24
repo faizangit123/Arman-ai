@@ -1,6 +1,6 @@
 # Arman AI · Character studio
 
-**[Natural replies and multilingual models](../../../../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Keep character motion independent of model choice, word lists or scripted dialogue. Drive speech cues from actual playback and cancellation.
+**[Raw model and app comparison](../../../../../docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Keep the character rig independent of language model and wording. Feed only current playback events to speaking poses, including after repair or interruption.
 
 **[Reasoning, memory and dynamic tasks](../../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Cancel speech and caption cues associated with superseded turns. Completed gestures must never become evidence for task completion.
 

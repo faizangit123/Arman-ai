@@ -316,7 +316,18 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
           !words.slice(j+1,end).includes(words[subjectIndex])&&!words.slice(j+1,end).includes(initialVerb??'')&&
           (article||postposition||/[\p{Script=Devanagari}]/u.test(group)||afterVerb&&subjectIndex>=0))groups.push(group);
     }
-    return {participant:words[subjectIndex],predicate:initialVerb??inflected,groups,
+    // In an intransitive clause the verb itself may be the entire
+    // activity. Only bind it if its complete complement is a date.
+    // A transitive action must still retain its object.
+    const complement=words.slice(predicateIndex+1);
+    const temporal=calendar&&complement.length>=1&&complement.length<=2&&
+      (complement.length===1||/^on$/iu.test(complement[0]))&&calendar(complement.at(-1)!).length===1;
+    const standalone=temporal&&initialVerb&&!entries[i].excluded.size&&
+      !/^(?:be|been|not|never|no|only|also|free|busy)$/iu.test(initialVerb)&&
+      (finite<0||/^(?:will|shall)$/iu.test(words[finite])||
+        /^(?:am|is|are|was|were)$/iu.test(words[finite])&&/ing$/iu.test(initialVerb))
+      ?initialVerb:undefined;
+    return {participant:words[subjectIndex],predicate:initialVerb??inflected,groups,standalone,
       relative:at>0&&at===subjectIndex,auxiliary:words[finite]};
   });
   // An event with one dated clause still needs its entire object.
@@ -365,10 +376,12 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
       let row=Number(key.slice(1))-1;
       while(replacements.has(row))row=replacements.get(row)!;
       const roles=roleSpans[row];
+      if(self&&roles.relative)continue;
       for(const word of [...fields[entries[row].key].enum,...roles.groups]){
         if(roles.groups.some(group=>group!==word&&contains(group,word)))continue;
         if(wordsOnly(word).split(' ').some(w=>disallowed.get(row)?.has(w)))continue;
-        if([roles.participant,roles.predicate,roles.auxiliary].some(span=>span&&contains(word,span)))continue;
+        if([roles.participant,roles.auxiliary].some(span=>span&&contains(word,span)))continue;
+        if(roles.predicate&&contains(word,roles.predicate)&&word!==roles.standalone)continue;
         if(!word||calendar?.(word).length||wordsOnly(word).split(' ').some(w=>withdrawn.get(row)?.has(w)))continue;
         options.set(key+' | '+word,{event:key,object:word});
       }
@@ -387,6 +400,11 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
     const matching=entries.flatMap(({source,key},i)=>roleSpans[i].participant&&
       contains(question,roleSpans[i].participant!)&&contains(source.text,roleSpans[i].participant!)?[key]:[]);
     const scoped=matching.length&&!self?choices.filter(c=>matching.includes(options.get(c)!.event)):choices;
+    const owners=new Set(matching.map(k=>roleSpans[Number(k.slice(1))-1].participant));
+    if(askActor&&!self&&owners.size===1&&matching.length){
+      const only=owners.values().next().value;
+      if(only&&fields.actor.enum.includes(only))fields.actor={type:'string',enum:[only]};
+    }
     fields.choice={type:'string',enum:['',...scoped]};
     fields.changes={type:'string',enum:changes};
   }
@@ -398,8 +416,9 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
       'Use the available choice that matches the requested participant even if the speaker switched languages. If a required value is absent choose unclear.',
       ...Array.from(replacements,([prior,next])=>'Statement s'+(next+1)+' updates s'+(prior+1)+'. Use the new choice.'),
       'When a choice is replaced, include that correction ID and copy the replacement object, never the old one.',
+      'Check later statements for a new date for the same activity. A pronoun may refer to its original actor. Include the revision in changes, even when only the day changed.',
       'choice = original event ID | current complete object noun phrase. Select the event of the person asked about. changes = later correction IDs in order, space separated. Leave changes blank for independent plans.',
-      'Preserve modifiers. Exclude the actor, date and verb. No date conversion. Leave choice and changes blank outside recall.',
+      'Preserve modifiers. Exclude the actor and date. Select a verb alone only if it is the entire activity with no object. Leave choice and changes blank outside recall.',
     ]:[
       candidateHeads.length?'ownerN = who does the activity in statement N. Use the relationship noun for another person. Ownership of an object alone is not another person.':'',
       'For recall select ONE event. In its s field copy the complete object noun phrase. Day is attached automatically. Select replacements for this event only. For a date correction alone select the new day.',
@@ -422,6 +441,11 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
       const selection=options.get(v.choice);
       if(!selection)return;
       const ids=[selection.event,...v.changes?v.changes.split(' '):[]].map(key=>entries.findIndex(e=>e.key===key));
+      // A decoder can identify a correction both as its chosen source
+      // and as the revision to apply. Only collapse this duplicate when
+      // a unique, same-owner antecedent has already proved the link.
+      if(ids[0]===ids[1]&&[...replacements.values()].filter(i=>i===ids[0]).length===1)
+        ids.splice(1,1);
       if(ids.some((id,i)=>id<0||i>0&&ids[i-1]>=id))return;
       // Rebuild only links evidenced by an explicit withdrawal with
       // a unique antecedent. Never extend scope beyond this journal.
@@ -442,6 +466,22 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
       if(!self&&others.length&&owner==='listener'&&possibleHeads(question).length&&
         others.some(h=>!contains(object,h)))return;
       const selected=ids.map(i=>entries[i]);
+      // Inflected activity and noun can describe the same event. For
+      // a pronoun only consider an immediately following, dated revision
+      // tied to a previously unambiguous subject. Never infer the date
+      // from adjacency alone. Selection and review must agree.
+      const activity=role.standalone?.toLowerCase();
+      const next=entries[ids[0]+1];
+      const relatedDate=!!(activity&&role.relative&&owner!=='listener'&&next&&!next.subject&&
+        refersToSomeone(next.words[0])&&
+        !possibleHeads(next.source.text).length&&days(next.source.text).length===1&&
+        next.words.some(w=>{
+          const form=wordsOnly(w);
+          if(form.length<4||days(form).length)return false;
+          const stem=form.replace(/e$/u,'');
+          return form===activity||stem.length>=3&&[stem+'ing',stem+'ed',form+'s'].includes(activity);
+        }));
+      if(relatedDate&&!ids.includes(ids[0]+1))return;
       let day:ListenerSlot|undefined;
       const replaced:ListenerSlot[]=[];
       let objectIndex=-1;
@@ -457,8 +497,9 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
         if(j&&dates.length&&day){
           const priorDay=days(day.value)[0];
           const shared=words.some(word=>word.length>3&&!days(word).length&&contains(object,word)&&contains(first.text,word));
-          if(heads[i].length&&!heads[i].includes(owner)&&!dates.some(word=>days(word)[0]===priorDay))return;
-          if(!dates.some(word=>days(word)[0]===priorDay)&&!shared&&!excluded.size)return;
+          const linkedDate=relatedDate&&i===ids[0]+1;
+          if(!linkedDate&&heads[i].length&&!heads[i].includes(owner)&&!dates.some(word=>days(word)[0]===priorDay))return;
+          if(!linkedDate&&!dates.some(word=>days(word)[0]===priorDay)&&!shared&&!excluded.size)return;
         }
         if(match&&objectIndex<0&&!replacements.has(i))objectIndex=i;
         if(affirmative.length){
@@ -479,7 +520,7 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
       const objectSlot:ListenerSlot={owner,subject:'activity',unit:'text',value:object,turn:objectIndex+1,
         revision:ids.indexOf(objectIndex)+1,source:objectSource.at,scope:objectSource.scope,expires:objectSource.until};
       const current=day?[objectSlot,day]:[objectSlot];
-      // Only the checker sees competing statements. The writer receives
+      // Only the selector sees competing statements. The writer receives
       // the event's current slots and a role frame without outdated dates.
       const changes=ids.flatMap(i=>[...entries[i].excluded,...(withdrawn.get(i)??[])]);
       const actionSource=first.text.replace(/[\p{L}\p{M}\p{N}]+/gu,w=>

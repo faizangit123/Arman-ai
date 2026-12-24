@@ -1,6 +1,6 @@
 # Real conversation and verified execution
 
-**[Natural replies and multilingual models](NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Relax only unnecessary conversational wording constraints. Preserve structured action validation, explicit consent, stop controls and real receipts. Check that a wording change never turns advice into execution or an intention into success.
+**[Raw model and app comparison](NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Keep raw evaluation away from live tool ports. Relax prose restrictions while preserving source checks, action permissions, consent, receipts and cancellation. Measure rejected valid answers and prevented false claims.
 
 These are open requirements for the approved V6 Android app. Use the existing TALK, LLM, INT, MULTI, MODEL, LIVE and WEB work. Keep the current code and earlier evidence. The [resume record](../ASTRA_CHECKLIST.md#resume-record) tracks each outcome separately.
 

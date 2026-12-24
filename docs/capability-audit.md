@@ -1,6 +1,6 @@
 # Arman capability summary
 
-**[Natural replies and multilingual models](NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Revision 53 delivered 4/12 direct replies against 6/12 in the separate matched follow-up. Keep the 13-turn method trial distinct. Track wrong advice direction, false rejection and natural Hinglish by engine before promotion.
+**[Raw model and app comparison](NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Revision 57 answered one named-person follow-up but still missed a prior relative recall and two recording-advice requests. Count raw quality, first-draft quality, delivered usefulness and audible delivery independently.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Record each capability’s actual inference path, corrected memory, planned branches, observed effects and final delivery. Distinguish an unnecessary clarification, a lost clause and an unresolved provider from successful execution.
 

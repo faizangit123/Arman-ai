@@ -1,8 +1,52 @@
 # Natural conversation and implied requests
 
+## Raw model and app comparison
+
+REAL-55 through REAL-60 take priority over earlier sequencing. Find where a useful answer first disappears or changes meaning. Preserve the [revision 57 results](PHONE_MODEL_CATALOGUE.md#revision-57-independent-check) as regressions. The existing planner-disabled condition still runs app logic and cannot stand in for a raw model reply.
+
+### REAL-55 · Establish a paired baseline
+
+Build a local comparison in mobile/personal/verification using the actual serving engine, its native chat template and fictional inputs. Freeze unseen conversations, expected meaning and valid clarifications before tuning. Include everyday advice, an obstacle introduced on the next turn, a statement with negation, an explicit comparison, a change of plan, different people, interrupted replies and cross-language recall.
+
+| Observation | What to run | What it establishes |
+| --- | --- | --- |
+| Raw model | Send the user turn and the same permitted prior conversation directly to the model with a minimal neutral instruction. Exclude app routing, rewritten prompts, prose grammars, validators, repair and tools. | What this model can produce unaided under the chosen settings |
+| App draft | Capture the first candidate from the actual generation call, before validation. If no draft exists, record which stage prevented it. | How interpretation, selected evidence and app prompting shaped the answer |
+| Delivered result | Run the unchanged production handler through planning, retrieval, drafting, checks, repair, fallback, captions and save. Retain each draft outcome and any reason for withholding it. | What would actually reach the user through the tested path |
+
+Restore an identical authorized history snapshot for each paired turn. Avoid feeding one arm's answer into another. Separately run complete conversations in which each arm owns its evolving history. Distinguish simulated callbacks from real Android delivery. Keep raw output inside the isolated evaluation. Never route it to production speech, a tool, saved user memory or a public provider.
+
+### REAL-56 · Locate the first divergence
+
+Keep the model digest, runtime, input language, context and output budgets, sampling settings and seed where supported comparable. Record intentional differences, truncation and deadline expiry. Rotate order and separate loading from warm turns. Trace the resolved need and evidence IDs in understanding.resolveDecision, conversationEvidence.listenerRecall and onDevice.localChat. Measure planning, retrieval, first draft, validation, regeneration and delivery separately. Use redacted stage outcomes without private reasoning or personal transcripts.
+
+When the raw reply succeeds and no draft appears, investigate routing, context selection and time budgets. When the draft is already wrong, compare the prompt and supplied evidence. When a useful draft is lost, replay that exact synthetic draft through the individual checks and inspect the first veto, repair or delivery failure. When both fail, test generation and model capability before attributing blame to a filter.
+
+### REAL-57 · Remove excessive restrictions
+
+Start with the correction check that can reject ordinary comparisons or negation and the mixed-language check that requires a particular word as proof. Distinguish rejecting a superseded fact from describing a constraint or contrasting two valid choices. Preserve the intended direction of advice. Compare one change at a time against revision 57 using the same model. Remove or narrow unjustified conditions, forced openings, script quotas and word-order restrictions. Keep structured decisions and validated arguments where the program requires them.
+
+Fix the production cause in the same batch. Never promote raw text as a universal bypass. Keep privacy, source validity, consent, payment review, exact calculations, interruption, cancellation and verified action receipts intact. A repair must never execute an action again. A user-visible limitation still counts as a missed direct answer.
+
+### REAL-58 · Improve natural Hinglish
+
+Respond to the actual obstacle in the user's preferred register and script, including Roman Hindi with familiar English terms. Preserve who is speaking, what changed, which facts still hold, what is wanted and what should be avoided. Let the model phrase a concise and practical answer. Handle pauses, informal spelling and language switches without scripted replies, keyword intent shortcuts, benchmark examples or fixed word substitutions. Use a focused clarification only when an ambiguity affects the answer.
+
+Check whether the suggestion is actionable, relevant, natural when read aloud and faithful to the user's constraints. Test the same meaning expressed differently and similar requests with opposite goals. Include English and Hindi controls. Retain supported user corrections after a failed reply and keep different people's events separate across permitted restoration.
+
+### REAL-59 · Measure the tradeoffs
+
+Review raw, draft and final outputs in shuffled order against the same expected meaning. Report per-language denominators, useful replies, complete recall, naturalness, unsupported details, wrong advice direction, timeouts, false rejections and nonanswers. Record how often a good draft became a bad or missing reply and how often validation prevented an actual error. Score a wrong answer and a withheld reply separately. Report paired gains, losses and ties. Keep prior-source, planner-off and inference-off controls distinct.
+
+Compare the pinned engine first. Then repeat matched cases on the [eligible alternatives](ADAPTIVE_MODELS.md#multilingual-comparison) with the production path held fixed. Qualify no engine on a single example, desktop throughput or the model's own verdict. Preserve disjoint confirmation cases for the final code revision.
+
+### REAL-60 · Verify the complete voice experience
+
+Trace the approved response through visible captions, spoken words, interruption, persisted history and the floating companion. Verify that a late draft cannot replace a corrected reply. Record time to first useful speech, model identity and PC-off operation on authorized ARM64 hardware separately from workstation or emulator results. Keep unobserved checks open. Save the exact next implementation step and continue independent V6 work while long jobs run.
+
 ## Natural replies and multilingual models
 
-REAL-49 through REAL-54 set the next implementation order. Preserve the earlier V6 requirements and the [revision 53 evidence](PHONE_MODEL_CATALOGUE.md#revision-53-independent-check). Prioritize accurate, useful answers that sound natural when spoken. Track both unnecessary rejection and plausible but incorrect answers.
+REAL-49 through REAL-54 remain active within the paired comparison above. Preserve the earlier V6 requirements and the [revision 53 evidence](PHONE_MODEL_CATALOGUE.md#revision-53-independent-check). Prioritize accurate, useful answers that sound natural when spoken. Track both unnecessary rejection and plausible but incorrect answers.
 
 ### REAL-49 · Find what prevents a good answer
 

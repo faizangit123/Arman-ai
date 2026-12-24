@@ -1986,6 +1986,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
     let finished=false;
     if(reply)bindCaption({message:reply,playing:true});
     const id=++utterance.current;
+    const ownsSpeech=()=>id===utterance.current&&!mutedRef.current&&AppState.currentState==='active'&&
+      (!bound||approvedUntil.current===until)&&Date.now()<until;
     setCaptionTarget((prefix+text).trim());setSpeechCaption(prefix.trim());
     let previousWords=prefix;
 
@@ -2002,14 +2004,28 @@ function Assistant({desk}:{desk?:TripDesk}) {
           const key=id+'-'+(++part);
           const captions=captionPlayback(chunk);
           let fallback:ReturnType<typeof setInterval>|undefined;
+          let expiry:ReturnType<typeof setTimeout>|undefined;
+          let started=false,settled=false;
+          const active=()=>!settled&&ownsSpeech();
           const show=(words:string)=>{
-            if(id===utterance.current)setSpeechCaption((previousWords+words).trim());
+            if(started&&active())setSpeechCaption((previousWords+words).trim());
           };
+          // A live source may expire after synthesis starts. Retire only
+          // this chunk, without stopping a newer turn or refreshing a tool.
+          const retire=()=>{
+            if(settled||id!==utterance.current)return;
+            const left=until-Date.now();
+            if(left>0){expiry=setTimeout(retire,Math.min(left,2147483647));return;}
+            currentSpeech(until);
+            void voiceOutput.stop().catch(()=>{});
+          };
+          if(Number.isFinite(until))retire();
           const range=DeviceEventEmitter.addListener('ArmanSpeechRange',(e:{id:string;end:number})=>{
-            if(e.id===key&&id===utterance.current)show(captions.range(e.end));
+            if(e.id===key&&started&&active())show(captions.range(e.end));
           });
           const sub=DeviceEventEmitter.addListener('ArmanSpeechStarted',(token:string)=>{
-            if(token!==key || id!==utterance.current)return;
+            if(token!==key||started||!active())return;
+            started=true;
             recordPoint(measured,progress?'progress':'reply');
             setSpeaking(true);playback.current=chunk;wordPulse();
             show(captions.start());
@@ -2020,21 +2036,29 @@ function Assistant({desk}:{desk?:TripDesk}) {
             }
           });
           const word=DeviceEventEmitter.addListener('ArmanSpeechBoundary',(token:string)=>{
-            if(token===key&&id===utterance.current)wordPulse();
+            if(token===key&&started&&active())wordPulse();
           });
           try{
+            if(!active())return 'stopped';
             const outcome=await voiceOutput.play(key,chunk,language,speechRate);
             if(outcome==='done'){
+              if(!started||!active())return 'interrupted';
               show(captions.finish());
-              if(!replay&&auditionActive()&&!progress)checkPlayback(await NativeModules.ArmanSpeech.completedVoicePath(key).catch(()=>null));
+              settled=true;
+              clearInterval(fallback);
+              if(!replay&&auditionActive()&&!progress){
+                const path=await NativeModules.ArmanSpeech.completedVoicePath(key).catch(()=>null);
+                if(!ownsSpeech()||!auditionActive())return 'interrupted';
+                checkPlayback(path);
+              }
             }
             return outcome;
-          }finally{clearInterval(fallback);sub.remove();word.remove();range.remove();}
+          }finally{settled=true;clearInterval(fallback);clearTimeout(expiry);sub.remove();word.remove();range.remove();}
         }
         const voiceLocale=replyLocale(locale,register,chunk);
         const outcome=await play(voiceLocale);
 
-        if(id!==utterance.current)break;
+        if(id!==utterance.current||!currentSpeech(until)||mutedRef.current)break;
         if(outcome==='background'){
           if(!mutedRef.current&&!silenceReply.current)setSpeechIssue('Playback paused in background · Return to the reply to listen');
           break;
@@ -2055,7 +2079,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
     }catch{if(id===utterance.current)setSpeechIssue('Android speech playback is unavailable.');}
     finally{if(id===utterance.current){
       setCaptionTarget('');setSpeaking(false);playback.current='';
-      if(finished&&AppState.currentState==='active'&&!mutedRef.current)delivered?.();
+      finished=finished&&ownsSpeech();
+      if(finished)delivered?.();
       if(reply){
         recordPoint(measured,finished?'completed':'failed');
         bindCaption(active=>active?.message===reply?null:active);

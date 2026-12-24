@@ -15,7 +15,7 @@ Use the current pinned Qwen3 4B Q4_K_M as the baseline. The following are candid
 3. Separate the existing Qwen3 4B path, the same model with revised wording constraints and each candidate on the revised path. Run fresh matched English, Hindi and Hinglish trials. Include startup time, first useful speech, peak memory, sustained responsiveness, thermal behavior and failures. Label any missing device measurements. Record ratios and failure examples in the [model catalogue](PHONE_MODEL_CATALOGUE.md#revision-53-independent-check).
 4. Apply existing qualification and rollback rules. Promote only after repeatable gains in useful natural answers and contextual accuracy on the actual device without regressions in privacy, safe execution or responsiveness. Recheck restart selection, interruption, captions and fallback with the PC off. A desktop run cannot write phone eligibility.
 
-**[Natural replies and multilingual models](NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Apply the conversation criteria alongside the comparison above. Check which engine actually served the reply and preserve manual selection and download consent.
+**[Raw model and app comparison](NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Compare raw and delivered quality within each engine before ranking engines. Use the same synthetic history and track template, digest, sampling, deadlines and device cost. A raw answer cannot qualify a model for phone use.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Evaluate the real serving model on unseen recall, correct speaker perspective, Hinglish quality and independent task planning. Record cold readiness and first audio separately.
 

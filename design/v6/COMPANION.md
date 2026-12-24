@@ -1,6 +1,6 @@
 # Arman AI · V6 floating companion
 
-**[Natural replies and multilingual models](../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Continue the same conversation in the overlay without forcing the user to repeat a keyword. Let the user interrupt naturally and keep private facts off unrelated screens.
+**[Raw model and app comparison](../../docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Keep the current conversation active during handoff. Suppress raw and rejected drafts, speak the approved answer once and stop stale callbacks when interrupted.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Allow the user to stop one task while other results continue. Keep one speech owner and discard delayed playback, captions and answers for the superseded revision.
 

@@ -328,7 +328,8 @@ test('decide conversational need before the registry and isolate private history
     calls.push(request);
     if(calls.length===2){
       assert.deepEqual(request.format.properties.goal.enum,['stored_fact','new_method','adapt_method']);
-      return answers('adapt_method');
+      assert.deepEqual(request.format.properties.witness.enum,['','u1']);
+      return JSON.stringify({witness:'',goal:'adapt_method',target:'',register:'mixed'});
     }
     assert.deepEqual(request.format.properties.goal.enum,['chat','advice','recall','story','tools','adviceFollowup']);
     return answers('adviceFollowup');
@@ -358,4 +359,22 @@ test('a revoked conversation cannot run the second planning stage or supply a re
   },()=>true);
   assert.equal(result,undefined);
   assert.equal(calls,1);
+});
+
+test('a matching topic is not an answer source and local ids expire during planning',async()=>{
+  for(const [witness,goal,change,expected] of [
+    ['u1','new_method',false,'advice'],['','stored_fact',false,undefined],
+    ['u1','stored_fact',true,undefined],['u2','stored_fact',false,undefined],
+    ['u1','stored_fact',false,'recall'],['','statement',false,undefined],
+  ]){
+    const focus={turn:66,conversationFirst:true,listener:['My neighbour is learning the oboe.']};
+    const result=await resolveDecision('What can make practice easier?',focus,async({format})=>{
+      if(!format.properties.witness)return JSON.stringify({goal:'adviceFollowup',target:'',register:'en'});
+      if(change)focus.listener[0]='removed';
+      return JSON.stringify({witness,goal,target:'',register:'en'});
+    },()=>true);
+    assert.equal(result?.purpose,expected);
+    assert.doesNotMatch(JSON.stringify(result??{}),/oboe|witness|u1/);
+    if(result)assert.deepEqual([result.goal,result.target],['chat','']);
+  }
 });

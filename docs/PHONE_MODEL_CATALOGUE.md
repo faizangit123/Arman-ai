@@ -1,5 +1,72 @@
 # Android model catalogue and decision record
 
+## Revision 57 independent check
+
+A separate seven-turn workstation check of the local Qwen3 4B app handler used fictional conversations, simulated delivery and restored history. Four turns produced direct replies. The cross-language question about a friend's activity and day was answered correctly. The earlier relative and baking-day question still ended in a verification limitation. Both Hinglish recording-advice requests produced no direct answer. The recorded rejection reasons concerned language and correction wording.
+
+These observations identify places to investigate. They do not establish that the rejected drafts were useful. This check had no raw-model arm. Keep it separate from the revision 56 comparison and use the [paired procedure](NATURAL_CONVERSATION.md#raw-model-and-app-comparison) before drawing conclusions about model quality or removing a check.
+
+## Revision 57 participant handoff
+
+The disjoint role56 check covered eight turns per condition, with a missing first reply and four simulated journal restorations. Original worker timed out after 360 seconds. Its integrity check took 33,907 ms and loading took 111,250 ms. The GPU was observed at 99% utilization and 88.53°C. The incomplete run has no score. A single retry in a separate folder used the identical revision 56 production fingerprint and questions, retained app deadlines, logged arm progress and extended only the runner watchdog. No concurrent packaging or model worker. Cached restart figures of 11,000 ms integrity and 2,594 ms startup are separate from cold loading. The first planner-disabled handler received the injected outage. Its 63 ms is not a response time.
+
+| Revision 56 | Direct / recovery / absent | Useful | Complete recall | Unsupported | Warm handler ms excluding outage |
+| --- | --- | --- | --- | --- | --- |
+| English | 2 / 1 / 0 | 1/3 | 0/2 | 1 | 12,206–31,910 |
+| Hindi | 0 / 0 / 2 | 0/2 | 0/1 | 0 | 51,579–58,886 |
+| Hinglish | 0 / 0 / 3 | 0/3 | 0/1 | 0 | 23,261–25,267 |
+
+Author review in shuffled arm order judged 3 English deliveries natural in isolation. One usable suggestion came after the planning deadline. No useful answer within 8 seconds. One loss and seven ties vs 8bf5367, eight ties vs planner-off and one gain vs inference-off. No observed model planning gain. The two answers with a correct selected object and date failed before drafting, so this panel does not establish whether the participant reviewer improved. Three withheld turns had drafts. No incorrect answer was credited on the strength of an automated check.
+
+A named person's event in Roman Hindi was retained in the restored local history. A follow-up in English was reclassified as a new method, so the writer and checker never received that event. The handler returned an unsupported future claim. Revision 57 now checks for a reference to a scoped participant before suppressing prior context. It resolves the local evidence before generating a goal, permits a genuine new suggestion, and withholds an ambiguous binding. This is covered by isolated ports and has no new measured model quality score. Keep both earlier samples and D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-role56-retry separate. Do not qualify a phone engine from these runs.
+
+## Revision 55 and 56 follow-up
+
+witness55 was frozen separately from intent54. Local pinned Qwen3 4B, new 16-turn comparison on the revision 55 handler, 8bf5367, planner-off and inference-off. The four conversations rotate arm order. The same simulated interruption, reload and closed ports applied in every condition. A randomized review of published words counted no credit for an unverified limitation or a correct withheld draft.
+
+| Revision 55 | Direct / recovery / absent | Useful | Natural including limitations | Complete recall | Useful frozen / planner-off |
+| --- | --- | --- | --- | --- | --- |
+| English | 0 / 5 / 1 | 0/6 | 5 | 0/2 | 2 / 1 |
+| Hindi | 2 / 0 / 2 | 1/4 | 1 | 1/1 | 1 / 1 |
+| Hinglish | 1 / 0 / 5 | 0/6 | 0 | 0/1 | 1 / 0 |
+
+No useful advice or clear directional improvement. No delivered fabricated personal facts identified on this arm. One English-only suggestion passed mixed review and a Hindi suggestion supplied no usable technique. Usefulness lost 3 against frozen, 1 against planner-off and gained 1 against inference-off. No useful answer within 8 seconds. The Hindi recall took 9,302 ms. Verification 32,547 ms, load 58,953 ms, first handler 33,296 ms, warm non-injected handler range 1,822–22,624 ms. No packaging or second inference worker. Local CPU work, disk activity and model warmup were uncontrolled. Diagnostic data remain under D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-witness55.
+
+The source decision was made ten times, six times selecting a statement. The four final questions all reached event selection. Correct named Hinglish and relative English answers were both falsely rejected twice as involving an extra person. Another relative's standalone activity became selectable, but its date revision was missed. The wrong date stayed withheld. The privacy veto reached no external port, with no usable mixed acknowledgment observed.
+
+Revision 56 removes the competing statement category from the advice source check, decides the answer type before requesting its supporting id and skips that pass for direct recall. It reviews additional or changed participants together under actor consistency. A mixed reply outside the existing vocabulary needs an exact word from the reply alongside a separate language judgment. The date guard can require a selected follow-up for a related inflected activity with a pronoun. Ambiguous links and answers with no eligible local source remain unverified. These are subsequent changes. The revision 55 scores do not establish the effect of revision 56.
+
+## Revision 54 multilingual handler comparison
+
+intent54 is separate from both revision 53 samples. Four synthetic conversations, 16 turns per arm, one deliberately missing reply per arm and four simulated journal reloads. Order rotated across 8bf5367, revision 54, revision 54 without planning and all inference off. Same private history boundaries, isolated ports, 2,048-token context and response budgets. A direct answer had to reach the simulated caption and journal. Review used the published wording in randomized arm order. This is an author's assessment, without a human listening test. Limitations and the communication veto count as recoveries, never practical advice or recall. All-inference-off supplied no useful answers.
+
+| Engine on revision 54 | Language | Direct / recovery / absent | Useful | Complete final recall | Natural including limitations | Unsupported | Practical suggestion |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Qwen3 4B | English | 3 / 4 / 1 | 1/8 | 1/2 | 7 | 1 | 0 |
+| | Hindi | 2 / 0 / 2 | 1/4 | 1/1 | 2 | 0 | 0 |
+| | Hinglish | 1 / 0 / 3 | 0/4 | 0/1 | 0 | 0 | 0 |
+| 2507 | English | 3 / 4 / 1 | 2/8 | 1/2 | 7 | 1 | 1 |
+| | Hindi | 1 / 3 / 0 | 1/4 | 1/1 | 1 | 0 | 0 |
+| | Hinglish | 1 / 3 / 0 | 0/4 | 0/1 | 0 | 1 | 0 |
+| Phi-4 mini | English | 3 / 2 / 3 | 2/8 | 1/2 | 5 | 1 | 1 |
+| | Hindi | 2 / 0 / 2 | 1/4 | 1/1 | 1 | 0 | 0 |
+| | Hinglish | 0 / 0 / 4 | 0/4 | 0/1 | 0 | 0 | 0 |
+
+Qwen3 4B had 0 wins, 1 loss, 15 ties in usefulness against its frozen handler and 1 win, 2 losses, 13 ties against planner-off. 2507 tied its own frozen handler on all 16 and gained one against planner-off. Its one gain over the baseline revised path was a concrete filing method. Both delivered unsupported baking quantities. Neither gave useful mixed advice. The baseline answer-source planner recast a new problem as recall, later repeated the same correction pointer and lost the final English answer. A mixed request for a remembered event was treated as another request for advice. The model accepted a question as its own solution. A Hindi color suggestion exceeded the budget. 2507 rejected the same correct English correction twice as an extra participant on one turn and delivered an incorrect past tense in Hinglish. These are observed failures, not exhaustive false-rejection rates.
+
+Phi-4 mini had 1 win, 1 loss and 14 ties against each of its own frozen and planner-off arms. It suggested a milk glaze but the reviewer twice rejected a relevant note-organizing suggestion. It supplied an unsupported temperature and delivered no mixed reply. All three engines preserved the same two complete recalls. No candidate met the release criteria.
+
+On the frozen 4B handler, dropping forced opening order alone preserved both affected correct recalls. Dropping only the Latin grammar yielded 0/4 direct mixed replies versus one unusable reply. Skipping the intermediate suggestion alone gave one unusable reply. Neither produced useful mixed wording. These small comparisons cannot establish a general gain. A separate isolated reproduction of the relative regression found an empty activity choice for a verb with only a weekday complement. The original independent run lacks sufficient traces to infer that cause with certainty.
+
+### Workstation candidates and limits
+
+- Pinned Qwen3 4B Q4_K_M SHA-256 `7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5`. Qwen3, gpt2, 151936 entries. Header template SHA-256 `57f1fd00f0013a2be96aa79b857391f27e23df5b5f847072b524c897e24d0361`.
+- [Qwen3 4B Instruct 2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) under Apache 2.0, [Unsloth Q4_K_M](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/tree/a06e946bb6b655725eafa393f4a9745d460374c9), 2,497,281,120 bytes. SHA-256 `3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597`. Distinct from baseline. Qwen3, gpt2, 151936 entries, served template SHA-256 `c979e0e71a3e21b8f208e6ab120d5cb29327885f29d2a8b18fda67a723798e18`.
+- [Phi-4 mini Instruct](https://huggingface.co/microsoft/Phi-4-mini-instruct) under MIT. Publisher GGUF lookup returned HTTP 401. [Bartowski Q4_K_M](https://huggingface.co/bartowski/microsoft_Phi-4-mini-instruct-GGUF/tree/7ff82c2aaa4dde30121698a973765f39be5288c0), 2,491,874,688 bytes. Verified SHA-256 `01999f17c39cc3074afae5e9c539bc82d45f2dd7faa3917c66cbef76fce8c0c2`. phi3 architecture, gpt2, 200064 entries, served template SHA-256 `febf589225c9728ab791f52e8897d7607a823d45368f0a4c92fa68997b40cce9`.
+- [Qwen3 8B GGUF](https://huggingface.co/Qwen/Qwen3-8B-GGUF/tree/7c41481f57cb95916b40956ab2f0b139b296d974) under Apache 2.0. Q4_K_M 5,027,783,488 bytes, published SHA-256 `d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785`. Deferred without download. Comparable full offload exceeds 4 GiB VRAM and available host headroom was about 3 GB.
+
+Local llama-server on RTX 3050 Laptop, 4 threads. Verification, startup, first frozen handler in ms were 92,438 / 99,656 / 34,150 for baseline and 35,125 / 57,672 / 34,223 for 2507. Revised arm warm handler range including failures and vetoes was 234–15,770 ms and 250–25,570 ms respectively. 2507 peak host working set 1,840.5 MiB excludes VRAM. Baseline peak unavailable. Phi verification 2,016 ms on a recently hashed file, load 60,328 ms, first frozen handler 40,803 ms. Revised arm 254–11,802 ms excluding the injected outage, 1,642.3 MiB peak host working set. The candidate runtime executable SHA-256 was `48a6e366bf5fa2012d947ca42cf7827378032b7066b34dcbf766353315597b93`. On each engine the first handler includes harness work and the model was loaded before timing that handler. Candidate transfers and disk verification could contend with these runs. No concurrent packaging or other inference. Evidence stays in D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-intent54 and suffixed directories. No changes to the phone allow-list. Android compatibility, first useful speech, power, thermal behavior, latency under interruption and PC-off selection remain open.
+
 ## Revision 53 independent check
 
 On a separate matched set of 12 synthetic workstation turns, the local Qwen3 4B handler returned 4 direct replies against 6 on ece3925. Both returned only 1 direct Hinglish reply in 6 turns. The earlier version recalled the relative's baking plan and day. Revision 53 returned an inability to verify it. Neither version offered useful interview advice in Hinglish. This check used a warmed local worker, simulated delivery and restored journal state before final questions. No forced outage was used. Keep these cases separate from the 13-turn method trial below.

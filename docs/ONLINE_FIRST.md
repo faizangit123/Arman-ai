@@ -1,6 +1,6 @@
 # Online-first research and real-time conversation
 
-**[Natural replies and multilingual models](NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Infer whether a changed constraint needs new evidence. Express verified current results naturally, keeping uncertainty, source freshness and privacy intact across language changes.
+**[Raw model and app comparison](NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** For paired comparisons give both conditions equivalent synthetic evidence. Verify live freshness separately. A raw claim cannot prove a website was checked or that an external action succeeded.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep the private conversation on the phone while a public lookup runs independently. Surface partial results accurately and refresh only branches whose evidence is missing or outdated.
 

@@ -51,7 +51,8 @@ def native_payload(archive):
                 b'questionTiming', b'readQuestion', b'stopQuestion', b'completedVoicePath',
                 b'Lai/arman/personal/SpeechSession;', b'ArmanSpeechStarted', b'ArmanSpeechRange',
                 b'ArmanVoiceStopped', b'offlineLanguage', b'voicePath', b'optionalModelPath',
-                b'Lai/arman/personal/SpeechSession$Probe;', b'ArmanModelProgress'}
+                b'Lai/arman/personal/SpeechSession$Probe;', b'ArmanModelProgress',
+                b'outputLost', b'recheckOutput', b'onAudioDevicesRemoved', b'lastFrame'}
     signatures = {}
     for entry in entries:
         if not re.fullmatch(r'classes(?:[2-9]|[1-9][0-9]+)?\.dex', entry.filename):

@@ -1,6 +1,6 @@
 # Android comparison and acceptance
 
-**[Natural replies and multilingual models](../../../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Compare short and long generated Hinglish replies. Confirm that character motion and captions start and stop with the current utterance on each tested device.
+**[Raw model and app comparison](../../../../docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Verify that rejected drafts stay silent and invisible. Check that captions, speech and character motion follow the accepted turn through cancellation.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Fail review when an answer recalls a replaced topic, attributes the listener’s plan to Arman or presents a pending branch as complete. Verify interruption on actual audio.
 

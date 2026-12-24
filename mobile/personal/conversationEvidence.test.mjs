@@ -275,6 +275,9 @@ test('an explicit replacement after a withheld reply inherits its own source dat
   assert.ok(!choices.some(key=>key.startsWith('s1 | ')&&key.includes('tea')));
   const bind=({event,object='mango juice'})=>view.select(JSON.stringify({
     mode:'recall',choice:event+' | '+object,changes:''}),days,at+10);
+  const duplicate=view.select(JSON.stringify({mode:'recall',choice:'s2 | mango juice',changes:'s2'}),days,at+10);
+  assert.deepEqual(duplicate.event.clauses,[1,2]);
+  assert.equal(view.select(JSON.stringify({mode:'recall',choice:'s3 | tea',changes:'s3'}),days,at+10),undefined);
   for(const event of ['s1','s2']){
     const facts=bind({event});
     assert.deepEqual(facts.current.map(slot=>[slot.value,slot.source]),[['mango juice',at+1],['Friday',at]]);
@@ -349,6 +352,26 @@ test('a single Roman Hindi event binds its date to the full object after a separ
   assert.deepEqual(picked.current.map(c=>c.value),['street photography','Tuesday']);
 });
 
+test('an activity without an object stays selectable after a failed reply but cannot replace a complete object',()=>{
+  const at=18000;
+  const days=s=>['Friday','Wednesday'].flatMap((d,i)=>s.includes(d)?[i]:[]);
+  function lookup(first){
+    const history=[first,'I study chemistry on Wednesday.'].map((body,i)=>({role:'user',body,listenerOnly:!i,
+      listenerScope:'family',at:at+i,validUntil:at+i+900000}));
+    return listenerRecall(JSON.parse(JSON.stringify(history)),'What is my cousin doing and when?',at+3,'recall',days);
+  }
+  for(const [first,activity] of [['My cousin is swimming on Friday.','swimming'],['My cousin will sing on Friday.','sing']]){
+    const view=lookup(first);
+    assert.deepEqual(view.schema.properties.choice.enum,['','s1 | '+activity]);
+    const chosen=view.select(JSON.stringify({mode:'recall',choice:'s1 | '+activity,changes:'',actor:'cousin'}),days,at+4);
+    assert.deepEqual(chosen.current.map(c=>[c.owner,c.value]),[['cousin',activity],['cousin','Friday']]);
+  }
+  const view=lookup('My cousin is making glass beads on Friday.');
+  assert.ok(!view.schema.properties.choice.enum.includes('s1 | making'));
+  assert.ok(view.schema.properties.choice.enum.includes('s1 | glass beads'));
+  assert.ok(!lookup('My cousin is not swimming on Friday.').schema.properties.choice.enum.includes('s1 | not'));
+});
+
 test('a single Hindi event keeps the named person out of the object grammar',()=>{
   const at=8000;
   const rows=[{role:'user',body:'विजय सोमवार को लोक गीत गाएगा।',listenerScope:'arts',at,validUntil:at+900000}];
@@ -357,4 +380,20 @@ test('a single Hindi event keeps the named person out of the object grammar',()=
   const choices=lookup.schema.properties.choice.enum;
   assert.ok(choices.includes('s1 | लोक गीत'));
   assert.ok(!choices.some(c=>c.endsWith(' | गीत')||c.includes('विजय')||c.includes('सोमवार')||c.includes('गाएगा')));
+});
+
+test('an adjacent pronoun revision must name the activity and be explicitly selected before changing its date',()=>{
+  const at=13000;
+  const days=s=>['Monday','Thursday','Saturday'].flatMap((d,i)=>s.includes(d)?[i]:[]);
+  const select=(revision,changes)=>{
+    const rows=['My neighbour is skating on Monday.',revision,'I will cook on Saturday.'].map((body,i)=>({
+      at:at+i,role:'user',body,listenerScope:'week',validUntil:at+i+900000,listenerOnly:true}));
+    const lookup=listenerRecall(rows,'What is my neighbour doing and when?',at+4,'recall',days);
+    return lookup.select(JSON.stringify({mode:'recall',actor:'neighbour',choice:'s1 | skating',changes}),days,at+5);
+  };
+  assert.equal(select('He postponed the skate to Thursday.',''),undefined);
+  const replacement=select('He postponed the skate to Thursday.','s2');
+  assert.deepEqual(replacement.current.map(s=>s.value),['skating','Thursday']);
+  assert.equal(select('He booked a ticket on Thursday.','s2'),undefined);
+  assert.equal(select('Rita is skating on Thursday.','s2'),undefined);
 });

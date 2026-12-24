@@ -1,6 +1,6 @@
 # Arman AI design review
 
-**[Natural replies and multilingual models](../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Review free-form Hinglish at different text sizes. Check that wrapping preserves negation and the intended meaning, and that cancellation stops audio and captions together.
+**[Raw model and app comparison](../../docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Check that spoken and visible replies preserve qualifiers and negation on narrow screens. Record any presentation loss separately from model or validator errors.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Review whether a correction is reflected in every visible and spoken answer. Flag wrong actors, stale subjects, ignored requests and missing replies even when validators pass.
 

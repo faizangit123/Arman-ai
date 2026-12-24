@@ -23,6 +23,7 @@ class ReviewSources(unittest.TestCase):
         bridge += b'Lai/arman/personal/SpeechSession;\0ArmanSpeechStarted\0ArmanSpeechRange\0'
         bridge += b'ArmanVoiceStopped\0offlineLanguage\0voicePath\0optionalModelPath\0'
         bridge += b'Lai/arman/personal/SpeechSession$Probe;\0ArmanModelProgress\0'
+        bridge += b'outputLost\0recheckOutput\0onAudioDevicesRemoved\0lastFrame\0'
         pair = {'classes.dex': bridge, 'classes2.dex': b'dex\nother'}
         with zipfile.ZipFile(apk(pair)) as signed:
             check_native('fixture', signed, apk(pair))
@@ -36,6 +37,10 @@ class ReviewSources(unittest.TestCase):
                     bridge.replace(b'ArmanSpeechRange', b'ArmanSpeechRangeLegacy'),
                     bridge.replace(b'SpeechSession$Probe;', b'SpeechSession$Unused;'),
                     bridge.replace(b'optionalModelPath', b'optionalModelPathLegacy'),
+                    bridge.replace(b'outputLost', b'outputLostLegacy'),
+                    bridge.replace(b'recheckOutput', b'other'),
+                    bridge.replace(b'lastFrame', b'lastWord'),
+                    bridge.replace(b'onAudioDevicesRemoved', b'onAudioDevicesAdded'),
                     bridge.replace(b'completedVoicePath', b'queued')):
             with zipfile.ZipFile(apk({'classes.dex': bad})) as signed:
                 with self.assertRaises(AssertionError):

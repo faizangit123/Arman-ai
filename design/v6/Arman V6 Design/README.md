@@ -1,6 +1,6 @@
 # Arman AI · V6 design handoff
 
-**[Natural replies and multilingual models](../../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Test mixed-script wrapping and variable response length. Preserve important details such as dates, negation and qualifications when fitting captions to smaller screens.
+**[Raw model and app comparison](../../../docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Allow Hinglish and mixed scripts to wrap without clipping a negative word or changed detail. Preserve the complete approved response at accessibility sizes.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Verify the approved V6 layout with an unpunctuated multi-part request, a short Hinglish clarification and a corrected Hindi answer on small and large screens.
 

@@ -32,12 +32,36 @@ internal class SpeechSession {
         return !current(pending.ticket) && settle(false,pending)
     }
 
+    // A removed sink may already have reconnected when the main
+    // thread processes the event. Don't treat that as continuous audio.
+    fun outputLost(prior:Pair<Int,Int>, current:Pair<Int,Int>?, removed:Set<Pair<Int,Int>>):Boolean =
+        prior!=current || prior in removed
+
     // Native engines report UTF-16 offsets. Never publish a torn
     // surrogate, repeated position or an out-of-range word boundary.
-    fun advances(ticket: Long, text: String, previous: Int, start: Int, end: Int): Boolean {
-        if (!current(ticket) || start < 0 || start >= end || end <= previous || end > text.length) return false
-        fun split(at: Int) = at in 1 until text.length &&
-            text[at-1].isHighSurrogate() && text[at].isLowSurrogate()
-        return !split(start) && !split(end)
+    fun advances(ticket: Long, text: String, previous: Int, start: Int, end: Int,
+                 lastFrame: Int = 0, frame: Int = 0): Boolean {
+        if (!current(ticket) || start < 0 || start < previous || start >= end || end > text.length) return false
+        // Some engines use zero for every range. Treat that as an
+        // unavailable clock, never as evidence of a new audio frame.
+        if (frame > 0 && lastFrame > frame) return false
+        return boundary(text,start) && boundary(text,end)
+    }
+
+    // Preserve source offsets. A decoder boundary is unusable inside
+    // a Hindi syllable or a joined emoji. Wait for a later native range
+    // instead of estimating that a character was spoken.
+    private fun boundary(text:String, at:Int):Boolean {
+        if (at == 0 || at == text.length) return true
+        if (text[at-1].isHighSurrogate() && text[at].isLowSurrogate()) return false
+        val left = Character.codePointBefore(text,at)
+        val right = Character.codePointAt(text,at)
+        if (left == 0x200D || right == 0x200D || right == 0x200C ||
+            left == 0x094D && Character.isLetter(right) || right in 0x1F3FB..0x1F3FF) return false
+        return when (Character.getType(right)) {
+            Character.NON_SPACING_MARK.toInt(), Character.COMBINING_SPACING_MARK.toInt(),
+            Character.ENCLOSING_MARK.toInt() -> false
+            else -> true
+        }
     }
 }

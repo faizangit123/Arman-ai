@@ -38,6 +38,7 @@ class DialogueCounts(unittest.TestCase):
         grades = dict(current=['F','X','U','P'], plannerOff=['P','F','U','U'],
                       frozen=['P','F','P','P'], off=['-']*4)
         result = reviewed_pairs(sessions, grades)
+        self.assertEqual(result['language_current_vs']['plannerOff']['mixed'],{'win':1,'loss':2,'tie':1})
         self.assertEqual(result['manual']['current']['wrong_event'], 1)
         self.assertEqual(result['manual']['current']['full_recall'], 1)
         self.assertEqual(result['useful_current_vs']['plannerOff'], {'win':1,'loss':2,'tie':1})
@@ -60,6 +61,7 @@ class DialogueCounts(unittest.TestCase):
         self.assertEqual((calls['restored_direct'],calls['restored_bound_recall']),(4,1))
         self.assertEqual((calls['proposed_purpose'],calls['purpose_to_writer']),(4,1))
         c = listener_review(sessions, grades, details)['current']['all']
+        self.assertEqual((c['direct'],c['useful_in_8s'],c['meaning_check_miss']),(4,2,2))
         self.assertEqual((c['complete_recall'], c['complete_with_source'], c['unsupported_after_check']),(2,1,1))
 
     def test_fluent_errors_and_nonanswers_stay_in_listener_denominators(self):
@@ -110,5 +112,37 @@ class DialogueCounts(unittest.TestCase):
         self.assertEqual(result['stops']['evidence'],1)
         self.assertEqual(result['stops']['injected'],1)
         sessions[3]['dialogue']['off'][0]['checks']=1
+        with self.assertRaises(ValueError):
+            stage_report(sessions)
+
+    def test_source_suggestion_is_separate_from_binding_and_delivery(self):
+        from verification.dialogue_outcomes import stage_report
+        sessions=panel()
+        rows=[s['dialogue']['current'][0] for s in sessions]
+        for i,row in enumerate(rows):
+            row['route']['proposals']=[dict(witness='u1' if i else '',goal='stored_fact')]
+            if i>1:
+                row['stages']=[dict(stage='evidence',reason='recall',sources=[1])]
+        rows[2]['bound']=False
+        counts=stage_report(sessions)['current']['calls']
+        self.assertEqual([counts[k] for k in ('source_proposed','source_missing','source_reached_binding',
+                         'source_reached_delivery')],[4,1,2,1])
+        sessions[0]['dialogue']['off'][0]['intentCalls']=1
+        with self.assertRaises(ValueError):
+            stage_report(sessions)
+
+    def test_diagnostic_distinguishes_wording_timeout_from_late_planner_and_recovery(self):
+        from verification.dialogue_outcomes import stage_report
+        sessions=panel()
+        row=sessions[1]['dialogue']['current'][0]
+        row.update(chatFailure='deadline',recovery=dict(text='fixture'))
+        row['route']['planStages']=[dict(accepted=False,budget=5500,ms=6001)]
+        calls=stage_report(sessions)['current']['calls']
+        self.assertEqual((calls['plan_deadline'],calls['failure_deadline'],calls['recovered_deadline']),(1,1,1))
+        row['chatFailure']='native error must not appear'
+        with self.assertRaises(ValueError):
+            stage_report(sessions)
+        row.pop('recovery')
+        row['chatFailure']='deadline'
         with self.assertRaises(ValueError):
             stage_report(sessions)

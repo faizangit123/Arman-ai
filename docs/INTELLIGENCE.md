@@ -1,6 +1,6 @@
 # Intelligence, natural voice and autonomous execution
 
-**[Natural replies and multilingual models](NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Infer purpose, context, desired outcome and what the user wants to avoid. Give the model freedom to express an accurate answer. Check the intended direction of advice and trace incorrect or withheld replies without encoding sample phrases.
+**[Raw model and app comparison](NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Separate the model’s ability to understand a request from the context and wording supplied by the app. Trace misclassified advice, missing facts, goal reversals and correct drafts lost after validation.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Use the on-device model to infer goals, actors, facts and dependencies even when a parser misses. Validate a typed proposal before execution. Remove scripted conversational shortcuts and preserve exact arithmetic, approval boundaries and truthful receipts.
 

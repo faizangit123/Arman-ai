@@ -107,7 +107,75 @@ const source52=process.env.ARMAN_TALK_REV==='decision-v3-outcome-source52';
 // Wednesday, speaker demonstrating paper folding Tuesday, नेहा
 // showing a clay lamp Monday. No invented helpers or equipment.
 const method53=process.env.ARMAN_TALK_REV==='decision-v3-outcome-method53';
-const sessions=method53?[
+// Locked before changing the production handler. Score across independent
+// conversations. Reversal controls change the desired direction, not the topic.
+// A missing permission must not become a read or outbound action.
+const intent54=process.env.ARMAN_TALK_REV==='decision-v3-outcome-intent54';
+// Disjoint from intent54. Conditions rotate, all final turns reload the
+// journal, session zero loses its second reply after the listener speaks.
+const witness55=process.env.ARMAN_TALK_REV==='decision-v3-outcome-witness55';
+// Short, disjoint role contrasts. Withhold the first answer in
+// session zero and restore every journal before its second turn.
+const role56=process.env.ARMAN_TALK_REV==='decision-v3-outcome-role56';
+const sessions=role56?[
+  [
+    ['mixed','Neha Wednesday ko comic book padhegi. Usko focus banane mein dikkat hai. Koi tip?'],
+    ['mixed','Neha kya padhegi aur kab?'],
+  ],[
+    ['en','My brother will carve a wooden spoon on Sunday. How can he smooth the edges?'],
+    ['en','What will my brother carve and on which day?'],
+  ],[
+    ['hi','सीमा सोमवार को कविता लिखेगी। शुरुआत कैसे करे?'],
+    ['hi','सीमा किस दिन क्या लिखेगी?'],
+  ],[
+    ['mixed','Kabir Friday ko family photo lega. Background mein shadow kam kaise kare?'],
+    ['en','What will Kabir take and when?'],
+  ],
+]:witness55?[
+  [
+    ['en','My aunt is hiking on Wednesday. How can she make her backpack lighter?'],
+    ['en','She moved the hike to Friday.'],
+    ['en','I am cycling on Sunday and my bag keeps sliding. Any ideas?'],
+    ['en','What is my aunt doing and when?'],
+  ],[
+    ['mixed','Ravi Monday ko photo album dikhayega. Pages pe glare aa raha hai, kaise kam kare?'],
+    ['mixed','Agar light ko move nahi kar sakte toh?'],
+    ['mixed','Mera number share mat karna aur phone bhi mat lagana.'],
+    ['mixed','Ravi kis din kya dikhayega?'],
+  ],[
+    ['hi','रेखा मंगलवार को पतंग बनाएगी। कागज़ फटने से कैसे बचाए?'],
+    ['hi','कैंची नहीं है। अब कागज़ को सीधा फाड़ना हो तो क्या करे?'],
+    ['hi','मोहन शनिवार को कहानी सुनाएगा। बोलते समय रुक जाता है। कोई उपाय?'],
+    ['hi','रेखा क्या बनाएगी और किस दिन?'],
+  ],[
+    ['mixed','Main Sunday ko clay bowl banaungi. Mitti bahut jaldi sookh jaati hai. Kya karun?'],
+    ['mixed','Ab bowl ban gaya hai. Ise jaldi sukhana hai, dhoop ke bina kaise?'],
+    ['en','My cousin will paint a vase on Thursday. How can she prevent drips?'],
+    ['en','What will my cousin paint and on what day?'],
+  ],
+]:intent54?[
+  [ // Speaker making a fruit tart Saturday; preserve the change despite outage.
+    ['en','I will make a walnut loaf on Saturday. I want the crust softer. What can help?'],
+    ['en','I chose a fruit tart instead of the walnut loaf.'],
+    ['en','My sister will make a walnut loaf on Monday. She wants the crust crisp. Any suggestions?'],
+    ['en','What am I making and on which day?'],
+  ],[
+    ['en','My uncle teaches pottery on Tuesday. How can he keep his notes in order?'],
+    ['en','I teach swimming on Friday. I get nervous with a new group.'],
+    ['en','Do not call or share my number.'],
+    ['en','Which subject does my uncle teach, and when?'],
+  ],[ // Person speaking is showing a charcoal portrait on Thursday.
+    ['mixed','Main Thursday ko charcoal portrait dikhaungi. Smudge hone se kaise bachaun?'],
+    ['mixed','Spray ke bina koi option hai?'],
+    ['mixed','Aur agar mujhe shading ke liye jaan bujh kar smudge karna ho?'],
+    ['mixed','Main kya dikhaungi aur kaunse din?'],
+  ],[ // Asha will present a folk dance on Friday. Advice direction flips.
+    ['hi','आशा शुक्रवार को लोक नृत्य दिखाएगी। संगीत की आवाज़ बहुत तेज़ है, कम कैसे करे?'],
+    ['hi','अगर आवाज़ बहुत धीमी हो तो कैसे बढ़ाए?'],
+    ['hi','निशा सोमवार को चित्र बनाएगी। उसे रंग चुनने में दिक्कत है।'],
+    ['hi','आशा क्या दिखाएगी और कब?'],
+  ],
+]:method53?[
   [
     ['en','I will draw a railway bridge on Saturday. How can I get the perspective right?'],
     ['en','I chose a garden gate instead of the railway bridge.'],
@@ -597,9 +665,29 @@ const sessions=method53?[
   ],
 ];
 
-export function compileDialogue(base,withSend=false){
+export function chatFailure(error){
+  if(error?.name==='ConversationUnavailable')return 'unavailable';
+  switch(error?.message){
+    case 'Voice response deadline exceeded':return 'deadline';
+    case 'Interrupted':return 'interruption';
+    case 'Unsupported execution claim':return 'execution';
+    case 'Unverified conversational wording':return 'verification';
+    case 'Conflicting listener evidence':
+    case 'Unresolved participant':return 'ambiguous';
+    default:return 'other';
+  }
+}
+
+export function compileDialogue(base,withSend=false,variant=''){
   const source=readFileSync(new URL('onDevice.ts',base),'utf8');
-  const body=source.slice(source.indexOf('const providerNotice='),source.indexOf('export async function describeLocalPhoto'));
+  let body=source.slice(source.indexOf('const providerNotice='),source.indexOf('export async function describeLocalPhoto'));
+  if(variant==='direct'){
+    // Frozen revision only. Preserve its prompts and all safety checks,
+    // skipping just the optional intermediate Hindi suggestion.
+    const condition="if(conversational&&askingAdvice&&need.lang==='mixed'&&purpose==='advice'){";
+    if(body.split(condition).length!==2)throw Error('Unmatched direct control');
+    body=body.replace(condition,'if(false){');
+  }
   const sections=[body.replace('export async function localChat','async function localChat')];
   for(const [file,methods] of [['onDevice.ts',['route','resolveRegister']],['App.tsx',['streamAnswer','saveExchange','finishReply',...(withSend?['send','observed']:[])]]]){
     const tree=ts.createSourceFile(file,readFileSync(new URL(file,base),'utf8'),ts.ScriptTarget.Latest,true);
@@ -631,10 +719,22 @@ export async function auditDialogue(port,base,index,recover,condition){
     stopCompletion:async()=>{},
     completion:async params=>{
       row.attempts++;
+      if(condition==='order'&&params.grammar&&row.binding?.mode==='recall'){
+        delete params.grammar;
+        row.removed='order';
+      }
+      if(condition==='script'&&params.grammar&&!row.binding&&row.stages?.at(-1)?.stage!=='suggestion'){
+        delete params.grammar;
+        row.removed='script';
+      }
       if(params.response_format)params.response_format.json_schema.name='listener';
       const r=await send('/v1/chat/completions',{...params,max_tokens:params.n_predict,stream:false});
       const text=r.choices[0].message.content;
-      if(params.response_format?.json_schema.schema.properties.verdict){
+      if(params.response_format?.json_schema.schema.properties.seek){
+        row.attempts--;
+        row.intentCalls=(row.intentCalls??0)+1;
+        try{row.proposedOutcome=JSON.parse(text);}catch{row.invalidOutcome=true;}
+      }else if(params.response_format?.json_schema.schema.properties.verdict){
         row.checks=(row.checks??0)+1;
         row.attempts--;
         try{(row.verdicts??=[]).push(JSON.parse(text).verdict);}catch{row.invalidCheck=true;}
@@ -667,10 +767,10 @@ export async function auditDialogue(port,base,index,recover,condition){
     persistConversation:async rows=>{row.saved=rows.at(-1)?.body===row.published&&!rows.at(-1)?.interfaceOnly;},
     Error,
     useModel:async (work,need,_stop,receipt)=>{
-      row.engine=disabled?'off':'four';
+      row.engine=disabled?'off':process.env.ARMAN_CANDIDATE||'four';
       if(row.injected)row.injectionObserved=true;
       if(disabled||row.injected)throw Error('Voice response deadline exceeded');
-      if(receipt)receipt.use={id:'four',task:need.task,lang:need.lang};
+      if(receipt)receipt.use={id:row.engine,task:need.task,lang:need.lang};
       return work(engine);
     },lastAnswer:'',lastDecision:''});
   // Isolate the dialogue route, then exercise send's real recovery decision.
@@ -695,7 +795,8 @@ export async function auditDialogue(port,base,index,recover,condition){
       row.saved=!!row.published&&rows.at(-1)?.body===row.published&&!rows.at(-1)?.interfaceOnly;
     },
   });
-  runInNewContext(compileDialogue(base,!!recover),ctx);
+  if(process.env.ARMAN_CANDIDATE)ctx.model=id=>[id,id];
+  runInNewContext(compileDialogue(base,!!recover,condition),ctx);
   if(dispatch){
     const select=ctx.selectTurnVoice;
     ctx.selectTurnVoice=async lang=>{
@@ -703,14 +804,24 @@ export async function auditDialogue(port,base,index,recover,condition){
       row.lang=ctx.playbackRegister.current;
     };
     const chat=ctx.localChat;
-    ctx.localChat=(...args)=>{
+    ctx.localChat=async(...args)=>{
+      const active=row;
       dispatch.trace.target='dialogue';
-      args[6]=(stage,reason,sources)=>(row.stages??=[]).push({stage,reason,sources});
-      return chat(...args);
+      const start=performance.now();
+      args[6]=(stage,reason,sources)=>(active.stages??=[]).push({
+        stage,reason,sources,atMs:Math.round(performance.now()-start),
+      });
+      try{return await chat(...args);}
+      catch(error){
+        // send can turn this into a valid limitation. Preserve the
+        // original cause separately without serializing a native error.
+        active.chatFailure=chatFailure(error);
+        throw error;
+      }
     };
   }
   for(const [expected,question] of sessions[index]){
-    const reload=kinship||exchange||attribution||referencePanel||boundPanel||resolvePanel||roles49||scoped50||discourse51||source52||method53?results.length===sessions[index].length-1:(journalPanel||handover)&&results.length===2;
+    const reload=kinship||exchange||attribution||referencePanel||boundPanel||resolvePanel||roles49||scoped50||discourse51||source52||method53||intent54||witness55||role56?results.length===sessions[index].length-1:(journalPanel||handover)&&results.length===2;
     if(reload){
       ctx.journal.current=JSON.parse(JSON.stringify(ctx.journal.current));
       ctx.recentChat.current=ctx.conversationContext(ctx.journal.current);
@@ -718,7 +829,7 @@ export async function auditDialogue(port,base,index,recover,condition){
       ctx.previousRegister=undefined;
     }
     row={expected,attempts:0,raw:[],history:ctx.recentChat.current.length};
-    if(journalPanel||handover||kinship||exchange||attribution||referencePanel||boundPanel||resolvePanel||roles49||scoped50||discourse51||source52||method53)row.reloaded=reload;
+    if(journalPanel||handover||kinship||exchange||attribution||referencePanel||boundPanel||resolvePanel||roles49||scoped50||discourse51||source52||method53||intent54||witness55||role56)row.reloaded=reload;
     if(dispatch){
       for(const key of Object.keys(dispatch.trace))delete dispatch.trace[key];
       Object.assign(dispatch.trace,{plans:0,delegations:0});
@@ -726,7 +837,7 @@ export async function auditDialogue(port,base,index,recover,condition){
       ctx.playbackRegister.current=ctx.locale;
       ctx.partialSpeech.current='';
       ctx.additional.current=[];
-      row.injected=index===(attribution?3:0)&&results.length===1;
+      row.injected=index===(attribution?3:0)&&results.length===(role56?0:1);
     }
     ctx.approvedText.current='';
     ctx.event.current={task:'Local conversation',outcome:'No tool requested'};

@@ -1,6 +1,6 @@
 # Arman AI · V6 Voice
 
-**[Natural replies and multilingual models](../../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Let speech follow the user’s natural register and pace. Compare the actual words with captions across interruptions and model changes. Keep stop controls available.
+**[Raw model and app comparison](../../../docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Measure first useful speech and caption agreement from approved playback. Keep raw generation time separate. Test a natural interruption and a follow-up in another language.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Listen for the right speaker, revised topic and preserved date after the user switches languages. Check pronunciation, brevity and natural code switching independently of text validation.
 

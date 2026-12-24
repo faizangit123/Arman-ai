@@ -1,6 +1,6 @@
 # Arman AI · V6 floating companion
 
-**[Natural replies and multilingual models](../../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Keep authorized context and the current language across the floating handoff. A model change or language repair must never replay an earlier action.
+**[Raw model and app comparison](../../../docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Keep the latest permitted context on handoff. Verify that a correction supersedes the previous answer and never exposes an unapproved draft.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep corrections scoped to the selected task when switching from the bubble to the app. An interrupted reply cannot restore an old subject or speak over a new one.
 

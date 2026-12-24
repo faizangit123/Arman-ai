@@ -264,7 +264,9 @@ export async function probeOutcomes(port,generate,frozen,custom,connect){
             // Bind only the single hash-checked workstation worker. This
             // instrumentation cannot write a phone trial or action receipt.
             (row.proposals??=[]).push(JSON.parse(raw));
-            if(receipt)receipt.use={id:'four',task,lang};
+            const id=process.env.ARMAN_CANDIDATE||'four';
+            row.engine=id;
+            if(receipt)receipt.use={id,task,lang};
           }
           return {text:raw};
         }});

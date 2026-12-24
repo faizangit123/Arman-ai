@@ -1,6 +1,6 @@
 # V6 Android implementation notes
 
-**[Natural replies and multilingual models](../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Pass approved generated text and current playback state to the existing V6 surfaces. Keep example copy separate from model instructions and preserve explicit consent controls.
+**[Raw model and app comparison](../../docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Supply the approved turn revision to voice, caption and motion components. Keep temporary drafts in developer verification and avoid sample text as a live fallback.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Pass the current goal, owner, fact revision and evidence status into the overlay. On return, reconcile superseded actions before displaying a completion state.
 

@@ -1,6 +1,6 @@
 # Android V2 acceptance checks
 
-**[Natural replies and multilingual models](../NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Use different wording for the same intent, then reverse the requested outcome. Verify that Arman accepts natural variations and changes the substance of its advice only when the meaning changes.
+**[Raw model and app comparison](../NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** For V6 acceptance compare meaning across raw output, approved text, caption and actual speech. Include ordinary negation and valid comparisons in English, Hindi and Hinglish.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Verify the corrected subject and actor across a language switch. Exercise scoped cancellation, an unanswered branch and a late result through each retained entry point.
 

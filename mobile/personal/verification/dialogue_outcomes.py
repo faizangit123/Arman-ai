@@ -72,7 +72,17 @@ def summarize(sessions):
 
 def measured_run(result, sources):
     """Reject stale or incomplete workstation evidence before comparing a candidate."""
-    if result.get('model') != 'Qwen3-4B' or result.get('error') or not sources or result.get('source_sha256') != sources:
+    identity='four'
+    if result.get('model') != 'Qwen3-4B':
+        if __package__:
+            from .local_candidate import WEIGHTS, matches_header
+        else:
+            from local_candidate import WEIGHTS, matches_header
+        identity=result.get('model')
+        if (identity not in WEIGHTS or result.get('weights')!=WEIGHTS[identity][3]
+                or not matches_header(identity,result.get('format'))):
+            raise ValueError('Unknown candidate identity')
+    if result.get('error') or not sources or result.get('source_sha256') != sources:
         raise ValueError('Model or source revision mismatch')
     if any(type(result.get(key)) is not int or result[key] <= 0 for key in ('load_ms', 'integrity_ms')):
         raise ValueError('Missing integrity or loading measurement')
@@ -84,9 +94,11 @@ def measured_run(result, sources):
             if any(bool(row.get('reloaded')) != (i == len(turns)-1) for i, row in enumerate(turns)):
                 raise ValueError('No matched restoration before final question')
             for row in turns:
-                if (direct(row) and (row.get('engine') != 'four' or not row.get('returnedToCaption'))
+                if (direct(row) and (row.get('engine') != identity or not row.get('returnedToCaption'))
                         or row.get('injected') and (not row.get('injectionObserved') or direct(row))):
                     raise ValueError('Unverified delivery or missed outage')
+                if identity!='four' and row['route'].get('proposals') and row['route'].get('engine')!=identity:
+                    raise ValueError('Unverified planner identity')
                 if mode in ('plannerOff', 'off') and row['route']['plans']:
                     raise ValueError('Unexpected planning inference')
     first = sessions[0]['order'][0]
@@ -127,6 +139,16 @@ def stage_report(sessions):
                 else:
                     stop = 'routing_or_other'
                 stops[stop] += 1
+                cause=row.get('chatFailure')
+                if cause:
+                    if cause not in {'deadline','interruption','execution','unavailable','verification','ambiguous','other'} or direct(row):
+                        raise ValueError('Inconsistent original failure')
+                    if not row.get('injected'):
+                        calls['failure_'+cause]+=1
+                        calls['recovered_'+cause]+=delivered(row) and bool(row.get('recovery'))
+                if any(x.get('timeout') or x.get('accepted') is False and x.get('ms',0)>=x.get('budget',5500)
+                       for x in row['route'].get('planStages',[])):
+                    calls['plan_deadline']+=1
                 evidence = [s for s in row.get('stages', []) if s.get('stage') == 'evidence'
                             and s.get('reason') == 'recall' and s.get('sources')]
                 purpose = row['route'].get('roles')
@@ -137,13 +159,28 @@ def stage_report(sessions):
                 calls['restored_direct'] += bool(row.get('reloaded')) and direct(row)
                 calls['restored_bound_recall'] += bool(row.get('reloaded') and evidence) and direct(row)
                 calls['checked_direct'] += bool(row.get('verdicts') and row['verdicts'][-1]=='supported') and direct(row)
+                # A planner's source id is a proposal, never proof of recall.
+                proposal = next((p for p in reversed(row['route'].get('proposals',[]))
+                                 if isinstance(p,dict) and 'witness' in p), None)
+                if proposal:
+                    calls['source_decisions'] += 1
+                    if proposal.get('goal')=='stored_fact':
+                        calls['source_proposed'] += 1
+                        calls['source_missing'] += not proposal.get('witness')
+                        calls['source_reached_binding'] += bool(evidence)
+                        calls['source_reached_delivery'] += bool(evidence) and direct(row)
+                calls['goal_decodes'] += row.get('intentCalls',0)
+                calls['goal_grounded_in_prompt'] += any(step.get('stage')=='goalResult' and
+                    step.get('reason')=='resolved' for step in row.get('stages',[]))
+                calls['language_rejected'] += sum(step.get('stage')=='meaning' and
+                    step.get('reason')=='register' for step in row.get('stages',[]))
                 calls['suggestion'] += stages.count('suggestion')
                 calls['meaning'] += row.get('checks', 0)
                 calls['post_repair_delivery'] += 'repair' in stages and direct(row)
                 calls['withheld_after_repair'] += 'repair' in stages and not delivered(row)
                 if not row.get('injected') and (i or j or arm != sample['order'][0]):
                     times.setdefault(row['expected'], []).append(row['elapsed'])
-        if arm=='off' and (calls['suggestion'] or calls['meaning']):
+        if arm=='off' and any(calls[k] for k in ('suggestion','meaning','goal_decodes','source_decisions','goal_grounded_in_prompt')):
             raise ValueError('Unexpected secondary inference')
         result[arm] = dict(stops=stops, calls=calls, warm_handler_ms={k:sorted(v) for k,v in times.items()})
     return result
@@ -183,7 +220,15 @@ def reviewed_pairs(sessions, grades):
                 if key != 'current':
                     change = int(grades['current'][i][j] in 'UFC') - int(mark in 'UFC')
                     pairs[key][('loss', 'tie', 'win')[change+1]] += 1
-    return {'manual': counts, 'useful_current_vs': pairs}
+    languages = {arm:{} for arm in CONDITIONS if arm!='current'}
+    for i, session in enumerate(sessions):
+        for j, turn in enumerate(session['dialogue']['current']):
+            current = grades['current'][i][j] in 'UFC'
+            for key, report in languages.items():
+                prior = grades[key][i][j] in 'UFC'
+                totals = report.setdefault(turn['expected'], Counter())
+                totals[['loss','tie','win'][1+int(current)-int(prior)]] += 1
+    return {'manual': counts, 'useful_current_vs': pairs, 'language_current_vs': languages}
 
 
 def listener_review(sessions, grades, dimensions):
@@ -216,6 +261,15 @@ def listener_review(sessions, grades, dimensions):
                     total = totals.setdefault(key, Counter())
                     total['attempted'] += 1
                     total['withheld'] += mark == '-'
+                    total['direct'] += direct(turn)
+                    total['recovery'] += delivered(turn) and not direct(turn)
+                    total['useful'] += mark in 'UF'
+                    total['useful_in_8s'] += mark in 'UF' and turn['elapsed']<=8000
+                    total['useful_after_repair'] += mark in 'UF' and any(
+                        s.get('stage')=='repair' for s in turn.get('stages', []))
+                    total['withheld_after_draft'] += mark == '-' and bool(turn.get('raw'))
+                    total['meaning_check_miss'] += direct(turn) and mark in 'XP' and bool(
+                        turn.get('verdicts') and turn['verdicts'][-1]=='supported')
                     total['complete_recall'] += mark == 'F'
                     total['complete_with_source'] += mark == 'F' and any(
                         s.get('stage')=='evidence' and s.get('reason')=='recall' and s.get('sources')

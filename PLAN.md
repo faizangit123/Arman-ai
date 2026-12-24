@@ -1,6 +1,6 @@
 # Android V6 delivery plan
 
-**[Natural replies and multilingual models](docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** First trace the revision 53 lost recall and reversed advice. Change one restrictive wording rule at a time on Qwen3 4B. Compare the revised path with other eligible multilingual models, then verify the strongest suitable option on real Android hardware.
+**[Raw model and app comparison](docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Capture matched raw replies, first drafts and final results on revision 57. Locate the first loss of meaning, fix the responsible stage, and rerun unfamiliar conversations before changing models. Keep live Android checks separate.
 
 **[Reasoning, memory and dynamic tasks](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** First resolve unnecessary clarification and lost Hindi clauses alongside corrected-fact memory and natural Hinglish. Connect model interpretation to safe parallel execution, selective cancellation and grounded narration. Then compare unseen turns with matched controls, verify first useful audio and continue the remaining V6 journeys.
 

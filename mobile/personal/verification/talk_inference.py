@@ -39,7 +39,20 @@ def run():
     live = os.environ["ARMAN_TALK_REV"] == "live"
     paired = os.environ["ARMAN_TALK_REV"].startswith("decision-")
     meaning=os.environ["ARMAN_TALK_REV"] in {"decision-v3-meaning","decision-v3-meaning-registers","decision-v3-meaning-context","decision-v3-meaning-scope","decision-v3-meaning-isolated","decision-v3-meaning-focus","decision-v3-meaning-cost","decision-v3-meaning-turns","decision-v3-meaning-boundary","decision-v3-meaning-sequence","decision-v3-meaning-accuracy","decision-v3-meaning-evidence","decision-v3-meaning-transfer","decision-v3-meaning-continuation","decision-v3-meaning-dialogue","decision-v3-meaning-bilingual","decision-v3-meaning-contrast","decision-v3-meaning-execution","decision-v3-meaning-scoped"}
-    outcomes=os.environ['ARMAN_TALK_REV'] in {'decision-v3-outcome-probe','decision-v3-outcome-roles','decision-v3-outcome-delivery','decision-v3-outcome-units','decision-v3-outcome-paired','decision-v3-outcome-spans','decision-v3-outcome-transfer','decision-v3-outcome-agreement','decision-v3-outcome-inflection','decision-v3-outcome-concord','decision-v3-outcome-reasoning','decision-v3-outcome-continuity','decision-v3-outcome-perspective','decision-v3-outcome-retention','decision-v3-outcome-alignment','decision-v3-outcome-scope','decision-v3-outcome-source','decision-v3-outcome-junction','decision-v3-outcome-bridge','decision-v3-outcome-anchors','decision-v3-outcome-polarity','decision-v3-outcome-voices','decision-v3-outcome-rolespanel','decision-v3-outcome-journal','decision-v3-outcome-handover','decision-v3-outcome-kinship','decision-v3-outcome-exchange','decision-v3-outcome-attribution','decision-v3-outcome-referencepanel','decision-v3-outcome-boundpanel','decision-v3-outcome-resolvepanel','decision-v3-outcome-roles49','decision-v3-outcome-scoped50','decision-v3-outcome-discourse51','decision-v3-outcome-source52','decision-v3-outcome-method53'}
+    outcomes=os.environ['ARMAN_TALK_REV'] in {'decision-v3-outcome-probe','decision-v3-outcome-roles','decision-v3-outcome-delivery','decision-v3-outcome-units','decision-v3-outcome-paired','decision-v3-outcome-spans','decision-v3-outcome-transfer','decision-v3-outcome-agreement','decision-v3-outcome-inflection','decision-v3-outcome-concord','decision-v3-outcome-reasoning','decision-v3-outcome-continuity','decision-v3-outcome-perspective','decision-v3-outcome-retention','decision-v3-outcome-alignment','decision-v3-outcome-scope','decision-v3-outcome-source','decision-v3-outcome-junction','decision-v3-outcome-bridge','decision-v3-outcome-anchors','decision-v3-outcome-polarity','decision-v3-outcome-voices','decision-v3-outcome-rolespanel','decision-v3-outcome-journal','decision-v3-outcome-handover','decision-v3-outcome-kinship','decision-v3-outcome-exchange','decision-v3-outcome-attribution','decision-v3-outcome-referencepanel','decision-v3-outcome-boundpanel','decision-v3-outcome-resolvepanel','decision-v3-outcome-roles49','decision-v3-outcome-scoped50','decision-v3-outcome-discourse51','decision-v3-outcome-source52','decision-v3-outcome-method53','decision-v3-outcome-intent54','decision-v3-outcome-witness55','decision-v3-outcome-role56'}
+    # One same-source retry for an interrupted diagnostic. Its longer
+    # outer watchdog cannot extend a planner, voice or individual HTTP budget.
+    retry = os.getenv('ARMAN_RUNNER_RETRY') == '1'
+    if retry:
+        if os.environ['ARMAN_TALK_REV'] != 'decision-v3-outcome-role56':
+            raise ValueError('Unknown comparison retry')
+        [failed]=json.loads((scratch/'direct-results.json').read_text())
+        if (failed.get('outputs') != [] or failed.get('source_sha256')!=fingerprint()
+                or failed.get('model')!='Qwen3-4B' or not failed.get('load_ms')):
+            raise ValueError('Expected an interrupted matching handler trial')
+        scratch=scratch.with_name(scratch.name+'-retry')
+        scratch.mkdir(exist_ok=False)
+        print(scratch,flush=True)
     if outcomes and (scratch/'Qwen3-4B.log').exists() and not (scratch/'direct-results.json').exists():
         # Keep a terminated worker's evidence. Never overwrite a scored run
         # or launch another recovery automatically.
@@ -139,7 +152,7 @@ def run():
                 if meaning or roles or outcomes:
                     replay=Path(__file__).with_name('roleAudit.mjs' if roles else 'meaningAudit.mjs')
                     observed=subprocess.check_output(['node','--experimental-strip-types',str(replay),str(port),str(result["load_ms"])],
-                                                     cwd=root,timeout=360)
+                                                     cwd=root,timeout=720 if retry else 360)
                     decoded = json.loads(observed)
                     if isinstance(decoded, dict):
                         if (os.environ['ARMAN_TALK_REV'] not in {'decision-v3-meaning-bilingual','decision-v3-meaning-contrast','decision-v3-meaning-execution'} or
@@ -170,6 +183,9 @@ def run():
                     elapsed=round((time.monotonic()-start)*1000)
                     result["outputs"].append({"raw":payload["choices"][0]["message"]["content"],"ms":elapsed})
                     print(name,len(result["outputs"]),elapsed,flush=True)
+            except subprocess.TimeoutExpired:
+                result['error']='Outer diagnostic timeout. No score.'
+                raise
             except (OSError,RuntimeError,KeyError,ValueError) as error:
                 result["error"]=str(error)[:120]
                 print(name,result["error"],flush=True)

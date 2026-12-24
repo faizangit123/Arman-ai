@@ -1,6 +1,6 @@
 # Open-web research and automatic voice answers
 
-**[Natural replies and multilingual models](NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Accept informal comparisons and follow-ups without keyword gates. Keep personal context local, preserve the direction of the request and state the relevant sourced result naturally in the current language.
+**[Raw model and app comparison](NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Use fixed synthetic source excerpts for the wording comparison. Check whether the app preserves useful contrasts, negation, dates and uncertainty. Test actual discovery and retrieval separately.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Build a minimal public query only after validating independence from private data. Confirm the requested subject is intact, request framing is removed and no private text enters any provider attempt.
 

@@ -1,6 +1,6 @@
 # V6 character production files
 
-**[Natural replies and multilingual models](../../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Use the approved assets with any eligible speech duration. Drive the character from real playback and interruption events independently of the language model.
+**[Raw model and app comparison](../../../docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Drive the approved character from actual playback and listening state. A draft being assessed should never start speech motion.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Exercise an interrupted multilingual sequence with out-of-order results. Compare studio cues with actual runtime playback before recording acceptance.
 

@@ -1,6 +1,6 @@
 # Screen and component specification
 
-**[Natural replies and multilingual models](../../../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Allow natural response lengths and spontaneous clarifications within existing components. Use layout and scrolling to preserve full meaning while keeping controls reachable.
+**[Raw model and app comparison](../../../../docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Present only the approved response across surfaces. Preserve mixed scripts, useful comparisons and changes of meaning at each supported text size.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Support variable task counts with individually addressable status and recovery controls. A local clarification cannot hide a verified result from an unrelated branch.
 

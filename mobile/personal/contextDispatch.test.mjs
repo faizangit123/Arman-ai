@@ -252,7 +252,7 @@ test('Home only displays and speaks a generated greeting while its visit and eli
 
 function playback(){
   const noop=()=>{},labels=[],notices=[],events=new Map(),outputs=[],timing=turnTiming('Speech result');
-  const port={captionPlayback,speechChunks,replyLocale,setWelcome:noop,setInterval,clearInterval,speechRate:1,
+  const port={captionPlayback,speechChunks,replyLocale,setWelcome:noop,setInterval,clearInterval,setTimeout,clearTimeout,speechRate:1,
     locale:'en-IN',mode:ref('talk'),playbackRegister:ref('hi'),turnLanguage:ref('hi'),
     timing:ref(timing),recordPoint:(turn,point)=>turn?.mark(point),speechWindow:ref(1),utterance:ref(0),
     mutedRef:ref(false),silenceReply:ref(false),approvedUntil:ref(Infinity),partialSpeech:ref(''),
@@ -1662,7 +1662,7 @@ test('private answer-source inference can recover a factual turn but cannot gran
       assert.deepEqual(req.format.properties.target.enum,['']);
       assert.deepEqual(req.format.properties.register.enum,['hi']);
       assert.doesNotMatch(req.messages[0].content,/रूपा/);
-      return JSON.stringify({goal:proposal,target:'',register:'hi'});
+      return JSON.stringify({witness:proposal==='stored_fact'?'u1':'',goal:proposal,target:'',register:'hi'});
     },()=>true);
     assert.equal(calls,2);
     assert.equal(result?.purpose,expected);
@@ -1689,7 +1689,8 @@ test('the first purpose survives App context resolution as a local-only decision
       decisions++;
       assert.match(JSON.stringify(req.messages),/chemistry/);
       const source=req.format.properties.goal.enum.includes('stored_fact');
-      return JSON.stringify({goal:source?(goal==='advice'?'new_method':'adapt_method'):goal,register:'en',target:''});
+      return JSON.stringify(source?{witness:goal==='recall'?'u1':'',goal:goal==='recall'?'stored_fact':goal==='advice'?'new_method':'adapt_method',register:'en',target:''}:
+        {goal,register:'en',target:''});
     },()=>true);
     port.localChat=async (text,history,_,local,_scope,register,_trace,purpose)=>{
       answers++;
@@ -1704,4 +1705,56 @@ test('the first purpose survives App context resolution as a local-only decision
     assert.deepEqual([decisions,answers],[goal==='recall'?1:2,1]);
     assert.deepEqual(calls,[]);
   }
+});
+
+test('a missing start or retired audition cannot supply a completion or resume captions',async()=>{
+  for(const fault of ['missing','muted','superseded','expired','finished']){
+    const {port,labels,events,timing}=playback();
+    let authorized=true,checked=0,delivered=0,late,start,token;
+    port.auditionActive=()=>authorized;
+    port.checkPlayback=()=>checked++;
+    port.NativeModules={ArmanSpeech:{completedVoicePath:async()=>{
+      if(fault==='muted')port.mutedRef.current=true;
+      if(fault==='superseded')port.utterance.current++;
+      if(fault==='expired')authorized=false;
+      return 'test route';
+    }}};
+    port.voiceOutput.play=async id=>{
+      start=events.get('ArmanSpeechStarted');
+      late=events.get('ArmanSpeechRange');
+      token=id;
+      late({id,end:6});
+      assert.deepEqual(labels,['']);
+      if(fault!=='missing')start(id);
+      return 'done';
+    };
+    await port.speak('दो पन्ने पढ़िए','',{body:'दो पन्ने पढ़िए'},false,false,()=>delivered++);
+    const before=labels.length;
+    start(token);
+    late({id:token,end:9});
+    assert.equal(labels.length,before);
+    assert.equal(events.size,0);
+    assert.equal(checked,fault==='finished'?1:0);
+    assert.equal(delivered,checked);
+    assert.equal('completed' in timing.snapshot().points,checked===1);
+  }
+});
+
+test('an expiring live reply stops only the active audio and cannot claim completion',async()=>{
+  const {port,events,timing}=playback();
+  let stops=0,delivered=false,resolvePlayback;
+  port.voiceOutput.stop=async()=>{stops++;resolvePlayback?.('stopped');};
+  port.voiceOutput.play=id=>new Promise(resolve=>{
+    resolvePlayback=resolve;
+    events.get('ArmanSpeechStarted')(id);
+  });
+  port.approvedUntil.current=Date.now()+70;
+  const guard=setTimeout(()=>resolvePlayback?.('done'),1500);
+  try{
+    await port.speak('आज की जानकारी','',{body:'आज की जानकारी'},false,false,()=>{delivered=true;});
+    assert.equal(delivered,false);
+    assert.equal(stops,2);
+    assert.equal(events.size,0);
+    assert.equal('completed' in timing.snapshot().points,false);
+  }finally{clearTimeout(guard);}
 });

@@ -1,6 +1,6 @@
 # Implementation batches and verification
 
-**[Natural replies and multilingual models](NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Record the first missed stage and freeze new questions before editing. Compare the same engine with and without each suspect style constraint. Then change engines with the revised pipeline held fixed. Keep coding during independent model preparation.
+**[Raw model and app comparison](NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Build the smallest paired comparison that reveals the failure, then implement a production fix in the same batch. Reuse synthetic drafts to isolate vetoes. Confirm gains on new cases before recording completion.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Work in connected production batches across interpretation, memory, execution and delivery. Keep timing runs separate from packaging and continue independent coding. Preserve failed trials and document unverified prerequisites.
 

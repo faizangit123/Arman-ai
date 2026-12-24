@@ -1,6 +1,6 @@
 # Private Android review build
 
-**[Natural replies and multilingual models](../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Identify the actual serving model and tested runtime with each listener review. Keep emulator build checks distinct from physical speech, thermal and multilingual quality results.
+**[Raw model and app comparison](../../docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Identify the source commit and serving model for each comparison. Keep diagnostic outputs out of release packages. Report emulator checks separately from actual listener outcomes.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Record the serving model and source revision. Keep packaging separate from cold latency comparisons. Verify the correct source, speech and research bridges in both review editions.
 

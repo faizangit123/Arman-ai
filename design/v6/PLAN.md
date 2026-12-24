@@ -1,6 +1,6 @@
 # Android implementation plan
 
-**[Natural replies and multilingual models](../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Review free-form generated advice and recall on both main and floating surfaces. Check interruption, a language change and confirmation of actual outcomes across eligible models.
+**[Raw model and app comparison](../../docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Compare the approved answer with captions and audible speech in the main and floating views. Test language switches, interruptions and replies of different lengths with the approved V6 design.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Exercise a request with three goals and one dependency. Show one unresolved branch, cancel a second and verify the remaining result through spoken delivery and restart.
 

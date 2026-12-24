@@ -1,6 +1,6 @@
 # Install Arman
 
-**[Natural replies and multilingual models](NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Keep the working model available while comparing optional downloads. Review file size and confirm the choice before installing. Try a natural follow-up in Hinglish and check the intended outcome, spoken answer and captions after restart.
+**[Raw model and app comparison](NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** For phone review try a conversational follow-up that adds a constraint. Check the answer, captions and interruption. The raw comparison belongs in developer verification and needs no user-facing bypass.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Try a harmless plan in one language, replace the activity in another and ask what you are doing and when. Check the subject and unchanged day. Then try two independent read-only requests together.
 

@@ -1,6 +1,6 @@
 # Android route and state map
 
-**[Natural replies and multilingual models](../NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Preserve the intended outcome and current event across permitted transitions. Keep a draft retry separate from navigation and external actions.
+**[Raw model and app comparison](../NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Record where a follow-up loses its event or language preference during a route change. Keep drafts out of saved history until approved. Preserve authorized corrections independently of reply success.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Map goals and dependencies to stable task IDs. Keep each corrected fact and receipt tied to its revision. Restore only eligible work and reject delayed completions for an earlier target.
 

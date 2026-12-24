@@ -8,6 +8,8 @@ import android.app.KeyguardManager
 import android.os.PowerManager
 import androidx.core.content.ContextCompat
 import android.media.AudioAttributes
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Build
@@ -36,6 +38,8 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         // JS counters restart when the activity is restored. Never let
         // a queued callback from a stopped utterance match a reused key.
         val nativeId = java.util.UUID.randomUUID().toString()
+        var lastFrame:Int=0
+        var output:Pair<Int,Int>?=null
         var voiceName:String?=null
         var voiceLocale:Locale?=null
     }
@@ -69,6 +73,32 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
             }
         }
     }
+    // A Bluetooth or USB switch can bypass ACTION_AUDIO_BECOMING_NOISY.
+    // Never carry a private utterance or an unconsumed trial receipt to
+    // a different sink. Only compare local type and id, never addresses.
+    private fun outputKey():Pair<Int,Int>? {
+        if(Build.VERSION.SDK_INT<33)return null
+        return runCatching {
+            audio.getAudioDevicesForAttributes(attrs).singleOrNull()?.let { it.type to it.id }
+        }.getOrNull()
+    }
+    private fun recheckOutput(removed:Array<out AudioDeviceInfo>){
+        if(active?.output==null&&completedPath==null)return
+        val current=outputKey()
+        val sinks=removed.filter{it.isSink}.map{it.type to it.id}.toSet()
+        fun lost(prior:Pair<Int,Int>)=session.outputLost(prior,current,sinks)
+        if(completedPath?.let{lost(it.output)}==true)completedPath=null
+        if(active?.output?.let{lost(it)}==true)interruption("route")
+    }
+    private val outputs=object:AudioDeviceCallback(){
+        override fun onAudioDevicesRemoved(devices:Array<out AudioDeviceInfo>){recheckOutput(devices)}
+        override fun onAudioDevicesAdded(devices:Array<out AudioDeviceInfo>){
+            if(devices.any{it.isSink})recheckOutput(emptyArray())
+        }
+    }
+    private val observingOutputs=Build.VERSION.SDK_INT>=33&&runCatching{
+        audio.registerAudioDeviceCallback(outputs,main)
+    }.isSuccess
     init {
         ctx.addLifecycleEventListener(this)
         VoiceLifecycle.stop = interruption
@@ -153,7 +183,7 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         {it.locale==language},{it.locale.country==language.country},
         {it.quality},{-it.latency},{it.name}))
 
-    private fun path(tag:String,rate:Float,playing:Boolean=false):String? {
+    private fun path(tag:String,rate:Float,playing:Boolean=false,sink:Pair<Int,Int>?=outputKey()):String? {
         if(Build.VERSION.SDK_INT<33||!ready||audio.isStreamMute(AudioManager.STREAM_MUSIC))return null
         val tts=engine?:return null
         val language=Locale.forLanguageTag(tag)
@@ -167,12 +197,13 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
                 TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED in actual.features.orEmpty())return null
             actual
         } else offlineVoice(tts,language)?:return null
-        val route=audio.getAudioDevicesForAttributes(attrs).singleOrNull()?:return null
+        if(!observingOutputs)return null
+        val route=sink?:return null
         val provider=tts.defaultEngine?:return null
         val version=ctx.packageManager.getPackageInfo(provider,0).longVersionCode
         // No Bluetooth names, addresses, microphone samples or transcripts.
         return listOf("Android-on-device",Build.VERSION.INCREMENTAL,provider,version,voice.name,voice.locale.toLanguageTag(),tag,rate,
-            route.type,route.id).joinToString("|")
+            route.first,route.second).joinToString("|")
     }
     @ReactMethod fun voicePath(tag:String,rate:Double,result:Promise){
         val ticket=session.ticket()
@@ -201,7 +232,7 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         }
     }
     private var startPath:String?=null
-    private data class Completed(val ticket:Long,val id:String,val path:String,val tag:String,val rate:Float)
+    private data class Completed(val ticket:Long,val id:String,val path:String,val tag:String,val rate:Float,val output:Pair<Int,Int>)
     private var completedPath:Completed?=null
     @ReactMethod fun completedVoicePath(id:String,result:Promise){
         main.post {
@@ -250,6 +281,7 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
                 finish("engineError",false);return
             }
             if(!foreground()){finish("background",true);return}
+            turn.output=outputKey()
             turn.voiceName=selected.name
             turn.voiceLocale=selected.locale
             if(!session.current(turn.ticket)){finish("stopped",true);return}
@@ -273,7 +305,9 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
             // A changed voice cannot ground either the caption clock
             // or the completion receipt for the requested offline voice.
             if(!sameVoice(turn)){finish("languageUnavailable",true);return@post}
-            startPath=runCatching { path(turn.locale,turn.rate,true) }.getOrNull()
+            val sink=outputKey()
+            if(turn.output!=null&&turn.output!=sink){interruption("route");return@post}
+            startPath=runCatching { path(turn.locale,turn.rate,true,sink) }.getOrNull()
             completedPath=null
             turn.started=true;SpeechPulse.last=android.os.SystemClock.uptimeMillis()
             main.removeCallbacks(deadline)
@@ -283,9 +317,11 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         override fun onRangeStart(id:String,start:Int,end:Int,frame:Int){
             main.post{
                 val turn=active?:return@post
-                if(turn.nativeId==id&&turn.started&&session.advances(turn.ticket,turn.text,turn.lastRange,start,end)){
-                    turn.lastRange=end
+                if(turn.nativeId==id&&turn.started&&session.advances(turn.ticket,turn.text,turn.lastRange,start,end,turn.lastFrame,frame)){
                     if(!foreground()){finish("background",true);return@post}
+                    if(!session.current(turn.ticket)){finish("stopped",true);return@post}
+                    turn.lastRange=end
+                    if(frame>0)turn.lastFrame=frame
                     SpeechPulse.last=android.os.SystemClock.uptimeMillis()
                     if(ctx.hasActiveReactInstance()){
                         ctx.emitDeviceEvent("ArmanSpeechBoundary",turn.id)
@@ -305,7 +341,7 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
                 !session.current(turn.ticket) -> "stopped"
                 !turn.started -> "engineError"
                 !foreground() -> "background"
-                !sameVoice(turn) -> "interrupted"
+                !sameVoice(turn)||turn.output!=null&&turn.output!=outputKey() -> "interrupted"
                 else -> "done"
             },false)
         }}
@@ -315,8 +351,9 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
     private fun finish(reason:String,stop:Boolean){
         val turn=active?:return
         val before=startPath
-        if(session.current(turn.ticket)&&turn.rate in 0.6f..1.6f&&turn.started&&reason=="done"&&before!=null&&before==runCatching{path(turn.locale,turn.rate,true)}.getOrNull())
-            completedPath=Completed(turn.ticket,turn.id,before,turn.locale,turn.rate)
+        val output=turn.output
+        if(output!=null&&session.current(turn.ticket)&&turn.rate in 0.6f..1.6f&&turn.started&&reason=="done"&&before!=null&&before==runCatching{path(turn.locale,turn.rate,true)}.getOrNull())
+            completedPath=Completed(turn.ticket,turn.id,before,turn.locale,turn.rate,output)
         startPath=null
         active=null;main.removeCallbacks(deadline)
         if(stop)runCatching{engine?.stop()}
@@ -371,6 +408,7 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
     override fun invalidate(){
         if (VoiceLifecycle.stop === interruption) VoiceLifecycle.stop = null
         recognition.close()
+        if(observingOutputs)runCatching{audio.unregisterAudioDeviceCallback(outputs)}
         ctx.unregisterReceiver(privacy)
         ctx.removeLifecycleEventListener(this)
         onHostDestroy()

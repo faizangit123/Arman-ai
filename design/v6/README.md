@@ -1,6 +1,6 @@
 # Arman AI · V6 design and implementation
 
-**[Natural replies and multilingual models](../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Keep the V6 visuals and let captions wrap around natural speech. Layout constraints should never force a canned answer or erase an important qualification.
+**[Raw model and app comparison](../../docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Keep V6 visuals intact. Production surfaces display only the approved reply. Review generated content for natural wrapping and complete meaning without prescribing exact wording.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep the approved character and styling. Drive feedback from actual branch status and validated playback as conversation changes language or focus.
 

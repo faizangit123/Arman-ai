@@ -1,6 +1,6 @@
 # Android requirements and earlier V2 decisions
 
-**[Natural replies and multilingual models](../NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Use these historical routes with current V6 conversation requirements. Interface examples must never become mandatory phrasing or canned answers.
+**[Raw model and app comparison](../NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Treat these earlier routes as historical context. Evaluate current V6 delivery against the paired comparison and preserve user controls throughout.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Apply current V6 reasoning, memory and delivery criteria to retained journeys. Keep historical flows as regression examples and verify new utterances through the production path.
 

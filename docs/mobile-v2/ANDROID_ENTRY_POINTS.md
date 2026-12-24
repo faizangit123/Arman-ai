@@ -1,6 +1,6 @@
 # Existing Android entry points
 
-**[Natural replies and multilingual models](../NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Route informal speech through the same interpretation and generation path across entry points. Respect the current session, privacy limits and interruption state.
+**[Raw model and app comparison](../NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Check whether each entry point preserves the same authorized context, script preference and approved reply. Keep raw drafts out of production screens and speech.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Feed retained entry points into the same task-scoped memory and planning rules. An older fallback must preserve active constraints and cannot silently drop a requested branch.
 

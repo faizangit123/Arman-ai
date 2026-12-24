@@ -1,6 +1,6 @@
 # Windows storage for Arman V6
 
-**[Natural replies and multilingual models](NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Keep all candidate weights, tokenizer data, conversion files, inference caches and trial logs on D. Check free space before downloads. Commit only code, model references and redacted results.
+**[Raw model and app comparison](NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Keep model workers, temporary comparison files and synthetic drafts on D outside Git. Publish only redacted aggregate findings. Keep private transcripts, weights and local caches out of the repository.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Use D for temporary model artifacts, benchmarks and build caches. Record contention explicitly. Keep raw transcripts, private identifiers and weights outside Git and avoid competing large model processes.
 

@@ -2,6 +2,12 @@ package ai.arman.personal
 
 fun main() {
     val session = SpeechSession()
+    val headphones=8 to 63
+    val speaker=2 to 15
+    check(session.outputLost(headphones,speaker,emptySet()))
+    check(session.outputLost(headphones,null,emptySet()))
+    check(session.outputLost(headphones,headphones,setOf(headphones)))
+    check(!session.outputLost(headphones,headphones,setOf(speaker)))
     val stale = session.ticket()
     val text = "A😊 हिंदी"
     check(session.advances(stale,text,0,0,1))
@@ -9,6 +15,18 @@ fun main() {
     check(!session.advances(stale,text,1,2,3))
     check(session.advances(stale,text,1,1,3))
     check(!session.advances(stale,text,3,0,1))
+    check(!session.advances(stale,text,3,1,text.length))
+    check(!session.advances(stale,text,3,4,text.length,820,770))
+    check(session.advances(stale,text,3,4,text.length,820,0))
+    check(!session.advances(stale,text,3,4,5))
+    for (unit in listOf("कृ","क्ष","क्‍ष","é","👨‍🏫","👍🏽")) {
+        val phrase = "A " + unit + " B"
+        for (i in 3 until unit.length+2) {
+            check(!session.advances(stale,phrase,1,2,i))
+            check(!session.advances(stale,phrase,1,i,unit.length+2))
+        }
+        check(session.advances(stale,phrase,1,2,unit.length+2))
+    }
     check(!session.advances(stale,text,3,4,text.length+1))
     Thread { session.cancel() }.apply { start(); join() }
     val next = session.ticket()
