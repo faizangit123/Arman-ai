@@ -1,6 +1,6 @@
 # Arman AI · V6 Voice
 
-**[Multilingual understanding and natural Hinglish](../../../docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Listen for natural code switching, correct perspective, useful advice and complete requested facts. Grade phrasing independently from voice availability and script conversion.
+**[Simpler conversation pipeline](../../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Review natural Hindi grammar, familiar English terms and faithful perspective. Time the first useful spoken words and flag literal rewrites or redundant repetition.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Listen for the right speaker, revised topic and preserved date after the user switches languages. Check pronunciation, brevity and natural code switching independently of text validation.
 

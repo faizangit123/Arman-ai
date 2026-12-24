@@ -1,6 +1,6 @@
 # Implementation batches and verification
 
-**[Multilingual understanding and natural Hinglish](NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Freeze revision 79, unseen inputs and evaluation criteria. Track candidate and handler changes separately. Implement routing and generation during comparisons, then compare delivered outcomes on the untouched set and record the next change.
+**[Simpler conversation pipeline](NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Snapshot the current source once, implement fewer model passes and report which passes disappeared. Keep coding during slow jobs. Compare delivered answers, preserve regressions and record the next production edit.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Work in connected production batches across interpretation, memory, execution and delivery. Keep timing runs separate from packaging and continue independent coding. Preserve failed trials and document unverified prerequisites.
 

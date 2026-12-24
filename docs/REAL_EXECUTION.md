@@ -1,6 +1,6 @@
 # Real conversation and verified execution
 
-**[Multilingual understanding and natural Hinglish](NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Separate advice about an action from permission to act. Verify explicit refusals, independent safe requests and corrected targets in multiple languages. Generated text cannot authorize side effects.
+**[Simpler conversation pipeline](NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Keep conversational generation separate from authority to act. Preserve genuine vetoes, user approvals and truthful receipts, even when a related question can be answered immediately.
 
 These are open requirements for the approved V6 Android app. Use the existing TALK, LLM, INT, MULTI, MODEL, LIVE and WEB work. Keep the current code and earlier evidence. The [resume record](../ASTRA_CHECKLIST.md#resume-record) tracks each outcome separately.
 

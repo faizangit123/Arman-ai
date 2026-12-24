@@ -5,7 +5,7 @@ from pathlib import Path
 import io
 import zipfile
 
-from verify_review_editions import check_native, current_modules
+from verify_review_editions import check_native, current_modules, isolated_assets
 
 
 class ReviewSources(unittest.TestCase):
@@ -47,6 +47,15 @@ class ReviewSources(unittest.TestCase):
                 with self.assertRaises(AssertionError):
                     check_native('fixture', signed, apk({'classes.dex': bad}))
 
+    def test_no_prompt_sheets_or_evaluation_data_in_android_runtime_assets(self):
+        clean=['assets/index.android.bundle','lib/x86_64/libllama.so','assets/model.gguf']
+        isolated_assets(clean)
+        for extra in ['assets/verification/trials/example.json','res/raw/multilingual.json',
+                      'assets/index.android.bundle','assets/weights.gguf.part',
+                      'assets/results/INDEPENDENT-FLAGS.json',r'assets\partial.jsonl']:
+            with self.assertRaises(AssertionError):
+                isolated_assets(clean+[extra])
+
     def test_only_the_real_entry_and_unique_current_modules_count(self):
         with tempfile.TemporaryDirectory() as work:
             path = Path(work)
@@ -61,6 +70,9 @@ class ReviewSources(unittest.TestCase):
                 (["/App.tsx"], [None]),
                 (["/App.tsx"], []),
                 (["/App.tsx", "/App.tsx"], ["first\nsecond"] * 2),
+                (["/App.tsx", "/verification/suite/experiment.tsx"], ["first\nsecond", "case"]),
+                (["/App.tsx", "/verification/languageCases.mjs"], ["first\nsecond", "case"]),
+                (["/App.tsx", "/contextDispatch.test.mjs"], ["first\nsecond", "case"]),
                 (["/App.tsx", "/verification/checkoutEntry.tsx"], ["first\nsecond", "fixture"]),
             ]:
                 with self.assertRaises(AssertionError):

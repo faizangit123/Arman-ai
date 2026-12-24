@@ -463,3 +463,12 @@ test('withdrawal retires an event across languages without removing another owne
   assert.deepEqual(selected.current.map(f=>f.turn),[2,2]);
   assert.equal(active.select(pick,days,900011),undefined);
 });
+
+test('restored privacy exclusions cannot expose private text or orphan model wording',()=>{
+  const row={role:'user',at:300,validUntil:900300,listenerScope:'local',body:'Keep my details private. Never call Mum.'};
+  const next={...row,body:'The rehearsal is on Friday.',at:360,validUntil:900360};
+  for(const hidden of [row,{role:'user',body:row.body}]){
+    const restored=conversationContext([hidden,{role:'model',body:'sensitive echoes'},next],370);
+    assert.deepEqual(restored,[next]);
+  }
+});

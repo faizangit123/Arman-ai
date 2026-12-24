@@ -1,6 +1,6 @@
 # Open-web research and automatic voice answers
 
-**[Multilingual understanding and natural Hinglish](NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Preserve the comparison requested by the speaker, including units, dates and exclusions. Judge the spoken conclusion against the sources and user constraints across language changes.
+**[Simpler conversation pipeline](NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Retrieve when the question needs current evidence. Speak the useful result directly while preserving material disagreements, dates, quantities, uncertainty and source access.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Build a minimal public query only after validating independence from private data. Confirm the requested subject is intact, request framing is removed and no private text enters any provider attempt.
 

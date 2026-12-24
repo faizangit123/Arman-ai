@@ -1,6 +1,6 @@
 # Arman AI design review
 
-**[Multilingual understanding and natural Hinglish](../../docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Review whether captions and speech answer the requested detail in the speaker’s register. Flag fluent but irrelevant steps, omissions and false action states.
+**[Simpler conversation pipeline](../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Compare the spoken result with the speaker’s goal. Check that a concise fact fits the visible caption and that a fluent but misleading reply fails review.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Review whether a correction is reflected in every visible and spoken answer. Flag wrong actors, stale subjects, ignored requests and missing replies even when validators pass.
 

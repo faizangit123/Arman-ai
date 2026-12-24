@@ -520,6 +520,9 @@ test('calibration exercises route the actual final user content for every respon
     if(task==='plan')continue;
     for(const n of [0,1])for(const test of qualification.fixtures({task,lang},n)){
       if(!test.messages){assert.equal(task,'chat');continue;}
+      assert.ok(test.probe.source.includes(test.probe.answer));
+      assert.ok(test.probe.source.includes(test.probe.alternative));
+      assert.equal(test.messages.some(turn=>turn.role==='assistant'),false);
       const input=test.messages.at(-1).content;
       assert.equal(policy.classify(input,'chat').task,task,lang+': '+input.slice(-80));
     }
@@ -660,6 +663,38 @@ test('cancelled queued work cannot initialize an engine and an identical repair 
     if(i===2)assert.equal(stages[0].loadMs,0);
   }
   assert.equal(phone.calls.filter(c=>c.startsWith('load')).length,1);
+});
+
+test('calibration requires a reviewed assertion and never primes the answer or leaks a score',async()=>{
+  const phone=handset();
+  for(const task of ['short','document','chat']){
+    const segment={task,lang:'en'};
+    async function score(render,semantic){
+      return qualification.compareOnPhone(phone.device,'four',segment,async(id,{messages,probe})=>{
+        if(!probe)return {id,text:'',ms:100,timeout:false};
+        const input=messages.map(t=>t.content).join(' ');
+        assert.ok(input.includes(probe.source)&&input.includes(probe.question));
+        assert.equal(messages.some(t=>t.role==='assistant'),false);
+        const text=render(probe);
+        const review=qualification.probeReview(probe,text,'en');
+        if(review){
+          const data=JSON.parse(review.messages[1].content);
+          assert.deepEqual(Object.keys(data),['facts','question','reply','language']);
+          assert.equal(review.accepts('{"role":"different","speech":"natural"}'),false);
+          assert.equal(review.accepts('{"role":"exact","speech":"unclear"}'),false);
+          assert.equal(review.accepts('{"role":"exact","speech":"natural"}'),true);
+          assert.equal(review.accepts('null'),false);
+        }
+        return {id,text,semantic,ms:245,rate:12,load:130,peak:700,timeout:false};
+      },new AbortController().signal,()=>false,()=>{});
+    }
+    assert.equal((await score(p=>p.answer+'son has the key.',true)).passed,0);
+    assert.equal((await score(p=>p.answer+' or '+p.alternative+'.',true)).passed,0);
+    assert.equal((await score(p=>p.answer+'?',true)).passed,0);
+    assert.equal((await score(p=>p.answer+' does not have the key.',false)).passed,0);
+    assert.equal((await score(p=>'It is '+p.answer+'.',undefined)).passed,0);
+    assert.equal((await score(p=>'It is '+p.answer+'.',true)).passed,task==='chat'?2:6);
+  }
 });
 
 test('matching words alone cannot qualify a clarification without its meaning review',async()=>{
@@ -1112,7 +1147,8 @@ test('direction and the unavailable resource survive one repair without publishi
     if(fields?.verdict){
       assert.ok(fields.verdict.enum.includes('reversed'));
       assert.ok(fields.verdict.enum.includes('constraint'));
-      return JSON.stringify({...fields.contribution?{contribution:'practical step'}:{},verdict:++checks===1?'reversed':'supported'});
+      assert.ok(fields.effect);
+      return JSON.stringify({effect:checks===0?'harmful':'effective',contribution:'practical step',verdict:++checks===1?'reversed':'supported'});
     }
     if(++generated===1)return 'Place a brighter lamp opposite the screen.';
     assert.match(JSON.stringify(p.messages),/opposite result/);
@@ -1396,7 +1432,8 @@ test('constraint references go to contextual checking before delivery without bl
       if(fields?.seek)return JSON.stringify({seek:'cool the room',avoid:'',constraint:'no fan'});
       if(fields?.verdict){
         assert.match(p.messages[0].content,/unavailable option/);
-        return JSON.stringify({...fields.contribution?{contribution:'practical step'}:{},verdict:++checks===1?verdict:'supported'});
+        assert.ok(fields.effect);
+        return JSON.stringify({effect:'effective',contribution:'practical step',verdict:++checks===1?verdict:'supported'});
       }
       generated++;
       return generated===1&&verdict!=='supported'?'Use a fan instead of opening the windows.':
@@ -1419,7 +1456,8 @@ test('a comparison unrelated to a withdrawn activity survives while the old acti
     const phone=handset(p=>{
       const schema=p.response_format?.json_schema.schema.properties;
       if(schema?.seek)return JSON.stringify({seek:'steady image',avoid:'blur',constraint:''});
-      if(schema?.verdict){reviews++;return JSON.stringify({...schema.contribution?{contribution:'practical step'}:{},verdict:'supported'});}
+      if(schema?.verdict){reviews++;return JSON.stringify({...schema.effect?{effect:'effective'}:{},
+        ...schema.contribution?{contribution:'practical step'}:{},verdict:'supported'});}
       assert.doesNotMatch(JSON.stringify(p.messages),/birds/);
       drafts++;
       return stale&&drafts===1?'Wait for the birds to land.':'Rest the camera on a table rather than holding it.';
@@ -1888,13 +1926,8 @@ test('a recalled event is rendered from the same source after an echo without fe
       assert.equal(params.grammar,undefined);
       return q;
     }
-    const [root,...data]=params.grammar.split('\n');
-    // The fallback must not prescribe a subject-first sentence or
-    // attach a particular postposition or verb to a memorized object.
-    assert.equal(new Set(root.split('|').map(branch=>branch.match(/v\d/g).join(','))).size,6);
-    assert.ok(data.every(rule=>!rule.includes('*')));
-    assert.deepEqual(data.slice(-3),['v0 ::= "Ritu"','v1 ::= "silk scarf"','v2 ::= "Saturday"']);
-    assert.doesNotMatch(params.grammar,/Bea|tea cup|Friday|layegi/);
+    assert.equal(params.grammar,undefined);
+    assert.doesNotMatch(JSON.stringify(params.messages),/Bea|tea cup|Friday/);
     assert.match(params.messages[0].content,/full object/);
     return 'Ritu Saturday ko silk scarf layegi.';
   });
@@ -1920,10 +1953,11 @@ test('Hindi local discussion has access to the selected object and day only',asy
       return JSON.stringify({mode:'recall',actor:'निशा',choice:'s2 | कविता',changes:'',requested:'time'});
     }
     assert.doesNotMatch(JSON.stringify(p.messages),/दीपा|सोमवार|कहानी/);
-    if(fields?.verdict)return JSON.stringify({verdict:'supported'});
+    if(fields?.verdict)return JSON.stringify({verdict:'supported',coverage:'complete'});
     const event=JSON.parse(p.messages.at(-1).content).event;
     assert.equal(event.when,'बुधवार');
-    assert.equal(event.object,'कविता');
+    assert.equal(event.object,undefined);
+    assert.equal(event.actor,'निशा');
     return 'निशा बुधवार को कविता पढ़ेगी।';
   });
   await phone.state().localChat('निशा कविता किस दिन पढ़ेगी?',prior,v=>heard.push(v),true,undefined,'hi',undefined,undefined,undefined,true);
@@ -1959,4 +1993,215 @@ test('an English event copied from the source cannot pass a mistaken register ve
   await phone.state().localChat('Lila kya layegi aur kab?',prior,v=>heard.push(v),true,undefined,'mixed',undefined,'recall');
   assert.equal(attempts,2);
   assert.deepEqual(heard,['Lila Friday ko rose laaegi.']);
+});
+
+test('attribute-only recall uses a linked current span without requiring the owner and weekday in the wording',async()=>{
+  const at=Date.now()-100;
+  const prior=['My sister Lali will carry a blue basket on Friday.','My friend Ila will carry a red bowl on Sunday.']
+    .map((body,i)=>({role:'user',body,at:at+i,validUntil:at+i+900000,listenerScope:'craft',listenerOnly:true}));
+  const heard=[];
+  let attempts=0;
+  const phone=handset(p=>{
+    const f=p.response_format?.json_schema.schema.properties;
+    if(f?.mode){
+      assert.ok(f.requested.enum.includes('property | blue'));
+      assert.ok(!f.requested.enum.includes('property | red'));
+      return JSON.stringify({mode:'recall',choice:'s1 | blue basket',actor:'Lali',changes:'',requested:'property | blue'});
+    }
+    if(f?.verdict)return JSON.stringify({verdict:'supported',coverage:'complete'});
+    assert.equal(p.grammar,undefined);
+    const event=JSON.parse(p.messages[1].content).event;
+    assert.equal(event.property,'blue');
+    assert.equal(event.when,undefined);
+    assert.doesNotMatch(JSON.stringify(p.messages),/red bowl|Ila|Sunday/);
+    return ++attempts===1?'Red.':'Blue.';
+  });
+  await phone.state().localChat('Which shade did Lali pick for the basket?',prior,v=>heard.push(v),true,undefined,'en',undefined,'recall');
+  assert.deepEqual(heard,['Blue.']);
+  assert.equal(attempts,2);
+});
+
+test('a wrong narrow focus can expand once without a second selection or retrieving a competitor',async()=>{
+  const now=Date.now()-50;
+  const rows=['My friend Asha will bring a wool hat on Friday.', 'My friend Eve will bring a sun hat on Monday.']
+    .map((body,i)=>({role:'user',at:now+i,validUntil:now+i+900000,listenerScope:'trip',listenerOnly:true,body}));
+  const output=[];
+  let selected=0,generated=0;
+  const phone=handset(p=>{
+    const f=p.response_format?.json_schema.schema.properties;
+    if(f?.mode){
+      selected++;
+      return JSON.stringify({mode:'recall',actor:'Asha',changes:'',choice:'s1 | wool hat',requested:'time'});
+    }
+    if(f?.verdict)return JSON.stringify({verdict:'supported',...f.coverage?{coverage:'missing'}:{}});
+    const data=JSON.parse(p.messages[1].content);
+    assert.doesNotMatch(p.messages[1].content,/Eve|Monday|sun hat/);
+    assert.equal(data.focus,generated?'whole event':'time');
+    return generated++?'Asha will bring a wool hat on Friday.':'Friday.';
+  });
+  await phone.state().localChat('What is Asha bringing and on which day?',rows,t=>output.push(t),true,undefined,'en',undefined,'recall');
+  assert.deepEqual(output,['Asha will bring a wool hat on Friday.']);
+  assert.deepEqual([selected,generated],[1,2]);
+});
+
+test('closing temporary chat interrupts the active phone decoder without consulting the relay',async()=>{
+  const {temporarySession}=await import('./privateSession.ts');
+  const phone=handset(()=> 'A lattice spreads weight across several supports.');
+  phone.storage.set('inference.mode','online');
+  const api=phone.state(),session=temporarySession(api.localChat);
+  let finish;
+  phone.hold(new Promise(resolve=>{finish=resolve;}));
+  const pending=session.reply('What does a lattice do?');
+  for(let i=0;i<25&&!phone.calls.some(i=>i.startsWith('invoke '));i++)
+    await new Promise(r=>setTimeout(r,5));
+  session.clear();
+  finish();
+  assert.equal(await pending,undefined);
+  assert.equal(phone.calls.filter(i=>i.startsWith('stop ')).length,1);
+  const fresh=await session.reply('Explain a lattice.');
+  assert.deepEqual(fresh.map(r=>r.role),['user','model']);
+  assert.equal(phone.calls.includes('remote'),false);
+  assert.equal(phone.accesses.some(key=>key==='inference.mode'||key==='relay.token'),false);
+});
+
+test('property-only answers bind the named relative by object and still require a coverage verdict',async()=>{
+  const now=Date.now()-800;
+  const rows=['My aunt Ada will sew a wool jacket on Friday.', 'My cousin Brie will buy a silk scarf on Sunday.']
+    .map((body,i)=>({role:'user',at:now+i,validUntil:now+i+900000,listenerScope:'costumes',listenerOnly:true,body}));
+  const ask='Jacket ka fabric kya hai?';
+  for(const variant of ['correct','competitor','mismatch','unreviewed','ambiguous']){
+    const prior=variant==='ambiguous'?[rows[0],{...rows[1],body:'My cousin Brie will sew a silk jacket on Sunday.'}]:rows;
+    const seen=[];
+    let drafts=0,reviews=0;
+    const phone=handset(p=>{
+      const f=p.response_format?.json_schema.schema.properties;
+      if(f?.mode){
+        const wrong=variant==='competitor';
+        return JSON.stringify({mode:'recall',actor:wrong||variant==='mismatch'?'Brie':'Ada',changes:'',
+          choice:wrong?'s2 | silk scarf':'s1 | wool jacket',requested:wrong?'property | silk':'property | wool'});
+      }
+      if(f?.verdict){
+        reviews++;
+        if(variant==='unreviewed')return JSON.stringify({verdict:'supported'});
+        assert.ok(f.coverage);
+        return JSON.stringify({verdict:'supported',coverage:'complete'});
+      }
+      if(f?.register)return JSON.stringify({register:'other',fluency:'broken'});
+      drafts++;
+      assert.doesNotMatch(JSON.stringify(p.messages),/Brie|silk|Sunday/);
+      return 'Wool.';
+    });
+    const result=phone.state().localChat(ask,prior,v=>seen.push(v),true,undefined,'mixed',undefined,'recall');
+    if(variant==='correct'){
+      assert.equal(await result,'Wool.');
+      assert.deepEqual([drafts,reviews,...seen],[1,1,'Wool.']);
+    }else{
+      await assert.rejects(result,/Unverified|Conflicting/);
+      assert.deepEqual(seen,[]);
+      if(variant!=='unreviewed')assert.equal(drafts,0);
+    }
+  }
+});
+
+test('practical suggestions need separate support for new predictions without blocking numbered techniques',async()=>{
+  for(const kind of ['estimate','instruction','unknown']){
+    const seen=[];
+    let drafts=0;
+    const phone=handset(p=>{
+      const f=p.response_format?.json_schema.schema.properties;
+      if(f?.seek)return JSON.stringify({seek:'arrange prints',avoid:'',constraint:''});
+      if(f?.verdict)return JSON.stringify({verdict:'supported',...f.quantity?{quantity:kind}:{},
+        ...f.contribution?{contribution:'practical step'}:{},...f.effect?{effect:'effective'}:{}});
+      if(++drafts===1)return kind==='instruction'?'Sort the prints into 2 groups by size.':
+        'Sort the prints by size, which takes 8 minutes.';
+      return 'Sort the prints into groups by size.';
+    });
+    await phone.state().localChat('How can I organize my prints?',[],v=>seen.push(v),true,undefined,'en',undefined,'advice');
+    assert.deepEqual([seen.length,drafts],[1,kind==='instruction'?1:2]);
+    assert.doesNotMatch(seen[0],/8/);
+  }
+});
+
+test('a coverage correction can select only a current attribute without exposing another record or reselecting',async()=>{
+  const now=Date.now()-300;
+  const rows=['My uncle Noah will pack a canvas tent on Thursday.','My aunt Pia will pack a leather satchel on Sunday.']
+    .map((body,i)=>({role:'user',body,listenerScope:'outdoors',at:now+i,validUntil:now+i+900000}));
+  for(const variant of ['same','other','changed']){
+    let choices=0,reviews=0,drafts=0;
+    const heard=[];
+    const phone=handset(p=>{
+      const fields=p.response_format?.json_schema.schema.properties;
+      if(fields?.mode){
+        assert.ok(JSON.parse(p.messages[1].content).requestedOptions.includes('property | canvas'));
+        choices++;
+        return JSON.stringify({mode:'recall',actor:'Noah',choice:'s1 | canvas tent',changes:'',requested:'time'});
+      }
+      assert.doesNotMatch(JSON.stringify(p.messages),/Pia|leather|satchel/);
+      if(fields?.verdict){
+        reviews++;
+        if(reviews===1){
+          assert.ok(fields.coverage.enum.includes('property | canvas'));
+          assert.ok(!fields.coverage.enum.includes('property | leather'));
+          return JSON.stringify({verdict:'unsupported',coverage:variant==='other'?'property | leather':'property | canvas'});
+        }
+        assert.deepEqual(Array.from(fields.coverage.enum),['missing','complete']);
+        return JSON.stringify({verdict:'supported',coverage:'complete'});
+      }
+      const body=JSON.parse(p.messages[1].content);
+      if(!drafts++)return 'Thursday.';
+      assert.equal(body.focus,'property');
+      assert.equal(body.event.when,undefined);
+      return variant==='changed'?'Leather.':'Canvas.';
+    });
+    const result=phone.state().localChat('What is the tent made of?',rows,v=>heard.push(v),true,undefined,'en',undefined,'recall');
+    if(variant==='same'){
+      assert.equal(await result,'Canvas.');
+      assert.deepEqual(heard,['Canvas.']);
+      assert.equal(reviews,2);
+    }else{
+      await assert.rejects(result,/Unverified/);
+      assert.deepEqual(heard,[]);
+    }
+    assert.equal(choices,1);
+  }
+});
+
+test('a rejected bare attribute needs a contextual repair from the same source and fresh review',async()=>{
+  const at=Date.now()-500;
+  const history=['My friend Anu will take a linen skirt on Friday.', 'My brother Vik will take a felt hat on Tuesday.']
+    .map((body,i)=>({role:'user',at:at+i,validUntil:at+i+900000,listenerScope:'trip',body}));
+  let drafts=0,reviews=0;
+  const seen=[];
+  const phone=handset(p=>{
+    const fields=p.response_format?.json_schema.schema.properties;
+    if(fields?.mode)return JSON.stringify({mode:'recall',actor:'Anu',choice:'s1 | linen skirt',changes:'',requested:'property | linen'});
+    assert.doesNotMatch(JSON.stringify(p.messages),/felt|Vik|Tuesday/);
+    if(fields?.verdict){
+      if(!reviews++)assert.deepEqual(Object.keys(JSON.parse(p.messages[1].content)),['statements','question','answer']);
+      return JSON.stringify({verdict:reviews===1?'unsupported':'supported',coverage:'complete'});
+    }
+    assert.equal(JSON.parse(p.messages[1].content).event.when,undefined);
+    if(drafts++)assert.match(p.messages[0].content,/brief natural clause/);
+    return drafts===1?'Linen.':'The skirt is made of linen.';
+  });
+  await phone.state().localChat('Which fabric is the skirt made of?',history,a=>seen.push(a),true,undefined,'en',undefined,'recall');
+  assert.deepEqual([reviews,drafts,...seen],[2,2,'The skirt is made of linen.']);
+});
+
+test('mixed review cannot accept an English predicate copied across corrected turns under a misspelled relationship',async()=>{
+  const at=Date.now()-500;
+  const history=['My cousin Noor will bring a silk scarf on Monday.', 'Noor will bring a felt hat instead of the silk scarf.']
+    .map((body,i)=>({role:'user',at:at+i,validUntil:at+i+900000,listenerScope:'trip',body}));
+  let drafts=0;
+  const phone=handset(p=>{
+    const fields=p.response_format?.json_schema.schema.properties;
+    if(fields?.mode)return JSON.stringify({mode:'recall',actor:'Noor',choice:'s2 | felt hat',changes:'s2',requested:'whole event'});
+    if(fields?.register)return JSON.stringify({register:'roman_hindi',...fields.fluency?{fluency:'natural'}:{}});
+    if(fields?.verdict)return JSON.stringify({verdict:'supported'});
+    drafts++;
+    return 'Kuzin Noor Monday will bring felt hat.';
+  });
+  await assert.rejects(phone.state().localChat('Noor kya laayegi aur kab?',history,()=>assert.fail('English leaked'),
+    true,undefined,'mixed',undefined,'recall'),/Unverified/);
+  assert.equal(drafts,2);
 });

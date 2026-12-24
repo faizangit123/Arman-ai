@@ -57,7 +57,7 @@ import {applyMemory,listFacts} from './factStore';
 import {prepareMemory,currentMemory,type MemoryReview} from './memoryReview';
 import {MailConnections} from './MailConnections';
 import {accountKey,connectMailbox,mailboxes,outlookConfigured,selectMailbox,readMail,readMailText,readThread,selectedMailbox,sendMail} from './mailbox';
-import {transientCaption,transcriptCaption,type ReplyCaption,captionPlayback,nameReply,selectPreview,speechChunks,voiceLanguages,whatsappList,type WhatsPreview} from './conversational';
+import {mutedCaption,transientCaption,transcriptCaption,type ReplyCaption,captionPlayback,nameReply,selectPreview,speechChunks,voiceLanguages,whatsappList,type WhatsPreview} from './conversational';
 import {inboxGoal,replyCandidates,replyCopies,type MailItem} from './mailProtocol';
 import {reviewApproval,draftObservation,followUpTarget,matchesReview,preservesDraft,sameFollowUp} from './draftReview';
 import {calendarRequest,eventFromFields,localStart,preparationSlot,validDraft as validCalendar,restoreDraft,calendarAction,calendarGate,
@@ -725,13 +725,19 @@ function Assistant({desk}:{desk?:TripDesk}) {
     // Local goal inference only. Never use this history for tool targets.
     const history=conversationContext(recentChat.current);
     const listenerStatements:string[]=[];
+    const latest=[...history].reverse().find(row=>row.role==='user');
+    // A semantic decision can finish after deletion, replacement or
+    // expiry. Keep source identity separate from model-visible wording.
+    const statements:{row:Message;body:string;scope:string;at:number;until:number}[]=[];
     if(history.length){
-      const latest=[...history].reverse().find(row=>row.role==='user');
       if(latest?.listenerScope){
         for(const row of history.slice().reverse()){
           if(row.role!=='user')continue;
           if(row.listenerScope!==latest.listenerScope||outboundLimits(row.body))break;
-          if(row.body.length<=600)listenerStatements.unshift(row.body);
+          if(row.body.length<=600&&row.at!==undefined&&row.validUntil!==undefined){
+            listenerStatements.unshift(row.body);
+            statements.push({row,body:row.body,scope:latest.listenerScope,at:row.at,until:row.validUntil});
+          }
           if(listenerStatements.length===8)break;
         }
         if(!trip&&!report&&!sheet&&!item){
@@ -757,8 +763,17 @@ function Assistant({desk}:{desk?:TripDesk}) {
     const scope=orientation(question,focus);
     const token=new AbortController();
     const ownsTurn=()=>focus.turn===handoffSequence.current;
+    const currentListener=()=>{
+      if(!statements.length)return true;
+      const now=Date.now();
+      const current=recentChat.current;
+      if([...current].reverse().find(row=>row.role==='user')!==latest)return false;
+      return statements.every(({row,body,scope,at,until})=>current.includes(row)&&row.role==='user'&&
+        row.body===body&&row.listenerScope===scope&&row.at===at&&row.validUntil===until&&
+        !row.receipt&&!row.partialResult&&!row.interfaceOnly&&at<=now&&now<until);
+    };
     const same=()=>!token.signal.aborted&&!silenceReply.current&&AppState.currentState==='active'&&ownsTurn()&&
-      report===webRef.current&&trip===missionRef.current&&item===productRef.current&&(!sheet||sheet===(workspaceSession.pending??workspaceSession.last)&&
+      currentListener()&&report===webRef.current&&trip===missionRef.current&&item===productRef.current&&(!sheet||sheet===(workspaceSession.pending??workspaceSession.last)&&
       (workspaceSession.until??0)>Date.now());
     const retire=(task?:string)=>{
       // Late private inference has no claim on the next turn's
@@ -1815,6 +1830,25 @@ function Assistant({desk}:{desk?:TripDesk}) {
   const approvedText=useRef(''),readingDraft=useRef(false);
   const approvedUntil=useRef(Infinity);
   const playbackRegister=useRef('');
+  const [,refreshPrivateCaption]=useState(0);
+  const expiringReply=savedReply.current?.transient?savedReply.current:null;
+  useEffect(()=>{
+    if(!expiringReply?.validUntil)return;
+    const until=expiringReply.validUntil;
+    let timer:ReturnType<typeof setTimeout>;
+    const expire=()=>{
+      // A new answer may have the same wording or even the same deadline.
+      if(savedReply.current!==expiringReply||approvedUntil.current!==until)return;
+      if(Date.now()<until){timer=setTimeout(expire,until-Date.now());return;}
+      approvedText.current='';approvedUntil.current=0;savedReply.current=null;
+      bindCaption(active=>active?.message===expiringReply?null:active);
+      setSpeechCaption('');setCaptionTarget('');
+      // In muted mode there may be no playback state change to rerender.
+      refreshPrivateCaption(n=>n+1);
+    };
+    timer=setTimeout(expire,Math.max(0,until-Date.now()));
+    return ()=>clearTimeout(timer);
+  },[expiringReply]);
   const recognitionDelay=useRef(-1);
   async function selectTurnVoice(register:string){
     const before=replyLocale(locale,turnLanguage.current);
@@ -2032,7 +2066,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
   }
   function playbackText(){
     const live=savedReply.current;
-    return live?.transient&&Date.now()<approvedUntil.current?live.body:status;
+    if(!live?.transient)return status;
+    return live.validUntil===approvedUntil.current&&Date.now()<approvedUntil.current?live.body:'';
   }
   function repeatVerified(){
     const text=playbackText();
@@ -3199,7 +3234,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       const aloud=approvedText.current===result&&AppState.currentState==='active'?result:'';
       // Explicitly muted text remains readable. Voice-only private
       // replies leave no duplicate text after stop, expiry or handoff.
-      setStatus((savedReply.current as LiveReply|null)?.transient&&!mutedRef.current?'':result);
+      setStatus((savedReply.current as LiveReply|null)?.transient?'':result);
       const recording=audition?Promise.resolve():recordActivity(event.current.task,event.current.outcome).catch(()=>{});
       if(mode.current!=='off' && AppState.currentState!=='active') endSession(true);
       const planned=handoff.current as SearchDraft|null;
@@ -4526,7 +4561,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     // A local answer may explain an incidental situation. Revocation has
     // already completed and no part of this turn can re-enter dispatch.
     if(removed&&!changed&&!pendingAtEntry&&!occupied()&&!silenceReply.current&&
-        !generation.current&&callContextCandidate(question)){
+        !generation.current&&(limits.adviceRequest||callContextCandidate(question))){
       const token=new AbortController();
       generation.current=token;
       const current=()=>live()&&!token.signal.aborted&&generation.current===token&&
@@ -4536,9 +4571,10 @@ function Assistant({desk}:{desk?:TripDesk}) {
         if(!current())return '';
         if(advice===true){
           event.current={task:'Local conversation',outcome:'No tool requested'};
-          const answer=await localChat(question,[],(text,until)=>{
+          const request=limits.adviceRequest??question;
+          const answer=await localChat(request,[],(text,until)=>{
             if(current())streamAnswer(text,until);
-          },true,undefined,resolveRegister(question),undefined,'advice');
+          },true,undefined,resolveRegister(request),undefined,'advice');
           return current()?answer:'';
         }
       }finally{if(generation.current===token)generation.current=null;}
@@ -5572,7 +5608,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
   function captioned(message:Message,index:number){
     return transcriptCaption(message,index===turns.length-1,captionBinding,captionTarget,speechCaption);
   }
-  const privateWords=!pending&&!silenceReply.current&&Date.now()<approvedUntil.current?
+  const privateWords=!pending&&!silenceReply.current&&AppState.currentState==='active'&&Date.now()<approvedUntil.current?
+    muted&&!captionTarget?mutedCaption(turns,savedReply.current,approvedText.current,approvedUntil.current,Date.now()):
     transientCaption(turns,savedReply.current,captionBinding,approvedText.current,captionTarget,speechCaption):'';
   const unsavedCaption=privateWords?<View style={s.theirs}>
     <Text style={s.byline}>Arman</Text>
@@ -5898,7 +5935,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
       <Button title="AI Engine" onPress={()=>openTool('AI Engine')}/>
       <OfflineVoicePanel key={failedVoice.current||spokenLocale(locale)}
         tag={failedVoice.current||spokenLocale(locale)}/></View>;
-  const sessionCopy=captionTarget?speechCaption:captionBinding?step:phase==='Listening'?partial||micHint:step||status||pending||'';
+  const sessionCopy=captionTarget?(expiringReply?privateWords:speechCaption):privateWords||(
+    captionBinding?step:phase==='Listening'?partial||micHint:step||status||pending||'');
   const plainListening=phase==='Listening'&&!micHint&&!hasActions&&voiceMode==='talk'&&!paused;
   const groupCard=group&&(!checkingWeb||groupStop.current)&&<View style={{gap:8}}>
     <Text style={d.section}>Research · {groupProgress(group).ready} of {group.rows.length} with sources</Text>
@@ -6138,7 +6176,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
         {offerSystem&&<Button title="Try system speech" onPress={()=>void listen(false,true)}/>}
       </View>}
       {!plainListening&&timingCard}
-      {(turns.length>0||!!partial)&&<Pressable accessibilityRole="button" accessibilityLabel="Read conversation transcript" style={iv.linkBox} onPress={()=>setLiveTranscript(true)}><Text style={iv.link}>Transcript</Text></Pressable>}
+      {(turns.length>0||!!partial||!!privateWords)&&<Pressable accessibilityRole="button" accessibilityLabel="Read conversation transcript" style={iv.linkBox} onPress={()=>setLiveTranscript(true)}><Text style={iv.link}>Transcript</Text></Pressable>}
     </IvoryStage>:activeVoice ? <View style={s.voicePage}>
       <ScrollView style={{flex:1,width:'100%'}} contentContainerStyle={s.compactBody} keyboardShouldPersistTaps="handled">
       <VoiceStage progress={stages.length?finishedSteps/stages.length:0} meter={speaking?playbackMeter:meter} size={Math.min(width,height*(compact?.19:.34),360)} phase={phase} title={paused?'Microphone paused':voiceLabel==='Working'?'Planning…':phase==='Idle'?'Starting microphone…':voiceLabel}/>
@@ -6173,7 +6211,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
           onScrollEndDrag={({nativeEvent:e})=>followTranscript(e.contentSize.height-e.layoutMeasurement.height-e.contentOffset.y<60)}
           onMomentumScrollEnd={({nativeEvent:e})=>followTranscript(e.contentSize.height-e.layoutMeasurement.height-e.contentOffset.y<60)}
           onLayout={positionTranscript} onContentSizeChange={positionTranscript}>
-        {!turns.length && !status && !pending && !search && <View style={s.emptyChat}>
+        {!turns.length && !status && !pending && !privateWords && !search && <View style={s.emptyChat}>
           {!compact&&!typing&&height>580&&<VoiceArt size={166} phase="Welcome"/>}
           <Text accessibilityRole="header" style={s.question}>New conversation</Text>
           {!compact&&!checkingMessage&&<View style={s.suggestions}>

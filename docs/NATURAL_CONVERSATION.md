@@ -1,8 +1,48 @@
 # Natural conversation and implied requests
 
+## Simpler conversation pipeline
+
+REAL-79 through REAL-84 govern implementation and recovery. The [revision 85 evidence](PHONE_MODEL_CATALOGUE.md#revision-85-independent-check) shows why a returned caption and a useful answer must be measured separately. Use the existing cases for regression only. The next deliverable is a working change to the Android conversation path with a matched comparison.
+
+### REAL-79 · Find where meaning is lost
+
+Freeze revision 85 and a new multilingual panel before editing. Keep a separate untouched set for the final comparison. Start implementation after taking the snapshot. Include ordinary conversation, implicit needs, constrained advice, property questions, corrected memories, language switches and independent requests alongside genuine prohibitions. Vary people, objects and phrasing. Include closely matched questions that reverse the desired effect or change which fact is requested.
+
+Compare the same model on direct generation, frozen 85 and the simpler handler with identical authorized context. Inspect the first place a helpful answer disappears or a new unsupported detail appears. Distinguish incorrect routing, bad evidence, generation, rejection, failed repair, timeout and delivery. Record stage counts, elapsed time and outcome using synthetic examples only. Keep diagnostic text out of production logs. Raw output remains an isolated reference.
+
+### REAL-80 · Shorten the normal path
+
+Start in App.resolveQuestion, deviceCall.outboundLimits, onDevice.localChat and checkMeaning. Map the model calls on a routine turn. Implement one model-generated response for ordinary low-risk conversation using the request, language preference and minimum relevant authorized context. Avoid a compulsory planner, translation and succession of model judges for each simple question. Reuse a correct first answer. Remove redundant prompts, duplicate transformations and overlapping checks where a paired comparison shows they add delay or destroy meaning. Keep the simpler path in the real handler shared by voice, text and the floating companion.
+
+Escalate to evidence selection, live research, clarification or tools only when the request requires it. Preserve source checks, consent, task isolation, interruption, private expiry, deletion, explicit prohibitions, freshness and truthful action receipts. The faster language path must have no authority to perform actions. Allow at most one targeted language repair for an identified defect within the existing deadline. Never repeat an action to improve wording. If evidence is insufficient, state the limitation or ask the smallest necessary question.
+
+### REAL-81 · Preserve the actual goal
+
+Interpret what the person needs, including the direction of a change, available resources, time, exclusions and what qualifies as success. Check advice against that goal. A suggestion that makes the original problem worse fails even when fluent. Distinguish requests for information from commands. Keep a real veto binding while answering separable safe questions. Test scope across sentence boundaries, harmless numbers, informal punctuation and mixed scripts. Do not weaken protection for contact details or expose the blocked part to tool planning.
+
+For recall, distinguish a single property from a request for the entire event. Carry the current person, corrected object and requested detail from the same authorized source. Permit a concise supported answer without adding a weekday, relationship or invented time. Verify deleted, ambiguous, expired and corrected evidence separately. A failed language check cannot revive stale facts.
+
+### REAL-82 · Generate natural Hinglish directly
+
+Use the speaker's register, perspective and script preference. Let the model choose idiomatic word order, common English terms and appropriate Hindi grammar. A brief exact fact may be enough. Preserve names, meaning, politeness, negation and speaker roles. Avoid forced mixing ratios, literal translation passes, sentence templates, transliteration as a fluency test, keyword-to-response maps and test-specific logic. Keep examples, expected answers and reviewer feedback out of production prompts.
+
+Judge whether a real listener would understand and use the result. Separate fluent-but-wrong, correct-but-awkward, false refusal and silence. Inspect actual words before and after any repair. Reject unsupported claims, preserve legitimate paraphrases and do not make the model's own approval the sole test of usefulness.
+
+### REAL-83 · Compare genuinely new multilingual candidates
+
+Use Qwen3 4B as the fixed reference. The earlier Instruct 2507 and Phi comparison is historical. Identify additional free, locally runnable multilingual instruction models with credible Hindi and mixed-language support beyond those three. Shortlist at least two alternatives and run a new eligible candidate against the reference where feasible. Verify publisher, license, download integrity, tokenizer, native template, runtime and realistic phone memory needs before evaluation. Record exclusions and continue with the next viable candidate if one cannot run. Do not switch defaults on a model name, parameter count or workstation result.
+
+Compare handler changes with the model held fixed, then compare models with the handler held fixed. Use matched evidence, cases, context and budgets and record material differences in quantization, template, device and sampler. Measure cold start, memory, first useful response, model calls and slow turns. Retain planner-off and inference-off controls. Host trials must run on D with isolated actions. Qualify any winner separately on an eligible ARM64 phone, including restart, voice, thermal behavior and use with the PC off.
+
+### REAL-84 · Show the listener outcome
+
+Report before and after counts by language and task for direct replies, useful answers, false rejection, invented details, missed constraints, unintended actions and silence. For each paired turn identify wins, regressions or ties. Score factuality, practical value, relevance and natural language separately in shuffled outputs without candidate labels. Keep previously exposed and unseen cases separate. Show representative synthetic successes and failures. Track repeated inference calls removed and latency saved. Do not claim a general improvement from a small sample or a larger test suite.
+
+Verify a single approved reply reaches speech and captions with correct cancellation and privacy across main and floating surfaces. Keep emulator rendering, simulated captions and physical audio distinct. Update the checkpoint with the code changed, source identity, comparisons, evidence gaps, running jobs and next concrete edit. If results stay flat, change the failing approach and continue independent implementation while jobs run. Do not spend a batch repeating unchanged checks or rewriting plans.
+
 ## Multilingual understanding and natural Hinglish
 
-REAL-73 through REAL-78 govern the next implementation batch. Start with the [independent revision 79 check](PHONE_MODEL_CATALOGUE.md#revision-79-independent-check). The original eight cases are regressions. Keep them out of prompts and fresh evaluation.
+REAL-73 through REAL-78 remain active. For the earlier baseline see the [independent revision 79 check](PHONE_MODEL_CATALOGUE.md#revision-79-independent-check). The original eight cases are regressions. Keep them out of prompts and fresh evaluation.
 
 ### REAL-73 · Compare multilingual candidates fairly
 

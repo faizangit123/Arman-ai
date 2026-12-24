@@ -1,6 +1,6 @@
 # Android requirements and earlier V2 decisions
 
-**[Multilingual understanding and natural Hinglish](../NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Compare English, Hindi and Hinglish conversation on both surfaces, preserving approved navigation. Record the real phone model identity, speech locale and delivery separately from emulator checks.
+**[Simpler conversation pipeline](../NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Use the same direct conversation behavior across Android surfaces. Verify caption continuity, language switches and spoken answers independently of desktop model rankings.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Apply current V6 reasoning, memory and delivery criteria to retained journeys. Keep historical flows as regression examples and verify new utterances through the production path.
 

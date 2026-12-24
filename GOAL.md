@@ -1,6 +1,6 @@
 # Arman AI | Voice-first Android assistant
 
-**[Multilingual understanding and natural Hinglish](docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Understand the speaker’s intent, answer the requested detail and offer a workable next step in natural English, Hindi or Hinglish. Measure actual listener outcomes and preserve genuine prohibitions.
+**[Simpler conversation pipeline](docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Answer the actual question naturally, including in Hinglish. Judge progress by useful answers delivered to the listener, with fewer unnecessary model calls and preserved user control.
 
 **[Reasoning, memory and dynamic tasks](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** A user can revise one fact, switch language and ask for several things at once. Arman remembers who said what, keeps unchanged details, respects privacy and reports verified outcomes naturally. Judge the model by its contribution on unseen requests and actual delivered replies.
 

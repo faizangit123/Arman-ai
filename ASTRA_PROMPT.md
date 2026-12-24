@@ -1,6 +1,6 @@
 # Arman AI · Codex GPT-6.3 Astra implementation prompt
 
-**Current implementation order** On startup, resume and compaction follow [REAL-73 through REAL-78](docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish) and the latest checklist action. This order supersedes earlier sequencing. Keep the full V6 requirements active.
+**Current implementation order** On startup, resume and compaction follow [REAL-79 through REAL-84](docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline) and the current checklist action. Use the [revision 85 evidence](docs/PHONE_MODEL_CATALOGUE.md#revision-85-independent-check) as the baseline. Earlier ordering is historical. Preserve the full V6 scope.
 
 You are the lead implementation engineer for Arman AI. Work in faizangit123/Arman-ai on branch **codex/arman-v6-voice-companion** or an up-to-date implementation descendant. Start from this branch even if the default checkout opens main. Check the remote, branch, commit and existing changes. Preserve unrelated work. If a checkout change risks losing local edits, use a clean checkout of this branch. Work directly on the real application in mobile/personal, its Android native modules, and the backend or connected clients where the user journeys require them.
 
@@ -510,8 +510,16 @@ Compare the changed handler against revision 75 on fresh multilingual conversati
 
 ## Multilingual understanding and natural Hinglish
 
-Use the [independent revision 79 check](docs/PHONE_MODEL_CATALOGUE.md#revision-79-independent-check) as a regression record. Freeze the current revision 79 code and an unseen panel. Compare pinned Qwen3 4B with Qwen3 4B Instruct 2507 and Phi-4 Mini Instruct, then evaluate another compatible free multilingual model if the evidence warrants it. Follow [REAL-73 through REAL-78](docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish). Separate model changes from handler changes and compare direct generation with what the listener receives.
+Use the [independent revision 79 check](docs/PHONE_MODEL_CATALOGUE.md#revision-79-independent-check) as a regression record. Use the saved pinned Qwen3 4B, Qwen3 4B Instruct 2507 and Phi-4 Mini Instruct comparison as historical evidence. Expand the candidate set under the current instructions. Follow [REAL-73 through REAL-78](docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish). Separate model changes from handler changes and compare direct generation with what the listener receives.
 
 While comparisons run, implement the shared semantic path in mobile/personal. Resolve the speaker's goal, requested attribute, person, negation scope, practical constraints and authority. Avoid routing discussion to actions. Protect real prohibitions and keep side effects behind deterministic checks. Carry only the relevant supported facts into a freely generated reply. Compare with constrained repair. Preserve useful responses, natural word order and code switching without hardcoded conversation. Fix failures that approve irrelevant advice or reject correct answers.
 
 Record wins and losses by language on untouched input. Keep workstation, emulator and physical phone evidence separate. No automatic model promotion on host evidence. Keep prior V6 work moving during long jobs and leave an exact recovery checkpoint.
+
+## Simpler conversation pipeline
+
+Implement [REAL-79 through REAL-84](docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline). Preserve a frozen revision 85 and untouched evaluation cases. First simplify the shared production conversation path. Let the selected model answer ordinary conversational questions directly using minimal relevant context. Remove redundant generation, translation and judgment where the evidence supports removal. Keep authorized memory, live facts, user control and external actions behind their appropriate boundaries. Preserve cancellation, privacy, truthful status and single spoken delivery.
+
+Fix requested-attribute recall, negation scope and advice that reverses the speaker's goal. Generate natural Hinglish without canned phrases, benchmark branches or forced language patterns. Compare additional free multilingual candidates beyond the previous three. Keep model choice fixed while comparing handlers and the handler fixed while comparing models. Record matched results for delivered meaning, fluency, latency and safety. A higher response count alone cannot close the checklist.
+
+Work on production code during model loads and builds. If results remain poor, isolate the first failing stage, change the approach and continue. Keep the checkpoint current across sessions. Never promote a phone model from desktop results alone.

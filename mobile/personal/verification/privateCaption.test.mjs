@@ -18,7 +18,7 @@ test('detached advice and withheld replies retain separate caption and journal e
     const fields=params.response_format?.json_schema.schema.properties;
     const content=fields?.intent?'{"intent":"advice"}':fields?.seek?
       '{"seek":"hear clearly","avoid":"","constraint":"no headset"}':
-      fields?.verdict?'{"verdict":"supported"}':line;
+      fields?.verdict?'{"verdict":"supported","contribution":"practical step","effect":"effective"}':line;
     return {ok:true,json:async()=>({choices:[{message:{content},finish_reason:cutoff&&fields?.intent?'length':'stop'}]})};
   });
   const run=async()=>auditDialogue(1,new URL('../',import.meta.url),0,async()=>({text:null}),'current',fixture);

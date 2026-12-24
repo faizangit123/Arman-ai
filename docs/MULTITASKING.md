@@ -1,6 +1,6 @@
 # Many tasks in one voice conversation
 
-**[Multilingual understanding and natural Hinglish](NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Resolve exclusions per task. A prohibition on one action must survive paraphrase and interruption while independent safe questions can proceed. Keep each reply tied to its task and evidence.
+**[Simpler conversation pipeline](NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** An independent question can be answered while an unrelated action remains blocked. Preserve task identity and scope through interruptions. Never restart a tool to repair speech.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Validate a variable number of proposed tasks with explicit dependencies. Prevent duplicate or cyclic work, run unrelated reads together and retain sibling results when a user cancels, corrects or retries one branch.
 

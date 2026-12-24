@@ -1,6 +1,6 @@
 # Android implementation plan
 
-**[Multilingual understanding and natural Hinglish](../../docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Review real outputs from the multilingual comparison across narrow and large screens. Include short attribute answers, longer advice, interruptions and transitions to the floating companion.
+**[Simpler conversation pipeline](../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Review short direct replies and longer evidence-backed answers on compact and large phones. Confirm real speech timing after the model path changes.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Exercise a request with three goals and one dependency. Show one unresolved branch, cancel a second and verify the remaining result through spoken delivery and restart.
 

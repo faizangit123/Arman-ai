@@ -12,7 +12,7 @@ test('Only final names reach the editable field, never partial or skipped phrase
 });
 test('Temporary model calls force phone-only inference and share no other history',async()=>{
   const calls=[];
-  const model=async(q,h,stream,only)=>{assert.equal(only,true);assert.equal(stream,undefined);calls.push(h);return 'answer';};
+  const model=async(q,h,stream,only)=>{assert.equal(only,true);stream('answer');calls.push(h);return 'answer';};
   const chat=temporarySession(model);
   const first=await chat.reply('First');
   first[0].body='External mutation';
@@ -28,17 +28,25 @@ test('Temporary model calls force phone-only inference and share no other histor
 });
 test('Clearing during inference drops late output and preserves a new request',async()=>{
   let finish;
-  const chat=temporarySession(async q=>q==='old'?new Promise(r=>{finish=r}):'fresh');
+  let signal;
+  const chat=temporarySession(async(q,_h,emit,_local,options)=>{
+    if(q==='old'){
+      signal=options.signal;
+      return new Promise(r=>{finish=r});
+    }
+    emit('fresh');return 'fresh';
+  });
   const late=chat.reply('old');
   await assert.rejects(chat.reply('double tap'),/Wait/);
   chat.clear();
+  assert.equal(signal.aborted,true);
   const next=await chat.reply('new');
   finish('stale');
   assert.equal(await late,undefined);
   assert.deepEqual(next.map(x=>x.body),['new','fresh']);
 });
 test('Model failure and invalid inputs do not create phantom history',async()=>{
-  const chat=temporarySession(async(q,h)=>{assert.deepEqual(h,[]);if(q==='bad')throw Error('offline');return 'ok'});
+  const chat=temporarySession(async(q,h,emit)=>{assert.deepEqual(h,[]);if(q==='bad')throw Error('offline');emit('ok');return 'ok'});
   for(const q of ['   ','x'.repeat(2001),'bad'])await assert.rejects(chat.reply(q));
   assert.equal((await chat.reply('retry')).length,2);
 });
@@ -52,4 +60,30 @@ test('Photo review uses one local image and never treats missing labels as a neg
   assert.match(await describeReviewedPhoto('local','Is there a cat?',describe),/can’t confirm/);
   assert.match(await describeReviewedPhoto('local','How old is it?',describe),/only check basic labels/);
   assert.equal(calls,3);
+});
+
+test('temporary history uses verified, scoped local pairs only and stops at exclusions',async()=>{
+  const context=[];
+  const session=temporarySession(async(_text,h,approve,local,opts)=>{
+    assert.equal(local,true);assert.equal(opts.privateSession,true);
+    context.push(h);approve('approved');return 'approved';
+  });
+  await session.reply('A rehearsal is scheduled on Friday.');
+  const display=await session.reply('Which day?');
+  assert.deepEqual(Object.keys(display[0]),['role','body']);
+  const row=context[1][0];
+  assert.ok(row.listenerScope);
+  assert.equal(row.validUntil-row.at,900000);
+  await session.reply('Do not call my sister.');
+  await session.reply('A different question.');
+  assert.deepEqual(context.slice(-2),[[],[]]);
+});
+test('temporary chat cannot publish unchecked, mismatched, duplicated or stale drafts',async()=>{
+  for(const report of [()=>{},f=>f('other'),f=>{f('result');f('result');},f=>f('result',Date.now()-1)]){
+    const session=temporarySession(async(_text,history,approve)=>{
+      assert.deepEqual(history,[]);report(approve);return 'result';
+    });
+    await assert.rejects(session.reply('test'),/Unverified/);
+    await assert.rejects(session.reply('again'),/Unverified/);
+  }
 });

@@ -1,6 +1,6 @@
 # Install Arman
 
-**[Multilingual understanding and natural Hinglish](NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Verify the installed package, active model identity and language profile after restart. Record an actual spoken mixed-language turn with the PC off before claiming independent phone quality.
+**[Simpler conversation pipeline](NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Record the installed model, package and voice. Confirm a short direct answer and a correction after restarting with the PC off. A workstation result cannot qualify a handset.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Try a harmless plan in one language, replace the activity in another and ask what you are doing and when. Check the subject and unchanged day. Then try two independent read-only requests together.
 

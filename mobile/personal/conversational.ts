@@ -19,6 +19,15 @@ export function speechChunks(text:string,limit=1800){
 // A progress utterance belongs to the live voice surface. It must never
 // stand in for the answer saved in chat, even if the two have the same text.
 export type ReplyCaption<T>={message:T;playing:boolean};
+// Muting speech must not persist a protected reply in the general status.
+// Only an explicitly muted turn may show a whole approved answer. The
+// voiced path below continues to require a confirmed Android range.
+export function mutedCaption<T extends {role:string;body:string;validUntil?:number;transient?:true}>(
+    rows:T[],current:T|null,approved:string,until:number,now:number){
+  if(!current?.transient||current.role!=='model'||rows.includes(current)||
+    !Number.isSafeInteger(until)||current.validUntil!==until||!(now<until)||current.body!==approved)return '';
+  return approved;
+}
 // A protected reply is deliberately absent from the saved transcript.
 // Reveal only the range actually reported for its active utterance.
 // Neither a matching string in old history nor a progress utterance

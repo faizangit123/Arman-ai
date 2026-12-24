@@ -26,7 +26,9 @@ def current_modules(mapping, directory, required):
     found = set()
     for source, bundled in zip(sources, contents):
         path = source.replace("\\", "/")
-        if path.endswith("checkoutEntry.tsx") or re.search(r'(?:^|/)verification/[^/]+\.(?:ts|mjs)$', path):
+        if (path.endswith("checkoutEntry.tsx") or
+                re.search(r'(?:^|/)verification/(?:.*/)?[^/]+\.(?:[cm]?[jt]sx?|json)$', path, re.I) or
+                re.search(r'(?:^|/)[^/]+\.test\.[cm]?[jt]sx?$', path, re.I)):
             raise AssertionError("Fixture or frozen comparator bundled")
         if not re.fullmatch(r"/?[\w.-]+\.tsx?", path):
             continue
@@ -85,7 +87,7 @@ def check_bundle(edition, archive):
         raise AssertionError("APK differs from generated bundle in " + edition)
     path = generated / "sourcemaps/react" / (edition + "Release") / "index.android.bundle.map"
     required = set("""
-        App.tsx OfflineLanguagePanel.tsx offlineLanguage.ts calendarRequest.ts EventComposer.tsx dialogue.ts draftReview.ts communication.ts
+        App.tsx PrivatePanels.tsx privateSession.ts OfflineLanguagePanel.tsx offlineLanguage.ts calendarRequest.ts EventComposer.tsx dialogue.ts draftReview.ts communication.ts
         mission.ts channelProof.ts conversationEvidence.ts allocation.ts allocationChange.ts tripObservations.ts briefingFacts.ts readTask.ts spokenForm.ts understanding.ts semanticReply.ts adaptive.ts qualification.ts PhoneTrialPanel.tsx
         PhoneModelPanel.tsx onDevice.ts contextFacts.ts productReview.ts phoneTrial.ts presence.ts
         assistant.ts turnTiming.ts goalPlan.ts marketplace.ts conversationPlan.ts webResearch.ts
@@ -99,10 +101,31 @@ def check_bundle(edition, archive):
     print(edition, len(matched), "top-level production sources match the map and APK bundle matches Gradle")
 
 
+def isolated_assets(names):
+    # Synthetic cases contain complete prompts and can never ship as
+    # application data. The bundle map alone cannot account for assets
+    # copied into a package by a native build step.
+    seen = set()
+    for name in names:
+        path = name.replace("\\", "/").lower()
+        if path in seen and (path.startswith("assets/") or path.startswith("lib/")):
+            raise AssertionError("Duplicate runtime asset")
+        seen.add(path)
+        if not path.startswith(("assets/", "res/raw/")):
+            continue
+        parts = path.split("/")
+        if ("verification" in parts or ".." in parts or
+                parts[-1] in {"multilingual.json", "independent-flags.json", "direct-results.json",
+                               "partial.jsonl", "languagecases.mjs", "worker.log"} or
+                path.endswith((".gguf.part", ".safetensors", ".onnx.part"))):
+            raise AssertionError("Unexpected evaluation data or incomplete model in review package")
+
+
 def standalone_assets(edition, current=False):
     directory = Path(__file__).resolve().parents[2] / "design/v6/review-apks"
     apk = directory / ("Arman-V7-" + edition + "-emulator.apk")
     with zipfile.ZipFile(apk) as z:
+        isolated_assets(z.namelist())
         name = "assets/SmolLM2-360M-Instruct-Q4_K_M.gguf"
         expected = "2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2"
         if [p for p in z.namelist() if p.lower().endswith(".gguf")] != [name]:

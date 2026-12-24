@@ -1,6 +1,6 @@
 # V6 Android implementation notes
 
-**[Multilingual understanding and natural Hinglish](../../docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Expose a single approved response to the active surface. Support short and long mixed-language replies without leaking draft, retry or candidate comparison text.
+**[Simpler conversation pipeline](../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Expose only the approved answer to the active surface. Keep background checks invisible, preserve interruption and hand off a turn without restarting generation.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Pass the current goal, owner, fact revision and evidence status into the overlay. On return, reconcile superseded actions before displaying a completion state.
 

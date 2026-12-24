@@ -1,6 +1,6 @@
 # Private Android review build
 
-**[Multilingual understanding and natural Hinglish](../../docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Record source identity, edition, runtime, model and language when comparing builds. A verified package alone cannot establish the quality of a spoken conversation.
+**[Simpler conversation pipeline](../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Match each reviewed edition to its source and active model. Measure time to first useful audio separately from build success and caption display.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Record the serving model and source revision. Keep packaging separate from cold latency comparisons. Verify the correct source, speech and research bridges in both review editions.
 

@@ -1,6 +1,6 @@
 # Arman AI · V6 design and implementation
 
-**[Multilingual understanding and natural Hinglish](../../docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Use authentic candidate replies to check V6 layouts, voice states and continuity. Keep example copy out of production reasoning and distinguish visual review from verified language quality.
+**[Simpler conversation pipeline](../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Preserve the approved visuals while reducing unnecessary waiting. Use genuine generated responses in reviews and keep illustrative dialogue separate from the application.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep the approved character and styling. Drive feedback from actual branch status and validated playback as conversation changes language or focus.
 

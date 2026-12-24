@@ -30,7 +30,15 @@ test('mail readback skips attachment payloads and chunks long speech without los
   assert.ok(chunks.length>1 && chunks.every(c=>c.length<=1800));
 });
 
-import {captionPlayback,transcriptCaption,transientCaption} from './conversational.ts';
+import {captionPlayback,transcriptCaption,transientCaption,mutedCaption} from './conversational.ts';
+test('muted private text requires its original expiry, approval and an unsaved message',()=>{
+  const m={role:'model',transient:true,validUntil:6100,body:'private sample'};
+  assert.equal(mutedCaption([],m,m.body,6100,6099),m.body);
+  for(const args of [[[m],m,m.body,6100,5100],[[],m,'unrelated',6100,5100],
+    [[],m,m.body,6200,5100],[[],m,m.body,6100,6100],[[],null,m.body,6100,5100],
+    [[],{...m,role:'user'},m.body,6100,5100],[[],{...m,transient:false},m.body,6100,5100],
+    [[],{...m,validUntil:Infinity},m.body,Infinity,5100]])assert.equal(mutedCaption(...args),'');
+});
 test('captions wait for playback, use UTF-16 ranges and finish the last word',()=>{
   const c=captionPlayback('अगली मीटिंग 📅 3:30 बजे।');
   assert.equal(c.range(2),'');

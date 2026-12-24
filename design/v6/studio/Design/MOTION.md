@@ -1,6 +1,6 @@
 # Motion, rig and physical direction
 
-**[Multilingual understanding and natural Hinglish](../../../../docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Follow real audio timing across language switches, hesitations and interruptions. Keep rejected drafts and rephrasing attempts out of visible speech motion.
+**[Simpler conversation pipeline](../../../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Tie speaking motion to real audio boundaries. Do not animate internal rewording or delay a short answer to fit a fixed transition.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Tie speech motion to the active audio turn. A late branch can update its result without restarting an old speaking animation. Preserve reduced-motion behavior.
 

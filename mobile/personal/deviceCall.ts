@@ -38,10 +38,36 @@ export type PrivacyField=typeof privacyFields[number][0];
 const speakerBoundary=/(?:\b(?:h[au]m(?:a{1,2}r[ey])?|aapas|mere\s+(?:aur|or)\s+(?:aap|tum|tere|tumhare|aapke))(?:\s+(?:hi|dono[n]?|ke|ki|mein|bas|sirf)){0,4}\s+b(?:ee|i)ch\b|\bbetween\s+(?:the\s+)?(?:two\s+of\s+us|us\s+(?:two|both))\b|(?:हम(?:ारे)?|आपस|मेरे और (?:आप|तुम|तुम्हारे|तेरे))(?:\s+(?:ही|दोनों|के|की|में|बस|सिर्फ)){0,4}\s+बीच)/iu;
 const confidential=(s:string)=>protectedField.test(s)&&(speakerBoundary.test(s)||restricted.test(s)&&(preserve.test(s)||
   /between (?:us|you and me|me and you)|(?:is|are) (?:private|confidential|secret)|हमारे बीच|निजी है|गोपनीय है/iu.test(s)));
+// Resolve grammatical attachment without granting capability access.
+// This is a lower bound on definite prohibitions. Ambiguous references
+// still veto every outbound tool and never enter public retrieval.
+function directedVeto(clause:string){
+  const marker=negative.exec(clause);
+  if(!marker)return false;
+  const left=clause.slice(0,marker.index).trim();
+  const right=clause.slice(marker.index+marker[0].length).trim();
+  const before=voiceCall.test(left)||prohibitsCall(clause)&&
+    /(?:^|\s)(?:phone|fone|फ़?ोन)(?=\s|$)/iu.test(left);
+  if(/^(?:phone|fone)\b/iu.test(right)&&prohibitsCall(clause))return true;
+  const after=voiceCall.exec(right);
+  // Negative operator governing the communication predicate, or a
+  // negative light verb after its object in head-final languages.
+  if(after&&(!right.slice(0,after.index).trim()||/^(?:ever\s+)?(?:make|place|start|dial|return|receive|take)\b/iu.test(right)))return true;
+  return before&&(!right||/^(?:kar|lag|mil|कर|लगा|मिल)/iu.test(right)||
+    /(?:^|\s)(?:mat|मत|ना|न|never|stop)$/iu.test(marker[0].trim()));
+}
+const sensitivePassage=/[\p{N}\p{Cf}@:/\\“”"‘’]/u;
+const explicitContact=(s:string)=>privateObject.test(s)||restricted.test(s)||disclose.test(s)||confidential(s);
+
 export function outboundLimits(input:string){
   const text=input.normalize('NFC').replace(/[\u200b-\u200f\ufeff]/gu,'').replace(/[“"][^”"]*[”"]|‘[^’]*’/gu,' ').trim();
-  if(!negative.test(text)&&!confidential(text)||quotedRequest(text)||discussionOnly(text)||
-    /^(?:if |suppose |what if |अगर |यदि |agar )/iu.test(text))return;
+  if(!negative.test(text)&&!confidential(text))return;
+  const sentences=text.split(/[.!?।。！？\n]+/u).map(s=>s.trim()).filter(Boolean);
+  // A quotation or hypothetical cannot erase a separate real veto.
+  const mention=(s:string)=>quotedRequest(s)||discussionOnly(s)||
+    /^(?:if |suppose |what if |अगर |यदि |agar )/iu.test(s);
+  if(mention(text)&&!sentences.some(s=>!mention(s)&&(confidential(s)||
+    negative.test(s)&&(prohibitsCall(s)||disclose.test(s)))))return;
   let call=false,sharing=confidential(text);
   const independent:string[]=[];
   const transfers=/\b(?:shar(?:e|ing)|send(?:ing)?|forward\w*|disclos\w*|post(?:ing)?|upload\w*|reveal\w*|messages?|texts?|emails?|sms|whatsapp|bhej\w*)\b|साझा|भेज|शेयर|मैसेज|संदेश/iu;
@@ -67,7 +93,21 @@ export function outboundLimits(input:string){
   const positive=parts.length===2&&parts.filter(denied).length===1?
     parts.find(c=>!denied(c))?.replace(/^[,; ]+|[,.!?;। ]+$/gu,''):undefined;
   const fields=sharing&&confidential(text)?privacyFields.filter(([,pattern])=>pattern.test(text)).map(([field])=>field):[];
-  return {call,sharing,...fields.length?{fields}:{},independent:remaining,
+  // A separable question can be considered by the local advice-only
+  // decoder. No destination, private fact or vetoed clause accompanies
+  // it. Never let the remainder re-enter planning or the journal.
+  // A resource constraint may itself be a negative sentence. Pass
+  // one contiguous, entirely nonsensitive span, or nothing. Picking
+  // just the question risks losing a limit on the proposed method.
+  const excluded=sentences.map(s=>directedVeto(s)||confidential(s)||negative.test(s)&&reveals(s));
+  const first=excluded.indexOf(false),last=excluded.lastIndexOf(false);
+  const separate=first<0?[]:sentences.slice(first,last+1);
+  const detached=excluded.includes(true)&&!excluded.slice(first,last+1).includes(true)&&
+    separate.length>0&&separate.every(s=>!explicitContact(s)&&!sensitivePassage.test(s)&&
+      !voiceCall.test(s)&&!prohibitsCall(s)&&!transfers.test(s));
+  const adviceRequest=detached&&!sensitivePassage.test(input)&&!positive&&text.length<=640?
+    separate.join('. '):undefined;
+  return {call,sharing,...adviceRequest?{adviceRequest}:{},...fields.length?{fields}:{},independent:remaining,
     localRequest:positive&&remaining.some(c=>c.replace(/[,.!?;। ]+$/gu,'')===positive)?positive:undefined};
 }
 
@@ -75,14 +115,14 @@ export function outboundLimits(input:string){
 // sentence. This gate only permits a second, local reading of intent.
 // It never changes the veto, strips a clause or grants an action.
 export function callContextCandidate(input:string){
-  if(input.length>640||/[\p{N}\p{Cf}@:/\\“”"‘’]/u.test(input))return false;
+  if(input.length>640||sensitivePassage.test(input))return false;
   const limits=outboundLimits(input);
   if(!limits?.call||limits.sharing||limits.localRequest)return false;
   const text=input.normalize('NFC');
-  if(privateObject.test(text)||restricted.test(text)||disclose.test(text)||confidential(text))return false;
-  const parts=text.split(/[.!?।。！？\n]+/u).map(s=>s.trim()).filter(Boolean);
-  return parts.length>1&&parts.some(part=>voiceCall.test(part))&&
-    parts.some(part=>negative.test(part))&&!parts.some(prohibitsCall);
+  if(explicitContact(text))return false;
+  const parts=text.split(/[.!?।。！？,;\n]+/u).map(s=>s.trim()).filter(Boolean);
+  return parts.some(part=>voiceCall.test(part))&&parts.some(part=>negative.test(part))&&
+    !parts.some(directedVeto);
 }
 
 export function independentCount(text:string){

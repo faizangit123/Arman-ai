@@ -1,6 +1,6 @@
 # Android comparison and acceptance
 
-**[Multilingual understanding and natural Hinglish](../../../../docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Test an attribute question after a correction and practical advice mentioning an action. Verify a relevant answer with no spurious action UI and no duplicate speech.
+**[Simpler conversation pipeline](../../../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Confirm one approved utterance, no duplicate action and no exposure of a discarded draft. Evaluate the advice itself against the stated goal.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Fail review when an answer recalls a replaced topic, attributes the listener’s plan to Arman or presents a pending branch as complete. Verify interruption on actual audio.
 

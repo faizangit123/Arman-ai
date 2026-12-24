@@ -1,6 +1,6 @@
 # V6 character production files
 
-**[Multilingual understanding and natural Hinglish](../../../docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Compare authentic approved multilingual replies at different lengths. Keep preview fixtures isolated from production prompts and model qualification.
+**[Simpler conversation pipeline](../../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Use anonymized or synthetic approved responses when previewing the interaction. Keep benchmark inputs and expected answers out of runtime prompts.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Exercise an interrupted multilingual sequence with out-of-order results. Compare studio cues with actual runtime playback before recording acceptance.
 

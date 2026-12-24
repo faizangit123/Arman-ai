@@ -1,6 +1,6 @@
 # Arman AI · V6 design handoff
 
-**[Multilingual understanding and natural Hinglish](../../../docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Review Roman Hindi, Devanagari and mixed English with flexible text size. Keep names, negation and the requested property readable on compact screens.
+**[Simpler conversation pipeline](../../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Check one-word property answers and natural mixed sentences at varied font sizes. Keep the requested detail and negative constraints readable.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Verify the approved V6 layout with an unpunctuated multi-part request, a short Hinglish clarification and a corrected Hindi answer on small and large screens.
 

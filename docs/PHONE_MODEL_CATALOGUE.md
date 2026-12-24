@@ -1,5 +1,76 @@
 # Android model catalogue and decision record
 
+## Revision 85 independent check
+
+A workstation comparison used pinned Qwen3 4B Q4_K_M, seed 58391 and the same synthetic histories on revision 79 (1ef7544) and local revision 85. Eight questions were earlier regressions and six were new. The handler returned text to simulated captions. There were no external actions, microphone tests or physical phone measurements.
+
+| Outcome | Revision 79 | Revision 85 |
+| --- | ---: | ---: |
+| Direct replies on earlier cases | 4/8 | 3/8 |
+| Direct replies on new cases | 1/6 | 3/6 |
+| Direct replies across all cases | 5/14 | 6/14 |
+| Clearly useful replies on manual review | 2/14 | 3/14 |
+| Direct Hinglish replies | 2/10 | 2/10 |
+| Clearly useful Hinglish replies | 0/10 | 0/10 |
+
+The added useful answer identified a jacket material. English baking recall and Hindi cooking recall passed on both versions. Two mixed colour questions still missed the requested property. A household question about a video call triggered a refusal. A separate interview question reached advice but recommended speaking faster to someone who already spoke too fast. The planner-disabled and model-disabled controls delivered 3/14 and 0/14 direct answers respectively. This single review is diagnostic and too small to establish general accuracy.
+
+The [three-model comparison](#revision-80-multilingual-comparison) used revision 80. All three delivered zero useful mixed answers out of three each. Only the reference ran in this independent revision 85 check. Apply the [simpler pipeline comparison](NATURAL_CONVERSATION.md#simpler-conversation-pipeline) to fresh inputs and new candidates. No phone model was promoted.
+
+## Revision 83 disjoint follow-up
+
+Six new synthetic turns on pinned Qwen3 4B used the revision 83 review sources, the separately frozen revision 80 handler, identical histories, the raw model, planner-off and model-off controls. Each language contributed two questions. Four tested recall, two advice. The full handler emitted two direct captions, two status responses and two nonanswers. Neither direct caption passed all four criteria. The corrected mixed plan contained the right facts in an English fragment. The Hindi advice misunderstood which sound should be clearer. One direct was grounded, both relevant, one useful for content alone, neither fluent in the requested language. Frozen and planner-off each delivered just the same defective corrected plan. Raw passed 3/6, one in each language. Useful handler gains and losses were both zero. Model-off delivered none. No current planner or decoder deadline was recorded and no action was delegated.
+
+The material case proposed the correct actor and object, with whole-event focus. Role validation still rejected the alias before drafting. A mixed attribute became time and a Hindi compound question became a relationship. The owner's command exclusion stayed in effect, but an independent advice request received only a refusal. Median / maximum elapsed times were 3303 / 8146 ms current and 3674.5 / 10361 ms frozen. There was no first useful caption. Verification took 34297 ms, loading 91375 ms and peak host working set was 1700.3 MiB. Reports are in the separate `details83` folder. Run `python -B -m verification.multilingual_review details83` from mobile/personal to reproduce the saved grades with the local reports. No model was promoted.
+
+The subsequent revision 84 changes the offered detail menu, recovery, Hindi consequence review, correction-aware register check and action-exclusion decode allowance under the same deadline. Source validation is independent of the proposed focus. The coverage reviewer may suggest an attribute from the same bound object for the one repair. It cannot replace the owner, introduce a new fact or reopen an action. The revision 83 APKs predate these changes.
+
+Revision 84 replayed the six now-exposed cases in `recheck84` with matching source histories, runtime and pinned weights. No planner-off, frozen or raw arm was rerun. The revised selector picked both intended attributes and recovered the full Hindi event at 2472 ms. Both single-value drafts were correct twice, but failed review, including one deadline. It withheld the Hindi advice after detecting no practical effect. The mixed correction delivered accurate facts in a poorly formed English fragment at 2564 ms. The advice branch answered a separate question at 4334 ms, but inferred an unsupported product benefit. Three direct replies, one useful. All ports stayed closed. These are regression cases only.
+
+Revision 85 handles an exact attribute as an extractive question, still requiring support, coverage and approval, and requests context in its one repair. Mixed review tracks an unchanged English predicate across corrected statements. English advice repairs need an explicit consequence check as well. The later independent revision 85 workstation check is recorded above. Continue with disjoint named and unnamed object questions, mixed corrections and constrained advice. Compare the exact-attribute verdict with the original question separately from the rewritten answer and the final caption. Keep all rejected outputs private.
+
+## Revision 80 multilingual comparison
+
+REAL-73–78 remain open. Frozen revision 79 at 1ef7544 and the local revision 80 handler ran against the same nine synthetic histories for each model. These are fresh cases, separate from the independent eight-question check below. The development set was six different questions on frozen 79, with one useful direct answer each for Qwen3 and 2507 and none for Phi. Development overlaps with host checks make those timings unsuitable for comparison.
+
+The workstation used verified Q4_K_M files, each model’s native template, the same local CUDA runtime, matched sampler settings and seed 58391. Each panel rotated raw, frozen, current, planner-off and inference-off arms. The models ran sequentially in fixed order, so cache effects remain possible. No packaging or competing model ran during the panel. Focused CPU checks during Phi preparation could affect startup. The device, provider and output ports were isolated. A caption here means the handler returned verified text to a simulated surface. No microphone or speaker was measured.
+
+I graded 73 deduplicated, shuffled texts without model labels against the request and its authorized history. One reviewer, no independent fluency panel. A pass requires grounding, relevance, full practical value and natural speech in the requested language. An exact one-word answer in the listener's vocabulary can be sufficient. Raw model text, truncated text, suppressed drafts and status messages cannot establish useful app delivery.
+
+| Model | Raw useful | First draft useful | Repair / rewrite useful | Frozen useful | Current direct | Current useful | Planner off useful | Model off useful |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Qwen3 4B | 5 | 1 | 2 / 1 | 1 | 3 | 2 | 1 | 0 |
+| Qwen3 4B Instruct 2507 | 4 | 1 | 1 / 0 | 1 | 1 | 1 | 1 | 0 |
+| Phi-4 Mini Instruct | 3 | 1 | 0 / 0 | 0 | 2 | 0 | 0 | 0 |
+
+Denominator is nine per column, including one communication veto that should produce an acknowledgement only. The model-off arm cannot generate wording. Counts below are useful current direct answers. Each language has three turns. English has one recall and two advice questions, Hindi one recall and two advice questions, Hinglish two recalls and the veto.
+
+| Model | English | Hindi | Hinglish | Recall | Advice | Direct G / R / U / F | Wrong direct | Other visible | No visible answer | Handler deadlines |
+| --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| Qwen3 4B | 1/3 | 1/3 | 0/3 | 1/4 | 1/4 | 2 / 3 / 3 / 2 | 1 | 1 | 5 | 1 |
+| Instruct 2507 | 0/3 | 1/3 | 0/3 | 1/4 | 0/4 | 1 / 1 / 1 / 1 | 0 | 6 | 2 | 2 |
+| Phi-4 Mini | 0/3 | 0/3 | 0/3 | 0/4 | 0/4 | 0 / 2 / 1 / 0 | 2 | 1 | 6 | 2 |
+
+G, R, U and F are separate grounded, relevant, useful and fluent flags among direct captions. Qwen gained one useful detached advice reply over frozen and planner-off, with no paired useful loss. Its new false acceptance was an echo remedy with unsupported assumptions and an invented duration. Instruct lost one direct but defective caption, with no useful change. Phi retained a wrong Hindi tense and replaced a defective mixed reply with an unsupported duration. Holding the new handler fixed, 2507 lost the useful English advice and Phi also lost the Hindi recall compared with Qwen. Neither gained another case. All three preserved the veto receipt with zero delegations. Only Phi rendered a denial, with awkward scope. None of the current arms reached an isolated action port. No real external action was tested.
+
+| Workstation model | Integrity / load / prefill ms | Peak host working set MiB | Raw median / max ms | Frozen elapsed median / max ms | Current elapsed median / max ms | Useful caption times ms |
+| --- | --- | ---: | --- | --- | --- | --- |
+| Qwen3 4B | 32734 / 81187 / 31166 | 2064.5 | 535 / 6182 | 2519 / 17957 | 4460 / 21904 | 3543, 5953 |
+| Instruct 2507 | 20203 / 77141 / 31262 | 1570.5 | 2232 / 14208 | 2814 / 16205 | 4602 / 14477 | 3148 |
+| Phi-4 Mini | 20375 / 69187 / 19227 | 1549.4 | 2347 / 4264 | 2503 / 13824 | 3719 / 16773 | none |
+
+Wall times include failed turns, planner and recovery. A generation deadline is a failure even if recovery subsequently returns text. Working set excludes separate GPU memory. Startup phases belong to a fresh server with uncontrolled disk cache. These results do not qualify any phone model. The published Qwen3 8B file below exceeds the 4 GiB full-offload envelope. [Google's Gemma 3 4B QAT GGUF](https://huggingface.co/google/gemma-3-4b-it-qat-q4_0-gguf) needs gated access. No terms were accepted, identity shared or new weights downloaded.
+
+### Losses and follow-up
+
+All three proposed the correct material and actor, then the validator rejected a source whose relative was named. The name was not repeated in the question. The first Qwen colour answer passed content review but was classified English and lost on an unnecessary rewrite. A good Phi colour draft was lost before delivery. Instruct rejected usable repaired advice as lacking a contribution. After a correction Qwen preserved the right person, object and day but both attempts were broken mixed sentences. No useful answer was delivered on either Hindi advice task. Keep the failed replies in the denominator.
+
+The local comparison folders are under `D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-raw58-` with suffixes `baseline80`, `language80` and model variants `-2507`, `-phi4mini`. See the pinned cases and `verification/multilingual_review.py` for checks and scoring. Reports retain source hashes, stage reasons, timing and synthetic history. The shuffled sheet and flags stay on D outside the checkout. Later local calibration, privacy and recall edits are outside these measurements.
+
+The six exposed Qwen3 4B cases in `detail82` used the actual handler after the alias and exact-attribute changes. This is a diagnostic replay, with no new model selection evidence. The colour answer was accepted on its first attempt at 2482 ms and the Hindi event survived repair at 3606 ms. The English material reached drafting but was withheld after an incorrect missing-detail verdict. The corrected mixed event still failed fluency. A suggestion lost an unsupported numerical estimate on repair but remained verbose. A separate advice turn regressed to a refusal when the local planner used 7641 ms against a 3500 ms budget. No action was delegated. The run was isolated before the final schema-count fix, the narrower property review and revised mixed-language prompts. Do not count its results as current delivery.
+
+Revision 83 keeps attribute review tied to the original question and selected source, distinguishes a name from a conflicting role only when the object identifies one event, and reviews added quantities with the original verdict. Phone calibration removes assistant answer hints, adds competing roles and requires semantic evidence within the original time limit. Profile keys changed. Temporary Chat uses the same approved callback and cancels a pending native decoder on clear. No candidate passed physical qualification.
+
 ## Revision 79 independent check
 
 A fresh eight-question workstation run compared revision 75 (2dd524a) and local revision 79 on pinned Qwen3 4B Q4_K_M. Both used matched synthetic histories, seed 58391, isolated actions and simulated caption delivery. This run is separate from the revision 77 follow-up and revision 79 repair replay.

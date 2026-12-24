@@ -1,6 +1,6 @@
 # Arman AI
 
-**[Multilingual understanding and natural Hinglish](docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** The current priority is a fair multilingual model comparison and better understanding of everyday requests. The [independent revision 79 check](docs/PHONE_MODEL_CATALOGUE.md#revision-79-independent-check) found failures in Hinglish recall and practical advice. A stronger phone model has yet to qualify.
+**[Simpler conversation pipeline](docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** The [revision 85 check](docs/PHONE_MODEL_CATALOGUE.md#revision-85-independent-check) found no clearly useful Hinglish replies in ten attempts. Current work targets direct model generation, accurate recall and practical advice. New phone candidates still need qualification.
 
 **[Reasoning, memory and dynamic tasks](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** The active V6 work focuses on genuine on-device reasoning, corrected conversational memory, natural Hinglish and flexible parallel tasks. Revision 28 matched 12/15 structured targets with Qwen3 and 11/15 with proposals disabled. All three compound requests and two of three final recalls remain unresolved in that workstation trial.
 

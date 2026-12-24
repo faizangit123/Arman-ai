@@ -102,6 +102,8 @@ def peak_mib(process):
 # Local archived controls, pinned separately from the model weights. Hash
 # the complete source set, including names, before and after an evaluation.
 CONTROL_DIGESTS = {
+    '80aa': 'd630ea02abdd5879ea95840b46b1a42a4fa6657ded02b9a52fe71ece422c31de',
+    '1ef7544': 'e4201310feedcd4dd278a5a0de449f9ceea1f05b0dd9fc08bfd9e3a1cc034237',
     '2dd524a': '16e1964ffa387a915ae1f6a05c07df21ecbc3dffca8ae4f013d041fa46f68b08',
     '69aa': '63518b611d274d33767f97156bc01490cd799bc12d3c53db823cb3006f12a021',
     'c37b121': 'cc33e154d382589492ed5fd2b6e250292fb4524a9650cc07f11e7155c75831a8',
@@ -133,7 +135,7 @@ def intervention_inputs(rows,tag):
 
 
 def run(tag,paired=False,confirm=None):
-    if confirm and (not paired or tag!='four' and confirm!='warm69'):
+    if confirm and (not paired or tag!='four' and confirm not in ('warm69','baseline80','language80')):
         raise ValueError('Use the pinned paired profile for confirmation')
     if tag=='four' and not paired:
         raise ValueError('Use the pinned paired profile')
@@ -143,7 +145,7 @@ def run(tag,paired=False,confirm=None):
         raise RuntimeError('Isolated D profile required')
     root = Path('D:/AV7-build/cache/arman-candidates')
     artifact = root/name
-    prior_id = '2dd524a' if confirm in ('grounded76','followup77','repair78','bounded79') else '69aa' if confirm in ('listener70','listener71','listener72','regression73','anchor74') else 'c37b121' if confirm in ('transfer65','wording66','continuation67','spoken68','review69','warm69') else '61aa' if confirm in ('pilot62','pilot63') else '188f19c' if paired else '8bf5367'
+    prior_id = '80aa' if confirm in ('details83','recheck84') else '1ef7544' if confirm in ('baseline80','language80','detail82') else '2dd524a' if confirm in ('grounded76','followup77','repair78','bounded79') else '69aa' if confirm in ('listener70','listener71','listener72','regression73','anchor74') else 'c37b121' if confirm in ('transfer65','wording66','continuation67','spoken68','review69','warm69') else '61aa' if confirm in ('pilot62','pilot63') else '188f19c' if paired else '8bf5367'
     prior = scratch/('arman-frozen-'+prior_id)
     if paired and control_digest(prior)!=CONTROL_DIGESTS[prior_id]:
         raise RuntimeError('Unmatched frozen application sources')
@@ -158,12 +160,20 @@ def run(tag,paired=False,confirm=None):
         raise FileExistsError('Existing comparison. Inspect the prior report or partial log before a new run.')
     sources=fingerprint()
     if paired:
-        for filename in ('pairedCases.mjs','confirmationCases.mjs','holdoutCases.mjs','mixedCases.mjs','registerCases.mjs','transferCases.mjs','wordingCases.mjs','continuationCases.mjs','spokenCases.mjs','listenerCases.mjs','confirmation71.mjs','listenerFollowup.mjs','groundedCases.mjs','groundedFollowup.mjs','pairedDialogue.mjs','dialogueAudit.mjs','meaningAudit.mjs','probeOutcomes.mjs'):
+        for filename in ('pairedCases.mjs','confirmationCases.mjs','holdoutCases.mjs','mixedCases.mjs','registerCases.mjs','transferCases.mjs','wordingCases.mjs','continuationCases.mjs','spokenCases.mjs','listenerCases.mjs','confirmation71.mjs','listenerFollowup.mjs','groundedCases.mjs','groundedFollowup.mjs','languageCases.mjs','detailCases.mjs','pairedDialogue.mjs','dialogueAudit.mjs','meaningAudit.mjs','probeOutcomes.mjs'):
             sources[filename]=hashlib.sha256(Path(__file__).with_name(filename).read_bytes()).hexdigest()
+    if confirm in ('details83','recheck84') and (sources['detailCases.mjs']!='eb9c4d0092a2cce12eedac7d73793e28cf041a35cd360ad6fc3ea11cb041792b' or
+            confirm=='details83' and control_digest(Path(__file__).resolve().parent.parent)!='35d05effc1e1ef4c4f80be00b36fa2df082d5c0084d8f96b9bd3345e85ff00a2'):
+        raise ValueError('Changed follow-up cases or handler')
     if confirm in ('followup77','repair78','bounded79') and sources['groundedFollowup.mjs']!='ce4cb254779a43141d09cf71efdf51521e117d8644c6ce481fdab2ec00bf1013':
         raise ValueError('Changed follow-up fixture')
     if confirm in ('grounded76','repair78','bounded79') and sources['groundedCases.mjs']!='2cc6fa29e196d3ab1a445330cc4a008c892e73576192f86ba203b6d0030ab26c':
         raise ValueError('Changed grounded fixture')
+    if confirm in ('baseline80','language80','detail82'):
+        if sources['languageCases.mjs']!='2a87742b36709947112ebdc0a49adf3d90bd319052d4ccc2f7e0e4af281bdacb':
+            raise ValueError('Changed language fixture')
+        if confirm=='baseline80' and control_digest(Path(__file__).resolve().parent.parent)!=CONTROL_DIGESTS[prior_id]:
+            raise ValueError('Development panel requires frozen handler')
     control=None
     if tag!='four':
         [control]=json.loads((panel/'direct-results.json').read_text())
@@ -206,7 +216,7 @@ def run(tag,paired=False,confirm=None):
     result = dict(frozen=prior_id, frozen_sha256=CONTROL_DIGESTS.get(prior_id), model=tag, weights=pin, integrity_ms=integrity, source_sha256=sources,
                   format=info, runtime_sha256=hashlib.sha256(runner.read_bytes()).hexdigest(),
                   loader='buffered', android_audio='unverified')
-    if confirm=='warm69' and control and control.get('runtime_sha256')!=result['runtime_sha256']:
+    if confirm in ('warm69','baseline80','language80') and control and control.get('runtime_sha256')!=result['runtime_sha256']:
         raise ValueError('Changed runtime')
     with (directory/'worker.log').open('x') as log:
         start = time.monotonic()
@@ -275,12 +285,12 @@ def run(tag,paired=False,confirm=None):
                 start,_=sessions[-1]['dialogue']['current']
                 if start.get('saved') or start.get('published') or start.get('returnedToCaption'):
                     raise ValueError('Stopped draft escaped')
-            if confirm in ('repair78','bounded79'):
+            if confirm in ('repair78','bounded79','detail82','recheck84'):
                 result['regression_only']=True
                 if any(row['order']!=['current'] or set(row['dialogue'])!={'current'} or 'raw' in row for row in sessions):
                     raise ValueError('Unexpected repair arms')
-            expected={'bounded79':(4,4),'repair78':(6,6),'followup77':(8,8),'grounded76':(11,12),'anchor74':(3,4),'regression73':(4,4),'listener72':(5,5),'listener71':(5,5),'listener70':(6,7),'warm69':(0,0),'review69':(0,0),'spoken68':(5,5),'continuation67':(5,5),'wording66':(5,5),'transfer65':(9,10)}.get(confirm,(4,4) if confirm else (8,10))
-            if paired and (len(sessions),sum(len(s['dialogue']['current'] if confirm in ('regression73','anchor74','repair78','bounded79') else s['raw']) for s in sessions))!=expected:
+            expected={'recheck84':(6,6),'details83':(6,6),'detail82':(6,6),'baseline80':(6,6),'language80':(9,9),'bounded79':(4,4),'repair78':(6,6),'followup77':(8,8),'grounded76':(11,12),'anchor74':(3,4),'regression73':(4,4),'listener72':(5,5),'listener71':(5,5),'listener70':(6,7),'warm69':(0,0),'review69':(0,0),'spoken68':(5,5),'continuation67':(5,5),'wording66':(5,5),'transfer65':(9,10)}.get(confirm,(4,4) if confirm else (8,10))
+            if paired and (len(sessions),sum(len(s['dialogue']['current'] if confirm in ('regression73','anchor74','repair78','bounded79','detail82','recheck84') else s['raw']) for s in sessions))!=expected:
                 raise RuntimeError('Incomplete paired trial')
             if control is not None and len(sessions)!=len(control['outputs']):
                 raise RuntimeError('Missing controls')
@@ -322,6 +332,11 @@ if __name__=='__main__':
     panel.add_argument('--holdout', dest='confirm', action='store_const', const='holdout')
     panel.add_argument('--mixed', dest='confirm', action='store_const', const='pilot62')
     panel.add_argument('--warm-review', dest='confirm', action='store_const', const='warm69')
+    panel.add_argument('--language-baseline', dest='confirm', action='store_const', const='baseline80')
+    panel.add_argument('--recheck-details', dest='confirm', action='store_const', const='recheck84')
+    panel.add_argument('--details', dest='confirm', action='store_const', const='details83')
+    panel.add_argument('--detail-regression', dest='confirm', action='store_const', const='detail82')
+    panel.add_argument('--language', dest='confirm', action='store_const', const='language80')
     panel.add_argument('--bounded-regression', dest='confirm', action='store_const', const='bounded79')
     panel.add_argument('--repair-regression', dest='confirm', action='store_const', const='repair78')
     panel.add_argument('--grounded-followup', dest='confirm', action='store_const', const='followup77')

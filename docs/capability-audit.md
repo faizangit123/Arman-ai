@@ -1,6 +1,6 @@
 # Arman capability summary
 
-**[Multilingual understanding and natural Hinglish](NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Report revision 79 direct delivery separately from useful answers. Track semantic routing, requested attributes, unsupported advice, withheld replies, speed and actual phone speech per language and model.
+**[Simpler conversation pipeline](NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Count helpful replies separately from all returned captions. Compare frozen revision 85 and the simpler handler by language, then change only the candidate model. Keep raw output and device observations distinct.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Record each capability’s actual inference path, corrected memory, planned branches, observed effects and final delivery. Distinguish an unnecessary clarification, a lost clause and an unresolved provider from successful execution.
 

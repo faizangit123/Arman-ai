@@ -1829,6 +1829,41 @@ test('a shorter second lifetime cannot end the lead, revive stale facts or publi
   }
 });
 
+test('dispatch abandons a listener proposal when its underlying event changes during private inference',async()=>{
+  for(const during of ['proposal','draft'])for(const mutation of ['delete','replace','edit','revise','scope']){
+    const {port,calls}=conversation();
+    port.missionRef.current=undefined;
+    const at=Date.now()-2000;
+    const prior={role:'user',body:'Ina will bring a folding chair on Wednesday.',
+      listenerOnly:true,listenerScope:'theatre',at,validUntil:at+900000};
+    port.recentChat.current=[prior];
+    const change=()=>{
+      if(mutation==='delete')port.recentChat.current=[];
+      if(mutation==='replace')port.recentChat.current=[{...prior}];
+      if(mutation==='edit')prior.body='A small stool instead.';
+      if(mutation==='revise')port.recentChat.current.push({...prior,body:'Friday instead.'});
+      if(mutation==='scope')prior.listenerScope='different';
+    };
+    const fail=()=>assert.fail('retired answer or outside request');
+    port.streamAnswer=port.checkWeb=port.interpretDeviceCall=fail;
+    let plans=0,drafts=0;
+    port.decideTurn=async(q,focus)=>{
+      assert.equal(focus.listener[0],prior.body);
+      plans++;
+      if(during==='proposal')change();
+      return {goal:'chat',register:'en',target:'',purpose:'recall'};
+    };
+    port.localChat=async(_q,_history,emit)=>{
+      drafts++;
+      change();
+      emit('unavailable',at+900000);
+      return 'unavailable';
+    };
+    assert.equal(await port.resolveQuestion('What will Ina bring and when?'),'');
+    assert.deepEqual([plans,drafts,calls.length],[1,Number(during==='draft'),0]);
+  }
+});
+
 test('dispatch carries the original recall lifetime into caption and replay approval',async()=>{
   const {port,turn}=conversation();
   port.missionRef.current=undefined;
@@ -2205,4 +2240,69 @@ test('an event with a discussion topic stays local and literal quotations remain
     assert.equal(await turn(q),'synthetic');
     assert.deepEqual(received,{count:select?1:0,local:true,selectionOnly:select});
   }
+});
+
+test('an explicit veto stays enforced when a self-contained advice question follows',async()=>{
+  for(const [veto,ask] of [
+    ['Do not call my cousin','How can I cool my room naturally'],
+    ['किसी को फोन मत करना','छोटे कमरे को कैसे सजाऊँ'],
+    ['Kisi ko phone mat lagana','Mera backpack halka kaise karun'],
+  ]){
+    const query=veto+'. '+ask+'?';
+    const {port,calls}=conversation();
+    const limits=meaning.outboundLimits(query);
+    assert.equal(limits?.call,true);
+    assert.equal(limits.adviceRequest,ask);
+    const fail=()=>assert.fail('No external port or planner');
+    port.checkWeb=port.decideTurn=port.interpretDeviceCall=fail;
+    port.contextualAdvice=async()=>true;
+    port.localChat=async(text,history,emit,local)=>{
+      assert.equal(text,ask);
+      assert.equal(history.length,0);
+      assert.equal(local,true);
+      return 'fixture';
+    };
+    assert.equal(await port.resolveQuestion(query),'fixture');
+    assert.deepEqual(calls,[]);
+  }
+});
+
+test('a detached method keeps adjacent negative constraints without receiving the private instruction',async()=>{
+  for(const [limit,detail,ask] of [
+    ['Never call my neighbour','I have no ladder','How could I reach that shelf'],
+    ['मेरा पता किसी को मत देना','मेरे पास सीढ़ी नहीं है','ऊपर कैसे पहुँचूँ'],
+    ['Kisi ko call mat karna','Mere paas fan nahi hai','Room thanda kaise rakhu'],
+  ]){
+    for(const question of [limit+'. '+detail+'. '+ask+'?',detail+'. '+ask+'? '+limit]){
+      const {port,calls}=conversation();
+      const fragment=detail+'. '+ask;
+      assert.equal(meaning.outboundLimits(question)?.adviceRequest,fragment);
+      port.contextualAdvice=async()=>true;
+      port.decideTurn=port.checkWeb=port.interpretDeviceCall=()=>assert.fail('restricted');
+      port.localChat=async(text,history,emit,local)=>{
+        assert.equal(text,fragment);
+        assert.equal(history.length,0);
+        assert.equal(local,true);
+        return 'isolated';
+      };
+      assert.equal(await port.resolveQuestion(question),'isolated');
+      assert.deepEqual(calls,[]);
+    }
+  }
+  for(const q of ['I have no shelf. Do not call. What now?',
+    'Do not call. My contact is Sal. What now?', 'Never call me. My room is 12 feet. Any ideas?']){
+    assert.equal(meaning.outboundLimits(q)?.call,true);
+    assert.equal(meaning.outboundLimits(q)?.adviceRequest,undefined);
+  }
+});
+
+test('a nearby negative resource may be classified locally while a direct refusal cannot authorize anything',()=>{
+  for(const q of ['A call sounds rough without my headset, how can I fix it?',
+    'Video call mein mere paas lamp nahi hai, kya karun?']){
+    assert.equal(meaning.callContextCandidate(q),true);
+    assert.equal(canInterpret(q),false);
+  }
+  const q='Translate “see you”. Do not call my office.';
+  assert.equal(meaning.outboundLimits(q)?.call,true);
+  assert.equal(canInterpret(q),false);
 });

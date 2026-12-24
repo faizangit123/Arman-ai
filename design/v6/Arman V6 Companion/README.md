@@ -1,6 +1,6 @@
 # Arman AI · V6 floating companion
 
-**[Multilingual understanding and natural Hinglish](../../../docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Drive expression and gaze from the active interaction. Keep internal retries silent and stop speech motion when the listener interrupts or changes the task.
+**[Simpler conversation pipeline](../../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Drive speaking motion from real playback regardless of the number of internal model calls. Cancel promptly on interruption.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep corrections scoped to the selected task when switching from the bubble to the app. An interrupted reply cannot restore an old subject or speak over a new one.
 

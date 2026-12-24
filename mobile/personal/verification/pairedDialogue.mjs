@@ -1,4 +1,6 @@
 // Workstation only. Model text never enters app arms or real user data.
+import {details} from './detailCases.mjs';
+import {development,evaluation} from './languageCases.mjs';
 import {followup} from './groundedFollowup.mjs';
 import {grounded} from './groundedCases.mjs';
 import {pairs,sequences} from './pairedCases.mjs';
@@ -52,6 +54,7 @@ export async function compare(port,prior,generate){
   const results=[];
   const panel=process.env.ARMAN_CONFIRMATION;
   const panels=new Map([
+    ['recheck84',details],['details83',details],['baseline80',development],['language80',evaluation],
     ['grounded76',grounded],['followup77',followup],
     ['confirm',confirmation],['holdout',holdout],['pilot62',mixedTurns],['pilot63',registerTurns],
     ['transfer65',transfers],['wording66',wording],['continuation67',continuation],['spoken68',spoken],
@@ -64,18 +67,19 @@ export async function compare(port,prior,generate){
       {lang:'en',ask:'My sister Mira will carry a green umbrella on Wednesday.'},
       {lang:'mixed',ask:'Mira kya le jayegi aur kis din?'},
     ]}]);
+  panels.set('detail82',evaluation.filter(row=>['trim','string','pack','samosa','hall','privacy'].includes(row.id)));
   panels.set('bounded79',[followup[0],followup[1],grounded[0],grounded[1]]);
   panels.set('repair78',[followup[0],followup[1],followup[3],followup[5],grounded[0],grounded[1]]);
   const suite=panel?panels.get(panel):[...pairs,...sequences];
   if(!suite)throw Error('Unknown panel');
-  if(panel==='bounded79'||panel==='repair78'||panel==='followup77'||panel==='grounded76'||panel==='listener70'||panel==='listener71'||panel==='listener72'||panel==='regression73'||panel==='anchor74'){
+  if(panel==='recheck84'||panel==='details83'||panel==='detail82'||panel==='baseline80'||panel==='language80'||panel==='bounded79'||panel==='repair78'||panel==='followup77'||panel==='grounded76'||panel==='listener70'||panel==='listener71'||panel==='listener72'||panel==='regression73'||panel==='anchor74'){
     const first=await direct(port,{lang:'en',ask:'Name one season.'},[],{temperature:0,budget:10});
     appendFileSync(join(process.env.ARMAN_AUDIT_DIR,'prefill.json'),JSON.stringify({ms:first.ms}));
   }
   for(const [index,fixture] of suite.entries()){
     const turns=fixture.turns??[fixture];
     const previous=(fixture.prior??[]).map(content=>({role:'user',content}));
-    const order=panel==='bounded79'||panel==='repair78'||panel==='regression73'||panel==='anchor74'?['current']:controls.slice(index%5).concat(controls.slice(0,index%5));
+    const order=panel==='baseline80'?(index%2?['current','direct']:['direct','current']):panel==='recheck84'||panel==='detail82'||panel==='bounded79'||panel==='repair78'||panel==='regression73'||panel==='anchor74'?['current']:controls.slice(index%5).concat(controls.slice(0,index%5));
     const dialogue={};
     async function unaided(settings){
       // Each sequential arm owns its private, ephemeral transcript.

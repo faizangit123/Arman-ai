@@ -1,6 +1,6 @@
 # Android V6 delivery plan
 
-**[Multilingual understanding and natural Hinglish](docs/NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Freeze revision 79 and unseen turns. Compare multilingual models on matched histories while implementing semantic routing and requested-detail recall. Evaluate free generation against constrained repair, then qualify useful spoken answers on eligible phones.
+**[Simpler conversation pipeline](docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Freeze revision 85. Simplify the real handler for ordinary conversation, then compare new multilingual candidates on the same handler. Score novel cases separately from regressions and verify the winning path on an eligible phone.
 
 **[Reasoning, memory and dynamic tasks](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** First resolve unnecessary clarification and lost Hindi clauses alongside corrected-fact memory and natural Hinglish. Connect model interpretation to safe parallel execution, selective cancellation and grounded narration. Then compare unseen turns with matched controls, verify first useful audio and continue the remaining V6 journeys.
 

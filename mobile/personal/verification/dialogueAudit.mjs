@@ -911,7 +911,7 @@ export async function auditDialogue(port,base,index,recover,condition,fixture){
     ctx.event.current={task:'Local conversation',outcome:'No tool requested'};
     // Only the isolated no-tool route can deliberately return a
     // transient caption. An ordinary failed save is never a delivery.
-    const privateCandidate=ctx.callContextCandidate?.(question)===true;
+    const privateCandidate=ctx.callContextCandidate?.(question)===true||!!ctx.outboundLimits?.(question)?.adviceRequest;
     const journalBefore=privateCandidate?JSON.stringify(ctx.journal.current):undefined;
     const historyBefore=privateCandidate?JSON.stringify(ctx.recentChat.current):undefined;
     const start=begin=performance.now();

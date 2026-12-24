@@ -1,6 +1,6 @@
 # Intelligence, natural voice and autonomous execution
 
-**[Multilingual understanding and natural Hinglish](NATURAL_CONVERSATION.md#multilingual-understanding-and-natural-hinglish)** Infer the user’s purpose, requested property, negation scope and practical limits together. Use model-led interpretation, grounded generation and independent review of relevance. Avoid phrase-specific routes and fixed responses.
+**[Simpler conversation pipeline](NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Use direct generation for ordinary conversation. Add evidence or tools when the goal requires them. Track where an accurate first answer is lost, and whether the proposed advice moves the listener toward the intended outcome.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Use the on-device model to infer goals, actors, facts and dependencies even when a parser misses. Validate a typed proposal before execution. Remove scripted conversational shortcuts and preserve exact arithmetic, approval boundaries and truthful receipts.
 
