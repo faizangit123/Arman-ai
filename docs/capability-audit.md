@@ -1,6 +1,6 @@
 # Arman capability summary
 
-**[Conversation first](NATURAL_CONVERSATION.md#conversation-first)** Keep conversation quality open. Revision 35 produced 2 direct replies in 11 workstation turns and recovered 0 of 3 final answers. Both structured settings matched 10 of 10. Track listener outcomes independently from tool coverage.
+**[Person-specific memory](NATURAL_CONVERSATION.md#person-specific-memory)** Revision 42 delivered 6/12 replies and 0/4 complete final recalls in the independent workstation check. Track cross-person transfers, incomplete objects, useful advice and Hinglish fluency independently of route coverage.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Record each capability’s actual inference path, corrected memory, planned branches, observed effects and final delivery. Distinguish an unnecessary clarification, a lost clause and an unresolved provider from successful execution.
 

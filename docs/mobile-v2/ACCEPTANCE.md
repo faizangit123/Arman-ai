@@ -1,6 +1,6 @@
 # Android V2 acceptance checks
 
-**[Conversation first](../NATURAL_CONVERSATION.md#conversation-first)** For current V6 acceptance, repeat a correction after a withheld reply and check the speaker, activity, unchanged date and final spoken wording. Keep this separate from visual parity.
+**[Person-specific memory](../NATURAL_CONVERSATION.md#person-specific-memory)** For current V6 acceptance swap the order of two people’s plans, interrupt one turn and check the person, action, object and day in the spoken answer and caption.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Verify the corrected subject and actor across a language switch. Exercise scoped cancellation, an unanswered branch and a late result through each retained entry point.
 

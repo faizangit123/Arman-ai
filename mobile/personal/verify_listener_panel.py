@@ -9,7 +9,7 @@ import re
 import subprocess
 import xml.etree.ElementTree as ET
 from verification.android_evidence import labels_of, voice_timing
-from verification.panel_evidence import focused_panel, visible_reading, allocation_sequence, recall_handoff
+from verification.panel_evidence import focused_panel, visible_reading, allocation_sequence, recall_handoff, caption_continuity, interruption_continuity
 from verification.engine_evidence import MatchedCallbacks, AutomaticSnapshot, MODELS, RestartObservation, inspect_panel, startup_samples
 
 PACKAGE = 'ai.arman.personal'
@@ -157,7 +157,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('serial', help='Explicitly authorized test-device serial')
     parser.add_argument('--adb', default='adb')
-    parser.add_argument('--view', choices=('pending','history','routes','restart','pair','timing','journey','handoff','startup','allocations','recall'), default='pending')
+    parser.add_argument('--view', choices=('pending','history','routes','restart','pair','timing','journey','handoff','startup','allocations','recall','captions','interruption'), default='pending')
     parser.add_argument('--task', choices=('short','chat','document'))
     parser.add_argument('--engine', choices=sorted(MODELS - {'SmolLM2 360M'}), default='Qwen3 4B')
     parser.add_argument('--register', choices=('en', 'hi', 'mixed'))
@@ -166,7 +166,11 @@ if __name__ == '__main__':
         parser.error('This view requires a task and register.')
     try:
         check = {'pair':paired_callbacks, 'restart':restart, 'journey':journey}.get(args.view)
-        if args.view == 'recall':
+        if args.view in ('captions', 'interruption'):
+            observer = interruption_continuity if args.view == 'interruption' else caption_continuity
+            result = observer(lambda: foreground_labels(args.adb, args.serial, panel=True),
+                              input, args.register or 'mixed')
+        elif args.view == 'recall':
             result = recall_handoff(lambda: foreground_labels(args.adb, args.serial, panel=True),
                                     input, args.register or 'mixed')
         elif args.view == 'allocations':

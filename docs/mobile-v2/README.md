@@ -1,6 +1,6 @@
 # Android requirements and earlier V2 decisions
 
-**[Conversation first](../NATURAL_CONVERSATION.md#conversation-first)** Use this directory for historical route context. Current conversation behavior follows the V6 requirements for model-led understanding, scoped recall and natural voice.
+**[Person-specific memory](../NATURAL_CONVERSATION.md#person-specific-memory)** Use these earlier routes as historical context. The current V6 assistant resolves person and event references across language switches and verifies the meaning of the delivered reply.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Apply current V6 reasoning, memory and delivery criteria to retained journeys. Keep historical flows as regression examples and verify new utterances through the production path.
 

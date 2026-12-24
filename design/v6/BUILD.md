@@ -1,6 +1,6 @@
 # Private Android review build
 
-**[Conversation first](../../docs/NATURAL_CONVERSATION.md#conversation-first)** Report the installed build and serving model separately from listener results. Packaging success leaves spoken recall and timing open.
+**[Person-specific memory](../../docs/NATURAL_CONVERSATION.md#person-specific-memory)** Track the serving model and installed build separately from listener evidence. Packaging does not demonstrate correct participant recall, natural speech or caption timing.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Record the serving model and source revision. Keep packaging separate from cold latency comparisons. Verify the correct source, speech and research bridges in both review editions.
 

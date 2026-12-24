@@ -1,6 +1,6 @@
 # Arman AI V6 · React Native design handoff
 
-**[Conversation first](../../../docs/NATURAL_CONVERSATION.md#conversation-first)** Treat example text as layout guidance. Verify longer generated answers, missing evidence and interrupted states across the route atlas.
+**[Person-specific memory](../../../docs/NATURAL_CONVERSATION.md#person-specific-memory)** Check layout with generated person clarifications and complete activity names across the route atlas. Preserve all identifying distinctions needed for the current question.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Map one utterance to multiple independently tracked results. Show which task needs a detail and which has a verified answer. Preserve the original task identity when the user replaces a target.
 

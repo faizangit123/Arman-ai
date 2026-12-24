@@ -6,7 +6,7 @@ import {withdrawReview,deniedChannel,deniedRecovery} from './withdrawReview.ts';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
-import {answerScope,conversationContext,resultPhase} from './conversationEvidence.ts';
+import {answerScope,conversationContext,localParticipant,resultPhase,withoutDialogue} from './conversationEvidence.ts';
 import * as quantities from './allocation.ts';
 import * as meaning from './understanding.ts';
 import {discussionOnly,excludedLookup,quotedRequest} from './meaning.ts';
@@ -22,7 +22,7 @@ import {speechExpiry,remainingReply} from './replyDelivery.ts';
 
 const source=readFileSync(new URL('./App.tsx',import.meta.url),'utf8');
 const syntax=ts.createSourceFile('App.tsx',source,ts.ScriptTarget.Latest,true);
-const names=new Set(['send','saveExchange','inspectCalendar','meetingDetail','respectLimits','resumeDraft','contactHandoff','submitReviewedAction','resumePhoneAction','runPhoneReads','checkpoint','calendarAccess','runResearchGroup','forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech']);
+const names=new Set(['forgetDialogue','send','saveExchange','inspectCalendar','meetingDetail','respectLimits','resumeDraft','contactHandoff','submitReviewedAction','resumePhoneAction','runPhoneReads','checkpoint','calendarAccess','runResearchGroup','forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech']);
 const handlers=[];
 function collect(node){
   if(ts.isFunctionDeclaration(node)&&names.has(node.name?.text))handlers.push(node.getText(syntax));
@@ -37,7 +37,7 @@ function conversation(){
   const noop=()=>{};
   const initial=reviseMission('Weather in Kochi tomorrow',undefined,undefined,'fixture','Pune',Date.now());
   const port={
-    ...quantities,conversationContext,independentCount,endOnlineSession:noop,readTools,semanticReads,proposeReadSpans,mixedReads,compoundPrompt,briefingField,groupRef:ref(null),allocationRef:ref(),chooseReadPlan:async()=>undefined,setPreviewRows:noop,
+    ...quantities,conversationContext,localParticipant,independentCount,endOnlineSession:noop,readTools,semanticReads,proposeReadSpans,mixedReads,compoundPrompt,briefingField,groupRef:ref(null),allocationRef:ref(),chooseReadPlan:async()=>undefined,setPreviewRows:noop,
     ...meaning,discussionOnly,excludedLookup,quotedRequest,briefingReads,requestedReads,explicitBriefing,
     channelRun:ref(null),suggestedDevice:ref(null),proposedFact:ref(null),pendingReview:ref(null),eventReview:ref(null),eventDetails:ref(null),dictating:ref(false),
     reminderDraft:ref(null),blockedPhone:ref(null),awaitingContact:ref(null),checkingMessage:false,shownRoutine:ref(null),
@@ -1499,4 +1499,84 @@ test('selected retry cannot skip a blocked prerequisite or borrow a sibling rece
   assert.equal(port.observation.current.kind,'failure');
   assert.equal(port.observation.current.task,'Prerequisite question 1');
   assert.equal(port.observation.current.state,'unverified');
+});
+
+test('an implicit named follow-up cannot leave the phone on fallback or a bad public proposal',async()=>{
+  for(const recommendation of [undefined,'research','journey','compare']){
+    const {port,turn}=conversation();
+    port.missionRef.current=undefined;
+    const at=Date.now()-10;
+    const prior={role:'user',body:'Meera will present migration on Friday. How can she begin?',
+      listenerOnly:true,listenerScope:'class',at,validUntil:at+900000};
+    port.recentChat.current=[prior];
+    const deliveries=[];
+    port.checkWeb=()=>assert.fail('private name reached public research');
+    port.checkOffers=()=>assert.fail('no item');
+    port.localChat=async (q,history,_stream,phoneOnly)=>{
+      deliveries.push({q,history,phoneOnly});
+      return 'local decoder result';
+    };
+    const q='What topic will Meera present and when?';
+    assert.equal(await turn(q,recommendation),'local decoder result');
+    assert.deepEqual(deliveries,[{q,history:[prior],phoneOnly:true}]);
+  }
+});
+test('a context switch during a free answer cannot update the caption or finish a new request',async()=>{
+  const {port,turn}=conversation();
+  port.missionRef.current=undefined;
+  const pending=Promise.withResolvers(),entered=Promise.withResolvers();
+  port.localChat=async (_q,_history,stream)=>{
+    entered.resolve();await pending.promise;
+    stream('late');
+    return 'late';
+  };
+  port.streamAnswer=()=>assert.fail('late caption');
+  const answer=turn('How do I stay relaxed before a recital?','chat');
+  await entered.promise;
+  port.handoffSequence.current++;
+  pending.resolve();
+  assert.equal(await answer,'');
+});
+
+test('saved dialogue removal waits for a successful durable replacement and rejects stale confirmation',async()=>{
+  const {port}=conversation();
+  const snapshot=[{role:'user',listenerScope:'one',at:123,body:'private story',validUntil:900123}];
+  const noop=()=>{};
+  const writes=[];
+  let visible=snapshot;
+  Object.assign(port,{lock:ref(false),journal:ref(snapshot),withoutDialogue,setBusy:noop,
+    endSession:noop,setHistoryWarning:noop,persistConversation:async (rows,strict)=>{
+      writes.push([rows,strict]);
+      if(writes.length===1)throw Error('storage unavailable');
+    },savedReply:ref(null),selectedTurn:ref(null),messagePositions:ref(new Map()),
+    setTurns:rows=>{visible=rows;},setChat:noop,setHistoryQuery:noop,setDraftAnswer:noop,
+    setStatus:noop,setSpeechCaption:noop});
+  await port.forgetDialogue([...snapshot]);
+  assert.equal(writes.length,0);
+  await port.forgetDialogue(snapshot);
+  assert.equal(visible,snapshot);
+  assert.equal(port.journal.current,snapshot);
+  await port.forgetDialogue(snapshot);
+  assert.equal(writes.length,2);
+  assert.ok(writes.every(([rows,strict])=>!rows.length&&strict));
+  assert.equal(visible.length,0);
+  assert.equal(port.journal.current.length,0);
+  assert.equal(port.lock.current,false);
+});
+
+test('implicit pronouns stay local when an active speaker has named other people',async()=>{
+  for(const q of ['When will she paint?', 'Woh kab padhayegi?', 'वह क्या बनाएगी?']){
+    const {port,turn}=conversation();
+    port.missionRef.current=undefined;
+    const at=Date.now()-100;
+    port.recentChat.current=['Kavya will teach painting on Friday.', 'Sara is studying dance on Monday.']
+      .map((body,i)=>({role:'user',body,at:at+i,listenerScope:'art',validUntil:at+i+900000}));
+    port.checkWeb=()=>assert.fail('public query cannot resolve a personal pronoun');
+    port.localChat=async (_q,history,_stream,local)=>{
+      assert.equal(history.length,2);
+      assert.equal(local,true);
+      return 'isolated local';
+    };
+    assert.equal(await turn(q),'isolated local');
+  }
 });

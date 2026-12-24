@@ -1,6 +1,6 @@
 # Online-first research and real-time conversation
 
-**[Conversation first](NATURAL_CONVERSATION.md#conversation-first)** Resolve follow-ups against the correct subject and time before fetching fresh evidence. Keep private conversation details out of public queries. Answer naturally in the current language and state what could actually be checked.
+**[Person-specific memory](NATURAL_CONVERSATION.md#person-specific-memory)** Resolve the intended person and event locally before deciding what needs fresh evidence. Keep personal details out of public queries and preserve the distinction between a user’s plan and a confirmed live result.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep the private conversation on the phone while a public lookup runs independently. Surface partial results accurately and refresh only branches whose evidence is missing or outdated.
 

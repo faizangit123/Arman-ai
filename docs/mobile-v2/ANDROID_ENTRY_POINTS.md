@@ -1,6 +1,6 @@
 # Existing Android entry points
 
-**[Conversation first](../NATURAL_CONVERSATION.md#conversation-first)** Check that returning from another app resumes the right authorized conversation and rejects obsolete speech callbacks.
+**[Person-specific memory](../NATURAL_CONVERSATION.md#person-specific-memory)** Resume the same authorized event after returning from another app. Discard callbacks for a prior person or revision without migrating personal details into a new session.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Feed retained entry points into the same task-scoped memory and planning rules. An older fallback must preserve active constraints and cannot silently drop a requested branch.
 

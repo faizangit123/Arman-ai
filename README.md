@@ -1,6 +1,6 @@
 # Arman AI
 
-**[Conversation first](docs/NATURAL_CONVERSATION.md#conversation-first)** The current Android priority is on-device understanding, conversational memory and natural Hinglish without scripted replies. Revision 35 still missed all three final recall questions in a small workstation check. Phone voice quality remains unverified.
+**[Person-specific memory](docs/NATURAL_CONVERSATION.md#person-specific-memory)** Current Android work prioritizes deeper semantic understanding, accurate person-specific recall and natural Hinglish without scripted replies. A small revision 42 workstation trial delivered six replies in twelve turns but missed all four complete final recalls. These capabilities remain under development.
 
 **[Reasoning, memory and dynamic tasks](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** The active V6 work focuses on genuine on-device reasoning, corrected conversational memory, natural Hinglish and flexible parallel tasks. Revision 28 matched 12/15 structured targets with Qwen3 and 11/15 with proposals disabled. All three compound requests and two of three final recalls remain unresolved in that workstation trial.
 

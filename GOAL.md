@@ -1,6 +1,6 @@
 # Arman AI | Voice-first Android assistant
 
-**[Conversation first](docs/NATURAL_CONVERSATION.md#conversation-first)** The first milestone is a useful conversation. Arman should understand an implied request, remember a correction even after a missed reply and answer naturally in the user’s Hinglish. Judge success by what the listener learns and what actually happened.
+**[Person-specific memory](docs/NATURAL_CONVERSATION.md#person-specific-memory)** Arman should understand who a question concerns, keep each person’s plans separate and answer naturally in Hinglish. A correct activity paired with someone else’s date fails the goal. Require helpful advice and accurate follow-ups after an interruption.
 
 **[Reasoning, memory and dynamic tasks](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** A user can revise one fact, switch language and ask for several things at once. Arman remembers who said what, keeps unchanged details, respects privacy and reports verified outcomes naturally. Judge the model by its contribution on unseen requests and actual delivered replies.
 

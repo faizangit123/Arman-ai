@@ -1,6 +1,6 @@
 # Android V6 delivery plan
 
-**[Conversation first](docs/NATURAL_CONVERSATION.md#conversation-first)** First trace where useful answers disappear. Then connect model decisions, durable corrections within the permitted scope and grounded Hinglish generation. Compare unseen dialogue before expanding capability coverage. Keep parallel execution and device verification moving during slow runs.
+**[Person-specific memory](docs/NATURAL_CONVERSATION.md#person-specific-memory)** First trace the revision 42 mix-up across model interpretation, evidence selection, generation and delivery. Implement person and event resolution together with correction handling and natural advice. Compare unseen conversations with swapped dates and roles before expanding capability breadth.
 
 **[Reasoning, memory and dynamic tasks](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** First resolve unnecessary clarification and lost Hindi clauses alongside corrected-fact memory and natural Hinglish. Connect model interpretation to safe parallel execution, selective cancellation and grounded narration. Then compare unseen turns with matched controls, verify first useful audio and continue the remaining V6 journeys.
 

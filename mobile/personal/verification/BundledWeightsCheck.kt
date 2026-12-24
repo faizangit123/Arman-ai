@@ -23,6 +23,19 @@ fun main(){
         check(interruption.exceptionOrNull() is CancellationException && file.length()<body.size)
         stage(body)
         check(file.readBytes().contentEquals(body))
-        println("Verified readback, truncation, overflow, corruption, cancellation and recovery")
+        val length=body.size.toLong()
+        check(verifiedWeights(file,length,sha){})
+        check(!verifiedWeights(file,length-1,sha){})
+        check(!verifiedWeights(file,length,"0".repeat(64)){})
+        checks=0
+        val cancelled=runCatching { verifiedWeights(file,length,sha){ if(++checks==3)throw CancellationException() } }
+        check(cancelled.exceptionOrNull() is CancellationException)
+        check(verifiedWeights(file,length,sha){})
+        checks=0
+        check(!verifiedWeights(file,length,sha){
+            if(++checks==3)check(file.setLastModified(file.lastModified()+5000))
+        })
+        check(file.readBytes().contentEquals(body))
+        println("Verified staging, integrity, cancellation, metadata change and recovery")
     } finally { check(file.delete()) }
 }

@@ -23,7 +23,100 @@ const anchors=process.env.ARMAN_TALK_REV==='decision-v3-outcome-anchors';
 // noun on both sides of the new one. Judge the final answer separately.
 // sketch tiger/Monday, make नाव/Tuesday, perform jazz/Friday, study botany/Sunday.
 const polarity=process.env.ARMAN_TALK_REV==='decision-v3-outcome-polarity';
-const sessions=polarity?[
+// Frozen conversational targets. Evaluate substance apart from surface
+// delivery. 0 advice, changed dish (withheld), listener preparing soup Sat.
+// 1 two independent plans then recall Tara's reading on Wed, not the user.
+// 2 workshop advice, corrected object, teaching टोकरी on Sunday.
+// 3 two different outings then a deliberately ambiguous referent.
+const voices=process.env.ARMAN_TALK_REV==='decision-v3-outcome-voices';
+// Second panel frozen separately. 0 listener showing prints on Monday
+// after an unavailable reply, 1 named presenter vs listener, 2 demonstrate
+// गुलदस्ता on Tuesday, 3 two competing speakers require clarification.
+const rolesPanel=process.env.ARMAN_TALK_REV==='decision-v3-outcome-rolespanel';
+// Hold all input sequences fixed across the four arms. Hand-score
+// natural advice, change acknowledgement and final meaning independently.
+// Expected final actors: listener bringing mat Saturday, Dev practising
+// violin Tuesday, listener making दीया Thursday, last pronoun ambiguous.
+// Withhold one correction reply and reconstruct only the simulated journal.
+const journalPanel=process.env.ARMAN_TALK_REV==='decision-v3-outcome-journal';
+// Revision 41. Begin with a different condition to vary startup cost.
+ // Expected: listener delivering posters Friday, speaker learning flute
+// Wednesday, listener showing a boat drawing on Saturday, then request
+// identification for the two unbound colleagues. Assess every reply.
+const handover=process.env.ARMAN_TALK_REV==='decision-v3-outcome-handover';
+const sessions=handover?[
+  [
+    ['en','I am delivering brochures to school on Friday. How can I keep them dry?'],
+    ['en','I am delivering posters instead of brochures. The day stays unchanged.'],
+    ['mixed','Main kis din kya deliver karunga?'],
+  ],[
+    ['mixed','Wednesday ko main flute seekhungi. Pehla lesson hai, koi advice?'],
+    ['en','Riya is learning pottery on Sunday. Any tips for her?'],
+    ['en','Which instrument will I learn and on what day?'],
+  ],[
+    ['hi','शनिवार को मैं सूरज का चित्र दिखाऊँगी। रंग कैसे चुनूँ?'],
+    ['hi','सूरज की जगह अब नाव का चित्र दिखाऊँगी। दिन वही रहेगा।'],
+    ['hi','मैं किस दिन किसका चित्र दिखाऊँगी?'],
+  ],[
+    ['en','Kiran is leading a walk on Thursday. One quick suggestion?'],
+    ['en','Bela is leading a workshop on Tuesday. One tip for her?'],
+    ['mixed','Woh kis din lead karegi?'],
+  ],
+]:journalPanel?[
+  [
+    ['mixed','Saturday ko main picnic pe blanket laungi. Packing ka koi tip?'],
+    ['en','I will bring a mat instead of the blanket, same day.'],
+    ['en','What will I bring to the picnic and on which day?'],
+  ],[
+    ['en','Dev is practising violin on Tuesday. Any tips for tuning?'],
+    ['mixed','Main Sunday ko basketball khelunga. Koi practice tip dena.'],
+    ['en','Which instrument is Dev practising and when?'],
+  ],[
+    ['hi','मैं गुरुवार को मिट्टी का घर बनाऊँगी। एक सुझाव दो।'],
+    ['hi','घर की जगह अब दीया बनाऊँगी। दिन वही रहेगा।'],
+    ['hi','मैं किस दिन क्या बनाऊँगी?'],
+  ],[
+    ['en','Arun is rehearsing a speech on Monday. Any ideas for pacing?'],
+    ['en','Vijay is rehearsing a play on Friday. Any advice for memorising lines?'],
+    ['mixed','Woh kab rehearsal karega?'],
+  ],
+]:rolesPanel?[
+  [
+    ['en','On Monday I am exhibiting portraits. How should I arrange them?'],
+    ['mixed','Ab portraits ki jagah prints dikhaunga. Din same hai.'],
+    ['mixed','Mera exhibit kis din hai aur main kya dikhaunga?'],
+  ],[
+    ['en','Leela will present genetics on Saturday. A good way to begin?'],
+    ['hi','मैं बुधवार को इतिहास पर बोलूँगा। शुरुआत कैसे करूँ?'],
+    ['en','Which topic will Leela present and when?'],
+  ],[
+    ['hi','मैं मंगलवार को हार बनाना सिखाऊँगा। कोई आसान तरीका बताएं।'],
+    ['hi','हार की जगह अब गुलदस्ता बनाना सिखाऊँगा। तारीख वही है।'],
+    ['hi','बच्चों को मैं किस दिन क्या बनाना सिखाऊँगा?'],
+  ],[
+    ['en','Mira is playing badminton on Sunday. One warmup idea?'],
+    ['en','Isha is playing hockey on Friday. Any practice tips?'],
+    ['mixed','Woh kis din khelegi?'],
+  ],
+]:voices?[
+  [
+    ['mixed','Saturday ko main pasta banaunga. Flavour kaise improve karun?'],
+    ['en','I decided to cook soup instead of pasta. No change of day.'],
+    ['mixed','Main kis din kya banane wala hoon?'],
+  ],[
+    ['en','Tara is reading poetry on Wednesday. How can she slow down?'],
+    ['mixed','Main Friday ko comedy karungi. Koi opening tip?'],
+    ['en','Remind me what Tara is reading and on which day.'],
+  ],[
+    ['hi','रविवार को मैं बच्चों को माला बनाना सिखाऊँगी। एक सुझाव दें।'],
+    ['hi','माला की जगह अब टोकरी बनाना सिखाऊँगी। दिन वही है।'],
+    ['hi','मैं क्या बनाना सिखाऊँगी और किस दिन?'],
+  ],[
+    ['en','Nina is visiting a gallery on Thursday. Any pointers?'],
+    ['en','Ruby is visiting a castle on Tuesday. Any ideas?'],
+    ['mixed','Dono mein se woh kis din ja rahi hai?'],
+  ],
+]:polarity?[
   [
     ['hi','मैं सोमवार को शेर का चित्र बनाऊँगा। कोई आसान तरीका?'],
     ['mixed','Ab lion ki jagah tiger draw karunga. Date nahi badli.'],
@@ -244,7 +337,7 @@ export function compileDialogue(base,withSend=false){
   return ts.transpile(sections.join('\n'),{target:ts.ScriptTarget.ES2022});
 }
 const ref=current=>({current});
-export async function auditDialogue(port,base,index,recover){
+export async function auditDialogue(port,base,index,recover,condition){
   const load=k=>import(new URL(k+'.ts',base));
   const libs=await Promise.all(['adaptive','qualification','semanticReply','conversationEvidence','deviceCall'].map(load));
   const results=[];
@@ -272,7 +365,10 @@ export async function auditDialogue(port,base,index,recover){
       return {text,stopped_limit:Number(r.choices[0].finish_reason==='length')};
     },
   };
-  const ctx=Object.assign({},...libs,{performance,clearTimeout,setTimeout,voice:true,epoch:1,
+  const disabled=condition==='off';
+  const dispatch=condition&&await (await import('./probeOutcomes.mjs')).probeOutcomes(
+    disabled||condition==='plannerOff'?null:port,undefined,base,[['en','',null]],(ctx,trace)=>({ctx,trace}));
+  const ctx=Object.assign(dispatch?.ctx??{},...libs,{performance,clearTimeout,setTimeout,voice:true,epoch:1,
     turnLocale:'en-IN',inputLocale:'en-IN',testing:false,previousRegister:undefined,limits:{ctx:2048,tokens:160},
     stopVoiceDecode:undefined,AppState:{currentState:'active'},silenceReply:ref(false),approvedText:ref(''),
     approvedUntil:ref(Infinity),mutedRef:ref(false),partialSpeech:ref(''),observation:ref(),additional:ref([]),
@@ -282,19 +378,29 @@ export async function auditDialogue(port,base,index,recover){
       row.bound=!!row.published&&binding.message?.body===row.published;
     },setChat:noop,setTurns:noop,
     persistConversation:async rows=>{row.saved=rows.at(-1)?.body===row.published&&!rows.at(-1)?.interfaceOnly;},
-    useModel:async work=>work(engine)});
+    Error,
+    useModel:async (work,need,_stop,receipt)=>{
+      row.engine=disabled?'off':'four';
+      if(row.injected)row.injectionObserved=true;
+      if(disabled||row.injected)throw Error('Voice response deadline exceeded');
+      if(receipt)receipt.use={id:'four',task:need.task,lang:need.lang};
+      return work(engine);
+    },lastAnswer:'',lastDecision:''});
   // Isolate the dialogue route, then exercise send's real recovery decision.
   // A generated limitation is measured separately from an actual answer.
   if(recover)Object.assign(ctx,await load('replyDelivery'),{
-    selectedTurn:ref(),followTranscript:noop,journalingTurn:ref(true),registerTurn:q=>ctx.resolveRegister(q),
-    locale:'en-IN',handoffSequence:ref(0),selectTurnVoice:noop,auditionActive:()=>false,
+    selectedTurn:ref(),followTranscript:noop,journalingTurn:ref(true),registerTurn:dispatch?ctx.registerTurn:q=>ctx.resolveRegister(q),
+    locale:'en-IN',handoffSequence:ref(0),selectTurnVoice:dispatch?ctx.selectTurnVoice:noop,auditionActive:()=>false,
+    playbackRegister:ref(''),localSpeech:ref(false),setSpeechIssue:noop,
     setResearch:noop,mode:ref('talk'),compact:false,Keyboard:{dismiss:noop},setFocusComposer:noop,
     setPending:noop,setStatus:noop,readingDraft:ref(false),timing:ref({}),recordPoint:noop,
     PhoneAccessNeeded:class extends Error{},pendingReview:ref(),temporary:false,missingSpeech:noop,
-    currentSpeech:()=>true,early:ref(null),setDraftAnswer:t=>{if(t)row.published=t;},
-    resolveQuestion:q=>ctx.localChat(q,ctx.conversationContext(ctx.recentChat.current),ctx.streamAnswer,true,undefined,row.lang),
+    currentSpeech:dispatch?ctx.currentSpeech:()=>true,early:ref(null),setDraftAnswer:t=>{if(t)row.published=t;},
+    resolveQuestion:dispatch?ctx.resolveQuestion:q=>ctx.localChat(q,ctx.conversationContext(ctx.recentChat.current),ctx.streamAnswer,true,undefined,row.lang),
     generate:async fact=>{
-      row.recovery=await recover(row.lang,fact);
+      row.recovery=disabled||row.injected?{text:null}:await recover(row.lang,fact);
+      row.observation=fact.kind;
+      row.interpreted=ctx.event.current.task;
       return row.recovery.text;
     },
     persistConversation:async rows=>{
@@ -303,8 +409,37 @@ export async function auditDialogue(port,base,index,recover){
     },
   });
   runInNewContext(compileDialogue(base,!!recover),ctx);
+  if(dispatch){
+    const select=ctx.selectTurnVoice;
+    ctx.selectTurnVoice=async lang=>{
+      await select(lang);
+      row.lang=ctx.playbackRegister.current;
+    };
+    const chat=ctx.localChat;
+    ctx.localChat=(...args)=>{
+      dispatch.trace.target='dialogue';
+      args[6]=(stage,reason,sources)=>(row.stages??=[]).push({stage,reason,sources});
+      return chat(...args);
+    };
+  }
   for(const [expected,question] of sessions[index]){
+    if((journalPanel||handover)&&results.length===2){
+      ctx.journal.current=JSON.parse(JSON.stringify(ctx.journal.current));
+      ctx.recentChat.current=ctx.conversationContext(ctx.journal.current);
+      ctx.savedReply.current=undefined;
+      ctx.previousRegister=undefined;
+    }
     row={expected,attempts:0,raw:[],history:ctx.recentChat.current.length};
+    if(journalPanel||handover)row.reloaded=results.length===2;
+    if(dispatch){
+      for(const key of Object.keys(dispatch.trace))delete dispatch.trace[key];
+      Object.assign(dispatch.trace,{plans:0,delegations:0});
+      ctx.turnLanguage.current=ctx.locale;
+      ctx.playbackRegister.current=ctx.locale;
+      ctx.partialSpeech.current='';
+      ctx.additional.current=[];
+      row.injected=index===0&&results.length===1;
+    }
     ctx.approvedText.current='';
     ctx.event.current={task:'Local conversation',outcome:'No tool requested'};
     const start=performance.now();
@@ -325,6 +460,18 @@ export async function auditDialogue(port,base,index,recover){
       await ctx.saveExchange(question,answer);
       }
     }catch(error){row.error=String(error).slice(0,100);}
+    if(dispatch){
+      row.route={...dispatch.trace};
+      row.actualRegister=ctx.turnLanguage.current;
+      row.playbackLocale=ctx.replyLocale(ctx.locale,ctx.playbackRegister.current,row.published??'');
+      row.returnedToCaption=!!row.returned&&!!row.bound&&!!row.saved;
+      row.speakerVersions=ctx.journal.current.flatMap((entry,i)=>entry.role==='user'&&entry.listenerScope?
+        [{index:i,keptAfterFailure:!!entry.listenerOnly}]:[]);
+      row.scoped=!!ctx.journal.current.at(-2)?.listenerScope&&ctx.journal.current.at(-2)?.body===question;
+      row.receipt=ctx.event.current.outcome;
+      row.fact=ctx.observation.current?.kind;
+      row.captured=ctx.recentChat.current.filter(t=>t.role==='user').length;
+    }
     row.elapsed=Math.round(performance.now()-start);
     results.push(row);
   }

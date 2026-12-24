@@ -26,13 +26,19 @@ internal class PublicWeb {
     private val generation=AtomicLong()
     // Opaque per-question IDs are never sent to providers. Each request
     // registers before entering the pool, including queued page reads.
-    private inner class Ticket(val branch:String?) {
+    private inner class Ticket(val branch:String?,promise:Promise) {
         val clock=io.admit(branch?.substringBefore('-'))
         val version=generation.get()
-        @Volatile var stopped=false
+        val completion=ReadCompletion { promise.reject("STOPPED","Stopped") }
         @Volatile var call:Call?=null
-        fun active()=!stopped && version==generation.get()
-        fun cancel(){stopped=true;call?.cancel()}
+        lateinit var work:Runnable
+        fun active()=completion.active() && version==generation.get()
+        fun finish(deliver:()->Unit)=completion.settle({version==generation.get()},deliver)
+        fun cancel(){
+            completion.cancel()
+            call?.cancel()
+            if(io.remove(work))tickets.remove(this)
+        }
     }
     private val tickets=ConcurrentHashMap.newKeySet<Ticket>()
     private var lastSearch=0L
@@ -143,14 +149,14 @@ internal class PublicWeb {
     private fun plain(html:String)=Html.fromHtml(tag.replace(html," "),Html.FROM_HTML_MODE_COMPACT)
         .toString().replace(Regex("""\s+""")," ").trim()
     fun request(kind:String,query:String,p:Promise,branch:String?=null){
-        val ticket=Ticket(branch)
-        tickets.add(ticket)
-        try { io.execute {
+        val ticket=Ticket(branch,p)
+        ticket.work=Runnable {
             try{
                 check(ticket.active())
                 val offer=kind=="offer"
                 val page=kind=="page"||offer
                 require(page||query.length in 2..150)
+                if(kind=="mwmbl"||kind=="wiby")require(eligibleDiscoveryTerms(query))
                 val url=when(kind){
                     "mwmbl"->target("https://api.mwmbl.org/api/v2/search/").newBuilder().addQueryParameter("q",query).build()
                     "wiby"->target("https://wiby.me/json/").newBuilder().addQueryParameter("q",query).build()
@@ -213,7 +219,7 @@ internal class PublicWeb {
                     result.putString("published",date.find(body)?.groupValues?.get(1))
                     result.putArray("lines",lines)
                 }
-                if(ticket.active())p.resolve(result) else p.reject("STOPPED","Stopped")
+                ticket.finish { p.resolve(result) }
             }catch(e:Exception){
                 val reason=when(e){
                     is HttpFailure->"HTTP_"+e.code
@@ -222,11 +228,20 @@ internal class PublicWeb {
                     is IOException->"NETWORK"
                     else->"UNAVAILABLE"
                 }
-                p.reject(if(ticket.active())reason else "STOPPED","No verified public content")
+                ticket.finish { p.reject(reason,"No verified public content") }
             }finally{ tickets.remove(ticket) }
-        } }catch(e:java.util.concurrent.RejectedExecutionException){
+        }
+        tickets.add(ticket)
+        try {
+            if(ticket.active())io.submit(ticket.work)
+            // A stop may race admission before the work entered the queue.
+            if(!ticket.active()){
+                ticket.cancel()
+                tickets.remove(ticket)
+            }
+        }catch(e:java.util.concurrent.RejectedExecutionException){
             tickets.remove(ticket)
-            p.reject("STOPPED","Stopped")
+            ticket.cancel()
         }
     }
     fun stopBranch(id:String){

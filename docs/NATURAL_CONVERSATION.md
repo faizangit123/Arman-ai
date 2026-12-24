@@ -1,8 +1,46 @@
 # Natural conversation and implied requests
 
+## Person-specific memory
+
+REAL-37 through REAL-42 are the immediate focus within the existing conversation requirements. Use the [revision 42 findings](PHONE_MODEL_CATALOGUE.md#revision-42-independent-conversation-check) as regression evidence. See the [active checklist](../ASTRA_CHECKLIST.md#resume-record) for the next action.
+
+### REAL-37 · Understand the request in context
+
+Use one on-device model decision across App.resolveQuestion, context selection and onDevice.localChat. Distinguish a request for advice, a factual question, a correction, a quoted statement and an instruction to act. Resolve who is speaking, who the question concerns, what event is in scope and what information the answer requires. A person mentioned in passing need not be the person asking or receiving advice. Resolve implied subjects across code switches, ellipsis and topic returns. Ask one focused question only when competing interpretations materially change the answer.
+
+### REAL-38 · Bind facts to the same person and event
+
+Keep an authorized, conversation-local representation of each event. Associate the participant and role, action, complete object, time, status and revision with evidence from the originating user turns. Use stable local references for names, relationships and pronouns. Do not infer a permanent identity from a name or voice. When one person has several plans, distinguish the events even if the action or location overlaps.
+
+Retrieve by person and event together. A date mentioned later for someone else cannot fill a missing date. Permit joins across turns only when the evidence actually links the same event or explicitly states a shared fact. If the date is unknown, leave it unknown. A fluent sentence assembled from individually true but unrelated details is a failed answer.
+
+### REAL-39 · Preserve corrections and privacy
+
+Apply a supported change to the intended participant, event and field once, independently of whether speech succeeds. Preserve unrelated participants, unchanged fields and the distinction between an intention and a completed action. Keep older versions out of current answers unless the user asks about history. Handle cancellation, a correction to a correction, switching language and allowed journal restoration. Do not let a late result, model suggestion or rejected reply overwrite user evidence.
+
+Respect the existing temporary mode, expiry, deletion and conversation boundaries. Keep private details out of public lookups. No recalled statement supplies tool authorization. Preserve review, permissions, accurate computation, cancellation and provider receipt checks.
+
+### REAL-40 · Generate useful, natural Hinglish
+
+Generate the answer from the resolved request and its permitted evidence. Match the user's preferred level of Hindi and English, script, politeness, requested length and perspective. Offer a practical next step when asked for advice. Preserve the full activity and object even when a shorter noun is grammatically possible. Handle informal speech, uncertainty and a switch back to English without translating the entire exchange twice.
+
+Remove production branches that select intent, identity or replies by fixed examples, names, word lists or sentence patterns. Do not add benchmark phrases, scripted acknowledgments or canned advice. Keep deterministic safety checks and explicit controls. If wording repeatedly fails, examine the selected facts, model capability and generation instructions before adding rejection rules.
+
+### REAL-41 · Verify the meaning before delivery
+
+Compare each proposed claim with the selected person's event and latest valid sources. Verify role, action, object, time and any negation together. On mismatch use the supported facts and specific error for one grounded repair. Never replay tool effects. Where the facts remain unclear, ask for the missing distinction. If the model cannot answer, report the limitation honestly. Track a withheld answer separately from a successful repair.
+
+Verify that only the approved revision reaches captions, speech, saved history and the floating companion. Interruptions must cancel obsolete output. Confirm timing, first useful speech and PC-off operation on authorized Android hardware separately.
+
+### REAL-42 · Demonstrate generalization
+
+Before testing, freeze new conversations with expected meanings and acceptable clarifications. Swap the order of mentions, exchange dates between people, give one person two similar plans, change a single field and ask about the unchanged participant. Include unrelated advice, indirect references, genuinely ambiguous pronouns, and a missed reply before a language switch. Keep these examples out of production logic.
+
+Compare the same inputs and state across the current model, prior source, planner disabled and inference disabled. Rotate order, label injected failures and separate cold loading from warm responses. Score full event correctness, wrong-person transfers, useful advice, fluent Hinglish, omissions, unnecessary clarifications and nonanswers by language. Report paired gains and regressions. Count a swapped attribute as incorrect even when the route, caption and save all succeeded. Keep the work open if more output still yields incorrect or unnatural answers.
+
 ## Conversation first
 
-REAL-31 through REAL-36 govern the next implementation batch across V6. They take precedence over earlier sequencing. Existing privacy, authorization, safe execution, accessibility and phone independence requirements still apply. The [checklist](../ASTRA_CHECKLIST.md#resume-record) records progress. Start with the [revision 35 findings](PHONE_MODEL_CATALOGUE.md#revision-35-conversation-check). The open problem is how often a person gets a useful, accurate answer.
+REAL-31 through REAL-36 remain open across V6. Apply them within the person-specific memory work above. Existing privacy, authorization, safe execution, accessibility and phone independence requirements still apply. The [checklist](../ASTRA_CHECKLIST.md#resume-record) records progress. Start with the [revision 35 findings](PHONE_MODEL_CATALOGUE.md#revision-35-conversation-check). The open problem is how often a person gets a useful, accurate answer.
 
 ### REAL-31 · Follow the decision through production
 

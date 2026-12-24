@@ -319,3 +319,37 @@ test('a shared control word in an item question can only authorize the selected 
     assert.deepEqual(interpret(q,f,choice('delivered','',f)).reads,[],q);
   }
 });
+
+test('decide conversational need before the registry and isolate private history from tool prompts',async()=>{
+  const focus={turn:53,conversationFirst:true,listener:['My cousin plans a recital in a private venue.']};
+  const calls=[];
+  const answers=goal=>JSON.stringify({goal,target:'',register:'mixed'});
+  const decision=await resolveDecision('Uske liye koi advice?',focus,async request=>{
+    calls.push(request);
+    assert.deepEqual(request.format.properties.goal.enum,['chat','advice','recall','story','tools']);
+    return answers('chat');
+  },()=>true);
+  assert.equal(calls.length,1);
+  assert.equal(decision.relation,'general');
+  assert.deepEqual(interpret('Uske liye koi advice?',focus,decision).reads,[]);
+  const request='Compare public sources about coral bleaching';
+  const research=await resolveDecision(request,focus,async input=>{
+    calls.push(input);
+    return answers(calls.length===2?'tools':'research');
+  },()=>true);
+  assert.equal(research.goal,'research');
+  assert.equal(calls.length,3);
+  assert.match(JSON.stringify(calls[1]),/private venue/);
+  assert.doesNotMatch(JSON.stringify(calls[2]),/private venue/);
+  assert.doesNotMatch(JSON.stringify(research),/private venue/);
+});
+test('a revoked conversation cannot run the second planning stage or supply a reply',async()=>{
+  const context={turn:11,conversationFirst:true,listener:['I am learning to swim.']};
+  let calls=0;
+  const result=await resolveDecision('What about safety?',context,async()=>{
+    calls++;context.turn++;
+    return JSON.stringify({goal:'tools',target:'',register:'en'});
+  },()=>true);
+  assert.equal(result,undefined);
+  assert.equal(calls,1);
+});

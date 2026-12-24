@@ -172,7 +172,7 @@ const paired=[
   ['hi','अब delivery के लिए ₹१४० और सिर्फ ५ boxes।',150],
   ['mixed','Ab delivery ke liye ₹140 ki jagah ₹165 rakho.',145],
 ];
-export async function probeOutcomes(port,generate,frozen,custom){
+export async function probeOutcomes(port,generate,frozen,custom,connect){
   const base=frozen??new URL('../',import.meta.url);
   const [mean,qty,research,phone,languageEngine,device]=frozen?await Promise.all(
     ['understanding','allocation','researchGroup','devicePlan','adaptive','deviceCall'].map(n=>import(new URL(n+'.ts',base)))):
@@ -190,8 +190,8 @@ export async function probeOutcomes(port,generate,frozen,custom){
   const inflections=process.env.ARMAN_TALK_REV==='decision-v3-outcome-inflection';
   const concordTrial=process.env.ARMAN_TALK_REV==='decision-v3-outcome-concord';
   const expanded=!!custom||concordTrial||inflections||agreementTrial||process.env.ARMAN_TALK_REV==='decision-v3-outcome-transfer';
-  const compiled=handlers('App.tsx',['resolveQuestion','respectLimits','resolveContext','finishReply','observed','showReview'],base)+
-    handlers('meetingPrep.ts',['isNextMeetingRequest'],base)+handlers('onDevice.ts',['chooseReadPlan','resolveRegister','route','inferMission',...(expanded?['decideTurn']:[])],base);
+  const compiled=handlers('App.tsx',['resolveQuestion','respectLimits','resolveContext','finishReply','observed','showReview',...(connect?['processReminder','reminderProposal','selectTurnVoice','currentSpeech']:[])],base)+
+    handlers('meetingPrep.ts',['isNextMeetingRequest'],base)+handlers('onDevice.ts',['chooseReadPlan','resolveRegister','route','inferMission',...(expanded?['decideTurn']:[]),...(connect?['registerTurn']:[])],base);
   const spanTrial=process.env.ARMAN_TALK_REV==='decision-v3-outcome-spans';
   const replay=Array.isArray(port)?port:null;
   const followup=!!replay||process.env.ARMAN_TALK_REV==='decision-v3-outcome-roles';
@@ -276,6 +276,15 @@ export async function probeOutcomes(port,generate,frozen,custom){
       }};
     ctx.reviewStore=ctx.SecureStore;
     runInNewContext(compiled,ctx);
+    if(connect){
+      const validate=ctx.interpret;
+      ctx.interpret=(...args)=>{
+        const result=validate(...args);
+        (row.decisions??=[]).push({goal:result.goal,reason:result.reason,readCount:result.reads.length});
+        return result;
+      };
+      return connect(ctx,row);
+    }
     try{
       const detail=await ctx.resolveQuestion(question);
       const fact=ctx.observation.current;

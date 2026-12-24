@@ -1,6 +1,6 @@
 # Voice journeys and missing design states
 
-**[Conversation first](../NATURAL_CONVERSATION.md#conversation-first)** Switch between Hindi, Hinglish and English during an interruption. Verify that the next spoken answer preserves the intended person, action and unchanged facts.
+**[Person-specific memory](../NATURAL_CONVERSATION.md#person-specific-memory)** Switch between English, Hindi and informal Hinglish while discussing two people. Ask for advice about one and recall about the other. Check both role and event after interruption.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Change one fact in a conversation, insert an unrelated Hinglish question and recall both the changed and unchanged facts. Test a multi-goal request with a dependency and a separately cancelled lookup.
 

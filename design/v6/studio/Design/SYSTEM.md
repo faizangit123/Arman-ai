@@ -1,6 +1,6 @@
 # Screen and component specification
 
-**[Conversation first](../../../../docs/NATURAL_CONVERSATION.md#conversation-first)** Bind captions and speaking state to the same approved turn. Retain room for mixed scripts and show a clarification only when needed.
+**[Person-specific memory](../../../../docs/NATURAL_CONVERSATION.md#person-specific-memory)** Bind speaking state and captions to the same current response. Allow names and full activities to wrap naturally when a person reference needs clarification.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Support variable task counts with individually addressable status and recovery controls. A local clarification cannot hide a verified result from an unrelated branch.
 

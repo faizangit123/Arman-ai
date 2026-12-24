@@ -1,6 +1,6 @@
 # Intelligence, natural voice and autonomous execution
 
-**[Conversation first](NATURAL_CONVERSATION.md#conversation-first)** Let the model interpret what changed, who owns it and what the user wants next. Resolve proposed references against authorized evidence. Preserve exact calculations and execution gates. Measure the model’s contribution with unseen conversation outcomes.
+**[Person-specific memory](NATURAL_CONVERSATION.md#person-specific-memory)** Use semantic inference to identify the requester, the subject and the event. Bind every attribute to evidence for that event. Check that swapping people or dates changes only the relevant answer. Preserve consent and verified execution.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Use the on-device model to infer goals, actors, facts and dependencies even when a parser misses. Validate a typed proposal before execution. Remove scripted conversational shortcuts and preserve exact arithmetic, approval boundaries and truthful receipts.
 

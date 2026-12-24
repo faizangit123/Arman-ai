@@ -1,6 +1,6 @@
 # Install Arman
 
-**[Conversation first](NATURAL_CONVERSATION.md#conversation-first)** After setup, try a natural follow-up in Hinglish that changes one detail. Check whether Arman keeps the other details and says the answer once. An installed model alone cannot establish conversation quality.
+**[Person-specific memory](NATURAL_CONVERSATION.md#person-specific-memory)** After setup, try two unrelated fictional plans. Change one date in Hinglish and ask about the other person. Check the full spoken answer, captions and unchanged details. Model installation alone cannot establish recall quality.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Try a harmless plan in one language, replace the activity in another and ask what you are doing and when. Check the subject and unchanged day. Then try two independent read-only requests together.
 

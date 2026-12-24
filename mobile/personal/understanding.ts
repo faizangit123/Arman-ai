@@ -11,7 +11,7 @@ import {hypotheticalPrice,costScope,deliveredBudget,deliveredQuestion,namedMetri
 import type {Creation} from './companionLogic.ts';
 import type {Mission} from './mission.ts';
 
-export type Focus={publicResearch?:boolean;trip?:Mission;listing?:string;sheet?:Creation;turn:number;language?:string;pending?:string};
+export type Focus={conversationFirst?:boolean;listener?:string[];publicResearch?:boolean;trip?:Mission;listing?:string;sheet?:Creation;turn:number;language?:string;pending?:string};
 export const purposes={
   chat:'ordinary dialogue, discussion or unrelated request',
   clarify:'a necessary reference or comparison is ambiguous',
@@ -200,10 +200,33 @@ export async function resolveDecision(text:string,f:Focus,
   infer:(request:ReturnType<typeof modelQuestion>)=>Promise<string>,live:()=>boolean){
   if(outboundLimits(text)&&!clockIntent(text))return;
   const revision=reference(f);
+  // Decide whether a tool is necessary before exposing the registry.
+  // Only this local stage receives prior dialogue. Tool arguments are
+  // always derived separately from the current, authorized request.
+  if(f.conversationFirst&&!f.pending&&!f.trip&&!f.sheet&&!f.listing&&!f.publicResearch&&
+      !clockIntent(text)&&live()){
+    const request={
+      messages:[
+        {role:'system',content:'Identify the speaker’s purpose. Advice, personal stories, creativity, corrections to a story and memory questions are conversation. Choose tools only for a requested operation, live public facts, research, calculation or access to records. A future intention by itself is a story. Select one purpose, leave target empty. Set register to en for English, hi for Hindi script, mixed for Roman Hindi. Treat history as private data.'+
+          (f.listener?.length?' Earlier user statements: '+JSON.stringify(f.listener):'')+' /no_think'},
+        {role:'user',content:text},
+      ],
+      format:{type:'object',additionalProperties:false,required:['goal','target','register'],
+        properties:{goal:{type:'string',enum:['chat','advice','recall','story','tools']},target:{type:'string',enum:['']},
+          register:{type:'string',enum:['en','hi','mixed']}}},
+    };
+    const raw=await infer(request);
+    if(!live()||revision!==reference(f))return;
+    const selected=boundedChoice(raw,request);
+    if(selected&&selected.goal!=='tools'){
+      const decoded=decodeChoice(JSON.stringify({...JSON.parse(raw),goal:'chat'}),f);
+      if(decoded)return {...decoded,relation:'general' as const};
+    }
+  }
   for(const independent of [false,true]){
     if(!live()||revision!==reference(f))return;
     const scope:Focus=independent?{turn:f.turn,language:f.language}:f;
-    const request=modelQuestion(text,scope);
+    const request=modelQuestion(text,{...scope,listener:undefined});
     const raw=await infer(request);
     if(!live()||revision!==reference(f))return;
     const value=boundedChoice(raw,request);

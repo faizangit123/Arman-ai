@@ -219,3 +219,11 @@ test('selected source stays bound across ranking churn, missing pages and recove
   const changed=await discover({terms:'planetary ice',mixed:false},async()=>links(),signal(),fixed);
   assert.equal(changed.focusUrl,undefined);
 });
+
+test('a question about the speaker stays local even without a model decision',()=>{
+  for(const turn of ['मैं किस दिन प्रदर्शनी लगाऊँगी?', 'Main kal kya padhne wala hoon?',
+      'Kya main Tuesday ko race karunga?', 'Maine kya decide kiya?', 'हम कब वापस आएँगे?'])
+    assert.equal(webTurn(turn),undefined,turn);
+  for(const turn of ['What is the main cause of tides?', 'रात में फूल क्यों खिलते हैं?', 'Gravity kaise kaam karti hai?'])
+    assert.equal(webTurn(turn)?.kind,'lookup',turn);
+});

@@ -1,6 +1,6 @@
 # Motion, rig and physical direction
 
-**[Conversation first](../../../../docs/NATURAL_CONVERSATION.md#conversation-first)** Time speech motion to playback events. Avoid fixed animation durations tied to sample sentences, particularly during language changes and interruption.
+**[Person-specific memory](../../../../docs/NATURAL_CONVERSATION.md#person-specific-memory)** Reset speech motion when the user interrupts to change subjects. Drive the next answer from actual playback, including natural pauses in mixed-language responses.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Tie speech motion to the active audio turn. A late branch can update its result without restarting an old speaking animation. Preserve reduced-motion behavior.
 

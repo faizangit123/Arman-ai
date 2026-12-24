@@ -104,6 +104,9 @@ const fieldNames:Record<PrivacyField,[string,string]>={
   location:['location','लोकेशन'],identity:['name','नाम'],
 };
 export function fragmented(text:string){
+  // U+FFFD and unpaired UTF-16 surrogates indicate a damaged decode.
+  // In Unicode mode a valid supplementary character is not a surrogate.
+  if(/[\uFFFD\p{Cs}]/u.test(text))return true;
   const words=text.toLowerCase().normalize('NFC').match(/[\p{L}\p{M}\p{N}]+/gu)??[];
   const chunks=new Set<string>();
   return words.some((word,i)=>{
@@ -214,16 +217,24 @@ export function replyPrompt(data:Observation,language:string,repair=false,
       const field=fieldContract(data.field);
       const role=direction.find(entry=>entry.field.test(data.field));
       facts={requestedField:data.field,expectedAnswer:field?.type,role:role?.name,alreadyKnown:data.known};
+      if(field?.type==='conversation participant'){
+        facts=hi?{भूमिका:field.hi}:mixed?{missing:field.mixed,context:'ambiguous pronoun',known:'multiple people'}:
+          {role:field.type,context:'ambiguous pronoun'};
+        task=hi?'बातचीत में कई लोगों का ज़िक्र हुआ। आप कहकर पूछें कि उपयोगकर्ता किस व्यक्ति की बात कर रहे हैं। किसी का नाम न जोड़ें।':
+          mixed?'Ask which person the listener is talking about. Start with a respectful pronoun or an open interrogative. Use present plural agreement. Do not ask for their own name, contact details or a definition.':
+          'Ask the listener which person they are referring to. Use a respectful direct question. Never guess a name, ask for contact details or offer an action.';
+        break;
+      }
       if(hi||mixed){
         const target=field&&(hi?field.hi:field.mixed);
         const directionName=hi?role?.hi:role?.mixed;
         const connector=field?.type==='calendar date'?(hi?'की':'ki'):field?.type==='clock time'?(hi?'का':'ka'):undefined;
         const label=[directionName,directionName&&connector,target??data.field].filter(Boolean).join(' ');
         facts=hi?{आवश्यक_जानकारी:label,role:directionName,उद्देश्य:role?undefined:data.field}:
-          {missing:label,answerType:field?.type,tripRole:role?.name,answerFrom:'traveller',purpose:role?undefined:data.field};
+          {missing:label,answerType:field?.type,tripRole:role?.name,answerFrom:role?'traveller':'listener',purpose:role?undefined:data.field};
         if(data.known?.length)facts={...facts as object,alreadySupplied:data.known};
         task=hi?'दिए हुए पूरे विवरण को एक स्वाभाविक प्रश्न में बदलें। पहले दिशा सहित पूरा विवरण रखें, फिर प्रश्नवाचक शब्द रखें। हाँ या नहीं वाला प्रश्न न पूछें।':
-          'Write one short Roman Hindi question asking the traveller for the missing value. Keep the entire missing noun phrase, including any English direction and item. Put the interrogative after it. Ask only for the field labelled missing. Use present tense. No confirmation, definitions or past events.';
+          'Write one short Roman Hindi question asking the listener for the missing value. Keep the entire missing noun phrase, including any English direction and item. Put the interrogative after it. Ask only for the field labelled missing. Use present tense. No confirmation, definitions or past events.';
         break;
       }
       task='Ask the user for one concrete value they can provide to continue the task. The user knows the answer. Keep the question time-neutral or prospective. Ask directly which value to use, with its purpose. Do not request a definition, explanation, confirmation or an already known field. End with one question mark.';break;
@@ -458,6 +469,11 @@ export function replyGrammar(data:Observation,language:string){
   const question=data.kind==='clarification'||data.kind==='followup';
   const mixed=/mixed|hinglish/i.test(language);
   if(mixed&&/[^\x20-\x7e]/.test(JSON.stringify(data)))return;
+  if(mixed&&data.kind==='clarification'&&fieldContract(data.field)?.type==='conversation participant'){
+    // Constrain only the register and grammatical opening. All wording
+    // and subject attribution still pass the normal semantic validator.
+    return 'root ::= ("Aap" | "Kis" | "Kiski" | "Kiske" | "Kaun") (" " word){3,12} "?"\nword ::= [a-zA-Z]{1,18}';
+  }
   // Bind the one known period at the left edge. No generated label,
   // invented date or extra field can lead the sentence. Multi-period
   // ties and complex labels still use the unrestricted label path.
@@ -507,6 +523,8 @@ const unknown=/\b(?:zaroori|chahiye|access|ijazat|unavailable|unable|cannot|can'
 // Slot semantics are independent of tool selection. Validate the type of
 // answer elicited, the participant expected to supply it and its purpose.
 const fields=[
+  {type:'conversation participant',hi:'व्यक्ति',mixed:'person',field:/^person in the conversation$/i,
+    anchor:/\b(?:who|whom|which person|kis(?:ke|ki|ka|ko|se)?|kaun\w*)\b|किस|कौन/iu},
   {type:'station name',hi:'स्टेशन का नाम',mixed:'station ka naam',field:/station/i,anchor:/\bstation\b|स्टेशन/i},
   {type:'airport name',hi:'हवाई अड्डे का नाम',mixed:'airport ka naam',field:/airport/i,anchor:/airport|हवाई अड्ड|एयरपोर्ट/i},
   {type:'calendar date',hi:'तारीख',mixed:'tareekh',field:/\b(?:day|date)\b/i,anchor:/\b(?:date|day|when|din|tarikh|tareekh|kab)\b|दिन|तारीख|तिथि|कब/i},
@@ -538,6 +556,10 @@ export function elicitsValue(field:string,question:string,known:string[]=[]){
   const requestsValue=/\b(?:what|where|when|which|who|whom|how|specify|provide|tell|share|choose|kya|k[ao]un\w*|kis\w*|kab|kaha\w*|kitn\w*|bata\w*)\b|क्या|किस|कौन|कब|कहाँ|कहां|कितन|बताइ|बताए/iu;
   if(!/^[^?？!]+[?？]$/.test(question)||!requestsValue.test(question))return false;
   if(value&&!value.anchor.test(question))return false;
+  if(value?.type==='conversation participant'){
+    if(/\b(?:number|address|contact|message|call|send|travell?er|tujhe|tera|teri|email|phone|location|pay)\b|नंबर|पता|संपर्क|कॉल|संदेश|भेज|फ़?ोन|तुझे/iu.test(question))return false;
+    if(!/\b(?:refer\w*|talk\w*|speaking|asking|person|baat|zikr)\b|व्यक्ति|बात|ज़?िक्र/iu.test(question))return false;
+  }
   // Initial Hindi kya often marks a yes/no question. A field name
   // followed by a copula then asks for confirmation, not a value. A
   // reader-directed polite request or a second interrogative can supply it.

@@ -63,7 +63,7 @@ import {reviewApproval,draftObservation,followUpTarget,matchesReview,preservesDr
 import {calendarRequest,eventFromFields,localStart,preparationSlot,validDraft as validCalendar,restoreDraft,calendarAction,calendarGate,
   type CalendarAction,type CalendarDraft,type CalendarReview} from './calendarRequest';
 import React, {useEffect, useRef, useState} from 'react';
-import {Animated,AppState,FlatList,BackHandler, DeviceEventEmitter, Keyboard, Linking, NativeModules, PermissionsAndroid, Platform, Pressable,ScrollView, StyleSheet, Text, TextInput, View, StatusBar} from 'react-native';
+import {Alert,Animated,AppState,FlatList,BackHandler, DeviceEventEmitter, Keyboard, Linking, NativeModules, PermissionsAndroid, Platform, Pressable,ScrollView, StyleSheet, Text, TextInput, View, StatusBar} from 'react-native';
 import {androidHandoff} from './androidHandoff';
 import {remainingReply,mayReadStatus,speechExpiry,replyLocale,type Lead} from './replyDelivery';
 import {sourceColumns} from './viewport';
@@ -132,7 +132,7 @@ import {actionReply, actions, proposedAction, type NextAction} from './nextActio
 import {meetingQuestion,meetingFollowUp, recognitionRetryDelay, voiceTurn, type VoiceMode} from './voiceTurns';
 import {checkScam, scamRequest} from './scam';
 import {ExpoSpeechRecognitionModule, useSpeechRecognitionEvent} from 'expo-speech-recognition';
-import {answerScope,conversationContext,expiredTurn,resultPhase} from './conversationEvidence';
+import {answerScope,conversationContext,expiredTurn,localParticipant,resultPhase,withoutDialogue} from './conversationEvidence';
 import {Message, messages, openDatabase, readNoteCount, readNoteRows, recall, remember,scheduleReminder} from './assistant';
 
 Notifications.setNotificationHandler({handleNotification:async()=>({
@@ -717,12 +717,38 @@ function Assistant({desk}:{desk?:TripDesk}) {
     const item=productRef.current;
     const book=(workspaceSession.until??0)>Date.now()?workspaceSession.pending??workspaceSession.last:undefined;
     const sheet=book?.type==='xlsx'?book:undefined;
-    const focus:Focus={turn:handoffSequence.current,language:turnLanguage.current,trip,sheet,publicResearch:!!report,listing:item?.rows.length?'listing-'+item.checked:undefined};
+    const focus:Focus={conversationFirst:true,turn:handoffSequence.current,language:turnLanguage.current,trip,sheet,publicResearch:!!report,listing:item?.rows.length?'listing-'+item.checked:undefined};
+    // Local goal inference only. Never use this history for tool targets.
+    const history=conversationContext(recentChat.current);
+    const listenerStatements:string[]=[];
+    if(history.length){
+      const latest=[...history].reverse().find(row=>row.role==='user');
+      if(latest?.listenerScope){
+        for(const row of history.slice().reverse()){
+          if(row.role!=='user')continue;
+          if(row.listenerScope!==latest.listenerScope||outboundLimits(row.body))break;
+          if(row.body.length<=600)listenerStatements.unshift(row.body);
+          if(listenerStatements.length===8)break;
+        }
+        if(!trip&&!report&&!sheet&&!item){
+          const context=listenerStatements.filter(body=>body.length<=180).slice(-3);
+          if(context.length)focus.listener=context;
+        }
+      }
+    }
     const scope=orientation(question,focus);
     const token=new AbortController();
     const same=()=>!token.signal.aborted&&AppState.currentState==='active'&&focus.turn===handoffSequence.current&&
       report===webRef.current&&trip===missionRef.current&&item===productRef.current&&(!sheet||sheet===(workspaceSession.pending??workspaceSession.last)&&
       (workspaceSession.until??0)>Date.now());
+    const converse=async(register:ReturnType<typeof resolveRegister>,detached=false,local=false)=>{
+      if(!same()||silenceReply.current)return '';
+      event.current={task:'Local conversation',outcome:'No tool requested'};
+      const answer=await localChat(question,detached?[]:conversationContext(recentChat.current),
+        text=>{if(same()&&!silenceReply.current)streamAnswer(text);},
+        local||!!(trip||item||sheet||report||focus.listener?.length),undefined,register);
+      return same()&&!silenceReply.current?answer:'';
+    };
     webRun.current=token;setPlanning(true);setTaskPose('Planning');setStep('Understanding your request…');
     event.current={task:'Local interpretation',outcome:'Checking active context'};
     try{
@@ -738,7 +764,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
         const register=resolveRegister(question);
         await selectTurnVoice(register);
         if(!same())return interruptedControl('Local interpretation');
-        return localChat(question,[],streamAnswer,true,undefined,register);
+        return await converse(register,true,true);
       }
       if(trip&&scope!=='direct'&&pauseTripRead(question)){
         const paused:Mission={...trip,state:'paused',version:trip.version+1};
@@ -819,7 +845,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
           return observed(reading);
         }
         if(time.reason==='stale scope')return interruptedControl('Local time');
-        if(time.goal==='chat')return localChat(question,[],streamAnswer,true,undefined,register);
+        if(time.goal==='chat')return await converse(register,false,true);
         return observed({kind:'clarification',field:'time reference'});
       }
       if(scope==='excluded'){
@@ -829,7 +855,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
           const register=resolveRegister(question,proposal?.register);
           await selectTurnVoice(register);
           if(!same())return interruptedControl('Local interpretation');
-          return localChat(question,[],streamAnswer,true,undefined,register);
+          return await converse(register,!!(trip||item||sheet||report),true);
         }
         return;
       }
@@ -841,6 +867,12 @@ function Assistant({desk}:{desk?:TripDesk}) {
       const reads=explicitBriefing(question);
       if(reads.length)return await runPhoneReads(question,reads,false);
       const plan=interpret(question,focus,proposal);
+      // A journal participant is not a public query target. Keep the
+      // entire follow-up local even when no decoder was available.
+      if(listenerStatements.length&&scope!=='direct'&&localParticipant(listenerStatements,question)&&
+         (plan.goal==='chat'||!proposal||plan.goal==='research'||plan.goal==='compare'||plan.goal==='journey'||
+          plan.goal.startsWith('plan.')||plan.goal.startsWith('goal.')))
+        return await converse(register,false,true);
       // Only a validated capability or a direct instruction independently
       // checked by the device decoder may reach the Android review.
       if(!plan.missing&&proposal?.goal.startsWith('device.')&&proposal.relation!=='general'&&
@@ -848,7 +880,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
         const call=await interpretDeviceCall(question,token.signal);
         if(!same()){silenceReply.current=true;return '';}
         if(!call||proposal.goal!=='device.'+call.kind){
-          if(proposal.independent)return localChat(question,[],streamAnswer,true,undefined,register);
+          if(proposal.independent)return await converse(register,true,true);
           return observed({kind:'clarification',field:'phone action and target'});
         }
         suggestedDevice.current={call,turn:focus.turn};
@@ -859,7 +891,11 @@ function Assistant({desk}:{desk?:TripDesk}) {
         const tools=Object.values(modelQuestion(question,{turn:focus.turn}).format.properties.goal.enum);
         return observed({kind:'capabilities',tools});
       }
-      if(scope==='direct')return;
+      // A reference to a prior conversation can also resemble an
+      // imperative. A chat decision grants no permission to prepare an
+      // action. Keep real device and review checks above this boundary.
+      const conversationalReference=proposal?.relation==='general'&&proposal.goal==='chat'&&plan.goal==='chat';
+      if(scope==='direct'&&!conversationalReference)return;
       const suggestion=proposedAction(plan.goal);
       if(suggestion){
         offer(suggestion);
@@ -926,14 +962,14 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(plan.goal==='compare'){
         const intent=shoppingIntent(question,proposal?.independent?undefined:item);
         if(intent&&(!proposal?.independent||intent.kind==='lookup'))return checkOffers(intent);
+        if(scope==='open'&&!item&&!intent)return await converse(register);
         return observed({kind:'clarification',field:'product and variant'});
       }
       if(plan.goal==='chat'&&(proposal||trip&&plan.reason==='stale scope'||discussionOnly(question))){
         if(plan.reason==='stale scope')return interruptedControl('Local interpretation');
-        event.current={task:'Local conversation',outcome:'No tool requested'};
         const detached=!!(trip||item||sheet||report)&&
           (plan.reason==='no comparison requested'||plan.reason==='unsupported plan scope'||discussionOnly(question));
-        return await localChat(question,detached?[]:conversationContext(recentChat.current),streamAnswer,!!(trip||item||sheet||report),undefined,register);
+        return await converse(register,detached);
       }
     }finally{
       if(webRun.current===token){webRun.current=null;stopWebMonitor();}
@@ -1505,6 +1541,38 @@ function Assistant({desk}:{desk?:TripDesk}) {
   useEffect(()=>{if(tab!=='Chat')setFocusComposer(false);},[tab]);
   const [messageList,setMessageList]=useState(false);
   const [historyQuery,setHistoryQuery]=useState('');
+  function confirmForgetDialogue(){
+    const snapshot=journal.current;
+    if(lock.current||temporary||!snapshot.some(row=>row.role==='user'&&row.listenerScope))return;
+    Alert.alert('Forget saved dialogue?', 'Remove personal conversation turns and their replies from this phone’s chat history. Task receipts, reviews and separately saved memories stay in place.',[
+      {text:'Cancel',style:'cancel'},
+      {text:'Forget dialogue',style:'destructive',onPress:()=>void forgetDialogue(snapshot)},
+    ]);
+  }
+  async function forgetDialogue(snapshot:Message[]){
+    if(lock.current||temporary||snapshot!==journal.current||AppState.currentState!=='active'){
+      setHistoryWarning('Conversation changed. Review it before clearing dialogue.');return;
+    }
+    lock.current=true;setBusy(true);
+    try{
+      ++handoffSequence.current;
+      endSession(true);
+      endOnlineSession();
+      const kept=withoutDialogue(snapshot);
+      // Publish the post-deletion view only after durable replacement.
+      // Never let a failed save present a successful deletion.
+      await persistConversation(kept,true);
+      journal.current=kept;recentChat.current=conversationContext(kept);
+      savedReply.current=null;selectedTurn.current=null;
+      approvedText.current='';approvedUntil.current=0;
+      messagePositions.current.clear();
+      setTurns(kept);setChat(kept);setHistoryQuery('');
+      setDraftAnswer('');setStatus('');setSpeechCaption('');
+      setHistoryWarning('');
+    }catch{
+      setHistoryWarning('Could not verify removal. Check phone storage before retrying.');
+    }finally{lock.current=false;setBusy(false);}
+  }
   function openHistory(){setHistoryQuery('');setHistoryOpen(true);}
   const [eventEditor,showEventEditor]=useState(false);
   const [dayOpen,setDayOpen]=useState(false);
@@ -5001,6 +5069,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     if(!active())return '';
     // The shared delivery path owns the journal. Never insert an
     // unapproved or interrupted turn into the legacy SQLite history.
+    event.current={task:'Local conversation',outcome:'No tool requested'};
     const answer=await localChat(question,temporary?[]:conversationContext(recentChat.current),
       text=>{if(active())streamAnswer(text);},temporary,undefined,register);
     return active()?answer:'';
@@ -5045,10 +5114,14 @@ function Assistant({desk}:{desk?:TripDesk}) {
       await saveExchange(question,answer);
       return answer;
     } catch(error) {
-      if(error instanceof Error&&['Unverified conversational wording','Unsupported execution claim','Voice response deadline exceeded','Empty local model response'].includes(error.message)){
+      if(error instanceof Error&&(error.name==='ConversationUnavailable'||['Unverified conversational wording','Unsupported execution claim','Voice response deadline exceeded','Empty local model response','Conversation model unavailable','Unresolved participant','Conflicting listener evidence'].includes(error.message))){
         if(revision!==handoffSequence.current||silenceReply.current||AppState.currentState!=='active')return '';
         event.current={task:'Conversation',outcome:'Wording unverified'};
-        const detail=observed({kind:'failure',task:'Conversation',state:'unverified'});
+        const detail=error.message==='Unresolved participant'?
+          observed({kind:'clarification',field:'person in the conversation'}):
+          error.message==='Conflicting listener evidence'?
+          observed({kind:'clarification',field:'which person or plan you mean'}):
+          observed({kind:'failure',task:'Conversation',state:'unverified'});
         let withheld=false;
         const result=await finishReply(detail,()=>{withheld=true;}).catch(()=>{
           if(revision!==handoffSequence.current||silenceReply.current||AppState.currentState!=='active')return '';
@@ -6107,10 +6180,12 @@ function Assistant({desk}:{desk?:TripDesk}) {
     {desktopOpen && <Sheet fullHeight title="Desktop link" close={()=>showDesktop(false)}><DesktopLink text={input}/></Sheet>}
     {messageList && messagesAvailable && <MessagePicker account={inbox.current?.address} email={emailList} rows={messageRows} choose={openMessage} close={()=>setMessageList(false)}/>}
     {historyOpen && <Sheet fullHeight title="Conversation history" close={()=>setHistoryOpen(false)}>{!!historyWarning && <Text style={d.muted}>{historyWarning}</Text>}{chat.length>0 && <Button title="Continue conversation" onPress={()=>{setHistoryOpen(false);typeInChat();}}/>}{!!chat.length && <TextInput accessibilityLabel="Search recent conversation" placeholder="Search this conversation" placeholderTextColor={design.color.secondary} value={historyQuery} onChangeText={setHistoryQuery} style={s.input}/>}
+      {!temporary&&chat.some(row=>row.role==='user'&&row.listenerScope)&&
+        <Button title="Forget saved dialogue" disabled={busy||!!approval} onPress={confirmForgetDialogue}/>}
       {!!chat.length && !chat.some(turn=>turn.body.toLowerCase().includes(historyQuery.trim().toLowerCase()))?<Text style={d.subtitle}>No matching messages.</Text>:null}
       {chat.length?chat.filter(turn=>turn.body.toLowerCase().includes(historyQuery.trim().toLowerCase())).map((turn,i,visible)=>{
         const day=(row:Message)=>row.at?new Date(row.at).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'}):'Earlier conversation';
-        return <React.Fragment key={i}>{(!i||day(visible[i-1])!==day(turn))&&<Text accessibilityRole="header" style={d.section}>{day(turn)}</Text>}<Pressable accessibilityRole="button" accessibilityHint="Open this message in the conversation" onPress={()=>goToTurn(turn)} style={turn.role==='user'?s.mine:s.theirs}><Text style={s.byline}>{turn.role==='user'?'You':'Arman'}</Text><Text style={s.message}>{turn.body}</Text></Pressable></React.Fragment>;
+        return <React.Fragment key={i}>{(!i||day(visible[i-1])!==day(turn))&&<Text accessibilityRole="header" style={d.section}>{day(turn)}</Text>}<Pressable accessibilityRole="button" accessibilityHint="Open this message in the conversation" onPress={()=>goToTurn(turn)} style={turn.role==='user'?s.mine:s.theirs}><Text style={s.byline}>{turn.role==='user'?'You':turn.interfaceOnly?'Task details':'Arman'}</Text>{historyScope(turn)}<Text style={s.message}>{turn.body||turn.receipt?.outcome}</Text></Pressable></React.Fragment>;
       }):<Text style={s.message}>Your saved conversations will appear here.</Text>}</Sheet>}
     {brief && <Sheet fullHeight title="Meeting brief" close={()=>setBrief(null)}>
       {brief.text.split('\n\n').map((section,i)=>{const [heading,...body]=section.split('\n');return <View key={i} style={{gap:5}}>

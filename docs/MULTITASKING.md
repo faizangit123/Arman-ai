@@ -1,6 +1,6 @@
 # Many tasks in one voice conversation
 
-**[Conversation first](NATURAL_CONVERSATION.md#conversation-first)** A correction belongs to one person and one task unless the user clearly changes several. Keep sibling results intact and exclude superseded callbacks from narration. Test model-proposed dependencies separately from a supplied plan.
+**[Person-specific memory](NATURAL_CONVERSATION.md#person-specific-memory)** Bind each branch to its own participant, event and revision. A change to one person’s task must not reschedule another person’s work. Verify interruption, cancellation and out-of-order results before combined narration.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Validate a variable number of proposed tasks with explicit dependencies. Prevent duplicate or cyclic work, run unrelated reads together and retain sibling results when a user cancels, corrects or retries one branch.
 

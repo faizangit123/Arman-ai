@@ -147,3 +147,106 @@ def recall_handoff(read, prompt, register):
     return dict(register=register, process_changed_before_question=True, visible_answer_unchanged=True,
                 corrected_subject_visible=True, weekday_visible=True, inference='unverified',
                 speech='unverified', naturalness='unverified', reexecution='unverified')
+
+
+def caption_continuity(read, prompt, register):
+    """Match a visible prefix against one completed reply. Never request or infer sound."""
+    request = {
+        'en': 'How could a beginner make a sketch of a market more interesting',
+        'hi': 'बाज़ार के चित्र में गहराई कैसे दिखाएँ',
+        'mixed': 'Market ki sketch mein depth kaise dikhaun',
+    }[register]
+    controls = {'Minimize assistant', 'Expand assistant window'}
+    samples = []
+    for phase in ('start', 'expanded', 'returned'):
+        prompt({
+            'start': 'Use the synthetic question “'+request+'”. Press Enter during compact caption playback. ',
+            'expanded': 'Expand the same turn and press Enter once playback finishes. ',
+            'returned': 'Return to compact view with that turn visible and press Enter. ',
+        }[phase])
+        pid, token, labels = read()
+        if not pid or not token:
+            return None
+        if phase == 'expanded':
+            if controls.intersection(labels) or 'Conversation history' not in labels:
+                return None
+        elif not controls.issubset(labels):
+            return None
+        hits = [i for i, item in enumerate(labels) if normalized(item) == normalized(request)]
+        if len(hits) != 1:
+            return None
+        tail = labels[hits[0]+1:]
+        if len(tail) < 2 or tail[0] != 'Arman' or any(
+                item in ('You', 'Task details', 'Partial result', 'Arman') for item in tail[1:]):
+            return None
+        words = tail[1].strip()
+        if not words or normalized(words) == normalized(request):
+            return None
+        samples.append((pid, token, words))
+    (old, window, prefix), (new, expanded, full), (last, _, saved) = samples
+    if old != new or old != last or window != expanded or full != saved:
+        return None
+    if (len(prefix.split()) < 2 or len(prefix) >= len(full)
+            or not full.startswith(prefix) or not full[len(prefix)].isspace()):
+        return None
+    return dict(register=register, visible_prefix=True, stable_visible_reply=True,
+                same_window_on_expansion=True, synchronized_audio='unverified',
+                spoken_words='unverified', completion='unverified', inference='unverified')
+
+
+def interruption_continuity(read, prompt, register):
+    """Observe two distinct UI turns across an interruption and expansion.
+
+    The observer never manipulates the device. Only the visible transcript
+    can be assessed. A person must independently verify the audio.
+    """
+    opening, replacement = {
+        'en': ('How can a beginner make a kite from paper', 'What time is it'),
+        'mixed': ('Paper se patang kaise banaun', 'Abhi kitne baje hain'),
+        'hi': ('कागज की पतंग कैसे बनाऊँ', 'अभी कितने बजे हैं'),
+    }[register]
+    controls = {'Minimize assistant', 'Expand assistant window'}
+    prompt('Use “'+opening+'” in the compact window. Press Enter while the first caption is visible. ')
+    pid, token, labels = read()
+    if not pid or not token or not controls.issubset(labels):
+        return None
+
+    def matching(items, value):
+        return [i for i, item in enumerate(items) if normalized(item) == normalized(value)]
+
+    first = matching(labels, opening)
+    if len(first) != 1 or matching(labels, replacement):
+        return None
+    tail = labels[first[0]+1:]
+    if len(tail) < 2 or tail[0] != 'Arman' or len(tail[1].split()) < 2 or _CLOCK.search(tail[1]):
+        return None
+    prior = normalized(tail[1])
+    if not prior or prior == normalized(opening):
+        return None
+    full_reply = None
+    for compact in (True, False):
+        prompt('Interrupt with “'+replacement+'”. Press Enter once the new time is visible. ' if compact else
+               'Expand that answer without entering another request. Press Enter. ')
+        current, window, labels = read()
+        if current != pid or window != token:
+            return None
+        if compact and not controls.issubset(labels):
+            return None
+        if not compact and ('Conversation history' not in labels or controls.intersection(labels)):
+            return None
+        hits = matching(labels, replacement)
+        if len(hits) != 1 or any(i >= hits[0] for i in matching(labels, opening)):
+            return None
+        tail = labels[hits[0]+1:]
+        if len(tail) < 2 or tail[0] != 'Arman' or len(_CLOCK.findall(tail[1])) != 1:
+            return None
+        if any(name in tail[1:] for name in ('You','Arman','Partial result','Task details')):
+            return None
+        if any(prior in normalized(item) for item in tail):
+            return None
+        if full_reply is not None and full_reply != tail[1]:
+            return None
+        full_reply = tail[1]
+    return dict(register=register, same_process_and_window=True, replacement_visible=True,
+                latest_answer_unchanged=True, repeated_old_caption_observed=False,
+                interruption_timing='unverified', speech='unverified', pc_off='unverified')

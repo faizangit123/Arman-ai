@@ -1,5 +1,13 @@
 # Android model catalogue and decision record
 
+## Revision 42 independent conversation check
+
+A separate workstation check used the pinned Qwen3 4B model with four fresh three-turn conversations and simulated delivery and journal restoration. Revision 42 delivered 6 of 12 direct replies compared with 2 of 12 on the source at 9a77875. Neither version fully answered any of the four final recall questions. One reply failure was deliberately injected in each condition. The older version ran first on the cold request. A warm repeat of that conversation still produced no direct replies. These figures measure a small synthetic sample, separate from revision 41 and from physical Android speech.
+
+In one case the user planned drums on Thursday and a sibling planned violin on Saturday. The reply combined the user's instrument with the sibling's day. Another answer retained the weekday and ingredient but dropped the dish. The Hinglish meeting follow-ups received no direct answers. Keep these as regression cases only. Check the decision, selected source turns, draft, repair and delivered meaning before attributing the error to any one stage.
+
+**[Person-specific memory](NATURAL_CONVERSATION.md#person-specific-memory)** Qualify a model on correct meaning, person and event attribution, useful natural speech and device performance. Keep earlier measurements tied to their tested revisions.
+
 ## Revision 35 conversation check
 
 A small independent workstation check used Qwen3 4B through the local conversation path with simulated delivery and persistence. Across three new conversations, 2 of 11 turns yielded direct replies. One was awkward Hinglish. None of the three final questions recovered the requested facts. A warm retry of the first conversation paraphrased a request for advice and missed both follow-ups. This sample cannot establish a general success rate or isolate a single cause.
@@ -574,3 +582,70 @@ Intermediate advice also reused a rejected object. Revision 35 checks for withdr
 ### Current review packages
 
 Revision 35 supersedes the earlier review packages. Full SHA-256 is DE4BFC93E23723C5B556596F0FD15365E2F41B25041D55FE3F7706424546F642. Shared SHA-256 is 6217E379DBF2FBEFDE6C503EBC25499D00E4FFF9E68EE8FCF9A05B60C1866FAB. Both x86_64 packages matched 143 current top-level production sources, the bundled model, DEX and offline JavaScript. Both passed v2 and v3 signature and edition permission checks. All 586 Node and 77 Python tests passed, as did TypeScript. These are local review artifacts. The last real workstation dialogue comparison used revision 34, before the final correction and predicate checks. ARM64 qualification and audible verification remain open.
+
+### REAL-31 to REAL-35 production conversation comparisons
+
+Two disjoint, synthetic workstation panels used the pinned Qwen3 4B Q4_K_M artifact. Each panel rotated four conditions through first position. Each session started empty. The planned missing reply on a correction was injected only when the dialogue stage was reached. Several arms diverged before reaching that stage. They stay in the denominator. Each panel included three final recall turns and one ambiguous reference. The same input in different arms is a paired comparison. Scores across panels are not paired.
+
+The handler path covers App.send, resolveQuestion, resolveContext, onDevice.localChat, listener evidence, repair, draft publication, caption binding and a simulated journal. The workstation worker replaces the Android decoder. Device and network effect ports are isolated, with some legacy adapters skipped. No calls, messages, public queries, calendar entries or purchases were made. No acoustic or physical evidence was collected. The bound reply count requires a matching return, visible draft, caption target and simulated save. An alternative generated fact or clarification is never counted as a direct answer.
+
+| Panel | Condition | English | Hindi | Hinglish | Total direct | Other bound | Withheld or error | Dialogue target | Final recalls |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| voices | revision 36 | 1/5 | 1/3 | 1/4 | 3/12 | 2 | 7 | 6/12 | 0/3 |
+| voices | frozen 9a77875 | 1/5 | 2/3 | 1/4 | 4/12 | 1 | 7 | 6/12 | 0/3 |
+| voices | planner disabled | 3/5 | 1/3 | 1/4 | 5/12 | 0 | 7 | 11/12 | 0/3 |
+| voices | inference disabled | 0/5 | 0/3 | 0/4 | 0/12 | 0 | 12 | 11/12 | 0/3 |
+| rolespanel | revision 37 | 1/5 | 2/4 | 1/3 | 4/12 | 2 | 6 | 9/12 | 0/3 |
+| rolespanel | frozen 9a77875 | 2/5 | 1/4 | 1/3 | 4/12 | 2 | 6 | 8/12 | 0/3 |
+| rolespanel | planner disabled | 4/5 | 1/4 | 0/3 | 5/12 | 1 | 6 | 11/12 | 0/3 |
+| rolespanel | inference disabled | 0/5 | 0/4 | 0/3 | 0/12 | 0 | 12 | 11/12 | 0/3 |
+
+Revision 36 had 0 delivery wins, 1 loss and 11 ties against frozen and 1 win, 3 losses and 8 ties against planner disabled. Revision 37 had 1 win, 1 loss and 10 ties against frozen and 2 wins, 3 losses and 7 ties against planner disabled. Each current arm had only one clearly useful, natural direct answer in manual review. One of those was English phrasing advice and the other was English exercise advice. Neither current arm resolved the ambiguous reference. The language columns use the expected register, including an English response to a mixed request. No evidence supports promotion.
+
+On voices, 14 planner completions and two evidence selections preceded six drafts. Unsupported shopping clarifications, blocked mission proposals, echoes and wrong-person agreement defeated several turns. On rolespanel, 22 planner completions and five evidence selections preceded eleven drafts. The first decision still favored tools, the public fallback included a named participant in an isolated target, and source selection could choose first-person verbs. A correct grammar shape did not ensure a meaningful answer. All direct current replies returned within eight seconds. Other turns include deadline misses. File verification, model load and first handler duration were 40,344 / 79,750 / 30,479 ms for voices and 21,938 / 56,921 / 31,356 ms for rolespanel. These are workstation measurements. No packaging or competing model worker overlapped either run. Other local activity means these are not controlled latency measurements.
+
+Reproduce the redacted delivery counts with verification/dialogue_outcomes.py on the external D temp int-engine report for each panel. The panel inputs are now exposed regression data. Later register, subject, privacy, cancellation and restoration changes require fresh evidence. Include other scripts and new action roles, real tools with authorized reads, a withheld update, cross-actor referents and an unrelated public follow-up. Check actual naturalness and role independently from the delivery counter.
+
+### Revision 40 journal comparison
+
+The third panel used the same local 4B artifact with twelve fresh synthetic turns in four independent threads. This time the harness executed the actual language selection and speech freshness methods and reloaded the serialized in-memory journal before each final turn. Each arm reached its intentionally unavailable second turn in the first thread. The production send handler retained both the statement and the correction. This establishes simulated persistence only. The harness did not restart Android, synthesize audio or contact any provider.
+
+| Condition | Routed locally | English direct | Hindi direct | Hinglish direct | Other bound | No delivery | Full final recall |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Revision 40 | 12/12 | 4/6 | 2/3 | 0/3 | 1 | 5 | 1/3 |
+| Frozen 9a77875 | 8/12 | 4/6 | 1/3 | 0/3 | 3 | 4 | 1/3 |
+| Planner disabled | 12/12 | 4/6 | 2/3 | 0/3 | 1 | 5 | 1/3 |
+| Inference disabled | 12/12 | 0/6 | 0/3 | 0/3 | 0 | 12 | 0/3 |
+
+The score for local routing counts arrivals at dialogue, including failed replies. The extra delivered answer over frozen was semantically wrong. Manual review of the six current answers found four useful English replies. The Hindi outputs reversed the request for advice and misidentified a changed detail. One ambiguous referent was correctly withheld but no understandable clarification was delivered. The first-person correction survived reloading, yet both English drafts reused a withdrawn object. The final Hindi repair changed the action. Only the separate named-person recall succeeded.
+
+There were 14 planner completions, seven evidence calls, 15 wording drafts and five turns with a repair. Direct delivery won once and tied eleven times versus frozen, tied twelve times versus planner disabled, and won six times and tied six times versus fully disabled. Zero public targets or blocked action attempts in the current arm. One public target and one blocked action attempt in frozen. No real effects in any arm. All current direct answers reached the simulated save within eight seconds. Correct register selection on all twelve turns did not guarantee fluent delivery. The integrity pass took 42,079 ms, server startup 102,281 ms and the first handler attempt 31,927 ms. These workstation stages do not estimate phone latency. The local report is in the D temp int-engine talk-decision-v3-outcome-journal folder.
+
+Revision 41 masks withdrawn terms in source-role data, rejects unsupported contrasts and provides a dedicated participant clarification contract. The ambiguous participant must not elicit a phone number or an action. Separate regressions cover the retained detail, delayed callbacks, deletion, changing speakers, register and privacy. Fresh inference on revision 41, actual cold and resident phone timings, automatic selection, live source retrieval and acoustic delivery remain open. Do not promote a model on the basis of any of these three workstation panels.
+
+### Revision 41 local review builds
+
+Both emulator editions passed APK v2/v3 verification, matched the DEX and offline JavaScript outputs and matched 143 top-level production sources. The bundled SmolLM2 digest and permission differences passed. Full SHA-256 is 2BB65635872D92FF96E536A038515A0C4E586B4B09CC2002E4337BC2EB0BFF95. Shared SHA-256 is 58A4B1E1903A91C06989B9B4000A4E7C687451C4C8C7D82FC666F2D5F4AD3D7B. These are local x86_64 review artifacts with the existing V7 filenames. The optional Qwen weights remain outside the APK and repository.
+
+The host suite passed 603 Node tests, 83 Python checks and TypeScript. Synthetic JVM checks covered file staging, interrupted verification, rejected metadata, queued read cancellation, one-time callbacks, independent workers and public query boundaries. The new compact-panel observers require an authorized physical ARM64 phone and do not record audio or change permissions. Visible continuity, audible agreement, native provider success and off-PC inference remain separate acceptance criteria.
+
+### Revision 41 handover comparison
+
+A fresh twelve-turn panel used synthetic, isolated sessions with frozen first on the first thread. All four conditions rotated through first position. The second turn of the first thread intentionally failed before a normal answer, and the harness reconstructed the journal before all four closing questions. No microphone or device was attached. The independent spot check in the owner instructions and the other workstation panels remain separate.
+
+| Condition | Dialogue target | English direct | Hindi direct | Hinglish direct | Other bound | No delivery | Full final recall |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Revision 41 | 12/12 | 4/6 | 3/3 | 1/3 | 0 | 4 | 2/3 |
+| Frozen 9a77875 | 8/12 | 2/6 | 1/3 | 1/3 | 0 | 8 | 0/3 |
+| Planner disabled | 11/12 | 3/6 | 2/3 | 0/3 | 1 | 6 | 1/3 |
+| Inference disabled | 11/12 | 0/6 | 0/3 | 0/3 | 0 | 12 | 0/3 |
+
+Current delivery gained three turns with no losses and nine ties against planner disabled. Against frozen there were five wins, one loss and six ties. In the fully disabled arm there were no direct replies. No current action port was reached. One isolated action attempt occurred in each disabled condition, two in frozen. There were no public query targets. Earlier startup fell on the frozen worker. Integrity took 46,282 ms and loading took 93,625 ms. All eight current deliveries reached the simulated caption and save inside eight seconds. This is warm handler timing. The first frozen handler took 15,047 ms. The raw synthetic report remains outside the checkout in the D temp int-engine talk-decision-v3-outcome-handover folder.
+
+The current handler made 13 planner calls, seven evidence selections and 14 wording attempts, with four repair turns. Register choice matched 11 of 12 turns. Review credited five useful direct replies, four English and one Hindi. The named speaker switch retained the original listener's instrument and day, and the Hindi object change retained its original weekday. The mixed recall kept the intended item and day but offered two versions of the action as alternatives. The two other Hindi deliveries included an implausible word and corrupted text with an unsupported claim about color. Two echoed requests were withheld and the pronoun clarification still failed. One remaining nonanswer was the injected outage. With planning disabled the English recall and two English advice turns were useful. Direct delivery and manual usefulness remain separate measures. Neither the single gain on this panel nor earlier ties establish repeatable improvements.
+
+Revision 42 adds rejection of replacement characters and unpaired surrogates, rejects alternatives absent from current evidence, improves the register switch for English clauses and narrows the opening grammar of a mixed participant question. These changes passed simulated checks. The panel results above apply to revision 41. Keep the examples as regressions. Verify new inputs before claiming any additional language improvement. No evidence here qualifies a model for Automatic mode.
+
+### Revision 42 local review builds
+
+These supersede revision 41. Full SHA-256 is 1854EA360E7F93F67F8E1C6BF16225D7833197D1D56B48112237CF838BD6416C. Shared SHA-256 is A54328C578B7D3E25B9F99E929CA9532ACC3DAF7AB72ACE746AECB187CC6D410. Both x86_64 review APKs passed v2 and v3 signatures, DEX, edition permission, 143-source, offline JavaScript and bundled model checks. Node passed 605/605, Python passed 83/83 and TypeScript passed. Rechecking the two exposed malformed outputs and one English switch verified the local rejection and register checks only. No device was attached. Physical delivery, fresh quality, timing and live outcomes remain open.

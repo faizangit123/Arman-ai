@@ -1,6 +1,6 @@
 # Android route and state map
 
-**[Conversation first](../NATURAL_CONVERSATION.md#conversation-first)** When a route resumes, restore the current conversation and task revision. A delayed response from an earlier route must not overwrite a correction.
+**[Person-specific memory](../NATURAL_CONVERSATION.md#person-specific-memory)** Keep participant, event and turn revision together across permitted route changes. A delayed answer from another task must not replace a correction.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Map goals and dependencies to stable task IDs. Keep each corrected fact and receipt tied to its revision. Restore only eligible work and reject delayed completions for an earlier target.
 

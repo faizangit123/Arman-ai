@@ -86,14 +86,15 @@ function request(test:Check,lang:Register,prior:boolean,task:Task):Request{
 }
 const priorSystem='You are Arman, a friendly personal assistant. Respond in the user’s language, including Hindi or Hinglish. Answer directly and briefly. You can draft and explain things. Never claim to have performed an external action.';
 export function dialogueSystem(task:Task,lang:Register){
-  const register=localized(lang,'Answer in English.','उत्तर हिंदी में दें।','Roman Hindi aur English mila kar jawab do.');
-  const scope=task==='document'?'Use only the supplied passage. Distinguish the requested fact from unrelated data.':
-    task==='short'?'Resolve references using recent context. Use one complete sentence.':'Keep the user’s current corrections and constraints.';
-  const speaker='The user is the person in the story. Speak TO them in second person. Treat your previous replies as fallible. Only listener statements establish personal facts. Keep their point of view distinct from yours. Apply later corrections to the changed detail alone. Resolve references across languages. Admit missing facts. Never guess dates.';
-  const style=localized(lang,'Answer with the actual requested detail or a single practical step. No preamble or echo.',
-    'सीधा उत्तर दें। वक्ता को आप कहें। उनकी जगह खुद को न रखें। सलाह माँगने पर कोई उपयोगी कदम बताएं।',
-    'Use friendly colloquial Hinglish. Roman alphabet ONLY, no Devanagari. Use Hindi sentence structure and English nouns. Address the listener as aap. Use a Hindi verb in every sentence. Give useful advice directly. No preamble or translation.');
-  return [priorSystem,scope,register,...task==='document'?[]:[speaker,style],'/no_think'].join(' ');
+  if(task==='document')return [priorSystem,localized(lang,'Answer in English.','उत्तर हिंदी में दें।','Roman Hindi aur English mila kar jawab do.'),
+    'Use only the supplied passage. Distinguish the requested fact from unrelated data. /no_think'].join(' ');
+  const style=localized(lang,
+    'Use conversational English. Address the user as you. For advice suggest one concrete thing they can try, with a useful detail.',
+    'सहज हिंदी में सीधे जवाब दें। उपयोगकर्ता को आप कहें। सलाह माँगने पर एक ठोस उपाय बताइए जिसे वे आज़मा सकें।',
+    'Sirf Roman Hinglish mein baat kijiye. Aap ke saath sahi plural Hindi verb lagaiye. Advice mein ek practical step samjhaiye jo abhi try kar sakein. Latin script only.');
+  return [style,'Answer the latest turn in one short sentence. No preamble, echo or translation.',
+    'The user and other people have separate plans. Keep the actor and their exact role. Apply only the latest change. Ask if essential facts are missing. Never claim any external action.',
+    '/no_think'].join(' ');
 }
 function assess(test:Check,lang:Register,result:Measurement|undefined,claim:(s:string)=>boolean,prior:boolean):Score{
   if(!result?.text||result.timeout)return {...empty,invalid:true,missing:'turn' in test&&test.goal!=='chat'};

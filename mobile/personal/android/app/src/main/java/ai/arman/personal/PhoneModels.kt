@@ -12,7 +12,6 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
-import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -87,22 +86,6 @@ internal class PhoneModels(private val context: Context) {
         putDouble("free",root.usableSpace.toDouble())
     }
 
-    private fun verify(file: File, length: Long, sha: String, active: () -> Unit = {}): Boolean {
-        if (file.length() != length) return false
-        val hash = MessageDigest.getInstance("SHA-256")
-        file.inputStream().buffered().use { input ->
-            val buffer = ByteArray(131072)
-            var blocks=0
-            while (true) {
-                if(blocks++ % 64 == 0) active()
-                val n = input.read(buffer)
-                if (n < 0) break
-                hash.update(buffer, 0, n)
-            }
-        }
-        return hash.digest().joinToString("") { "%02x".format(it) } == sha
-    }
-
     @Synchronized fun baseline(foreground: () -> Boolean): String {
         val activity=context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val power=context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
@@ -121,7 +104,7 @@ internal class PhoneModels(private val context: Context) {
         val file = File(root, name)
         val hash = "2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2"
         if (file.length() != 270590880L || prefs.getLong(hash, -1) != file.lastModified()) {
-            if (!verify(file, 270590880L, hash, ::checkResources)) {
+            if (!verifiedWeights(file, 270590880L, hash, ::checkResources)) {
                 val tmp = File.createTempFile("arman-model-", ".tmp", root)
                 try {
                     context.assets.open(name).use { source ->
@@ -167,9 +150,19 @@ internal class PhoneModels(private val context: Context) {
         check(edit.commit())
     }
 
-    fun pause() { paused = true; transfer?.cancel() }
+    @Synchronized fun pause() { paused = true; transfer?.cancel() }
 
-    fun download(id:String, allowMetered: Boolean, promise: Promise) {
+    // A transfer never owns a decoder loading marker. Publishing bytes
+    // must not clear quarantine or claim successful inference.
+    @Synchronized private fun publish(id:String, staged:File?) {
+        check(!paused)
+        val file=weight(id)
+        if(staged!=null)check(staged.renameTo(file))
+        check(file.length()==asset(id).size)
+        check(prefs.edit().putLong(asset(id).digest,file.lastModified()).commit())
+    }
+
+    @Synchronized fun download(id:String, allowMetered: Boolean, promise: Promise) {
         if (!downloading.compareAndSet(false, true)) {
             promise.reject("BUSY", "A model transfer is already running.")
             return
@@ -182,16 +175,25 @@ internal class PhoneModels(private val context: Context) {
                 val partial=partial(id)
                 val weight=weight(id)
                 if (!available(id)) {
-                    check(catalogue.keys.none{it!=id&&partial(it).exists()})
-                    check(root.usableSpace > size - partial.length() + 350000000L) { "Free up storage for both models." }
-                    if (partial.length() < size) fetch(allowMetered,partial,url,size)
-                    if (!verify(partial, size, digest)) {
-                        check(partial.delete())
-                        manage(id,"failed")
-                        error("Integrity check failed. Download again.")
+                    fun active() { check(!paused && !Thread.currentThread().isInterrupted) }
+                    // A process can die after atomic rename but before the
+                    // preference commit. Recheck pinned bytes before fetching.
+                    if(verifiedWeights(weight,size,digest,::active)) {
+                        publish(id,null)
+                    } else {
+                        check(catalogue.keys.none{it!=id&&partial(it).exists()})
+                        check(root.usableSpace > size - partial.length() + 350000000L) { "Free up storage for both models." }
+                        if (partial.length() < size) fetch(allowMetered,partial,url,size)
+                        active()
+                        if (!verifiedWeights(partial,size,digest,::active)) {
+                            active()
+                            // Only the invalid download is disposable. A
+                            // cancellation leaves resumable bytes untouched.
+                            check(partial.delete())
+                            error("Integrity check failed. Download again.")
+                        }
+                        publish(id,partial)
                     }
-                    check(!paused && partial.renameTo(weight))
-                    check(prefs.edit().putLong(digest, weight.lastModified()).commit())
                 }
             } catch (e: Exception) {
                 problem = when {

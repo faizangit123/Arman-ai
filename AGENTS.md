@@ -2,9 +2,9 @@
 
 ## Current implementation order
 
-On implementation startup, resume and compaction follow the recovery procedure below. [REAL-31 through REAL-36](docs/NATURAL_CONVERSATION.md#conversation-first) set the current order wherever earlier sections say to start elsewhere. Preserve REAL-01 through REAL-30, the approved V6 design, D-drive setup, phone independence and open device requirements.
+On implementation startup, resume and compaction follow the recovery procedure below. [REAL-37 through REAL-42](docs/NATURAL_CONVERSATION.md#person-specific-memory) set the current order wherever earlier instructions overlap. Preserve REAL-01 through REAL-36, the V6 design, D-drive setup, phone independence and outstanding hardware checks.
 
-First fix the production conversation path. Trace the latest failed replies from App.resolveQuestion through onDevice.localChat, conversationEvidence, repair and history. Implement model-led understanding, correction retention and useful Hinglish together. Remove scripted answers and phrase-based intent shortcuts without weakening consent, privacy, deterministic calculations, receipts or cancellation. Use withheld turns and speaker changes to test continuity. A passed routing check cannot close a conversation item.
+Start at the latest checklist action. Fix the shared production path from model interpretation through person and event selection, correction history, grounded generation and delivery. Trace how an answer could combine one person's action with someone else's day. Keep advice useful in natural Hinglish. Remove scripted replies and language-specific shortcuts for intent or identity. Preserve deterministic privacy, arithmetic, consent, receipts and cancellation. A new rejection rule alone cannot close a language or memory failure.
 
 Verify the final user-visible outcome in unfamiliar English, Hindi and Hinglish. Inspect actual generated meaning, speaker perspective, fluency, withheld turns and late callbacks. Track model gains and losses separately from rule-only results. Never use live communication, purchases or private disclosures for evaluation. Continue independent production work during slow jobs, isolate benchmarks from packaging and record the next concrete action before handoff.
 

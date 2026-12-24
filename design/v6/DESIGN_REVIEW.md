@@ -1,6 +1,6 @@
 # Arman AI design review
 
-**[Conversation first](../../docs/NATURAL_CONVERSATION.md#conversation-first)** Review generated Hinglish at different text sizes and after an interruption. Verify the captions follow actual speech and the mascot returns to listening.
+**[Person-specific memory](../../docs/NATURAL_CONVERSATION.md#person-specific-memory)** Check a two-person correction and spontaneous Hinglish clarification on small and large screens. Verify that visible words and speech refer to the same event and stop together.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Review whether a correction is reflected in every visible and spoken answer. Flag wrong actors, stale subjects, ignored requests and missing replies even when validators pass.
 

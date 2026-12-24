@@ -1,6 +1,6 @@
 # Android implementation plan
 
-**[Conversation first](../../docs/NATURAL_CONVERSATION.md#conversation-first)** Review a correction across the main view and floating companion. Verify pause, interruption, retained context and one synchronized reply with real generated wording.
+**[Person-specific memory](../../docs/NATURAL_CONVERSATION.md#person-specific-memory)** Review separate plans on the main and floating surfaces. Change one person’s plan, interrupt the response and check that the companion answers about the other person accurately in natural Hinglish.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Exercise a request with three goals and one dependency. Show one unresolved branch, cancel a second and verify the remaining result through spoken delivery and restart.
 

@@ -1,6 +1,6 @@
 # Real conversation and verified execution
 
-**[Conversation first](NATURAL_CONVERSATION.md#conversation-first)** REAL-31 through REAL-36 set the next implementation order. Verify the path from actual model decisions to useful answers and retained corrections. A generator invocation, a simulated save and audible Android delivery require separate evidence.
+**[Person-specific memory](NATURAL_CONVERSATION.md#person-specific-memory)** Prioritize REAL-37 through REAL-42. Bind a proposed action to the correct participant, task and current authority. Reject cross-person transfers and never treat a remembered plan as a provider receipt.
 
 These are open requirements for the approved V6 Android app. Use the existing TALK, LLM, INT, MULTI, MODEL, LIVE and WEB work. Keep the current code and earlier evidence. The [resume record](../ASTRA_CHECKLIST.md#resume-record) tracks each outcome separately.
 

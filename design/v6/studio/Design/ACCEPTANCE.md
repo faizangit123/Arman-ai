@@ -1,6 +1,6 @@
 # Android comparison and acceptance
 
-**[Conversation first](../../../../docs/NATURAL_CONVERSATION.md#conversation-first)** Check that speech, visible words and character motion stop together on interruption and resume only for the current turn.
+**[Person-specific memory](../../../../docs/NATURAL_CONVERSATION.md#person-specific-memory)** Check character motion, speech and captions after the user changes the person in a question. Only the active answer may resume after an interruption.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Fail review when an answer recalls a replaced topic, attributes the listener’s plan to Arman or presents a pending branch as complete. Verify interruption on actual audio.
 

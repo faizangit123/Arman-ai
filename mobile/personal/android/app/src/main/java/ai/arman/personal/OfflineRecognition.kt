@@ -32,6 +32,10 @@ internal class OfflineRecognition(private val context: ReactApplicationContext) 
         result?.resolve(state)
     }
 
+    private fun foreground() = context.lifecycleState == LifecycleState.RESUMED &&
+        context.currentActivity?.let { !it.isFinishing && !it.isDestroyed } == true &&
+        !context.getSystemService(android.app.KeyguardManager::class.java).isDeviceLocked
+
     fun close() { main.post { finish("unknown") } }
 
     fun language(tag: String, download: Boolean, result: Promise) {
@@ -44,7 +48,7 @@ internal class OfflineRecognition(private val context: ReactApplicationContext) 
                 result.resolve("busy")
                 return@post
             }
-            if (context.lifecycleState != LifecycleState.RESUMED || context.currentActivity == null ||
+            if (!foreground() ||
                 !tag.matches(Regex("[a-z]{2,3}-[A-Z]{2}"))) {
                 result.resolve("unknown")
                 return@post
@@ -61,6 +65,7 @@ internal class OfflineRecognition(private val context: ReactApplicationContext) 
                     service.checkRecognitionSupport(intent, context.mainExecutor, object : RecognitionSupportCallback {
                         override fun onSupportResult(support: RecognitionSupport) {
                             if (request !== service) return
+                            if (!foreground()) { finish("unknown");return }
                             fun matches(values: List<String>) = values.any {
                                 Locale.forLanguageTag(it.replace('_', '-')).toLanguageTag().equals(tag, true)
                             }
@@ -78,7 +83,7 @@ internal class OfflineRecognition(private val context: ReactApplicationContext) 
                 } else if (Build.VERSION.SDK_INT >= 34) {
                     service.triggerModelDownload(intent, context.mainExecutor, object : ModelDownloadListener {
                         override fun onProgress(progress: Int) {
-                            if (request === service && context.hasActiveReactInstance()) {
+                            if (request === service && foreground() && context.hasActiveReactInstance()) {
                                 context.emitDeviceEvent("ArmanModelProgress", progress.coerceIn(0,100))
                             }
                         }

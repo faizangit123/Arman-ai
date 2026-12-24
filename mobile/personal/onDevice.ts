@@ -949,9 +949,9 @@ function recallGrammar(facts:Recalled,lang:Register){
     return 'root ::= '+actor+' " " '+(lang==='mixed'?'[ -~’“”…₹–—]+':'[^\\n\\r<>]+');
   // Copy grounded nouns and dates. Let the model choose the order,
   // connecting words and predicate. Keep disjunctions out of the loops.
-  const link='(word " ")*';
+  const link='(word " "){0,5}';
   const dateLiteral=JSON.stringify(day),noun=JSON.stringify(subject);
-  return 'root ::= '+actor+' " " '+link+' anchors (" " word)* '+punctuation+
+  return 'root ::= '+actor+' " " '+link+' anchors (" " word){0,6} '+punctuation+
     '\nanchors ::= '+dateLiteral+' " " '+link+' '+noun+' | '+noun+' " " '+link+' '+dateLiteral+
     '\nword ::= '+word;
 }
@@ -960,11 +960,25 @@ function dialogueIssue(value:string,lang:Register,brief:boolean,hasHistory:boole
   const tokens=normalize(value);
   const same=(other:string)=>tokens.join(' ')===normalize(other).join(' ');
   const requestWords=normalize(request);
+  // Near-verbatim repetition adds no information, even with an address
+  // or a question mark removed. Preserve concise factual answers.
+  if(requestWords.length>=6&&tokens.length>=Math.ceil(requestWords.length*0.8)){
+    const original=new Set(requestWords);
+    const overlap=tokens.filter(w=>original.has(w)).length;
+    if(overlap>=requestWords.length*0.8&&tokens.length-overlap<=1)
+      return 'The reply repeats the question. Supply new information or one specific step the user can try.';
+  }
   if(requestWords.length>=5&&tokens.length>requestWords.length&&
      tokens.slice(0,requestWords.length).join(' ')===requestWords.join(' '))
     return 'Do not restate the full request. Give a direct response.';
   if(tokens.length>2&&same(request)||tokens.length>5&&previous&&same(previous))
     return 'Answer the current request directly. Do not echo the listener or repeat the previous answer.';
+  if(tokens.length>=7){
+    const counts=new Map<string,number>();
+    for(const token of tokens)counts.set(token,1+(counts.get(token)??0));
+    if([...counts.values()].some(n=>n>=3&&n*3>=tokens.length)&&counts.size<=tokens.length*0.7)
+      return 'Remove circular repetition. Give one clear fact or a single concrete suggestion.';
+  }
   if(tokens.length>=9&&previous){
     const old=normalize(previous).join(' ');
     if(tokens.some((_,index)=>index+8<=tokens.length&&old.includes(tokens.slice(index,index+8).join(' '))))
@@ -991,6 +1005,9 @@ function dialogueIssue(value:string,lang:Register,brief:boolean,hasHistory:boole
   }
   if(lang==='mixed'&&/\b(?:tujhe|tera|teri|tere)\b/iu.test(value)&&!/\b(?:tujhe|tera|teri|tere)\b/iu.test(request))
     return 'Keep a respectful tone with aap and plural agreement. Do not use intimate pronouns.';
+  if(lang==='hi'&&/(?:^|\s)(?:तुम्हें|तुझे|तुमको|तेरा|तेरी|तुम्हारा|तुम्हारी)(?=\s|[।!?,])/u.test(value)&&
+      !/(?:^|\s)(?:तुम|तू|तेर[ाीे]|तुम्हें|तुझे)(?=\s|[।!?,])/u.test(request))
+    return 'Use respectful second-person agreement. Offer help directly rather than asking the listener to provide advice.';
   const words=value.trim().split(/\s+/u);
   if(!value.trim()||fragmented(value)||/[\u200b-\u200f\u202a-\u202e]|<\||(?:^|\n)(?:assistant|user|system)\s*:/iu.test(value))
     return 'Remove repeated or broken fragments. Write one complete grammatical sentence.';
@@ -1016,7 +1033,8 @@ function dialogueIssue(value:string,lang:Register,brief:boolean,hasHistory:boole
   if(hasHistory&&words.length<3)return 'Express the remembered detail in a complete sentence.';
 }
 export async function localChat(text: string, history: Message[], onText?: (text: string) => void, phoneOnly=false,
-    scope?:{task:AnswerTask;lang:Register;source:string;signal:AbortSignal},register?:Register) {
+    scope?:{task:AnswerTask;lang:Register;source:string;signal:AbortSignal},register?:Register,
+    trace?:(stage:string,reason?:string,sources?:number[])=>void) {
   const need=route(text,'chat');
   if(register)need.lang=register;
   if(scope){
@@ -1046,7 +1064,12 @@ export async function localChat(text: string, history: Message[], onText?: (text
     if(!anchor.at||anchor.at>Date.now()||anchor.validUntil!==anchor.at+900000||
         anchor.validUntil<=Date.now()||anchor.partialResult||anchor.interfaceOnly||anchor.receipt)start=history.length;
   }
-  const corrections=conversational?correctionScope(history.slice(start),text):undefined;
+  const localHistory=history.slice(start);
+  // A model can load slowly enough for a previously valid listener
+  // statement to expire before its wording is approved.
+  const staleEvidence=()=>conversational&&localHistory.some(row=>row.role==='user'&&
+    row.listenerScope&&(!row.validUntil||row.validUntil<=Date.now()||!row.at||row.at>Date.now()));
+  const corrections=conversational?correctionScope(localHistory,text):undefined;
   const turns = history.slice(start).filter(x=>!x.interfaceOnly).slice(-6).flatMap(row=>{
     const original=cleanReply(row.body).slice(0,700);
     if(row.role==='model'&&corrections?.rejects(original))return [];
@@ -1055,7 +1078,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
         unsupportedChatClaim(content)||fragmented(content)))return [];
     if(row.role==='user'&&(outboundLimits(content)||row.listenerScope&&
         (!row.at||row.validUntil!==row.at+900000||row.validUntil<=Date.now()||row.at>Date.now())))return [];
-    const standalone=row.role==='user'&&row.listenerOnly===true&&conversational&&!row.receipt&&
+    const standalone=row.role==='user'&&(row.listenerOnly===true||!!row.listenerScope)&&conversational&&!row.receipt&&
       row.at!==undefined&&row.at<=Date.now()&&row.validUntil===row.at+900000&&row.validUntil>Date.now();
     if(row.listenerOnly&&!standalone)return [];
     return content?[{role:row.role==='model'?'assistant':'user',content,standalone}]:[];
@@ -1064,9 +1087,8 @@ export async function localChat(text: string, history: Message[], onText?: (text
   while (turns.length && turns[0].role !== 'user') turns.shift();
   const previousAnswer=turns.at(-1)?.role==='assistant'?turns.at(-1)!.content:'';
   const userEvidence=turns.filter(t=>t.role==='user').map(t=>t.content).join('\n');
-  const lookup=conversational&&(/[?？]/u.test(text)||/\b(?:my|mine|our|i|we|mera|meri|mere|maine|hum|mujhe|main)\b|मैं|मेरा|मेरी|मेरे|हम/iu.test(text))
-    ?listenerRecall(history,text):undefined;
-  const preference=phoneOnly||scope||lookup||corrections?'phone':await SecureStore.getItemAsync('inference.mode') ?? 'auto';
+  const lookup=conversational?listenerRecall(localHistory,text):undefined;
+  const preference=phoneOnly||scope||lookup||corrections||anchor?.listenerScope?'phone':await SecureStore.getItemAsync('inference.mode') ?? 'auto';
   const onlineConfig=preference==='online'?await SecureStore.getItemAsync('relay.connection'):null;
   const mode=preference==='auto'?'phone':preference;
   let fallback=false;
@@ -1100,7 +1122,11 @@ export async function localChat(text: string, history: Message[], onText?: (text
   const voiceRequest=need.voice;
   const deadline=performance.now()+8000;
   let expired=false;
+  let started=false;
   const result = await useModel(async model=>{
+    started=true;
+    if(staleEvidence())throw Error('Unverified conversational wording');
+    trace?.('ready');
     const available=limits?.ctx??1024;
     // Include only validated history from the active session. Keep
     // source roles explicit and never turn the model's advice into a fact.
@@ -1118,9 +1144,13 @@ export async function localChat(text: string, history: Message[], onText?: (text
           (need.lang==='hi'?'आप से शुरू करें और क्रिया का रूप भी आप के अनुसार रखें। वक्ता का काम और दिन बताएं।':need.lang==='mixed'?
             'Use respectful plural verb agreement with Aap throughout. Use Roman Hindi with the original subject noun.':'Start with You or Your. Use second person.'):
           'Keep the named person as the actor.';
-        return [system,{role:'user',content:JSON.stringify({current})+'\n'+role+
-          ' Answer in one short sentence. Preserve supplied spellings. Make the verb agree with the specified actor. No advice.\n'+
-          JSON.stringify({listenerQuestion:text})+'\n'+role+' /no_think'}];
+        const instruction=need.lang==='mixed'?
+          'Sirf ek natural sentence mein sahi kaam aur din bataiye. Aap ke saath hain ya plural future verb lagaiye.':
+          need.lang==='hi'?'सही व्यक्ति, काम और दिन बताइए। मूल क्रिया का अर्थ बनाए रखिए।':
+          'State the plan in a complete sentence. Preserve the original action and the relationship between people.';
+        const action=facts.actionSource&&corrections?corrections.redact(facts.actionSource):facts.actionSource;
+        return [system,{role:'user',content:JSON.stringify({question:text,action,current})+
+          '\n'+role+' '+instruction+' Keep noun spellings. No advice. /no_think'}];
       }
       if(!conversational||!context.length)return [system,...context,{role:'user',content:text}];
       // Keep the true question last and in its original language. History
@@ -1132,6 +1162,15 @@ export async function localChat(text: string, history: Message[], onText?: (text
       const content='Background only, oldest to newest. Later changes replace earlier facts.\n'+
         JSON.stringify(history)+'\nRespond only to the latest speaker in '+(
           need.lang==='mixed'?'Hinglish (Latin letters)':need.lang==='hi'?'हिंदी':'English')+'.\n'+text;
+      if(anchor?.listenerScope){
+        // A transcript ending with the new utterance invites a small
+        // decoder to continue the speaker's voice. Keep the request in
+        // the user role and a clear response instruction at the end.
+        const instruction=need.lang==='hi'?'आप सहायक हैं। उपयोगी सलाह दें या बदली हुई बात को अपने शब्दों में संक्षेप में बताएं।':
+          need.lang==='mixed'?'Assistant ki taraf se jawab dijiye. Tip maangi ho toh ek specific tarika bataiye, warna nayi baat apne shabdon mein kahiye.':
+          'Reply as the assistant. Give a practical suggestion if requested, otherwise acknowledge only the new detail.';
+        return [system,{role:'user',content:JSON.stringify({prior:listener,latest:corrections?.redact(text)??text})+'\n'+instruction+' /no_think'}];
+      }
       return [system,{role:'user',content}];
     };
     let prompt=historyPrompt();
@@ -1162,7 +1201,17 @@ export async function localChat(text: string, history: Message[], onText?: (text
           enable_thinking:false,stop:['<|im_end|>','<|im_start|>']});
         if(turn!==epoch||expired||scope?.signal.aborted||resolution.interrupted)throw Error('Interrupted');
         const bound=incompleteDecode(resolution)?undefined:lookup.select(resolution.text,weekdays);
-        if(!bound)throw Error('Unverified conversational wording');
+        if(!bound){
+          trace?.('evidence','unresolved');
+          if(!incompleteDecode(resolution)){
+            let mode;
+            try{mode=JSON.parse(resolution.text)?.mode;}catch{}
+            if(lookup.ambiguous)throw Error('Unresolved participant');
+            if(mode==='unclear')throw Error('Conflicting listener evidence');
+          }
+          throw Error('Unverified conversational wording');
+        }
+        trace?.('evidence',bound==='dialogue'?'dialogue':'recall',bound==='dialogue'?[]:bound.current.map(f=>f.turn));
         if(bound!=='dialogue'){
           facts=bound;
           prompt=historyPrompt();
@@ -1172,8 +1221,11 @@ export async function localChat(text: string, history: Message[], onText?: (text
       let issue:string|undefined;
       for(let attempt=0;attempt<2;attempt++){
         if(turn!==epoch||scope?.signal.aborted||expired)throw Error('Interrupted');
-        const repair=issue?' '+issue+(need.lang==='mixed'?' Roman Hinglish only, use Latin letters.':''):'';
-        const messages=repair?[{...system,content:system.content+repair},...prompt.slice(1)]:prompt;
+        trace?.(attempt?'repair':'generate',issue);
+        const repair=issue?' Rewrite once. '+issue+(need.lang==='mixed'?' Roman Hinglish only, use Latin letters.':''):'';
+        const messages=repair&&anchor?.listenerScope?
+          [system,{...prompt[1],content:prompt[1].content+'\n'+repair}]:
+          repair?[{...system,content:system.content+repair},...prompt.slice(1)]:prompt;
         const extra=repair?(await model.tokenize(repair)).tokens.length+4:0;
         if(available-used-extra<28||turn!==epoch||expired||scope?.signal.aborted)break;
         // Constrain grammatical person for direct listener recall. Leave
@@ -1187,7 +1239,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
           messages,enable_thinking:false,n_predict:Math.min(limits?.tokens??128,available-used-extra,brief?80:192),
           temperature:attempt?0.18:0.35,stop:['<|im_end|>','<|im_start|>'],
         });
-        if(result.interrupted)throw Error('Interrupted');
+        if(result.interrupted||turn!==epoch||scope?.signal.aborted||expired)throw Error('Interrupted');
         if(incompleteDecode(result)){
           if(result.context_full||result.truncated||!conversational||attempt)throw Error('Unverified conversational wording');
           issue='The answer exceeded the output budget. Give only the essential fact in one complete sentence.';
@@ -1199,14 +1251,22 @@ export async function localChat(text: string, history: Message[], onText?: (text
           issue='Avoid any assertion of an action, cancellation or lookup. Answer the speaker without claiming any external effect.';
           continue;
         }
-        if(corrections?.rejects(draft)){
-          issue='A detail was withdrawn. Omit it completely and follow only the latest instruction.';
+        if(corrections&&(/\b(?:instead of|rather than|(?:ki|ke) (?:badle|jagah|bajay))\b|(?:की|के)\s+(?:बदले|जगह|बजाय)/iu.test(draft)||
+            corrections.rejects(draft))){
+          issue='State only the current choice. Remove all comparisons, negative clauses and references to the previous choice.';
           continue;
         }
-        if(facts&&(issue=recallIssue(draft,facts,weekdays)??predicateIssue(text,draft)))continue;
+        if(facts){
+          const source=facts.actionSource??'';
+          const comparable=need.lang==='hi'?/\p{Script=Devanagari}/u.test(source):
+            need.lang==='mixed'&&!/\p{Script=Devanagari}/u.test(source);
+          issue=recallIssue(draft,facts,weekdays)??predicateIssue(text,draft)??(comparable?predicateIssue(source,draft):undefined);
+          if(issue)continue;
+        }
         if(!conversational||!(issue=dialogueIssue(draft,need.lang,brief,context.length>0,text,
           facts?facts.current.map(f=>f.value).join(' '):context.filter(t=>t.role==='user').map(t=>t.content).join('\n'),previousAnswer)))return result;
       }
+      trace?.('rejected',issue);
       throw Error('Unverified conversational wording');
     }finally{
     clearTimeout(timer);
@@ -1218,11 +1278,18 @@ export async function localChat(text: string, history: Message[], onText?: (text
     // statement through send's guarded recovery path, never a partial draft.
     if(conversational&&turn===epoch&&(expired||error?.name==='TimeoutError'))
       throw Error('Voice response deadline exceeded');
+    if(conversational&&!started&&turn===epoch&&error?.message!=='Interrupted'){
+      trace?.('unavailable');
+      const failure=Error(typeof error?.message==='string'?error.message:'Conversation model unavailable');
+      failure.name='ConversationUnavailable';
+      throw failure;
+    }
     throw error;
   });
   if(expired||voiceRequest&&performance.now()>=deadline)throw Error('Voice response deadline exceeded');
   if(turn!==epoch)throw Error('Interrupted');
 
+  if(staleEvidence())throw Error('Unverified conversational wording');
   const answer = cleanReply(result.text);
   if(unsupportedChatClaim(answer))throw Error('Unsupported execution claim');
   if (!answer) throw Error('Empty local model response');
@@ -1232,6 +1299,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
   }
   const alreadyExplained=history.slice(-4).some(row=>row.role==='model' && row.body.includes(providerNotice));
   if(fallback&&!alreadyExplained)runtimeNote=providerNotice;
+  trace?.('validated');
   onText?.(answer);
   return answer;
 }

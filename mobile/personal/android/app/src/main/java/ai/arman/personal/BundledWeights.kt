@@ -57,3 +57,28 @@ internal fun stageBundled(source:InputStream, file:File, expected:Long, sha:Stri
         reader.shutdownNow()
     }
 }
+
+/** Verify the file that will be mapped. No verification token is issued
+ * on interruption or when the file changes during the read. */
+internal fun verifiedWeights(file:File, length:Long, sha:String, active:()->Unit):Boolean {
+    active()
+    if(!file.isFile || file.length()!=length)return false
+    val stamp=file.lastModified()
+    val hash=MessageDigest.getInstance("SHA-256")
+    val buffer=ByteArray(131072)
+    var remaining=length
+    file.inputStream().use { input ->
+        var blocks=0
+        while(remaining>0){
+            if(blocks++ % 64==0)active()
+            val count=input.read(buffer)
+            if(count<=0 || count>remaining)return false
+            hash.update(buffer,0,count)
+            remaining-=count
+        }
+        if(input.read()!=-1)return false
+    }
+    active()
+    return file.length()==length && file.lastModified()==stamp &&
+        hash.digest().joinToString("") { "%02x".format(it) }==sha
+}

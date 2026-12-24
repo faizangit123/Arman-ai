@@ -456,8 +456,16 @@ Allow independent authorized work to proceed concurrently while respecting depen
 
 ## Conversation first
 
-Apply [REAL-31 through REAL-36](docs/NATURAL_CONVERSATION.md#conversation-first) first on every implementation start and recovery. These requirements supersede earlier sequencing and preserve all existing V6 deliverables. Begin with the revision 35 failures and the latest checklist action. Implement a connected production change across model interpretation, scoped memory and natural delivery before expanding features.
+Continue [REAL-31 through REAL-36](docs/NATURAL_CONVERSATION.md#conversation-first) on every implementation start and recovery. Preserve all existing V6 deliverables. Keep the revision 35 failures as regression evidence. Implement a connected production change across model interpretation, scoped memory and natural delivery before expanding features.
 
 Trace real model use and fallback through the final response. Remove hardcoded conversational routes, fixed replies and benchmark-specific shortcuts. Preserve deterministic safeguards and verified execution. Retain authorized user corrections independently of response success, resolve overlapping speakers and actions across language changes, and answer the actual request in natural conversational Hinglish, Hindi or English. Repair grounded wording without replaying effects.
 
 Compare fresh conversations with matched prior and disabled controls. Count withheld replies and score usefulness and final recall separately from routing. Trace delivery through audible Android speech, captions and retained history when available. Keep unobserved outcomes open. Continue independent work and record the next concrete implementation step.
+
+## Person-specific memory
+
+On startup and recovery, prioritize [REAL-37 through REAL-42](docs/NATURAL_CONVERSATION.md#person-specific-memory) over older work ordering. Follow the latest checklist action. Deliver a substantial integrated production change across semantic understanding, person-specific memory and natural Hinglish. Trace revision 42's wrong-person date transfer and incomplete object recall. Identify whether the first error occurs in interpretation, evidence retrieval, generation, validation or delivery.
+
+Let the selected on-device LLM resolve the user's intent and the relevant participant, role and event using authorized evidence. Keep every claim linked to the same event and correct revision. Update only the affected facts even if a reply is withheld. Preserve all privacy boundaries and deterministic safety, calculation, execution and receipt checks. Generate useful language in context without hardcoded conversation, identity patterns, example-specific branches or stock answers. Repair an unsupported claim from evidence without replaying an action.
+
+Evaluate new multi-person conversations with matched controls, swapped roles and dates, unrelated advice and natural language switches. Measure useful Hinglish and complete final meaning separately from reply counts. Report wrong-person transfers, missing answers and latency. Verify actual Android voice and caption continuity independently. Continue the rest of the V6 implementation and keep the checkpoint current.

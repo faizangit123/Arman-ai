@@ -30,7 +30,7 @@ const sequenceCheck=bilingual||dialogue||continuation||transfer||evidence||accur
 const isolated=sequenceCheck||boundaryCheck||turnCheck||costCheck||focusCheck||process.env.ARMAN_TALK_REV==='decision-v3-meaning-isolated';
 const snapshot=process.env.ARMAN_FROZEN;
 if(isolated&&!/^D:[\\/]AV7-build[\\/]tmp[\\/]arman-frozen-[a-f0-9]+$/i.test(snapshot))throw Error('Use a frozen D snapshot');
-const spanTrial=['spans','transfer','agreement','inflection','concord','reasoning','continuity','perspective','retention','alignment','scope','source','junction','bridge','anchors','polarity'].some(s=>process.env.ARMAN_TALK_REV==='decision-v3-outcome-'+s);
+const spanTrial=['spans','transfer','agreement','inflection','concord','reasoning','continuity','perspective','retention','alignment','scope','source','junction','bridge','anchors','polarity','voices','rolespanel','journal','handover'].some(s=>process.env.ARMAN_TALK_REV==='decision-v3-outcome-'+s);
 if(spanTrial&&!/^D:[\\/]AV7-build[\\/]tmp[\\/]arman-frozen-[a-f0-9]+$/i.test(snapshot))throw Error('Use a frozen D snapshot');
 const prior=isolated||spanTrial?pathToFileURL(join(snapshot,'onDevice.ts')):undefined;
 const old=prior?await import(new URL('understanding.ts',prior)):undefined;
@@ -334,7 +334,22 @@ if(spanTrial||['decision-v3-outcome-probe','decision-v3-outcome-roles','decision
   const continuity=process.env.ARMAN_TALK_REV==='decision-v3-outcome-continuity';
   const perspective=process.env.ARMAN_TALK_REV==='decision-v3-outcome-perspective';
   const retention=['decision-v3-outcome-retention','decision-v3-outcome-alignment','decision-v3-outcome-scope','decision-v3-outcome-junction','decision-v3-outcome-bridge'].includes(process.env.ARMAN_TALK_REV);
-  if(['decision-v3-outcome-source','decision-v3-outcome-anchors','decision-v3-outcome-polarity'].includes(process.env.ARMAN_TALK_REV)){
+  if(['decision-v3-outcome-voices','decision-v3-outcome-rolespanel','decision-v3-outcome-journal','decision-v3-outcome-handover'].includes(process.env.ARMAN_TALK_REV)){
+    const {auditDialogue}=await import('./dialogueAudit.mjs');
+    const controls=process.env.ARMAN_TALK_REV==='decision-v3-outcome-handover'?
+      ['frozen','off','current','plannerOff']:['current','plannerOff','frozen','off'];
+    const records=[];
+    for(let i=0;i<4;i++){
+      const order=controls.slice(i).concat(controls.slice(0,i));
+      const row={order,dialogue:{}};
+      for(const mode of order){
+        const prev=mode==='frozen',base=prev?new URL('./',prior):new URL('../',import.meta.url);
+        row.dialogue[mode]=await auditDialogue(port,base,i,(lang,fact)=>generate(prev?baseline:current,lang,fact,false),mode);
+      }
+      records.push(row);
+    }
+    process.stdout.write(JSON.stringify(records));
+  }else if(['decision-v3-outcome-source','decision-v3-outcome-anchors','decision-v3-outcome-polarity'].includes(process.env.ARMAN_TALK_REV)){
     const {auditDialogue}=await import('./dialogueAudit.mjs');
     const records=[];
     for(let i=0;i<4;i++){

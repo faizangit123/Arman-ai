@@ -215,7 +215,9 @@ class FloatingAssistant : Service() {
             catch(_:RuntimeException){dismiss("unavailable")}
         }
         fun savePosition(){
-            val edit=prefs.edit().putBoolean("right",layout.x>maxX()/2)
+            val edit=prefs.edit()
+            // A transient collapsed display has no meaningful edge.
+            if(maxX()>0)edit.putBoolean("right",layout.x>maxX()/2)
             // A short keyboard window must never overwrite the user's
             // preferred vertical position on the unobscured display.
             if(keyboard==0&&fullY()>0)edit.putFloat("height",layout.y.toFloat()/fullY())
@@ -243,6 +245,13 @@ class FloatingAssistant : Service() {
             }
         }
         var downX=0f;var downY=0f;var startX=0;var startY=0;var moved=false
+        var insetsDuringDrag=false
+        fun restoreAfterTouch(view:View) {
+            if(!insetsDuringDrag)return
+            insetsDuringDrag=false
+            layout.y=preferredY()
+            applyPosition(view)
+        }
         val slop=ViewConfiguration.get(this).scaledTouchSlop.toFloat()
         // Keep the preferred edge/height intact when an IME temporarily covers it.
         if (Build.VERSION.SDK_INT >= 30) {
@@ -250,6 +259,7 @@ class FloatingAssistant : Service() {
                 val inset=insets.getInsets(WindowInsets.Type.ime()).bottom
                 val changed=keyboard!=inset
                 keyboard=inset
+                if(view.isPressed&&changed)insetsDuringDrag=true
                 if(!view.isPressed){
                     val target=if(changed)preferredY() else layout.y.coerceIn(0,maxY())
                     if(layout.y!=target || layout.x>maxX()){
@@ -272,17 +282,23 @@ class FloatingAssistant : Service() {
                 MotionEvent.ACTION_CANCEL->{
                     v.isPressed=false
                     layout.x=startX;layout.y=startY
-                    applyPosition(v)
+                    if(insetsDuringDrag)restoreAfterTouch(v) else applyPosition(v)
                     v.invalidate()
                 }
                 MotionEvent.ACTION_UP->{
                     v.isPressed=false;v.invalidate()
                     if (abs(event.rawX-downX)>slop || abs(event.rawY-downY)>slop) moved=true
-                    if(!moved)v.performClick() else {
+                    if(!moved){
+                        restoreAfterTouch(v)
+                        v.performClick()
+                    } else {
                     // The final MOVE can lag or be coalesced during a drag. Use the release coordinates.
                     layout.x=(startX+event.rawX-downX).roundToInt().coerceIn(0,maxX())
                     layout.y=(startY+event.rawY-downY).roundToInt().coerceIn(0,maxY())
                     val right=layout.x>maxX()/2;layout.x=if(right)maxX() else 0;applyPosition(v)
+                    // Preserve vertical preference if the keyboard changed
+                    // the available height halfway through this gesture.
+                    if(insetsDuringDrag)restoreAfterTouch(v)
                     savePosition()
                 }
                 }

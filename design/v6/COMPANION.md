@@ -1,6 +1,6 @@
 # Arman AI · V6 floating companion
 
-**[Conversation first](../../docs/NATURAL_CONVERSATION.md#conversation-first)** On handoff, keep the same active turn and interruptible voice. A late reply must never speak over a correction or revive a cancelled task.
+**[Person-specific memory](../../docs/NATURAL_CONVERSATION.md#person-specific-memory)** Carry the same permitted event into the floating view. Cancel obsolete speech when the user switches subjects and avoid exposing private context over unrelated apps.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Allow the user to stop one task while other results continue. Keep one speech owner and discard delayed playback, captions and answers for the superseded revision.
 

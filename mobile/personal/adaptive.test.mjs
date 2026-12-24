@@ -113,3 +113,10 @@ test('an independent English quantitative clause can switch out of a previous mi
   for(const text of ['Ab sirf 3 groups','Ab chaar groups hain','Bas 12 for travel rakho'])
     assert.equal(classify(text,'chat',true,context).lang,'mixed',text);
 });
+
+test('an English declarative with a named speaker overrides the previous register',()=>{
+  const context={previous:'mixed',recognizer:'hi-IN'};
+  assert.equal(classify('Sam is learning sculpture on Friday.', 'chat',true,context).lang,'en');
+  assert.equal(classify('She was quietly reading outside.', 'chat',true,context).lang,'en');
+  assert.equal(classify('Sam is learning dance aur main piano seekhunga.', 'chat',true,context).lang,'mixed');
+});

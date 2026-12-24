@@ -1,6 +1,6 @@
 # Implementation batches and verification
 
-**[Conversation first](NATURAL_CONVERSATION.md#conversation-first)** Start the next batch with a production change spanning inference, memory and delivery. Capture where a reply first fails, then run targeted controls and a fresh comparison. Keep observed limitations separate from planned work.
+**[Person-specific memory](NATURAL_CONVERSATION.md#person-specific-memory)** Trace the first wrong association before editing the production path. Keep a disjoint evaluation set with swapped participants and changed dates. Record errors in meaning separately from delivered replies and continue independent work during builds.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Work in connected production batches across interpretation, memory, execution and delivery. Keep timing runs separate from packaging and continue independent coding. Preserve failed trials and document unverified prerequisites.
 

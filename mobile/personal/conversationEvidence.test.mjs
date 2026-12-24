@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {answerScope,conversationContext,expiredTurn,resultPhase,listenerRecall,recallIssue,predicateIssue,correctionScope} from './conversationEvidence.ts';
+import {answerScope,conversationContext,expiredTurn,resultPhase,listenerRecall,recallIssue,predicateIssue,correctionScope,withoutDialogue} from './conversationEvidence.ts';
 
 test('restored partials never become a complete tool outcome, command or chat premise',()=>{
   const checked=2000000;
@@ -138,4 +138,78 @@ test('inflected predicates cannot silently drop a role when a related activity r
   assert.equal(predicateIssue('मैं क्या बनाना सिखाऊँगी?', 'आप नाव बनाना सिखाएँगी।'),undefined);
   assert.ok(predicateIssue('Main kya sikhaunga?', 'Aap football khelenge.'));
   assert.equal(predicateIssue('Main kya sikhaunga?', 'Aap football sikhayenge.'),undefined);
+});
+
+test('a scoped speaker survives filtered captions but an expired exchange cannot leave orphan advice',()=>{
+  const user={role:'user',body:'I am studying architecture.',listenerScope:'campus',at:500,validUntil:900500};
+  const reply={role:'model',body:'Try a sketchbook.',at:500};
+  for(const field of ['partialResult','interfaceOnly']){
+    const prior=JSON.parse(JSON.stringify([user,{...reply,[field]:true}]));
+    assert.deepEqual(conversationContext(prior,800),[user]);
+    assert.deepEqual(conversationContext([{...user,[field]:true},reply],800),[]);
+  }
+  assert.deepEqual(conversationContext([user,reply],900501),[]);
+});
+
+test('keep two actors distinct across a withheld change and a restored conversation',()=>{
+  const now=50000;
+  const log=['Jaya is learning sailing on Friday.','I am learning tennis on Monday.',
+    'Jaya will learn climbing instead of sailing.'].map((body,i)=>({
+      role:'user',at:now+i,validUntil:now+i+900000,listenerScope:'school',listenerOnly:i===2,body}));
+  const rows=conversationContext(JSON.parse(JSON.stringify(log)),now+20);
+  const days=v=>/Friday/.test(v)?[5]:/Monday/.test(v)?[1]:[];
+  const mine=listenerRecall(rows,'What am I learning and on which day?',now+21);
+  const self={mode:'recall',s1:'',s2:'tennis',s3:''};
+  assert.deepEqual(mine.select(JSON.stringify(self),days,now+22).current.map(r=>r.value),['tennis','Monday']);
+  assert.equal(mine.select(JSON.stringify({...self,s3:'climbing'}),days,now+22),undefined);
+  const other=listenerRecall(rows,'What is Jaya learning and when?',now+21);
+  const picked={mode:'recall',actor:'Jaya',s1:'sailing',s2:'',s3:'climbing'};
+  const resolved=other.select(JSON.stringify(picked),days,now+22);
+  assert.deepEqual(resolved.current.map(r=>[r.owner,r.value,r.source]),[['Jaya','climbing',now+2],['Jaya','Friday',now]]);
+  assert.ok(!resolved.actionSource.includes('sailing'));
+  assert.equal(other.select(JSON.stringify({...picked,s3:''}),days,now+22),undefined);
+  assert.equal(other.select(JSON.stringify({...picked,actor:'listener'}),days,now+22),undefined);
+  assert.equal(other.select(JSON.stringify(picked),days,now+900003),undefined);
+  assert.equal(listenerRecall([],'What is Jaya learning?',now+22),undefined);
+});
+
+test('a later affirmative reversal is local to that speaker and cannot resurrect their other rejected subject',()=>{
+  const at=4000;
+  const rows=['I study piano on Friday.','I switched to drums instead of piano.',
+    'I am studying piano instead of drums.'].map((body,i)=>({
+      role:'user',at:at+i,listenerScope:'rehearsal',validUntil:at+i+900000,body}));
+  const filter=correctionScope(rows,'Some advice for rehearsal?',at+20);
+  assert.equal(filter.rejects('You play piano.'),false);
+  assert.equal(filter.rejects('You play drums.'),true);
+  const lookup=listenerRecall(rows,'What am I studying and on which day?',at+20);
+  const days=s=>s.includes('Friday')?[5]:[];
+  const facts=lookup.select(JSON.stringify({mode:'recall',s1:'piano',s2:'drums',s3:'piano'}),days,at+20);
+  assert.equal(recallIssue('You study piano on Friday.',facts,days,at+20),undefined);
+  assert.ok(recallIssue('You play drums on Friday.',facts,days,at+20));
+});
+
+test('a first-person future verb cannot be copied as the object of a Hindi recall',()=>{
+  const at=1000;
+  const rows=['मैं शनिवार को बच्चों को नृत्य सिखाऊँगी।','नृत्य की जगह अब गायन सिखाऊँगी।'].map((body,i)=>({
+      role:'user',at:at+i,listenerScope:'school',validUntil:at+i+900000,body}));
+  const lookup=listenerRecall(rows,'मैं क्या सिखाऊँगी और किस दिन?',at+20);
+  const choices=lookup.schema.properties.s2.enum;
+  assert.ok(choices.includes('गायन'));
+  assert.ok(!choices.some(v=>v.includes('सिखाऊँगी')||v.includes('नृत्य')));
+});
+
+test('deleting dialogue forgets unanswered corrections and preserves outstanding reviews and receipts',()=>{
+  const scoped=(body,at)=>({role:'user',at,body,listenerScope:'local',validUntil:at+900000});
+  const receipt={role:'model',at:102,body:'',receipt:{task:'Reminder',outcome:'Waiting for review'}};
+  const tool={role:'user',at:102,body:'Other request'};
+  const history=[scoped('class',100),{role:'model',at:100,body:'suggestion'},
+    {...scoped('change',101),listenerOnly:true},
+    {role:'model',at:101,body:'',receipt:{task:'Conversation',outcome:'Wording unverified'}},
+    tool,receipt,scoped('extra',103),{...receipt,at:103}];
+  const kept=withoutDialogue(history);
+  assert.deepEqual(kept,[tool,receipt,{...receipt,at:103}]);
+  assert.deepEqual(withoutDialogue(kept),kept);
+  const restored=conversationContext(JSON.parse(JSON.stringify(kept)),104);
+  assert.equal(listenerRecall(restored,'What is my plan?',105),undefined);
+  assert.equal(history.length,8);
 });

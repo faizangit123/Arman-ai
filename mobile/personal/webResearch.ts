@@ -11,11 +11,14 @@ export type WebRead=(kind:'mwmbl'|'wiby'|'page',value:string)=>Promise<{
   checked:number;json?:string;title?:string;published?:string;lines?:string[];
 }>;
 type WebTurn={kind:'lookup';query:WebQuery}|SourceAction;
+// Check personal grammar before removing question words. A local
+// recollection or a request for personal advice isn't a public query.
+const privateSpeaker=/(?:^|[^\p{L}\p{M}])(?:मैं|मैने|मैंने|हम|हमें|मुझसे|मेरे|अपनी|खुद|maine|mujh\w*|hum|hamne|humne|khud|hoon|huun|[a-z]{2,}(?:unga|ungi|oonga|oongi)|[\p{L}\p{M}]+[ऊू][ँं]ग[ाी])(?=$|[^\p{L}\p{M}])|\bmain\b(?=.*\b(?:ko|ka|ki|ke|kya|kab|kaise|kis|kar\w*|hoon|wala|wali|hun|rahi|raha)\b)/iu;
 const sensitive=/[@\\/:=_#&%<>]|[^\S ]|[\u0000-\u001f\u202a-\u202e\u2066-\u2069]|(?:\d[ ,.-]?){7,}|[a-z\d]{28,}|\w\.[a-z]{2,}|\b(?:i|me|my|mine|our|we|us here|you|your|personal|private|secret|address|home|nearby|location|identity|password|passcode|pin|otp|token|api key|passport|aadhaar|pan card|account|bank balance|upi|payment|credit card|login|contact|calendar|meeting|alarm|notification|remind|reminder|memo|note|folder|file|document|workbook|email|mail|whatsapp|message|inbox|call|send|reply|book it|buy|pay|delete|mera|meri|mere|mujhe|humara|apna|apni|tum|aap|bhejo)\b|मेर[ेीा]|मुझे|हमार|खाता|पासवर्ड|संदेश|कॉल|बैठक|पता|फ़ाइल/i;
 const protectedDetail=/\b(?:messages|emails|files|folders|meetings|alarms|reminders|contacts|notes|accounts|documents|payments|notifications|secrets|passwords|tokens|calls|appointments|chats|tasks|gallery|camera roll|device|birthday|contact number|remember|todo|clipboard|downloads|draft|invoices|orders|myself|mine|our|hamari|hamare|apne|privately|do not search|don['’]t search|without (?:the )?(?:web|internet)|offline only)\b|हमारे|हमारी|अपने|मेरी|कैलेंडर|रिमाइंडर|नोट्स|निजी|गोपनीय|अनुस्मारक|मीटिंग/i;
 const actionClause=/(?:\s+(?:and|also|aur|then|और|phir)\s+|[,;]\s*)(?:open|set|save|schedule|send|message|call|forward|share|book|submit|create|pay|buy|text|write|delete|download|upload|show|run|sign|launch|kholo|bhejo|likho|banao|भेजो|खोलो|लिखो|बनाओ)\b/i;
 export function permitted(text:string){
-  return text.length>=2&&text.length<=150&&!sensitive.test(text)&&!protectedDetail.test(text)&&!actionClause.test(text)&&/[a-z\u0900-\u097f]/i.test(text);
+  return text.length>=2&&text.length<=150&&!privateSpeaker.test(text)&&!sensitive.test(text)&&!protectedDetail.test(text)&&!actionClause.test(text)&&/[a-z\u0900-\u097f]/i.test(text);
 }
 export function webTurn(input:string,last?:WebReport|null,checking=false):WebTurn|undefined{
   if(/(?:\b(?:hai|hain)|है|हैं)\s+(?:aur|और|and)\s+.{1,100}(?:\b(?:kya|kyun|kaise|kab|kaun)\b|क्या|कौन|कब|कैसे)/i.test(input))return;

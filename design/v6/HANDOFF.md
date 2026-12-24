@@ -1,6 +1,6 @@
 # V6 Android implementation notes
 
-**[Conversation first](../../docs/NATURAL_CONVERSATION.md#conversation-first)** Pass the approved generated reply, active speaker, turn revision and cancellation state to the voice and caption surfaces. Sample dialogue remains illustrative.
+**[Person-specific memory](../../docs/NATURAL_CONVERSATION.md#person-specific-memory)** Pass the approved turn and event revision to speech and caption surfaces. Suppress obsolete results when the subject changes. Sample dialogue illustrates layout only.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Pass the current goal, owner, fact revision and evidence status into the overlay. On return, reconcile superseded actions before displaying a completion state.
 

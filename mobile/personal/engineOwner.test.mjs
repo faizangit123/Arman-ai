@@ -896,3 +896,87 @@ test('a stale object in free advice is withheld before the caption and repaired 
   assert.equal(attempts,2);
   assert.deepEqual(delivered,['Frame the bridge against the sky.']);
 });
+
+test('a near echo with a polite prefix is repaired before any caption, without another decision',async()=>{
+  let attempts=0;
+  const api=handset(()=>++attempts===1?'Please how can I get better at drawing faces?':
+    'Sketch the eyes and nose as simple shapes first.').state();
+  const delivered=[],trace=[];
+  await api.localChat('How can I get better at drawing faces?',[],t=>delivered.push(t),true,undefined,'en',
+    (stage,reason)=>trace.push([stage,reason]));
+  assert.deepEqual(delivered,['Sketch the eyes and nose as simple shapes first.']);
+  assert.deepEqual(trace.map(t=>t[0]),['ready','generate','repair','validated']);
+  assert.match(trace[2][1],/repeat/);
+  assert.doesNotMatch(JSON.stringify(trace),/drawing|nose/);
+});
+
+test('ambiguous owners never reach speech or an automatic second inference',async()=>{
+  const now=Date.now()-10;
+  const prior=['Anu will bring flowers.','Kate will bring tea.'].map((body,i)=>({
+    role:'user',at:now+i,listenerScope:'party',validUntil:now+i+900000,body}));
+  const phone=handset(()=>JSON.stringify({mode:'unclear',actor:'listener',s1:'',s2:''}));
+  await assert.rejects(phone.state().localChat('What will she bring?',prior,()=>assert.fail('unexpected speech'),true,undefined,'en'),
+    /Unresolved participant/);
+  assert.equal(phone.calls.filter(step=>step.startsWith('invoke')).length,1);
+});
+
+test('a statement that expires while the decoder runs cannot leave the phone or reach a caption',async()=>{
+  const at=Date.now()-20;
+  const row={role:'user',listenerScope:'course',at,validUntil:at+900000,body:'I start learning cello on Monday.'};
+  const phone=handset(params=>{
+    if(params.response_format)return JSON.stringify({mode:'recall',s1:'cello'});
+    row.validUntil=Date.now()-1;
+    return 'You begin learning cello on Monday.';
+  });
+  phone.storage.set('inference.mode','online');
+  const delivered=[];
+  await assert.rejects(phone.state().localChat('Which instrument am I learning?', [row],
+    text=>delivered.push(text),false,undefined,'en'),/Unverified conversational wording/);
+  assert.deepEqual(delivered,[]);
+  assert.ok(!phone.calls.includes('remote'));
+});
+
+test('source scaffolding cannot leak a withdrawn word after an imperfect earlier selection',async()=>{
+  const at=Date.now()-20;
+  const history=['I will bring biscuits to class on Tuesday.', 'I will bring fruit instead of biscuits.'].map((body,i)=>({
+    role:'user',body,listenerScope:'food',at:at+i,validUntil:at+i+900000,listenerOnly:true}));
+  const frames=[];
+  const phone=handset(params=>{
+    if(params.response_format)return JSON.stringify({mode:'recall',s1:'class',s2:'fruit'});
+    frames.push(params.messages);
+    return frames.length===1?'You will bring fruit instead of bread on Tuesday.':'You will bring fruit on Tuesday.';
+  });
+  const spoken=[];
+  await phone.state().localChat('What will I bring and on which day?',history,v=>spoken.push(v),true,undefined,'en');
+  assert.equal(frames.length,2);
+  assert.doesNotMatch(JSON.stringify(frames),/biscuits|bread/);
+  assert.deepEqual(spoken,['You will bring fruit on Tuesday.']);
+});
+
+test('asking about a person in the conversation cannot solicit a contact or use travel instructions',()=>{
+  const fact={kind:'clarification',field:'person in the conversation'};
+  const q=JSON.stringify(replies.replyPrompt(fact,'mixed'));
+  assert.doesNotMatch(q,/traveller|tripRole/);
+  for(const question of ['Which person are you referring to?', 'आप किसकी बात कर रहे हैं?', 'Aap kiski baat kar rahe hain?'])
+    assert.ok(replies.elicitsValue(fact.field,question),question);
+  for(const question of ['Which person should I call?', 'Aap kiski baat kar rahe hain aur phone number kya hai?', 'किसका नंबर चाहिए?'])
+    assert.equal(replies.elicitsValue(fact.field,question),false);
+});
+
+test('damaged decode and unsupported alternatives cannot reach local speech',async()=>{
+  assert.equal(replies.fragmented('Broken \uD800 here'),true);
+  assert.equal(replies.fragmented('Morning 🌅 light'),false);
+  const at=Date.now()-500;
+  const history=[{role:'user',body:'I am bringing paper on Wednesday.',at,validUntil:at+900000,listenerScope:'craft'}];
+  for(const invalid of ['You are bringing pa\uFFFDper on Wednesday.', 'You will bring paper or markers on Wednesday.']){
+    const spoken=[];
+    let count=0;
+    const api=handset(p=>p.response_format?JSON.stringify({mode:'recall',s1:'paper'}):
+      ++count===1?invalid:'You will bring paper on Wednesday.').state();
+    await api.localChat('What am I bringing and on what day?',history,v=>spoken.push(v),true,undefined,'en');
+    assert.deepEqual(spoken,['You will bring paper on Wednesday.']);
+  }
+  const typed={kind:'clarification',field:'person in the conversation'};
+  assert.match(replies.replyGrammar(typed,'mixed'),/Kis/);
+  assert.equal(replies.checkedReply(typed,'Kya aapka naam hai?',Date.now(),'mixed'),undefined);
+});
