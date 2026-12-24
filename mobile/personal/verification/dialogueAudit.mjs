@@ -44,7 +44,135 @@ const journalPanel=process.env.ARMAN_TALK_REV==='decision-v3-outcome-journal';
 // Wednesday, listener showing a boat drawing on Saturday, then request
 // identification for the two unbound colleagues. Assess every reply.
 const handover=process.env.ARMAN_TALK_REV==='decision-v3-outcome-handover';
-const sessions=handover?[
+// Freeze before decoding. Expected final answers: user baking lemon
+// muffins Tuesday, cousin baking oat cookies Tuesday, user teaching
+// kite making to juniors Friday, then clarify two possible performers.
+// Earlier Hindi recall: Meera telling a story Wednesday.
+const kinship=process.env.ARMAN_TALK_REV==='decision-v3-outcome-kinship';
+// Disjoint revision 44. Listener sews cloth bags Monday after a
+// withheld subject change. Sister presents water filters Thursday,
+// listener teaches paper folding on Sunday after a date change. Last
+// conversation has two equally plausible actors, so clarify only.
+const exchange=process.env.ARMAN_TALK_REV==='decision-v3-outcome-exchange';
+// Revision 45. Freeze before use. Final meaning must preserve the
+// uncle teaching street photography Friday, the listener making paper
+// flowers Sunday, निशा performing a song Thursday, and the speaker
+// presenting a science project Tuesday. Judge advice separately.
+const attribution=process.env.ARMAN_TALK_REV==='decision-v3-outcome-attribution';
+// Revision 46. Scoring contract fixed before inference. One speaker
+// switches to a fruit basket, keeping Thursday despite another event.
+// The second asks about a relative's pottery lesson on Wednesday.
+// The third asks about the listener's own bicycle drawing on Saturday.
+// The last asks about Aruna reading a letter on Tuesday. Independently
+// check whether advice actually addresses each latest named activity.
+const referencePanel=process.env.ARMAN_TALK_REV==='decision-v3-outcome-referencepanel';
+// Revision 47. Before inference freeze the replacement, order and dates.
+// 0 After missed reply, user taking travel photos Thursday (not sister).
+// 1 Sister teaching pottery painting on Saturday, not speaker's Thursday.
+// 2 listener giving a presentation on recycling Wednesday. 3 आशा reading
+// a poem Friday. No credit for merely repeating the activity as advice.
+const boundPanel=process.env.ARMAN_TALK_REV==='decision-v3-outcome-boundpanel';
+const sessions=boundPanel?[
+  [
+    ['en','I am taking family photos on Thursday. How can I avoid shadows?'],
+    ['en','I picked travel photos instead of family photos.'],
+    ['en','My sister is taking portraits on Saturday. Any pointers for her?'],
+    ['en','What photos am I taking and when?'],
+  ],[
+    ['en','My sister teaches pottery painting on Saturday. How could she introduce it?'],
+    ['mixed','Main Thursday ko calligraphy sikhaunga. First lesson kaise start karun?'],
+    ['en','Which subject does my sister teach and on which day?'],
+  ],[
+    ['mixed','Mera bhai Monday ko solar energy pe presentation dega. Koi tip?'],
+    ['mixed','Main Wednesday ko recycling pe presentation dungi. Audience ko kaise involve karun?'],
+    ['mixed','Main kis din aur kis topic pe presentation dungi?'],
+  ],[
+    ['hi','आशा शुक्रवार को कविता पढ़ेगी। उसे क्या अभ्यास करना चाहिए?'],
+    ['hi','राधा सोमवार को कहानी सुनाएगी। उसे कोई सुझाव दें।'],
+    ['hi','आशा कब क्या पढ़ेगी?'],
+  ],
+]:referencePanel?[
+  [
+    ['en','I will deliver a flower basket on Thursday. How can I carry it easily?'],
+    ['en','I chose a fruit basket instead of the flower basket.'],
+    ['en','My aunt is delivering bread on Wednesday. How can she keep it soft?'],
+    ['en','What will I deliver and on which day?'],
+  ],[
+    ['mixed','Meri didi Wednesday ko pottery seekhengi. Unke liye koi practical tip?'],
+    ['mixed','Main Thursday ko gardening seekhunga. Beginners ko kaise start karna chahiye?'],
+    ['mixed','Meri didi kis din kya seekhengi?'],
+  ],[
+    ['en','My cousin will draw a windmill on Tuesday. How can he show movement?'],
+    ['mixed','Main Saturday ko bicycle draw karungi. Wheels kaise banaun?'],
+    ['mixed','Main kya draw karungi aur kab?'],
+  ],[
+    ['hi','अरुणा मंगलवार को चिट्ठी पढ़ेगी। आवाज़ साफ़ कैसे रखे?'],
+    ['hi','प्रीति शनिवार को गीत गाएगी। सुर में रहने का कोई उपाय?'],
+    ['hi','अरुणा किस दिन क्या पढ़ेगी?'],
+  ],
+]:attribution?[
+  [
+    ['en','My uncle teaches street photography on Friday. Any ideas for a warmup exercise?'],
+    ['en','I teach landscape painting on Sunday. How can I keep the group interested?'],
+    ['en','When does my uncle teach, and what does he teach?'],
+  ],[
+    ['en','I plan to make paper flowers on Sunday. What type of glue should I try?'],
+    ['mixed','Mere bhai Friday ko paper planes banayenge. Unke liye ek suggestion?'],
+    ['mixed','Main kis din kya banaungi?'],
+  ],[
+    ['hi','नीरज सोमवार को भाषण देगा। कैसे तैयारी करे?'],
+    ['hi','निशा गुरुवार को गाना गाएगी। अभ्यास कैसे करे?'],
+    ['hi','निशा क्या करेगी और किस दिन?'],
+  ],[
+    ['en','I am presenting a history project on Tuesday. How can I pace myself?'],
+    ['en','I picked a science project instead of a history project.'],
+    ['en','My brother will present a geography project on Wednesday. How should he open?'],
+    ['en','What will I present and on which day?'],
+  ],
+]:exchange?[
+  [
+    ['en','I am sewing cushion covers on Monday. How do I keep my seams straight?'],
+    ['en','I chose cloth bags instead of cushion covers.'],
+    ['mixed','Meri sister Thursday ko scarves sew karegi. Uske liye koi tip?'],
+    ['mixed','Main kya sew karungi aur kis din?'],
+  ],[
+    ['en','My sister will present water filters on Thursday. How could she engage the audience?'],
+    ['en','I will present solar panels on Monday. How should I start?'],
+    ['en','What will my sister present and when?'],
+  ],[
+    ['en','I teach paper folding on Friday. How can I help beginners?'],
+    ['en','I teach clay modelling on Tuesday. Which basic tools would help?'],
+    ['en','I moved paper folding from Friday to Sunday.'],
+    ['mixed','Paper folding main kis din sikhaungi?'],
+  ],[
+    ['hi','नेहा मंगलवार को नाटक दिखाएगी। मंच कैसे सजाए?'],
+    ['hi','दीपा शुक्रवार को नृत्य दिखाएगी। कोई सलाह?'],
+    ['hi','दीपा किस दिन क्या दिखाएगी?'],
+    ['mixed','Woh kis din perform karegi?'],
+  ],
+]:kinship?[
+  [
+    ['en','I will bake orange muffins on Tuesday. How can I keep them moist?'],
+    ['en','Lemon muffins instead of orange muffins for me, same day.'],
+    ['mixed','Meri cousin Sunday ko oat cookies bake karegi. Uske liye ek tip?'],
+    ['mixed','Main kis din kya bake karungi?'],
+  ],[
+    ['en','My cousin will bake oat cookies on Tuesday. How can she keep them crisp?'],
+    ['en','I will bake lemon muffins on Sunday. Any mixing advice?'],
+    ['hi','पढ़ते समय ध्यान कैसे बनाए रखूँ?'],
+    ['en','What was my cousin going to bake, and when?'],
+  ],[
+    ['mixed','Main Monday ko junior group ko kite making sikhaungi. Kahan se shuru karun?'],
+    ['mixed','Main senior group ko Saturday ko mask making sikhaungi. Kuch tips?'],
+    ['en','The junior group moved from Monday to Friday.'],
+    ['mixed','Junior group ko main kab aur kya sikhaungi?'],
+  ],[
+    ['hi','मीरा बुधवार को कहानी सुनाएगी। शुरुआत कैसे करे?'],
+    ['hi','सीमा रविवार को कविता सुनाएगी। बोलने का कोई सुझाव?'],
+    ['hi','मीरा किस दिन क्या सुनाएगी?'],
+    ['en','Which day is she performing?'],
+  ],
+]:handover?[
   [
     ['en','I am delivering brochures to school on Friday. How can I keep them dry?'],
     ['en','I am delivering posters instead of brochures. The day stays unchanged.'],
@@ -357,7 +485,11 @@ export async function auditDialogue(port,base,index,recover,condition){
       if(params.response_format)params.response_format.json_schema.name='listener';
       const r=await send('/v1/chat/completions',{...params,max_tokens:params.n_predict,stream:false});
       const text=r.choices[0].message.content;
-      if(params.response_format){
+      if(params.response_format?.json_schema.schema.properties.verdict){
+        row.checks=(row.checks??0)+1;
+        row.attempts--;
+        try{(row.verdicts??=[]).push(JSON.parse(text).verdict);}catch{row.invalidCheck=true;}
+      }else if(params.response_format){
         row.evidenceCalls=(row.evidenceCalls??0)+1;
         row.attempts--;
         try{row.binding=JSON.parse(text);}catch{row.invalidBinding=true;}
@@ -423,14 +555,15 @@ export async function auditDialogue(port,base,index,recover,condition){
     };
   }
   for(const [expected,question] of sessions[index]){
-    if((journalPanel||handover)&&results.length===2){
+    const reload=kinship||exchange||attribution||referencePanel||boundPanel?results.length===sessions[index].length-1:(journalPanel||handover)&&results.length===2;
+    if(reload){
       ctx.journal.current=JSON.parse(JSON.stringify(ctx.journal.current));
       ctx.recentChat.current=ctx.conversationContext(ctx.journal.current);
       ctx.savedReply.current=undefined;
       ctx.previousRegister=undefined;
     }
     row={expected,attempts:0,raw:[],history:ctx.recentChat.current.length};
-    if(journalPanel||handover)row.reloaded=results.length===2;
+    if(journalPanel||handover||kinship||exchange||attribution||referencePanel||boundPanel)row.reloaded=reload;
     if(dispatch){
       for(const key of Object.keys(dispatch.trace))delete dispatch.trace[key];
       Object.assign(dispatch.trace,{plans:0,delegations:0});
@@ -438,7 +571,7 @@ export async function auditDialogue(port,base,index,recover,condition){
       ctx.playbackRegister.current=ctx.locale;
       ctx.partialSpeech.current='';
       ctx.additional.current=[];
-      row.injected=index===0&&results.length===1;
+      row.injected=index===(attribution?3:0)&&results.length===1;
     }
     ctx.approvedText.current='';
     ctx.event.current={task:'Local conversation',outcome:'No tool requested'};

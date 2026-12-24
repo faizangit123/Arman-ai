@@ -1,6 +1,6 @@
 # Android requirements and earlier V2 decisions
 
-**[Person-specific memory](../NATURAL_CONVERSATION.md#person-specific-memory)** Use these earlier routes as historical context. The current V6 assistant resolves person and event references across language switches and verifies the meaning of the delivered reply.
+**[Contextual reasoning and language generation](../NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Treat these routes as historical context. Apply current V6 semantic understanding and language generation requirements when integrating a route with the assistant.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Apply current V6 reasoning, memory and delivery criteria to retained journeys. Keep historical flows as regression examples and verify new utterances through the production path.
 

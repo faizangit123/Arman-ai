@@ -1,6 +1,6 @@
 # Voice journeys and missing design states
 
-**[Person-specific memory](../NATURAL_CONVERSATION.md#person-specific-memory)** Switch between English, Hindi and informal Hinglish while discussing two people. Ask for advice about one and recall about the other. Check both role and event after interruption.
+**[Contextual reasoning and language generation](../NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Start with an implied request, ask about an exception in Hinglish and return to a previous topic. Check whether the answer addresses the obstacle in the right perspective without prompting for known details.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Change one fact in a conversation, insert an unrelated Hinglish question and recall both the changed and unchanged facts. Test a multi-goal request with a dependency and a separately cancelled lookup.
 

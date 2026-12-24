@@ -226,11 +226,11 @@ test('listener binding excludes stale topics and repairs a Hindi auxiliary befor
   const now=Date.now();
   const rows=['I plan to study astronomy on Wednesday.','My topic changed to botany.'].map((body,i)=>({
     role:'user',listenerOnly:true,listenerScope:'school',at:now-10+i,validUntil:now-10+i+900000,body}));
-  const binding={mode:'recall',s1:'astronomy',s2:'botany'};
+  const binding={mode:'recall',s1:'astronomy',owner2:'listener',s2:'botany'};
   for(const wrong of ['बुधवार को botany पढ़ने वाला हूँ।','आप बुधवार को astronomy पढ़ेंगे।','आप शनिवार को botany पढ़ेंगे।']){
     const delivered=[],frames=[];
     const phone=handset(params=>{
-      if(params.response_format)return JSON.stringify(binding);
+      if(params.response_format)return JSON.stringify(params.response_format.json_schema.schema.properties.verdict?{verdict:'supported'}:binding);
       frames.push(params.messages);
       return frames.length===1?wrong:'आप बुधवार को botany पढ़ेंगे।';
     });
@@ -861,8 +861,9 @@ test('source extraction differentiates a present update and a later multilingual
   ]){
     const phone=handset(params=>{
       if(params.response_format){
+        if(params.response_format.json_schema.schema.properties.verdict)return JSON.stringify({verdict:'supported'});
         assert.ok(!params.response_format.json_schema.schema.properties.mode.enum.includes('update'));
-        return JSON.stringify({mode:'recall',s1:'design',s2:'robotics'});
+        return JSON.stringify({mode:'recall',owner1:'listener',s1:'design',s2:'robotics'});
       }
       assert.ok(params.grammar.includes(opening));
       assert.doesNotMatch(JSON.stringify(params.messages),/design/);
@@ -871,10 +872,10 @@ test('source extraction differentiates a present update and a later multilingual
     const delivered=[];
     await phone.state().localChat(input,prior,value=>delivered.push(value),true,undefined,language);
     assert.deepEqual(delivered,[output]);
-    assert.equal(phone.calls.filter(step=>step.startsWith('invoke')).length,2);
+    assert.equal(phone.calls.filter(step=>step.startsWith('invoke')).length,3);
   }
   const phone=handset(params=>{
-    if(params.response_format)return JSON.stringify({mode:'update',s1:''});
+    if(params.response_format)return JSON.stringify({mode:'update',actor:'listener',owner1:'listener',s1:''});
     assert.equal(params.grammar,undefined);
     return 'You switched to robotics.';
   });
@@ -979,4 +980,115 @@ test('damaged decode and unsupported alternatives cannot reach local speech',asy
   const typed={kind:'clarification',field:'person in the conversation'};
   assert.match(replies.replyGrammar(typed,'mixed'),/Kis/);
   assert.equal(replies.checkedReply(typed,'Kya aapka naam hai?',Date.now(),'mixed'),undefined);
+});
+
+test('semantic role repair reuses the original event and publishes only the verified sentence',async()=>{
+  const at=Date.now()-50;
+  const rows=['I teach chess on Wednesday.','My uncle learns chess on Monday.'].map((body,i)=>({
+    role:'user',body,at:at+i,listenerScope:'club',validUntil:at+i+900000}));
+  const captions=[],stages=[];
+  let drafts=0,checks=0,selections=0;
+  const engine=handset(params=>{
+    if(params.response_format?.json_schema.schema.properties.verdict){
+      assert.match(JSON.stringify(params.messages),/uncle/);
+      return JSON.stringify({verdict:++checks===1?'actor':'supported'});
+    }
+    if(params.response_format){
+      selections++;
+      return JSON.stringify({mode:'recall',choice:'s1 | chess',changes:''});
+    }
+    assert.doesNotMatch(JSON.stringify(params.messages),/Monday|uncle/);
+    return ++drafts===1?'You learn chess on Wednesday.':'You teach chess on Wednesday.';
+  });
+  await engine.state().localChat('What am I doing and when?',rows,t=>captions.push(t),true,
+    undefined,'en',(stage,reason)=>stages.push([stage,reason]),'recall');
+  assert.deepEqual(captions,['You teach chess on Wednesday.']);
+  assert.deepEqual([selections,drafts,checks],[1,2,2]);
+  assert.deepEqual(stages.filter(([k])=>k==='meaning').map(([,reason])=>reason),['actor','supported']);
+});
+
+test('a relative is addressed by relationship, using separate valid grammar productions',async()=>{
+  const at=Date.now()-100;
+  const history=['My aunt will carry paper lanterns on Friday.','I will bring candles on Saturday.']
+    .map((body,i)=>({role:'user',body,at:at+i,listenerScope:'fest',validUntil:at+i+900000}));
+  const captions=[];
+  let calls=0;
+  const engine=handset(params=>{
+    if(params.response_format?.json_schema.schema.properties.verdict)return JSON.stringify({verdict:'supported'});
+    if(params.response_format)return JSON.stringify({mode:'recall',choice:'s1 | paper lanterns',actor:'aunt',changes:''});
+    calls++;
+    const grammar=params.grammar.split('\n');
+    assert.equal(grammar.length,2);
+    assert.match(grammar[1],/^word ::= /);
+    assert.match(grammar[0],/"aunt"/);
+    assert.doesNotMatch(JSON.stringify(params.messages),/Saturday|candles/);
+    return 'Your aunt will carry paper lanterns on Friday.';
+  });
+  await engine.state().localChat('What will my aunt carry and when?',history,t=>captions.push(t),true,
+    undefined,'en',undefined,'recall');
+  assert.deepEqual(captions,['Your aunt will carry paper lanterns on Friday.']);
+  assert.equal(calls,1);
+});
+
+test('an advice decision reaches wording without an extra recall classification or remote port',async()=>{
+  const at=Date.now()-15;
+  const history=[{role:'user',body:'My neighbour has an exhibition on Wednesday.',listenerScope:'class',
+    at,validUntil:at+900000}];
+  const engine=handset(params=>{
+    assert.equal(params.response_format,undefined);
+    assert.doesNotMatch(JSON.stringify(params.messages),/neighbour|Wednesday|exhibition/);
+    return 'Use a larger brush for the sky to avoid streaks.';
+  });
+  engine.storage.set('inference.mode','online');
+  const captions=[];
+  await engine.state().localChat('How can I make my watercolour wash smooth?',history,t=>captions.push(t),
+    false,undefined,'en',undefined,'advice');
+  assert.deepEqual(captions,['Use a larger brush for the sky to avoid streaks.']);
+  assert.equal(engine.calls.filter(c=>c.startsWith('invoke')).length,1);
+  assert.ok(!engine.calls.includes('remote'));
+});
+
+test('a late meaning verdict cannot resume an interrupted scoped reply or leave completion proof',async()=>{
+  const at=Date.now()-100;
+  const history=['I tutor maths on Monday.','My sister tutors physics on Friday.']
+    .map((body,i)=>({role:'user',body,at:at+i,listenerScope:'tuition',validUntil:at+i+900000}));
+  let finish,checking;
+  const arrived=new Promise(resolve=>{checking=resolve;});
+  const pending=new Promise(resolve=>{finish=resolve;});
+  const captions=[];
+  const phone=handset(params=>{
+    if(params.response_format?.json_schema.schema.properties.verdict){
+      checking();
+      return pending;
+    }
+    if(params.response_format)return JSON.stringify({mode:'recall',choice:'s1 | maths',changes:''});
+    return 'You tutor maths on Monday.';
+  });
+  const api=phone.state();
+  api.voiceInUse(true);
+  const output=api.localChat('What do I tutor and when?',history,t=>captions.push(t),true,
+    undefined,'en',undefined,'recall');
+  await arrived;
+  api.voiceInUse(false);
+  finish({text:JSON.stringify({verdict:'supported'})});
+  await assert.rejects(output,/Interrupted/);
+  assert.deepEqual(captions,[]);
+  assert.equal(api.currentPhone().answerTrace.completed,undefined);
+  assert.equal(phone.calls.filter(c=>c.startsWith('invoke')).length,3);
+});
+
+test('fluent but irrelevant mixed-language advice gets one local repair before delivery',async()=>{
+  const published=[];
+  let drafts=0,checks=0;
+  const phone=handset(params=>{
+    if(params.response_format){
+      assert.ok(params.response_format.json_schema.schema.properties.verdict);
+      return JSON.stringify({verdict:++checks===1?'irrelevant':'supported'});
+    }
+    return ++drafts===1?'Aap paudhon ko dhoop mein rakhiye.':'Aap pehle pencil se halke strokes banaiye.';
+  });
+  await phone.state().localChat('Sketch kaise shuru karun?',[],v=>published.push(v),true,
+    undefined,'mixed',undefined,'advice');
+  assert.deepEqual(published,['Aap pehle pencil se halke strokes banaiye.']);
+  assert.deepEqual([drafts,checks],[2,2]);
 });

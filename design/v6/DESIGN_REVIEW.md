@@ -1,6 +1,6 @@
 # Arman AI design review
 
-**[Person-specific memory](../../docs/NATURAL_CONVERSATION.md#person-specific-memory)** Check a two-person correction and spontaneous Hinglish clarification on small and large screens. Verify that visible words and speech refer to the same event and stop together.
+**[Contextual reasoning and language generation](../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Review a spontaneous clarification and advice in mixed-language speech. Check that the visible meaning survives wrapping, font scaling and interruption without scripted timing.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Review whether a correction is reflected in every visible and spoken answer. Flag wrong actors, stale subjects, ignored requests and missing replies even when validators pass.
 

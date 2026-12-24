@@ -34,3 +34,13 @@ test('review hints derive from the proposed sentence without echoing the request
     assert.ok(!review.accepts('{}'));
   }
 });
+
+test('participant questions keep the reader as the source without unrelated itinerary context',()=>{
+  const request=meaningCheck({kind:'clarification',field:'person in the conversation'},
+    'Aap kiski baat kar rahe hain?', 'mixed');
+  assert.doesNotMatch(JSON.stringify(request.messages),/traveller|destination|boarding/i);
+  const observation={time:'present',intent:'supply_information',source:'reader',focus:'exact',language:'Hinglish'};
+  assert.equal(request.rejection(JSON.stringify(observation)),undefined);
+  for(const changes of [{focus:'extra'},{source:'writer'},{intent:'confirm_yes_no'},{language:'English'}])
+    assert.ok(request.rejection(JSON.stringify({...observation,...changes})));
+});

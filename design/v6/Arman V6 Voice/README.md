@@ -1,6 +1,6 @@
 # Arman AI · V6 Voice
 
-**[Person-specific memory](../../../docs/NATURAL_CONVERSATION.md#person-specific-memory)** Use real playback timing for generated Hinglish. Let a correction interrupt the previous answer and bind the next utterance to the updated person and event.
+**[Contextual reasoning and language generation](../../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Follow natural speech cadence and actual playback boundaries. Interrupt stale audio and captions together when a new question changes the requested meaning.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Listen for the right speaker, revised topic and preserved date after the user switches languages. Check pronunciation, brevity and natural code switching independently of text validation.
 

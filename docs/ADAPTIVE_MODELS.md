@@ -1,6 +1,6 @@
 # Automatic free model selection on Android
 
-**[Person-specific memory](NATURAL_CONVERSATION.md#person-specific-memory)** When selecting a model, measure whether it keeps people, events and dates together and gives useful advice across language switches. Check the model that actually served the turn. More returned text alone cannot qualify an engine.
+**[Contextual reasoning and language generation](NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Compare eligible engines on the same context and prompts. Measure usefulness, complete meaning, spoken fluency, startup and sustained device performance. Log the serving model and preserve existing download consent and eligibility checks.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Evaluate the real serving model on unseen recall, correct speaker perspective, Hinglish quality and independent task planning. Record cold readiness and first audio separately.
 

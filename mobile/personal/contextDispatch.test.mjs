@@ -1239,7 +1239,7 @@ test('a natural mixed request is handled once with a read-only bounded plan',asy
     assert.doesNotMatch(JSON.stringify(calls[0].group),/meeting|notes|बैठक|बजे/i);
   }
 });
-for(const recovery of ['verified','withheld','interrupted','superseded','timeout']){
+for(const recovery of ['verified','withheld','interrupted','superseded','timeout','sampler']){
 test('send through actual dialogue repair, caption and restart with recovery '+recovery,async()=>{
   const {port}=conversation();
   const {compileDialogue}=await import('./verification/dialogueAudit.mjs');
@@ -1248,15 +1248,17 @@ test('send through actual dialogue repair, caption and restart with recovery '+r
   const engine={tokenize:async()=>({tokens:[1]}),stopCompletion:noop,completion:async params=>{
     if(params.response_format){
       const data=JSON.parse(params.messages[1].content);
+      if(params.response_format.json_schema.schema.properties.verdict)return {text:JSON.stringify({verdict:'supported'})};
       if(data.statements.length===1)return {text:JSON.stringify({mode:'dialogue',s1:''})};
       assert.equal(data.statements.length,2);
       assert.ok(data.statements[1][1].includes('drawing'));
-      return {text:JSON.stringify({mode:'recall',s1:'music',s2:'drawing'})};
+      return {text:JSON.stringify({mode:'recall',s1:'music',owner2:'listener',s2:'drawing'})};
     }
     frames.push(params.messages);
     if(frames.length===1)return {text:'You are taking a music class on Sunday.'};
+    if(recovery==='sampler'&&frames.length===2)throw Error('Native sampler unavailable');
     if(recovery==='timeout'&&frames.length===2)throw Object.assign(Error('Decode timed out'),{name:'TimeoutError'});
-    if(frames.length<(recovery==='timeout'?3:4))return {text:'I booked a new class.'};
+    if(frames.length<(['timeout','sampler'].includes(recovery)?3:4))return {text:'I booked a new class.'};
     return {text:'Your drawing class is on Sunday.'};
   }};
   Object.assign(port,...library,{performance,epoch:1,voice:true,turnLocale:'en-IN',inputLocale:'en-IN',previousRegister:undefined,
@@ -1303,7 +1305,7 @@ test('send through actual dialogue repair, caption and restart with recovery '+r
   port.journal.current=saved.at(-1);
   port.recentChat.current=conversationContext(port.journal.current);
   assert.equal(await turn('Which class am I taking and what day?'),'Your drawing class is on Sunday.');
-  assert.equal(frames.length,recovery==='timeout'?3:4);
+  assert.equal(frames.length,['timeout','sampler'].includes(recovery)?3:4);
   const prompt=JSON.stringify(frames.at(-1));
   assert.ok(prompt.includes('drawing')&&prompt.includes('Sunday')&&!prompt.includes('music'));
   assert.doesNotMatch(prompt,/booked|cannot verify that answer/);
@@ -1578,5 +1580,55 @@ test('implicit pronouns stay local when an active speaker has named other people
       return 'isolated local';
     };
     assert.equal(await turn(q),'isolated local');
+  }
+});
+
+test('unresolved multilingual local participant stays off the public fallback without a planner',async()=>{
+  for(const [statement,query] of [
+    ['प्रभा मंगलवार को कविता पढ़ेगी।','प्रभा कब पढ़ेगी?'],
+    ['Mera bhai Tuesday ko harmonium seekhega.','Mera bhai kab seekhega?'],
+    ['My cousin paints on Friday.','When does my cousin paint?'],
+  ]){
+    const {port,turn}=conversation();
+    port.missionRef.current=undefined;
+    const at=Date.now()-100;
+    port.recentChat.current=[{role:'user',body:statement,listenerScope:'local',at,validUntil:at+900000}];
+    port.decideTurn=async()=>undefined;
+    port.checkWeb=()=>assert.fail('unexpected public query');
+    port.localChat=async (_q,history,_stream,local)=>{
+      assert.equal(history.length,1);
+      assert.equal(local,true);
+      return 'isolated local';
+    };
+    assert.equal(await turn(query),'isolated local');
+  }
+});
+
+test('the first purpose survives App context resolution as a local-only decision',async()=>{
+  for(const [goal,q] of [['advice','I just started painting signs. How do I choose a brush?'],
+    ['adviceFollowup','Any advice for her?'],['recall','What was she going to study?']]){
+    const {port,calls}=conversation();
+    port.missionRef.current=undefined;
+    const at=Date.now()-10;
+    const statement='Tina will study chemistry on Saturday.';
+    port.recentChat.current=[{role:'user',listenerOnly:true,body:statement,at,listenerScope:'study',validUntil:at+900000}];
+    let decisions=0,answers=0;
+    port.decideTurn=(text,focus)=>meaning.resolveDecision(text,focus,async req=>{
+      decisions++;
+      assert.match(JSON.stringify(req.messages),/chemistry/);
+      return JSON.stringify({goal,register:'en',target:''});
+    },()=>true);
+    port.localChat=async (text,history,_,local,_scope,register,_trace,purpose)=>{
+      answers++;
+      assert.equal(text,q);
+      assert.equal(purpose,goal);
+      assert.equal(register,'en');
+      assert.equal(history[0].body,statement);
+      assert.equal(local,true);
+      return 'isolated';
+    };
+    assert.equal(await port.resolveQuestion(q),'isolated');
+    assert.deepEqual([decisions,answers],[1,1]);
+    assert.deepEqual(calls,[]);
   }
 });

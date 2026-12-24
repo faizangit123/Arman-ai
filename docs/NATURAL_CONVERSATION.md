@@ -1,8 +1,42 @@
 # Natural conversation and implied requests
 
+## Contextual reasoning and language generation
+
+REAL-43 through REAL-48 take priority over earlier sequencing. Keep the existing V6 experience and all open requirements. The [revision 47 comparison](PHONE_MODEL_CATALOGUE.md#revision-47-bound-event-panel) and [independent follow-up](PHONE_MODEL_CATALOGUE.md#revision-47-follow-up) show why delivering more replies is insufficient. A useful answer must resolve the actual request and sound natural when spoken.
+
+### REAL-43 · Understand the meaning of the turn
+
+Follow App.resolveQuestion through understanding, conversationEvidence.listenerRecall and onDevice.localChat. Let the selected on-device LLM infer the user's immediate need from the current utterance, authorized prior turns and relevant observations. Distinguish recalling a fact, asking for help, expressing a concern, changing a plan and authorizing an action. An implied request may combine several of these. Resolve what the person wants answered now, including omitted subjects, reported speech, negation and changed constraints. Clarify only if unresolved ambiguity materially affects the answer or action.
+
+### REAL-44 · Reason across the right context
+
+Separate the speaker, person discussed, actor, recipient, action, full object, time and status. Keep a reference to the supporting event and revision for each asserted fact. Exclude quoted speakers and reporting verbs from an object's span. Avoid introducing participants or attributes the source does not establish. Link a correction to the intended event, preserve unchanged fields and allow a return to an earlier topic. Test a failed reply followed by a language switch and a permitted journal restore. Protect unrelated tasks and respect deletion, expiry and temporary sessions.
+
+### REAL-45 · Generate a useful response
+
+Give the language model the resolved request, relevant evidence, uncertainty, conversation style and desired brevity. For open advice, offer a workable step tailored to the actual obstacle. For a follow-up about an exception, address what changed. For recall, include every requested attribute without inventing missing details. Separate general suggestions from claims about the person or an external result. A greeting, paraphrase or generic encouragement does not answer a specific request.
+
+Remove production examples used as answer keys, phrase-to-intent tables, scripted conversation, fixed fallback replies and benchmark-specific substitutions. Review lexical gates that prevent unfamiliar wording reaching inference. Retain deterministic controls for explicit stop commands, consent, privacy, exact computation, schema validation, safe execution and verified receipts. Never authorize a tool from inferred intent alone.
+
+### REAL-46 · Speak naturally in Hinglish
+
+Follow the user’s current script, tone, formality and degree of code switching. Handle informal Roman Hindi, Devanagari and English, including mid-turn changes. Preserve first and second person, possessives, agreement, tense and the distinction between advising someone and describing their plan. Avoid literal translation, forced language mixing and echoing the user's verb as the assistant's own action. Judge whether a listener could understand and use the answer without the transcript.
+
+### REAL-47 · Fix the first failed stage
+
+With synthetic turns, distinguish missing context, wrong interpretation, bad source selection, poor generation, over-rejection, failed repair and lost delivery. Compare a draft against the supplied evidence and the user's actual question. On a repairable error, pass the specific missing detail, unsupported claim or perspective error into one bounded regeneration. Recheck the answer without replaying the tool. If appropriate, ask a focused question or acknowledge an actual limitation. A new filter that turns poor replies into silence does not establish improvement.
+
+If correct evidence repeatedly produces unusable wording, compare the current generation settings, context budget and eligible free on-device models on matched inputs. Record which model actually ran. Preserve automatic selection criteria, manual choice, download consent and PC-off use. Do not promote a candidate from a desktop score or assume training is necessary.
+
+### REAL-48 · Measure meaning and delivery separately
+
+Freeze unseen multi-turn conversations with expected meaning and acceptable alternatives before changing the implementation. Include everyday advice, implied needs, topic returns, changed plans, swapped participants, unanswerable questions and interruptions. Vary language and ordering. Keep prior failures for regression only. Compare the same initial state on current and previous sources, planner disabled and inference disabled. Report cold and warm latency separately and identify injected outages.
+
+Report per-language denominators, useful advice, accurate complete recall, perspective and naturalness, unsupported facts, direct replies, withheld turns and unnecessary clarifications. Count each nonanswer. Inspect failures manually and report paired gains and regressions. A fluent but false statement fails. Require improvements on disjoint conversations while preserving earlier successful recalls. Separately verify actual Android audio, caption agreement, interruption and resumption across the app and floating companion. Store only redacted findings in Git.
+
 ## Person-specific memory
 
-REAL-37 through REAL-42 are the immediate focus within the existing conversation requirements. Use the [revision 42 findings](PHONE_MODEL_CATALOGUE.md#revision-42-independent-conversation-check) as regression evidence. See the [active checklist](../ASTRA_CHECKLIST.md#resume-record) for the next action.
+REAL-37 through REAL-42 remain open within the language generation work above. Use the [revision 42 findings](PHONE_MODEL_CATALOGUE.md#revision-42-independent-conversation-check) as regression evidence. See the [active checklist](../ASTRA_CHECKLIST.md#resume-record) for the next action.
 
 ### REAL-37 · Understand the request in context
 

@@ -91,11 +91,14 @@ def allocation_sequence(read, prompt):
                 naturalness='unverified')
 
 
-def recall_handoff(read, prompt, register):
+def recall_handoff(read, prompt, register, *, competing=False):
     """Collect transient, synthetic visible evidence only. Never output a transcript."""
     if register not in ('en', 'hi', 'mixed'):
         raise ValueError('Unknown test register')
     setup = ['I am learning violin on Wednesday', 'Ab maine guitar chuna hai, din wahi rahega']
+    if competing:
+        setup.insert(1,'My aunt is learning piano on Friday')
+        setup[-1]='Maine apne liye classical guitar chuna hai, din wahi rahega'
     question, direct, weekday, wrong = {
         'en': ('What am I learning and on which day', r'\b(?:you|your)\b', r'\bwednesday\b', r'\b(?:my|i|not|instead)\b'),
         'hi': ('मैं किस दिन क्या सीख रहा हूँ', 'आप|तुम', 'बुधवार', 'मैं|हूँ|मेरे|मेरा|मेरी|नहीं'),
@@ -138,6 +141,12 @@ def recall_handoff(read, prompt, register):
                 or re.search(r'violin|वायलिन|वायोलिन|monday|tuesday|thursday|friday|saturday|sunday|(?:सोम|मंगल|गुरु|शुक्र|शनि|रवि)वार',answer)
                 or re.search(wrong,answer)):
             return None
+        if competing and (
+            not re.search(r'\bclassical guitar\b|क्लासिकल गिटार|शास्त्रीय गिटार', answer)
+            or not re.search(r'\blearn\w*|\bseekh\w*|सीख', answer)
+            or re.search(r'\bpiano\b|\baunt\b|पियानो|शुक्रवार|\bshukrava?r\b',answer)
+        ):
+            return None
         if register == 'mixed' and (re.search(r'[\u0900-\u097f]',answer)
                                     or not re.search(r'\b(?:hai[n]?|ho|rahe|seekh\w+)\b',answer)):
             return None
@@ -145,7 +154,8 @@ def recall_handoff(read, prompt, register):
             return None
         previous = pid, token, tail[1]
     return dict(register=register, process_changed_before_question=True, visible_answer_unchanged=True,
-                corrected_subject_visible=True, weekday_visible=True, inference='unverified',
+                competing_source_observed=competing, full_object_visible=competing or None,
+                event_meaning='unverified', corrected_subject_visible=True, weekday_visible=True, inference='unverified',
                 speech='unverified', naturalness='unverified', reexecution='unverified')
 
 

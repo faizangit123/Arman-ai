@@ -1,6 +1,6 @@
 # Private Android review build
 
-**[Person-specific memory](../../docs/NATURAL_CONVERSATION.md#person-specific-memory)** Track the serving model and installed build separately from listener evidence. Packaging does not demonstrate correct participant recall, natural speech or caption timing.
+**[Contextual reasoning and language generation](../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Record the source and model used for each review. Keep build verification distinct from listening checks for useful dialogue, spoken Hinglish and cancellation.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Record the serving model and source revision. Keep packaging separate from cold latency comparisons. Verify the correct source, speech and research bridges in both review editions.
 

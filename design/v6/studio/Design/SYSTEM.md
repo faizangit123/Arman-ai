@@ -1,6 +1,6 @@
 # Screen and component specification
 
-**[Person-specific memory](../../../../docs/NATURAL_CONVERSATION.md#person-specific-memory)** Bind speaking state and captions to the same current response. Allow names and full activities to wrap naturally when a person reference needs clarification.
+**[Contextual reasoning and language generation](../../../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Support natural clarification, uncertainty and contextual follow-up within the approved components. Synchronize the approved response with captions and playback.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Support variable task counts with individually addressable status and recovery controls. A local clarification cannot hide a verified result from an unrelated branch.
 

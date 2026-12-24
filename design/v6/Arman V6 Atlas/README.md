@@ -1,6 +1,6 @@
 # Arman AI V6 · React Native design handoff
 
-**[Person-specific memory](../../../docs/NATURAL_CONVERSATION.md#person-specific-memory)** Check layout with generated person clarifications and complete activity names across the route atlas. Preserve all identifying distinctions needed for the current question.
+**[Contextual reasoning and language generation](../../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Check the route atlas with generated replies of different lengths. Accommodate follow-up questions and uncertainty without forcing replies into example wording.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Map one utterance to multiple independently tracked results. Show which task needs a detail and which has a verified answer. Preserve the original task identity when the user replaces a target.
 

@@ -1,5 +1,77 @@
 # Android model catalogue and decision record
 
+## Revision 47 follow-up
+
+An independent Qwen3 4B workstation check exercised six synthetic three-turn conversations through the app handler with simulated delivery and saved history. Revision 47 returned 12 direct replies in 18 turns and answered 3 of 6 final recall questions completely. One missed reply was injected. The previous instrument and day mix-up was resolved, and both new questions about relatives were answered correctly. The remaining final answers missed a changed teaching activity, a corrected dish and day, and the context of a meeting. Some delivered advice was incoherent.
+
+Only the two new conversations were rerun on the earlier source in this follow-up. Keep this sample separate from the 13-turn comparison below. It does not establish phone speech quality or a general success rate. Apply the [generation criteria](NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation) to future candidates.
+
+## Revision 47 bound event panel
+
+Workstation only, pinned Qwen3 4B Q4_K_M. A joint event and object choice replaced independent fields. Mixed-language advice received an additional relevance and fluency check. This is a fresh set of four synthetic conversations with closed action ports, rotated condition order, an injected decoder outage in each arm, and restoration before each final question. The first arm was frozen. Integrity took 37,969 ms, server load 94,312 ms and the first frozen handler 32,673 ms. No packaging ran during inference.
+
+| Condition | Direct / 13 | Useful / 13 | Full recalls / 4 | Wrong participant or event |
+| --- | ---: | ---: | ---: | ---: |
+| Revision 47 | 10 | 5 | 2 | 1 |
+| Planner off | 6 | 4 | 2 | 0 |
+| Frozen 57f7109 | 7 | 3 | 0 | 2 |
+| Inference off | 0 | 0 | 0 | 0 |
+
+All ten direct answers reached simulated caption and persisted history within eight seconds. Three were withheld, including the outage. English had five direct and four useful out of six. Hindi had three direct and one useful out of three. Hinglish had two direct and zero fully useful out of four. Manual review credited the correct relative, class and day despite an impersonal English article. The Hindi recall was correct even though the selected object was the participant name. The verifier allowed an invented additional participant after a correction. A mixed recall kept the correct source and object but repeated a first-person verb in both drafts. The mixed advice check still accepted awkward or circular wording. None of this establishes reliable phone use.
+
+Against planner off, current gained one useful answer, lost none and tied twelve. Against frozen, current gained three, lost one and tied nine. The first frozen handler ran cold and includes a limitation. This small sample does not establish a repeatable advantage. No additional model was promoted. Keep this panel for regression only. The local verification/dialogue_outcomes.py run with --current-sources and --grades validated D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-boundpanel/direct-results.json and adjacent manual-marks.json. Automated checks validate the source and delivery evidence. Interpretation of usefulness and completeness is manual.
+
+## Revision 46 reference panel
+
+Thirteen different synthetic turns per arm. The independent scorer verified current source fingerprints before further changes. Planner off ran first. Integrity took 39,265 ms and the local server loaded in 96,094 ms. First handler latency was 33,289 ms. No phone timing can be inferred from these numbers.
+
+Revision 46 delivered six direct answers, one limitation and six nonanswers. Direct delivery was 3/5 English, 2/5 Hinglish and 1/3 Hindi. All six direct answers arrived within the eight-second handler budget. The Hindi recall and two English suggestions were useful. Neither mixed suggestion was usable. Planner off delivered five direct and frozen delivered six. Each had two useful answers. One useful gain and zero losses against each control are insufficient to qualify a model. Inference off returned no direct answers.
+
+The selected original and correction were valid after a missed reply but an independent object field allowed a different person's object. The validator withheld that draft. One mixed request asked for recall but received advice classification. Another produced a source choice alongside a conflicting dialogue mode. Only one of four final recalls was fully correct in current and planner off. Frozen recovered none. The frozen run proposed a public query for a Hindi conversation participant through a closed port. No external action occurred. Local evidence is in D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-referencepanel.
+
+## Revision 45 attribution
+
+Thirteen fresh workstation turns per condition. One injected outage, four simulated restorations. The pinned Qwen3 4B took 6,125 ms for integrity and 58,891 ms for server load. Frozen ran first and its first handler took 34,911 ms. All current direct answers were within eight seconds. The observed 10,821 ms limitation in current still counts as a nonanswer.
+
+| Attribution condition | Direct | Fully useful including recall | Complete final recalls |
+| --- | ---: | ---: | ---: |
+| Revision 45 | 8 | 5 | 2 of 4 |
+| Planner off | 8 | 5 | 2 of 4 |
+| Frozen 57f7109 | 10 | 5 | 1 of 4 |
+| Inference off | 0 | 0 | 0 of 4 |
+
+English delivered 5/8 with four useful. Hindi delivered 3/3 with one useful. Mixed delivered 0/2. Both correctly recalled events kept the right person, activity and weekday. One mixed question was classified as dialogue despite a proposed source. Another answer was withheld because the model skipped an explicit replacement after a missed reply. Two advice replies took the topic from the previous person. Matched useful gains and losses were 1 and 1 against planner off and 2 and 2 against frozen. This is a tie for usefulness. The files are under D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-attribution. These prompts are now regression cases.
+
+Revision 46 separates self-contained suggestions from follow-up advice requiring prior context. It also reconstructs unique, same-participant replacement links when the correction names the withdrawn choice. Neither the revision 45 workstation result nor a successful emulator build qualifies this revision for automatic on-phone use. Verify against a fresh panel and match the Android runtime, task, voice route, language, heat, memory and actual listener reviews.
+
+## Revision 44 joint event selection
+
+Exchange used 15 new synthetic turns per arm. One source pointer and ordered correction IDs replaced filling every competing event's fields. Advice kept the shared model decision. All four arms used the same latest user turns, with one intentionally unavailable decoder and four simulated journal restorations per arm. The planner-off arm ran first. Integrity took 10,937 ms and workstation loading took 57,000 ms.
+
+| Exchange condition | Direct / 15 | Useful direct | Needed clarification delivered | Wrong event |
+| --- | ---: | ---: | ---: | ---: |
+| Revision 44 | 8 | 4 | 1 | 0 |
+| Planner off | 4 | 3 | 1 | 1 |
+| Frozen 57f7109 | 9 | 6 | 0 | 2 |
+| Inference off | 0 | 0 | 0 | 0 |
+
+All eight current direct drafts reached simulated delivery within eight seconds. Five were English, one was mixed and two were Hindi. Strict manual review counted four useful English replies and one separately generated clarification in mixed speech. Usefulness gained two and lost one against planner off, gained one and lost two against frozen. None of the requested complete recalls succeeded. Two correct actor and event selections in English and Hindi ended in a sampler error from an escaped line separator. One corrected day reached the writer, which used the wrong perspective and then copied internal English labels into Hinglish. Another selection skipped a correction after a withheld reply. The reports and manual marks are under D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-exchange. Keep this panel separate from the revision 43 sample.
+
+## Revision 43 event selection
+
+The revision 42 ownership error is reproducible before drafting. The old selector could interpret a possessive determiner as the speaker doing the activity and admit the next person's day as an update. We have no transcript of the independent decoder's exact intermediate choices. On the new kinship panel the frozen control produced two wrong assignments. The updated checks withheld those claims, but the decoder also tried to recall past events when the request was for advice. In another turn the model selected the correct relationship, object and day, then replaced the participant with a generic reference in both drafts.
+
+The workstation used pinned Qwen3 4B Q4_K_M with four synthetic conversations, isolated action ports, four rotated conditions, one injected outage in each condition and a journal round trip before the last question. The current arm ran first. File verification took 28,234 ms and server launch took 61,328 ms. The first handler took 34,551 ms and returned a limitation. All five direct responses were within eight seconds. No delivery establishes an actual microphone input, usable advice or an audible response.
+
+| Kinship condition | Direct / 16 | Useful after review | Wrong person or event | Full final recall |
+| --- | ---: | ---: | ---: | ---: |
+| Revision 43 | 5 | 0 | 0 | 0 |
+| Planner off | 7 | 3 | 1 | 0 |
+| Frozen 57f7109 | 10 | 7 | 2 | 0 |
+| Inference off | 0 | 0 | 0 | 0 |
+
+Current direct counts were 2/7 English, 1/5 mixed and 2/4 Hindi. Three limitations and eight withheld turns stayed in the denominator. Neither grammatical surface checks nor delivery detected all awkward wording and poor recommendations. The stricter manual review recorded three losses against planner off and seven against frozen, with no wins. This is negative evidence for automatic promotion. Keep the frozen panel for regression only. Local records are under D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-kinship. Use verification/dialogue_outcomes.py with the report and --grades manual-marks.json to check that the marks match observed delivery.
+
 ## Revision 42 independent conversation check
 
 A separate workstation check used the pinned Qwen3 4B model with four fresh three-turn conversations and simulated delivery and journal restoration. Revision 42 delivered 6 of 12 direct replies compared with 2 of 12 on the source at 9a77875. Neither version fully answered any of the four final recall questions. One reply failure was deliberately injected in each condition. The older version ran first on the cold request. A warm repeat of that conversation still produced no direct replies. These figures measure a small synthetic sample, separate from revision 41 and from physical Android speech.

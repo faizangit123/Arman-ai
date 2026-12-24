@@ -94,7 +94,13 @@ class MainActivity : ReactActivity() {
       if (Build.VERSION.SDK_INT >= 30 && insets?.isVisible(ime) == true) {
         visibleBottom = minOf(visibleBottom, windowManager.currentWindowMetrics.bounds.bottom - insets.getInsets(ime).bottom)
       }
-      val overlap = (position[1] + content.height - visibleBottom).coerceAtLeast(0)
+      // A transient empty display frame during folding or window
+      // migration isn't a keyboard covering the entire conversation.
+      if (frame.isEmpty || content.height <= 0 || visibleBottom <= position[1]) {
+        if (content.paddingBottom != 0) content.setPadding(0, 0, 0, 0)
+        return@addOnGlobalLayoutListener
+      }
+      val overlap = (position[1] + content.height - visibleBottom).coerceIn(0, content.height)
       val padding = if (insets?.isVisible(ime) == true || overlap > 100 * resources.displayMetrics.density) overlap else 0
       if (content.paddingBottom != padding) content.setPadding(0, 0, 0, padding)
     }

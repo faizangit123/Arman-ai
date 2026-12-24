@@ -326,9 +326,10 @@ test('decide conversational need before the registry and isolate private history
   const answers=goal=>JSON.stringify({goal,target:'',register:'mixed'});
   const decision=await resolveDecision('Uske liye koi advice?',focus,async request=>{
     calls.push(request);
-    assert.deepEqual(request.format.properties.goal.enum,['chat','advice','recall','story','tools']);
-    return answers('chat');
+    assert.deepEqual(request.format.properties.goal.enum,['chat','advice','recall','story','tools','adviceFollowup']);
+    return answers('adviceFollowup');
   },()=>true);
+  assert.equal(decision.purpose,'adviceFollowup');
   assert.equal(calls.length,1);
   assert.equal(decision.relation,'general');
   assert.deepEqual(interpret('Uske liye koi advice?',focus,decision).reads,[]);

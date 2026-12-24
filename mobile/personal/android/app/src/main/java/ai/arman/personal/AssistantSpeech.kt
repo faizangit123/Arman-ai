@@ -30,7 +30,8 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
     private var generation = 0
     private var focusRequest: AudioFocusRequest? = null
     private var focusListener: AudioManager.OnAudioFocusChangeListener? = null
-    private data class Turn(val id:String,val text:String,val locale:String,val rate:Float,val answer:Promise,var started:Boolean=false,
+    private val session = SpeechSession()
+    private data class Turn(val ticket:Long,val id:String,val text:String,val locale:String,val rate:Float,val answer:Promise,var started:Boolean=false,
         var lastRange:Int=0) {
         // JS counters restart when the activity is restored. Never let
         // a queued callback from a stopped utterance match a reused key.
@@ -43,8 +44,14 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
     }
     // The overlay service and React activity share the same main thread.
     // Cancelling a session never starts an activity or a second recognizer.
+    private var pendingPath:(()->Unit)?=null
+    private val recognition = OfflineRecognition(ctx)
     private val interruption: (String) -> Unit = { reason ->
+        session.cancel()
+        pendingPath?.invoke()
+        pendingPath=null
         VoiceLifecycle.handoff(false)
+        recognition.close()
         completedPath=null
         finish("stopped", true)
         FloatingControl.caption(null)
@@ -69,7 +76,6 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         }, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
-    private val recognition = OfflineRecognition(ctx)
     @ReactMethod fun offlineLanguage(tag: String, download: Boolean, result: Promise) {
         recognition.language(tag, download, result)
     }
@@ -92,7 +98,9 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
     }
 
     @ReactMethod fun play(id:String,text:String,language:String,rate:Double,result:Promise) {
+        val ticket=session.ticket()
         main.post {
+            if(!session.current(ticket)){result.resolve("stopped");return@post}
             // Compact speech uses the foreground activity's normal keys.
             // A retired service request must not stop that activity's turn.
             if(id.startsWith("overlay-") || id.isBlank() || text.isBlank() || !rate.isFinite()){
@@ -105,14 +113,13 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
             if((ctx.lifecycleState!=com.facebook.react.common.LifecycleState.RESUMED || ctx.currentActivity==null)){
                 result.resolve("background");return@post
             }
-            active=Turn(id,text,language,rate.toFloat(),result)
+            active=Turn(ticket,id,text,language,rate.toFloat(),result)
             main.postDelayed(deadline,6500L)
             try{
                 if(ready)synthesize() else initializeSpeechEngine()
             }catch(_:RuntimeException){releaseEngine();finish("engineError",false)}
         }
     }
-    private var pendingPath:(()->Unit)?=null
     private fun initializeSpeechEngine(){
         if(engine!=null)return
         val current=++generation
@@ -152,11 +159,15 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
             route.type,route.id).joinToString("|")
     }
     @ReactMethod fun voicePath(tag:String,rate:Double,result:Promise){
+        val ticket=session.ticket()
         main.post {
-            if(ctx.lifecycleState!=com.facebook.react.common.LifecycleState.RESUMED||pendingPath!=null){
+            if(!session.current(ticket)||!foreground()||pendingPath!=null){
                 result.resolve(null);return@post
             }
-            val resolve:()->Unit={result.resolve(runCatching{path(tag,rate.toFloat())}.getOrNull())}
+            val resolve:()->Unit={
+                result.resolve(if(session.current(ticket)&&foreground())
+                    runCatching{path(tag,rate.toFloat())}.getOrNull() else null)
+            }
             if(ready){resolve();return@post}
             pendingPath=resolve
             main.postDelayed({
@@ -166,12 +177,15 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         }
     }
     private var startPath:String?=null
-    private var completedPath:Pair<String,String>?=null
+    private data class Completed(val ticket:Long,val id:String,val path:String,val tag:String,val rate:Float)
+    private var completedPath:Completed?=null
     @ReactMethod fun completedVoicePath(id:String,result:Promise){
         main.post {
-            val proof=completedPath?.takeIf{it.first==id}
+            val proof=completedPath?.takeIf{it.id==id}
             if(proof!=null)completedPath=null
-            result.resolve(proof?.second)
+            val current=proof?.takeIf{session.current(it.ticket)&&foreground()&&
+                runCatching{path(it.tag,it.rate,true)}.getOrNull()==it.path}
+            result.resolve(current?.path)
         }
     }
     private fun foreground()=ctx.lifecycleState==com.facebook.react.common.LifecycleState.RESUMED &&
@@ -181,6 +195,7 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
     private fun synthesize(){
         val turn=active?:return
         val tts=engine?:return
+        if(!session.current(turn.ticket)){finish("stopped",true);return}
         // Initialization may settle after lock or a window transition.
         if(!foreground()){finish("background",true);return}
         try{
@@ -209,6 +224,7 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
                 finish("engineError",false);return
             }
             if(!foreground()){finish("background",true);return}
+            if(!session.current(turn.ticket)){finish("stopped",true);return}
             if(tts.speak(turn.text,TextToSpeech.QUEUE_FLUSH,null,turn.nativeId)!=TextToSpeech.SUCCESS)finish("engineError",false)
         }catch(_:RuntimeException){finish("engineError",true)}
     }
@@ -218,6 +234,7 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         override fun onStart(id:String){main.post {
             val turn=active?:return@post
             if(turn.nativeId!=id||turn.started)return@post
+            if(!session.current(turn.ticket)){finish("stopped",true);return@post}
             if(!foreground()){finish("background",true);return@post}
             startPath=runCatching { path(turn.locale,turn.rate,true) }.getOrNull()
             completedPath=null
@@ -229,7 +246,7 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         override fun onRangeStart(id:String,start:Int,end:Int,frame:Int){
             main.post{
                 val turn=active?:return@post
-                if(turn.nativeId==id&&turn.started&&start>=0&&end>start&&end<=turn.text.length&&end>turn.lastRange){
+                if(turn.nativeId==id&&turn.started&&session.advances(turn.ticket,turn.text,turn.lastRange,start,end)){
                     turn.lastRange=end
                     if(!foreground()){finish("background",true);return@post}
                     SpeechPulse.last=android.os.SystemClock.uptimeMillis()
@@ -248,6 +265,7 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
             // No matching start means neither a completed transcript
             // nor a time sample for the qualification panel.
             finish(when {
+                !session.current(turn.ticket) -> "stopped"
                 !turn.started -> "engineError"
                 !foreground() -> "background"
                 else -> "done"
@@ -259,8 +277,8 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
     private fun finish(reason:String,stop:Boolean){
         val turn=active?:return
         val before=startPath
-        if(turn.started&&reason=="done"&&before!=null&&before==runCatching{path(turn.locale,turn.rate,true)}.getOrNull())
-            completedPath=turn.id to before
+        if(session.current(turn.ticket)&&turn.started&&reason=="done"&&before!=null&&before==runCatching{path(turn.locale,turn.rate,true)}.getOrNull())
+            completedPath=Completed(turn.ticket,turn.id,before,turn.locale,turn.rate)
         startPath=null
         active=null;main.removeCallbacks(deadline)
         if(stop)runCatching{engine?.stop()}
@@ -270,20 +288,43 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
             focusListener?.let{audio.abandonAudioFocus(it)}
         }
         focusRequest=null;focusListener=null
-        turn.answer.resolve(if(reason=="timeout" && turn.started)"interrupted" else reason)
+        turn.answer.resolve(when {
+            reason=="done" && !session.current(turn.ticket) -> "stopped"
+            reason=="timeout" && turn.started -> "interrupted"
+            else -> reason
+        })
     }
     private fun releaseEngine(){generation++;ready=false;runCatching{engine?.shutdown()};engine=null}
-    @ReactMethod fun stop(result:Promise){main.post{completedPath=null;finish("stopped",true);result.resolve(null)}}
+    @ReactMethod fun stop(result:Promise){
+        session.cancel()
+        main.post{
+            completedPath=null
+            if(active?.let{!session.current(it.ticket)}==true)finish("stopped",true)
+            result.resolve(null)
+        }
+    }
     @ReactMethod fun isSpeaking(result:Promise){main.post{result.resolve(active!=null)}}
     override fun onHostResume(){main.post{
         VoiceLifecycle.handoff(false)
         FloatingControl.caption(null)
     }}
     override fun onHostPause(){
+        session.cancel()
         recognition.close()
-        main.post{completedPath=null;finish("background",true)}
+        main.post{
+            if(completedPath?.let{!session.current(it.ticket)}==true)completedPath=null
+            if(active?.let{!session.current(it.ticket)}==true)finish("background",true)
+        }
     }
-    override fun onHostDestroy(){main.post{completedPath=null;finish("stopped",true);releaseEngine()}}
+    override fun onHostDestroy(){
+        session.cancel()
+        main.post{
+            pendingPath?.let{pendingPath=null;it()}
+            completedPath=null
+            finish("stopped",true)
+            releaseEngine()
+        }
+    }
     override fun invalidate(){
         if (VoiceLifecycle.stop === interruption) VoiceLifecycle.stop = null
         recognition.close()

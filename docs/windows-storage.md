@@ -1,6 +1,6 @@
 # Windows storage for Arman V6
 
-**[Person-specific memory](NATURAL_CONVERSATION.md#person-specific-memory)** Keep scratch comparisons, synthetic event traces and local model artifacts on D. Record redacted aggregate results in the checklist. Keep private conversation history out of Git.
+**[Contextual reasoning and language generation](NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Keep local model comparisons, cold-start measurements and synthetic dialogue traces on D. Commit only redacted results. Keep personal conversations, caches and model weights outside Git.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Use D for temporary model artifacts, benchmarks and build caches. Record contention explicitly. Keep raw transcripts, private identifiers and weights outside Git and avoid competing large model processes.
 

@@ -1,6 +1,6 @@
 # Many tasks in one voice conversation
 
-**[Person-specific memory](NATURAL_CONVERSATION.md#person-specific-memory)** Bind each branch to its own participant, event and revision. A change to one person’s task must not reschedule another person’s work. Verify interruption, cancellation and out-of-order results before combined narration.
+**[Contextual reasoning and language generation](NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Resolve which goal a follow-up changes before responding. Preserve separate participants, results and permissions. Summarize completed, blocked and still-running work in the current language without inventing a combined success.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Validate a variable number of proposed tasks with explicit dependencies. Prevent duplicate or cyclic work, run unrelated reads together and retain sibling results when a user cancels, corrects or retries one branch.
 

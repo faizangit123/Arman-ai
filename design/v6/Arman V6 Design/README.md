@@ -1,6 +1,6 @@
 # Arman AI · V6 design handoff
 
-**[Person-specific memory](../../../docs/NATURAL_CONVERSATION.md#person-specific-memory)** Accommodate natural answers with longer activity names, dates and mixed scripts. Do not truncate details that distinguish two events or cover the controls.
+**[Contextual reasoning and language generation](../../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Allow mixed-script replies to wrap naturally at accessibility sizes. Preserve qualifiers, full object names and dates needed for a correct answer.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Verify the approved V6 layout with an unpunctuated multi-part request, a short Hinglish clarification and a corrected Hindi answer on small and large screens.
 

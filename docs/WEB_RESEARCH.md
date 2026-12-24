@@ -1,6 +1,6 @@
 # Open-web research and automatic voice answers
 
-**[Person-specific memory](NATURAL_CONVERSATION.md#person-specific-memory)** Resolve pronouns and changed criteria against the correct event locally. Send only necessary public terms, keep other people’s details private and explain the result naturally in the current language.
+**[Contextual reasoning and language generation](NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Resolve an implied comparison locally, preserve requested criteria and send only necessary public terms. Answer the follow-up using current evidence and mark genuine uncertainty in natural language.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Build a minimal public query only after validating independence from private data. Confirm the requested subject is intact, request framing is removed and no private text enters any provider attempt.
 

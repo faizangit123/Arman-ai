@@ -1,6 +1,6 @@
 # Arman AI Android goal
 
-**[Person-specific memory](../../docs/NATURAL_CONVERSATION.md#person-specific-memory)** A user can talk about multiple people naturally and return to an earlier plan without repeating names or dates. Ask a focused question only when the reference remains genuinely ambiguous.
+**[Contextual reasoning and language generation](../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** A user should be able to interrupt, speak informally and change direction. The companion should answer the current need in a natural voice while keeping names, roles and details straight.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** A spoken correction should update only the intended task. The companion should remember unaffected details and respond naturally in the current language without requiring command syntax.
 

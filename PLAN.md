@@ -1,6 +1,6 @@
 # Android V6 delivery plan
 
-**[Person-specific memory](docs/NATURAL_CONVERSATION.md#person-specific-memory)** First trace the revision 42 mix-up across model interpretation, evidence selection, generation and delivery. Implement person and event resolution together with correction handling and natural advice. Compare unseen conversations with swapped dates and roles before expanding capability breadth.
+**[Contextual reasoning and language generation](docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** First trace a failed follow-up through model interpretation, event evidence, generation and delivery. Correct the earliest error and preserve the working person-specific recalls. Compare new multilingual conversations, then verify real spoken delivery while continuing the V6 backlog.
 
 **[Reasoning, memory and dynamic tasks](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** First resolve unnecessary clarification and lost Hindi clauses alongside corrected-fact memory and natural Hinglish. Connect model interpretation to safe parallel execution, selective cancellation and grounded narration. Then compare unseen turns with matched controls, verify first useful audio and continue the remaining V6 journeys.
 

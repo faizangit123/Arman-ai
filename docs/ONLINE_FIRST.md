@@ -1,6 +1,6 @@
 # Online-first research and real-time conversation
 
-**[Person-specific memory](NATURAL_CONVERSATION.md#person-specific-memory)** Resolve the intended person and event locally before deciding what needs fresh evidence. Keep personal details out of public queries and preserve the distinction between a user’s plan and a confirmed live result.
+**[Contextual reasoning and language generation](NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** When a follow-up changes one constraint, infer what needs to be refreshed. Keep private context local and explain the fresh result and any unresolved uncertainty in the user’s current register.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep the private conversation on the phone while a public lookup runs independently. Surface partial results accurately and refresh only branches whose evidence is missing or outdated.
 

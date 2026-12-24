@@ -1,6 +1,6 @@
 # Android comparison and acceptance
 
-**[Person-specific memory](../../../../docs/NATURAL_CONVERSATION.md#person-specific-memory)** Check character motion, speech and captions after the user changes the person in a question. Only the active answer may resume after an interruption.
+**[Contextual reasoning and language generation](../../../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Check long and short generated replies, a mid-sentence language change and a user interruption. Verify that motion, captions and voice stay on the same turn.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Fail review when an answer recalls a replaced topic, attributes the listener’s plan to Arman or presents a pending branch as complete. Verify interruption on actual audio.
 

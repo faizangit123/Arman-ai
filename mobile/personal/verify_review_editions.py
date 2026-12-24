@@ -48,7 +48,9 @@ def native_payload(archive):
     if not entries or len({item.filename for item in entries}) != len(entries):
         raise AssertionError('Missing or duplicate Android bytecode')
     required = {b'reserveChannel', b'revokeChannel', b'notificationReply', b'communicate',
-                b'questionTiming', b'readQuestion', b'stopQuestion', b'completedVoicePath'}
+                b'questionTiming', b'readQuestion', b'stopQuestion', b'completedVoicePath',
+                b'Lai/arman/personal/SpeechSession;', b'ArmanSpeechStarted', b'ArmanSpeechRange',
+                b'ArmanVoiceStopped', b'offlineLanguage', b'voicePath'}
     signatures = {}
     for entry in entries:
         if not re.fullmatch(r'classes(?:[2-9]|[1-9][0-9]+)?\.dex', entry.filename):
@@ -67,7 +69,7 @@ def check_native(edition, archive, unsigned):
     with zipfile.ZipFile(unsigned) as reference:
         if native_payload(reference) != native_payload(archive):
             raise AssertionError('Signed Android bytecode differs from Gradle for ' + edition)
-    print(edition, 'signed DEX matches Gradle and contains communication, research and speech bridge markers')
+    print(edition, 'signed DEX matches Gradle and contains speech session, communication and research markers')
 
 
 def check_bundle(edition, archive):

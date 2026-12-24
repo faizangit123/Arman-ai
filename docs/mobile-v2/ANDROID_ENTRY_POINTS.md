@@ -1,6 +1,6 @@
 # Existing Android entry points
 
-**[Person-specific memory](../NATURAL_CONVERSATION.md#person-specific-memory)** Resume the same authorized event after returning from another app. Discard callbacks for a prior person or revision without migrating personal details into a new session.
+**[Contextual reasoning and language generation](../NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Carry the authorized context into each entry point. When a follow-up changes the subject, prevent a stale draft or caption from reviving the previous response.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Feed retained entry points into the same task-scoped memory and planning rules. An older fallback must preserve active constraints and cannot silently drop a requested branch.
 

@@ -464,8 +464,16 @@ Compare fresh conversations with matched prior and disabled controls. Count with
 
 ## Person-specific memory
 
-On startup and recovery, prioritize [REAL-37 through REAL-42](docs/NATURAL_CONVERSATION.md#person-specific-memory) over older work ordering. Follow the latest checklist action. Deliver a substantial integrated production change across semantic understanding, person-specific memory and natural Hinglish. Trace revision 42's wrong-person date transfer and incomplete object recall. Identify whether the first error occurs in interpretation, evidence retrieval, generation, validation or delivery.
+Keep [REAL-37 through REAL-42](docs/NATURAL_CONVERSATION.md#person-specific-memory) open within the current generation work. Follow the latest checklist action. Deliver a substantial integrated production change across semantic understanding, person-specific memory and natural Hinglish. Trace revision 42's wrong-person date transfer and incomplete object recall. Identify whether the first error occurs in interpretation, evidence retrieval, generation, validation or delivery.
 
 Let the selected on-device LLM resolve the user's intent and the relevant participant, role and event using authorized evidence. Keep every claim linked to the same event and correct revision. Update only the affected facts even if a reply is withheld. Preserve all privacy boundaries and deterministic safety, calculation, execution and receipt checks. Generate useful language in context without hardcoded conversation, identity patterns, example-specific branches or stock answers. Repair an unsupported claim from evidence without replaying an action.
 
 Evaluate new multi-person conversations with matched controls, swapped roles and dates, unrelated advice and natural language switches. Measure useful Hinglish and complete final meaning separately from reply counts. Report wrong-person transfers, missing answers and latency. Verify actual Android voice and caption continuity independently. Continue the rest of the V6 implementation and keep the checkpoint current.
+
+## Contextual reasoning and language generation
+
+On every implementation start or recovery, apply [REAL-43 through REAL-48](docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation) before earlier sequencing. Use the latest checklist action. Continue the actual V6 app from revision 47 and preserve earlier progress. Implement model-led interpretation, contextual reasoning, grounded language generation and natural Hinglish together. Handle implicit requests, reported speech, corrections, emotions and topic changes without hardcoded conversations, benchmark examples, phrase-specific intent gates or stock replies.
+
+Inspect the first failed stage when a response is unhelpful or absent. Constrain personal claims to the correct evidence while leaving the model free to express useful, situation-specific advice. Preserve the full object, speaker, role, action and time. Repair a perspective or grounding error once without repeating tool effects. Keep deterministic privacy, consent, execution and receipt checks.
+
+Assess unfamiliar multilingual conversations against matched controls. Separate useful answers from direct replies and account for silence, unsupported details and incorrect speaker perspective. Check cold and warm delivery and verify physical phone behavior separately. Keep all open V6 work active and maintain the checklist.

@@ -1,6 +1,6 @@
 # Android V2 acceptance checks
 
-**[Person-specific memory](../NATURAL_CONVERSATION.md#person-specific-memory)** For current V6 acceptance swap the order of two people’s plans, interrupt one turn and check the person, action, object and day in the spoken answer and caption.
+**[Contextual reasoning and language generation](../NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** For current V6 checks, vary the language and wording of a follow-up and inspect its meaning after interruption. Score usefulness and natural speech separately from successful navigation.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Verify the corrected subject and actor across a language switch. Exercise scoped cancellation, an unanswered branch and a late result through each retained entry point.
 

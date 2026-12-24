@@ -1,6 +1,6 @@
 # Arman capability summary
 
-**[Person-specific memory](NATURAL_CONVERSATION.md#person-specific-memory)** Revision 42 delivered 6/12 replies and 0/4 complete final recalls in the independent workstation check. Track cross-person transfers, incomplete objects, useful advice and Hinglish fluency independently of route coverage.
+**[Contextual reasoning and language generation](NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** In the revision 47 matched trial, 10/13 direct replies yielded 5 useful answers and no fully useful Hinglish response. The separate follow-up recorded 3/6 correct recalls. Keep language quality and phone speech open.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Record each capability’s actual inference path, corrected memory, planned branches, observed effects and final delivery. Distinguish an unnecessary clarification, a lost clause and an unresolved provider from successful execution.
 

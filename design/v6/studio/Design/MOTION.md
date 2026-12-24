@@ -1,6 +1,6 @@
 # Motion, rig and physical direction
 
-**[Person-specific memory](../../../../docs/NATURAL_CONVERSATION.md#person-specific-memory)** Reset speech motion when the user interrupts to change subjects. Drive the next answer from actual playback, including natural pauses in mixed-language responses.
+**[Contextual reasoning and language generation](../../../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Follow actual playback and pauses across scripts. Return to listening when interrupted and suppress callbacks from the cancelled utterance.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Tie speech motion to the active audio turn. A late branch can update its result without restarting an old speaking animation. Preserve reduced-motion behavior.
 

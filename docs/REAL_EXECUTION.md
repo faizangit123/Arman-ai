@@ -1,6 +1,6 @@
 # Real conversation and verified execution
 
-**[Person-specific memory](NATURAL_CONVERSATION.md#person-specific-memory)** Prioritize REAL-37 through REAL-42. Bind a proposed action to the correct participant, task and current authority. Reject cross-person transfers and never treat a remembered plan as a provider receipt.
+**[Contextual reasoning and language generation](NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Prioritize REAL-43 through REAL-48. Keep inference about a desired action distinct from permission and observed execution. Generate natural progress and completion messages from the actual state of each task.
 
 These are open requirements for the approved V6 Android app. Use the existing TALK, LLM, INT, MULTI, MODEL, LIVE and WEB work. Keep the current code and earlier evidence. The [resume record](../ASTRA_CHECKLIST.md#resume-record) tracks each outcome separately.
 

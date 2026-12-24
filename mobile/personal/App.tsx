@@ -741,12 +741,13 @@ function Assistant({desk}:{desk?:TripDesk}) {
     const same=()=>!token.signal.aborted&&AppState.currentState==='active'&&focus.turn===handoffSequence.current&&
       report===webRef.current&&trip===missionRef.current&&item===productRef.current&&(!sheet||sheet===(workspaceSession.pending??workspaceSession.last)&&
       (workspaceSession.until??0)>Date.now());
+    let purpose:import('./understanding').ConversationPurpose|undefined;
     const converse=async(register:ReturnType<typeof resolveRegister>,detached=false,local=false)=>{
       if(!same()||silenceReply.current)return '';
       event.current={task:'Local conversation',outcome:'No tool requested'};
       const answer=await localChat(question,detached?[]:conversationContext(recentChat.current),
         text=>{if(same()&&!silenceReply.current)streamAnswer(text);},
-        local||!!(trip||item||sheet||report||focus.listener?.length),undefined,register);
+        local||!!(trip||item||sheet||report||focus.listener?.length),undefined,register,undefined,detached?undefined:purpose);
       return same()&&!silenceReply.current?answer:'';
     };
     webRun.current=token;setPlanning(true);setTaskPose('Planning');setStep('Understanding your request…');
@@ -782,6 +783,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       const proposal=combined||lookup||candidate||quantities||flexible?.unresolved?undefined:
         await decideTurn(question,focus,token.signal);
       if(!same()){silenceReply.current=true;return '';}
+      if(proposal?.goal==='chat')purpose=proposal.purpose;
       // A first-pass semantic decision can propose a decomposition even
       // with no parser candidate. A second constrained pass must ground
       // it in the same utterance. Never fall through to a partial tool.

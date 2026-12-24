@@ -1,6 +1,6 @@
 # V6 character production files
 
-**[Person-specific memory](../../../docs/NATURAL_CONVERSATION.md#person-specific-memory)** Use the approved character assets for variable-length answers and clarifications. Follow current playback and cancellation events without depending on scripted phrases.
+**[Contextual reasoning and language generation](../../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Use the approved assets with variable-duration generated dialogue. Drive transitions from actual listening, playback and interruption events.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Exercise an interrupted multilingual sequence with out-of-order results. Compare studio cues with actual runtime playback before recording acceptance.
 

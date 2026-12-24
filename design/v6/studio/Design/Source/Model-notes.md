@@ -1,6 +1,6 @@
 # Arman AI · Character studio
 
-**[Person-specific memory](../../../../../docs/NATURAL_CONVERSATION.md#person-specific-memory)** Preserve the existing rig. Let playback and cancellation drive the character through variable-length clarifications and replies without coupling poses to particular names or phrases.
+**[Contextual reasoning and language generation](../../../../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Keep the character rig independent of specific sentences. Use actual playback progress for speech cues and clear stale cues on interruption.
 
 **[Reasoning, memory and dynamic tasks](../../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Cancel speech and caption cues associated with superseded turns. Completed gestures must never become evidence for task completion.
 

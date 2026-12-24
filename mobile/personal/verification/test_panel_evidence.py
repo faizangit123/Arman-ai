@@ -123,3 +123,26 @@ class RecallHandoff(unittest.TestCase):
             self.assertNotIn('guitar',str(report))
         for issue in ('process','window','stale','different','actor','wrong day','details'):
             self.assertIsNone(observe('en',issue),issue)
+
+    def test_another_participant_cannot_supply_the_day_in_the_competing_panel(self):
+        from verification.panel_evidence import recall_handoff
+        def observe(answer):
+            asked=[]
+            def prompt(message):
+                if '“' in message:
+                    asked.append(message.split('“')[1].split('”')[0])
+            def read():
+                if len(asked) <= 3:
+                    return 10, 'a', [asked[-1]]
+                asked.append('')
+                controls = ['Conversation history'] if len(asked)==6 else ['Minimize assistant','Expand assistant window']
+                return 20, 'b', controls + [asked[3], 'Arman', answer]
+            return recall_handoff(read, prompt, 'mixed', competing=True)
+        full='Aap Wednesday ko classical guitar seekh rahe hain.'
+        result=observe(full)
+        self.assertTrue(result['competing_source_observed'])
+        self.assertEqual(result['speech'],'unverified')
+        self.assertEqual(result['event_meaning'],'unverified')
+        self.assertNotIn('guitar',str(result))
+        for damaged in (full.replace('Wednesday','Friday'),full.replace('classical ',''),full.replace('seekh','sikha')):
+            self.assertIsNone(observe(damaged))

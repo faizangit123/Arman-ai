@@ -1,6 +1,6 @@
 # Arman AI · V6 design and implementation
 
-**[Person-specific memory](../../docs/NATURAL_CONVERSATION.md#person-specific-memory)** Keep the approved V6 layout. Allow live, mixed-script clarifications and answers to wrap legibly while keeping the current person and activity clear.
+**[Contextual reasoning and language generation](../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Keep the approved V6 visuals and let generated language determine caption length and playback timing. Check legibility of mixed scripts and the complete meaning of longer activity names.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep the approved character and styling. Drive feedback from actual branch status and validated playback as conversation changes language or focus.
 

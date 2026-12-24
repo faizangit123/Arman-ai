@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {answerScope,conversationContext,expiredTurn,resultPhase,listenerRecall,recallIssue,predicateIssue,correctionScope,withoutDialogue} from './conversationEvidence.ts';
+import {localParticipant,answerScope,conversationContext,expiredTurn,resultPhase,listenerRecall,recallIssue,predicateIssue,correctionScope,withoutDialogue} from './conversationEvidence.ts';
 
 test('restored partials never become a complete tool outcome, command or chat premise',()=>{
   const checked=2000000;
@@ -109,7 +109,7 @@ test('negative operands in a speaker correction cannot be selected or silently s
     const rows=['Tuesday I am studying '+first+'.',update].map((body,i)=>({role:'user',body,
        listenerScope:'projects',listenerOnly:true,at:now+i,validUntil:now+i+900000}));
     const req=listenerRecall(rows,'What will I study and which day?',now+10);
-    const bind=s2=>req.select(JSON.stringify({mode:'recall',s1:first,s2}),days,now+10);
+    const bind=s2=>req.select(JSON.stringify({mode:'recall',s1:first,s2,...req.schema.properties.s3?{s3:''}:{}}),days,now+10);
     assert.equal(bind(removed),undefined);
     assert.equal(bind(''),undefined);
     assert.equal(bind('Din same'),undefined);
@@ -212,4 +212,72 @@ test('deleting dialogue forgets unanswered corrections and preserves outstanding
   const restored=conversationContext(JSON.parse(JSON.stringify(kept)),104);
   assert.equal(listenerRecall(restored,'What is my plan?',105),undefined);
   assert.equal(history.length,8);
+});
+
+test('the possessive in a family member’s plan is not a shared event',()=>{
+  const at=43000;
+  const days=t=>['Friday','Sunday','Tuesday'].flatMap((w,i)=>t.includes(w)?[i]:[]);
+  const history=['I teach glass painting on Friday.','My neighbour teaches pottery on Sunday.'].map((body,i)=>({
+    role:'user',body,at:at+i,listenerScope:'art',validUntil:at+i+900000}));
+  const request=listenerRecall(history,'What am I teaching and when?',at+3,'recall',days);
+  const proposal={mode:'recall',event:'s1',changes:'',object:'glass painting'};
+  const bind=edits=>{
+    const {event,object,...data}={...proposal,...edits};
+    return request.select(JSON.stringify({...data,choice:event+' | '+object}),days,at+4);
+  };
+  assert.equal(bind({event:'s2',object:'glass painting'}),undefined);
+  assert.equal(bind({changes:'s2',object:'pottery'}),undefined);
+  assert.equal(bind({changes:'s2'}),undefined);
+  const facts=bind({});
+  assert.deepEqual(facts.event.clauses,[1]);
+  assert.equal(recallIssue('You teach glass painting on Friday.',facts,days,at+4),undefined);
+  assert.ok(recallIssue('You teach glass painting on Sunday.',facts,days,at+4));
+  assert.ok(recallIssue('You teach painting on Friday.',facts,days,at+4));
+  const other=listenerRecall(history,'What is my neighbour teaching?',at+3,'recall',days);
+  const answer=other.select(JSON.stringify({mode:'recall',actor:'neighbour',choice:'s2 | pottery',changes:''}),days,at+4);
+  assert.equal(answer.event.participant,'neighbour');
+  assert.deepEqual(answer.current.map(s=>s.value),['pottery','Sunday']);
+  assert.equal(localParticipant(['रंजना सोमवार को किताब पढ़ेगी।'],'रंजना क्या पढ़ेगी?'),true);
+});
+test('one date correction after withheld speech edits one of two workshops only',()=>{
+  const at=6000;
+  const days=t=>['Friday','Tuesday','Sunday'].flatMap((d,i)=>t.includes(d)?[i]:[]);
+  const rows=['I teach guitar on Friday.','I teach piano on Tuesday.',
+    'I moved guitar from Friday to Sunday.'].map((body,i)=>({
+    role:'user',body,at:at+i,listenerScope:'music',listenerOnly:i===2,validUntil:at+i+900000}));
+  const restored=conversationContext(JSON.parse(JSON.stringify(rows)),at+10);
+  const bind=(q,edits)=>{
+    const {event,object,...data}={mode:'recall',event:'s1',changes:'s3',object:'guitar',...edits};
+    return listenerRecall(restored,q,at+12,'recall',days).select(
+      JSON.stringify({...data,choice:event+' | '+object}),days,at+13);
+  };
+  const q='When is my guitar class?';
+  const facts=bind(q,{});
+  assert.deepEqual(facts.current.map(s=>[s.value,s.source]),[['guitar',at],['Sunday',at+2]]);
+  assert.equal(bind(q,{changes:''}),undefined);
+  assert.equal(bind(q,{changes:'s1'}),undefined);
+  assert.equal(bind(q,{changes:'s3 s2'}),undefined);
+  assert.equal(bind(q,{changes:'s2'}),undefined);
+  const other=bind('When is my piano class?',{event:'s2',object:'piano',changes:''});
+  assert.deepEqual(other.current.map(s=>s.value),['piano','Tuesday']);
+});
+
+test('an explicit replacement after a withheld reply inherits its own source date only',()=>{
+  const at=200;
+  const rows=['I will bring apple juice on Friday.','I chose mango juice instead of apple juice.',
+    'My partner brings tea on Wednesday.'].map((body,i)=>({role:'user',body,at:at+i,listenerScope:'trip',
+    listenerOnly:i===1,validUntil:at+i+900000}));
+  const days=s=>['Friday','Wednesday'].flatMap((day,i)=>s.includes(day)?[i]:[]);
+  const view=listenerRecall(rows,'What will I bring and on which day?',at+10,'recall',days);
+  const choices=view.schema.properties.choice.enum;
+  assert.ok(choices.includes('s1 | mango juice'));
+  assert.ok(!choices.includes('s1 | bring'));
+  assert.ok(!choices.some(key=>key.startsWith('s1 | ')&&key.includes('tea')));
+  const bind=({event,object='mango juice'})=>view.select(JSON.stringify({
+    mode:'recall',choice:event+' | '+object,changes:''}),days,at+10);
+  for(const event of ['s1','s2']){
+    const facts=bind({event});
+    assert.deepEqual(facts.current.map(slot=>[slot.value,slot.source]),[['mango juice',at+1],['Friday',at]]);
+    assert.equal(bind({event,object:'apple juice'}),undefined);
+  }
 });

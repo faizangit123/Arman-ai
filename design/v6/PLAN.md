@@ -1,6 +1,6 @@
 # Android implementation plan
 
-**[Person-specific memory](../../docs/NATURAL_CONVERSATION.md#person-specific-memory)** Review separate plans on the main and floating surfaces. Change one person’s plan, interrupt the response and check that the companion answers about the other person accurately in natural Hinglish.
+**[Contextual reasoning and language generation](../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Review a generated answer, an interruption and a corrected follow-up in the app and floating view. Include mixed scripts, variable reply lengths and a genuine need for clarification.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Exercise a request with three goals and one dependency. Show one unresolved branch, cancel a second and verify the remaining result through spoken delivery and restart.
 

@@ -1,6 +1,6 @@
 # Arman AI · V6 floating companion
 
-**[Person-specific memory](../../../docs/NATURAL_CONVERSATION.md#person-specific-memory)** Carry the permitted event and correction through the floating view and return. Stop earlier playback and avoid presenting another person’s result.
+**[Contextual reasoning and language generation](../../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Preserve the active topic and language when switching surfaces. Only the latest approved answer may speak after a correction or interruption.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep corrections scoped to the selected task when switching from the bubble to the app. An interrupted reply cannot restore an old subject or speak over a new one.
 
