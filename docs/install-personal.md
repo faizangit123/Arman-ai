@@ -1,6 +1,6 @@
 # Install Arman
 
-**[Preserve meaning in Hinglish](NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Try a follow-up about a fictional plan and ask for advice in Hinglish. Check whether the answer preserves the original details, speaks once and displays matching words. Keep private conversation history out of shared reports.
+**[Grounded language generation](NATURAL_CONVERSATION.md#grounded-language-generation)** Check which source revision the installed package contains before evaluating spoken recall. The revision 69 review builds predate the revision 75 comparison. Keep handset evidence separate.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Try a harmless plan in one language, replace the activity in another and ask what you are doing and when. Check the subject and unchanged day. Then try two independent read-only requests together.
 

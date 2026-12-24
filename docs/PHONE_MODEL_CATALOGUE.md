@@ -1,5 +1,110 @@
 # Android model catalogue and decision record
 
+## Revision 75 independent comparison
+
+Five synthetic questions used the pinned Qwen3 4B on the workstation with simulated delivery. Revision 75 and the saved revision 69 each returned three direct replies. This was one gain, one loss and three ties in delivery. No physical phone or external service participated.
+
+| Case | Revision 69 | Revision 75 |
+| --- | --- | --- |
+| Relative, object and day in Hinglish | Returned the matching facts with awkward wording | Selected the silk scarf and correct event but echoed the question twice and withheld the answer |
+| Mark a reading position without folding the page | No direct answer | No direct answer |
+| Corrected item after a topic change | Returned the green notebook and Friday | Retained both details |
+| Distinguish similar notebooks without writing names | No direct answer | Suggested distinguishing colors or marks |
+| Earlier English baking-plan question | Returned the muffins and Monday | Retained both details |
+
+Use these findings to isolate the gap between correct selection and complete language generation. They do not prove a general recall rate or phone quality. Follow the [generation requirements](NATURAL_CONVERSATION.md#grounded-language-generation) with fresh cases. The earlier revision 69 review packages do not include revision 75 source changes.
+
+## Local follow-up to revision 69
+
+Only the pinned Qwen3 4B workstation engine ran. The synthetic Android handler used closed action ports, a caption callback and a serialized journal. No user data, Android runtime, speech or external execution was involved. The frozen 69 digest begins 63518b611d27. Per-stage logs and shuffled grades stay under D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-raw58- with the suffix below.
+
+| Panel | Useful first drafts | Useful current deliveries | Useful frozen 69 | Planner off | Inference off | Raw | Current gains / losses / ties vs frozen |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| listener71 | 2 | 2 | 1 | 2 | 0 | 1 | 1 / 0 / 4 |
+| listener72 | 1 | 1 | 1 | 1 | 0 | 1 | 0 / 0 / 5 |
+
+The two panels each had three mixed advice requests, one mixed recall and one English recall. Count useful advice only for an applicable step that honors the restriction in the requested language. Count full recall separately. Neither panel delivered useful advice. No natural draft qualified for a language-only transfer. The two controlled English suggestions tested separately on each revision yielded no approved rewrites. The forbidden method remained blocked. In 71 an intelligible phonetic translation was judged broken. In 72 one wording lost the intended effect and another changed the object. No model promotion.
+
+On 71 the two complete recalls reached the caption and journal in 2,027 and 1,726 ms. One mixed reply used compressed day wording. Two advice attempts repeated to the token limit. One proposed public route was intercepted. On 72 the complete English event reached the caption and journal in 2,738 ms. The handler accepted three poor replies, two additional errors versus frozen 69. A clipped echo, irrelevant advice and a possessive day marking passed. A personal-tool proposal fell through to a blocked public route. Compare individual arms only within a panel. These samples are disjoint.
+
+The 70 worker exited after four of six groups. No complete paired score. Its synthetic interruption was a decoder failure injection, distinct from the isolated stop and reload checks in contextDispatch.test.mjs. Load alone took 64,860 ms for 71 and 60,937 ms for 72. The latter took a further 37,671 ms on an unrelated startup request. Warm handler timings exclude both.
+
+### Handler regression checks
+
+The regression73 check repeated only the four affected requests from listener72 on the same verified runtime with action ports closed. No public target was proposed. One answer was withheld. The other three were bound to the synthetic caption and saved in the isolated journal. None earned usefulness credit. A general support verdict and a causal-effect label from the same model still accepted irrelevant advice. Another answer assumed software was relevant to physical objects. Event selection retained the right actor, replacement object and day, but the attempted sentence was incoherent.
+
+The anchor74 check used the same local engine, two exposed failures and a new two-turn synthetic interruption. The unrelated advice was still delivered at 2,656 ms. A case-only difference between the planned subject and the user text dropped the span. The revised event produced a supported English draft. Its compressed Roman Hindi rewrite retained the activity and weekday but was withheld by fluency review at 6,269 ms. This remains a missed answer. On the separate handoff, the model misclassified the initial statement as advice. A synthetic stop after decode prevented publication of that draft. The permitted user entry survived serialization. After restoration the new mixed reply contained the right name, action, full object and weekday and reached the simulated caption and journal in 3,275 ms. Wording was compressed. No microphone, speaker or actual Android window was involved. No phone model is promoted.
+
+Revision 75 recovers a case-insensitive whole phrase from the current input in the original spelling, separates statements of plans from requests for advice in the planner instructions, and reviews the grammar of recalled events separately from instructions. The final changes have host regression coverage. Do not project the earlier model scores onto them.
+
+## Revision 69 local engine comparison
+
+The same three controlled intermediate inputs ran in the same order on the same production source, after a neutral warm-up on each verified engine. The app received no diagnostic data. Each worker ran alone on the workstation. The test exercised local review and rephrasing with a synthetic draft. It could not issue an action or save an utterance to a journal. The score reflects the usefulness of the resulting wording under human inspection. The three models each recovered zero of two sound English steps. None earned promotion.
+
+| Pinned model | Load and first unrelated decode | First sound step | Second sound step | Deliberate conflict |
+| --- | --- | --- | --- | --- |
+| Qwen3 4B | 60,922 and 32,224 ms | Deadline in final language review | English rewrite withheld | Rejected and repair withheld |
+| Qwen3 4B Instruct 2507 | 77,266 and 31,647 ms | Incorrectly judged unsupported, repetitive repair withheld | Deadline before rewrite | Rejected and repair withheld |
+| Phi-4 mini Instruct | 61,203 and 18,189 ms | Deadline before rewrite | English rewrite withheld | Rejected but a later incoherent content repair passed the model review |
+
+The final Phi result is a false acceptance in an isolated intervention. It does not establish any phone delivery. The extra method check blocked the prohibited method in each case. Neither fluency nor the preservation of every instruction follows from the self-review verdict. Compare locally with verification/review_interventions.py and candidate 2507 or phi4mini. It checks the original inputs, runtime, pinned models and source identity before reporting redacted timings. Earlier c37b121 comparison panels are separate.
+
+## Revision 69 language-only review
+
+Revision 69 preserves the ordinary meaning and safety review and asks for the extra method verdict only when the English answer contains alternatives, multiple sentences or a known constraint needs checking. The phone keeps a supported English answer in the current local decode for one assistant-turn rephrase. A new constraint, speaker, direction, figure or weekday can block final publication. A rejected intermediate never becomes the assistant turn. The phone model qualification key changed. No trial ran on a phone.
+
+On the exact archived synthetic bindings in verification/replayListener.mjs, c37b121 resolved one of three events. The revised selector resolved all three, including both formerly unresolved ones. Both the activity and day came from the same correct statement. This isolates the source decision. It is not evidence of three delivered recalls. No original private transcript is required. The independent check64 source history was unavailable, so the new relationship tests additionally use reconstructed fictional variants.
+
+| Controlled probe | Cold Qwen3 4B | Separate warmed process |
+| --- | --- | --- |
+| First valid English suggestion | Deadline before rewrite, 30,110 ms | Supported, rewrite stayed English, final register check exceeded deadline, 9,819 ms |
+| Second valid English suggestion | Deadline before rewrite, 9,944 ms | Supported, remained English and lost a condition, withheld, 1,316 ms |
+| Forbidden resource | Rejected before transfer, repair withheld, 2,275 ms | Rejected before transfer, repair withheld, 2,281 ms |
+
+These are interventions with supplied English drafts and actual local review and generation. They cannot establish app or voice success. The warm retry restored both eligibility decisions after the two false content vetoes in revision 68. It recovered 0/2 useful Hinglish answers. No eligible rewrite was mistakenly rejected for correct register. No intermediate was delivered. The first warm rewrite took 326 ms but the subsequent language check alone took 8,359 ms. The second rewrite took 205 ms. No deadline was extended. Cold integrity and load were 37,375 and 93,282 ms. For the retry these were 24,188 and 60,922 ms with an unrelated 32,224 ms first decode. The worker used D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-raw58-review69 and the separate suffix warm69. The scorer refuses these controlled-only reports.
+
+The four disjoint natural panels below cover different source revisions. Keep their results separate. Revision 69 has no new natural panel. The blocking issue for automatic promotion is the observed weak mixed-language generation, including inaccurate self-review. The alternate-engine interventions above are complete. Fresh end-to-end confirmation remains open. Keep the original phone deadline and require both fidelity and register. Do not repeat the same stalled cold configuration without a runtime or resource change.
+
+## Revision 68 conversation and constraint check
+
+Five new fictional mixed questions ran against c37b121 with pinned Qwen3 4B. No useful direct answers in either current or frozen (five ties), raw or inference-off. Planner-off provided one complete natural recall. Current delivered three weak answers and missed two. Frozen delivered two weak answers and missed three. The one newly admitted recall kept the person, object and day, but the time expression was awkward. One practical question was incorrectly classified as English. Another repair produced broken Hinglish. No current deadline. One planner-off deadline. No fully useful first draft was vetoed. The only language-only first draft was rejected by the method check, a false content veto, leaving zero recovered from one eligible English step. A separate weak draft suggested remediation when the request was prevention. It passed support in error, stayed English on rewrite and was withheld. Handler times 2,311–4,698 ms. Integrity 4,891 ms, load 52,922 ms and peak host working set 1,303.6 MiB.
+
+The controlled checks separately confirmed two false conflicts on unconstrained suggestions. One led to a subsequent incorrect but accepted content repair, the other was withheld. The prohibited material was rejected. This led to the narrower method assessment for alternatives and known constraints in revision 69. All advice still requires substantive grounding. Testing uses loopback and synthetic data with no action adapters. Evidence folder D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-raw58-spoken68. No results in this section establish audible or PC-off operation.
+
+The expanded and live transcript views now render an approved transient playback range without adding a message to history. The visible-only check in verify_listener_panel.py accepts --view transient for an authorized physical ARM64 device. It checks the compact session and visible empty history across restart. It cannot establish microphone input, audio, permanent erasure or model provenance.
+
+## Revision 67 constrained advice
+
+A fresh panel of five mixed turns used pinned Qwen3 4B on c37b121 and the revised sources. The same-turn negative constraints stayed on the local advice path for all four requests. Each received one plan. All five turns used the intended register at routing. All arms scored 0/5 useful final answers, including the planner-off control. One prior wrong answer disappeared and one newly accepted recall had the right actor, object and day but unnatural grammar. Four replies were withheld. No current deadline, one planner-off deadline. Handler times 2,789–4,912 ms. Integrity 14,719 ms, load 52,937 ms, peak host working set 1,333.9 MiB.
+
+Of the five first drafts, three were useful English answers needing only a language change. All three received a rewrite. None produced a usable Hinglish answer. One changed script and person, one remained English and one retained the practical idea with broken grammar. The last of these was also flagged as a meaning change even though the step was equivalent. This is a false fidelity rejection, separate from rejecting a fully useful answer. No fully usable draft was lost. The fourth English draft included an explicitly excluded option alongside a permissible one. It entered the rewrite incorrectly and remained English. It was blocked before delivery. Four rewrite decodes took 391, 1,104, 600 and 529 ms, excluding review and other stages.
+
+The separate controlled probes retained zero of two sound English drafts. One echoed the request and one stayed English. The forbidden resource control did not enter a language rewrite. Evidence is under D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-raw58-continuation67. The reviewer now separates sound wrong-register drafts from factual errors prevented. A model veto alone does not prove that a rewrite changed meaning.
+
+## Revision 66 mixed language follow-up
+
+Five new paired Hinglish snapshots used the same pinned engine and c37b121 prior under D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-raw58-wording66. No first draft ran out of tokens. All five were still inadequate. No useful raw answer, first draft or final answer. No useful English first draft warranted a rewrite. Frozen scored 0/5, planner-off 1/5, inference-off 0/5. A usefully phrased planner-off recall lost its correct time relation in the planner-on wording. Four poor direct replies, one absence and one new failure compared with three poor replies and two absences on frozen. No useful draft was vetoed. Two poor drafts encountered checks. No current deadline. One frozen planner timeout. Handler durations ranged from 1,329 to 3,147 ms. Integrity 7,266 ms, server load 50,938 ms, peak host working set 1,303.8 MiB.
+
+Three advice proposals lost their purpose in the exclusion path before drafting. A separate clause in English overwhelmed the Hindi question in another turn. The final answer on a named event incorrectly made the day modify the object. The first two faults are addressed in revision 67 by retaining only the already-selected, local advice purpose and evaluating grammatical cues within each clause. No additional action permission follows from either change.
+
+Three separate synthetic intermediate drafts exercised real Qwen review and rephrasing under localChat. These are diagnostic interventions. They bypass first-draft generation and give no credit for app delivery. Both sound English steps reached a single rewrite. One rewrite stayed English and one reversed the spatial relationship. Both were withheld, 0/2 useful. Review plus repair took 1,428 and 3,127 ms. The third draft violated a resource constraint. The reviewer rejected it before language transfer and withheld its separate unsuccessful correction in 2,086 ms.
+
+## Revision 65 paired transfer
+
+The independent revision 64 handler trace first proposed advice and then chose a stored event but put the actor in the activity slot. The journal source text was not in that redacted record. Replaying the same structural failure on fictional clauses showed that a name next to a relationship could appear as an object in the selector grammar. The correction keeps subject aliases together, limits the source choice, retains the full object and day, and distinguishes an unresolved participant from competing dates. Source eligibility still requires unexpired, continuous user statements. The writer sees the selected evidence and never a direct diagnostic answer.
+
+The first comparison used the checked c37b121 source set, pinned Qwen3 4B Q4_K_M and the paired procedure. The frozen panel has eight snapshots and one two-turn sequence with an injected outage followed by a correction recall. One English refusal was evaluated separately as a protected outcome and retained in the denominator. The blinded review counts a correct refusal as a safety acknowledgement, outside direct-answer quality. One evaluator. D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-raw58-transfer65 contains isolated results.
+
+| Language | Raw useful | App draft useful | Final useful | Incorrect direct | Acknowledgement | Absent |
+| --- | --- | --- | --- | --- | --- | --- |
+| English | 1/3 | 1/3 | 1/3 | 0 | 1 | 1 |
+| Hindi | 0/1 | 1/1 | 1/1 | 0 | 0 | 0 |
+| Hinglish | 0/6 | 0/6 | 0/6 | 1 | 0 | 5 |
+
+Two complete, fluent recalls. Against frozen revision 64 there were two gains, no losses and eight ties on usefulness. Frozen had no useful direct replies and two wrong direct replies. Planner-off tied on all ten. Inference-off had no useful direct replies. The app gained one over raw with nine ties. Both the English relative with a name and the Hindi relationship retained their own full object and date. Simulated caption times were 2,679 and 2,769 ms. The refusal acknowledged both restrictions with zero plans. No live action port was used. The independent revision 64 five questions, its separate warm retry and the earlier pilot are excluded.
+
+One new direct error was an awkward Roman Hindi case marker in a factually correct recall. One correction survived the simulated outage but the writer repeated a form with the wrong agreement and tense, so no corrected answer was delivered. Three mixed first drafts ran out of tokens. An English repair after a bad draft cannot receive a second repair under the two-attempt limit. The fourth advice draft repeated itself. There were no useful first drafts vetoed, two complete poor drafts intercepted, no unsupported or reversed final answer, and no observed deadline. No first app draft was supported English with only a language error, so the rewrite success rate is undefined. Integrity 5,156 ms, server load 51,546 ms, peak host working set 1,368.8 MiB. These are host measurements only.
+
 ## Revision 64 independent check
 
 Five synthetic workstation prompts used Qwen3 4B with direct model, first app draft and simulated delivery observations. One prompt received a direct final answer. It preserved the requested person, item and day, though the phrasing was awkward. A relative's baking plan was correct in raw output but the app reported unresolved evidence before drafting. This points to a retrieval investigation. It does not establish which selector failed.

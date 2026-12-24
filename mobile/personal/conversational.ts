@@ -19,6 +19,17 @@ export function speechChunks(text:string,limit=1800){
 // A progress utterance belongs to the live voice surface. It must never
 // stand in for the answer saved in chat, even if the two have the same text.
 export type ReplyCaption<T>={message:T;playing:boolean};
+// A protected reply is deliberately absent from the saved transcript.
+// Reveal only the range actually reported for its active utterance.
+// Neither a matching string in old history nor a progress utterance
+// grants this surface permission to display a draft or a stale range.
+export function transientCaption<T extends {role:string;body:string}>(rows:T[],current:T|null,
+    binding:ReplyCaption<T>|null,approved:string,target:string,spoken:string){
+  if(!current||current.role!=='model'||!binding?.playing||binding.message!==current||
+      rows.includes(current)||!approved||current.body!==approved||target!==approved.trim()||
+      !spoken||!target.startsWith(spoken)||spoken.length<target.length&&!/\s/u.test(target[spoken.length]))return '';
+  return spoken;
+}
 export function transcriptCaption<T extends {role:string;body:string}>(message:T,last:boolean,
     binding:ReplyCaption<T>|null,target:string,spoken:string){
   if(!last||message.role!=='model')return message.body;
@@ -28,23 +39,29 @@ export function transcriptCaption<T extends {role:string;body:string}>(message:T
 
 // Range offsets refer to the original chunk. Reveal complete words, including
 // combining marks and punctuation, and never roll back a previous boundary.
-export function captionPlayback(text:string){
+export function captionPlayback(text:string,rangesOnly=false){
   const ends=Array.from(text.matchAll(/\S+/gu),m=>m.index!+m[0].length);
   let started=false,finished=false,ranged=false,index=-1;
   const visible=()=>index<0?'':text.slice(0,ends[index]);
   return {
     start(){
-      if(!finished&&!started){started=true;if(ends.length)index=0;}
+      if(!finished&&!started){started=true;if(!rangesOnly&&ends.length)index=0;}
       return visible();
     },
     range(end:number){
       if(!started||finished||!Number.isInteger(end)||end<1||end>text.length)return visible();
       ranged=true;
-      while(index+1<ends.length&&ends[index]<end)index++;
+      // A private range may end halfway through a word. Wait for the
+      // rest of it rather than revealing characters ahead of the engine.
+      if(rangesOnly){
+        while(index+1<ends.length&&ends[index+1]<=end)index++;
+      }else{
+        while(index+1<ends.length&&ends[index]<end)index++;
+      }
       return visible();
     },
     tick(){
-      if(started&&!ranged&&!finished&&index+1<ends.length)index++;
+      if(!rangesOnly&&started&&!ranged&&!finished&&index+1<ends.length)index++;
       return visible();
     },
     finish(){

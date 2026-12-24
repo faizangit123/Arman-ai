@@ -1,6 +1,6 @@
 # Arman AI · V6 floating companion
 
-**[Preserve meaning in Hinglish](../../docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Keep the approved idea and language across overlay handoff. Suppress stale drafts and keep protected temporary captions out of saved history and unrelated apps.
+**[Grounded language generation](../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Keep the mascot in the appropriate working state while an omission is repaired. Drive its speaking state from actual speech and stop promptly on interruption.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Allow the user to stop one task while other results continue. Keep one speech owner and discard delayed playback, captions and answers for the superseded revision.
 

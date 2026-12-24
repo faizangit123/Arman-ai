@@ -102,6 +102,8 @@ def peak_mib(process):
 # Local archived controls, pinned separately from the model weights. Hash
 # the complete source set, including names, before and after an evaluation.
 CONTROL_DIGESTS = {
+    '69aa': '63518b611d274d33767f97156bc01490cd799bc12d3c53db823cb3006f12a021',
+    'c37b121': 'cc33e154d382589492ed5fd2b6e250292fb4524a9650cc07f11e7155c75831a8',
     '188f19c': '8e6ccc959f80d9bd7f0dceb579e9c4c23fab02bb053c517056757a065b077915',
     '61aa': 'c3ced296270e6c101234a61b20e4e5d1730d9def9cc3ec1d30e74bc56ee7c10e',
 }
@@ -114,8 +116,23 @@ def control_digest(folder):
     return hashlib.sha256(manifest.encode()).hexdigest()
 
 
+def intervention_inputs(rows,tag):
+    # Never promote a controlled intermediate to a normal user turn.
+    if len(rows)!=3 or len({r['id'] for r in rows})!=3:
+        raise ValueError('Unequal controlled panel')
+    inputs=[]
+    for item in rows:
+        row=item['row']
+        if (row.get('controlled') is not True or row.get('engine')!=tag or
+                row.get('route') or row.get('saved') or row.get('returnedToCaption') or
+                not 1<=len(row.get('raw',[]))<=2 or not row['raw'][0]):
+            raise ValueError('Invalid controlled review')
+        inputs.append((item['id'],row['lang'],row['history'],row['raw'][0]))
+    return inputs
+
+
 def run(tag,paired=False,confirm=None):
-    if confirm and (not paired or tag!='four'):
+    if confirm and (not paired or tag!='four' and confirm!='warm69'):
         raise ValueError('Use the pinned paired profile for confirmation')
     if tag=='four' and not paired:
         raise ValueError('Use the pinned paired profile')
@@ -125,7 +142,7 @@ def run(tag,paired=False,confirm=None):
         raise RuntimeError('Isolated D profile required')
     root = Path('D:/AV7-build/cache/arman-candidates')
     artifact = root/name
-    prior_id = '61aa' if confirm in ('pilot62','pilot63') else '188f19c' if paired else '8bf5367'
+    prior_id = '69aa' if confirm in ('listener70','listener71','listener72','regression73','anchor74') else 'c37b121' if confirm in ('transfer65','wording66','continuation67','spoken68','review69','warm69') else '61aa' if confirm in ('pilot62','pilot63') else '188f19c' if paired else '8bf5367'
     prior = scratch/('arman-frozen-'+prior_id)
     if paired and control_digest(prior)!=CONTROL_DIGESTS[prior_id]:
         raise RuntimeError('Unmatched frozen application sources')
@@ -140,13 +157,18 @@ def run(tag,paired=False,confirm=None):
         raise FileExistsError('Existing comparison. Inspect the prior report or partial log before a new run.')
     sources=fingerprint()
     if paired:
-        for filename in ('pairedCases.mjs','confirmationCases.mjs','holdoutCases.mjs','mixedCases.mjs','registerCases.mjs','pairedDialogue.mjs','dialogueAudit.mjs','meaningAudit.mjs','probeOutcomes.mjs'):
+        for filename in ('pairedCases.mjs','confirmationCases.mjs','holdoutCases.mjs','mixedCases.mjs','registerCases.mjs','transferCases.mjs','wordingCases.mjs','continuationCases.mjs','spokenCases.mjs','listenerCases.mjs','confirmation71.mjs','listenerFollowup.mjs','pairedDialogue.mjs','dialogueAudit.mjs','meaningAudit.mjs','probeOutcomes.mjs'):
             sources[filename]=hashlib.sha256(Path(__file__).with_name(filename).read_bytes()).hexdigest()
     control=None
     if tag!='four':
         [control]=json.loads((panel/'direct-results.json').read_text())
         if control.get('error') or control['source_sha256']!=sources or control['model']!=('four' if paired else 'Qwen3-4B'):
             raise RuntimeError('Different implementation or unavailable reference')
+        if confirm=='warm69':
+            if (not control.get('controlled_only') or control.get('outputs')!=[] or
+                    control.get('weights')!=WEIGHTS['four'][3] or not matches_header('four',control.get('format')) or
+                    control.get('frozen_sha256')!=CONTROL_DIGESTS[prior_id]):
+                raise ValueError('Incorrect controlled baseline')
     start = time.monotonic()
     with artifact.open('rb') as stream:
         if hashlib.file_digest(stream,'sha256').hexdigest() != pin:
@@ -179,6 +201,8 @@ def run(tag,paired=False,confirm=None):
     result = dict(frozen=prior_id, frozen_sha256=CONTROL_DIGESTS.get(prior_id), model=tag, weights=pin, integrity_ms=integrity, source_sha256=sources,
                   format=info, runtime_sha256=hashlib.sha256(runner.read_bytes()).hexdigest(),
                   loader='buffered', android_audio='unverified')
+    if confirm=='warm69' and control and control.get('runtime_sha256')!=result['runtime_sha256']:
+        raise ValueError('Changed runtime')
     with (directory/'worker.log').open('x') as log:
         start = time.monotonic()
         process = subprocess.Popen(command,env=env,cwd=directory,stdout=log,stderr=log,
@@ -204,7 +228,7 @@ def run(tag,paired=False,confirm=None):
             print(tag,'ready',result['load_ms'],flush=True)
             audit = Path(__file__).resolve().with_name('meaningAudit.mjs')
             output = subprocess.check_output(['node','--experimental-strip-types',audit,str(port),
-                                             str(result['load_ms'])],cwd=audit.parents[3],env=env,timeout=1050 if paired else 520)
+                                             str(result['load_ms'])],cwd=audit.parents[3],env=env,stderr=subprocess.PIPE,timeout=1050 if paired else 520)
             after=fingerprint()
             if paired:
                 for filename in sources.keys()-after.keys():
@@ -212,7 +236,42 @@ def run(tag,paired=False,confirm=None):
             if sources != after or paired and control_digest(prior)!=CONTROL_DIGESTS[prior_id]:
                 raise RuntimeError('Source changed')
             sessions = json.loads(output)
-            if paired and (len(sessions)!=(4 if confirm else 8) or sum(len(s['raw']) for s in sessions)!=(4 if confirm else 10)):
+            if confirm in ('review69','warm69'):
+                # These deliberately have no paired outcome. A controlled
+                # decoder intervention must never become a natural win.
+                rows=[json.loads(line) for line in (directory/'controlled.jsonl').read_text(encoding='utf8').splitlines()]
+                inputs=intervention_inputs(rows,tag)
+                if control:
+                    prior_rows=[json.loads(line) for line in (panel/'controlled.jsonl').read_text(encoding='utf8').splitlines()]
+                    if inputs!=intervention_inputs(prior_rows,'four'):
+                        raise ValueError('Different controlled input or order')
+                result['controlled_only']=True
+            if confirm=='regression73':
+                # Only repeat the four affected handler paths. Never
+                # label an old reference or a new draft a paired win.
+                result['regression_only']=True
+                baseline=panel.with_name(panel.name.replace('regression73','listener72'))
+                [saved]=json.loads((baseline/'direct-results.json').read_text(encoding='utf8'))
+                if saved.get('error') or any(result[k]!=saved[k] for k in ('weights','runtime_sha256','format','frozen_sha256')):
+                    raise ValueError('Unmatched regression environment')
+                original=saved['outputs'][:4]
+                for row,old in zip(sessions,original,strict=True):
+                    if (row['snapshot']!=old['snapshot'] or row['order']!=['current'] or 'raw' in row
+                            or set(row['dialogue'])!={'current'}):
+                        raise ValueError('Unmatched regression fixture')
+                    [actual]=row['dialogue']['current']
+                    [prior_turn]=old['dialogue']['current']
+                    if any(actual.get(k)!=prior_turn.get(k) for k in ('history','expected','injected','reloaded')):
+                        raise ValueError('Unmatched regression history')
+            if confirm=='anchor74':
+                result['regression_only']=True
+                if any(row['order']!=['current'] or set(row['dialogue'])!={'current'} or 'raw' in row for row in sessions):
+                    raise ValueError('Unexpected regression arms')
+                start,_=sessions[-1]['dialogue']['current']
+                if start.get('saved') or start.get('published') or start.get('returnedToCaption'):
+                    raise ValueError('Stopped draft escaped')
+            expected={'anchor74':(3,4),'regression73':(4,4),'listener72':(5,5),'listener71':(5,5),'listener70':(6,7),'warm69':(0,0),'review69':(0,0),'spoken68':(5,5),'continuation67':(5,5),'wording66':(5,5),'transfer65':(9,10)}.get(confirm,(4,4) if confirm else (8,10))
+            if paired and (len(sessions),sum(len(s['dialogue']['current'] if confirm in ('regression73','anchor74') else s['raw']) for s in sessions))!=expected:
                 raise RuntimeError('Incomplete paired trial')
             if control is not None and len(sessions)!=len(control['outputs']):
                 raise RuntimeError('Missing controls')
@@ -231,6 +290,9 @@ def run(tag,paired=False,confirm=None):
                             raise RuntimeError('Incorrect engine attribution')
             result['outputs']=sessions
         except Exception as exc:
+            if isinstance(exc,subprocess.CalledProcessError) and exc.stderr:
+                # Preserve the failing isolated handler stage on D for diagnosis.
+                (directory/'audit-error.log').write_bytes(exc.stderr)
             result['error']=str(exc)[:140]
             raise
         finally:
@@ -250,6 +312,17 @@ if __name__=='__main__':
     panel.add_argument('--confirm', dest='confirm', action='store_const', const='confirm')
     panel.add_argument('--holdout', dest='confirm', action='store_const', const='holdout')
     panel.add_argument('--mixed', dest='confirm', action='store_const', const='pilot62')
+    panel.add_argument('--warm-review', dest='confirm', action='store_const', const='warm69')
+    panel.add_argument('--check-anchor', dest='confirm', action='store_const', const='anchor74')
+    panel.add_argument('--listener-regression', dest='confirm', action='store_const', const='regression73')
+    panel.add_argument('--listener-followup', dest='confirm', action='store_const', const='listener72')
+    panel.add_argument('--confirm-listener', dest='confirm', action='store_const', const='listener71')
+    panel.add_argument('--listener', dest='confirm', action='store_const', const='listener70')
+    panel.add_argument('--review-only', dest='confirm', action='store_const', const='review69')
+    panel.add_argument('--spoken', dest='confirm', action='store_const', const='spoken68')
+    panel.add_argument('--continuation', dest='confirm', action='store_const', const='continuation67')
+    panel.add_argument('--wording', dest='confirm', action='store_const', const='wording66')
+    panel.add_argument('--transfer', dest='confirm', action='store_const', const='transfer65')
     panel.add_argument('--register', dest='confirm', action='store_const', const='pilot63')
     args=parser.parse_args()
     run(args.tag,args.paired,args.confirm)

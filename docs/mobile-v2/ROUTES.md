@@ -1,6 +1,6 @@
 # Android route and state map
 
-**[Preserve meaning in Hinglish](../NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Keep the correct event and source revision across permitted navigation. An answer in another language needs no second navigation, tool invocation or new saved user event.
+**[Grounded language generation](../NATURAL_CONVERSATION.md#grounded-language-generation)** Preserve the request, source revision and approved response through route changes. A resumed screen must not start a second generation or resurrect an interrupted draft.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Map goals and dependencies to stable task IDs. Keep each corrected fact and receipt tied to its revision. Restore only eligible work and reject delayed completions for an earlier target.
 

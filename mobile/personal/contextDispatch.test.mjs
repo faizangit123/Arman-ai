@@ -252,7 +252,7 @@ test('Home only displays and speaks a generated greeting while its visit and eli
 
 function playback(){
   const noop=()=>{},labels=[],notices=[],events=new Map(),outputs=[],timing=turnTiming('Speech result');
-  const port={captionPlayback,speechChunks,replyLocale,setWelcome:noop,setInterval,clearInterval,setTimeout,clearTimeout,speechRate:1,
+  const port={captionPlayback,speechChunks,replyLocale,setWelcome:noop,savedReply:ref(null),approvedText:ref(''),setStatus:noop,setInterval,clearInterval,setTimeout,clearTimeout,speechRate:1,
     locale:'en-IN',mode:ref('talk'),playbackRegister:ref('hi'),turnLanguage:ref('hi'),
     timing:ref(timing),recordPoint:(turn,point)=>turn?.mark(point),speechWindow:ref(1),utterance:ref(0),
     mutedRef:ref(false),silenceReply:ref(false),approvedUntil:ref(Infinity),partialSpeech:ref(''),
@@ -270,11 +270,11 @@ function playback(){
       events.get('ArmanSpeechStarted')(id);
       events.get('ArmanSpeechRange')({id,end:5});
       if(port.stop){
-        const before=labels.length;
         const range=events.get('ArmanSpeechRange');
         await port.interruptSpeech();
+        const before=labels.length;
         range({id,end:text.length});
-        assert.equal(labels.length,before);
+        port.lateUpdate=before!==labels.length;
       }
       return 'done';
     }},
@@ -294,6 +294,10 @@ test('foreground caption callbacks and delivered markers cannot cross an interru
     assert.equal(events.size,0);
     assert.deepEqual(outputs,['hi-IN']);
     assert.equal(delivered,!stop);
+    if(stop){
+      assert.equal(port.lateUpdate,false);
+      assert.equal(labels.at(-1),'');
+    }
     assert.equal(labels.at(-1)===utterance,!stop);
     const {points}=timing.snapshot();
     assert.ok('reply' in points);
@@ -1320,11 +1324,17 @@ test('send through actual dialogue repair, caption and restart with recovery '+r
   const update='My class is drawing instead, the same day.';
   const visible=recovery==='verified';
   assert.equal(await turn(update),visible?'I cannot verify that answer.':'');
-  if(recovery==='interrupted'||recovery==='superseded'){
+  if(recovery==='superseded'){
     assert.equal(saved.length,1);
-    assert.equal(port.silenceReply.current,recovery==='interrupted');
     assert.equal(captions.length,1);
     return;
+  }
+  if(recovery==='interrupted'){
+    assert.equal(saved.length,2);
+    assert.equal(saved.at(-1).at(-2).listenerOnly,true);
+    assert.equal(port.savedReply.current,null);
+    assert.equal(captions.length,1);
+    port.compact=true;
   }
   if(!visible){
     assert.equal(saved.at(-1).at(-1).body,'');
@@ -1711,7 +1721,7 @@ test('the first purpose survives App context resolution as a local-only decision
       return 'isolated';
     };
     assert.equal(await port.resolveQuestion(q),'isolated');
-    assert.deepEqual([decisions,answers],[goal==='recall'?1:2,1]);
+    assert.deepEqual([decisions,answers],[goal==='advice'?2:1,1]);
     assert.deepEqual(calls,[]);
   }
 });
@@ -1907,4 +1917,271 @@ test('advice completion after a newer turn cannot stream or return a caption',as
   port.streamAnswer=()=>assert.fail('stale');
   port.localChat=async(_q,_h,emit)=>{port.handoffSequence.current++;emit('late');return 'late';};
   assert.equal(await port.resolveQuestion(backgroundQuestions[2][0]),'');
+});
+
+test('a restriction on a technique keeps the selected purpose without granting fallback reads',async()=>{
+  for(const [q,purpose] of [
+    ['How do I steady a vase without using tape?', 'advice'],
+    ['How could I avoid folding it this time?', 'adviceFollowup'],
+  ]){
+    const {port,calls}=conversation();
+    port.missionRef.current=undefined;
+    const never=()=>assert.fail('must remain a local conversation');
+    let planned=0,written=0;
+    port.decideTurn=async(text,focus)=>{
+      planned++;
+      return {...meaning.decodeChoice(JSON.stringify({goal:'chat',target:'',register:'en'}),focus),
+        relation:'general',purpose};
+    };
+    port.hasPhoneAccess=port.interpretDeviceCall=port.runPhoneReads=port.checkWeb=never;
+    port.localChat=async(text,history,emit,phone,_scope,_register,_trace,actual)=>{
+      written++;
+      assert.deepEqual([text,phone,actual],[q,true,purpose]);
+      return 'test only';
+    };
+    assert.equal(await port.resolveQuestion(q),'test only');
+    assert.deepEqual([planned,written,calls.length],[1,1,0]);
+  }
+});
+
+test('interrupted local speech retains only the eligible input through compact handoff and reload',async()=>{
+  for(const mode of ['compact','expanded','superseded','temporary','protected']){
+    const {port,calls}=conversation(),noop=()=>{},written=[];
+    const blocked=()=>assert.fail('interruption must not cause wording, caption or execution');
+    const q=mode==='protected'?'Never call or share my address.':'My brother Ian will bring a silver flute on Tuesday.';
+    Object.assign(port,{Error,selectedTurn:ref(),followTranscript:noop,journalingTurn:ref(false),registerTurn:()=> 'en',
+      locale:'en-IN',auditionActive:()=>false,mode:ref('talk'),compact:mode==='compact',setResearch:noop,setTab:noop,
+      Keyboard:{dismiss:noop},setFocusComposer:noop,setPending:noop,setStatus:noop,setDraftAnswer:noop,
+      savedReply:ref(null),journal:ref([]),readingDraft:ref(false),observation:ref(),partialSpeech:ref(''),
+      setChat:noop,setTurns:noop,answerScope,bindCaption:blocked,mutedRef:ref(false),temporary:mode==='temporary',
+      persistConversation:async rows=>written.push(JSON.stringify(rows)),finishReply:blocked,PhoneAccessNeeded:class extends Error{},
+      resolveQuestion:async()=>{
+        port.event.current={task:'Local conversation',outcome:'No tool requested'};
+        port.silenceReply.current=true;
+        if(mode==='superseded')port.handoffSequence.current++;
+        throw Error('Interrupted');
+      }});
+    assert.equal(await port.send(q),'');
+    assert.deepEqual(calls,[]);
+    if(mode==='expanded'||mode==='compact'){
+      assert.equal(written.length,1);
+      const restored=JSON.parse(written[0]);
+      const entries=conversationContext(restored);
+      assert.equal(entries.length,1);
+      assert.equal(entries[0].body,q);
+      assert.equal(entries[0].listenerOnly,true);
+      assert.equal(port.savedReply.current,null);
+      assert.deepEqual(withoutDialogue(restored),[]);
+    }else assert.equal(written.length,0);
+  }
+});
+
+test('interrupted named plan and correction survive compact restart and unrelated English turn',async()=>{
+  const {port,calls}=conversation();
+  const {compileDialogue}=await import('./verification/dialogueAudit.mjs');
+  const libs=await Promise.all(['adaptive','qualification','semanticReply','conversationEvidence','deviceCall'].map(n=>import('./'+n+'.ts')));
+  const noop=()=>{},updates=[],captions=[],drafts=[];
+  const first='My brother Ian will bring a silver flute on Tuesday.';
+  const replace='Ian will bring a wooden drum instead of the silver flute.';
+  const unrelated='I love gardening.';
+  const answer='Ian Tuesday ko wooden drum laayega.';
+  const engine={tokenize:async()=>({tokens:[1]}),stopCompletion:async()=>{},completion:async params=>{
+    const fields=params.response_format?.json_schema.schema.properties;
+    if(fields?.verdict)return {text:JSON.stringify({verdict:'supported'})};
+    if(fields?.register){
+      assert.equal(JSON.parse(params.messages.at(-1).content),answer);
+      return {text:JSON.stringify({register:'roman_hindi',fluency:'natural'})};
+    }
+    if(fields?.choice){
+      assert.deepEqual([...fields.actor.enum],['Ian']);
+      assert.ok(fields.choice.enum.includes('s1 | wooden drum'));
+      return {text:JSON.stringify({mode:'recall',actor:'Ian',choice:'s1 | wooden drum',changes:'s2'})};
+    }
+    assert.equal(fields,undefined);
+    drafts.push(JSON.stringify(params.messages));
+    return {text:answer};
+  }};
+  Object.assign(port,...libs,{PhoneAccessNeeded:class extends Error{},Error,previousRegister:undefined,performance,epoch:1,voice:true,turnLocale:'en-IN',inputLocale:'en-IN',
+    testing:false,limits:{ctx:2048,tokens:150},stopVoiceDecode:undefined,useModel:async work=>work(engine),
+    selectedTurn:ref(),followTranscript:noop,journalingTurn:ref(true),registerTurn:()=> 'mixed',locale:'en-IN',auditionActive:()=>false,
+    missionRef:ref(null),mode:ref('talk'),compact:false,setTab:noop,setResearch:noop,Keyboard:{dismiss:noop},setFocusComposer:noop,
+    setPending:noop,setDraftAnswer:noop,setStatus:noop,readingDraft:ref(false),timing:ref({}),recordPoint:noop,
+    savedReply:ref(),journal:ref([]),setChat:noop,setTurns:noop,mutedRef:ref(false),speechExpiry,
+    currentSpeech:()=>true,partialSpeech:ref(''),early:ref(null),bindCaption:item=>captions.push(item.message.body),
+    persistConversation:async rows=>updates.push(JSON.stringify(rows)),missingSpeech:noop,observation:ref(),
+    generate:()=>assert.fail('unexpected recovery'),decideTurn:async(_,f)=>({goal:'chat',purpose:'advice',
+      target:'',register:'mixed',revision:meaning.reference(f)})});
+  runInNewContext(compileDialogue(new URL('./',import.meta.url)),port);
+  const decode=port.localChat;
+  port.localChat=async()=>{
+    port.silenceReply.current=true;
+    throw Error('Interrupted');
+  };
+  for(const q of [first,replace,unrelated]){
+    port.handoffSequence.current++;port.silenceReply.current=false;
+    assert.equal(await port.send(q),'');
+  }
+  assert.equal(updates.length,3);
+  assert.deepEqual(captions,[]);
+  port.compact=true;port.handoffSequence.current++;port.silenceReply.current=false;
+  port.journal.current=JSON.parse(updates.at(-1));
+  port.recentChat.current=conversationContext(port.journal.current);
+  port.approvedUntil.current=Infinity;
+  port.localChat=decode;
+  assert.equal(await port.send('Ian kya layega aur kis din?'),answer);
+  assert.deepEqual(captions,[answer]);
+  assert.equal(drafts.length,1);
+  assert.doesNotMatch(drafts[0],/gardening|silver|flute|…/);
+  assert.match(drafts[0],/wooden drum/);
+  assert.equal(port.savedReply.current.validUntil,port.journal.current[0].validUntil);
+  assert.deepEqual(withoutDialogue(JSON.parse(updates.at(-1))),[]);
+  assert.deepEqual(calls,[]);
+});
+
+test('a constrained technique with no actionable plan cannot fall through to public discovery',async()=>{
+  for(const outcome of ['advice','clarify']){
+    const {port,calls,answers}=conversation();
+    port.missionRef.current=undefined;
+    let n=0,writer=0;
+    port.decideTurn=(q,f)=>meaning.resolveDecision(q,f,async req=>{
+      const goal=++n===1?'tools':outcome;
+      assert.ok(req.format.properties.goal.enum.includes(goal));
+      return JSON.stringify({goal,target:'',register:'mixed'});
+    },()=>true);
+    port.localChat=async(q,h,emit,local,scope,lang,trace,purpose)=>{
+      writer++;assert.deepEqual([local,purpose],[true,'advice']);return '';
+    };
+    port.checkWeb=port.runPhoneReads=port.interpretDeviceCall=()=>assert.fail('unauthorized read');
+    await port.resolveQuestion('Do bags almost same hain. Jaldi identify kaise karu without cutting the cloth?');
+    assert.equal(n,2);
+    assert.equal(writer,Number(outcome==='advice'));
+    if(!writer)assert.equal(answers.at(-1).kind,'clarification');
+    assert.deepEqual(calls,[]);
+  }
+});
+
+test('private voice in compact and main surfaces only publishes active native ranges and clears on finish',async()=>{
+  for(const stop of [true,false]){
+    const {port,labels,events}=playback();
+    const text='Kal dopahar ko';
+    let predicted=0,heard=false,late=false;
+    port.setInterval=()=>{predicted++};
+    port.voiceOutput.play=async id=>{
+      events.get('ArmanSpeechStarted')(id);
+      const emit=events.get('ArmanSpeechRange');
+      emit({id,end:3});
+      if(stop){
+        await port.interruptSpeech();
+        const before=labels.length;
+        emit({id,end:text.length});
+        late=before!==labels.length;
+      }
+      return 'done';
+    };
+    port.savedReply.current={role:'model',body:text,transient:true};
+    port.approvedText.current=text;
+    await port.speak(text,'',port.savedReply.current,false,false,()=>{heard=true;});
+    if(stop){
+      assert.equal(port.savedReply.current,null);
+      assert.equal(port.approvedText.current,'');
+    }
+    assert.equal(predicted,0);
+    assert.equal(heard,!stop);
+    assert.equal(late,false);
+    assert.deepEqual(labels.filter(Boolean),stop?['Kal']:['Kal',text]);
+    assert.equal(labels.at(-1),'');
+    assert.equal(events.size,0);
+  }
+});
+
+test('unrequested personal operations never enter a general-purpose tool choice',async()=>{
+  for(const q of ['Notebook mein place kaise rakhun without folding the page?',
+    'Mere desk par paper receipts mix ho jaati hain. Any system to sort them?']){
+    const focus={turn:3,conversationFirst:true};
+    const calls=[];
+    const decision=await meaning.resolveDecision(q,focus,async request=>{
+      const keys=request.format.properties.goal.enum;
+      calls.push(keys);
+      assert.equal(keys.some(k=>k.startsWith('goal.')),false);
+      return JSON.stringify({goal:calls.length===1?'tools':'advice',target:'',register:'mixed'});
+    },()=>true);
+    assert.equal(decision.purpose,'advice');
+    assert.equal(decision.relation,'general');
+  }
+  assert.ok(meaning.modelQuestion('Show my scheduled reminders',{turn:4}).format.properties.goal.enum.includes('goal.reminders'));
+});
+
+test('retired interpretation cannot mute the next request or start a read after stop',async()=>{
+  for(const stopped of [false,true]){
+    const {port,calls}=conversation(),changes=[];
+    port.setPlanning=on=>changes.push(on);
+    port.missionRef.current=undefined;
+    const current={task:'New conversation',outcome:'Waiting'};
+    port.decideTurn=async(_,focus)=>{
+      if(stopped)port.silenceReply.current=true;
+      else {
+        port.handoffSequence.current++;
+        port.event.current=current;
+        port.webRun.current=new AbortController();
+      }
+      return meaning.decodeChoice(JSON.stringify({goal:'research',target:''}),focus);
+    };
+    assert.equal(await port.resolveContext('What is the current level of the reservoir?'),'');
+    assert.deepEqual(calls,[]);
+    assert.equal(port.silenceReply.current,stopped);
+    if(!stopped){
+      assert.equal(port.event.current,current);
+      assert.deepEqual(changes,[true]);
+    }
+  }
+});
+
+test('only a current listener phrase may anchor advice, with no extra planner, history import or action',async()=>{
+  const question='Window se dhool aa rahi hai, can I reduce it?';
+  for(const concern of ['dhool','window se dhool','indow','another person','']){
+    const {port,calls}=conversation();
+    port.missionRef.current=undefined;
+    let attempts=0,writes=0;
+    port.decideTurn=(text,focus)=>meaning.resolveDecision(text,focus,async req=>{
+      attempts++;
+      assert.ok(req.format.required.includes('concern'));
+      return JSON.stringify({goal:'advice',target:'',register:'mixed',concern});
+    },()=>true);
+    port.localChat=async(q,history,onText,phone,scope,register,trace,purpose,anchor)=>{
+      assert.equal(q,question);
+      assert.equal(purpose,'advice');
+      assert.equal(anchor,concern==='dhool'?concern:concern==='window se dhool'?'Window se dhool':undefined);
+      writes++;
+      return '';
+    };
+    await port.resolveQuestion(question);
+    assert.deepEqual([attempts,writes,calls.length],[1,1,0]);
+  }
+});
+
+test('private text has a bounded replay lifetime and cannot reappear on a late background save',async()=>{
+  for(const test of ['active','inactive','expired','stopped']){
+    const {port}=conversation(),captions=[];
+    const q=backgroundQuestions[0][0],answer='synthetic foreground wording';
+    const now=Date.now();
+    Object.assign(port,{savedReply:ref(),journal:ref([]),mutedRef:ref(false),bindCaption:x=>captions.push(x),
+      persistConversation:()=>assert.fail('private draft cannot persist')});
+    port.event.current={task:'Local conversation',outcome:'No tool requested'};
+    port.approvedText.current=answer;
+    port.approvedUntil.current=test==='expired'?now:Infinity;
+    port.silenceReply.current=test==='stopped';
+    if(test==='inactive')port.AppState.currentState='background';
+    await port.saveExchange(q,answer);
+    assert.equal(captions.length,test==='active'?1:0);
+    if(test==='active'){
+      const m=port.savedReply.current;
+      assert.equal(m.transient,true);
+      assert.equal(m.validUntil,m.at+900000);
+      assert.equal(port.approvedUntil.current,m.validUntil);
+    }else{
+      assert.equal(port.savedReply.current,null);
+      assert.equal(port.approvedText.current,'');
+    }
+    assert.deepEqual(port.journal.current,[]);
+  }
 });

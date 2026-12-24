@@ -1,6 +1,6 @@
 # Private Android review build
 
-**[Preserve meaning in Hinglish](../../docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Separate real inference evidence from simulated rewrite checks and packaging. Record the serving model, app revision and time to useful speech when validating each build.
+**[Grounded language generation](../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Match the reviewed package to the generation code under evaluation. Check long answers and interrupted speech on both editions before recording device evidence.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Record the serving model and source revision. Keep packaging separate from cold latency comparisons. Verify the correct source, speech and research bridges in both review editions.
 

@@ -719,6 +719,11 @@ export async function auditDialogue(port,base,index,recover,condition,fixture){
     stopCompletion:async()=>{},
     completion:async params=>{
       row.attempts++;
+      if(!dispatch&&fixture?.draft&&!params.response_format&&!row.raw.length){
+        row.controlled=true;
+        row.raw.push(fixture.draft);
+        return {text:fixture.draft};
+      }
       if(condition==='order'&&params.grammar&&row.binding?.mode==='recall'){
         delete params.grammar;
         row.removed='order';
@@ -729,10 +734,14 @@ export async function auditDialogue(port,base,index,recover,condition,fixture){
       }
       if(params.response_format)params.response_format.json_schema.name='listener';
       const started=performance.now();
-      const r=await send('/v1/chat/completions',{...params,max_tokens:params.n_predict,stream:false});
+      // llama.rn and the native loopback transport use different
+      // field names for the same sampler parameters.
+      const sampler=params.penalty_repeat!==undefined?
+        {repeat_penalty:params.penalty_repeat,repeat_last_n:params.penalty_last_n}:{};
+      const r=await send('/v1/chat/completions',{...params,...sampler,max_tokens:params.n_predict,stream:false});
       if(fixture){
         const fields=params.response_format?.json_schema.schema.properties;
-        const phase=fields?.seek?'goal':fields?.verdict?'review':fields?.register?'register':fields?'retrieval':row.raw.length?'repair':'draft';
+        const phase=fields?.seek?'goal':fields?.verdict?'review':fields?.register?'register':fields?'retrieval':row.stages?.at(-1)?.stage==='rewrite'?'rewrite':row.raw.length?'repair':'draft';
         (row.decodes??=[]).push({phase,ms:Math.round(performance.now()-started),atMs:Math.round(performance.now()-begin),
           truncated:r.choices[0].finish_reason==='length',input:r.usage?.prompt_tokens,output:r.usage?.completion_tokens});
       }
@@ -748,7 +757,11 @@ export async function auditDialogue(port,base,index,recover,condition,fixture){
       }else if(params.response_format?.json_schema.schema.properties.register){
         row.attempts--;
         row.registerChecks=(row.registerChecks??0)+1;
-        try{(row.registerVerdicts??=[]).push(JSON.parse(text).register);}catch{row.invalidCheck=true;}
+        try{
+          const judgement=JSON.parse(text);
+          (row.registerVerdicts??=[]).push(judgement.register);
+          if(params.response_format.json_schema.schema.properties.fluency) (row.fluencyVerdicts??=[]).push(judgement.fluency);
+        }catch{row.invalidCheck=true;}
       }else if(params.response_format){
         row.evidenceCalls=(row.evidenceCalls??0)+1;
         row.attempts--;
@@ -757,8 +770,14 @@ export async function auditDialogue(port,base,index,recover,condition,fixture){
         row.attempts--;
         row.suggestion=text;
       }else {
-        (row.generation??=[]).push({temperature:params.temperature,budget:params.n_predict});
+        (row.generation??=[]).push({temperature:params.temperature,budget:params.n_predict,...sampler});
+        if(row.stages?.at(-1)?.stage==='rewrite')row.rewrite=text;
         row.raw.push(text);
+        if(row.injected&&fixture?.stopAfterDraft){
+          ctx.silenceReply.current=true;
+          row.injectionObserved=true;
+          return {text,interrupted:true};
+        }
       }
       return {text,stopped_limit:Number(r.choices[0].finish_reason==='length')};
     },
@@ -766,22 +785,25 @@ export async function auditDialogue(port,base,index,recover,condition,fixture){
   const disabled=condition==='off';
   const dispatch=condition&&await (await import('./probeOutcomes.mjs')).probeOutcomes(
     disabled||condition==='plannerOff'?null:port,undefined,base,[['en','',null]],(ctx,trace)=>({ctx,trace}));
-  const ctx=Object.assign(dispatch?.ctx??{},...libs,{performance,clearTimeout,setTimeout,voice:true,epoch:1,
+  const ctx=Object.assign(dispatch?.ctx??{},...libs,{used:noop,performance,clearTimeout,setTimeout,voice:true,epoch:1,
     turnLocale:'en-IN',inputLocale:'en-IN',testing:false,previousRegister:undefined,limits:{ctx:2048,tokens:160},
     stopVoiceDecode:undefined,AppState:{currentState:'active'},silenceReply:ref(false),approvedText:ref(''),
     approvedUntil:ref(Infinity),mutedRef:ref(false),partialSpeech:ref(''),observation:ref(),additional:ref([]),
-    setDraftAnswer:t=>{row.published=t;},journal:ref([]),savedReply:ref(),recentChat:ref([]),event:ref({}),
+    setDraftAnswer:noop,journal:ref([]),savedReply:ref(),recentChat:ref([]),event:ref({}),
     bindCaption:binding=>{
       if(fixture)row.captionMs=Math.round(performance.now()-begin);
-      if(row.recovery)row.published=binding.message?.body;
+      // A draft callback is not publication. Require the approved
+      // bytes to be bound to the actual saved or transient message.
+      if(binding.message?.body&&binding.message.body===ctx.approvedText.current)
+        row.published=binding.message.body;
       row.bound=!!row.published&&binding.message?.body===row.published;
     },setChat:noop,setTurns:noop,
     persistConversation:async rows=>{row.saved=rows.at(-1)?.body===row.published&&!rows.at(-1)?.interfaceOnly;},
     Error,
     useModel:async (work,need,_stop,receipt)=>{
       row.engine=disabled?'off':process.env.ARMAN_CANDIDATE||'four';
-      if(row.injected)row.injectionObserved=true;
-      if(disabled||row.injected)throw Error('Voice response deadline exceeded');
+      if(row.injected&&!fixture?.stopAfterDraft)row.injectionObserved=true;
+      if(disabled||row.injected&&!fixture?.stopAfterDraft)throw Error('Voice response deadline exceeded');
       if(receipt)receipt.use={id:row.engine,task:need.task,lang:need.lang};
       return work(engine);
     },lastAnswer:'',lastDecision:''});
@@ -794,7 +816,7 @@ export async function auditDialogue(port,base,index,recover,condition,fixture){
     setResearch:noop,mode:ref('talk'),compact:false,Keyboard:{dismiss:noop},setFocusComposer:noop,
     setPending:noop,setStatus:noop,readingDraft:ref(false),timing:ref({}),recordPoint:noop,
     PhoneAccessNeeded:class extends Error{},pendingReview:ref(),temporary:false,missingSpeech:noop,
-    currentSpeech:dispatch?ctx.currentSpeech:()=>true,early:ref(null),setDraftAnswer:t=>{if(t)row.published=t;},
+    currentSpeech:dispatch?ctx.currentSpeech:()=>true,early:ref(null),setDraftAnswer:noop,
     resolveQuestion:dispatch?ctx.resolveQuestion:q=>ctx.localChat(q,ctx.conversationContext(ctx.recentChat.current),ctx.streamAnswer,true,undefined,row.lang),
     generate:async fact=>{
       row.recovery=disabled||row.injected?{text:null}:await recover(row.lang,fact);
@@ -832,6 +854,12 @@ export async function auditDialogue(port,base,index,recover,condition,fixture){
         throw error;
       }
     };
+  }
+  // The engine draft and final script rendering are separate evidence.
+  // Only record the rendering for the isolated synthetic review.
+  if(fixture&&typeof ctx.romanSpeech==='function'){
+    const render=ctx.romanSpeech;
+    ctx.romanSpeech=t=>{const output=render(t);row.rendered=output;return output;};
   }
   let begin;
   if(fixture?.prior){
@@ -881,7 +909,14 @@ export async function auditDialogue(port,base,index,recover,condition,fixture){
         if(row.recovery)row.limitationBound=row.returned&&row.bound&&row.saved;
         if(!row.returned||row.recovery)throw Error('No direct answer');
       }else{
-      const answer=await ctx.localChat(question,ctx.recentChat.current,ctx.streamAnswer,true,undefined,row.lang);
+      const answer=await ctx.localChat(question,ctx.recentChat.current,ctx.streamAnswer,true,undefined,row.lang,
+        fixture?.draft?(stage,reason)=>(row.stages??=[]).push({stage,reason}):undefined,fixture?.draft?'advice':undefined);
+      if(row.controlled){
+        row.controlledApproved=answer===ctx.approvedText.current;
+        row.elapsed=Math.round(performance.now()-start);
+        results.push(row);
+        continue;
+      }
       if(!answer||answer!==ctx.approvedText.current||await ctx.finishReply(answer)!==answer)throw Error('Unbound response');
       await ctx.saveExchange(question,answer);
       }

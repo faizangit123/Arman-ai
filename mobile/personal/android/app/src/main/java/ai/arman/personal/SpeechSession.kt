@@ -44,7 +44,7 @@ internal class SpeechSession {
         if (!current(ticket) || start < 0 || start < previous || start >= end || end > text.length) return false
         // Some engines use zero for every range. Treat that as an
         // unavailable clock, never as evidence of a new audio frame.
-        if (frame > 0 && lastFrame > frame) return false
+        if (frame < 0 || lastFrame < 0 || previous < 0 || frame > 0 && lastFrame > frame) return false
         return boundary(text,start) && boundary(text,end)
     }
 
@@ -58,6 +58,22 @@ internal class SpeechSession {
         val right = Character.codePointAt(text,at)
         if (left == 0x200D || right == 0x200D || right == 0x200C ||
             left == 0x094D && Character.isLetter(right) || right in 0x1F3FB..0x1F3FF) return false
+        // Country flags are pairs of regional indicators. A range
+        // ending on a single indicator can announce the wrong place.
+        // Count only the uninterrupted run to the left of this offset.
+        if (left in 0x1F1E6..0x1F1FF && right in 0x1F1E6..0x1F1FF) {
+            var cursor = at
+            var count = 0
+            while (cursor > 0) {
+                val prior = Character.codePointBefore(text, cursor)
+                if (prior !in 0x1F1E6..0x1F1FF) break
+                cursor -= Character.charCount(prior)
+                count++
+            }
+            if (count % 2 != 0) return false
+        }
+        // Unicode tag characters also continue an emoji sequence.
+        if (right in 0xE0020..0xE007F || left == 13 && right == 10) return false
         return when (Character.getType(right)) {
             Character.NON_SPACING_MARK.toInt(), Character.COMBINING_SPACING_MARK.toInt(),
             Character.ENCLOSING_MARK.toInt() -> false

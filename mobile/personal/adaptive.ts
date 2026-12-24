@@ -50,7 +50,21 @@ export function classify(text:string,task:Task='plan',voice=false,context:Langua
   // Combine distinct function words across Romanized Hindi. Neither a
   // proper name nor a single English loan word determines the register.
   const particles=new Set(tokens.filter(t=>/^(?:ek|koi|aisi|aisa|aise|jahan|jisme|jiski|jo|bhi|usne|maine|mujhko|apne|apni|apna|thoda|bahut|nahi|par|pe|ab|tak|baaki|suno|sunao|kare|karo|dene|dena|gaya|gayi|gaye|wala|wali|wale|kaafi|tum|mera|mujhe|aap|aur|se|phir|abhi|toh|si|na)$/u.test(t)));
-  const mixed=particles.size>=2||romanFrame||quantityEdit||/\b(?:kal|aaj|mera|meri|mujhe|karna|karo|hain?|aur|ki|ka|kya|sirf|nahi|baarish|baad|batao|chahiye|bhi|yaad|ruko|liye|sabse|kitn\w*|kahan|kaun\w*|bata\w+|zara|sakte|sakogi|milega|mein|tha|thi|kab|kuch|dikha\w*|chalo|rakho)\b/i.test(normalized);
+  // A complete Hindi question may precede an English constraint.
+  // Evaluate case and interrogative cues within a single clause so the
+  // later English clause doesn't erase the speaker's register.
+  const inflectedQuestion=normalized.split(/[.!?।,;\n]/u).some(clause=>{
+    const words=clause.toLowerCase().match(/[a-z]+/g)??[];
+    // Hindi can wrap an English noun group with a circumposition.
+    // Require the two related particles around a nonempty complement
+    // or the postposition pair together after a complement. A name
+    // or a single Roman token is never enough on its own.
+    const negativeCase=words.some((w,i)=>w==='bina'&&
+      ((i>1&&words[i-1]==='ke')||words.slice(i+2,i+7).includes('ke')));
+    return negativeCase||words.length>=3&&words.some(w=>/^(?:ko|ke|ki|ka|se|par|mein)$/u.test(w))&&
+      words.some(w=>/^(?:kais[aei]|kyun|kyon|kis|kidhar|kitn[aei])$/u.test(w));
+  });
+  const mixed=inflectedQuestion||particles.size>=2||romanFrame||quantityEdit||/\b(?:kal|aaj|mera|meri|mujhe|karna|karo|hain?|aur|ki|ka|kya|sirf|nahi|baarish|baad|batao|chahiye|bhi|yaad|ruko|liye|sabse|kitn\w*|kahan|kaun\w*|bata\w+|zara|sakte|sakogi|milega|mein|tha|thi|kab|kuch|dikha\w*|chalo|rakho)\b/i.test(normalized);
   // Short corrections inherit the earlier language only when the
   // new clause lacks independent grammatical evidence.
   const numericEnglish=!devanagari&&!mixed&&/\d/u.test(spokenQuantity(normalized.toLowerCase()))&&
@@ -81,7 +95,7 @@ export function measuredBoth(p:Profile){
     [s.stages.recognition,s.stages.decision,s.stages.generation,s.stages.synthesis,s.stages.completion].every(v=>Number.isFinite(v)&&v>=0)&&
     s.stages.completion>=s.ms-s.stages.recognition);
 }
-export const identity=(d:Device,id:ModelId,ctx:number)=>['v4-matched-voice-64',model(id)[6],d.abi,d.sdk,d.classKey,d.cores,'llama.rn-0.8.0','cpu',ctx].join('/');
+export const identity=(d:Device,id:ModelId,ctx:number)=>['v4-matched-voice-75',model(id)[6],d.abi,d.sdk,d.classKey,d.cores,'llama.rn-0.8.0','cpu',ctx].join('/');
 export type Limits={ctx:number;batch:number;threads:number;tokens:number};
 export type Pick=Limits&{id:ModelId;reason:string;until:number;critical:boolean};
 export function headroom(d:Device){

@@ -1,6 +1,6 @@
 # Voice journeys and missing design states
 
-**[Preserve meaning in Hinglish](../NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Change a detail, switch languages and ask a follow-up about the same person. Verify that the full event and the latest constraint survive, including after a missed reply.
+**[Grounded language generation](../NATURAL_CONVERSATION.md#grounded-language-generation)** Try an unfamiliar relative, two similarly timed plans and a corrected item. Switch languages after another question. Listen for the right detail and natural phrasing without a repeated question.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Change one fact in a conversation, insert an unrelated Hinglish question and recall both the changed and unchanged facts. Test a multi-goal request with a dependency and a separately cancelled lookup.
 

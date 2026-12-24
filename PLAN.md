@@ -1,6 +1,6 @@
 # Android V6 delivery plan
 
-**[Preserve meaning in Hinglish](docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** First trace missing evidence and language-only rejections independently. Implement event recovery and a bounded meaning-preserving rewrite together. Compare actual replies with revision 64 on new conversations, then confirm phone delivery.
+**[Grounded language generation](docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Freeze revision 75 and fresh conversations. Trace where a selected fact disappears, carry the intended answer into the writer and repair omissions once. Compare complete recall, useful advice and natural Hinglish before qualifying phone delivery.
 
 **[Reasoning, memory and dynamic tasks](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** First resolve unnecessary clarification and lost Hindi clauses alongside corrected-fact memory and natural Hinglish. Connect model interpretation to safe parallel execution, selective cancellation and grounded narration. Then compare unseen turns with matched controls, verify first useful audio and continue the remaining V6 journeys.
 

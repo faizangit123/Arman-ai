@@ -1,6 +1,6 @@
 # Android V2 acceptance checks
 
-**[Preserve meaning in Hinglish](../NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Check an English suggestion rephrased in Hinglish, an already-correct reply and a genuinely ambiguous event. Verify that useful meaning survives and no extra action occurs.
+**[Grounded language generation](../NATURAL_CONVERSATION.md#grounded-language-generation)** Ask for a detail after a digression and a corrected plan. Check the complete item and its relationships in the delivered answer. Count a question echo or withheld answer as a missed turn.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Verify the corrected subject and actor across a language switch. Exercise scoped cancellation, an unanswered branch and a late result through each retained entry point.
 

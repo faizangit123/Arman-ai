@@ -1,6 +1,6 @@
 # Intelligence, natural voice and autonomous execution
 
-**[Preserve meaning in Hinglish](NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Distinguish evidence retrieval, answer quality and language choice. Use the model to rephrase supported English in natural Hinglish only when appropriate. Resolve missing memory first and never invent details to make wording smoother.
+**[Grounded language generation](NATURAL_CONVERSATION.md#grounded-language-generation)** Separate the supported meaning from the language used to express it. Carry the requested facts and original constraints through one generation and, if needed, one targeted repair. Keep model interpretation free of scripted answers.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Use the on-device model to infer goals, actors, facts and dependencies even when a parser misses. Validate a typed proposal before execution. Remove scripted conversational shortcuts and preserve exact arithmetic, approval boundaries and truthful receipts.
 

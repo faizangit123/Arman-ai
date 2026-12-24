@@ -1,6 +1,6 @@
 # Existing Android entry points
 
-**[Preserve meaning in Hinglish](../NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Use the same permitted evidence and language preference across entry points. An interruption or handoff must supersede any pending rewrite from the earlier turn.
+**[Grounded language generation](../NATURAL_CONVERSATION.md#grounded-language-generation)** Keep the active turn and corrected evidence consistent when entering from a shortcut or switching to the floating assistant. Cancel stale speech and prevent duplicate delivery.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Feed retained entry points into the same task-scoped memory and planning rules. An older fallback must preserve active constraints and cannot silently drop a requested branch.
 

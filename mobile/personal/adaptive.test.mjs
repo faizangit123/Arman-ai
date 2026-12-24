@@ -130,3 +130,22 @@ test('Latin first person endings need independent evidence, regardless of the sp
       assert.equal(classify(text,task,true,context).lang,'en',text);
   }
 });
+
+test('case and question cues in a Hindi clause survive an English resource constraint',async()=>{
+  const {classify}=await import('./adaptive.ts');
+  for(const s of ['Colour ko kaise hataun? I only have water.','Kamre mein kyun? The other room is free.',
+    'How should I store it? Ise kis shelf par rakhun?']){
+    assert.equal(classify(s,'chat',true,{locale:'en-IN'}).lang,'mixed',s);
+  }
+  for(const s of ['Where is the report from Ko?','How did the player finish under par?','The cover is missing.']){
+    assert.equal(classify(s,'chat',true,{locale:'en-IN'}).lang,'en',s);
+  }
+});
+
+test('a Hindi circumposition around an English noun phrase belongs to the current speaking register',async()=>{
+  const {classify}=await import('./adaptive.ts');
+  for(const s of ['Bina extra storage ke can the files fit?', 'Power tool ke bina is this possible?'])
+    assert.equal(classify(s,'chat',true,{locale:'en-IN'}).lang,'mixed');
+  for(const s of ['What does Bina like to read?', 'Show me a map of Bina.', 'Is Ke a family name?'])
+    assert.equal(classify(s,'chat',true,{locale:'en-IN'}).lang,'en');
+});

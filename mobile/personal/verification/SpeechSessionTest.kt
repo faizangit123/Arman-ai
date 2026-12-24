@@ -18,6 +18,15 @@ fun main() {
     check(!session.advances(stale,text,3,1,text.length))
     check(!session.advances(stale,text,3,4,text.length,820,770))
     check(session.advances(stale,text,3,4,text.length,820,0))
+    check(!session.advances(stale,text,3,4,text.length,820,-1))
+    check(!session.advances(stale,text,-1,0,1))
+    val flags="🇮🇳🇬🇧"
+    check(!session.advances(stale,flags,0,0,2))
+    check(session.advances(stale,flags,0,0,4))
+    check(!session.advances(stale,flags,4,4,6))
+    check(session.advances(stale,flags,4,4,8))
+    check(!session.advances(stale,"a\r\nb",0,0,2))
+    check(!session.advances(stale,"🏴\uDB40\uDC67\uDB40\uDC7F",0,0,2))
     check(!session.advances(stale,text,3,4,5))
     for (unit in listOf("कृ","क्ष","क्‍ष","é","👨‍🏫","👍🏽")) {
         val phrase = "A " + unit + " B"

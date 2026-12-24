@@ -1,6 +1,6 @@
 # Implementation batches and verification
 
-**[Preserve meaning in Hinglish](NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Identify the first point at which a valid fact or suggestion disappears. Compare the same question before and after production changes. Record whether a rewrite preserved the idea and whether delivery occurred exactly once.
+**[Grounded language generation](NATURAL_CONVERSATION.md#grounded-language-generation)** Before editing, freeze the revision 75 handler and unseen cases. Change generation and recall together. Compare first drafts, repairs and delivery on matched histories and keep independent implementation moving during builds.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Work in connected production batches across interpretation, memory, execution and delivery. Keep timing runs separate from packaging and continue independent coding. Preserve failed trials and document unverified prerequisites.
 

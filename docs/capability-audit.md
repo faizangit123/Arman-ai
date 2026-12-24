@@ -1,6 +1,6 @@
 # Arman capability summary
 
-**[Preserve meaning in Hinglish](NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** The independent revision 64 check delivered one direct answer in five prompts. Report evidence failures separately from English suggestions lost during language repair. Require real model and handset evidence before closing voice quality.
+**[Grounded language generation](NATURAL_CONVERSATION.md#grounded-language-generation)** Record selection, complete recall, useful advice, naturalness and actual delivery separately. The revision 75 comparison contains a gain and a regression despite the unchanged direct reply total.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Record each capability’s actual inference path, corrected memory, planned branches, observed effects and final delivery. Distinguish an unnecessary clarification, a lost clause and an unresolved provider from successful execution.
 

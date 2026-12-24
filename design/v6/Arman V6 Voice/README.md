@@ -1,6 +1,6 @@
 # Arman AI · V6 Voice
 
-**[Preserve meaning in Hinglish](../../../docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Speak only the final approved reply. Preserve practical meaning, preferred language and natural cadence. Include rewrite time in latency and verify interruptions.
+**[Grounded language generation](../../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Listen for direct, fluent replies that keep the intended action, object and timing. Reject echoes and wording that reverses a practical constraint.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Listen for the right speaker, revised topic and preserved date after the user switches languages. Check pronunciation, brevity and natural code switching independently of text validation.
 

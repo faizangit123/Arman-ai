@@ -1,6 +1,6 @@
 # Arman AI · V6 design and implementation
 
-**[Preserve meaning in Hinglish](../../docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Preserve V6 visuals. Only approved wording reaches the conversation surface. Accommodate natural code switching without flashing a provisional English draft.
+**[Grounded language generation](../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Use complete model-generated answers to evaluate V6. Keep the approved design and distinguish visual samples from evidence of real conversation quality.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep the approved character and styling. Drive feedback from actual branch status and validated playback as conversation changes language or focus.
 

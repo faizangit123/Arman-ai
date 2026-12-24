@@ -1,6 +1,6 @@
 # Open-web research and automatic voice answers
 
-**[Preserve meaning in Hinglish](NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Preserve source links, prices, dates, units, exclusions and uncertainty when expressing an English finding in Hinglish. Recheck evidence if the user changes the actual request.
+**[Grounded language generation](NATURAL_CONVERSATION.md#grounded-language-generation)** Retain relevant comparisons, units, source disagreements and dates in the spoken answer. Check whether the advice still satisfies the original question after language changes.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Build a minimal public query only after validating independence from private data. Confirm the requested subject is intact, request framing is removed and no private text enters any provider attempt.
 

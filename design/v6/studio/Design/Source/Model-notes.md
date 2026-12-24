@@ -1,6 +1,6 @@
 # Arman AI · Character studio
 
-**[Preserve meaning in Hinglish](../../../../../docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Preserve the existing character rig. Drive speaking poses from the actual approved utterance and avoid any dependence on the wording of an intermediate draft.
+**[Grounded language generation](../../../../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Keep the approved rig independent of the language model. Use real playback events to drive the character across short and long generated answers.
 
 **[Reasoning, memory and dynamic tasks](../../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Cancel speech and caption cues associated with superseded turns. Completed gestures must never become evidence for task completion.
 

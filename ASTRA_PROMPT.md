@@ -492,8 +492,16 @@ Trace the first missed stage and fix it in production in the same batch. Remove 
 
 ## Preserve meaning in Hinglish
 
-On every implementation start, resume and compaction apply [REAL-61 through REAL-66](docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish) first. Work from the latest checklist action. Implement both sides of the revision 64 failure. Trace valid memories lost before drafting and recover the correct authorized event without guessing. When a useful supported app answer is in English but the user wants Hinglish, preserve the idea and rephrase it naturally through the on-device model. Keep direct correct replies intact. Repair factual errors from evidence separately.
+Keep [REAL-61 through REAL-66](docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish) active within the current generation work. Work from the latest checklist action. Implement both sides of the revision 64 failure. Trace valid memories lost before drafting and recover the correct authorized event without guessing. When a useful supported app answer is in English but the user wants Hinglish, preserve the idea and rephrase it naturally through the on-device model. Keep direct correct replies intact. Repair factual errors from evidence separately.
 
 Use the existing bounded repair budget. Preserve the speaker, action, object, date, negation, constraints, practical step and uncertainty. Avoid canned phrases, word substitutions, hardcoded replies or benchmark-specific rules. Validate meaning and naturalness independently. Never repeat an action, expose private history or use diagnostic raw output as a production fallback. Deliver the approved reply once.
 
 Evaluate new multilingual conversations against revision 64 with paired raw, draft, rewrite and delivered outcomes. Measure false rejections, correct recall, useful answers, changes in meaning and missed turns. Verify speech, captions, privacy and interruption separately on real Android hardware. Keep all remaining V6 work and the recovery checklist active.
+
+## Grounded language generation
+
+On startup, resume and compaction prioritize [REAL-67 through REAL-72](docs/NATURAL_CONVERSATION.md#grounded-language-generation). Follow the current checklist action. Freeze the source and new evaluation cases, then implement production changes across model interpretation, memory, generation and repair. Fix the revision 75 recall regression where the right event was selected but the answer lost the object and repeated the question. Preserve successful corrected plans, dates and relative recalls across topic changes and interruptions.
+
+Separate the intended answer from its phrasing. Carry the complete authorized event or the user's actual concern and constraints into the writer. Generate natural Hinglish without fixed replies, phrase gates, literal substitution or test-specific branches. Repair an omitted detail from the same evidence within the existing budget. Never repeat tools or actions. Verify complete meaning, practical relevance, naturalness, privacy and single delivery independently.
+
+Compare the changed handler against revision 75 on fresh multilingual conversations. Record helpful and harmful changes, complete recall, unanswered turns and latency. Keep actual phone speech separate from workstation checks. Refresh review packages when the source stabilizes, verify them against that source and continue other V6 work while slow jobs run.

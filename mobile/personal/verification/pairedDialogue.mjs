@@ -3,6 +3,13 @@ import {pairs,sequences} from './pairedCases.mjs';
 import {confirmation} from './confirmationCases.mjs';
 import {holdout} from './holdoutCases.mjs';
 import {mixedTurns} from './mixedCases.mjs';
+import {listenerFollowup} from './listenerFollowup.mjs';
+import {confirmation71} from './confirmation71.mjs';
+import {listenerCases} from './listenerCases.mjs';
+import {spoken} from './spokenCases.mjs';
+import {continuation} from './continuationCases.mjs';
+import {wording,controlled} from './wordingCases.mjs';
+import {transfers} from './transferCases.mjs';
 import {registerTurns} from './registerCases.mjs';
 import {auditDialogue} from './dialogueAudit.mjs';
 import {createHash} from 'node:crypto';
@@ -18,6 +25,7 @@ export function directInput(sample,previous,settings=defaults){
   return {
     messages:[{role:'system',content:'Answer the user naturally and briefly in '+labels[sample.lang]+'. /no_think'},
       ...previous.map(({role,content})=>({role,content})),{role:'user',content:sample.ask}],
+    ...(settings.repeat_penalty!==undefined?{repeat_penalty:settings.repeat_penalty,repeat_last_n:settings.repeat_last_n}:{}),
     enable_thinking:false,seed,stream:false,temperature:settings.temperature,max_tokens:settings.budget,
   };
 }
@@ -31,6 +39,7 @@ async function direct(port,sample,previous,settings){
   const {choices:[answer],model,usage}=await response.json();
   if(model!==process.env.ARMAN_CANDIDATE)throw Error('Mismatched direct arm');
   return {text:answer.message.content,ms:Math.round(performance.now()-start),engine:model,
+    repeat_penalty:input.repeat_penalty,repeat_last_n:input.repeat_last_n,
     truncated:answer.finish_reason==='length',budget:input.max_tokens,temperature:input.temperature,
     seed:input.seed,promptTokens:usage?.prompt_tokens,previous:previous.length};
 }
@@ -39,14 +48,29 @@ export async function compare(port,prior,generate){
   const current=new URL('../',import.meta.url);
   const controls=['direct','current','off','frozen','plannerOff'];
   const results=[];
-  const suite=process.env.ARMAN_CONFIRMATION==='pilot63'?registerTurns:
-    process.env.ARMAN_CONFIRMATION==='pilot62'?mixedTurns:
-    process.env.ARMAN_CONFIRMATION==='holdout'?holdout:
-    process.env.ARMAN_CONFIRMATION==='confirm'?confirmation:[...pairs,...sequences];
+  const panel=process.env.ARMAN_CONFIRMATION;
+  const panels=new Map([
+    ['confirm',confirmation],['holdout',holdout],['pilot62',mixedTurns],['pilot63',registerTurns],
+    ['transfer65',transfers],['wording66',wording],['continuation67',continuation],['spoken68',spoken],
+    ['review69',[]],['warm69',[]],['listener70',listenerCases],['listener71',confirmation71],['listener72',listenerFollowup],['regression73',listenerFollowup.slice(0,4)],
+  ]);
+  // Current-only observed failure paths and a synthetic stop after
+  // local decoding. Never count them as fresh paired outcomes.
+  panels.set('anchor74',[listenerFollowup[1],listenerFollowup[3],
+    {id:'handoff',interrupt:0,stopAfterDraft:true,turns:[
+      {lang:'en',ask:'My sister Mira will carry a green umbrella on Wednesday.'},
+      {lang:'mixed',ask:'Mira kya le jayegi aur kis din?'},
+    ]}]);
+  const suite=panel?panels.get(panel):[...pairs,...sequences];
+  if(!suite)throw Error('Unknown panel');
+  if(panel==='listener70'||panel==='listener71'||panel==='listener72'||panel==='regression73'||panel==='anchor74'){
+    const first=await direct(port,{lang:'en',ask:'Name one season.'},[],{temperature:0,budget:10});
+    appendFileSync(join(process.env.ARMAN_AUDIT_DIR,'prefill.json'),JSON.stringify({ms:first.ms}));
+  }
   for(const [index,fixture] of suite.entries()){
     const turns=fixture.turns??[fixture];
     const previous=(fixture.prior??[]).map(content=>({role:'user',content}));
-    const order=controls.slice(index%5).concat(controls.slice(0,index%5));
+    const order=panel==='regression73'||panel==='anchor74'?['current']:controls.slice(index%5).concat(controls.slice(0,index%5));
     const dialogue={};
     async function unaided(settings){
       // Each sequential arm owns its private, ephemeral transcript.
@@ -73,14 +97,17 @@ export async function compare(port,prior,generate){
         // Record a mistaken route. Every operation boundary is closed.
         t.deniedPort=!!(t.route?.delegations||t.route?.target?.startsWith('public:')||t.route?.target?.startsWith('phone:'));
         if(t.engine&&t.engine!=='off'&&t.engine!==process.env.ARMAN_CANDIDATE)throw Error('Unexpected app engine');
-        if(t.injected&&!t.injectionObserved)throw Error('Missing interruption');
+        if(t.injected&&!t.injectionObserved){
+          if(panel!=='anchor74')throw Error('Missing interruption');
+          t.unreachedStop=true;
+        }
         if(arm==='off'&&(t.route.plans||t.attempts||t.checks||t.intentCalls))throw Error('Disabled arm inferred');
       }
     }
     // When raw ran first, match the actual writer's settings even if
     // the handler chose recall or used a longer decode. Never pick by quality.
     const settings=dialogue.current.map(t=>t.generation?.[0]??defaults);
-    if(raw.some((r,i)=>r.budget!==settings[i].budget||r.temperature!==settings[i].temperature)){
+    if(raw?.some((r,i)=>r.budget!==settings[i].budget||r.temperature!==settings[i].temperature||r.repeat_penalty!==settings[i].repeat_penalty||r.repeat_last_n!==settings[i].repeat_last_n)){
       provisional=raw.map(r=>({budget:r.budget,temperature:r.temperature,ms:r.ms}));
       raw=await unaided(settings);
     }
@@ -89,6 +116,21 @@ export async function compare(port,prior,generate){
     results.push(report);
     appendFileSync(join(process.env.ARMAN_AUDIT_DIR,'partial.jsonl'),JSON.stringify(report)+'\n');
     console.error('Completed comparison group',index+1,'of',suite.length);
+  }
+  if(panel==='warm69'){
+    // Measure cold runtime readiness separately from the handler budget.
+    // Do not touch user history, prefill test prompts or reuse answers.
+    const warm=await direct(port,{lang:'en',ask:'Name one geometric shape.'},[],{temperature:0,budget:12});
+    appendFileSync(join(process.env.ARMAN_AUDIT_DIR,'prefill.json'),JSON.stringify({ms:warm.ms}));
+  }
+  if(suite===wording||suite===continuation||suite===spoken||panel==='listener70'||panel==='listener71'||panel==='listener72'||panel==='review69'||panel==='warm69'){
+    // No diagnostic answer is routed to a user, a journal or a tool.
+    // These are separate synthetic intermediate inputs, never natural wins.
+    for(const sample of controlled){
+      const [row]=await auditDialogue(port,current,0,undefined,undefined,sample);
+      if(!row.controlled||row.raw[0]!==sample.draft)throw Error('Missing controlled draft');
+      appendFileSync(join(process.env.ARMAN_AUDIT_DIR,'controlled.jsonl'),JSON.stringify({id:sample.id,row})+'\n');
+    }
   }
   return results;
 }

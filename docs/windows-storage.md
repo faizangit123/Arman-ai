@@ -1,6 +1,6 @@
 # Windows storage for Arman V6
 
-**[Preserve meaning in Hinglish](NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Keep synthetic memory snapshots, alternative wordings and local model traces on D outside Git. Publish only redacted findings. Preserve the current D-drive model, SDK and cache paths.
+**[Grounded language generation](NATURAL_CONVERSATION.md#grounded-language-generation)** Keep frozen source snapshots, synthetic comparison inputs, model caches and review packages on D. Exclude local outputs and personal conversation data from publication.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Use D for temporary model artifacts, benchmarks and build caches. Record contention explicitly. Keep raw transcripts, private identifiers and weights outside Git and avoid competing large model processes.
 

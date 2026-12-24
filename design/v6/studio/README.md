@@ -1,6 +1,6 @@
 # V6 character production files
 
-**[Preserve meaning in Hinglish](../../../docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Follow confirmed playback of the selected language. Keep character timing independent of draft length and model repair attempts.
+**[Grounded language generation](../../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Preview real approved replies of different lengths. Keep demonstration dialogue out of runtime prompts and report simulated delivery separately from phone speech.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Exercise an interrupted multilingual sequence with out-of-order results. Compare studio cues with actual runtime playback before recording acceptance.
 

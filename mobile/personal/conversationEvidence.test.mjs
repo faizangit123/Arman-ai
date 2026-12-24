@@ -397,3 +397,50 @@ test('an adjacent pronoun revision must name the activity and be explicitly sele
   assert.equal(select('He booked a ticket on Thursday.','s2'),undefined);
   assert.equal(select('Rita is skating on Thursday.','s2'),undefined);
 });
+
+test('relationship and name stay outside the event object after an unanswered statement',()=>{
+  const day=t=>['Monday','Wednesday','Sunday'].flatMap((w,i)=>t.includes(w)?[i]:[]);
+  const statement=(body,i)=>({body,role:'user',listenerOnly:true,listenerScope:'active',at:50+i,validUntil:900050+i});
+  const q='What does Leena bake and on what day?';
+  for(const sentence of ['My sister Leena is baking muffins on Monday.',
+    'My sister Leena bakes muffins on Monday.', 'Leena, my sister, is baking muffins on Monday.']){
+    const rows=[sentence,'My friend Arun is baking biscuits on Sunday.'].map(statement);
+    const lookup=listenerRecall(JSON.parse(JSON.stringify(rows)),q,100,undefined,day);
+    const pick=object=>JSON.stringify({mode:'recall',actor:'Leena',choice:'s1 | '+object,changes:''});
+    assert.deepEqual(lookup.schema.properties.choice.enum,['','s1 | muffins']);
+    assert.equal(lookup.select(pick('Leena'),day,100),undefined);
+    const result=lookup.select(pick('muffins'),day,100);
+    assert.equal(result.event.relationship,'sister');
+    assert.deepEqual(result.current.map(s=>[s.owner,s.value,s.turn]),[['Leena','muffins',1],['Leena','Monday',1]]);
+    assert.equal(lookup.select(pick('muffins'),day,900050),undefined);
+    assert.equal(listenerRecall(withoutDialogue(rows),q,105,'recall',day),undefined);
+    const different=listenerRecall([rows[0],{...rows[1],listenerScope:'other'}],q,100,'recall',day);
+    assert.equal(different.select(pick('muffins'),day,100),undefined);
+  }
+  const a=listenerRecall(['My aunt Mita will teach drawing on Sunday.',
+    'My aunt Mita will teach singing on Wednesday.'].map(statement),'Which day did Mita choose?',100,'recall',day);
+  assert.equal(a.ambiguousDay,true);
+  assert.equal(a.select(JSON.stringify({mode:'recall',actor:'Mita',choice:'s1 | drawing',changes:''}),day,101),undefined);
+});
+
+test('one participant with a shared action needs a unique object or day, even across languages',()=>{
+  const at=5000,until=at+900000;
+  const rows=['My cousin Avi will buy a red kite on Monday.','My cousin Avi will buy a silk scarf on Saturday.']
+    .map((body,i)=>({role:'user',body,listenerScope:'a',at:at+i,validUntil:until+i}));
+  const days=s=>s.toLowerCase().match(/monday|saturday/g)??[];
+  const lookup=q=>listenerRecall(rows,q,at+8,'recall',days);
+  const recall=(choice,changes='')=>JSON.stringify({mode:'recall',actor:'Avi',choice,changes});
+  for(const q of ['What will Avi buy and when?','Avi kya khareedega aur kab?']){
+    const ambiguous=lookup(q);
+    assert.equal(ambiguous.ambiguousDay,true);
+    assert.equal(ambiguous.select(recall('s1 | red kite'),days,at+9),undefined);
+  }
+  const specific=lookup('What will Avi buy on Monday?');
+  assert.deepEqual(specific.select(recall('s1 | red kite'),days,at+9).current.map(s=>s.value),['red kite','Monday']);
+  assert.equal(specific.select(recall('s2 | silk scarf'),days,at+9),undefined);
+  assert.equal(specific.select(recall('s1 | red kite','s2'),days,at+9),undefined);
+  const object=lookup('Avi silk scarf kis din lega?');
+  assert.equal(object.select(recall('s2 | silk scarf'),days,at+9).current[1].value,'Saturday');
+  assert.equal(object.select(recall('s2 | silk scarf'),days,until+1),undefined);
+  assert.equal(lookup('Will Avi buy the red kite on Saturday?').ambiguousDay,true);
+});

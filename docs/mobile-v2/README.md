@@ -1,6 +1,6 @@
 # Android requirements and earlier V2 decisions
 
-**[Preserve meaning in Hinglish](../NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Apply current V6 recall and language requirements to earlier route references. Treat sample copy as illustration and allow natural wording that preserves the same meaning.
+**[Grounded language generation](../NATURAL_CONVERSATION.md#grounded-language-generation)** Exercise full spoken answers in English and Hinglish across the Android surfaces. Compare actual phone output separately from the revision 75 workstation findings.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Apply current V6 reasoning, memory and delivery criteria to retained journeys. Keep historical flows as regression examples and verify new utterances through the production path.
 

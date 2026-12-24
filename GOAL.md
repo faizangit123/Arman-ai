@@ -1,6 +1,6 @@
 # Arman AI | Voice-first Android assistant
 
-**[Preserve meaning in Hinglish](docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Arman should remember the right event and keep the useful idea when changing languages. A listener who asks in Hinglish should receive a natural, accurate answer without having to repeat the request.
+**[Grounded language generation](docs/NATURAL_CONVERSATION.md#grounded-language-generation)** A listener who asks what someone will bring should hear the complete item from the correct plan, even after a correction or language switch. Generate natural, useful answers from evidence without canned dialogue.
 
 **[Reasoning, memory and dynamic tasks](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** A user can revise one fact, switch language and ask for several things at once. Arman remembers who said what, keeps unchanged details, respects privacy and reports verified outcomes naturally. Judge the model by its contribution on unseen requests and actual delivered replies.
 

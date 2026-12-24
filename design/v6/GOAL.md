@@ -1,6 +1,6 @@
 # Arman AI Android goal
 
-**[Preserve meaning in Hinglish](../../docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** The companion should answer naturally in the listener’s language without losing useful content. Let people correct a plan and return to it without repeating known information.
+**[Grounded language generation](../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** The companion should answer naturally and keep the details the listener asked for. Preserve the approved V6 visual direction while evaluating complete spoken turns.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** A spoken correction should update only the intended task. The companion should remember unaffected details and respond naturally in the current language without requiring command syntax.
 

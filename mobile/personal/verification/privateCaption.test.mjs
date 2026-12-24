@@ -56,11 +56,11 @@ test('mixed advice review can recover a useful step once without replaying a pla
       const sample=JSON.parse(params.messages.at(-1).content);
       assert.equal(sample,drafts===1?first:repair);
       assert.ok(!req.body.includes(fixture.ask));
-      content=JSON.stringify({register:sample===first?'english':'roman_hindi'});
+      content=JSON.stringify({...fields.fluency?{fluency:'natural'}:{},register:sample===first?'english':'roman_hindi'});
     }else if(fields?.verdict){
       reviews++;
-      assert.equal(drafts,2);
-      content='{"contribution":"practical step","verdict":"supported"}';
+      assert.equal(drafts,reviews);
+      content=JSON.stringify({...fields.methods?{methods:'compatible'}:{},contribution:'practical step',verdict:'supported',...fields.fidelity?{fidelity:'same'}:{}});
     }else{
       content=++drafts===1?first:repair;
     }
@@ -73,5 +73,6 @@ test('mixed advice review can recover a useful step once without replaying a pla
   assert.equal(r.published,repair);
   assert.ok(r.registerVerdicts.includes('english'));
   assert.equal(r.route.delegations,0);
-  assert.deepEqual([plans,drafts,reviews],[1,2,1]);
+  assert.equal(r.rewrite,repair);
+  assert.deepEqual([plans,drafts,reviews],[1,2,2]);
 });

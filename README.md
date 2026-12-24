@@ -1,6 +1,6 @@
 # Arman AI
 
-**[Preserve meaning in Hinglish](docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Current work focuses on recovering valid memories and rephrasing useful English answers in natural Hinglish. The on-device model should preserve the practical step, people, dates and constraints. Real-model and handset quality remain under evaluation.
+**[Grounded language generation](docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Revision 75 sometimes finds the right memory and still leaves the question unanswered. The next release should preserve complete details and practical advice in naturally generated Hinglish. Phone verification remains open.
 
 **[Reasoning, memory and dynamic tasks](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** The active V6 work focuses on genuine on-device reasoning, corrected conversational memory, natural Hinglish and flexible parallel tasks. Revision 28 matched 12/15 structured targets with Qwen3 and 11/15 with proposals disabled. All three compound requests and two of three final recalls remain unresolved in that workstation trial.
 

@@ -1,6 +1,6 @@
 # Real conversation and verified execution
 
-**[Preserve meaning in Hinglish](NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Keep receipts, approval and action state authoritative. Reformulate only the supported explanation. A language repair must never submit a form, place a call, disclose data or repeat an external action.
+**[Grounded language generation](NATURAL_CONVERSATION.md#grounded-language-generation)** Preserve the actual target, result and outstanding steps when reporting an action. A missing detail in a reply calls for a wording repair using the receipt. Never repeat the action to regenerate speech.
 
 These are open requirements for the approved V6 Android app. Use the existing TALK, LLM, INT, MULTI, MODEL, LIVE and WEB work. Keep the current code and earlier evidence. The [resume record](../ASTRA_CHECKLIST.md#resume-record) tracks each outcome separately.
 

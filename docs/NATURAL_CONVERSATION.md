@@ -1,8 +1,44 @@
 # Natural conversation and implied requests
 
+## Grounded language generation
+
+REAL-67 through REAL-72 set the immediate implementation order. In the [revision 75 comparison](PHONE_MODEL_CATALOGUE.md#revision-75-independent-comparison), the selector found a valid event but both drafts repeated the question and omitted the object. A correct memory selection is only one step. The listener must receive a complete, accurate answer in the requested language.
+
+### REAL-67 · Trace the regression through delivery
+
+Follow a real turn through App.resolveQuestion, understanding.resolveDecision, conversationEvidence.listenerRecall and onDevice.localChat. Record which details were requested, the selected source and revision, which details reached the writer, what was missing from each candidate and what the listener received. Use synthetic inputs and minimal diagnostic identifiers. Do not log private reasoning or personal history.
+
+Distinguish an unresolved event, missing evidence in the writer input, a question echo, a false rejection of a correct answer, a missed deadline and lost delivery. If selection was correct, fix the first downstream error without weakening source checks. Retain the earlier successful corrected-plan and relative recalls. Keep the existing retirement of stale facts, interruption and private history protections.
+
+### REAL-68 · Separate what to say from how to say it
+
+Build a shared representation of the answer for generation and repair. Use the selected on-device model to understand intent and references. Keep trusted evidence distinct from the user's request and from model guesses. For recall, carry the relevant person, action, complete object, time, status and any supported correction, with source identifiers. Identify which details the user actually asked for. For advice, carry the original concern, desired effect, outcome to avoid, practical constraints and a feasible step.
+
+Give the writer the minimum authorized context to express that answer freely. Make it clear which text is the question and which evidence supplies the answer. Compare the new generation path with revision 75 on identical snapshots. Avoid fixed sentence skeletons, example names in prompts, hardcoded conversational routes, phrase-to-answer tables and benchmark-specific exceptions. Keep deterministic safety, action authority, arithmetic, receipts and privacy independent of generated prose.
+
+### REAL-69 · Recover an incomplete answer
+
+Check the meaning of the candidate against the requested details and their joint event. A question echo, an omitted object or a weekday attached to the wrong action fails. Permit equivalent phrasing and valid inflections. When a known fact is missing, keep the same authorized evidence and supply the specific omission for one bounded regeneration. Do not repeat the planner, retrieve unrelated memories, invoke a tool or replay a side effect. Recheck source validity at delivery. If a source expires or the user changes the plan, discard stale wording. Ask a focused question only if the underlying evidence is genuinely ambiguous.
+
+### REAL-70 · Make Hinglish useful and natural
+
+Follow the person's tone, preferred script and ordinary mix of Hindi and English. Preserve grammatical person, tense, case, names, complete objects, quantities, dates and negation. A change of script alone is insufficient. Answer the question directly in language that sounds natural aloud. Prefer natural phrasing over literal translation. If a supported English step needs a Hinglish rewrite, preserve its action and effect. Do not translate a defective claim into fluent misinformation.
+
+For advice, independently check whether the proposed action helps the original problem under the user's constraints. Test near-identical prompts with opposite desired effects. Review the actual words for practicality and fluency separately from factual correctness. Avoid treating a model's self-approval or a matching keyword as proof.
+
+### REAL-71 · Demonstrate improvement on unseen turns
+
+Freeze the revision 75 source and a fresh evaluation set before editing. Keep the five known cases as regressions only. Vary the order of people and events, ask about one or several attributes, use different relationships, change one item without changing its day, and return after an unrelated turn, interruption or permitted restore. Include underdetermined questions, revoked facts, constraints, everyday advice and natural language switches.
+
+Use the [paired comparison](#raw-model-and-app-comparison) with matching model, history and settings. Compare revision 75, the revised handler, raw generation, first draft, repair and actual delivered answer. Retain planner-disabled and inference-disabled controls. Report per-language denominators for correct selection, complete answers given correct selection, overall complete recall, practical advice, fluency, unsupported claims, nonanswers, false rejections and timing. Count a displayed limitation separately from a direct answer. Report gains, regressions and ties. A flat direct-reply count cannot establish better generation.
+
+### REAL-72 · Close the listener loop
+
+Check that only the approved reply reaches captions and speech once, including across app and floating surfaces. Preserve transient privacy, permitted memory, cancellation and interruption. Verify the source identity of any rebuilt Full and Shared review packages. Separate workstation generation, emulator rendering and actual ARM64 audio with the PC off. Keep missing observations open and continue independent V6 work during builds.
+
 ## Preserve meaning in Hinglish
 
-REAL-61 through REAL-66 set the next implementation order. The [revision 64 follow-up](PHONE_MODEL_CATALOGUE.md#revision-64-independent-check) exposed two separate failures. A useful suggestion in the wrong language can be lost after generation. A remembered fact can be lost before any answer is drafted. Trace and fix both in the production handler.
+REAL-61 through REAL-66 remain active within the current generation work. The [revision 64 follow-up](PHONE_MODEL_CATALOGUE.md#revision-64-independent-check) exposed two separate failures. A useful suggestion in the wrong language can be lost after generation. A remembered fact can be lost before any answer is drafted. Trace and fix both in the production handler.
 
 ### REAL-61 · Separate meaning from language
 

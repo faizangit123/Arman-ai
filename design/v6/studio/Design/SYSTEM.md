@@ -1,6 +1,6 @@
 # Screen and component specification
 
-**[Preserve meaning in Hinglish](../../../../docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Bind captions, speech and character state to one approved response. Handle variable-length language changes without presenting internal drafts or duplicating turns.
+**[Grounded language generation](../../../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Keep the caption, speech and companion bound to one approved turn. Handle bilingual wrapping and cancellation without exposing intermediate wording.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Support variable task counts with individually addressable status and recovery controls. A local clarification cannot hide a verified result from an unrelated branch.
 

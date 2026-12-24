@@ -354,3 +354,37 @@ def correction_continuity(read, prompt, register):
                 original_day_visible=True, stable_visible_answer=True, prior_reply_visible=True,
                 inference='unverified', interruption='unverified', audio='unverified',
                 naturalness='unverified', pc_off='unverified', event_meaning='unverified')
+
+
+def transient_continuity(read, prompt, register):
+    """Visible-only synthetic test. Neither disk deletion nor sound is inferred."""
+    question = {
+        'en': 'Group call sound is muffled. No other headset available. What might help?',
+        'mixed': 'Group call mein awaaz halki hai. Doosra headset nahi hai. Kya karun?',
+        'hi': 'कॉल में आवाज़ धीमी है. दूसरा हेडसेट नहीं है. क्या करूँ?',
+    }[register]
+    prompt('Use an empty synthetic conversation. Ask “'+question+'” and open Live transcript during playback. Press Enter while words are visible. ')
+    pid, token, live = read()
+    if not pid or not token or 'Live transcript' not in live or live.count('Arman') != 1:
+        return None
+    index = live.index('Arman')+1
+    if index >= len(live) or 'Task details' in live or 'Partial result' in live:
+        return None
+    visible = normalized(live[index])
+    if len(visible.split()) < 3 or visible in normalized(question) or visible == 'return to voice':
+        return None
+    for restart in (False, True):
+        prompt('After restarting the app, open the empty Conversation history and press Enter. ' if restart else
+               'Finish playback. Open Conversation history on the same surface and press Enter. ')
+        process, window, labels = read()
+        if not process or not window or (process == pid) == restart:
+            return None
+        if not restart and token != window:
+            return None
+        if 'Conversation history' not in labels or 'New conversation' not in labels:
+            return None
+        joined = normalized(' '.join(labels))
+        if visible in joined or normalized(question) in joined or 'Arman' in labels or 'You' in labels:
+            return None
+    return dict(register=register, visible_only_during_playback=True, history_empty_after_restart=True,
+                speech='unverified', rewrite='unverified', private_storage='unverified', pc_off='unverified')

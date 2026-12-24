@@ -1,6 +1,6 @@
 # Arman AI · V6 design handoff
 
-**[Preserve meaning in Hinglish](../../../docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Allow longer Hinglish rephrasings to wrap naturally while retaining complete details. Check accessibility text sizes without imposing fixed words or sentence lengths.
+**[Grounded language generation](../../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Review flexible caption widths and larger type with natural bilingual answers. Keep the full item and qualifying detail accessible on narrow screens.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Verify the approved V6 layout with an unpunctuated multi-part request, a short Hinglish clarification and a corrected Hindi answer on small and large screens.
 

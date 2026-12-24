@@ -1,6 +1,6 @@
 # V6 Android implementation notes
 
-**[Preserve meaning in Hinglish](../../docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Pass the approved final wording and current turn identity to speech, captions and motion. A rewrite belongs to the original turn and must not create a second response or receipt.
+**[Grounded language generation](../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Pass one approved answer and its speech timing to both surfaces. Keep incomplete attempts private and support variable lengths without truncating the requested detail.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Pass the current goal, owner, fact revision and evidence status into the overlay. On return, reconcile superseded actions before displaying a completion state.
 

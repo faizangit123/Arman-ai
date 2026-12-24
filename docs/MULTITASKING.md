@@ -1,6 +1,6 @@
 # Many tasks in one voice conversation
 
-**[Preserve meaning in Hinglish](NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** When rewriting progress in Hinglish, preserve each participant, task, status and outstanding approval. Cancel stale wording after a correction. A language retry cannot rerun a task or change a sibling result.
+**[Grounded language generation](NATURAL_CONVERSATION.md#grounded-language-generation)** Bind each generated answer to its task and evidence revision. A correction in one conversation must invalidate its stale drafts while unrelated tasks continue. Language repair cannot replay an action.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Validate a variable number of proposed tasks with explicit dependencies. Prevent duplicate or cyclic work, run unrelated reads together and retain sibling results when a user cancels, corrects or retries one branch.
 

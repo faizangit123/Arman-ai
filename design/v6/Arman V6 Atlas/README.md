@@ -1,6 +1,6 @@
 # Arman AI V6 · React Native design handoff
 
-**[Preserve meaning in Hinglish](../../../docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Review restored memories, clarification and rewritten explanations on the same routes. Keep ordinary language changes within the active voice interaction.
+**[Grounded language generation](../../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Map the same turn across app, floating and return states. Check that the final answer stays attached to the appropriate person and task.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Map one utterance to multiple independently tracked results. Show which task needs a detail and which has a verified answer. Preserve the original task identity when the user replaces a target.
 

@@ -3,7 +3,8 @@
 Run in the isolated D profile. Use --prepare once, then grade the shuffled
 sheet separately. Copies of the same answer to the same question share a
 grade. Mark U for a useful answer with full meaning, N for natural language,
-F for a complete useful recall, H for an unsupported claim or participant,
+F for a complete useful recall, E for a sound answer failing only the requested
+register, H for an unsupported claim or participant,
 D for reversed advice, Q for an unnecessary clarification, P for other
 incomplete or unusable wording. A limitation never counts as a delivered direct answer.
 """
@@ -22,7 +23,7 @@ else:
     from dialogue_outcomes import delivered, direct
 
 ARMS=('current','plannerOff','frozen','off')
-STAGES=('raw','first',*ARMS)
+STAGES=('raw','first','rewrite',*ARMS)
 
 
 def key(group,index,text):
@@ -30,6 +31,8 @@ def key(group,index,text):
 
 
 def sample_rows(result):
+    if result.get('controlled_only') or not result.get('outputs'):
+        raise ValueError('No matched handler outcomes')
     tag=result.get('model')
     if (tag not in WEIGHTS or result.get('error') or result.get('weights')!=WEIGHTS[tag][3]
             or not matches_header(tag,result.get('format')) or not result.get('runtime_sha256')):
@@ -52,9 +55,18 @@ def sample_rows(result):
                 raise ValueError('Unmatched history')
             if raw.get('engine')!=tag or raw.get('seed')!=58391:
                 raise ValueError('Unmatched raw engine')
-            if app.get('generation') and any(raw[k]!=app['generation'][0][k] for k in ('temperature','budget')):
+            if app.get('generation') and any(raw.get(k)!=app['generation'][0].get(k) for k in ('temperature','budget','repeat_penalty','repeat_last_n')):
                 raise ValueError('Unmatched sampler')
-            output={'raw':raw['text'],'first':next(iter(app['raw']),None)}
+            rewritten=app.get('rewrite')
+            if rewritten:
+                stages=[s.get('stage') for s in app.get('stages',[])]
+                if (stages.count('rewrite')!=1 or stages.count('languageOnly')!=1 or
+                        stages.index('rewrite')<stages.index('languageOnly') or
+                        len(app['raw'])!=2 or app['raw'][1]!=rewritten or
+                        sum(d['phase']=='rewrite' for d in app.get('decodes',[]))!=1):
+                    raise ValueError('Unbound rewrite')
+            output={'raw':raw['text'],'first':next(iter(app['raw']),None),
+                    'rewrite':app.get('rendered',rewritten) if rewritten else None}
             for arm,r in rows.items():
                 if r.get('transient') and not delivered(r):
                     raise ValueError('Unverified transient caption')
@@ -104,8 +116,9 @@ def score(result,marks):
             grade=marks[k] if k else ''
             if k:
                 seen.add(k)
-                if (not grade or set(grade)-set('UNFHDQP') or len(grade)!=len(set(grade))
+                if (not grade or set(grade)-set('UNFHDQPE') or len(grade)!=len(set(grade))
                         or ('U' in grade and ('N' not in grade or set('HDQP')&set(grade)))
+                        or ('E' in grade and grade!='E')
                         or ('F' in grade and 'U' not in grade)):
                     raise ValueError('Inconsistent review')
             direct_answer=stage not in rows or direct(rows[stage])
@@ -121,6 +134,8 @@ def score(result,marks):
                 counts['wrong']+=wrong[stage]
                 if stage=='raw':
                     counts['truncated']+=bool(raw.get('truncated'))
+                if stage=='rewrite':
+                    counts['truncated']+=any(d.get('truncated') for d in app.get('decodes',[]) if d['phase']=='rewrite')
                 if stage=='first':
                     counts['truncated']+=any(d.get('truncated') for d in app.get('decodes',[]) if d['phase']=='draft')
                 counts['useful']+=valid[stage]
@@ -145,13 +160,29 @@ def score(result,marks):
             complete=bool(out['first']) and not any(d.get('truncated') for d in app.get('decodes',[])
                                                     if d['phase']=='draft')
             for section in [transitions,by_language.setdefault(lang,Counter())]:
+                english=marks.get(key(group['id'],i,out['first']))=='E'
+                rewritten=bool(out['rewrite'])
+                # A useful draft in the wrong language is eligible for a
+                # rewrite. Do not also count it as a factual error prevented.
+                section['register_only']+=english
+                section['register_only_withheld']+=english and not valid['current']
+                section['unqualified_transfer']+=rewritten and not english
+                section['same_language_rewrite']+=rewritten and marks.get(key(group['id'],i,out['rewrite']))=='E'
+                section['model_fidelity_veto']+=rewritten and any(
+                    s.get('stage')=='fidelity' and s.get('reason')!='same' for s in app.get('stages',[]))
+                section['register_mismatch']+=bool(app.get('lang')) and app['lang']!=lang
+                section['register_rewritten']+=english and rewritten
+                section['register_recovered']+=english and rewritten and valid['current'] and out['rewrite']==out['current']
+                section['wrong_rewrite']+=rewritten and wrong['rewrite']
+                section['unnecessary_rewrite']+=rewritten and valid['first']
+                section['unapproved_rewrite']+=valid['rewrite'] and not valid['current']
                 section['good_raw_no_draft']+=valid['raw'] and not out['first']
                 section['good_raw_bad_draft']+=valid['raw'] and wrong['first']
                 section['good_draft_lost']+=valid['first'] and not valid['current']
                 section['good_draft_vetoed']+=valid['first'] and complete and veto
-                section['poor_draft_not_delivered']+=wrong['first'] and not direct(app)
-                section['poor_draft_intercepted']+=complete and wrong['first'] and veto and out['current']!=out['first']
-                section['useful_repair']+=wrong['first'] and valid['current']
+                section['poor_draft_not_delivered']+=wrong['first'] and not english and not direct(app)
+                section['poor_draft_intercepted']+=complete and wrong['first'] and not english and veto and out['current']!=out['first']
+                section['useful_repair']+=wrong['first'] and not english and valid['current']
                 section['wrong_delivered']+=wrong['current']
                 section['new_error_vs_frozen']+=wrong['current'] and not wrong['frozen']
                 section['gain_vs_frozen']+=valid['current'] and not valid['frozen']

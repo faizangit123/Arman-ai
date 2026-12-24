@@ -1,6 +1,6 @@
 # Online-first research and real-time conversation
 
-**[Preserve meaning in Hinglish](NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Rephrase supported live findings while retaining freshness, scope and uncertainty. A change in wording alone must not launch another search or advertise a previous result as newly verified.
+**[Grounded language generation](NATURAL_CONVERSATION.md#grounded-language-generation)** Keep the time, scope and uncertainty of live evidence intact through Hinglish generation. Recheck freshness before delivery and avoid another network action solely to change wording.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep the private conversation on the phone while a public lookup runs independently. Surface partial results accurately and refresh only branches whose evidence is missing or outdated.
 

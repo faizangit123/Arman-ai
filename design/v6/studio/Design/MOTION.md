@@ -1,6 +1,6 @@
 # Motion, rig and physical direction
 
-**[Preserve meaning in Hinglish](../../../../docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Keep listening and processing motion separate from speaking. Start speech cues only on approved playback and cancel cues from superseded replies.
+**[Grounded language generation](../../../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Use the approved utterance and its real speech boundaries for animation. Never time a gesture to a fixed example phrase or an internal draft.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Tie speech motion to the active audio turn. A late branch can update its result without restarting an old speaking animation. Preserve reduced-motion behavior.
 

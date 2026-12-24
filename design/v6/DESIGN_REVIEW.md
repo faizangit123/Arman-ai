@@ -1,6 +1,6 @@
 # Arman AI design review
 
-**[Preserve meaning in Hinglish](../../docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Compare the meaning of the approved utterance with visible words and actual playback. Check that wrapping never hides a condition, negation, name, date or unit.
+**[Grounded language generation](../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Check that the requested detail survives in the audible answer and the visible caption. Review idiomatic wording independently from the accuracy of the facts.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Review whether a correction is reflected in every visible and spoken answer. Flag wrong actors, stale subjects, ignored requests and missing replies even when validators pass.
 

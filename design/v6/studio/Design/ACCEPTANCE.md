@@ -1,6 +1,6 @@
 # Android comparison and acceptance
 
-**[Preserve meaning in Hinglish](../../../../docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Verify no speaking animation or caption starts for a discarded English draft. On repair, motion and approved Hinglish playback begin together and stop on interruption.
+**[Grounded language generation](../../../../docs/NATURAL_CONVERSATION.md#grounded-language-generation)** Test a late correction, a mid-answer interruption and a language switch. Confirm only the current supported response reaches the listener once.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Fail review when an answer recalls a replaced topic, attributes the listener’s plan to Arman or presents a pending branch as complete. Verify interruption on actual audio.
 

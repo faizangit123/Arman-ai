@@ -864,6 +864,10 @@ test('source extraction differentiates a present update and a later multilingual
     const phone=handset(params=>{
       if(params.response_format){
         if(params.response_format.json_schema.schema.properties.verdict)return JSON.stringify({verdict:'supported'});
+        if(params.response_format.json_schema.schema.properties.fluency){
+          assert.equal(JSON.parse(params.messages.at(-1).content),output);
+          return JSON.stringify({register:'roman_hindi',fluency:'natural'});
+        }
         assert.ok(!params.response_format.json_schema.schema.properties.mode.enum.includes('update'));
         return JSON.stringify({mode:'recall',owner1:'listener',s1:'design',s2:'robotics'});
       }
@@ -874,7 +878,7 @@ test('source extraction differentiates a present update and a later multilingual
     const delivered=[];
     await phone.state().localChat(input,prior,value=>delivered.push(value),true,undefined,language);
     assert.deepEqual(delivered,[output]);
-    assert.equal(phone.calls.filter(step=>step.startsWith('invoke')).length,3);
+    assert.equal(phone.calls.filter(step=>step.startsWith('invoke')).length,language==='mixed'?4:3);
   }
   const phone=handset(params=>{
     if(params.response_format)return JSON.stringify({mode:'update',actor:'listener',owner1:'listener',s1:''});
@@ -1058,8 +1062,8 @@ test('direct mixed repair keeps the private goal out of captions',async()=>{
   let writes=0;
   const engine=handset(p=>{
     const fields=p.response_format?.json_schema.schema.properties;
-    if(fields?.register)return JSON.stringify({register:'english'});
-    if(fields?.verdict)return JSON.stringify({contribution:'practical step',verdict:'supported'});
+    if(fields?.register)return JSON.stringify({...fields.fluency?{fluency:'natural'}:{},register:writes===1?'english':'roman_hindi'});
+    if(fields?.verdict)return JSON.stringify({...fields.methods?{methods:'compatible'}:{},contribution:'practical step',verdict:'supported',...fields.fidelity?{fidelity:'same'}:{}});
     if(p.response_format?.json_schema.schema.properties.seek)
       return JSON.stringify({seek:'improve lighting',avoid:'glare',constraint:''});
     writes++;
@@ -1155,6 +1159,8 @@ test('fluent but irrelevant mixed-language advice gets one local repair before d
   const phone=handset(params=>{
     if(params.response_format?.json_schema.schema.properties.seek)
       return JSON.stringify({seek:'start sketching',avoid:'',constraint:''});
+    if(params.response_format?.json_schema.schema.properties.fluency)
+      return JSON.stringify({register:'roman_hindi',fluency:'natural'});
     if(params.response_format){
       assert.ok(params.response_format.json_schema.schema.properties.verdict);
       return JSON.stringify({...params.response_format.json_schema.schema.properties.contribution?{contribution:'practical step'}:{},verdict:++checks===1?'irrelevant':'supported'});
@@ -1173,7 +1179,9 @@ test('a changed constraint follows an unanswered user turn through local suggest
   const rows=[{role:'user',body:'I struggle to practise singing in my flat.',at,listenerScope:'local',listenerOnly:true,validUntil:at+900000}];
   const captions=[],trace=[];
   const engine=handset(params=>{
-    if(params.response_format)return JSON.stringify({verdict:'supported'});
+    const fields=params.response_format?.json_schema.schema.properties;
+    if(fields?.seek)return JSON.stringify({seek:'quiet practice',avoid:'noise',constraint:'in the flat'});
+    if(fields?.verdict)return JSON.stringify({effect:'effective',contribution:'practical step',verdict:'supported'});
     assert.match(JSON.stringify(params.messages),/singing/);
     assert.match(JSON.stringify(params.messages),/noise/i);
     assert.equal(params.response_format,undefined);
@@ -1293,7 +1301,7 @@ test('a cancelled startup cannot pass or quarantine a model when the native prob
 
 test('a supported meaning cannot approve an English-only answer in a mixed turn',async()=>{
   const engine=handset(params=>params.response_format?
-    JSON.stringify({register:'english'}):'Choose a thicker pen.');
+    JSON.stringify({...params.response_format.json_schema.schema.properties.fluency?{fluency:'natural'}:{},register:'english'}):'Choose a thicker pen.');
   const stages=[];
   await assert.rejects(engine.state().localChat('Line dark kaise karun?',[],()=>assert.fail('wrong register'),
     true,undefined,'mixed',(stage,why)=>stages.push([stage,why])),/Unverified/);
@@ -1439,7 +1447,7 @@ test('Roman and Devanagari constraints remain visible to the reviewer and never 
         assert.equal(input.question,ask);
         assert.equal(input.answer,answer);
         assert.match(p.messages[0].content,/unavailable option/);
-        return JSON.stringify({verdict:'supported'});
+        return JSON.stringify({...fields.effect?{effect:'effective',contribution:'practical step'}:{},verdict:'supported'});
       }
       drafts++;
       return answer;
@@ -1571,6 +1579,7 @@ test('a rejected advice draft cannot become an empty restatement merely through 
   let attempts=0;
   const phone=handset(p=>{
     const fields=p.response_format?.json_schema.schema.properties;
+    if(fields?.fluency)return JSON.stringify({fluency:'natural',register:'roman_hindi'});
     if(fields?.verdict){
       assert.ok(fields.contribution.enum.includes('none'));
       return JSON.stringify({contribution:'none',verdict:'supported'});
@@ -1617,7 +1626,7 @@ test('a repair in English is checked on its own before any mixed context can bia
       classified++;
       assert.equal(JSON.parse(p.messages.at(-1).content),sample);
       assert.doesNotMatch(JSON.stringify(p.messages),/band karun/);
-      return JSON.stringify({register:'english'});
+      return JSON.stringify({...fields.fluency?{fluency:'natural'}:{},register:'english'});
     }
     if(fields?.verdict)return JSON.stringify({verdict:'supported',contribution:'practical step'});
     return ++drafted===1?{text:'incomplete',stopped_limit:true}:sample;
@@ -1648,4 +1657,207 @@ test('context classification has a closed local schema and cannot open a normal 
   controller.abort();
   assert.equal(await api.contextualAdvice(q,signal),false);
   assert.ok(!phone.calls.some(x=>x==='remote'||x==='desktop'));
+});
+
+test('the supported draft is private and an added technique or quantity fails even with a positive language review',async()=>{
+  const original='Fold the corners inward to keep the papers together.';
+  for(const failure of ['semantic','quantity','constraint','wrong language']){
+    let drafts=0;
+    const stages=[];
+    const phone=handset(p=>{
+      const fields=p.response_format?.json_schema.schema.properties;
+      if(fields?.register)return JSON.stringify({...fields.fluency?{fluency:'natural'}:{},register:drafts===1||failure==='wrong language'?'english':'roman_hindi'});
+      if(fields?.verdict){
+        if(drafts===1)return JSON.stringify({...fields.methods?{methods:'compatible'}:{},contribution:'practical step',verdict:failure==='constraint'?'constraint':'supported'});
+        if(failure==='semantic'){
+          assert.equal(JSON.parse(p.messages.at(-1).content).original,original);
+          return JSON.stringify({contribution:'practical step',verdict:'supported',fidelity:'changed'});
+        }
+        return JSON.stringify({contribution:'none',verdict:'unsupported'});
+      }
+      if(++drafts===1)return original;
+      if(failure==='constraint')assert.ok(!JSON.stringify(p.messages).includes(original));
+      else assert.ok(p.messages.at(-1).content.includes(original));
+      return failure==='quantity'?'Kone 3 baar andar mod lo.':failure==='wrong language'?original:'Paper par clip laga lo.';
+    });
+    await assert.rejects(phone.state().localChat('Papers ko saath kaise rakhun?',[],()=>assert.fail('unverified draft'),
+      true,undefined,'mixed',stage=>stages.push(stage),'advice'),/Unverified/);
+    assert.equal(drafts,2);
+    assert.equal(stages.includes('rewrite'),failure!=='constraint');
+    assert.ok(!stages.includes('validated'));
+  }
+});
+
+test('voice withdrawal between support and language repair discards the late native result',async()=>{
+  const seen=[],events=[];
+  let release,arrived,attempt=0;
+  const ready=new Promise(r=>{arrived=r;});
+  const phone=handset(params=>{
+    const fields=params.response_format?.json_schema.schema.properties;
+    if(fields?.register)return JSON.stringify({register:'english'});
+    if(fields?.verdict)return JSON.stringify({...fields.methods?{methods:'compatible'}:{},contribution:'practical step',verdict:'supported'});
+    return ++attempt===1?'Place a towel under the bowl.':'Bowl ke neeche towel rakhiye.';
+  });
+  const api=phone.state();
+  api.voiceInUse(true);
+  const answer=api.localChat('Bowl phisal raha hai, kya karun?',[],line=>seen.push(line),
+    true,undefined,'mixed',stage=>{
+      events.push(stage);
+      if(stage==='rewrite'){
+        phone.hold(new Promise(r=>{release=r;}));
+        arrived();
+      }
+    },'advice');
+  await Promise.race([ready,answer]);
+  await new Promise(r=>setImmediate(r));
+  assert.equal(events.filter(s=>s==='rewrite').length,1);
+  api.voiceInUse(false);
+  release();
+  await assert.rejects(answer,/Interrupted/);
+  assert.deepEqual(seen,[]);
+  assert.ok(!events.includes('validated'));
+  assert.equal(api.currentPhone().answerTrace.completed,undefined);
+});
+
+test('a partly forbidden English suggestion cannot prime the follow-up even if judged useful',async()=>{
+  const original='Use tape or tie it with string.';
+  for(const methods of ['conflict','unclear',undefined]){
+    let attempts=0;
+    const stages=[];
+    const phone=handset(p=>{
+      const fields=p.response_format?.json_schema.schema.properties;
+      if(fields?.register)return JSON.stringify({register:'english'});
+      if(fields?.verdict){
+        assert.ok(fields.methods);
+        assert.ok(JSON.stringify(p.messages).includes(original));
+        return JSON.stringify({methods,contribution:'practical step',verdict:'supported'});
+      }
+      if(++attempts===1)return original;
+      assert.ok(!JSON.stringify(p.messages).includes(original));
+      assert.ok(!p.messages.some(m=>m.role==='assistant'));
+      return 'Which method?';
+    });
+    await assert.rejects(phone.state().localChat('Bundle kaise baandhu? Tape nahi hai.',[],
+      ()=>assert.fail('unverified suggestion'),true,undefined,'mixed',s=>stages.push(s),'advice'),/Unverified/);
+    assert.equal(attempts,2);
+    assert.ok(!stages.includes('languageOnly')&&!stages.includes('rewrite'));
+  }
+});
+
+test('single useful method without a restriction reaches one rewrite without inventing a second choice',async()=>{
+  const first='Put a heavy folder on the loose sheets.';
+  const answer='Loose sheets ke upar ek bhaari folder rakh dijiye.';
+  const spoken=[];
+  let attempts=0,checks=0;
+  const phone=handset(p=>{
+    const fields=p.response_format?.json_schema.schema.properties;
+    if(fields?.register)return JSON.stringify({...fields.fluency?{fluency:'natural'}:{},register:attempts===1?'english':'roman_hindi'});
+    if(fields?.verdict){
+      checks++;
+      assert.ok(!fields.methods);
+      const obj=JSON.parse(p.messages.at(-1).content);
+      assert.equal(obj.answer,checks===1?first:answer);
+      if(checks===2)assert.equal(obj.original,first);
+      return JSON.stringify({verdict:'supported',contribution:'practical step',...fields.fidelity?{fidelity:'same'}:{}});
+    }
+    if(++attempts===1)return first;
+    assert.ok(!p.messages.some(m=>m.role==='assistant'));
+    assert.ok(p.messages.at(-1).content.includes(first));
+    return answer;
+  });
+  await phone.state().localChat('Kaagaz ud rahe hain, koi idea?',[],line=>spoken.push(line),
+    true,undefined,'mixed',undefined,'advice');
+  assert.deepEqual([attempts,checks,spoken],[2,2,[answer]]);
+});
+
+test('a content repair with no fluent sentence fails before a positive support judgement',async()=>{
+  const heard=[],stages=[];
+  let checks=0;
+  const phone=handset(p=>{
+    const fields=p.response_format?.json_schema.schema.properties;
+    if(fields?.fluency){
+      assert.equal(p.messages.length,2);
+      assert.doesNotMatch(JSON.stringify(p.messages),/Glue nahi/);
+      return JSON.stringify({fluency:'broken',register:'roman_hindi'});
+    }
+    if(fields?.register)return JSON.stringify({register:'english'});
+    if(fields?.verdict){
+      checks++;
+      return JSON.stringify({methods:'conflict',verdict:'supported',contribution:'practical step'});
+    }
+    return checks?'Paper ke do parts ko se pehlu se jodu karte hain.':'Use glue to attach the pieces.';
+  });
+  await assert.rejects(phone.state().localChat('Glue nahi hai. Paper ke do parts ko kaise jodu?',[],
+    v=>heard.push(v),true,undefined,'mixed',(stage,why)=>stages.push([stage,why]),'advice'),/Unverified/);
+  assert.ok(stages.some(([s,r])=>s==='fluency'&&r==='broken'));
+  assert.equal(checks,1);
+  assert.deepEqual(heard,[]);
+});
+test('a supported idea is realized before Roman rendering and only the fully checked form is delivered',async()=>{
+  const heard=[];
+  let drafts=0,meaning=0;
+  const source='Put a book on the papers.';
+  const phone=handset(p=>{
+    const f=p.response_format?.json_schema.schema.properties;
+    if(f?.register)return JSON.stringify(f.fluency?{register:'roman_hindi',fluency:'natural'}:{register:'english'});
+    if(f?.verdict){
+      meaning++;
+      const payload=JSON.parse(p.messages.at(-1).content);
+      if(f.fidelity){
+        assert.equal(payload.original,source);
+        assert.equal(payload.answer,'kaaghaz par kitaab rakh deejiye.');
+      }
+      return JSON.stringify({verdict:'supported',contribution:'practical step',...f.fidelity?{fidelity:'same'}:{}});
+    }
+    if(++drafts===1)return source;
+    assert.ok(p.messages.every(m=>m.role!=='assistant'));
+    return 'काग़ज़ पर किताब रख दीजिये।';
+  });
+  await phone.state().localChat('Kaagaz ud rahe hain. Kya karun?',[],v=>heard.push(v),
+    true,undefined,'mixed',undefined,'advice');
+  assert.deepEqual([drafts,meaning,heard],[2,2,['kaaghaz par kitaab rakh deejiye.']]);
+});
+
+test('a supportive verdict cannot approve unrelated first advice or a clipped listener question',async()=>{
+  const seen=[],trace=[];
+  let drafts=0;
+  const engine=handset(p=>{
+    const f=p.response_format?.json_schema.schema.properties;
+    if(f?.fluency)return JSON.stringify({fluency:'natural',register:'roman_hindi'});
+    if(f?.verdict){
+      if(drafts===1){
+        assert.ok(f.effect.enum.includes('unrelated'));
+        return JSON.stringify({verdict:'supported',effect:'unrelated',contribution:'practical step'});
+      }
+      return JSON.stringify({verdict:'supported',contribution:'practical step'});
+    }
+    return ++drafts===1?'Aap darwaze ko paint kijiye.':'Aap files ko date se sort kijiye.';
+  });
+  await engine.state().localChat('Files arrange kaise karu?',[],v=>seen.push(v),true,undefined,'mixed',
+    (s,r)=>trace.push([s,r]),'advice');
+  assert.ok(trace.some(([s,r])=>s==='meaning'&&r==='no verified effect'));
+  assert.deepEqual(seen,['Aap files ko date se sort kijiye.']);
+  const clipped=handset(()=> 'Ye folders arrange kaise karu?');
+  await assert.rejects(clipped.state().localChat('Meri files aur ye folders arrange kaise karu without a cabinet?',[],
+    ()=>assert.fail('clipped echo'),true,undefined,'mixed'),/Unverified/);
+});
+
+test('the writer and reviewer see the same exact problem and full restriction',async()=>{
+  const q='Paint geela hai, kaise sukhaun without using heat?';
+  const heard=[],drafts=[];
+  const phone=handset(p=>{
+    const f=p.response_format?.json_schema.schema.properties;
+    if(f?.verdict){
+      const evidence=JSON.parse(p.messages.at(-1).content);
+      assert.equal(evidence.affected,'Paint geela hai');
+      assert.equal(evidence.question,q);
+      return JSON.stringify({effect:'effective',verdict:'supported',contribution:'practical step'});
+    }
+    drafts.push(p.messages.at(-1).content);
+    return 'Aap hawa aane ke liye khidki khol sakte hain.';
+  });
+  await phone.state().localChat(q,[],v=>heard.push(v),true,undefined,'mixed',undefined,'advice','Paint geela hai');
+  assert.equal(heard.length,1);
+  assert.equal(drafts.length,1);
+  assert.ok(drafts[0].includes(q)&&drafts[0].includes('"affected":"Paint geela hai"'));
 });

@@ -23,6 +23,46 @@ def fixture():
 
 
 class Review(unittest.TestCase):
+    def test_interventions_demand_the_same_first_draft_and_never_use_a_tool_or_journal(self):
+        from verification.local_candidate import intervention_inputs
+        prior=[dict(id=str(i),row=dict(controlled=True,engine='four',lang='mixed',history=0,raw=[str(i)]))
+               for i in range(3)]
+        candidate=copy.deepcopy(prior)
+        for item in candidate:
+            item['row']['engine']='2507'
+            item['row']['raw'].append('different reply')
+        expected=intervention_inputs(prior,'four')
+        self.assertEqual(intervention_inputs(candidate,'2507'),expected)
+        candidate[0]['row']['raw'][0]='different input'
+        self.assertNotEqual(intervention_inputs(candidate,'2507'),expected)
+        for change in [dict(saved=True),dict(route={'target':'phone'}),dict(engine='four'),dict(raw=[])]:
+            bad=copy.deepcopy(candidate)
+            bad[0]['row'].update(change)
+            with self.assertRaises(ValueError):
+                intervention_inputs(bad,'2507')
+
+    def test_controlled_review_drops_words_and_distinguishes_a_late_rewrite(self):
+        from verification.review_interventions import summarize
+        row=dict(stages=[dict(stage=s) for s in ['generate','languageOnly','rewrite']],
+                 decodes=[dict(phase='rewrite',ms=200)],raw=['private input','late output'],
+                 rewrite='late output',error='Voice response deadline exceeded',elapsed=9050)
+        [result]=summarize([dict(row=row)])
+        self.assertTrue(result['deadline'])
+        self.assertEqual(result['rewrite_ms'],200)
+        self.assertTrue(result['eligible'])
+        self.assertFalse(result['model_approved'])
+        self.assertNotIn('private input',str(result))
+        self.assertNotIn('late output',str(result))
+        for change in [dict(saved=True),dict(controlledApproved=True),dict(rewrite='different output'),
+                       dict(stages=row['stages']+[dict(stage='rewrite')])]:
+            with self.assertRaises(ValueError):
+                summarize([dict(row=dict(row,**change))])
+
+    def test_controlled_interventions_are_never_scored_as_paired(self):
+        for changes in [dict(controlled_only=True),dict(outputs=[])]:
+            with self.assertRaises(ValueError):
+                sheet(dict(fixture(),**changes))
+
     def test_blind_deduplication_and_inconsistent_settings(self):
         result=fixture()
         self.assertEqual(len(sheet(result)),3)
@@ -31,6 +71,22 @@ class Review(unittest.TestCase):
             broken['outputs'][0]['raw'][0][k]=bad
             with self.assertRaises(ValueError):
                 sheet(broken)
+
+    def test_only_bound_rephrasing_can_count_as_recovery(self):
+        result=fixture()
+        row=result['outputs'][0]['dialogue']['current'][0]
+        row.update(rewrite='final answer',stages=[dict(stage='languageOnly'),dict(stage='rewrite')],
+                   decodes=[dict(phase='draft',ms=10),dict(phase='rewrite',ms=22)])
+        row['raw'].append('final answer')
+        grades={r['key']:'E' if r['text']=='first draft' else 'UN' for r in sheet(result)}
+        self.assertEqual(score(result,grades)['changes']['register_recovered'],1)
+        row['returned']=False
+        report=score(result,grades)['changes']
+        self.assertEqual((report['register_recovered'],report['unapproved_rewrite']),(0,1))
+        self.assertEqual((report['register_only_withheld'],report['poor_draft_not_delivered']),(1,0))
+        row['raw'].append('third attempt')
+        with self.assertRaises(ValueError):
+            sheet(result)
 
     def test_withheld_draft_never_earns_a_delivery(self):
         result=fixture()

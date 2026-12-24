@@ -83,3 +83,21 @@ class ChangedSubject(unittest.TestCase):
         for options in (dict(pid=1),dict(token='other'),dict(prior=False),dict(changed='Earlier reply'),
                         dict(extra=['Arman']),dict(extra=['Partial result']),dict(extra=['Earlier check'])):
             self.assertIsNone(self.observe('en', **options))
+
+
+class TransientCaption(unittest.TestCase):
+    def collect(self, extra=(), restart=2, stale=False):
+        from verification.panel_evidence import transient_continuity
+        clean=['Conversation history','New conversation']
+        frames=iter([(1,'a',['Live transcript','Arman','Khirki band karke dekhiye']),
+                     (1,'z' if stale else 'a',clean),
+                     (restart,'b',clean+list(extra))])
+        return transient_continuity(lambda:next(frames),lambda _:None,'mixed')
+
+    def test_redacted_observation_is_not_storage_or_speech_proof(self):
+        report=self.collect()
+        self.assertNotIn('Khirki',str(report))
+        self.assertEqual(report['private_storage'],'unverified')
+        self.assertEqual(report['speech'],'unverified')
+        for invalid in [dict(extra=['Khirki band karke dekhiye']),dict(extra=['You']),dict(restart=1),dict(stale=True)]:
+            self.assertIsNone(self.collect(**invalid))
