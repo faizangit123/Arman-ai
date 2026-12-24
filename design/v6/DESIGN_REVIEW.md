@@ -1,6 +1,6 @@
 # Arman AI design review
 
-**[Contextual reasoning and language generation](../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Review a spontaneous clarification and advice in mixed-language speech. Check that the visible meaning survives wrapping, font scaling and interruption without scripted timing.
+**[Natural replies and multilingual models](../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Review free-form Hinglish at different text sizes. Check that wrapping preserves negation and the intended meaning, and that cancellation stops audio and captions together.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Review whether a correction is reflected in every visible and spoken answer. Flag wrong actors, stale subjects, ignored requests and missing replies even when validators pass.
 

@@ -1,8 +1,42 @@
 # Natural conversation and implied requests
 
+## Natural replies and multilingual models
+
+REAL-49 through REAL-54 set the next implementation order. Preserve the earlier V6 requirements and the [revision 53 evidence](PHONE_MODEL_CATALOGUE.md#revision-53-independent-check). Prioritize accurate, useful answers that sound natural when spoken. Track both unnecessary rejection and plausible but incorrect answers.
+
+### REAL-49 · Find what prevents a good answer
+
+Follow new synthetic turns through App.resolveQuestion, understanding.ts, conversationEvidence.listenerRecall, onDevice.localChat and delivery. Identify the first failure in purpose selection, retrieval, drafting, rejection, repair or playback. Distinguish a missing source from a correct source discarded by the selector. Reproduce the known lost relative and date, wrong advice direction and withheld Hinglish follow-ups as regressions. Do not put those cases in production prompts.
+
+Compare the same model and evidence with the current settings and with one style restriction changed at a time. Check forced sentence openings, literal word order, verb suffixes, script filters, sentence limits and language-specific word lists. Count useful drafts recovered, new factual errors, unnecessary clarifications, nonanswers and time to first useful response. Remove the restrictions shown to harm meaning or naturalness. A few correct replies cannot establish that every restriction is safe to remove.
+
+### REAL-50 · Give the model freedom to phrase answers
+
+Use structure where the program needs reliable data, including source references, decisions and tool arguments. Let the selected LLM generate conversational prose from the resolved intent and permitted evidence. Replace brittle phrasing rules with guidance on tone and brevity. Do not force a specific word order, exact translation, pronoun prefix or mix of languages when another form preserves the meaning. Remove scripted replies, phrase-to-intent shortcuts and example-specific exceptions. Keep explicit controls, authorization, privacy, verified receipts, exact calculations and cancellation deterministic. Preserve factual grounding and safe tool boundaries throughout the comparison.
+
+### REAL-51 · Reason about the user's goal
+
+Resolve the desired result separately from what the user wants to avoid. Track the obstacle, person, role, full object, action, time and relevant correction. Check whether the proposed advice actually moves toward that goal. Handle implicit requests, negation, quoted speech and follow-ups that change a single constraint. A personal claim requires authorized evidence from the right event. A practical new suggestion can be offered without claiming it already happened. Ask for clarification only when competing interpretations affect the answer or the action.
+
+Preserve a supported correction when a reply fails. Keep unrelated people and tasks separate across topic changes and permitted restoration. Verify each claim against the selected source and purpose. If a repair is needed, explain the discrepancy to the generator once without retrying any external action. Score the resulting meaning and count a withheld reply even if the first draft was poor.
+
+### REAL-52 · Generate natural Hinglish
+
+Follow the user's register across informal Roman Hindi, Devanagari, English and mixed turns. Preserve speaker perspective, tense, negation, politeness and the user's preferred script while allowing natural code switching. Give a practical answer to the latest obstacle. Avoid repeating the request, forced bilingual restatements or a generic acknowledgment. Compare direct Hinglish generation with the existing intermediate suggestion path on the same inputs. Check if meaning is lost between stages. Judge fluency, relevance and accuracy independently through review of the actual words. A model approving its own output is insufficient.
+
+### REAL-53 · Compare potentially stronger free multilingual models
+
+Run the [candidate comparison](ADAPTIVE_MODELS.md#multilingual-comparison) through the real app handler. Establish the wording change with the current engine first. Then hold the revised pipeline fixed while comparing eligible candidates. Record actual model identity, runtime, target device and measured tradeoffs. Preserve an available safe fallback and the user's selection. A larger model or a faster response does not by itself justify promotion.
+
+### REAL-54 · Verify gains on unfamiliar conversations
+
+Freeze fresh, disjoint conversations before making changes. Include near-identical requests with opposite desired outcomes, implicit needs, role and date swaps, corrections, permission refusals, interruptions and follow-ups after a missed answer. Keep regression examples separate. Compare the same state on the prior source, revised source, planner disabled and inference disabled. Rotate order. Report each language separately, including useful answers, full source-backed recall, advice direction, naturalness, unsupported statements, false rejections, withheld turns and cold and warm latency.
+
+Prefer blinded review of the responses and compare paired wins, losses and ties. Preserve existing successful recalls and safeguards. Confirm speech, captions, saved history and interruption on authorized ARM64 hardware with the PC off. Label simulations, emulator checks and untested paths separately. Keep the active checklist and next action current.
+
 ## Contextual reasoning and language generation
 
-REAL-43 through REAL-48 take priority over earlier sequencing. Keep the existing V6 experience and all open requirements. The [revision 47 comparison](PHONE_MODEL_CATALOGUE.md#revision-47-bound-event-panel) and [independent follow-up](PHONE_MODEL_CATALOGUE.md#revision-47-follow-up) show why delivering more replies is insufficient. A useful answer must resolve the actual request and sound natural when spoken.
+REAL-43 through REAL-48 remain open within the multilingual model and conversation work above. Keep the existing V6 experience and all open requirements. The [revision 47 comparison](PHONE_MODEL_CATALOGUE.md#revision-47-bound-event-panel) and [independent follow-up](PHONE_MODEL_CATALOGUE.md#revision-47-follow-up) show why delivering more replies is insufficient. A useful answer must resolve the actual request and sound natural when spoken.
 
 ### REAL-43 · Understand the meaning of the turn
 

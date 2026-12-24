@@ -1,6 +1,6 @@
 # Motion, rig and physical direction
 
-**[Contextual reasoning and language generation](../../../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Follow actual playback and pauses across scripts. Return to listening when interrupted and suppress callbacks from the cancelled utterance.
+**[Natural replies and multilingual models](../../../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Follow real timing and pauses in generated speech without relying on a fixed opening phrase. Cancel obsolete animation callbacks when playback stops.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Tie speech motion to the active audio turn. A late branch can update its result without restarting an old speaking animation. Preserve reduced-motion behavior.
 

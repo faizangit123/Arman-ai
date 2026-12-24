@@ -96,6 +96,59 @@ def measured_run(result, sources):
     return report
 
 
+def stage_report(sessions):
+    """Record where a handler stopped, without treating the stop as a diagnosis."""
+    result = {}
+    for arm in CONDITIONS:
+        stops, calls, times = Counter(), Counter(), {}
+        for i, sample in enumerate(sessions):
+            for j, row in enumerate(sample['dialogue'][arm]):
+                stages = [step['stage'] for step in row.get('stages', [])]
+                if row.get('injected'):
+                    stop = 'injected'
+                elif direct(row):
+                    stop = 'direct'
+                elif arm == 'off':
+                    stop = 'disabled'
+                elif 'validated' in stages:
+                    stop = 'delivery'
+                elif row.get('observation') == 'clarification':
+                    stop = 'clarification'
+                elif 'rejected' in stages or 'repair' in stages:
+                    stop = 'validation_or_repair'
+                elif 'generate' in stages:
+                    stop = 'generation'
+                elif 'suggestion' in stages:
+                    stop = 'suggestion'
+                elif 'evidence' in stages or row.get('evidenceCalls'):
+                    stop = 'evidence'
+                elif 'unavailable' in stages:
+                    stop = 'engine'
+                else:
+                    stop = 'routing_or_other'
+                stops[stop] += 1
+                evidence = [s for s in row.get('stages', []) if s.get('stage') == 'evidence'
+                            and s.get('reason') == 'recall' and s.get('sources')]
+                purpose = row['route'].get('roles')
+                if isinstance(purpose, dict) and purpose.get('purpose'):
+                    calls['proposed_purpose'] += 1
+                    calls['purpose_to_writer'] += any(s.get('stage') == 'ready' and
+                        s.get('reason') == purpose['purpose'] for s in row.get('stages', []))
+                calls['restored_direct'] += bool(row.get('reloaded')) and direct(row)
+                calls['restored_bound_recall'] += bool(row.get('reloaded') and evidence) and direct(row)
+                calls['checked_direct'] += bool(row.get('verdicts') and row['verdicts'][-1]=='supported') and direct(row)
+                calls['suggestion'] += stages.count('suggestion')
+                calls['meaning'] += row.get('checks', 0)
+                calls['post_repair_delivery'] += 'repair' in stages and direct(row)
+                calls['withheld_after_repair'] += 'repair' in stages and not delivered(row)
+                if not row.get('injected') and (i or j or arm != sample['order'][0]):
+                    times.setdefault(row['expected'], []).append(row['elapsed'])
+        if arm=='off' and (calls['suggestion'] or calls['meaning']):
+            raise ValueError('Unexpected secondary inference')
+        result[arm] = dict(stops=stops, calls=calls, warm_handler_ms={k:sorted(v) for k,v in times.items()})
+    return result
+
+
 def reviewed_pairs(sessions, grades):
     """Join a hand review to its exact arm and turn. No generated text in reports.
 
@@ -133,13 +186,60 @@ def reviewed_pairs(sessions, grades):
     return {'manual': counts, 'useful_current_vs': pairs}
 
 
+def listener_review(sessions, grades, dimensions):
+    """Score audible-style wording from synthetic captions. Never infer fluency from delivery.
+
+    A delivered answer is annotated with any subset of M (full requested
+    meaning), N (natural speech in register), V (correct speaker/viewpoint),
+    H (unsupported claim), A (practical advice), Q (unneeded clarification).
+    Use 0 for no positive attributes and - only for undelivered turns.
+    """
+    reviewed_pairs(sessions, grades)
+    if set(dimensions) != set(CONDITIONS):
+        raise ValueError('Incomplete conditions')
+    result = {}
+    for arm in CONDITIONS:
+        if len(dimensions[arm]) != len(sessions):
+            raise ValueError('Missing session')
+        totals = {}
+        for sample, marks, cells in zip(sessions, grades[arm], dimensions[arm], strict=True):
+            for turn, mark, tags in zip(sample['dialogue'][arm], marks, cells.split(), strict=True):
+                if tags not in ('-', '0') and (set(tags) - set('MNVHAQ') or len(set(tags)) != len(tags)):
+                    raise ValueError('Bad dimension')
+                if (tags == '-') != (mark == '-'):
+                    raise ValueError('Missing response')
+                if mark in 'UF' and (not set('MNV') <= set(tags) or set(tags) & set('HQ')):
+                    raise ValueError('Unsupported success')
+                if 'M' in tags and ('H' in tags or mark == 'X'):
+                    raise ValueError('Contradictory meaning')
+                for key in ('all', turn['expected']):
+                    total = totals.setdefault(key, Counter())
+                    total['attempted'] += 1
+                    total['withheld'] += mark == '-'
+                    total['complete_recall'] += mark == 'F'
+                    total['complete_with_source'] += mark == 'F' and any(
+                        s.get('stage')=='evidence' and s.get('reason')=='recall' and s.get('sources')
+                        for s in turn.get('stages', []))
+                    total['unsupported_after_check'] += 'H' in tags and bool(
+                        turn.get('verdicts') and turn['verdicts'][-1]=='supported')
+                    total['useful_advice'] += mark == 'U' and 'A' in tags
+                    for tag, name in zip('MNVHAQ', ('meaning','natural','perspective','unsupported',
+                                                     'practical','unnecessary_question'), strict=True):
+                        total[name] += tag in tags
+        result[arm] = totals
+    return result
+
+
 if __name__ == '__main__':
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('report', type=Path)
     parser.add_argument('--grades', type=Path, help='Local manual marks keyed by condition, with no transcripts')
     parser.add_argument('--current-sources', action='store_true', help='Check the actual Qwen3 workstation revision and delivery bindings')
+    parser.add_argument('--dimensions', type=Path, help='Local per-turn manual listener review, requires grades')
     args = parser.parse_args()
+    if args.dimensions and not args.grades:
+        parser.error('Listener dimensions require matching grades')
     [result] = json.loads(args.report.read_text(encoding='utf-8'))
     if result.get('error'):
         raise SystemExit('Unmatched model run')
@@ -148,6 +248,10 @@ if __name__ == '__main__':
         report = measured_run(result, fingerprint())
     else:
         report = summarize(result['outputs'])
+    report['stages'] = stage_report(result['outputs'])
     if args.grades:
         report.update(reviewed_pairs(result['outputs'], json.loads(args.grades.read_text(encoding='utf-8'))))
+        if args.dimensions:
+            report['listener'] = listener_review(result['outputs'], json.loads(args.grades.read_text(encoding='utf-8')),
+                                                 json.loads(args.dimensions.read_text(encoding='utf-8')))
     print(json.dumps(report, indent=2))

@@ -121,9 +121,26 @@ internal class PhoneModels(private val context: Context) {
         return file.absolutePath
     }
 
-    @Synchronized fun prepare(id:String):String {
+    @Synchronized fun prepare(id:String,foreground:()->Boolean):String {
+        // A multi-gigabyte model must not start mapping after the owner
+        // has left, even if Android resumes before the disk commit ends.
+        fun live():Boolean {
+            if(!foreground() || Thread.currentThread().isInterrupted)return false
+            val memory=ActivityManager.MemoryInfo()
+            (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(memory)
+            val power=context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+            return Process.is64Bit() && !memory.lowMemory && memory.availMem>memory.threshold+160L*1048576 &&
+                (android.os.Build.VERSION.SDK_INT<29 || power.currentThermalStatus<4)
+        }
         check(available(id)&&!blocked(id))
+        if(!live())throw java.util.concurrent.CancellationException()
         check(prefs.edit().putBoolean("loading-$id",true).commit())
+        if(!runCatching { live() }.getOrDefault(false)){
+            // This synchronized call owns the newly committed marker.
+            // Never clear an older crash marker or mark a probe successful.
+            manage(id,"interrupted")
+            throw java.util.concurrent.CancellationException()
+        }
         return weight(id).absolutePath
     }
     @Synchronized fun manage(id:String,op:String){

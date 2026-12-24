@@ -36,6 +36,8 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         // JS counters restart when the activity is restored. Never let
         // a queued callback from a stopped utterance match a reused key.
         val nativeId = java.util.UUID.randomUUID().toString()
+        var voiceName:String?=null
+        var voiceLocale:Locale?=null
     }
     private var active: Turn? = null
     private val deadline = Runnable {
@@ -44,12 +46,13 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
     }
     // The overlay service and React activity share the same main thread.
     // Cancelling a session never starts an activity or a second recognizer.
-    private var pendingPath:(()->Unit)?=null
+    private fun retireProbe(){
+        if(session.retire() && !ready && active==null)releaseEngine()
+    }
     private val recognition = OfflineRecognition(ctx)
     private val interruption: (String) -> Unit = { reason ->
         session.cancel()
-        pendingPath?.invoke()
-        pendingPath=null
+        retireProbe()
         VoiceLifecycle.handoff(false)
         recognition.close()
         completedPath=null
@@ -128,11 +131,15 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
             if(status!=TextToSpeech.SUCCESS){
                 releaseEngine();finish("engineError",false)
             }else{
-                ready=true
-                engine?.setAudioAttributes(attrs)
-                engine?.setOnUtteranceProgressListener(listener)
+                val configured=runCatching {
+                    val service=engine?:return@runCatching false
+                    service.setAudioAttributes(attrs)==TextToSpeech.SUCCESS &&
+                        service.setOnUtteranceProgressListener(listener)==TextToSpeech.SUCCESS
+                }.getOrDefault(false)
+                if(configured)ready=true
+                else {releaseEngine();finish("engineError",false)}
             }
-            pendingPath?.invoke();pendingPath=null
+            session.settle(ready)
             if(ready)synthesize()
         } }
     }
@@ -149,19 +156,29 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
     private fun path(tag:String,rate:Float,playing:Boolean=false):String? {
         if(Build.VERSION.SDK_INT<33||!ready||audio.isStreamMute(AudioManager.STREAM_MUSIC))return null
         val tts=engine?:return null
-        val voice=offlineVoice(tts,Locale.forLanguageTag(tag))?:return null
-        if(playing&&tts.voice?.let { it.name==voice.name && it.locale==voice.locale && !it.isNetworkConnectionRequired }!=true)return null
+        val language=Locale.forLanguageTag(tag)
+        // Synthesis already enumerated the best offline voice. During
+        // playback verify the active voice directly instead of rescanning
+        // the entire catalogue on each start, completion and proof read.
+        // The preflight and actual path must still match exactly.
+        val voice=if(playing) {
+            val actual=tts.voice?:return null
+            if(actual.isNetworkConnectionRequired || actual.locale.language!=language.language ||
+                TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED in actual.features.orEmpty())return null
+            actual
+        } else offlineVoice(tts,language)?:return null
         val route=audio.getAudioDevicesForAttributes(attrs).singleOrNull()?:return null
         val provider=tts.defaultEngine?:return null
         val version=ctx.packageManager.getPackageInfo(provider,0).longVersionCode
         // No Bluetooth names, addresses, microphone samples or transcripts.
-        return listOf("Android-on-device",Build.VERSION.INCREMENTAL,provider,version,voice.name,tag,rate,
+        return listOf("Android-on-device",Build.VERSION.INCREMENTAL,provider,version,voice.name,voice.locale.toLanguageTag(),tag,rate,
             route.type,route.id).joinToString("|")
     }
     @ReactMethod fun voicePath(tag:String,rate:Double,result:Promise){
         val ticket=session.ticket()
         main.post {
-            if(!session.current(ticket)||!foreground()||pendingPath!=null){
+            retireProbe()
+            if(!session.current(ticket)||!foreground()||session.probing()||!rate.isFinite()||rate !in 0.6..1.6){
                 result.resolve(null);return@post
             }
             val resolve:()->Unit={
@@ -169,11 +186,18 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
                     runCatching{path(tag,rate.toFloat())}.getOrNull() else null)
             }
             if(ready){resolve();return@post}
-            pendingPath=resolve
+            val probe=SpeechSession.Probe(ticket){ available ->
+                if(available)resolve() else result.resolve(null)
+            }
+            if(!session.begin(probe)){result.resolve(null);return@post}
             main.postDelayed({
-                if(pendingPath===resolve){pendingPath=null;result.resolve(null)}
+                if(session.settle(false,probe)){
+                    // A voice availability query can be the only owner of
+                    // a hung initialization. Let the next request retry.
+                    if(!ready&&active==null)releaseEngine()
+                }
             },2200)
-            try{initializeSpeechEngine()}catch(_:RuntimeException){pendingPath=null;result.resolve(null)}
+            try{initializeSpeechEngine()}catch(_:RuntimeException){session.settle(false,probe)}
         }
     }
     private var startPath:String?=null
@@ -217,25 +241,38 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
             // Keep private replies offline and never request a pack while speaking.
             val selected=offlineVoice(tts,language)
             if(selected==null || tts.setVoice(selected)!=TextToSpeech.SUCCESS ||
-                tts.voice?.let { it.name==selected.name && !it.isNetworkConnectionRequired }!=true){
+                tts.voice?.let { it.name==selected.name && it.locale==selected.locale &&
+                    !it.isNetworkConnectionRequired &&
+                    TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty() }!=true){
                 finish("languageUnavailable",false);return
             }
             if(tts.setSpeechRate(turn.rate.coerceIn(.6f,1.6f))!=TextToSpeech.SUCCESS){
                 finish("engineError",false);return
             }
             if(!foreground()){finish("background",true);return}
+            turn.voiceName=selected.name
+            turn.voiceLocale=selected.locale
             if(!session.current(turn.ticket)){finish("stopped",true);return}
             if(tts.speak(turn.text,TextToSpeech.QUEUE_FLUSH,null,turn.nativeId)!=TextToSpeech.SUCCESS)finish("engineError",false)
         }catch(_:RuntimeException){finish("engineError",true)}
     }
     // Only the foreground React turn owns the caption clock. Native
     // offsets stay in UTF-16, and completion evidence is never estimated.
+    private fun sameVoice(turn:Turn) = runCatching {
+        val actual=engine?.voice?:return@runCatching false
+        actual.name==turn.voiceName && actual.locale==turn.voiceLocale &&
+            !actual.isNetworkConnectionRequired &&
+            TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in actual.features.orEmpty()
+    }.getOrDefault(false)
     private val listener=object:UtteranceProgressListener(){
         override fun onStart(id:String){main.post {
             val turn=active?:return@post
             if(turn.nativeId!=id||turn.started)return@post
             if(!session.current(turn.ticket)){finish("stopped",true);return@post}
             if(!foreground()){finish("background",true);return@post}
+            // A changed voice cannot ground either the caption clock
+            // or the completion receipt for the requested offline voice.
+            if(!sameVoice(turn)){finish("languageUnavailable",true);return@post}
             startPath=runCatching { path(turn.locale,turn.rate,true) }.getOrNull()
             completedPath=null
             turn.started=true;SpeechPulse.last=android.os.SystemClock.uptimeMillis()
@@ -268,6 +305,7 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
                 !session.current(turn.ticket) -> "stopped"
                 !turn.started -> "engineError"
                 !foreground() -> "background"
+                !sameVoice(turn) -> "interrupted"
                 else -> "done"
             },false)
         }}
@@ -277,11 +315,14 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
     private fun finish(reason:String,stop:Boolean){
         val turn=active?:return
         val before=startPath
-        if(session.current(turn.ticket)&&turn.started&&reason=="done"&&before!=null&&before==runCatching{path(turn.locale,turn.rate,true)}.getOrNull())
+        if(session.current(turn.ticket)&&turn.rate in 0.6f..1.6f&&turn.started&&reason=="done"&&before!=null&&before==runCatching{path(turn.locale,turn.rate,true)}.getOrNull())
             completedPath=Completed(turn.ticket,turn.id,before,turn.locale,turn.rate)
         startPath=null
         active=null;main.removeCallbacks(deadline)
         if(stop)runCatching{engine?.stop()}
+        // If the only waiter cancels while the service is connecting,
+        // retire that generation. No new request inherits a hung binder.
+        if(!ready&&engine!=null&&!session.probing())releaseEngine()
         if(Build.VERSION.SDK_INT>=26)focusRequest?.let{audio.abandonAudioFocusRequest(it)}
         else {
             @Suppress("DEPRECATION")
@@ -298,7 +339,8 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
     @ReactMethod fun stop(result:Promise){
         session.cancel()
         main.post{
-            completedPath=null
+            if(completedPath?.let{!session.current(it.ticket)}==true)completedPath=null
+            retireProbe()
             if(active?.let{!session.current(it.ticket)}==true)finish("stopped",true)
             result.resolve(null)
         }
@@ -313,13 +355,14 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         recognition.close()
         main.post{
             if(completedPath?.let{!session.current(it.ticket)}==true)completedPath=null
+            retireProbe()
             if(active?.let{!session.current(it.ticket)}==true)finish("background",true)
         }
     }
     override fun onHostDestroy(){
         session.cancel()
         main.post{
-            pendingPath?.let{pendingPath=null;it()}
+            session.settle(false)
             completedPath=null
             finish("stopped",true)
             releaseEngine()

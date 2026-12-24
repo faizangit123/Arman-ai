@@ -1,6 +1,6 @@
 # Real conversation and verified execution
 
-**[Contextual reasoning and language generation](NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Prioritize REAL-43 through REAL-48. Keep inference about a desired action distinct from permission and observed execution. Generate natural progress and completion messages from the actual state of each task.
+**[Natural replies and multilingual models](NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Relax only unnecessary conversational wording constraints. Preserve structured action validation, explicit consent, stop controls and real receipts. Check that a wording change never turns advice into execution or an intention into success.
 
 These are open requirements for the approved V6 Android app. Use the existing TALK, LLM, INT, MULTI, MODEL, LIVE and WEB work. Keep the current code and earlier evidence. The [resume record](../ASTRA_CHECKLIST.md#resume-record) tracks each outcome separately.
 

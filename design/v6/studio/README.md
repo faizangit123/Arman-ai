@@ -1,6 +1,6 @@
 # V6 character production files
 
-**[Contextual reasoning and language generation](../../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Use the approved assets with variable-duration generated dialogue. Drive transitions from actual listening, playback and interruption events.
+**[Natural replies and multilingual models](../../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Use the approved assets with any eligible speech duration. Drive the character from real playback and interruption events independently of the language model.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Exercise an interrupted multilingual sequence with out-of-order results. Compare studio cues with actual runtime playback before recording acceptance.
 

@@ -1,6 +1,6 @@
 # Android comparison and acceptance
 
-**[Contextual reasoning and language generation](../../../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Check long and short generated replies, a mid-sentence language change and a user interruption. Verify that motion, captions and voice stay on the same turn.
+**[Natural replies and multilingual models](../../../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Compare short and long generated Hinglish replies. Confirm that character motion and captions start and stop with the current utterance on each tested device.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Fail review when an answer recalls a replaced topic, attributes the listener’s plan to Arman or presents a pending branch as complete. Verify interruption on actual audio.
 

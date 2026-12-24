@@ -30,7 +30,7 @@ const sequenceCheck=bilingual||dialogue||continuation||transfer||evidence||accur
 const isolated=sequenceCheck||boundaryCheck||turnCheck||costCheck||focusCheck||process.env.ARMAN_TALK_REV==='decision-v3-meaning-isolated';
 const snapshot=process.env.ARMAN_FROZEN;
 if(isolated&&!/^D:[\\/]AV7-build[\\/]tmp[\\/]arman-frozen-[a-f0-9]+$/i.test(snapshot))throw Error('Use a frozen D snapshot');
-const spanTrial=['spans','transfer','agreement','inflection','concord','reasoning','continuity','perspective','retention','alignment','scope','source','junction','bridge','anchors','polarity','voices','rolespanel','journal','handover','kinship','exchange','attribution','referencepanel','boundpanel'].some(s=>process.env.ARMAN_TALK_REV==='decision-v3-outcome-'+s);
+const spanTrial=['spans','transfer','agreement','inflection','concord','reasoning','continuity','perspective','retention','alignment','scope','source','junction','bridge','anchors','polarity','voices','rolespanel','journal','handover','kinship','exchange','attribution','referencepanel','boundpanel','resolvepanel','roles49','scoped50','discourse51','source52','method53'].some(s=>process.env.ARMAN_TALK_REV==='decision-v3-outcome-'+s);
 if(spanTrial&&!/^D:[\\/]AV7-build[\\/]tmp[\\/]arman-frozen-[a-f0-9]+$/i.test(snapshot))throw Error('Use a frozen D snapshot');
 const prior=isolated||spanTrial?pathToFileURL(join(snapshot,'onDevice.ts')):undefined;
 const old=prior?await import(new URL('understanding.ts',prior)):undefined;
@@ -334,9 +334,15 @@ if(spanTrial||['decision-v3-outcome-probe','decision-v3-outcome-roles','decision
   const continuity=process.env.ARMAN_TALK_REV==='decision-v3-outcome-continuity';
   const perspective=process.env.ARMAN_TALK_REV==='decision-v3-outcome-perspective';
   const retention=['decision-v3-outcome-retention','decision-v3-outcome-alignment','decision-v3-outcome-scope','decision-v3-outcome-junction','decision-v3-outcome-bridge'].includes(process.env.ARMAN_TALK_REV);
-  if(['decision-v3-outcome-voices','decision-v3-outcome-rolespanel','decision-v3-outcome-journal','decision-v3-outcome-handover','decision-v3-outcome-kinship','decision-v3-outcome-exchange','decision-v3-outcome-attribution','decision-v3-outcome-referencepanel','decision-v3-outcome-boundpanel'].includes(process.env.ARMAN_TALK_REV)){
+  if(['decision-v3-outcome-voices','decision-v3-outcome-rolespanel','decision-v3-outcome-journal','decision-v3-outcome-handover','decision-v3-outcome-kinship','decision-v3-outcome-exchange','decision-v3-outcome-attribution','decision-v3-outcome-referencepanel','decision-v3-outcome-boundpanel','decision-v3-outcome-resolvepanel','decision-v3-outcome-roles49','decision-v3-outcome-scoped50','decision-v3-outcome-discourse51','decision-v3-outcome-source52','decision-v3-outcome-method53'].includes(process.env.ARMAN_TALK_REV)){
     const {auditDialogue}=await import('./dialogueAudit.mjs');
-    const controls=process.env.ARMAN_TALK_REV==='decision-v3-outcome-boundpanel'?
+    const controls=process.env.ARMAN_TALK_REV==='decision-v3-outcome-method53'?
+      ['plannerOff','current','frozen','off']:process.env.ARMAN_TALK_REV==='decision-v3-outcome-source52'?
+      ['frozen','plannerOff','off','current']:process.env.ARMAN_TALK_REV==='decision-v3-outcome-discourse51'?
+      ['current','off','plannerOff','frozen']:process.env.ARMAN_TALK_REV==='decision-v3-outcome-scoped50'?
+      ['plannerOff','frozen','current','off']:process.env.ARMAN_TALK_REV==='decision-v3-outcome-roles49'?
+      ['frozen','current','plannerOff','off']:process.env.ARMAN_TALK_REV==='decision-v3-outcome-resolvepanel'?
+      ['plannerOff','current','off','frozen']:process.env.ARMAN_TALK_REV==='decision-v3-outcome-boundpanel'?
       ['frozen','current','plannerOff','off']:process.env.ARMAN_TALK_REV==='decision-v3-outcome-referencepanel'?
       ['plannerOff','frozen','current','off']:process.env.ARMAN_TALK_REV==='decision-v3-outcome-attribution'?
       ['frozen','plannerOff','off','current']:process.env.ARMAN_TALK_REV==='decision-v3-outcome-exchange'?

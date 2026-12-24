@@ -1,6 +1,6 @@
 # Open-web research and automatic voice answers
 
-**[Contextual reasoning and language generation](NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Resolve an implied comparison locally, preserve requested criteria and send only necessary public terms. Answer the follow-up using current evidence and mark genuine uncertainty in natural language.
+**[Natural replies and multilingual models](NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Accept informal comparisons and follow-ups without keyword gates. Keep personal context local, preserve the direction of the request and state the relevant sourced result naturally in the current language.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Build a minimal public query only after validating independence from private data. Confirm the requested subject is intact, request framing is removed and no private text enters any provider attempt.
 

@@ -17,5 +17,24 @@ fun main() {
     check(session.advances(next,text,3,4,text.length))
     session.cancel()
     check(!session.current(next))
-    println("Speech cancellation, stale ranges and UTF-16 boundary checks passed.")
+    val results=mutableListOf<Boolean>()
+    val first=SpeechSession.Probe(session.ticket()){results.add(it)}
+    check(session.begin(first))
+    Thread { session.cancel() }.apply { start(); join() }
+    check(session.retire())
+    check(!session.begin(first))
+    val second=SpeechSession.Probe(session.ticket()){results.add(it)}
+    check(session.begin(second))
+    check(!session.retire())
+    check(!session.settle(false,first))
+    check(session.probing())
+    check(session.settle(true,second))
+    val third=SpeechSession.Probe(session.ticket()){results.add(it)}
+    check(session.begin(third))
+    check(!session.settle(false,second))
+    session.cancel()
+    check(session.settle(true))
+    check(!session.settle(true,third))
+    check(!session.probing() && results==listOf(false,true,false))
+    println("Speech cancellation, preflight ownership, stale ranges and UTF-16 boundary checks passed.")
 }

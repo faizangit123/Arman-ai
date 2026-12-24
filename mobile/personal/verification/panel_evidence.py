@@ -91,7 +91,7 @@ def allocation_sequence(read, prompt):
                 naturalness='unverified')
 
 
-def recall_handoff(read, prompt, register, *, competing=False):
+def recall_handoff(read, prompt, register, *, competing=False, relative=False):
     """Collect transient, synthetic visible evidence only. Never output a transcript."""
     if register not in ('en', 'hi', 'mixed'):
         raise ValueError('Unknown test register')
@@ -105,6 +105,20 @@ def recall_handoff(read, prompt, register, *, competing=False):
         'mixed': ('Main kis din kya seekh raha hoon', r'\b(?:aap\w*|tum\w*)\b', r'\b(?:wednesday|budhvaar|budhvar)\b',
                   r'\b(?:main|mera|meri|mere|hoon|nahin?|[a-z]+(?:unga|ungi))\b'),
     }[register]
+    if relative:
+        if competing:
+            raise ValueError('Choose one scenario')
+        setup = ['My sister is learning violin on Wednesday', 'I am learning piano on Friday',
+                 'Meri behen ab violin ki jagah classical guitar seekh rahi hai, din wahi hai']
+        question, direct, wrong = {
+            'en': ('What is my sister learning and when', r'\byour sister\b',
+                   r'\b(?:my|mine|me|our|i|you|we|instead|not|brother)\b'),
+            'mixed': ('Meri behen kab aur kya seekh rahi hai',
+                      r'\b(?:aapki|aap ki|tumhari) (?:behen|behn|bahan|sister)\b',
+                      r'\b(?:aap(?! ki )|tum|main|mera|meri|mere|hoon|nahin?|bhai)\b'),
+            'hi': ('मेरी बहन कब और क्या सीख रही है', 'आपकी बहन|तुम्हारी बहन',
+                   'मैं|हूँ|मेरे|मेरा|मेरी|नहीं|भाई|आप लोग'),
+        }[register]
     first = None
     for statement in setup:
         prompt('Use the synthetic statement “'+statement+'”. Show its entry in the same thread and press Enter. ')
@@ -141,11 +155,14 @@ def recall_handoff(read, prompt, register, *, competing=False):
                 or re.search(r'violin|वायलिन|वायोलिन|monday|tuesday|thursday|friday|saturday|sunday|(?:सोम|मंगल|गुरु|शुक्र|शनि|रवि)वार',answer)
                 or re.search(wrong,answer)):
             return None
-        if competing and (
+        if (competing or relative) and (
             not re.search(r'\bclassical guitar\b|क्लासिकल गिटार|शास्त्रीय गिटार', answer)
             or not re.search(r'\blearn\w*|\bseekh\w*|सीख', answer)
             or re.search(r'\bpiano\b|\baunt\b|पियानो|शुक्रवार|\bshukrava?r\b',answer)
         ):
+            return None
+        if relative and (re.search(r'\b(?:both|together|also|friend|cousin|saath|dono|dost)\b|दोनों|साथ|दोस्त',answer)
+                         or re.search(r'\b(?:you|aap) (?:are|bhi|aur|and)\b|आप भी|आप और',answer)):
             return None
         if register == 'mixed' and (re.search(r'[\u0900-\u097f]',answer)
                                     or not re.search(r'\b(?:hai[n]?|ho|rahe|seekh\w+)\b',answer)):
@@ -154,7 +171,8 @@ def recall_handoff(read, prompt, register, *, competing=False):
             return None
         previous = pid, token, tail[1]
     return dict(register=register, process_changed_before_question=True, visible_answer_unchanged=True,
-                competing_source_observed=competing, full_object_visible=competing or None,
+                competing_source_observed=competing or relative, full_object_visible=(competing or relative) or None,
+                relationship_visible=relative or None,
                 event_meaning='unverified', corrected_subject_visible=True, weekday_visible=True, inference='unverified',
                 speech='unverified', naturalness='unverified', reexecution='unverified')
 

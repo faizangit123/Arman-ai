@@ -50,7 +50,7 @@ test('B01 projected portrait size and anchoring using measured first-frame silho
 test('One cold open, no greeting during the intro, immediate skip and motion preference',()=>{
  const src=readFileSync(new URL('./App.tsx',import.meta.url),'utf8');
  assert.equal((src.match(/<ColdOpen /g)||[]).length,1);
- assert.match(src,/setup \|\| !introduced\)return/);
+ assert.match(src,/if\(!ready\|\|setup\|\|!introduced\|\|replayFilm\|\|compact\|\|temporary\|\|tab!=='Home'\)return;\s+let active=true,visit=0;/);
  assert.match(src,/!introduced&&canOpen&&reducedMotion!==true/);
  assert.match(src,/!compact&&!activeVoice/);
 });

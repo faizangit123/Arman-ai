@@ -1,6 +1,6 @@
 # V6 Android implementation notes
 
-**[Contextual reasoning and language generation](../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Give speech and caption surfaces the same approved text and turn revision. Preserve scope across handoff and keep illustrative design copy out of runtime answers.
+**[Natural replies and multilingual models](../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Pass approved generated text and current playback state to the existing V6 surfaces. Keep example copy separate from model instructions and preserve explicit consent controls.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Pass the current goal, owner, fact revision and evidence status into the overlay. On return, reconcile superseded actions before displaying a completion state.
 

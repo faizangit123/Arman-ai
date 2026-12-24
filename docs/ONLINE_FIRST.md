@@ -1,6 +1,6 @@
 # Online-first research and real-time conversation
 
-**[Contextual reasoning and language generation](NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** When a follow-up changes one constraint, infer what needs to be refreshed. Keep private context local and explain the fresh result and any unresolved uncertainty in the user’s current register.
+**[Natural replies and multilingual models](NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Infer whether a changed constraint needs new evidence. Express verified current results naturally, keeping uncertainty, source freshness and privacy intact across language changes.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep the private conversation on the phone while a public lookup runs independently. Surface partial results accurately and refresh only branches whose evidence is missing or outdated.
 

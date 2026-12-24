@@ -1,6 +1,6 @@
 # Android requirements and earlier V2 decisions
 
-**[Contextual reasoning and language generation](../NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Treat these routes as historical context. Apply current V6 semantic understanding and language generation requirements when integrating a route with the assistant.
+**[Natural replies and multilingual models](../NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Use these historical routes with current V6 conversation requirements. Interface examples must never become mandatory phrasing or canned answers.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Apply current V6 reasoning, memory and delivery criteria to retained journeys. Keep historical flows as regression examples and verify new utterances through the production path.
 

@@ -1,6 +1,6 @@
 # Arman AI · V6 Voice
 
-**[Contextual reasoning and language generation](../../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Follow natural speech cadence and actual playback boundaries. Interrupt stale audio and captions together when a new question changes the requested meaning.
+**[Natural replies and multilingual models](../../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Let speech follow the user’s natural register and pace. Compare the actual words with captions across interruptions and model changes. Keep stop controls available.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Listen for the right speaker, revised topic and preserved date after the user switches languages. Check pronunciation, brevity and natural code switching independently of text validation.
 

@@ -1,6 +1,6 @@
 # Arman AI · V6 floating companion
 
-**[Contextual reasoning and language generation](../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Carry the same authorized context into the floating view. A short follow-up should resolve against the current task. Stop obsolete speech and avoid exposing private details in an unrelated app.
+**[Natural replies and multilingual models](../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Continue the same conversation in the overlay without forcing the user to repeat a keyword. Let the user interrupt naturally and keep private facts off unrelated screens.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Allow the user to stop one task while other results continue. Keep one speech owner and discard delayed playback, captions and answers for the superseded revision.
 

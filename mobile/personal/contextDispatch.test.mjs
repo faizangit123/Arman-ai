@@ -22,7 +22,7 @@ import {speechExpiry,remainingReply} from './replyDelivery.ts';
 
 const source=readFileSync(new URL('./App.tsx',import.meta.url),'utf8');
 const syntax=ts.createSourceFile('App.tsx',source,ts.ScriptTarget.Latest,true);
-const names=new Set(['forgetDialogue','send','saveExchange','inspectCalendar','meetingDetail','respectLimits','resumeDraft','contactHandoff','submitReviewedAction','resumePhoneAction','runPhoneReads','checkpoint','calendarAccess','runResearchGroup','forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech']);
+const names=new Set(['forgetDialogue','send','saveExchange','inspectCalendar','meetingDetail','respectLimits','resumeDraft','contactHandoff','submitReviewedAction','resumePhoneAction','runPhoneReads','checkpoint','calendarAccess','runResearchGroup','forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech','greet']);
 const handlers=[];
 function collect(node){
   if(ts.isFunctionDeclaration(node)&&names.has(node.name?.text))handlers.push(node.getText(syntax));
@@ -220,9 +220,39 @@ import {captionPlayback,speechChunks} from './conversational.ts';
 import {replyLocale} from './replyDelivery.ts';
 import {turnTiming} from './turnTiming.ts';
 
+test('Home only displays and speaks a generated greeting while its visit and eligibility still match',async()=>{
+  for(const change of ['none','mute','handoff','locked','exit','preference']){
+    const shown=[],spoken=[],saved=[];
+    let home=true,reads=0;
+    const port={compactRef:ref(false),generation:ref(null),handoffSequence:ref(4),utterance:ref(2),
+      AppState:{currentState:'active'},isVoiceActive:()=>false,lock:ref(false),greetingBusy:ref(false),
+      lastUnlock:ref(0),preferences:ref({mode:'occasionally',spoken:true}),mutedRef:ref(false),
+      SecureStore:{getItemAsync:async()=>null,setItemAsync:async key=>saved.push(key)},
+      Notifications:{getAllScheduledNotificationsAsync:async()=>[]},
+      phoneApps:{presenceStatus:async()=>({unlock:1,eligible:++reads===1||change!=='locked',audible:true})},
+      greeting:()=>({period:'morning'}),voiceOutput:{isSpeaking:async()=>false},
+      generate:async data=>{
+        assert.equal(data.kind,'greeting');
+        if(change==='mute')port.mutedRef.current=true;
+        if(change==='exit')home=false;
+        if(change==='handoff')port.handoffSequence.current++;
+        if(change==='preference')port.preferences.current={mode:'off'};
+        return 'generated greeting';
+      },setWelcome:text=>shown.push(text)};
+    runInNewContext(compiled,port);
+    // Bind the isolated audio port after importing the actual handlers.
+    port.speak=async text=>spoken.push(text);
+    await port.greet(()=>home);
+    assert.deepEqual(shown,['mute','none'].includes(change)?['generated greeting']:[]);
+    assert.deepEqual(spoken,change==='none'?shown:[]);
+    assert.equal(saved.includes('greeting.last'),shown.length===1);
+    assert.equal(port.greetingBusy.current,false);
+  }
+});
+
 function playback(){
   const noop=()=>{},labels=[],notices=[],events=new Map(),outputs=[],timing=turnTiming('Speech result');
-  const port={captionPlayback,speechChunks,replyLocale,setInterval,clearInterval,speechRate:1,
+  const port={captionPlayback,speechChunks,replyLocale,setWelcome:noop,setInterval,clearInterval,speechRate:1,
     locale:'en-IN',mode:ref('talk'),playbackRegister:ref('hi'),turnLanguage:ref('hi'),
     timing:ref(timing),recordPoint:(turn,point)=>turn?.mark(point),speechWindow:ref(1),utterance:ref(0),
     mutedRef:ref(false),silenceReply:ref(false),approvedUntil:ref(Infinity),partialSpeech:ref(''),
@@ -1604,6 +1634,48 @@ test('unresolved multilingual local participant stays off the public fallback wi
   }
 });
 
+test('possessive scope permits local discussion of someone else’s records without a tool or network read',async()=>{
+  const {port,calls}=conversation();
+  port.missionRef.current=null;
+  const q='My teammate keeps several notebooks. How could she organise her notes?';
+  assert.equal(semanticReads(q).localDiscussion,true);
+  assert.equal(semanticReads('Scan my personal notes and explain how mirrors work').localDiscussion,false);
+  port.decideTurn=(text,f)=>meaning.resolveDecision(text,f,async()=>JSON.stringify({goal:'advice',register:'en',target:''}),()=>true);
+  port.localChat=async (text,history,_,local,_scope,register,_trace,purpose)=>{
+    assert.equal(text,q);
+    assert.equal(local,true);
+    assert.equal(purpose,'advice');
+    return 'isolated';
+  };
+  port.chooseReadPlan=()=>assert.fail('No graph needed');
+  assert.equal(await port.resolveQuestion(q),'isolated');
+  assert.deepEqual(calls,[]);
+});
+
+test('private answer-source inference can recover a factual turn but cannot grant an operation',async()=>{
+  const f={conversationFirst:true,turn:310,language:'hi-IN',listener:['रूपा बुधवार को सितार बजाएगी।']};
+  for(const [proposal,expected] of [['stored_fact','recall'],['adapt_method','adviceFollowup'],
+      ['updated_fact',undefined],['new_method','advice'],['goal.notes',undefined]]){
+    let calls=0;
+    const result=await meaning.resolveDecision('रूपा कब क्या बजाएगी?',f,async req=>{
+      if(++calls===1)return JSON.stringify({goal:'advice',target:'',register:'hi'});
+      assert.deepEqual(req.format.properties.target.enum,['']);
+      assert.deepEqual(req.format.properties.register.enum,['hi']);
+      assert.doesNotMatch(req.messages[0].content,/रूपा/);
+      return JSON.stringify({goal:proposal,target:'',register:'hi'});
+    },()=>true);
+    assert.equal(calls,2);
+    assert.equal(result?.purpose,expected);
+    if(expected)assert.equal(result.goal,'chat');
+  }
+  let active=true;
+  const stale=await meaning.resolveDecision('When?',f,async req=>{
+    if(req.format.properties.goal.enum.includes('stored_fact'))active=false;
+    return JSON.stringify({goal:active?'adviceFollowup':'stored_fact',target:'',register:'en'});
+  },()=>active);
+  assert.equal(stale,undefined);
+});
+
 test('the first purpose survives App context resolution as a local-only decision',async()=>{
   for(const [goal,q] of [['advice','I just started painting signs. How do I choose a brush?'],
     ['adviceFollowup','Any advice for her?'],['recall','What was she going to study?']]){
@@ -1616,7 +1688,8 @@ test('the first purpose survives App context resolution as a local-only decision
     port.decideTurn=(text,focus)=>meaning.resolveDecision(text,focus,async req=>{
       decisions++;
       assert.match(JSON.stringify(req.messages),/chemistry/);
-      return JSON.stringify({goal,register:'en',target:''});
+      const source=req.format.properties.goal.enum.includes('stored_fact');
+      return JSON.stringify({goal:source?(goal==='advice'?'new_method':'adapt_method'):goal,register:'en',target:''});
     },()=>true);
     port.localChat=async (text,history,_,local,_scope,register,_trace,purpose)=>{
       answers++;
@@ -1628,7 +1701,7 @@ test('the first purpose survives App context resolution as a local-only decision
       return 'isolated';
     };
     assert.equal(await port.resolveQuestion(q),'isolated');
-    assert.deepEqual([decisions,answers],[1,1]);
+    assert.deepEqual([decisions,answers],[goal==='recall'?1:2,1]);
     assert.deepEqual(calls,[]);
   }
 });

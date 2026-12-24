@@ -21,7 +21,7 @@ function Button({label,press,secondary=false,disabled=false}:{label:string;press
     <Text style={[s.buttonText,!secondary&&{color:'white'}]}>{label}</Text>
   </Pressable>;
 }
-export function SetupScreen(p:{speaking:boolean;replay:()=>void;talk:()=>void;takingName:boolean;speakName:()=>void;settings?:()=>void;stage:SetupStage;back:()=>void;connect:(which:'mail'|'alerts'|'phone')=>void;name:string;setName:(s:string)=>void;locale:string;setLocale:(s:string)=>void;spoken:boolean;toggle:()=>void;next:()=>void;skip:()=>void;error:string;saving:boolean}){
+export function SetupScreen(p:{phrase?:string;speaking:boolean;replay:()=>void;talk:()=>void;takingName:boolean;speakName:()=>void;settings?:()=>void;stage:SetupStage;back:()=>void;connect:(which:'mail'|'alerts'|'phone')=>void;name:string;setName:(s:string)=>void;locale:string;setLocale:(s:string)=>void;spoken:boolean;toggle:()=>void;next:()=>void;skip:()=>void;error:string;saving:boolean}){
   const {height,width,fontScale}=useAssistantWindow(),first=p.stage==='welcome',personal=p.stage==='personalize',ready=p.stage==='ready';
   const [ime,setIme]=useState(false);
   const [room,measure]=useState(0);
@@ -32,8 +32,8 @@ export function SetupScreen(p:{speaking:boolean;replay:()=>void;talk:()=>void;ta
   },[]);
   const [choosingLanguage,setChoosingLanguage]=useState(false);
   const short=height<710,accounts=p.stage==='accounts',access=p.stage==='access';
-  const title=first?'Meet Arman':personal?'Hi, I’m Arman.':accounts?'Let’s get connected.':access?'Let me help you.':ready?'We’re ready.':'Let’s talk.';
-  const note=first?'Your personal AI assistant':personal?'Your personal AI assistant.':accounts?'Connect your accounts so I can help you with more.':access?'Choose what Arman can access on this phone.':ready?'I’m here to make your everyday life a little easier.':'Android will ask before listening. Your speech service may send audio online.';
+  const title=first?'Meet Arman':personal?'Personalize Arman':accounts?'Connected accounts':access?'Phone access':ready?'Setup complete':'Voice setup';
+  const note=first?'Your personal AI assistant':personal?'Your personal AI assistant.':accounts?'Select the services you want to connect.':access?'Choose what Arman can access on this phone.':ready?'Voice and text are available from Home.':'Android will ask before listening. Your speech service may send audio online.';
   const compact=short||fontScale>1.3||ime;
   const limit=first?Math.min(width*.976,height*.55,488):Math.min(width*.93,385);
   const minimum=first?Math.min(limit,compact?216:298):ime?84:compact?130:166;
@@ -64,7 +64,7 @@ export function SetupScreen(p:{speaking:boolean;replay:()=>void;talk:()=>void;ta
       </View>
       <Text accessibilityRole="header" style={[s.heading,{fontWeight:'700',fontSize:Math.min(40,width*.084)}]}>{title}</Text>
       <Text style={[s.body,{marginBottom:16,alignSelf:'center',fontSize:first?19:17}]}>{note}</Text>
-      {personal&&<Text style={[s.body,{fontWeight:'600',marginBottom:5}]}>What should I call you?</Text>}
+      {!!p.phrase&&<Text selectable style={[s.body,{marginBottom:8}]}>{p.phrase}</Text>}
       {(accounts||access)&&<View style={s.connect}>{links.map(([title,detail,where])=>
         <Pressable accessibilityRole="button" key={title} style={s.row} onPress={()=>p.connect(where)}>
           <View style={{flex:1}}><Text style={s.buttonText}>{title}</Text><Text style={s.caption}>{detail}</Text></View>
@@ -104,7 +104,7 @@ export function Dial({Icon,label,onPress,main=false,disabled=false,size=96}:{Ico
     <Icon color={main?"white":inkText} strokeWidth={1.6} size={main?size*.42:23}/>
   </Pressable>;
 }
-export function SignatureHome(p:{prepare:(event:Appointment)=>void;write:()=>void;photo:()=>void;interrupt:()=>void;ready:boolean;voice:()=>void;busy:boolean;speaking:boolean;continuation?:{title:string;detail:string;open:()=>void}}){
+export function SignatureHome(p:{phrase?:string;prepare:(event:Appointment)=>void;write:()=>void;photo:()=>void;interrupt:()=>void;ready:boolean;voice:()=>void;busy:boolean;speaking:boolean;continuation?:{title:string;detail:string;open:()=>void}}){
   const next=p.continuation;
   const [upcoming,setUpcoming]=useState<Appointment|null>(null);
 
@@ -124,8 +124,8 @@ export function SignatureHome(p:{prepare:(event:Appointment)=>void;write:()=>voi
     const clock=setInterval(()=>void read(),60000);
     return ()=>{alive=false;cancelIdleCallback(idle);sub.remove();clearInterval(clock);};
   },[]);
-  return <IvoryStage scene={p.speaking?'Speaking':p.busy?'Thinking':'Ready'} label={p.speaking?'Speaking':p.busy?'Working':'Ready'}
-    busy={p.busy||!p.ready} photo={p.photo} write={p.write} voice={p.speaking?p.interrupt:p.voice} hasCard={!!next||!!upcoming}>
+  return <IvoryStage phrase={p.phrase} scene={p.speaking?'Speaking':p.busy?'Thinking':'Ready'} label={p.speaking?'Speaking':p.busy?'Working':'Ready'}
+    busy={p.busy||!p.ready} photo={p.photo} write={p.write} voice={p.speaking?p.interrupt:p.voice} hasCard={!!next||!!upcoming||!!p.phrase}>
       {!next&&upcoming&&<Pressable accessibilityRole="button" accessibilityLabel={'Prepare '+upcoming.title} disabled={p.busy} onPress={()=>p.prepare(upcoming)} style={s.next}>
         <View style={{flexShrink:1}}><Text style={s.sub}>{new Date(upcoming.start).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+' · Prepare meeting'}</Text>
           <Text style={s.buttonText} numberOfLines={1}>{upcoming.title}</Text></View><ChevronRight size={18} color="#AC3620"/></Pressable>}

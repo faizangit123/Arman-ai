@@ -1,6 +1,6 @@
 # Screen and component specification
 
-**[Contextual reasoning and language generation](../../../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Support natural clarification, uncertainty and contextual follow-up within the approved components. Synchronize the approved response with captions and playback.
+**[Natural replies and multilingual models](../../../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Allow natural response lengths and spontaneous clarifications within existing components. Use layout and scrolling to preserve full meaning while keeping controls reachable.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Support variable task counts with individually addressable status and recovery controls. A local clarification cannot hide a verified result from an unrelated branch.
 

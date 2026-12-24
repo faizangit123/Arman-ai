@@ -1,6 +1,6 @@
 # Private Android review build
 
-**[Contextual reasoning and language generation](../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Record the source and model used for each review. Keep build verification distinct from listening checks for useful dialogue, spoken Hinglish and cancellation.
+**[Natural replies and multilingual models](../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Identify the actual serving model and tested runtime with each listener review. Keep emulator build checks distinct from physical speech, thermal and multilingual quality results.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Record the serving model and source revision. Keep packaging separate from cold latency comparisons. Verify the correct source, speech and research bridges in both review editions.
 

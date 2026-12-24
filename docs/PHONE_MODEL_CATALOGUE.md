@@ -1,5 +1,92 @@
 # Android model catalogue and decision record
 
+## Revision 53 independent check
+
+On a separate matched set of 12 synthetic workstation turns, the local Qwen3 4B handler returned 4 direct replies against 6 on ece3925. Both returned only 1 direct Hinglish reply in 6 turns. The earlier version recalled the relative's baking plan and day. Revision 53 returned an inability to verify it. Neither version offered useful interview advice in Hinglish. This check used a warmed local worker, simulated delivery and restored journal state before final questions. No forced outage was used. Keep these cases separate from the 13-turn method trial below.
+
+The loss of a known answer could arise in classification, retrieval or validation. Identify the first failed stage before attributing it to the model. Apply the [current language requirements](NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models). Follow the [multilingual comparison](ADAPTIVE_MODELS.md#multilingual-comparison). The shortlisted alternatives have no measured result in this check. For each future run report the source commit, engine digest, template, altered constraint, device, per-language outcomes and blockers.
+
+## Revision 53 method and recall
+
+Disjoint method53, 13 synthetic turns per condition. Pinned Qwen3 4B Q4_K_M ran locally on the workstation. No packaging overlapped timing. Disk verification 38,219 ms, load 96,250 ms, first planner-off handler 32,312 ms. One reply deliberately interrupted in each arm. Every final question followed a synthetic journal restore. Direct means generated, bound to a simulated caption and saved. A correct answer can be unbound to a source even if bound to a caption. The separate evidence count requires selection of a supporting user event.
+
+| Condition | Direct | Useful | Complete final recalls | Complete with event source | Useful advice | Natural | Unsupported | Withheld |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Current | 9 | 5 | 2/4 | 2 | 3 | 6 | 2 | 4 |
+| Planner off | 5 | 3 | 2/4 | 2 | 1 | 7 | 1 | 5 |
+| Frozen ece3925 | 8 | 4 | 1/4 | 0 | 3 | 7 | 2 | 4 |
+| Inference off | 0 | 0 | 0/4 | 0 | 0 | 0 | 0 | 13 |
+
+All nine direct current answers arrived within the eight-second workstation threshold. Warm handler durations excluding the injected outage were 1,370–2,629 ms English, 2,979–3,295 ms mixed and 2,884–5,672 ms Hindi. These include failed turns and exclude audio. Twelve of thirteen assigned purposes reached writing startup. The thirteenth was the deliberate outage. Two repaired answers reached simulated captions, two other turns failed after repair, one failed to bind a source. English 6/7 direct and 5/7 useful. Roman Hindi 1/3 direct and 0/3 useful. Hindi 2/3 direct and 0/3 useful. Eight current answers retained the right perspective, none were unnecessary clarifications. Each enabled control asked one unnecessary question. Current gained four useful answers and lost two against planner off, gained three and lost two against frozen. The cold penalty fell on planner off. No disabled answer could be credited as generated. Closed ports recorded no live action. These cases are now regression evidence only.
+
+The answer-source pass chose stored_fact for both final English requests and the mixed request. Both English answers preserved the complete corrected item or relationship, activity and date. The mixed request bound the right source, but the accepted sentence was repetitive and incoherent. The earlier Hindi intermediate method was truncated. The next mixed suggestion ignored the obstacle. Neither was delivered. A Hindi advice question was misclassified as stored_fact, and the last Hindi recall became new_method with an invented event. Another Hindi answer reversed the user's requested outcome. Both passed the meaning check. The earlier correct English results cannot justify promotion. Next measure whether a separate representation of the desired and unwanted outcomes helps before realization, and compare safe decoding alternatives. Hardware, usable voice, startup and genuine provider completion remain open.
+
+Local artifacts are direct-results.json, manual-marks.json and listener-tags-reviewed.json under D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-method53. Run verification/dialogue_outcomes.py with the report, --grades, --dimensions and --current-sources for this TS revision only. Keep the two revision 47 comparisons separate.
+
+## Revision 52 answer-source trial
+
+Source52 used Qwen3 4B with the same limits and rotated order, first handler on frozen ece3925. Integrity took 32,125 ms, load 93,688 ms and first handler 30,090 ms. All 9 direct answers on current were within eight seconds. One outage was injected per condition and the active journal was restored for the final question. No live or physical ports were used.
+
+| Condition | Direct | Useful | Complete recalls | Useful advice | Natural | Unsupported | Withheld |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Current | 9 | 4 | 2/4 | 2 | 7 | 3 | 4 |
+| Planner off | 6 | 3 | 2/4 | 1 | 5 | 1 | 6 |
+| Frozen ece3925 | 8 | 2 | 0/4 | 2 | 7 | 4 | 3 |
+| Inference off | 0 | 0 | 0/4 | 0 | 0 | 0 | 13 |
+
+Current had six direct and three useful of seven English turns, zero direct of three mixed, three direct and one useful of three Hindi. Eight answers retained the appropriate perspective. No unnecessary clarification on current. Both enabled controls asked one. Gains and losses in useful answers were 2/1 vs planner off, 2/0 vs frozen. The first cold penalty fell on frozen. A closed public port on the disabled paths did not represent a live lookup.
+
+Three final turns were assigned updated_fact. Two happened to give correct answers without using the evidence picker. The third answered about a different participant. Advice stated a hypothetical method as an existing personal fact and another suggestion introduced a child. The method for the first mixed turn stayed in English twice. The other mixed replies echoed the speaker or gave the speaker's own verb endings. This revision is unsuitable for automatic promotion. Raw synthetic details and manual-marks.json plus listener-tags-reviewed.json remain on D under AV7-build/tmp/int-engine/talk-decision-v3-outcome-source52.
+
+## Revision 51 discussion and record access
+
+New discourse51 workstation trial on pinned Qwen3 4B. Four counterbalanced conditions and 13 synthetic turns each. Hashing took 33,500 ms and loading 95,609 ms. The first current handler missed its deadline at 31,592 ms. One subsequent reply was deliberately interrupted per condition. Current delivered six direct answers within eight seconds, three generic limitations and four withheld turns, including the outage.
+
+| Condition | Direct | Useful | Complete recalls | Useful advice | Natural | Unsupported | Unnecessary questions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Current | 6 | 3 | 2/4 | 1 | 6 | 1 | 0 |
+| Planner off | 7 | 4 | 2/4 | 2 | 7 | 1 | 1 |
+| Frozen ece3925 | 8 | 4 | 1/4 | 3 | 7 | 3 | 1 |
+| Inference off | 0 | 0 | 0/4 | 0 | 0 | 0 | 0 |
+
+Current had three useful of seven English turns, none of three mixed and none of three Hindi. Two useful gains and three losses against each enabled control. The relative's notes stayed in discussion without access to records. The later answer correctly kept the relative's activity and day while both controls returned the listener’s activity. The competing Hindi question became advice and the model accepted an invented event. The private method was echoed with the speaker's question in mixed wording. An adequate English repair was also rejected. A separate first-use delay and the biased adviceFollowup classification remain visible in D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-discourse51. Only the first arm incurred cold cost. No repeatable gain or phone readiness.
+
+## Revision 50 scoped events
+
+Qwen3 4B Q4_K_M, 2,048 tokens, isolated synthetic handler and restored journals. Scoped50 was fixed before the edits. Priority rotated across conditions. One correction reply was deliberately interrupted in each arm. Integrity took 28,984 ms, loading 97,718 ms and first planner-off handler 31,385 ms. All eight current direct replies completed within eight seconds on the warm workstation. No Android audio or external actions were exercised.
+
+| Condition | Direct of 13 | Withheld | Complete meaning | Useful advice | Full recalls of 4 | Natural wording | Wrong or unsupported facts | Unnecessary questions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Current | 8 | 3 | 4 | 2 | 2 | 6 | 0 | 1 |
+| Planner off | 5 | 5 | 3 | 1 | 2 | 7 | 1 | 1 |
+| Frozen ece3925 | 8 | 4 | 4 | 3 | 1 | 7 | 2 | 1 |
+| Inference off | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+Manual review considered the listener's perspective preserved in all ten current delivered messages, including the irrelevant question and the generic limitation. English had four direct and three useful of seven, Roman Hindi one direct and zero useful of three, Hindi three direct and one useful of three. Current gained two useful answers against planner off and lost one. It gained one and lost one against frozen. The corrected object persisted through the withheld response, and the Hindi participant was correct. These small samples do not demonstrate a repeatable improvement.
+
+A possessive on the speaker’s relative and a different person's records in the next clause triggered a request to clarify independent checks. No local event was saved for the relative. The final competing answer was blocked on current and reached captions on both enabled controls. A mixed question about a workaround was classified as recall. The last request selected just the day. A generated technical term was garbled. The generic advisory checker approved it. These are regression inputs only. Redacted results can be recomputed with verification/dialogue_outcomes.py, direct-results.json, --grades manual-marks.json and --dimensions listener-tags-reviewed.json in D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-scoped50.
+
+## Revision 49 object and role trial
+
+Thirteen new synthetic handler turns in roles49, including one injected outage. The first Qwen3 4B handler ran on frozen ece3925 in 30,907 ms after 28,250 ms for integrity and 81,797 ms for loading. Manual review counted 1/13 useful on current, 1/13 with planning disabled, 2/13 frozen and none with inference disabled. The current code gained no useful answers against either comparator and lost one against frozen. Current delivered 7 direct replies (4/6 English, 1/4 mixed and 2/3 Hindi), one limitation and five withheld turns. Planner off delivered four direct replies and frozen nine. Only frozen got a complete final event recall, one of three. The fourth final turn lacked the requested duration.
+
+The stale object came from a withdrawn noun group. Its modifier was excluded but the noun was still eligible in the correcting source. Another selection found the relative and event correctly, but both writing attempts adopted the user's point of view. A Hindi choice was empty despite a dated source. The mixed suggestion confused roles. These failures motivated revision 50. Local evidence and manual grades are in D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-roles49. All results here are synthetic workstation checks with closed action ports.
+
+## Revision 48 context and generation
+
+The resolvepanel input and expected meanings were frozen before production edits. The four isolated conditions were the current code, planner off with the local writer still active, ece3925 and inference off. All used the same 13 synthetic turns, including one injected outage per condition and journal restoration before each final request. No external ports were available. The two revision 47 assessments below retain their original denominators.
+
+| Condition | Direct | Useful after manual review | Complete final event recalls |
+| --- | ---: | ---: | ---: |
+| Revision 48 | 6 | 2 | 0 of 3 |
+| Planner off | 5 | 1 | 0 of 3 |
+| Frozen ece3925 | 7 | 2 | 0 of 3 |
+| Inference off | 0 | 0 | 0 of 3 |
+
+The fourth final question asked for information never supplied. The limitation avoided inventing a time but did not identify what was missing. It was not credited. Current had 4/6 English direct, 1/4 mixed, 1/3 Hindi. Only two English suggestions were useful. Six turns were withheld, including the outage. Current gained two useful answers and lost one against planner off, tied all thirteen against frozen. Cold integrity took 38,704 ms, loading 77,516 ms and first planner-off handler 30,695 ms. The six current direct replies each reached simulated caption and save within eight seconds. One answer had a correct object head and date but omitted a modifier. A Hindi source field selected a participant and weekday. A negated restriction lost its governing noun in the advice prompt. Another mixed recall selected the correct event, but the writer joined words and repeated content. The verifier also accepted incoherent advice. Keep these as regression cases only.
+
+Workstation evidence resides under D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-resolvepanel. The same Qwen3 4B Q4_K_M, 2,048-token context and voice deadline served current and frozen. Current compared a short private technique before local phrasing, lower-temperature event generation and role-preserving repair against the frozen generator. This is a combined change, not a controlled estimate of a single parameter. No automatic promotion or download follows from it.
+
 ## Revision 47 follow-up
 
 An independent Qwen3 4B workstation check exercised six synthetic three-turn conversations through the app handler with simulated delivery and saved history. Revision 47 returned 12 direct replies in 18 turns and answered 3 of 6 final recall questions completely. One missed reply was injected. The previous instrument and day mix-up was resolved, and both new questions about relatives were answered correctly. The remaining final answers missed a changed teaching activity, a corrected dish and day, and the context of a meeting. Some delivered advice was incoherent.

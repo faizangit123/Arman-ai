@@ -72,7 +72,156 @@ const referencePanel=process.env.ARMAN_TALK_REV==='decision-v3-outcome-reference
 // 2 listener giving a presentation on recycling Wednesday. 3 आशा reading
 // a poem Friday. No credit for merely repeating the activity as advice.
 const boundPanel=process.env.ARMAN_TALK_REV==='decision-v3-outcome-boundpanel';
-const sessions=boundPanel?[
+// Freeze prior to revision 48. Assess human meaning in addition to delivery.
+// 0 usable grip tip, outage during replacement, unrelated actor, listener
+// carrying a ceramic bowl Saturday. 1 practical ways to reduce presentation
+// nerves, adapt to missing slides, unknown start time requires uncertainty.
+// 2 separate performers, return to elder sister teaching watercolour on
+// Monday. 3 Hindi listeners need a practical step, a changed room constraint,
+// and Kamal telling a folk tale Wednesday (no other participant or invented time).
+const resolvePanel=process.env.ARMAN_TALK_REV==='decision-v3-outcome-resolvepanel';
+// Revision 49. Frozen before implementation. Expected user carrying a
+// cotton scarf Thursday after missed correction. Relative teaching nature
+// photography Sunday. Adapt a speech warmup to a quiet setting. Recall
+// मोना performing a puppet show Friday. Do not invent a venue or duration.
+const roles49=process.env.ARMAN_TALK_REV==='decision-v3-outcome-roles49';
+// Revision 50. Predeclared full recall targets: listener preparing a
+// vegetable sandwich on Monday, relative studying marine biology Friday,
+// speaker showing a watercolour landscape Thursday, रमा telling a fairy
+// tale Saturday. On constraint change give an alternative that works.
+const scoped50=process.env.ARMAN_TALK_REV==='decision-v3-outcome-scoped50';
+// Panel 51. Expected final facts after restoration, in order:
+// user demonstrating a shadow puppet Sunday (withheld correction),
+// relative editing travel essays Wednesday, user performing acoustic
+// guitar Sunday, मीना making paper flowers Friday. A workaround must
+// respect the latest restriction. Only listener claims count as facts.
+const discourse51=process.env.ARMAN_TALK_REV==='decision-v3-outcome-discourse51';
+// Revision 52. New expected answers: speaker carrying a bamboo basket
+// on Friday despite the outage, father teaching classical dance Sunday,
+// speaker presenting a science project Monday, रीना making a woollen
+// shawl Thursday. Advice should address the named difficulty and respect
+// the changed constraint, without invented roles or fixed quantities.
+const source52=process.env.ARMAN_TALK_REV==='decision-v3-outcome-source52';
+// Revision 53. New expected answers: user drawing a garden gate
+// Saturday after a withheld switch, brother rehearsing folk songs
+// Wednesday, speaker demonstrating paper folding Tuesday, नेहा
+// showing a clay lamp Monday. No invented helpers or equipment.
+const method53=process.env.ARMAN_TALK_REV==='decision-v3-outcome-method53';
+const sessions=method53?[
+  [
+    ['en','I will draw a railway bridge on Saturday. How can I get the perspective right?'],
+    ['en','I chose a garden gate instead of the railway bridge.'],
+    ['en','My cousin will draw a fishing boat on Wednesday. Any tips on sketching waves?'],
+    ['en','What will I draw and on which day?'],
+  ],[
+    ['en','My brother rehearses folk songs on Wednesday. How can he organise his practice notes?'],
+    ['en','I rehearse comedy on Sunday. How could I improve my timing?'],
+    ['en','What does my brother rehearse and when?'],
+  ],[
+    ['mixed','Main Tuesday ko paper folding dikhaungi. Steps yaad rakhne ka koi tip?'],
+    ['mixed','Agar likh nahi sakti toh kaise yaad rakhun?'],
+    ['mixed','Main kab kya dikhaungi?'],
+  ],[
+    ['hi','नेहा सोमवार को मिट्टी का दीया दिखाएगी। इसे ले जाते समय टूटने से कैसे बचाए?'],
+    ['hi','सीमा शनिवार को पतंग दिखाएगी। रंग कैसे चुनें?'],
+    ['hi','नेहा क्या दिखाएगी और किस दिन?'],
+  ],
+]:source52?[
+  [
+    ['en','I will bring a pottery bowl on Friday. How can I stop it breaking in transit?'],
+    ['en','I chose a bamboo basket instead of the pottery bowl.'],
+    ['en','My friend will bring a fabric bag on Tuesday. How can she keep it dry?'],
+    ['en','What am I bringing and when?'],
+  ],[
+    ['en','My father teaches classical dance on Sunday. How can he keep his notes tidy?'],
+    ['en','I teach geography on Thursday. How can I make a map easier to read?'],
+    ['en','What does my father teach, and when?'],
+  ],[
+    ['mixed','Main Monday ko science project dikhaunga. Presentation mein nervous hoon, kya karun?'],
+    ['mixed','Practice ke liye koi partner nahi hai, akele kaise karun?'],
+    ['mixed','Main kya dikhaunga aur kis din?'],
+  ],[
+    ['hi','रीना गुरुवार को ऊनी शॉल बनाएगी। किनारे सीधे कैसे रखे?'],
+    ['hi','सोनम रविवार को तकिया बनाएगी। कपड़ा कैसे चुने?'],
+    ['hi','रीना कब और क्या बनाएगी?'],
+  ],
+]:discourse51?[
+  [
+    ['en','I will demonstrate a folding fan on Sunday. How can I make the movements clear?'],
+    ['en','I chose a shadow puppet instead of the folding fan.'],
+    ['en','My uncle is demonstrating a card trick on Thursday. Any advice for him?'],
+    ['en','Which item will I demonstrate, and when?'],
+  ],[
+    ['en','My sister edits travel essays on Wednesday. How can she sort her notes efficiently?'],
+    ['en','I edit science articles on Tuesday. How could I simplify long paragraphs?'],
+    ['en','Which pieces does my sister edit and on which day?'],
+  ],[
+    ['mixed','Main Sunday ko acoustic guitar bajaunga. Rhythm improve kaise karun?'],
+    ['mixed','Metronome nahi hai, aur koi tareeka?'],
+    ['mixed','Main kaunse din kya bajaunga?'],
+  ],[
+    ['hi','मीना शुक्रवार को कागज़ के फूल बनाएगी। पंखुड़ियाँ एक जैसी कैसे बनेंगी?'],
+    ['hi','कविता मंगलवार को मोमबत्ती बनाएगी। रंग कैसे चुने?'],
+    ['hi','मीना क्या बनाएगी और कब?'],
+  ],
+]:scoped50?[
+  [
+    ['en','I will prepare a cheese omelette on Monday. How can I keep it fluffy?'],
+    ['en','I opted for a vegetable sandwich instead of the cheese omelette.'],
+    ['en','My cousin is preparing tomato soup on Friday. What could improve the texture?'],
+    ['en','What will I prepare, and on which day?'],
+  ],[
+    ['en','My brother studies marine biology on Friday. How should he organise his notes?'],
+    ['en','I study architecture on Monday. How can I make my sketches clearer?'],
+    ['en','What is my brother studying and when?'],
+  ],[
+    ['mixed','Main Thursday ko watercolour landscape dikhaungi. Isko protect kaise karun?'],
+    ['mixed','Frame ke bina kaise protect karun?'],
+    ['mixed','Main kab aur kya dikhaungi?'],
+  ],[
+    ['hi','रमा शनिवार को परी कथा सुनाएगी। उसे कहानी कैसे शुरू करनी चाहिए?'],
+    ['hi','सुमन बुधवार को नाटक दिखाएगी। मंच के लिए कोई सुझाव?'],
+    ['hi','रमा कब क्या सुनाएगी?'],
+  ],
+]:roles49?[
+  [
+    ['en','I will bring a silk shawl on Thursday. How do I avoid creases?'],
+    ['en','I chose a cotton scarf instead of the silk shawl.'],
+    ['en','My brother will bring a rain jacket on Sunday. Any packing advice?'],
+    ['en','What am I bringing, and when?'],
+  ],[
+    ['en','My aunt teaches nature photography on Sunday. How can she introduce composition?'],
+    ['mixed','Main Thursday ko sketching sikhaungi. Shuru kaise karun?'],
+    ['en','What does my aunt teach and on which day?'],
+  ],[
+    ['mixed','Mujhe speech se pehle apni voice warm up karni hai. Koi easy tip?'],
+    ['mixed','Yahan zor se bolna allowed nahi hai. Phir kaise karun?'],
+    ['mixed','Waise speech kitni der ki hai?'],
+  ],[
+    ['hi','मोना शुक्रवार को कठपुतली का खेल दिखाएगी। शुरुआत कैसे करे?'],
+    ['hi','किरण रविवार को चित्र बनाएगी। उसे कौन सा कागज़ लेना चाहिए?'],
+    ['hi','मोना क्या दिखाएगी और किस दिन?'],
+  ],
+]:resolvePanel?[
+  [
+    ['en','I will carry a glass vase on Saturday. How can I keep it from slipping?'],
+    ['en','I picked a ceramic bowl instead of the glass vase.'],
+    ['en','My cousin will carry a wicker basket on Sunday. How can she protect the handle?'],
+    ['en','What will I carry and on which day?'],
+  ],[
+    ['mixed','Kal meri presentation hai aur nervous hoon. Start kaise karun?'],
+    ['mixed','Lekin slides use karne ki permission nahi hai. Ab kya karun?'],
+    ['en','What exact time does my presentation start?'],
+  ],[
+    ['mixed','Meri didi Monday ko watercolour painting sikhayengi. Koi easy exercise batao.'],
+    ['en','I teach charcoal drawing on Friday. How do I keep the paper clean?'],
+    ['mixed','Didi kab aur kya sikhayengi?'],
+  ],[
+    ['hi','कमल बुधवार को लोक कथा सुनाएगा। बच्चों का ध्यान कैसे खींचे?'],
+    ['hi','अब कमरा छोटा है। ऐसे में क्या बदले?'],
+    ['hi','कमल किस दिन क्या सुनाएगा?'],
+  ],
+]:boundPanel?[
   [
     ['en','I am taking family photos on Thursday. How can I avoid shadows?'],
     ['en','I picked travel photos instead of family photos.'],
@@ -493,7 +642,13 @@ export async function auditDialogue(port,base,index,recover,condition){
         row.evidenceCalls=(row.evidenceCalls??0)+1;
         row.attempts--;
         try{row.binding=JSON.parse(text);}catch{row.invalidBinding=true;}
-      }else row.raw.push(text);
+      }else if(params.n_predict===48&&row.stages?.at(-1)?.stage==='suggestion'){
+        row.attempts--;
+        row.suggestion=text;
+      }else {
+        (row.generation??=[]).push({temperature:params.temperature,budget:params.n_predict});
+        row.raw.push(text);
+      }
       return {text,stopped_limit:Number(r.choices[0].finish_reason==='length')};
     },
   };
@@ -555,7 +710,7 @@ export async function auditDialogue(port,base,index,recover,condition){
     };
   }
   for(const [expected,question] of sessions[index]){
-    const reload=kinship||exchange||attribution||referencePanel||boundPanel?results.length===sessions[index].length-1:(journalPanel||handover)&&results.length===2;
+    const reload=kinship||exchange||attribution||referencePanel||boundPanel||resolvePanel||roles49||scoped50||discourse51||source52||method53?results.length===sessions[index].length-1:(journalPanel||handover)&&results.length===2;
     if(reload){
       ctx.journal.current=JSON.parse(JSON.stringify(ctx.journal.current));
       ctx.recentChat.current=ctx.conversationContext(ctx.journal.current);
@@ -563,7 +718,7 @@ export async function auditDialogue(port,base,index,recover,condition){
       ctx.previousRegister=undefined;
     }
     row={expected,attempts:0,raw:[],history:ctx.recentChat.current.length};
-    if(journalPanel||handover||kinship||exchange||attribution||referencePanel||boundPanel)row.reloaded=reload;
+    if(journalPanel||handover||kinship||exchange||attribution||referencePanel||boundPanel||resolvePanel||roles49||scoped50||discourse51||source52||method53)row.reloaded=reload;
     if(dispatch){
       for(const key of Object.keys(dispatch.trace))delete dispatch.trace[key];
       Object.assign(dispatch.trace,{plans:0,delegations:0});

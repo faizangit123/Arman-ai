@@ -1,6 +1,6 @@
 # Many tasks in one voice conversation
 
-**[Contextual reasoning and language generation](NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Resolve which goal a follow-up changes before responding. Preserve separate participants, results and permissions. Summarize completed, blocked and still-running work in the current language without inventing a combined success.
+**[Natural replies and multilingual models](NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Let the model summarize different task states naturally, while retaining separate permissions, outcomes and cancellations. A wording repair must never replay a tool or affect a sibling task.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Validate a variable number of proposed tasks with explicit dependencies. Prevent duplicate or cyclic work, run unrelated reads together and retain sibling results when a user cancels, corrects or retries one branch.
 

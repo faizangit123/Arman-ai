@@ -202,6 +202,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
   const preferences=useRef<Presence>(defaults);
   const [profileOpen,setProfileOpen]=useState(false),[nameEdit,setNameEdit]=useState('');
   const [welcome,setWelcome]=useState('');
+  const [setupLine,setSetupLine]=useState<{stage:SetupStage;text:string}|null>(null);
   const [languageOpen,setLanguageOpen]=useState(false);
   const [installedLocales,setInstalledLocales]=useState<string[]>([]),[languageStatus,setLanguageStatus]=useState('');
   useEffect(()=>{
@@ -388,6 +389,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
   async function interruptSpeech(){
     channelRun.current?.abort();
     generation.current?.abort();
+    setWelcome('');
     const turn=timing.current;
     recordPoint(turn,'stopRequested');
     voiceInUse(false);
@@ -731,7 +733,16 @@ function Assistant({desk}:{desk?:TripDesk}) {
           if(listenerStatements.length===8)break;
         }
         if(!trip&&!report&&!sheet&&!item){
-          const context=listenerStatements.filter(body=>body.length<=180).slice(-3);
+          // Preserve both ends of a correction across a short aside.
+          // Never truncate a negated or revised statement into a new fact.
+          const context:string[]=[];
+          let remaining=640;
+          for(const body of listenerStatements.slice().reverse()){
+            if(body.length>remaining)break;
+            context.unshift(body);
+            remaining-=body.length;
+            if(context.length>=5)break;
+          }
           if(context.length)focus.listener=context;
         }
       }
@@ -780,10 +791,17 @@ function Assistant({desk}:{desk?:TripDesk}) {
       // A turn spanning both privacy domains needs the graph decoder
       // first. A single-goal model choice can discard a clause before
       // coverage validation, including by proposing a write.
-      const proposal=combined||lookup||candidate||quantities||flexible?.unresolved?undefined:
+      const proposal=combined||lookup||candidate||quantities||flexible?.unresolved&&!flexible.localDiscussion?undefined:
         await decideTurn(question,focus,token.signal);
       if(!same()){silenceReply.current=true;return '';}
       if(proposal?.goal==='chat')purpose=proposal.purpose;
+      if(flexible?.localDiscussion&&proposal?.goal==='chat'&&
+          (purpose==='advice'||purpose==='adviceFollowup'||purpose==='story')){
+        const register=resolveRegister(question,proposal.register);
+        await selectTurnVoice(register);
+        if(!same())return interruptedControl('Local interpretation');
+        return await converse(register,false,true);
+      }
       // A first-pass semantic decision can propose a decomposition even
       // with no parser candidate. A second constrained pass must ground
       // it in the same utterance. Never fall through to a partial tool.
@@ -2057,40 +2075,63 @@ function Assistant({desk}:{desk?:TripDesk}) {
     timer=setTimeout(check,30000);
     return ()=>{job.abort();clearTimeout(timer);};
   },[ready,setup,introduced,compact,busy,speaking,listening,voiceMode,tab]);
-  async function greet(){
+  // Home presence is never an answer to the next request. Revalidate
+  // ownership across storage, inference and audio-service boundaries.
+  async function greet(inVisit:()=>boolean){
+    const revision=handoffSequence.current,voice=utterance.current;
+    const eligible=()=>inVisit()&&revision===handoffSequence.current&&voice===utterance.current&&
+      !compactRef.current&&!lock.current&&!isVoiceActive()&&AppState.currentState==='active';
+    if(!eligible()||generation.current)return;
     if(compactRef.current || greetingBusy.current || AppState.currentState!=='active' || lock.current || isVoiceActive())return;
     greetingBusy.current=true;
     try{
       const state=await phoneApps.presenceStatus();
       const pref=preferences.current;
-      if(!state.eligible || pref.mode==='off')return;
+      const current=()=>eligible()&&preferences.current===pref;
+      if(!state.eligible || pref.mode==='off'||!current())return;
       const recentUnlock=state.unlock>lastUnlock.current && Date.now()-state.unlock<60000;
       const [stamp,visit,items]=await Promise.all([SecureStore.getItemAsync('greeting.last'),SecureStore.getItemAsync('presence.lastVisit'),Notifications.getAllScheduledNotificationsAsync()]);
       const now=new Date(),entry=greeting(now,Number(stamp)||0,pref.mode,recentUnlock?'unlock':'visit',items.length,Number(visit)||Number(stamp)||0);
       await SecureStore.setItemAsync('presence.lastVisit',String(now.getTime()));
-      if(!entry || AppState.currentState!=='active' || lock.current || isVoiceActive())return;
-      lastUnlock.current=state.unlock;
-      await SecureStore.setItemAsync('greeting.last',String(now.getTime()));
+      if(!entry||!current()||generation.current)return;
       const text=await generate({kind:'greeting',...entry,name:pref.name});
-      if(!text||lock.current||isVoiceActive()||preferences.current!==pref||compactRef.current)return;
+      if(!text||!current())return;
+      lastUnlock.current=state.unlock;
+      const canSpeak=pref.spoken&&state.audible&&!mutedRef.current&&!(await voiceOutput.isSpeaking());
+      if(!current())return;
+      const live=await phoneApps.presenceStatus();
+      if(!live.eligible||!current())return;
       setWelcome(text);
-      if(pref.spoken&&state.audible&&!mutedRef.current&&!await voiceOutput.isSpeaking()&&!lock.current&&!isVoiceActive())await speak(text);
+      void SecureStore.setItemAsync('greeting.last',String(Date.now())).catch(()=>{});
+      if(canSpeak&&live.audible&&!mutedRef.current)await speak(text);
     }catch{/* The home screen remains available when Android cannot report attention state. */}
     finally{greetingBusy.current=false;}
   }
   useEffect(()=>{
-    if(!ready || setup || !introduced)return;
-    if(replayFilm)return;
-    void greet();
-    const unlock=DeviceEventEmitter.addListener('ArmanUnlocked',()=>{void greet();});
-    const visit=AppState.addEventListener('change',state=>{
-      if(state==='active'){
-        if(!lock.current&&!isVoiceActive())void greet();
+    setWelcome('');
+    if(!ready||setup||!introduced||replayFilm||compact||temporary||tab!=='Home')return;
+    let active=true,visit=0;
+    const start=()=>{
+      const at=visit;
+      void greet(()=>active&&at===visit);
+    };
+    start();
+    const unlock=DeviceEventEmitter.addListener('ArmanUnlocked',start);
+    const sub=AppState.addEventListener('change',state=>{
+      if(state==='active')start();
+      else{
+        visit++;
+        setWelcome('');
+        if(state==='background')void SecureStore.setItemAsync('presence.lastVisit',String(Date.now())).catch(()=>{});
       }
-      else if(state==='background')void SecureStore.setItemAsync('presence.lastVisit',String(Date.now())).catch(()=>{});
     });
-    return ()=>{unlock.remove();visit.remove();};
-  },[ready,setup,locale,speechRate,introduced,replayFilm]);
+    return ()=>{active=false;unlock.remove();sub.remove();};
+  },[ready,setup,locale,speechRate,introduced,replayFilm,compact,temporary,tab]);
+  useEffect(()=>{
+    if(!welcome)return;
+    const expiry=setTimeout(()=>setWelcome(''),60000);
+    return ()=>clearTimeout(expiry);
+  },[welcome]);
   useEffect(()=>{
     if(!ready||!setup||!introduced||replayFilm||muted||setupPanel||takingName||savingSetup||setupError)return;
     let valid=true;
@@ -2098,7 +2139,10 @@ function Assistant({desk}:{desk?:TripDesk}) {
       const readyToSpeak=()=>valid&&AppState.currentState==='active'&&setupSpeechMode.current==='off'&&!mutedRef.current&&!setupLock.current;
       if(!readyToSpeak())return;
       const text=await generate({kind:'setup',stage:setup});
-      if(text&&readyToSpeak())await speak(text);
+      if(text&&readyToSpeak()){
+        setSetupLine({stage:setup,text});
+        await speak(text);
+      }
     },450);
     return ()=>{valid=false;clearTimeout(timer);};
   },[ready,setup,introduced,replayFilm,muted,setupPanel,takingName,savingSetup,setupError]);
@@ -5607,7 +5651,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     {(replayFilm||reducedMotion===false)&&<ColdOpen finish={()=>{setReplayFilm(false);setIntroduced(true);}}/>}
   </SafeAreaView>;
   if(!ready || setup)return <SafeAreaView style={[s.screen,{backgroundColor:paper}]}><StatusBar barStyle="dark-content" backgroundColor={paper}/>{setup&&ready?
-    <><SetupScreen speaking={speaking} replay={replayOpening} talk={()=>void advanceSetup(true,false,true)} takingName={takingName} speakName={()=>void captureSetupSpeech()} settings={offerSettings?()=>void Linking.openSettings().catch(()=>setSetupError('Open Android settings to change microphone access.')):undefined} stage={setup} back={()=>void advanceSetup(false,true)} connect={showSetupPanel} name={nameEdit} setName={setNameEdit} locale={locale} setLocale={setLocale} spoken={!muted} toggle={toggleSound} next={()=>void advanceSetup(false)} skip={()=>void advanceSetup(true)} error={setupError} saving={savingSetup}/>
+    <><SetupScreen phrase={setupLine?.stage===setup&&captionTarget===setupLine.text.trim()?speechCaption:undefined} speaking={speaking} replay={replayOpening} talk={()=>void advanceSetup(true,false,true)} takingName={takingName} speakName={()=>void captureSetupSpeech()} settings={offerSettings?()=>void Linking.openSettings().catch(()=>setSetupError('Open Android settings to change microphone access.')):undefined} stage={setup} back={()=>void advanceSetup(false,true)} connect={showSetupPanel} name={nameEdit} setName={setNameEdit} locale={locale} setLocale={setLocale} spoken={!muted} toggle={toggleSound} next={()=>void advanceSetup(false)} skip={()=>void advanceSetup(true)} error={setupError} saving={savingSetup}/>
       {setupPanel&&<Sheet fullHeight title={setupPanel==='mail'?'Mail accounts':setupPanel==='phone'?'Phone access':'Notification previews'} close={()=>showSetupPanel(null)}>
         {setupPanel==='mail'&&<MailConnections onAccessNeeded={error=>{showSetupPanel(null);setSetupError(error.message);}}/>}
         {setupPanel==='phone'&&<PhonePermissions/>}
@@ -5933,7 +5977,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       </ScrollView>
       <VoiceControls speaking={speaking} paused={paused} busy={busy} type={()=>{endSession();typeInChat();}} end={endSession} toggle={toggleVoice}/>
     </View> : <>
-      {home?<SignatureHome photo={camera} interrupt={()=>void interruptSpeech()} prepare={item=>{setTab('Chat');void run(()=>prepareOccurrence(item));}} continuation={continuation} write={typeInChat} speaking={speaking} ready={ready} busy={busy} voice={()=>void listen()}/> :
+      {home?<SignatureHome phrase={busy||temporary?'':captionTarget?captionTarget===welcome.trim()?speechCaption:'':welcome} photo={camera} interrupt={()=>void interruptSpeech()} prepare={item=>{setTab('Chat');void run(()=>prepareOccurrence(item));}} continuation={continuation} write={typeInChat} speaking={speaking} ready={ready} busy={busy} voice={()=>void listen()}/> :
         tab==='Tools'?<ScrollView><Toolkit open={openTool} contacts={()=>setContactBook(true)} apps={()=>{setConnectionSection('apps');showConnections(true);}}/><View style={d.page}><Button title="Connections" onPress={()=>showConnections(true)}/><Button title="All phone tools" onPress={()=>openTool('Phone tools')}/><Button title="Windows link" onPress={()=>showDesktop(true)}/></View></ScrollView> :
         tab==='Activity'?<FlatList data={activity.filter(row=>activityFilter==='All'||(activityFilter==='Needs review'?/waiting|review|approval/i.test(row.outcome):/fail|unavailable|unconfirmed|denied|blocked/i.test(row.outcome)))} keyExtractor={row=>String(row.id)} contentContainerStyle={d.page}
         initialNumToRender={8} windowSize={5} ListHeaderComponent={<View style={{gap:9}}>
@@ -5954,7 +5998,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
           onLayout={positionTranscript} onContentSizeChange={positionTranscript}>
         {!turns.length && !status && !pending && !search && <View style={s.emptyChat}>
           {!compact&&!typing&&height>580&&<VoiceArt size={166} phase="Welcome"/>}
-          <Text accessibilityRole="header" style={s.question}>What would you like to talk about?</Text>
+          <Text accessibilityRole="header" style={s.question}>New conversation</Text>
           {!compact&&!checkingMessage&&<View style={s.suggestions}>
             <Button icon={CalendarDays} title="Open my day" disabled={busy} onPress={()=>{Keyboard.dismiss();setDayOpen(true);}}/>
             <Button icon={Bell} title="Set a reminder" disabled={busy} onPress={()=>{Keyboard.dismiss();openTool('Reminders');}}/>

@@ -1,6 +1,6 @@
 # Android route and state map
 
-**[Contextual reasoning and language generation](../NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Restore the active event, authorized evidence and reply language across a permitted route transition. Reconcile later corrections before generating or replaying anything.
+**[Natural replies and multilingual models](../NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Preserve the intended outcome and current event across permitted transitions. Keep a draft retry separate from navigation and external actions.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Map goals and dependencies to stable task IDs. Keep each corrected fact and receipt tied to its revision. Restore only eligible work and reject delayed completions for an earlier target.
 

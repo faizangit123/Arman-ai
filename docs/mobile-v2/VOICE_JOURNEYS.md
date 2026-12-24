@@ -1,6 +1,6 @@
 # Voice journeys and missing design states
 
-**[Contextual reasoning and language generation](../NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Start with an implied request, ask about an exception in Hinglish and return to a previous topic. Check whether the answer addresses the obstacle in the right perspective without prompting for known details.
+**[Natural replies and multilingual models](../NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Ask for practical help, introduce an obstacle in Hinglish and change the desired outcome. Check whether advice adapts naturally without forced repetition or unnecessary clarification.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Change one fact in a conversation, insert an unrelated Hinglish question and recall both the changed and unchanged facts. Test a multi-goal request with a dependency and a separately cancelled lookup.
 

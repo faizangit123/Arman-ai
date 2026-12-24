@@ -1,6 +1,21 @@
 # Automatic free model selection on Android
 
-**[Contextual reasoning and language generation](NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Compare eligible engines on the same context and prompts. Measure usefulness, complete meaning, spoken fluency, startup and sustained device performance. Log the serving model and preserve existing download consent and eligibility checks.
+## Multilingual comparison
+
+Use the current pinned Qwen3 4B Q4_K_M as the baseline. The following are candidates for free local inference. Their relative Hinglish quality, Android compatibility and sustained performance remain unverified.
+
+| Candidate and publisher reference | Question to answer |
+| --- | --- |
+| [Qwen3 4B Instruct 2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) | Does a different instruction-tuned release improve conversational quality within a similar memory budget? |
+| [Phi-4 mini Instruct](https://huggingface.co/microsoft/Phi-4-mini-instruct) | Does a different model family follow informal bilingual requests and changes of intent more faithfully? |
+| [Qwen3 8B GGUF](https://huggingface.co/Qwen/Qwen3-8B-GGUF) | On hardware with sufficient measured headroom, does extra capacity justify the cost in startup, energy and memory? |
+
+1. Verify the exact release, applicable terms, tokenizer, model template, quantization, conversion provenance, runtime support, size and digest. Check if a candidate duplicates the installed baseline. Prefer verified publisher artifacts. Keep weights, conversion outputs and caches on D outside Git. Respect existing download consent and phone storage controls. Do not enable paid endpoints or require a PC for regular use.
+2. Compare at least two distinct eligible alternatives when possible. If one is unavailable or incompatible, record the specific reason and continue with other eligible engines and production work. Never fill an unavailable row with results from another model. Use each model's supported chat template with equivalent semantic instructions, conversation state, response budget and tool permissions.
+3. Separate the existing Qwen3 4B path, the same model with revised wording constraints and each candidate on the revised path. Run fresh matched English, Hindi and Hinglish trials. Include startup time, first useful speech, peak memory, sustained responsiveness, thermal behavior and failures. Label any missing device measurements. Record ratios and failure examples in the [model catalogue](PHONE_MODEL_CATALOGUE.md#revision-53-independent-check).
+4. Apply existing qualification and rollback rules. Promote only after repeatable gains in useful natural answers and contextual accuracy on the actual device without regressions in privacy, safe execution or responsiveness. Recheck restart selection, interruption, captions and fallback with the PC off. A desktop run cannot write phone eligibility.
+
+**[Natural replies and multilingual models](NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Apply the conversation criteria alongside the comparison above. Check which engine actually served the reply and preserve manual selection and download consent.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Evaluate the real serving model on unseen recall, correct speaker perspective, Hinglish quality and independent task planning. Record cold readiness and first audio separately.
 

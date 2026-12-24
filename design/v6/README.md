@@ -1,6 +1,6 @@
 # Arman AI · V6 design and implementation
 
-**[Contextual reasoning and language generation](../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Keep the approved V6 visuals and let generated language determine caption length and playback timing. Check legibility of mixed scripts and the complete meaning of longer activity names.
+**[Natural replies and multilingual models](../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Keep the V6 visuals and let captions wrap around natural speech. Layout constraints should never force a canned answer or erase an important qualification.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep the approved character and styling. Drive feedback from actual branch status and validated playback as conversation changes language or focus.
 

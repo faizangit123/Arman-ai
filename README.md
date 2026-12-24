@@ -1,6 +1,6 @@
 # Arman AI
 
-**[Contextual reasoning and language generation](docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Current Android work focuses on understanding implied needs and generating accurate, conversational Hinglish without scripted replies. Revision 47 improved some person-specific recalls. Advice quality, missing answers and actual phone delivery remain open.
+**[Natural replies and multilingual models](docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Current work targets accurate contextual reasoning, fewer unnecessary rejections and more natural Hinglish. The [model comparison](docs/ADAPTIVE_MODELS.md#multilingual-comparison) separates wording changes from model changes. Candidate performance on phones remains open.
 
 **[Reasoning, memory and dynamic tasks](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** The active V6 work focuses on genuine on-device reasoning, corrected conversational memory, natural Hinglish and flexible parallel tasks. Revision 28 matched 12/15 structured targets with Qwen3 and 11/15 with proposals disabled. All three compound requests and two of three final recalls remain unresolved in that workstation trial.
 

@@ -1,6 +1,6 @@
 # Android V6 delivery plan
 
-**[Contextual reasoning and language generation](docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** First trace a failed follow-up through model interpretation, event evidence, generation and delivery. Correct the earliest error and preserve the working person-specific recalls. Compare new multilingual conversations, then verify real spoken delivery while continuing the V6 backlog.
+**[Natural replies and multilingual models](docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** First trace the revision 53 lost recall and reversed advice. Change one restrictive wording rule at a time on Qwen3 4B. Compare the revised path with other eligible multilingual models, then verify the strongest suitable option on real Android hardware.
 
 **[Reasoning, memory and dynamic tasks](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** First resolve unnecessary clarification and lost Hindi clauses alongside corrected-fact memory and natural Hinglish. Connect model interpretation to safe parallel execution, selective cancellation and grounded narration. Then compare unseen turns with matched controls, verify first useful audio and continue the remaining V6 journeys.
 

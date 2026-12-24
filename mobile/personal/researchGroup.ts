@@ -148,13 +148,14 @@ export function semanticReads(input:string,mixed=false){
       }}}}};
   const strip=(clause:string)=>clause.replace(/^[,;। ]+|[,;। ]+$/gu,'')
     .replace(/^(?:(?:and|also|while|plus|alongside|please|aur|saath hi|और|साथ ही|ज़रा)\s+)+/iu,'');
+  const ownedNoun=/(?:^|\s)(?:my|mere|meri|mera|apn[ie]|मेरी|मेरे|मेरा)(?:\s+(?:private|saved|personal|निजी))?$/iu;
   function localScope(field:Field,local:string){
     if(!sources[field].test(local)||tools.some(k=>k!==field&&sources[k].test(local)))return;
     // A novel verb can request an existing whole-source read, but a bare
     // source, filter, recipient or hidden instruction cannot authorize it.
     if(briefingField(local)!==field){
       const head=local.slice(0,local.search(sources[field])).trim();
-      if(!/(?:^|\s)(?:my|mere|meri|mera|apn[ie]|मेरी|मेरे|मेरा)(?:\s+(?:private|saved|personal|निजी))?$/iu.test(head))return;
+      if(!ownedNoun.test(head))return;
       if(!/\b(?:my|mere|meri|mera|apn[ie])\b|मेरी|मेरे|मेरा/iu.test(local)||
         !/\b(?:read\w*|look\w*|check\w*|show\w*|scan\w*|review\w*|pull\w*|dek[h]?\w*|dikha\w*|padh\w*)\b|पढ़|देख|दिखा|जाँच|चेक/iu.test(local)||
         /\b(?:about|containing|only|except|first|last|where|whose|filter|matching|count|how many|email|message|inbox|contacts?|password|otp|for|named)\b|जिस|सिर्फ|कितने|के बारे|संदेश|पासवर्ड|नाम|खाता/iu.test(local)||
@@ -233,7 +234,15 @@ export function semanticReads(input:string,mixed=false){
     /(?:\b(?:my|mere|meri|mera|apn[ie])\b|मेरी|मेरे|मेरा)/iu.test(text)&&
     /(?:\b(?:how|why|explain|research|kaise|kyun|kyu)\b|क्यों|कैसे)/iu.test(text)&&
     !discussionOnly(text)&&!briefingField(text);
-  return {request:{messages,format},select,unresolved};
+  // Possession belongs to a noun phrase. A possessive modifying a
+  // different subject is not evidence of an instruction to read a file.
+  // Permit a local interpretation only. An unsuccessful decision still
+  // cannot fall through to a single read or external research.
+  const localDiscussion=unresolved&&!tools.some(k=>{
+    const re=new RegExp(sources[k].source,'giu');
+    return [...text.matchAll(re)].some(m=>ownedNoun.test(text.slice(0,m.index).trim()));
+  });
+  return {request:{messages,format},select,unresolved,localDiscussion};
 }
 
 // The model can reject a mistaken decomposition but cannot invent a URL,

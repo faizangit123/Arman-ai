@@ -1,6 +1,6 @@
 # Install Arman
 
-**[Contextual reasoning and language generation](NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** After setup, try an informal request for advice and change one constraint in another language. Check that the spoken answer responds to the change, matches the caption and avoids repeating the request.
+**[Natural replies and multilingual models](NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Keep the working model available while comparing optional downloads. Review file size and confirm the choice before installing. Try a natural follow-up in Hinglish and check the intended outcome, spoken answer and captions after restart.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Try a harmless plan in one language, replace the activity in another and ask what you are doing and when. Check the subject and unchanged day. Then try two independent read-only requests together.
 

@@ -1,6 +1,6 @@
 # Arman capability summary
 
-**[Contextual reasoning and language generation](NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** In the revision 47 matched trial, 10/13 direct replies yielded 5 useful answers and no fully useful Hinglish response. The separate follow-up recorded 3/6 correct recalls. Keep language quality and phone speech open.
+**[Natural replies and multilingual models](NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Revision 53 delivered 4/12 direct replies against 6/12 in the separate matched follow-up. Keep the 13-turn method trial distinct. Track wrong advice direction, false rejection and natural Hinglish by engine before promotion.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Record each capability’s actual inference path, corrected memory, planned branches, observed effects and final delivery. Distinguish an unnecessary clarification, a lost clause and an unresolved provider from successful execution.
 

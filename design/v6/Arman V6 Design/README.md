@@ -1,6 +1,6 @@
 # Arman AI · V6 design handoff
 
-**[Contextual reasoning and language generation](../../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Allow mixed-script replies to wrap naturally at accessibility sizes. Preserve qualifiers, full object names and dates needed for a correct answer.
+**[Natural replies and multilingual models](../../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Test mixed-script wrapping and variable response length. Preserve important details such as dates, negation and qualifications when fitting captions to smaller screens.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Verify the approved V6 layout with an unpunctuated multi-part request, a short Hinglish clarification and a corrected Hindi answer on small and large screens.
 

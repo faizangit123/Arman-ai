@@ -50,7 +50,8 @@ def native_payload(archive):
     required = {b'reserveChannel', b'revokeChannel', b'notificationReply', b'communicate',
                 b'questionTiming', b'readQuestion', b'stopQuestion', b'completedVoicePath',
                 b'Lai/arman/personal/SpeechSession;', b'ArmanSpeechStarted', b'ArmanSpeechRange',
-                b'ArmanVoiceStopped', b'offlineLanguage', b'voicePath'}
+                b'ArmanVoiceStopped', b'offlineLanguage', b'voicePath', b'optionalModelPath',
+                b'Lai/arman/personal/SpeechSession$Probe;', b'ArmanModelProgress'}
     signatures = {}
     for entry in entries:
         if not re.fullmatch(r'classes(?:[2-9]|[1-9][0-9]+)?\.dex', entry.filename):
@@ -91,7 +92,7 @@ def check_bundle(edition, archive):
         useAssistantWindow.ts audioEvidence.ts MemoryLibrary.tsx memoryReview.ts DayAgenda.tsx
         GoalCenter.tsx meetingAlerts.ts meetingPrep.ts goalTools.ts nextAction.ts meaningCheck.ts
         replyDelivery.ts reminderDialogue.ts researchGroup.ts reviewRecovery.ts withdrawReview.ts
-        spokenQuantity.ts voiceSession.ts
+        spokenQuantity.ts voiceSession.ts Signature.tsx Ivory.tsx conversational.ts
     """.split())
     matched = current_modules(json.loads(path.read_bytes()), directory, required)
     print(edition, len(matched), "top-level production sources match the map and APK bundle matches Gradle")

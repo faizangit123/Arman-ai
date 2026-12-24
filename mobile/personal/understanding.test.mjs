@@ -326,11 +326,16 @@ test('decide conversational need before the registry and isolate private history
   const answers=goal=>JSON.stringify({goal,target:'',register:'mixed'});
   const decision=await resolveDecision('Uske liye koi advice?',focus,async request=>{
     calls.push(request);
+    if(calls.length===2){
+      assert.deepEqual(request.format.properties.goal.enum,['stored_fact','new_method','adapt_method']);
+      return answers('adapt_method');
+    }
     assert.deepEqual(request.format.properties.goal.enum,['chat','advice','recall','story','tools','adviceFollowup']);
     return answers('adviceFollowup');
   },()=>true);
   assert.equal(decision.purpose,'adviceFollowup');
-  assert.equal(calls.length,1);
+  assert.equal(calls.length,2);
+  assert.match(JSON.stringify(calls.pop()),/private venue/);
   assert.equal(decision.relation,'general');
   assert.deepEqual(interpret('Uske liye koi advice?',focus,decision).reads,[]);
   const request='Compare public sources about coral bleaching';

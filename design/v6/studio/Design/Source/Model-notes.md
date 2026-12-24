@@ -1,6 +1,6 @@
 # Arman AI · Character studio
 
-**[Contextual reasoning and language generation](../../../../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Keep the character rig independent of specific sentences. Use actual playback progress for speech cues and clear stale cues on interruption.
+**[Natural replies and multilingual models](../../../../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Keep character motion independent of model choice, word lists or scripted dialogue. Drive speech cues from actual playback and cancellation.
 
 **[Reasoning, memory and dynamic tasks](../../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Cancel speech and caption cues associated with superseded turns. Completed gestures must never become evidence for task completion.
 

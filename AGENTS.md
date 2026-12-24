@@ -2,9 +2,9 @@
 
 ## Current implementation order
 
-On implementation startup, resume and compaction follow the recovery procedure below. [REAL-43 through REAL-48](docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation) set the current order where earlier instructions overlap. Preserve REAL-01 through REAL-42, the approved V6 design, D-drive setup, phone independence and outstanding hardware checks.
+On implementation startup, resume and compaction follow the recovery procedure below. [REAL-49 through REAL-54](docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models) take precedence over older sequencing. Preserve REAL-01 through REAL-48, the V6 design, D-drive storage, phone independence and open hardware checks.
 
-Start from the latest checklist action. Trace contextual understanding, event evidence and actual language generation through the production handler. Fix the first failing stage. Generate useful advice, complete recall and natural Hinglish without scripted replies, phrase-based shortcuts or benchmark-specific branches. Keep consent, privacy, explicit controls, arithmetic, safe execution and receipts deterministic. Treat an unnecessary refusal or silence as a failure. Compare fresh conversations before claiming improvement.
+Start with the latest checklist action and [model comparison](docs/ADAPTIVE_MODELS.md#multilingual-comparison). Implement a connected production change for excessive reply restrictions, lost context, reversed advice and natural Hinglish. Separate the effect of loosening wording constraints from changing the model. Remove scripted language shortcuts. Preserve privacy, evidence, authorization, explicit controls, exact computation and safe execution. Compare actual generated meaning and count both incorrect answers and unnecessary silence. Keep implementation moving while independent comparisons run.
 
 Verify the final user-visible outcome in unfamiliar English, Hindi and Hinglish. Inspect actual generated meaning, speaker perspective, fluency, withheld turns and late callbacks. Track model gains and losses separately from rule-only results. Never use live communication, purchases or private disclosures for evaluation. Continue independent production work during slow jobs, isolate benchmarks from packaging and record the next concrete action before handoff.
 

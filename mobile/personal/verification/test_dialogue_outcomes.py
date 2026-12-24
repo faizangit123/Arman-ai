@@ -46,6 +46,37 @@ class DialogueCounts(unittest.TestCase):
             with self.assertRaises(ValueError):
                 reviewed_pairs(sessions, grades)
 
+    def test_a_lucky_answer_is_separate_from_a_correct_bound_recall(self):
+        from verification.dialogue_outcomes import listener_review, stage_report
+        sessions = panel()
+        grades = dict(current=['F','F','X','P'], plannerOff=['P']*4, frozen=['P']*4, off=['-']*4)
+        details = dict(current=['MNV','MNV','NH','V'], plannerOff=['V']*4, frozen=['0']*4, off=['-']*4)
+        turns = [s['dialogue']['current'][0] for s in sessions]
+        for row in turns:
+            row.update(reloaded=True,verdicts=['supported'])
+            row['route']['roles']={'purpose':'recall'}
+        turns[1]['stages']=[dict(stage='ready',reason='recall'),dict(stage='evidence',reason='recall',sources=[1])]
+        calls = stage_report(sessions)['current']['calls']
+        self.assertEqual((calls['restored_direct'],calls['restored_bound_recall']),(4,1))
+        self.assertEqual((calls['proposed_purpose'],calls['purpose_to_writer']),(4,1))
+        c = listener_review(sessions, grades, details)['current']['all']
+        self.assertEqual((c['complete_recall'], c['complete_with_source'], c['unsupported_after_check']),(2,1,1))
+
+    def test_fluent_errors_and_nonanswers_stay_in_listener_denominators(self):
+        from verification.dialogue_outcomes import listener_review
+        sessions = panel()
+        grades = dict(current=['F','X','U','P'], plannerOff=['P']*4, frozen=['P']*4, off=['-']*4)
+        details = dict(current=['MNV','NH','MNVA','MV'], plannerOff=['V']*4, frozen=['0']*4, off=['-']*4)
+        totals = listener_review(sessions, grades, details)
+        self.assertEqual(totals['off']['all']['withheld'], 4)
+        self.assertEqual(totals['current']['mixed']['natural'], 3)
+        self.assertEqual(totals['current']['all']['unsupported'], 1)
+        self.assertEqual(totals['current']['all']['useful_advice'], 1)
+        for invalid in ('MN','MNVAH','-','MNVQ','MNV N','invalid'):
+            details['current'][0] = invalid
+            with self.assertRaises(ValueError):
+                listener_review(sessions, grades, details)
+
     def test_measured_workstation_runs_require_matching_handler_evidence(self):
         from verification.dialogue_outcomes import measured_run
         sessions = panel()
@@ -65,3 +96,19 @@ class DialogueCounts(unittest.TestCase):
             with self.assertRaises(ValueError):
                 measured_run(report,sources)
             current[key] = previous
+
+    def test_injected_and_cold_turns_are_separate_from_warm_handler_times(self):
+        from verification.dialogue_outcomes import stage_report
+        sessions = panel()
+        rows = [session['dialogue']['current'][0] for session in sessions]
+        rows[1].update(injected=True, returned=False)
+        rows[2].update(stages=[dict(stage='suggestion'),dict(stage='generate'),dict(stage='repair')])
+        rows[3].update(returned=False, stages=[dict(stage='evidence')])
+        result = stage_report(sessions)['current']
+        self.assertEqual(result['warm_handler_ms']['mixed'],[700,700])
+        self.assertEqual(result['calls']['post_repair_delivery'],1)
+        self.assertEqual(result['stops']['evidence'],1)
+        self.assertEqual(result['stops']['injected'],1)
+        sessions[3]['dialogue']['off'][0]['checks']=1
+        with self.assertRaises(ValueError):
+            stage_report(sessions)

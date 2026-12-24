@@ -281,3 +281,80 @@ test('an explicit replacement after a withheld reply inherits its own source dat
     assert.equal(bind({event,object:'apple juice'}),undefined);
   }
 });
+
+test('the actor and change verb cannot be selected as the complete current object',()=>{
+  const at=4250;
+  const history=['I am bringing a blue folder on Tuesday.', 'I selected red pencils instead of the blue folder.',
+    'My aunt will carry cardboard on Friday.'].map((body,i)=>({
+    role:'user',body,at:at+i,listenerScope:'art',listenerOnly:i===1,validUntil:at+i+900000}));
+  const days=t=>['Tuesday','Friday'].flatMap((day,i)=>t.includes(day)?[i]:[]);
+  const ask=listenerRecall(history,'What am I bringing and when?',at+5,'recall',days);
+  const choices=ask.schema.properties.choice.enum;
+  assert.ok(choices.includes('s1 | red pencils'));
+  assert.ok(!choices.some(v=>v.includes('selected')||v.includes('aunt')||v.includes('carry')));
+  const facts=ask.select(JSON.stringify({mode:'recall',choice:'s1 | red pencils',changes:'s2'}),days,at+6);
+  assert.equal(facts.event.predicate,'bringing');
+  assert.equal(recallIssue('You are bringing red pencils on Tuesday.',facts,days,at+7),undefined);
+  for(const draft of ['You are bringing red pencils with your neighbour on Tuesday.',
+    'You are bringing red pencils on Tuesday at 9:30.', 'You are bringing pencils on Tuesday.'])
+    assert.ok(recallIssue(draft,facts,days,at+7));
+});
+test('quoted attribution is never evidence for a separate confirmed assertion in the same turn',()=>{
+  const at=3200;
+  const row={role:'user',body:'“I teach skating on Monday.” I teach sewing on Friday.',at,validUntil:at+900000,listenerScope:'lesson'};
+  const lookup=listenerRecall([row],'What am I teaching?',at+1);
+  assert.doesNotMatch(JSON.stringify(lookup.messages),/skating/);
+  assert.match(JSON.stringify(lookup.messages),/sewing/);
+  assert.equal(listenerRecall([{...row,body:'“I teach skating on Monday. I teach sewing on Friday.'}],
+    'When do I teach?',at+1),undefined);
+});
+
+test('a bounded noun phrase stays complete across a withheld change and a separate dated event',()=>{
+  const at=8000;
+  const history=['I will bring a green notebook on Friday.','I picked a silver pen instead of the green notebook.',
+    'My friend will bring a music box on Monday.'].map((body,i)=>({role:'user',body,listenerScope:'class',
+      listenerOnly:i===1,at:at+i,validUntil:at+i+900000}));
+  const days=t=>['Friday','Monday'].flatMap((d,i)=>t.includes(d)?[i]:[]);
+  const lookup=listenerRecall(history,'What am I bringing and when?',at+8,'recall',days);
+  const choices=lookup.schema.properties.choice.enum;
+  assert.ok(choices.includes('s1 | silver pen'));
+  assert.ok(!choices.includes('s1 | pen'));
+  assert.ok(!choices.includes('s1 | silver'));
+  assert.ok(!choices.some(c=>c.includes('notebook')));
+  assert.ok(!choices.includes('s1 | music box'));
+});
+test('a retained head noun stays available only with its revised qualifier',()=>{
+  const at=32000;
+  const history=['I will display a metal sculpture on Monday.','I chose a glass sculpture instead of the metal sculpture.',
+    'My sister will display a wood carving on Thursday.'].map((body,i)=>({role:'user',body,listenerScope:'art',
+      listenerOnly:i===1,at:at+i,validUntil:at+i+900000}));
+  const days=t=>['Monday','Thursday'].flatMap((d,i)=>t.includes(d)?[i]:[]);
+  const lookup=listenerRecall(history,'What am I displaying and when?',at+5,'recall',days);
+  const choices=lookup.schema.properties.choice.enum;
+  assert.ok(choices.includes('s1 | glass sculpture'));
+  assert.ok(!choices.some(c=>c.includes('metal')||c.endsWith(' | sculpture')));
+  const picked=lookup.select(JSON.stringify({mode:'recall',choice:'s1 | glass sculpture',changes:''}),days,at+6);
+  assert.deepEqual(picked.current.map(c=>c.value),['glass sculpture','Monday']);
+});
+test('a single Roman Hindi event binds its date to the full object after a separate advice request',()=>{
+  const at=18000;
+  const history=['Main Tuesday ko street photography sikhaunga. Tips de sakte ho?', 'Camera ke bina ho sakta hai?']
+    .map((body,i)=>({role:'user',body,listenerOnly:true,listenerScope:'photo',at:at+i,validUntil:at+i+900000}));
+  const days=s=>s.includes('Tuesday')?[2]:[];
+  const view=listenerRecall(history,'Main kya aur kab sikhaunga?',at+3,'recall',days);
+  const choices=view.schema.properties.choice.enum;
+  assert.ok(choices.includes('s1 | street photography'));
+  assert.ok(!choices.some(c=>c.includes('Tuesday')||c.endsWith(' | photography')));
+  const picked=view.select(JSON.stringify({mode:'recall',choice:'s1 | street photography',changes:''}),days,at+4);
+  assert.deepEqual(picked.current.map(c=>c.value),['street photography','Tuesday']);
+});
+
+test('a single Hindi event keeps the named person out of the object grammar',()=>{
+  const at=8000;
+  const rows=[{role:'user',body:'विजय सोमवार को लोक गीत गाएगा।',listenerScope:'arts',at,validUntil:at+900000}];
+  const days=s=>s.includes('सोमवार')?[1]:[];
+  const lookup=listenerRecall(rows,'विजय कब क्या गाएगा?',at+2,'recall',days);
+  const choices=lookup.schema.properties.choice.enum;
+  assert.ok(choices.includes('s1 | लोक गीत'));
+  assert.ok(!choices.some(c=>c.endsWith(' | गीत')||c.includes('विजय')||c.includes('सोमवार')||c.includes('गाएगा')));
+});

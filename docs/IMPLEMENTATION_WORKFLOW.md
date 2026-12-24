@@ -1,6 +1,6 @@
 # Implementation batches and verification
 
-**[Contextual reasoning and language generation](NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Label each failure by its earliest cause. Fix production understanding, evidence selection or generation before adding another rejection rule. Compare disjoint conversations and record any additional silence or unsupported claims.
+**[Natural replies and multilingual models](NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Record the first missed stage and freeze new questions before editing. Compare the same engine with and without each suspect style constraint. Then change engines with the revised pipeline held fixed. Keep coding during independent model preparation.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Work in connected production batches across interpretation, memory, execution and delivery. Keep timing runs separate from packaging and continue independent coding. Preserve failed trials and document unverified prerequisites.
 

@@ -36,6 +36,8 @@ internal class OfflineRecognition(private val context: ReactApplicationContext) 
 
     private fun foreground() = context.lifecycleState == LifecycleState.RESUMED &&
         context.currentActivity?.let { !it.isFinishing && !it.isDestroyed } == true &&
+        context.hasActiveReactInstance() &&
+        context.getSystemService(android.os.PowerManager::class.java).isInteractive &&
         !context.getSystemService(android.app.KeyguardManager::class.java).isDeviceLocked
 
     fun close() {
@@ -50,10 +52,14 @@ internal class OfflineRecognition(private val context: ReactApplicationContext) 
                 result.resolve("unknown")
                 return@post
             }
-            if (Build.VERSION.SDK_INT < 33 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
+            if (Build.VERSION.SDK_INT < 33 ||
+                !runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(context) }.getOrDefault(false)) {
                 result.resolve("unavailable")
                 return@post
             }
+            // close() can be queued behind a new request. Finish only
+            // the retired recognizer and ignore its late callbacks.
+            if (request != null && !session.current(ticket)) finish("unknown")
             if (request != null) {
                 result.resolve("busy")
                 return@post

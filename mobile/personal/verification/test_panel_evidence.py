@@ -124,6 +124,34 @@ class RecallHandoff(unittest.TestCase):
         for issue in ('process','window','stale','different','actor','wrong day','details'):
             self.assertIsNone(observe('en',issue),issue)
 
+    def test_relative_handoff_requires_possession_complete_object_and_same_visible_turn(self):
+        from verification.panel_evidence import recall_handoff
+        def observe(lang, answer, change=False):
+            asked=[]
+            def prompt(message):
+                if '“' in message:
+                    asked.append(message.split('“')[1].split('”')[0])
+            def read():
+                if len(asked)<=3:
+                    return 10, 'old', [asked[-1]]
+                asked.append('')
+                expanded=len(asked)==6
+                controls=['Conversation history'] if expanded else ['Minimize assistant','Expand assistant window']
+                return 11, 'new', controls+[asked[3],'Arman',answer+('!' if change and expanded else '')]
+            return recall_handoff(read,prompt,lang,relative=True)
+        for lang, text, relation, other in (
+                ('en','Your sister is learning classical guitar on Wednesday.', 'Your sister','My sister'),
+                ('mixed','Aapki behen Wednesday ko classical guitar seekh rahi hai.', 'Aapki','Meri'),
+                ('hi','आपकी बहन बुधवार को क्लासिकल गिटार सीख रही है।','आपकी','मेरी')):
+            report=observe(lang,text)
+            self.assertTrue(report['relationship_visible'])
+            self.assertEqual(report['speech'],'unverified')
+            self.assertNotIn(text,str(report))
+            self.assertIsNone(observe(lang,text.replace(relation,other)))
+            self.assertIsNone(observe(lang,text,True))
+            self.assertIsNone(observe(lang,text+' together'))
+            self.assertIsNone(observe(lang,text.replace('classical ','').replace('क्लासिकल ','')))
+
     def test_another_participant_cannot_supply_the_day_in_the_competing_panel(self):
         from verification.panel_evidence import recall_handoff
         def observe(answer):

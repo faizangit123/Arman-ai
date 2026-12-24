@@ -1,6 +1,6 @@
 # Intelligence, natural voice and autonomous execution
 
-**[Contextual reasoning and language generation](NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Use the LLM to resolve the immediate need, implied references and changed constraints. Select authorized evidence and generate a useful answer. Evaluate semantic accuracy and naturalness separately from route selection and safe tool execution.
+**[Natural replies and multilingual models](NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Infer purpose, context, desired outcome and what the user wants to avoid. Give the model freedom to express an accurate answer. Check the intended direction of advice and trace incorrect or withheld replies without encoding sample phrases.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Use the on-device model to infer goals, actors, facts and dependencies even when a parser misses. Validate a typed proposal before execution. Remove scripted conversational shortcuts and preserve exact arithmetic, approval boundaries and truthful receipts.
 

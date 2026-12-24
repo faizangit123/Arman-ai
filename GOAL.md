@@ -1,6 +1,6 @@
 # Arman AI | Voice-first Android assistant
 
-**[Contextual reasoning and language generation](docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Arman should infer what the user means, use the right context and answer in natural Hinglish, Hindi or English. The first milestone is useful advice and accurate follow-ups even when the user changes a detail or leaves the subject implicit.
+**[Natural replies and multilingual models](docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Arman should understand what the person wants to achieve or avoid and answer naturally in their own language. Require useful, accurate Hinglish across changes of plan without teaching users command phrases. Compare free on-device alternatives before choosing an engine.
 
 **[Reasoning, memory and dynamic tasks](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** A user can revise one fact, switch language and ask for several things at once. Arman remembers who said what, keeps unchanged details, respects privacy and reports verified outcomes naturally. Judge the model by its contribution on unseen requests and actual delivered replies.
 

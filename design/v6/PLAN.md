@@ -1,6 +1,6 @@
 # Android implementation plan
 
-**[Contextual reasoning and language generation](../../docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation)** Review a generated answer, an interruption and a corrected follow-up in the app and floating view. Include mixed scripts, variable reply lengths and a genuine need for clarification.
+**[Natural replies and multilingual models](../../docs/NATURAL_CONVERSATION.md#natural-replies-and-multilingual-models)** Review free-form generated advice and recall on both main and floating surfaces. Check interruption, a language change and confirmation of actual outcomes across eligible models.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Exercise a request with three goals and one dependency. Show one unresolved branch, cancel a second and verify the remaining result through spoken delivery and restart.
 

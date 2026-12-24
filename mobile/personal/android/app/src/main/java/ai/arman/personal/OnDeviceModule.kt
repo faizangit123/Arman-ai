@@ -21,7 +21,28 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManagerFactory
 import org.json.JSONObject
 
-class OnDeviceModule(private val context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
+class OnDeviceModule(private val context: ReactApplicationContext) : ReactContextBaseJavaModule(context),
+    com.facebook.react.bridge.LifecycleEventListener {
+    // A pause followed by a fast resume must not make an earlier file
+    // preparation eligible to return a path to the new foreground turn.
+    private val preparations = java.util.concurrent.atomic.AtomicLong()
+    private val statusWorker = java.util.concurrent.Executors.newSingleThreadExecutor()
+    init { context.addLifecycleEventListener(this) }
+    override fun onHostPause() { preparations.incrementAndGet() }
+    override fun onHostDestroy() { preparations.incrementAndGet() }
+    override fun onHostResume() = Unit
+    override fun invalidate() {
+        context.removeLifecycleEventListener(this)
+        preparations.incrementAndGet()
+        statusWorker.shutdown()
+        super.invalidate()
+    }
+    private fun preparing(ticket:Long) = ticket==preparations.get() &&
+        context.lifecycleState==com.facebook.react.common.LifecycleState.RESUMED &&
+        context.hasActiveReactInstance() &&
+        context.getSystemService(android.os.PowerManager::class.java).isInteractive &&
+        !context.getSystemService(android.app.KeyguardManager::class.java).isDeviceLocked
+
     override fun getName() = "ArmanOnDevice"
 
     override fun getConstants(): Map<String, Any> {
@@ -103,11 +124,12 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
             promise.reject("ARCH", "On-device chat needs a 64-bit phone. Calendar, notes and reminders are available here.")
             return
         }
+        val ticket=preparations.get()
         Thread {
             try {
-                promise.resolve(phoneModels.baseline {
-                    context.lifecycleState == com.facebook.react.common.LifecycleState.RESUMED
-                })
+                val path=phoneModels.baseline { preparing(ticket) }
+                if (!preparing(ticket)) throw java.util.concurrent.CancellationException()
+                promise.resolve(path)
             } catch (paused: java.util.concurrent.CancellationException) {
                 promise.reject("PAUSED", "Local model preparation interrupted.", paused)
             }
@@ -137,16 +159,28 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
 
     @ReactMethod
     fun modelStatus(promise: Promise) {
-        try { promise.resolve(phoneModels.status()) }
-        catch (e: Exception) { promise.reject("MODEL", "Could not check storage or connectivity.", e) }
+        // SharedPreferences cold reads, storage statistics and binder
+        // calls must not occupy the native queue used by speech controls.
+        try {
+            statusWorker.execute {
+                try { promise.resolve(phoneModels.status()) }
+                catch (e: Exception) { promise.reject("MODEL", "Could not check storage or connectivity.", e) }
+            }
+        } catch (e: java.util.concurrent.RejectedExecutionException) {
+            promise.reject("PAUSED","Model status interrupted.",e)
+        }
     }
 
     @ReactMethod
     fun optionalModelPath(id:String,promise: Promise) {
         // Acquiring the crash marker is a synchronous disk commit. Keep
         // it off the React Native module queue used by foreground controls.
+        val ticket=preparations.get()
         Thread {
-            try { promise.resolve(phoneModels.prepare(id)) }
+            try { promise.resolve(phoneModels.prepare(id) { preparing(ticket) }) }
+            catch (e: java.util.concurrent.CancellationException) {
+                promise.reject("PAUSED", "Optional model preparation interrupted.", e)
+            }
             catch (e: Exception) { promise.reject("MODEL", "Optional model unavailable.", e) }
         }.start()
     }
