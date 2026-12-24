@@ -1,6 +1,6 @@
 # Install Arman
 
-**[Raw model and app comparison](NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** For phone review try a conversational follow-up that adds a constraint. Check the answer, captions and interruption. The raw comparison belongs in developer verification and needs no user-facing bypass.
+**[Preserve meaning in Hinglish](NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Try a follow-up about a fictional plan and ask for advice in Hinglish. Check whether the answer preserves the original details, speaks once and displays matching words. Keep private conversation history out of shared reports.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Try a harmless plan in one language, replace the activity in another and ask what you are doing and when. Check the subject and unchanged day. Then try two independent read-only requests together.
 

@@ -1,6 +1,6 @@
 # Voice journeys and missing design states
 
-**[Raw model and app comparison](../NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Ask for help, introduce a constraint and switch languages. Check that the answer changes appropriately and that a legitimate negative clause survives delivery.
+**[Preserve meaning in Hinglish](../NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Change a detail, switch languages and ask a follow-up about the same person. Verify that the full event and the latest constraint survive, including after a missed reply.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Change one fact in a conversation, insert an unrelated Hinglish question and recall both the changed and unchanged facts. Test a multi-goal request with a dependency and a separately cancelled lookup.
 

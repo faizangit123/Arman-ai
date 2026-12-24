@@ -47,3 +47,39 @@ class InterruptionContinuity(unittest.TestCase):
         for values in [dict(stale=True), dict(duplicate=True), dict(pid=11), dict(window='b'),
                        dict(final='It is 11:23:18.'),dict(final='No result')]:
             self.assertIsNone(self.inspect(**values))
+
+
+class ChangedSubject(unittest.TestCase):
+    def observe(self, lang, *, pid=4, token='b', extra=(), changed=None, prior=True):
+        from verification.panel_evidence import correction_continuity
+        spoken = []
+        def request(label):
+            if '“' in label:
+                spoken.append(label.split('“')[1].split('”')[0])
+        controls = ['Minimize assistant', 'Expand assistant window']
+        answer = {'mixed': 'Aap Tuesday ko blue kite layengi.',
+                  'hi': 'आप मंगलवार को नीली पतंग लाएँगी।',
+                  'en': 'You will bring a blue kite on Tuesday.'}[lang]
+        def frames():
+            yield 1, 'a', controls+[spoken[-1]]
+            yield 1, 'a', controls+[spoken[-1]]+(['Arman', 'Your friend'] if prior else [])
+            yield 1, 'a', controls+[spoken[-1]]
+            yield pid, 'b', controls+[spoken[-1], 'Arman', answer]
+            yield pid, token, ['Conversation history', spoken[-1], 'Arman', answer]
+            yield pid, 'c', controls+[spoken[-1], 'Arman', changed or answer]+list(extra)
+        it = frames()
+        return correction_continuity(lambda: next(it), request, lang)
+
+    def test_scope_only_no_transcript_or_acoustic_claim(self):
+        for lang in ('en','hi','mixed'):
+            result = self.observe(lang)
+            self.assertTrue(result['correction_visible'])
+            for item in ('audio','interruption','inference','event_meaning','pc_off','naturalness'):
+                self.assertEqual(result[item], 'unverified')
+            for detail in ('blue','kite','Tuesday','मंगलवार','पतंग'):
+                self.assertNotIn(detail, str(result))
+
+    def test_stale_caption_duplicate_or_changed_window_rejected(self):
+        for options in (dict(pid=1),dict(token='other'),dict(prior=False),dict(changed='Earlier reply'),
+                        dict(extra=['Arman']),dict(extra=['Partial result']),dict(extra=['Earlier check'])):
+            self.assertIsNone(self.observe('en', **options))

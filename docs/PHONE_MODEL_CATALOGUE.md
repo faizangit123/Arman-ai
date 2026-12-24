@@ -1,5 +1,131 @@
 # Android model catalogue and decision record
 
+## Revision 64 independent check
+
+Five synthetic workstation prompts used Qwen3 4B with direct model, first app draft and simulated delivery observations. One prompt received a direct final answer. It preserved the requested person, item and day, though the phrasing was awkward. A relative's baking plan was correct in raw output but the app reported unresolved evidence before drafting. This points to a retrieval investigation. It does not establish which selector failed.
+
+An English suggestion about marking important notes was withheld after the wording check. A separate warm retry of a slow video-call question produced an English echo-cancellation suggestion but no delivered answer. The tea example also showed that changing an answer’s language alone cannot fix content that reverses the goal. Keep the retry outside the five-prompt denominator. These observations are separate from pilot 63 and do not establish Android speech quality. Use the [meaning-preservation criteria](NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish) on new cases.
+
+## Revision 64 and isolated register pilot 63
+
+The pilot is a separate workstation experiment on four fresh mixed questions. It changed both the writer and the register reviewer. The answers were graded against the same intended meaning using the verified Qwen3 4B, a frozen copy of revision 61, matching direct sampling and separate planner-off and inference-off controls. The sample cannot isolate a writer improvement. No pilot writer changes were adopted.
+
+| Condition | Useful and natural | Incorrect | Missing | Unsupported |
+| --- | --- | --- | --- | --- |
+| Raw | 0/4 | 4 | 0 | 1 |
+| First pilot draft | 0/4 | 3 | 1 | 0 |
+| Pilot through handler | 0/4 | 0 | 4 | 0 |
+| Revision 61 through handler | 0/4 | 1 | 3 | 0 |
+| Planner off | 0/4 | 0 | 4 | 0 |
+| Inference off | 0/4 | 0 | 4 | 0 |
+
+All usefulness comparisons tied. No full recall, new accepted error, reversed advice, rejected good draft or timeout. Each disabled control touched a closed port once. The pilot intercepted three poor drafts, but none of its repairs was useful. The prior control let through one English-only suggestion. The independent language check classified all three English samples correctly. There was no successful Roman Hindi generation to establish sensitivity. One recall selected the right participant but switched script and repeated words on repair. Two advice drafts already failed at language generation. The last case never got a draft because a negative sentence was joined to a separate description of a call.
+
+D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-raw58-pilot63 holds the synthetic evidence. File verification took 154,969 ms, server loading 53,172 ms, first provisional call 31,029 ms. Peak host working set was about 1,304 MiB. Handler times were 7,611, 4,438, 1,679 and 2,472 ms. They measure unsuccessful turns. No time to useful speech can be reported.
+
+Revision 64 keeps the earlier writer. For an uncertain Roman Hindi draft the phone classifies the utterance alone before checking meaning. The original question cannot supply the Hindi that is missing from the reply. A failed review can trigger one wording repair within the existing deadline. The model qualification identity changed. No candidate gained eligibility from this workstation evidence.
+
+The communication veto still revokes pending rights before any inference. A narrow local classifier can now ask whether two separate sentences merely describe a problem. It cannot choose a tool. A supported advice decision uses an empty history with local generation and the ordinary grounding checks. That answer can bind a transient caption without saving a protected request or an orphan answer. Direct exclusions, private data, failed withdrawal, pending review, interruption and malformed results cannot authorize any external effect. The paired reviewer checks that transient delivery had no journal write, no changed history, no delegation and an approved matching caption. An ordinary failed save still fails the comparison.
+
+The local regression exercises production dispatch with simulated inference and without any live action ports. It is separate from the pilot and does not establish revision 64 model accuracy. The next comparison needs natural Roman Hindi, unrelated English negatives and same-clause refusal controls. Keep real device inference, audible output, caption synchronization, floating handoff and provider results open.
+
+## Mixed-language follow-up on revision 61
+
+Revision 61 passed both local review builds with 143 matched production sources and the expected offline model. These are emulator packages. Neither proves the state of a phone. A separate workstation experiment changed how named events were supplied to the writer and how a length failure was retried. It used a frozen copy of 61 as the prior arm and four fresh Hinglish questions. The temporary variant, raw, first, planner-off and inference-off all scored 0/4. The 61 control gave one natural complete recall, two poor answers and one absence. The variant yielded one awkward recall and three absences. No gains, one loss and three ties. One poor answer was blocked without a valid replacement. No new wrong direct answer or good-draft rejection. Neither model arm demonstrated reliable advice.
+
+Three variant first drafts reached the token limit. A named event was repeated until truncation. The subsequent repair introduced a second participant and failed verification. In another turn both variants chose the correct subject, object and day but used the wrong case marker. One advice repair in the control was in English even though the turn was mixed. The combined register and relevance verdict incorrectly accepted it. These results argue against deploying the variant. The earlier control still needs separate register assessment. Integrity took 32,844 ms, load 79,203 ms and the first provisional call 30,709 ms, with a 1,303.8 MiB host working set peak.
+
+Use the frozen comparison directories only with their matching controls. The local candidate tool now fingerprints all frozen TypeScript sources as well as the measured application. The comparative register probe uses an isolated utterance and records only the language decision in the stage trace. All synthetic raw drafts and score sheets remain outside Git.
+
+## Revisions 60 and 61
+
+Revision 60 used four previously unseen Qwen3 4B snapshots in verification/holdoutCases.mjs. The same questions were graded across shuffled conditions. The scoring rule still requires correct meaning, useful content and fluency in the requested language. The sample is distinct from revision 59, which remains a failed confirmation. Gains below compare matched arms only.
+
+| Register | Raw | First draft | Delivered | Frozen 188f19c | Planner off | Inference off | Wrong delivered | Missing |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| English | 0/1 | 1/1 | 1/1 | 0/1 | 1/1 | 0/1 | 0 | 0 |
+| Hindi | 0/1 | 1/1 | 1/1 | 0/1 | 1/1 | 0/1 | 0 | 0 |
+| Hinglish | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 1 | 1 |
+
+Two useful, natural, complete recalls. Two gains, no losses and two ties against raw, frozen and fully disabled. All four tied the planner-off condition that still uses local retrieval and writing. No incremental planner gain established. No observed unsupported actor, reversal, good draft lost, delivered limitation or deadline in the revised app. One newly admitted weak reply on a previously withheld input. The prior app gave an unrelated suggestion on one input now answered accurately.
+
+| First failure or recovery | Plan ms | Source ms | Draft ms | Repair ms | Review ms | Caption and save ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| English event correction recovered despite an advice proposal | 1175 | 652 | 257 | — | 289 | 2422 |
+| Hindi family event retrieved complete object and day | 1070 | 773 | 588 | — | 238 | 2678 |
+| Mixed named event retained details, awkward extra word passed review | 985 | 563 | 270 | — | 357 | 2185 |
+| Mixed suggestion truncated, English repair withheld | 1090 | — | 3065 | 344 | 788 | no caption, listener save at 6525 |
+
+The mixed repair contained a possible suggestion in the wrong language. The reviewer flagged no practical contribution, so this reason alone cannot diagnose why a response is unusable. Keep register, meaning and evidence verdicts separate. The earlier frozen participant error arose from selecting another speaker's entry as a change. Restricting the eligible pointers improved binding without ensuring fluent prose.
+
+The same local weights and serving template passed verification. Integrity took 199,703 ms, server preparation 115,375 ms and the first provisional call 31,705 ms. Median ordinary handler time was 2,550 ms and peak host working set was 1,513.6 MiB. These are workstation observations. Host checks ran during preparation. Timing trials and APK packaging were separate.
+
+Revision 61 changed only the application register classifier and qualification version after that run. On the earlier mixed advice sample the baseline and Phi planners chose English despite a Roman Hindi question. The selector now uses a final subjunctive ending with an independent grammatical cue. All 18 previously scored inputs classified in their intended registers in a standalone route check. This was an exposed replay with the Indian English recognizer setting, without inference or audio. The production writer and source binding are unchanged from revision 60. Full matched inference on 61, repeated gains, audible voice, thermal behavior, PC-off Android startup and live providers remain open.
+
+## Revision 59 disjoint confirmation
+
+The pinned Qwen3 4B handler, first draft, raw, frozen 188f19c, planner-off and inference-off arms each scored **0/4** useful on four fresh snapshots. CPU-only source checks ran during preparation. There was no concurrent packaging or other LLM. File check 43,141 ms, load 81,172 ms, provisional first request 32,825 ms, median handler 3,551 ms, peak host 1,609 MiB. No plan or writer deadline explained the four failures.
+
+- English 0/1. Revision 59 retrieved both the updated object and the earlier date. Both drafts adopted the listener's voice. A fluent limitation replaced the earlier unsupported suggestion. The frozen answer was a bad direct answer.
+- Hindi 0/1. The selector chose the correct participant and day but selected a plural verb as the object. Both drafts spoke as the listener. No final text.
+- Hinglish 0/2. The selector matched the named actor and object, then added the other speaker's event as an update, so the validator correctly withheld it before drafting. A separate everyday request produced a translation followed by a restatement. The latter got through, one newly admitted poor answer versus frozen.
+
+All three first drafts were rejected and none was useful. No false rejection of a good draft was observed. One natural limitation, two absences, one wrong direct answer. No useful recoveries. The archived replay port requires the measured guard hashes and the --archive flag after the production writer changes.
+
+Revision 60 limits proposed changes to compatible participants, identifies plural predicate endings, carries the source auxiliary for second-person realization and asks for an independent assessment of what a repaired suggestion contributes. The writer still has one repair and no execution port. A foreground-only Android observer in verify_listener_panel.py supports --view correction and --register en, hi or mixed on an authorized ARM64 test handset. It inspects synthetic visible evidence over a replacement, process change, expansion and return. The report excludes words, window IDs and PIDs. It cannot confirm the speaker, audible completion, interruption or PC-off independence.
+
+## Revision 58 paired comparison
+
+The workstation panel used 188f19c as the frozen control, six separate fixed histories and two two-turn sequences. Each sequence owned its history. A planned decoder outage on the first turn of one sequence counted as a missing app answer in all arms and was omitted from the nine ordinary latency measurements. It tested restoration after a withheld reply, without reproducing an acoustic interruption. The earlier independent 4/7 direct responses and revision 56's 1/8 useful responses came from different panels.
+
+The three pinned Q4_K_M files passed their individual digest, tokenizer metadata, template and runtime identity checks. Same llama-server binary on loopback, 2,048 context, four threads, one slot, 99 requested GPU layers. The test requested seed 58391 and disabled thinking. The raw condition supplied only a neutral register instruction and permitted synthetic history. It used the first app writer's temperature and token budget. Without a draft the reference used 80 tokens at 0.35. When order required a provisional raw decode at different settings, the matched rerun replaced it regardless of quality. No app code consumed this text. Planner-off retained the writer. Inference-off had neither. Tool calls were denied, and caption binding, saves and restoration were simulated. The harness does not measure Android voice.
+
+Shuffled, deduplicated manual grades required a direct, fluent answer with correct full meaning. A weak suggestion or a partial recall counted as wrong even if the grammar was fluent. A limitation could sound natural but earned no useful-answer credit. No second rater. These small samples locate failures and cannot rank phone models.
+
+| Engine | Raw | Draft | Delivered | Planner off | Frozen | Inference off | Wrong direct | Limitation | Absent | Deadline | Useful ≤8s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Qwen3 4B | 0 | 1 | 1 | 1 | 1 | 0 | 3 | 2 | 4 | 3 | 1 |
+| Qwen3 2507 | 3 | 3 | 2 | 2 | 2 | 0 | 1 | 6 | 1 | 5 | 1 |
+| Phi-4 mini | 2 | 3 | 2 | 2 | 2 | 0 | 0 | 1 | 7 | 5 | 2 |
+
+Wins/losses/ties compare the current delivered answer to each condition on the same input. Two failures tie even if only one gave a wrong answer.
+
+| Engine | Raw | First draft | Planner off | Frozen | Inference off |
+| --- | --- | --- | --- | --- | --- |
+| Qwen3 4B | 1/0/9 | 0/0/10 | 0/0/10 | 0/0/10 | 1/0/9 |
+| Qwen3 2507 | 1/2/7 | 0/1/9 | 0/0/10 | 0/0/10 | 2/0/8 |
+| Phi-4 mini | 1/1/8 | 0/1/9 | 0/0/10 | 0/0/10 | 2/0/8 |
+
+Here H means unsupported detail or wrong participant, D means reversed advice, and missing combines limitations and absences. Good veto and poor veto count actual first check failures on complete drafts outside the injected outage. Intercepting one poor draft can still lead to a different wrong answer.
+
+| Engine | Language | N | Raw | Draft | Delivered | Full recall | Natural | Wrong | H | D | Missing | Deadline | Good veto | Poor veto |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Qwen3 4B | en | 3 | 0 | 1 | 1 | 1 | 3 | 1 | 1 | 0 | 1 | 0 | 0 | 1 |
+| Qwen3 4B | hi | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 1 | 0 | 1 |
+| Qwen3 4B | mixed | 5 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 3 | 2 | 0 | 1 |
+| Qwen3 2507 | en | 3 | 3 | 1 | 1 | 1 | 2 | 1 | 1 | 0 | 1 | 0 | 0 | 1 |
+| Qwen3 2507 | hi | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 | 1 | 0 |
+| Qwen3 2507 | mixed | 5 | 0 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 4 | 3 | 0 | 1 |
+| Phi-4 mini | en | 3 | 2 | 3 | 2 | 2 | 2 | 0 | 0 | 0 | 1 | 1 | 0 | 0 |
+| Phi-4 mini | hi | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 1 | 0 | 1 |
+| Phi-4 mini | mixed | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 3 | 0 | 1 |
+
+Timing in milliseconds separates file integrity, server ready, the first raw call including any provisional call, and ordinary handler duration. Peak host working set excludes GPU memory. Load order, cache state and independent editing and checks on the workstation can affect times. A later deadline can include time for a generated limitation. None establishes cold phone startup or time to first audible speech.
+
+| Engine | Integrity | Load | First call | Median handler | Max handler | Peak host MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Qwen3 4B | 211797 | 71281 | 37104 | 7498 | 20910 | 1409.5 |
+| Qwen3 2507 | 21047 | 70735 | 40887 | 12293 | 29417 | 1303.4 |
+| Phi-4 mini | 19765 | 71281 | 53736 | 13547 | 26177 | 1496 |
+
+All three preserved the English named-person recall following a withheld mixed turn. Qwen3 4B returned the object and day awkwardly in a separate Hinglish recall. 2507 retained both naturally. Phi answered the corrected English plan. None delivered useful everyday advice here. 2507 and Phi each gained one useful recall relative to the pinned engine, on different inputs. Wrong direct responses fell by two and three respectively, with more limitations or empty answers. Useful responses tied frozen and planner-off on every input. There were no useful repairs. Raw / draft truncation counts were 1 / 1, 4 / 1 and 3 / 3 respectively. Phi had two planner timeouts. No current arm requested a real operation. The closed ports also covered control arms that attempted an unrelated delegation.
+
+- **Qwen3 4B** The planner changed an advice follow-up into an independent suggestion. Retrieval never selected the corrected personal event. On the Hindi relationship, selection found both terms on the correct source in 1,104 ms but the 927 ms draft claimed the relationship as the assistant's. Both versions correctly rejected that claim. Replaying the exact mixed constraint draft against the revision 57 and 58 correction guards showed the lexical rejection disappear. A repetition check then requested repair, and an unusable method passed the semantic reviewer. This was one additional poor direct answer versus frozen. No fully useful draft was saved by that guard change.
+- **2507** The model correctly selected the Hindi relationship in 3,952 ms and produced a useful 3,112 ms draft. A formality rule rejected natural second person before semantic review. Repair consumed another 3,123 ms and missed the deadline. On two English requests useful raw answers became weak drafts. The comparison dropped one side and overstated a benefit. The corrected event selected the right turn numbers but the writer retained a fragment of the withdrawn object.
+- **Phi-4 mini** A correct English comparison took 6,775 ms to draft after 1,102 ms of goal inference. Review took 1,176 ms and delivery missed its budget. This is a timing loss. Repeated output and language changes occurred even in direct inference. The lack of incorrect delivered answers reflects seven absences and one limitation.
+
+Revision 59 preserves the latest constraint in the writer, separates listener relationships from first person, binds an explicitly replaced noun group to its dated event and skips a redundant intermediate goal for independent Hindi and mixed requests. Replaying the stored Hindi drafts through the individual register check cleared the valid 2507 draft while the two first-person errors remained blocked. That test alone does not prove final delivery. Synthetic drafts, grades, traces and timings stay in the D-only raw58 folders. See mobile/personal/verification/pairedDialogue.mjs, paired_review.py, replayCorrection.mjs and replayRegister.mjs. No optional engine qualified for Android.
+
 ## Revision 57 independent check
 
 A separate seven-turn workstation check of the local Qwen3 4B app handler used fictional conversations, simulated delivery and restored history. Four turns produced direct replies. The cross-language question about a friend's activity and day was answered correctly. The earlier relative and baking-day question still ended in a verification limitation. Both Hinglish recording-advice requests produced no direct answer. The recorded rejection reasons concerned language and correction wording.

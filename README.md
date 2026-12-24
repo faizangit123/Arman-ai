@@ -1,6 +1,6 @@
 # Arman AI
 
-**[Raw model and app comparison](docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Current work compares raw local answers with app drafts and delivered replies. The goal is fewer unnecessary rejections, accurate contextual reasoning and more natural Hinglish. Direct model output stays in isolated evaluation.
+**[Preserve meaning in Hinglish](docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Current work focuses on recovering valid memories and rephrasing useful English answers in natural Hinglish. The on-device model should preserve the practical step, people, dates and constraints. Real-model and handset quality remain under evaluation.
 
 **[Reasoning, memory and dynamic tasks](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** The active V6 work focuses on genuine on-device reasoning, corrected conversational memory, natural Hinglish and flexible parallel tasks. Revision 28 matched 12/15 structured targets with Qwen3 and 11/15 with proposals disabled. All three compound requests and two of three final recalls remain unresolved in that workstation trial.
 

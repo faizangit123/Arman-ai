@@ -1,6 +1,6 @@
 # Many tasks in one voice conversation
 
-**[Raw model and app comparison](NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Use fictional simultaneous tasks and isolated action ports. Compare how the model and app describe completed, pending and cancelled branches. A wording repair must preserve verified results and never replay an action.
+**[Preserve meaning in Hinglish](NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** When rewriting progress in Hinglish, preserve each participant, task, status and outstanding approval. Cancel stale wording after a correction. A language retry cannot rerun a task or change a sibling result.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Validate a variable number of proposed tasks with explicit dependencies. Prevent duplicate or cyclic work, run unrelated reads together and retain sibling results when a user cancels, corrects or retries one branch.
 

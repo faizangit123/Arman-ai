@@ -1,6 +1,6 @@
 # Arman capability summary
 
-**[Raw model and app comparison](NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Revision 57 answered one named-person follow-up but still missed a prior relative recall and two recording-advice requests. Count raw quality, first-draft quality, delivered usefulness and audible delivery independently.
+**[Preserve meaning in Hinglish](NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** The independent revision 64 check delivered one direct answer in five prompts. Report evidence failures separately from English suggestions lost during language repair. Require real model and handset evidence before closing voice quality.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Record each capability’s actual inference path, corrected memory, planned branches, observed effects and final delivery. Distinguish an unnecessary clarification, a lost clause and an unresolved provider from successful execution.
 

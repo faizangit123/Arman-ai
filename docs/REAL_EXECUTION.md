@@ -1,6 +1,6 @@
 # Real conversation and verified execution
 
-**[Raw model and app comparison](NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Keep raw evaluation away from live tool ports. Relax prose restrictions while preserving source checks, action permissions, consent, receipts and cancellation. Measure rejected valid answers and prevented false claims.
+**[Preserve meaning in Hinglish](NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Keep receipts, approval and action state authoritative. Reformulate only the supported explanation. A language repair must never submit a form, place a call, disclose data or repeat an external action.
 
 These are open requirements for the approved V6 Android app. Use the existing TALK, LLM, INT, MULTI, MODEL, LIVE and WEB work. Keep the current code and earlier evidence. The [resume record](../ASTRA_CHECKLIST.md#resume-record) tracks each outcome separately.
 

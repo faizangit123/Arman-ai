@@ -20,6 +20,8 @@ else:
     from talk_inference import fingerprint
 
 WEIGHTS = {
+    'four': ('Qwen3-4B-Q4_K_M.gguf','qwen3',2497280256,
+             '7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5'),
     '2507': ('Qwen3-4B-Instruct-2507-Q4_K_M.gguf', 'qwen3', 2497281120,
              '3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597'),
     'phi4mini': ('microsoft_Phi-4-mini-instruct-Q4_K_M.gguf', 'phi3', 2491874688,
@@ -30,6 +32,7 @@ WEIGHTS = {
 # Pinned from the independently digest-checked GGUFs. Reports must carry
 # the same tokenizer, quantization and exact served template as the file.
 HEADERS = {
+    'four': (151936,398,'57f1fd00f0013a2be96aa79b857391f27e23df5b5f847072b524c897e24d0361'),
     '2507': (151936,398,'c979e0e71a3e21b8f208e6ab120d5cb29327885f29d2a8b18fda67a723798e18'),
     'phi4mini': (200064,196,'febf589225c9728ab791f52e8897d7607a823d45368f0a4c92fa68997b40cce9'),
 }
@@ -96,21 +99,54 @@ def peak_mib(process):
     return round(stats.peak/1048576,1) if ok else None
 
 
-def run(tag):
+# Local archived controls, pinned separately from the model weights. Hash
+# the complete source set, including names, before and after an evaluation.
+CONTROL_DIGESTS = {
+    '188f19c': '8e6ccc959f80d9bd7f0dceb579e9c4c23fab02bb053c517056757a065b077915',
+    '61aa': 'c3ced296270e6c101234a61b20e4e5d1730d9def9cc3ec1d30e74bc56ee7c10e',
+}
+
+
+def control_digest(folder):
+    files = {p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+             for p in folder.glob('*.ts*') if p.suffix in ('.ts', '.tsx')}
+    manifest = ''.join(name+' '+files[name]+'\n' for name in sorted(files))
+    return hashlib.sha256(manifest.encode()).hexdigest()
+
+
+def run(tag,paired=False,confirm=None):
+    if confirm and (not paired or tag!='four'):
+        raise ValueError('Use the pinned paired profile for confirmation')
+    if tag=='four' and not paired:
+        raise ValueError('Use the pinned paired profile')
     name, _, length, pin = WEIGHTS[tag]
     scratch = Path(os.environ['TEMP']).resolve()
     if scratch.drive.upper() != 'D:' or os.getenv('OLLAMA_NO_CLOUD') != '1':
         raise RuntimeError('Isolated D profile required')
     root = Path('D:/AV7-build/cache/arman-candidates')
     artifact = root/name
-    prior = scratch/'arman-frozen-8bf5367'
+    prior_id = '61aa' if confirm in ('pilot62','pilot63') else '188f19c' if paired else '8bf5367'
+    prior = scratch/('arman-frozen-'+prior_id)
+    if paired and control_digest(prior)!=CONTROL_DIGESTS[prior_id]:
+        raise RuntimeError('Unmatched frozen application sources')
     if not (prior/'App.tsx').is_file() or artifact.stat().st_size != length:
         raise RuntimeError('Missing prior or incomplete candidate')
-    panel = scratch/'int-engine/talk-decision-v3-outcome-intent54'
-    [control] = json.loads((panel/'direct-results.json').read_text())
-    sources = fingerprint()
-    if control.get('error') or control['source_sha256'] != sources or control['model'] != 'Qwen3-4B':
-        raise RuntimeError('Different implementation or unavailable reference')
+    revision='decision-v3-outcome-raw58' if paired else 'decision-v3-outcome-intent54'
+    panel=scratch/'int-engine'/('talk-'+revision+('-'+confirm if confirm else ''))
+    # A completed or partial comparison owns its folder. Refuse to
+    # rerun before reading gigabytes of weights, even on cold storage.
+    directory = panel if tag=='four' else panel.with_name(panel.name+'-'+tag)
+    if directory.exists():
+        raise FileExistsError('Existing comparison. Inspect the prior report or partial log before a new run.')
+    sources=fingerprint()
+    if paired:
+        for filename in ('pairedCases.mjs','confirmationCases.mjs','holdoutCases.mjs','mixedCases.mjs','registerCases.mjs','pairedDialogue.mjs','dialogueAudit.mjs','meaningAudit.mjs','probeOutcomes.mjs'):
+            sources[filename]=hashlib.sha256(Path(__file__).with_name(filename).read_bytes()).hexdigest()
+    control=None
+    if tag!='four':
+        [control]=json.loads((panel/'direct-results.json').read_text())
+        if control.get('error') or control['source_sha256']!=sources or control['model']!=('four' if paired else 'Qwen3-4B'):
+            raise RuntimeError('Different implementation or unavailable reference')
     start = time.monotonic()
     with artifact.open('rb') as stream:
         if hashlib.file_digest(stream,'sha256').hexdigest() != pin:
@@ -121,12 +157,11 @@ def run(tag):
         raise ValueError('Unexpected model header')
     integrity = round(1000*(time.monotonic()-start))
     print(tag,info,integrity,flush=True)
-    directory = panel.with_name(panel.name+'-'+tag)
     directory.mkdir(exist_ok=False)
     runtime = Path(shutil.which('ollama')).parent/'lib/ollama'
     cuda = runtime/'cuda_v13'
     env = dict(os.environ, ARMAN_FROZEN=str(prior), ARMAN_CANDIDATE=tag, ARMAN_STYLE_TRIAL='0',
-               ARMAN_TALK_REV='decision-v3-outcome-intent54', GGML_BACKEND_PATH=str(cuda/'ggml-cuda.dll'),
+               ARMAN_CONFIRMATION=confirm or '', ARMAN_TALK_REV=revision, ARMAN_AUDIT_DIR=str(directory), GGML_BACKEND_PATH=str(cuda/'ggml-cuda.dll'),
                LLAMA_CACHE=str(directory/'llama-cache'), CUDA_CACHE_PATH=str(directory/'cuda'),
                PATH=os.pathsep.join([str(cuda),str(runtime),os.environ['PATH']]))
     with socket.socket() as sock:
@@ -135,11 +170,13 @@ def run(tag):
     runner = runtime/'llama-server.exe'
     command = [runner,'--offline','--no-webui','--host','127.0.0.1','--port',str(port),
                '-m',artifact,'--alias',tag,'-c','2048','-t','4','-np','1','-ngl','99','--load-mode','none']
+    if tag=='four':
+        command.extend(['--chat-template-kwargs','{"enable_thinking":false}'])
     client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     def get(path):
         with client.open('http://127.0.0.1:'+str(port)+path,timeout=4) as f:
             return json.load(f)
-    result = dict(model=tag, weights=pin, integrity_ms=integrity, source_sha256=sources,
+    result = dict(frozen=prior_id, frozen_sha256=CONTROL_DIGESTS.get(prior_id), model=tag, weights=pin, integrity_ms=integrity, source_sha256=sources,
                   format=info, runtime_sha256=hashlib.sha256(runner.read_bytes()).hexdigest(),
                   loader='buffered', android_audio='unverified')
     with (directory/'worker.log').open('x') as log:
@@ -167,16 +204,26 @@ def run(tag):
             print(tag,'ready',result['load_ms'],flush=True)
             audit = Path(__file__).resolve().with_name('meaningAudit.mjs')
             output = subprocess.check_output(['node','--experimental-strip-types',audit,str(port),
-                                             str(result['load_ms'])],cwd=audit.parents[3],env=env,timeout=520)
-            if sources != fingerprint():
+                                             str(result['load_ms'])],cwd=audit.parents[3],env=env,timeout=1050 if paired else 520)
+            after=fingerprint()
+            if paired:
+                for filename in sources.keys()-after.keys():
+                    after[filename]=hashlib.sha256(Path(__file__).with_name(filename).read_bytes()).hexdigest()
+            if sources != after or paired and control_digest(prior)!=CONTROL_DIGESTS[prior_id]:
                 raise RuntimeError('Source changed')
             sessions = json.loads(output)
-            if len(sessions)!=len(control['outputs']):
+            if paired and (len(sessions)!=(4 if confirm else 8) or sum(len(s['raw']) for s in sessions)!=(4 if confirm else 10)):
+                raise RuntimeError('Incomplete paired trial')
+            if control is not None and len(sessions)!=len(control['outputs']):
                 raise RuntimeError('Missing controls')
-            for sample, reference in zip(sessions,control['outputs'],strict=True):
+            for sample, reference in zip(sessions,control['outputs'] if control else sessions,strict=True):
+                if paired and sample['snapshot']!=reference['snapshot']:
+                    raise RuntimeError('Unequal context')
                 if sample['order']!=reference['order']:
                     raise RuntimeError('Different order')
                 for arm in sample['order']:
+                    if paired and arm=='direct':
+                        continue
                     for trial,base in zip(sample['dialogue'][arm],reference['dialogue'][arm],strict=True):
                         if any(trial.get(k)!=base.get(k) for k in ('expected','injected','reloaded')):
                             raise RuntimeError('Different turn')
@@ -198,4 +245,11 @@ def run(tag):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('tag',choices=WEIGHTS)
-    run(parser.parse_args().tag)
+    parser.add_argument('--paired',action='store_true')
+    panel=parser.add_mutually_exclusive_group()
+    panel.add_argument('--confirm', dest='confirm', action='store_const', const='confirm')
+    panel.add_argument('--holdout', dest='confirm', action='store_const', const='holdout')
+    panel.add_argument('--mixed', dest='confirm', action='store_const', const='pilot62')
+    panel.add_argument('--register', dest='confirm', action='store_const', const='pilot63')
+    args=parser.parse_args()
+    run(args.tag,args.paired,args.confirm)

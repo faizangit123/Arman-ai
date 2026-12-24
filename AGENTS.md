@@ -2,9 +2,9 @@
 
 ## Current implementation order
 
-On implementation startup, resume and compaction follow the recovery procedure below. [REAL-55 through REAL-60](docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison) take precedence over older sequencing. Keep REAL-01 through REAL-54, V6, D-drive setup and phone independence active.
+On implementation startup, resume and compaction follow the recovery procedure below. [REAL-61 through REAL-66](docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish) take precedence over earlier sequencing. Keep REAL-01 through REAL-60, V6, D-drive setup and phone independence active.
 
-Start with the latest checklist action. Compare raw model output, the actual first app draft and the delivered result on identical synthetic turns. Locate the first loss of meaning. Implement a targeted production fix for false rejection, context selection or poor Hinglish in the same batch. Preserve factual grounding, authorization, privacy and tool safeguards. Keep raw inference isolated from product delivery. Never hardcode replies or benchmark cases. Verify both recovered answers and any new errors on fresh inputs.
+Start with the latest checklist action. Fix false rejection of valid event memories before drafting. Separately preserve supported English content when only the requested language is wrong. Use one bounded model rewrite into natural Hinglish without replanning, tool replay, stock translations or hardcoded examples. Verify meaning and language before delivery. Keep raw evaluation isolated, preserve privacy and consent, and compare fresh production outcomes against revision 64. Implement both fixes within the same connected batch.
 
 Verify the final user-visible outcome in unfamiliar English, Hindi and Hinglish. Inspect actual generated meaning, speaker perspective, fluency, withheld turns and late callbacks. Track model gains and losses separately from rule-only results. Never use live communication, purchases or private disclosures for evaluation. Continue independent production work during slow jobs, isolate benchmarks from packaging and record the next concrete action before handoff.
 

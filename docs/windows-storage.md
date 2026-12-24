@@ -1,6 +1,6 @@
 # Windows storage for Arman V6
 
-**[Raw model and app comparison](NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Keep model workers, temporary comparison files and synthetic drafts on D outside Git. Publish only redacted aggregate findings. Keep private transcripts, weights and local caches out of the repository.
+**[Preserve meaning in Hinglish](NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Keep synthetic memory snapshots, alternative wordings and local model traces on D outside Git. Publish only redacted findings. Preserve the current D-drive model, SDK and cache paths.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Use D for temporary model artifacts, benchmarks and build caches. Record contention explicitly. Keep raw transcripts, private identifiers and weights outside Git and avoid competing large model processes.
 

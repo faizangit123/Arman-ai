@@ -1,6 +1,6 @@
 # Android route and state map
 
-**[Raw model and app comparison](../NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Record where a follow-up loses its event or language preference during a route change. Keep drafts out of saved history until approved. Preserve authorized corrections independently of reply success.
+**[Preserve meaning in Hinglish](../NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Keep the correct event and source revision across permitted navigation. An answer in another language needs no second navigation, tool invocation or new saved user event.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Map goals and dependencies to stable task IDs. Keep each corrected fact and receipt tied to its revision. Restore only eligible work and reject delayed completions for an earlier target.
 

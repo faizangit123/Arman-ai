@@ -1,6 +1,6 @@
 # Screen and component specification
 
-**[Raw model and app comparison](../../../../docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Present only the approved response across surfaces. Preserve mixed scripts, useful comparisons and changes of meaning at each supported text size.
+**[Preserve meaning in Hinglish](../../../../docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Bind captions, speech and character state to one approved response. Handle variable-length language changes without presenting internal drafts or duplicating turns.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Support variable task counts with individually addressable status and recovery controls. A local clarification cannot hide a verified result from an unrelated branch.
 

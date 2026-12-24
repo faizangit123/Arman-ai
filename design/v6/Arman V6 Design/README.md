@@ -1,6 +1,6 @@
 # Arman AI · V6 design handoff
 
-**[Raw model and app comparison](../../../docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Allow Hinglish and mixed scripts to wrap without clipping a negative word or changed detail. Preserve the complete approved response at accessibility sizes.
+**[Preserve meaning in Hinglish](../../../docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Allow longer Hinglish rephrasings to wrap naturally while retaining complete details. Check accessibility text sizes without imposing fixed words or sentence lengths.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Verify the approved V6 layout with an unpunctuated multi-part request, a short Hinglish clarification and a corrected Hindi answer on small and large screens.
 

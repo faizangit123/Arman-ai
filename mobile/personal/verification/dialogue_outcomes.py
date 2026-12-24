@@ -7,7 +7,16 @@ CONDITIONS = ('current', 'plannerOff', 'frozen', 'off')
 
 
 def delivered(turn):
-    return all(turn.get(key) is True for key in ('returned', 'bound', 'saved'))
+    if turn.get('returned') is not True or turn.get('bound') is not True:
+        return False
+    if 'transient' not in turn:
+        return turn.get('saved') is True
+    route=turn.get('route',{})
+    return (turn['transient'] is True and turn.get('returnedToCaption') is True
+            and not turn.get('saved') and 'saveMs' not in turn and not turn.get('recovery')
+            and not turn.get('error') and route.get('roles') is True and route.get('plans')==1
+            and route.get('target')=='dialogue' and route.get('delegations')==0
+            and turn.get('receipt')=='No tool requested' and bool(turn.get('attempts')))
 
 
 def direct(turn):

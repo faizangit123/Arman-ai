@@ -1,6 +1,6 @@
 # Android V6 delivery plan
 
-**[Raw model and app comparison](docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Capture matched raw replies, first drafts and final results on revision 57. Locate the first loss of meaning, fix the responsible stage, and rerun unfamiliar conversations before changing models. Keep live Android checks separate.
+**[Preserve meaning in Hinglish](docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** First trace missing evidence and language-only rejections independently. Implement event recovery and a bounded meaning-preserving rewrite together. Compare actual replies with revision 64 on new conversations, then confirm phone delivery.
 
 **[Reasoning, memory and dynamic tasks](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** First resolve unnecessary clarification and lost Hindi clauses alongside corrected-fact memory and natural Hinglish. Connect model interpretation to safe parallel execution, selective cancellation and grounded narration. Then compare unseen turns with matched controls, verify first useful audio and continue the remaining V6 journeys.
 

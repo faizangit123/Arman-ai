@@ -1,6 +1,6 @@
 # Implementation batches and verification
 
-**[Raw model and app comparison](NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Build the smallest paired comparison that reveals the failure, then implement a production fix in the same batch. Reuse synthetic drafts to isolate vetoes. Confirm gains on new cases before recording completion.
+**[Preserve meaning in Hinglish](NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Identify the first point at which a valid fact or suggestion disappears. Compare the same question before and after production changes. Record whether a rewrite preserved the idea and whether delivery occurred exactly once.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Work in connected production batches across interpretation, memory, execution and delivery. Keep timing runs separate from packaging and continue independent coding. Preserve failed trials and document unverified prerequisites.
 

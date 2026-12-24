@@ -278,3 +278,79 @@ def interruption_continuity(read, prompt, register):
     return dict(register=register, same_process_and_window=True, replacement_visible=True,
                 latest_answer_unchanged=True, repeated_old_caption_observed=False,
                 interruption_timing='unverified', speech='unverified', pc_off='unverified')
+
+
+def correction_continuity(read, prompt, register):
+    """Observe a changed subject during playback without inferring sound or intent."""
+    update, question, addressee, activity, when, object_words = {
+        'en': ('I changed the paper lantern to a blue kite, same day',
+               'What will I bring and when', r'\byou\b', r'\bbring\b',
+               r'\btuesday\b', r'\bblue kite\b'),
+        'hi': ('मैं अब कागज़ की लालटेन की जगह नीली पतंग लाऊँगी, दिन वही रहेगा',
+               'मैं कब क्या लाऊँगी', r'आप|तुम', r'लाएँगे|लाएँगी|लाएंगे|लाएंगी|लाओगी',
+               'मंगलवार', 'नीली पतंग'),
+        'mixed': ('Ab paper lantern ki jagah main blue kite laungi, din wahi hai',
+                  'Main kya laungi aur kab', r'\b(?:aap|tum)\b', r'\b(?:laenge|layenge|laayenge|laayengi|layengi|laengi|laogi)\b',
+                  r'\b(?:tuesday|mangalva{1,2}r)\b', r'\bblue kite\b'),
+    }[register]
+    controls = {'Minimize assistant', 'Expand assistant window'}
+    original = 'I will bring a paper lantern on Tuesday'
+    other = 'My friend will bring a wooden train on Thursday'
+
+    def position(labels, request):
+        ix = [i for i, s in enumerate(labels) if normalized(s) == normalized(request)]
+        return ix[0] if len(ix) == 1 else None
+
+    before = None
+    for statement in (original, other, update):
+        prompt(('Interrupt the previous reply with ' if statement == update else 'Use ')+
+               '“'+statement+'” in compact view. Keep this entry visible and press Enter. ')
+        pid, token, labels = read()
+        if not pid or not token or not controls.issubset(labels) or position(labels, statement) is None:
+            return None
+        if before is not None and before != (pid, token):
+            return None
+        before = (pid, token)
+        if position(labels, question) is not None:
+            return None
+        if statement == other:
+            tail = labels[position(labels, statement)+1:]
+            if len(tail) < 2 or tail[0] != 'Arman' or len(tail[1].split()) < 2 or 'Arman' in tail[1:]:
+                return None
+
+    previous = None
+    for stage in ('restart', 'expand', 'return'):
+        prompt({'restart': 'Restart the app normally. Ask “'+question+'” once. Show the compact answer and press Enter. ',
+                'expand': 'Expand that same turn and press Enter. ',
+                'return': 'Return to compact without repeating the question. Press Enter. '}[stage])
+        pid, token, labels = read()
+        if not pid or not token or pid == before[0]:
+            return None
+        if stage == 'expand':
+            if controls.intersection(labels) or 'Conversation history' not in labels or previous[:2] != (pid, token):
+                return None
+        elif not controls.issubset(labels):
+            return None
+        ix = position(labels, question)
+        if ix is None:
+            return None
+        tail = labels[ix+1:]
+        if len(tail) < 2 or tail[0] != 'Arman' or any(
+                t in ('You', 'Arman', 'Task details', 'Partial result') or 'Earlier check' in t for t in tail[1:]):
+            return None
+        if previous and (pid != previous[0] or tail[1] != previous[2]):
+            return None
+        answer = normalized(tail[1])
+        if re.search(r'[?？]', tail[1]) or any(not re.search(pattern, answer)
+                                              for pattern in (addressee, activity, when, object_words)):
+            return None
+        if re.search(r'\b(?:lantern|train|thursday|guruva{1,2}r|friend|dost|main|i|my|not|nahin?)\b'
+                     r'|लालटेन|गुरुवार|रेलगाड़ी|दोस्त|मैं|नहीं', answer):
+            return None
+        if register == 'mixed' and re.search(r'[\u0900-\u097f]', answer):
+            return None
+        previous = (pid, token, tail[1])
+    return dict(register=register, process_changed=True, correction_visible=True,
+                original_day_visible=True, stable_visible_answer=True, prior_reply_visible=True,
+                inference='unverified', interruption='unverified', audio='unverified',
+                naturalness='unverified', pc_off='unverified', event_meaning='unverified')

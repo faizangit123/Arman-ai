@@ -486,6 +486,14 @@ Compare natural Hinglish generation paths and test the [free multilingual candid
 
 ## Raw model and app comparison
 
-On startup, resume and compaction prioritize [REAL-55 through REAL-60](docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison). Start from the latest checklist action. Compare direct local model replies with the actual first drafts and final delivered outcomes of the complete app. Use matched synthetic turns, equivalent permitted context, the same engine and measured timing. Keep raw output isolated from actions and real user delivery. Planner-off and inference-off remain separate controls.
+Keep [REAL-55 through REAL-60](docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison) as the paired evaluation procedure. Start from the latest checklist action. Compare direct local model replies with the actual first drafts and final delivered outcomes of the complete app. Use matched synthetic turns, equivalent permitted context, the same engine and measured timing. Keep raw output isolated from actions and real user delivery. Planner-off and inference-off remain separate controls.
 
 Trace the first missed stage and fix it in production in the same batch. Remove excessive wording restrictions that suppress useful conversation. Test negation, legitimate comparisons, changed constraints, informal Roman Hindi, natural Hinglish and cross-language recall. Preserve fact and permission checks and avoid canned replies, special cases and benchmark tuning. Measure harmful acceptances as well as false rejections. Verify real phone speech separately and continue the broader V6 work.
+
+## Preserve meaning in Hinglish
+
+On every implementation start, resume and compaction apply [REAL-61 through REAL-66](docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish) first. Work from the latest checklist action. Implement both sides of the revision 64 failure. Trace valid memories lost before drafting and recover the correct authorized event without guessing. When a useful supported app answer is in English but the user wants Hinglish, preserve the idea and rephrase it naturally through the on-device model. Keep direct correct replies intact. Repair factual errors from evidence separately.
+
+Use the existing bounded repair budget. Preserve the speaker, action, object, date, negation, constraints, practical step and uncertainty. Avoid canned phrases, word substitutions, hardcoded replies or benchmark-specific rules. Validate meaning and naturalness independently. Never repeat an action, expose private history or use diagnostic raw output as a production fallback. Deliver the approved reply once.
+
+Evaluate new multilingual conversations against revision 64 with paired raw, draft, rewrite and delivered outcomes. Measure false rejections, correct recall, useful answers, changes in meaning and missed turns. Verify speech, captions, privacy and interruption separately on real Android hardware. Keep all remaining V6 work and the recovery checklist active.

@@ -1,6 +1,6 @@
 # Arman AI · V6 floating companion
 
-**[Raw model and app comparison](../../../docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Keep the latest permitted context on handoff. Verify that a correction supersedes the previous answer and never exposes an unapproved draft.
+**[Preserve meaning in Hinglish](../../../docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Preserve the current turn during a switch to floating mode. Discard a superseded rewrite and avoid replaying speech that the user already heard.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep corrections scoped to the selected task when switching from the bubble to the app. An interrupted reply cannot restore an old subject or speak over a new one.
 

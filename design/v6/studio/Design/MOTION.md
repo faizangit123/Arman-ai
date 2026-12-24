@@ -1,6 +1,6 @@
 # Motion, rig and physical direction
 
-**[Raw model and app comparison](../../../../docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Base motion on playback events for the approved response. Allow natural pauses and variable length. Cancel obsolete cues when interrupted.
+**[Preserve meaning in Hinglish](../../../../docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Keep listening and processing motion separate from speaking. Start speech cues only on approved playback and cancel cues from superseded replies.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Tie speech motion to the active audio turn. A late branch can update its result without restarting an old speaking animation. Preserve reduced-motion behavior.
 

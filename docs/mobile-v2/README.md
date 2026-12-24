@@ -1,6 +1,6 @@
 # Android requirements and earlier V2 decisions
 
-**[Raw model and app comparison](../NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Treat these earlier routes as historical context. Evaluate current V6 delivery against the paired comparison and preserve user controls throughout.
+**[Preserve meaning in Hinglish](../NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Apply current V6 recall and language requirements to earlier route references. Treat sample copy as illustration and allow natural wording that preserves the same meaning.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Apply current V6 reasoning, memory and delivery criteria to retained journeys. Keep historical flows as regression examples and verify new utterances through the production path.
 

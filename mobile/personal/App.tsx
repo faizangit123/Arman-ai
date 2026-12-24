@@ -101,7 +101,7 @@ import {taskCommand,taskSnapshot,type TaskCommand} from './taskControl';
 import {controlTask,resumePendingGoals,goalHistory,subscribeGoals,createGoal,createMeetingReview,executeGoal,approveGoal,cancelGoal,retryGoal,timeGoal,goalReport,askAboutGoal,searchGoalContact} from './goalRunner';
 import {verifyGoalPerson} from './goalTools';
 import {liveMeetingOccurrences} from './goalTools';
-import {clockIntent,outboundLimits,contextTrip,waitingDestination,explicitRevision,pauseTripRead,interpret,modelQuestion,orientation,type Focus} from './understanding';
+import {clockIntent,outboundLimits,callContextCandidate,contextTrip,waitingDestination,explicitRevision,pauseTripRead,interpret,modelQuestion,orientation,type Focus} from './understanding';
 
 import {placeLabel} from './placeChoice';
 import {considerMeaning,discussionOnly,excludedLookup,interpretNeed,quotedRequest} from './meaning';
@@ -117,7 +117,7 @@ import {reviewedChannel} from './channelProof';
 import {allocationPlan,allocationPrompt,applyAllocation,restoreAllocation,type Allocation} from './allocation';
 import {semanticReads,proposeReadSpans,compoundPrompt} from './researchGroup';
 import {briefingField} from './devicePlan';
-import {prepareListeningFile,chooseReadPlan,discardAudition,auditionActive,auditionRequested,auditionAnswer,bindSpeechPath,checkPlayback,currentPhone,qualifyNext,composeReply,type WordingTrace,decideTurn,observeUsefulSpeech,voiceInUse,inferMission,chooseGoalTools,interpretDeviceCall} from './onDevice';
+import {prepareListeningFile,chooseReadPlan,contextualAdvice,discardAudition,auditionActive,auditionRequested,auditionAnswer,bindSpeechPath,checkPlayback,currentPhone,qualifyNext,composeReply,type WordingTrace,decideTurn,observeUsefulSpeech,voiceInUse,inferMission,chooseGoalTools,interpretDeviceCall} from './onDevice';
 import {canInterpret,type DeviceCall} from './deviceCall';
 import {checklistReply} from './listDialogue';
 import * as Notifications from 'expo-notifications';
@@ -757,7 +757,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(!same()||silenceReply.current)return '';
       event.current={task:'Local conversation',outcome:'No tool requested'};
       const answer=await localChat(question,detached?[]:conversationContext(recentChat.current),
-        text=>{if(same()&&!silenceReply.current)streamAnswer(text);},
+        (text,until)=>{if(same()&&!silenceReply.current)streamAnswer(text,until);},
         local||!!(trip||item||sheet||report||focus.listener?.length),undefined,register,undefined,detached?undefined:purpose);
       return same()&&!silenceReply.current?answer:'';
     };
@@ -1920,17 +1920,20 @@ function Assistant({desk}:{desk?:TripDesk}) {
       }
     }
     if(clauses.length&&active()){
+      // A later clock or cached source can have a shorter lifetime than
+      // the playing lead. Don't invalidate its playback token mid-sentence.
+      // Check every clause again after waiting, including both sources.
+      const lead=early.current;
+      if(lead?.answer&&(Date.now()>=clauses[0].until||clauses.some(c=>c.until<clauses[0].until))){
+        await lead.done;
+        if(!active()||early.current!==lead)return '';
+      }
       const live=clauses.filter(c=>Date.now()<c.until&&supported(c.fact));
       if(live.length!==clauses.length)partial();
       if(live.length&&(live[0].fact===data||independent(data))){
         // An expired lead is never saved, repeated or used as a caption
         // prefix. A stopped lead still prevents automatic continuation.
-        const lead=early.current;
-        if(lead?.answer&&clauses[0]!==live[0]){
-          await lead.done;
-          if(!active())return '';
-          if(lead.played&&early.current===lead)early.current=null;
-        }
+        if(lead?.answer&&lead.played&&clauses[0]!==live[0]&&early.current===lead)early.current=null;
         approvedUntil.current=Math.min(...live.map(c=>c.until));
         if(!currentSpeech(approvedUntil.current))return [event.current.task,'Refresh required'].join(' · ');
         const reply=live.map(c=>c.phrase).join(' ');
@@ -2181,11 +2184,13 @@ function Assistant({desk}:{desk?:TripDesk}) {
     const resume=AppState.addEventListener('change',s=>{if(s==='active')check();});
     return ()=>{clearInterval(timer);resume.remove();};
   },[ready]);
-  function streamAnswer(text:string){
+  function streamAnswer(text:string,until=Infinity){
     // Only complete, validated dialogue is delivered here. Playback starts
     // once in run(), after the message and its caption target are bound.
     if(silenceReply.current||AppState.currentState!=='active')return;
+    if(!(Date.now()<until))throw Error('Unverified conversational wording');
     event.current={task:'Local conversation',outcome:'No tool requested'};
+    approvedUntil.current=until;
     approvedText.current=text;
     setDraftAnswer(text);
   }
@@ -3117,8 +3122,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
       recordPoint(measured,'result');
       if(!journalingTurn.current && result && !/^Allow .+ in Android settings/.test(result)){
         await saveExchange('',result);
+        if(sequence!==handoffSequence.current)return;
       }
-      const aloud=sequence===handoffSequence.current&&approvedText.current===result&&AppState.currentState==='active'?result:'';
+      const aloud=approvedText.current===result&&AppState.currentState==='active'?result:'';
       setStatus(result);
       const recording=audition?Promise.resolve():recordActivity(event.current.task,event.current.outcome).catch(()=>{});
       if(mode.current!=='off' && AppState.currentState!=='active') endSession(true);
@@ -4384,6 +4390,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
     const live=()=>revision===handoffSequence.current&&AppState.currentState==='active';
     // Supersede unsafe continuations synchronously, before speech setup or disk IO.
     const matches=(kind:string)=>deniedChannel(kind,limits);
+    const occupied=()=>!!(suggestedDevice.current||pendingReview.current||blockedPhone.current||
+      awaitingContact.current||dictating.current||eventReview.current||reminderDraft.current||proposedFact.current);
+    const pendingAtEntry=occupied();
     if(suggestedDevice.current&&matches(suggestedDevice.current.call.kind))suggestedDevice.current=null;
     const review=pendingReview.current;
     const pending=blockedPhone.current;
@@ -4439,6 +4448,26 @@ function Assistant({desk}:{desk?:TripDesk}) {
     if(limits.independent.length===1&&clockIntent(limits.independent[0])){
       additional.current.push(denial);
       return observed(phoneClock());
+    }
+    // A local answer may explain an incidental situation. Revocation has
+    // already completed and no part of this turn can re-enter dispatch.
+    if(removed&&!changed&&!pendingAtEntry&&!occupied()&&!silenceReply.current&&
+        !generation.current&&callContextCandidate(question)){
+      const token=new AbortController();
+      generation.current=token;
+      const current=()=>live()&&!token.signal.aborted&&generation.current===token&&
+        !occupied()&&!silenceReply.current;
+      try{
+        const advice=await contextualAdvice(question,token.signal);
+        if(!current())return '';
+        if(advice===true){
+          event.current={task:'Local conversation',outcome:'No tool requested'};
+          const answer=await localChat(question,[],(text,until)=>{
+            if(current())streamAnswer(text,until);
+          },true,undefined,resolveRegister(question),undefined,'advice');
+          return current()?answer:'';
+        }
+      }finally{if(generation.current===token)generation.current=null;}
     }
     return observed(denial);
   }
@@ -5142,7 +5171,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     // unapproved or interrupted turn into the legacy SQLite history.
     event.current={task:'Local conversation',outcome:'No tool requested'};
     const answer=await localChat(question,temporary?[]:conversationContext(recentChat.current),
-      text=>{if(active())streamAnswer(text);},temporary,undefined,register);
+      (text,until)=>{if(active())streamAnswer(text,until);},temporary,undefined,register);
     return active()?answer:'';
   }
   async function send(question=draftText.current.trim()) {
@@ -5179,6 +5208,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       // must not turn a completed effect into another submittable draft.
       if(observation.current?.kind==='communication'||observation.current?.kind==='fileCopy'||observation.current?.kind==='reminder')
         await persistConversation(journal.current);
+      if(turn!==handoffSequence.current)return '';
       const answer=await finishReply(detail);
       if(turn!==handoffSequence.current)return '';
       recordPoint(timing.current,'result');
@@ -5277,6 +5307,15 @@ function Assistant({desk}:{desk?:TripDesk}) {
     // Journal only the typed outcome, never that raw instruction.
     const listenerOnly=event.current.task==='Conversation'&&event.current.outcome==='Wording unverified';
     const dialogue=event.current.task==='Local conversation'&&event.current.outcome==='No tool requested';
+    // Excluded questions never enter the journal. Do not save an
+    // orphan answer or attach its caption to a previous exchange.
+    if(dialogue&&question&&outboundLimits(question)){
+      savedReply.current=answer&&answer===approvedText.current&&at<approvedUntil.current?
+        {role:'model',body:answer,at}:null;
+      if(savedReply.current&&!mutedRef.current&&!silenceReply.current&&AppState.currentState==='active')
+        bindCaption({message:savedReply.current,playing:false});
+      return;
+    }
     const previous=rows.at(-1);
     const prior=rows.at(-2);
     const contiguous=previous?.role==='model'&&(!previous.receipt||previous.receipt.task==='Conversation')&&

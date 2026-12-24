@@ -1,6 +1,6 @@
 # Existing Android entry points
 
-**[Raw model and app comparison](../NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Check whether each entry point preserves the same authorized context, script preference and approved reply. Keep raw drafts out of production screens and speech.
+**[Preserve meaning in Hinglish](../NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Use the same permitted evidence and language preference across entry points. An interruption or handoff must supersede any pending rewrite from the earlier turn.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Feed retained entry points into the same task-scoped memory and planning rules. An older fallback must preserve active constraints and cannot silently drop a requested branch.
 

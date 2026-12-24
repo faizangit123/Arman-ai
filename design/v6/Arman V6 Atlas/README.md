@@ -1,6 +1,6 @@
 # Arman AI V6 · React Native design handoff
 
-**[Raw model and app comparison](../../../docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Review natural explanations, comparisons and follow-up questions at variable lengths. Route examples illustrate layout and should never dictate the generated wording.
+**[Preserve meaning in Hinglish](../../../docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Review restored memories, clarification and rewritten explanations on the same routes. Keep ordinary language changes within the active voice interaction.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Map one utterance to multiple independently tracked results. Show which task needs a detail and which has a verified answer. Preserve the original task identity when the user replaces a target.
 

@@ -36,7 +36,12 @@ export function classify(text:string,task:Task='plan',voice=false,context:Langua
   // Hindi sentence without interpreting a single name as a language.
   const tokens=normalized.toLowerCase().match(/[a-z]+/g)??[];
   const inflected=tokens.some(t=>/^(?:[a-z]{2,}(?:enge|ungi|ega|egi|iye|aiye|oge|unga)|kar|karna|karo|kare|chal|de|lo|do)$/u.test(t));
-  const romanFrame=inflected&&tokens.some(t=>/^(?:hum|aap|tum|mai[n]?|apni|usse|isko|woh|voh|kis|udhar|idhar|mera|aaj|abhi|mujhko|yahan|wahan|ke|ko|par|se|mat|bhi)$/u.test(t));
+  // An open-class first-person subjunctive may end an informal
+  // question. Do not classify on that ending alone (names and English
+  // nouns share it). Require an independent earlier case or person cue.
+  const subjunctive=tokens.length>=3&&/^[a-z]{2,}(?:u+n|oon)$/u.test(tokens.at(-1)!)&&
+    !/\b(?:what|when|why|where|which|how|the|from|with|your|my|please)\b/iu.test(normalized);
+  const romanFrame=(inflected||subjunctive)&&tokens.some(t=>/^(?:hum|aap|tum|mai[n]?|apni|usse|isko|woh|voh|kis|udhar|idhar|mera|aaj|abhi|mujhko|yahan|wahan|ke|ko|par|se|mat|bhi)$/u.test(t));
   // A short numeric edit can omit the verb. Use independent temporal,
   // limiting and case particles, never a noun or a single abbreviation.
   const modifiers=new Set(tokens.filter(t=>/^(?:ab|abhi|bas|keval|phir|dobara|itne|utne|tak|bajay|badle|pehle|baaki|baad|yahi|jagah|wale|wali|toh)$/u.test(t)));
@@ -76,7 +81,7 @@ export function measuredBoth(p:Profile){
     [s.stages.recognition,s.stages.decision,s.stages.generation,s.stages.synthesis,s.stages.completion].every(v=>Number.isFinite(v)&&v>=0)&&
     s.stages.completion>=s.ms-s.stages.recognition);
 }
-export const identity=(d:Device,id:ModelId,ctx:number)=>['v4-matched-voice-57',model(id)[6],d.abi,d.sdk,d.classKey,d.cores,'llama.rn-0.8.0','cpu',ctx].join('/');
+export const identity=(d:Device,id:ModelId,ctx:number)=>['v4-matched-voice-64',model(id)[6],d.abi,d.sdk,d.classKey,d.cores,'llama.rn-0.8.0','cpu',ctx].join('/');
 export type Limits={ctx:number;batch:number;threads:number;tokens:number};
 export type Pick=Limits&{id:ModelId;reason:string;until:number;critical:boolean};
 export function headroom(d:Device){

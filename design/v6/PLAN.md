@@ -1,6 +1,6 @@
 # Android implementation plan
 
-**[Raw model and app comparison](../../docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Compare the approved answer with captions and audible speech in the main and floating views. Test language switches, interruptions and replies of different lengths with the approved V6 design.
+**[Preserve meaning in Hinglish](../../docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Review a supported suggestion changing from English to Hinglish. Check that the approved response appears once, remains legible and stops promptly on interruption in both views.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Exercise a request with three goals and one dependency. Show one unresolved branch, cancel a second and verify the remaining result through spoken delivery and restart.
 

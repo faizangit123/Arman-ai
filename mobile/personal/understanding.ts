@@ -5,6 +5,7 @@ import {privateTripClause} from './tripLanguage.ts';
 import {cityName} from './searchReview.ts';
 import {actions,outboundLimits} from './deviceCall.ts';
 export {outboundLimits};
+export {callContextCandidate} from './deviceCall.ts';
 import {labels} from './goalPlan.ts';
 import {tools} from './conversationPlan.ts';
 import {hypotheticalPrice,costScope,deliveredBudget,deliveredQuestion,namedMetric,workbookQuestion,type Comparison} from './contextFacts.ts';

@@ -1,8 +1,53 @@
 # Natural conversation and implied requests
 
+## Preserve meaning in Hinglish
+
+REAL-61 through REAL-66 set the next implementation order. The [revision 64 follow-up](PHONE_MODEL_CATALOGUE.md#revision-64-independent-check) exposed two separate failures. A useful suggestion in the wrong language can be lost after generation. A remembered fact can be lost before any answer is drafted. Trace and fix both in the production handler.
+
+### REAL-61 · Separate meaning from language
+
+In understanding.resolveDecision, conversationEvidence.listenerRecall and onDevice.localChat, record the first failed stage in isolated synthetic tests. Distinguish a missing or ambiguous source, an unsupported claim, incorrect advice, a valid answer in the wrong language and a delivery failure. Keep the user’s actual request, the outcome to achieve or avoid and the latest constraint in scope. Do not infer factual validity from fluency or language alone.
+
+| Finding | Production response |
+| --- | --- |
+| Useful, supported answer in the requested language | Deliver once without another rewrite |
+| Useful English suggestion or grounded recall when the user wants Hinglish | Keep the supported meaning temporarily and rewrite only the wording |
+| Incorrect, invented or constraint-breaking content | Repair from the authorized evidence and request. Exclude the invalid assertion from the rewrite |
+| Eligible fact lost before drafting | Resolve the evidence first using REAL-62 |
+| Two plausible events that would change the answer | Ask one focused clarification |
+| Timeout or interruption | Discard stale output, retain permitted user corrections and report the actual outcome in evaluation |
+
+### REAL-62 · Recover valid memories
+
+Trace the actual candidate facts and source identifiers across initial interpretation, speaker and event selection, corrections, validation and journal restoration. Determine whether the selector dropped the subject, split a complete object, joined unrelated dates or mistook a recall question for new advice. When the evidence uniquely identifies an event, preserve the actor, role, action, full object, time and status together. A language mismatch must never invalidate that evidence.
+
+Fix the relative and baking-day regression in the shared logic. Check unseen name and relationship changes, pronouns, multiple plans for one person, questions about someone else and returning to an earlier topic. Use contrast cases with genuinely missing dates, deleted statements and ambiguous names. Never import an answer from a raw comparison, another conversation or an assistant guess. Preserve existing expiry, deletion, withdrawal and private-session behavior.
+
+### REAL-63 · Rephrase useful English naturally
+
+Keep direct Hinglish generation when it works. When a valid English draft fails only the language check, let the on-device LLM rephrase the supported idea in conversational Hinglish. Use the existing bounded repair opportunity and deadline. Give the model the original need, the supported answer, the latest constraint and the preferred script. Supply only context authorized for this turn. The task is to express the same idea naturally for the listener. Avoid starting a new plan, proposing a different technique or repeating the English original.
+
+Follow the user's register, including Roman Hindi with ordinary English terms. Preserve perspective, politeness, negation, conditions, units, dates, names and uncertainty. Keep recognizable interface labels intact when needed. Avoid literal word substitution, canned translations, fixed openings, language quotas, hardcoded intent paths and example-specific exceptions. Respect explicit requests for English or Hindi. Keep diagnostic raw output isolated from production.
+
+### REAL-64 · Check the rewritten meaning and deliver once
+
+Assess the new utterance independently for naturalness and compare its meaning to the supported answer and original evidence. Verify that the same practical step remains feasible under the current constraint, the advice still points toward the intended outcome and no participant, measurement, guarantee or completed action appeared. Judge meaningful equivalence even when word order changes. If a rewrite fails, do not present an unverified claim or save it as memory. Record the specific failure and count a missed answer.
+
+No rewrite may run a tool, refresh an authorization, resend a message, repeat a transaction or trigger a second planner pass. Cancel pending publication after withdrawal, a superseding turn or interruption. Only the final approved wording reaches speech and captions. Preserve transient-only delivery for protected advice and save only permitted history. Keep verified receipts, private data boundaries and explicit controls independent of language generation.
+
+### REAL-65 · Test transfer on new conversations
+
+Freeze fresh fictional cases before tuning. Compare revision 64 against the revised path on the same model, history, sampling and resource budget using the [paired procedure](#raw-model-and-app-comparison). Observe the direct model, first app draft, rewrite when attempted, accepted wording and delivered result separately. Retain direct Hinglish, prior-source, planner-off and inference-off controls. Distinguish the percentage of valid English drafts successfully rewritten from useful final answers across all turns. Count missing drafts, wrong translations, false rejections, invented details, missed recalls, delays and unnecessary rewrites.
+
+Include negated constraints, similar questions with opposite goals, two people with similar events, a correction after a missed reply, a true refusal and an unrelated mention of a call. Evaluate new inputs in Hindi, English and Hinglish. Review the actual words in shuffled order. Do not award credit merely for passing a language check. Report gains, losses and ties and keep earlier trials separate.
+
+### REAL-66 · Verify listener outcomes
+
+Measure time to first useful speech including language repair. Confirm the approved words, visible caption, allowed journal and actual audio agree across Home, conversation and floating surfaces on authorized Android hardware with the PC off. Check interruption, transient privacy and restart. Report workstation, emulator and handset evidence separately. Keep untested outcomes open and continue independent V6 implementation.
+
 ## Raw model and app comparison
 
-REAL-55 through REAL-60 take priority over earlier sequencing. Find where a useful answer first disappears or changes meaning. Preserve the [revision 57 results](PHONE_MODEL_CATALOGUE.md#revision-57-independent-check) as regressions. The existing planner-disabled condition still runs app logic and cannot stand in for a raw model reply.
+REAL-55 through REAL-60 remain the comparison procedure for the current work. Find where a useful answer first disappears or changes meaning. Preserve the [revision 57 results](PHONE_MODEL_CATALOGUE.md#revision-57-independent-check) as regressions. The existing planner-disabled condition still runs app logic and cannot stand in for a raw model reply.
 
 ### REAL-55 · Establish a paired baseline
 

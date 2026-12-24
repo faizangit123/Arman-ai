@@ -1,6 +1,6 @@
 # Open-web research and automatic voice answers
 
-**[Raw model and app comparison](NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Use fixed synthetic source excerpts for the wording comparison. Check whether the app preserves useful contrasts, negation, dates and uncertainty. Test actual discovery and retrieval separately.
+**[Preserve meaning in Hinglish](NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Preserve source links, prices, dates, units, exclusions and uncertainty when expressing an English finding in Hinglish. Recheck evidence if the user changes the actual request.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Build a minimal public query only after validating independence from private data. Confirm the requested subject is intact, request framing is removed and no private text enters any provider attempt.
 

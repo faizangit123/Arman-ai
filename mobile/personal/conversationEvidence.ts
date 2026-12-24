@@ -56,7 +56,7 @@ export function conversationContext(rows:Message[],now=Date.now()){
 type ListenerSlot={owner:string;subject:'activity'|'day';value:string;unit:'text'|'weekday';
   turn:number;revision:number;source:number;scope:string;expires:number};
 export type Recalled={current:ListenerSlot[];replaced:ListenerSlot[];actionSource?:string;
-  event?:{predicate?:string;relative?:boolean;origin:number;clauses:number[];participant:string;frames:string[];competing:boolean;context?:string[]}};
+  event?:{predicate?:string;auxiliary?:string;relative?:boolean;origin:number;clauses:number[];participant:string;frames:string[];competing:boolean;context?:string[]}};
 type Purpose=import('./understanding').ConversationPurpose;
 const wordsOnly=(s:string)=>s.normalize('NFC').toLowerCase().match(/[\p{L}\p{N}\p{M}]+/gu)?.join(' ')??'';
 const contains=(source:string,part:string)=>!!wordsOnly(part)&&(' '+wordsOnly(source)+' ').includes(' '+wordsOnly(part)+' ');
@@ -138,7 +138,9 @@ export function localParticipant(statements:string[],question:string){
 // even when the user did not explicitly ask for a remembered detail.
 // Never promote their replacement or merge separate journal scopes.
 export function correctionScope(history:Message[],question:string,now=Date.now()){
-  const withdrawn=new Set(excludedOperands(question));
+  const current=excludedOperands(question);
+  const withdrawn=new Set(current);
+  const historical=new Set<string>();
   const restored=new Set<string>();
   const recent=history.slice(-16).reverse();
   const scope=recent.find(row=>row.role==='user')?.listenerScope;
@@ -153,7 +155,10 @@ export function correctionScope(history:Message[],question:string,now=Date.now()
     if(actor&&active&&actor!==active&&!contains(question,actor))continue;
     const negatives=excludedOperands(row.body);
     for(const value of negatives){
-      if(!contains(question,value)&&!restored.has(value))withdrawn.add(value);
+      if(!restored.has(value)&&(!contains(question,value)||current.has(value))){
+        withdrawn.add(value);
+        historical.add(value);
+      }
     }
     // Only a newer affirmative change in this scope may supersede an
     // earlier withdrawal. A question or a hypothetical does not count.
@@ -166,6 +171,16 @@ export function correctionScope(history:Message[],question:string,now=Date.now()
     // Do not condition a new answer on an earlier rejected candidate.
     redact:(text:string)=>text.replace(/[\p{L}\p{M}\p{N}]+/gu,w=>withdrawn.has(wordsOnly(w))?'…':w),
     rejects:includes,
+    // A new question can name an unavailable resource or compare
+    // alternatives. A lexical overlap here requires a constraint
+    // check, not an assertion that the speaker changed a stored fact.
+    // Previously withdrawn facts remain unavailable as affirmative
+    // evidence. A recall still uses the strict source checks.
+    prose:(draft:string)=>{
+      const mentioned=wordsOnly(draft).split(' ').filter(word=>withdrawn.has(word));
+      if(mentioned.some(word=>historical.has(word)))return 'stale' as const;
+      return mentioned.length?'review' as const:'clear' as const;
+    },
   };
 }
 
@@ -296,7 +311,7 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
     const initialVerb=verb&&/^[a-z]+$/iu.test(verb)&&!calendar?.(verb).length&&
       (finite>=0||/^[a-z]+(?:s|ed)$/iu.test(verb)||predicateIndex===1&&/^(?:i|we)$/iu.test(words[0]))?verb:undefined;
     const finalVerb=words.at(-1);
-    const inflected=finalVerb&&/(?:[ऊू][ँं]ग[ाी]|[एेैी]ं?ग[ाीे]|[a-z]{2,}(?:oong[ai]|ung[ai]|eng[ei]|eg[ai]))$/iu.test(finalVerb)?finalVerb:undefined;
+    const inflected=finalVerb&&/(?:[ऊू][ँं]ग[ाी]|[एेैी][ँं]?ग[ाीे]|[a-z]{2,}(?:oong[ai]|ung[ai]|eng[ei]|eg[ai]))$/iu.test(finalVerb)?finalVerb:undefined;
     // Preserve complete bounded noun groups including internal case
     // markers. Only merge words when both edges are established by
     // grammatical evidence in this source, never from another event.
@@ -332,7 +347,17 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
   });
   // An event with one dated clause still needs its entire object.
   // Decoding a weekday as a standalone answer discards the activity.
-  const links=competing||!!(purpose==='recall'&&self&&turns.length===1&&
+  // A dated assertion and an undated replacement still describe
+  // one event. The free span table can select the unnegated tail of
+  // a discarded noun phrase as if it were the new choice. Use the
+  // same scoped event links and whole groups as competing dates.
+  const datedRevision=self&&interrogative&&entries.some(({source,subject},i)=>
+    subject==='listener'&&!heads[i].length&&calendar?.(source.text).length&&
+    entries.slice(i+1).some(({source:later,subject:actor,excluded},offset)=>
+      actor===subject&&!heads[i+1+offset].length&&!calendar(later.text).length&&
+      roleSpans[i].groups.some(group=>contains(later.text,group)&&
+        wordsOnly(group).split(' ').some(word=>excluded.has(word)))));
+  const links=competing||datedRevision||!!(purpose==='recall'&&self&&turns.length===1&&
     roleSpans[0].groups.length&&roleSpans[0].predicate&&calendar?.(turns[0].text).length===1);
   if(links){
     const candidates=entries.filter(({subject},i)=>!subject||heads[i].length||
@@ -387,7 +412,17 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
       }
     }
     const changes=[''];
-    for(const entry of entries.slice(1)){
+    // Keep an unambiguous reference to another person's event out
+    // of the revision grammar. Unresolved pronouns are still checked
+    // against the selected source by select().
+    const namedRoles=[...new Set(roleSpans.flatMap(({participant})=>
+      participant&&contains(question,participant)?[participant]:[]))];
+    const target=self?'listener':explicit.length===1?explicit[0]:
+      !explicit.length&&namedRoles.length===1?namedRoles[0]:undefined;
+    for(const [index,entry] of entries.entries()){
+      if(!index)continue;
+      const actor=roleSpans[index].relative?roleSpans[index].participant:entry.subject;
+      if(target&&actor&&actor!==target&&!heads[index].includes(target))continue;
       for(const previous of [...changes]){
         if(previous.split(' ').length<4)changes.push((previous+' '+entry.key).trim());
       }
@@ -526,7 +561,7 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
       const actionSource=first.text.replace(/[\p{L}\p{M}\p{N}]+/gu,w=>
         days(w).length||changes.includes(wordsOnly(w))?'…':w);
       return {current,replaced,actionSource,event:{origin:ids[0]+1,clauses:ids.map(id=>id+1),participant:owner,
-        frames:selected.map(e=>e.source.text),predicate:role.predicate,relative:role.relative,
+        frames:selected.map(e=>e.source.text),predicate:role.predicate,auxiliary:role.auxiliary,relative:role.relative,
         competing:true,context:entries.map(e=>e.source.text)}};
     }
     const actors=entries.map(({subject,who})=>v[who]??subject);
@@ -616,7 +651,16 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
         turns.filter(t=>days(t.text).length).length>1,
     }};
   }
-  return {messages,schema,select,ambiguous};
+  // A question about a dated listener activity can be mislabeled
+  // as self-contained advice. Require the source decision only when
+  // the question shares its actor and a meaningful event anchor.
+  const listenerLink=self&&interrogative&&entries.some(({source,subject},i)=>{
+    if(subject!=='listener'||roleSpans[i].relative||!calendar?.(source.text).length)return false;
+    const {predicate,groups}=roleSpans[i];
+    return !!predicate&&contains(question,predicate)||
+      groups.some(group=>contains(question,group));
+  });
+  return {messages,schema,select,ambiguous,listenerLink};
 }
 
 export function recallIssue(answer:string,facts:Recalled,days:(text:string)=>number[],now=Date.now()){

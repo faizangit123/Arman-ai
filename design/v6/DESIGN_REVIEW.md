@@ -1,6 +1,6 @@
 # Arman AI design review
 
-**[Raw model and app comparison](../../docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Check that spoken and visible replies preserve qualifiers and negation on narrow screens. Record any presentation loss separately from model or validator errors.
+**[Preserve meaning in Hinglish](../../docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Compare the meaning of the approved utterance with visible words and actual playback. Check that wrapping never hides a condition, negation, name, date or unit.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Review whether a correction is reflected in every visible and spoken answer. Flag wrong actors, stale subjects, ignored requests and missing replies even when validators pass.
 

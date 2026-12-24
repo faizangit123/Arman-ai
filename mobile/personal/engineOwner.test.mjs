@@ -945,6 +945,10 @@ test('source scaffolding cannot leak a withdrawn word after an imperfect earlier
     role:'user',body,listenerScope:'food',at:at+i,validUntil:at+i+900000,listenerOnly:true}));
   const frames=[];
   const phone=handset(params=>{
+    if(params.response_format?.json_schema.schema.properties.verdict){
+      assert.equal(frames.length,2);
+      return JSON.stringify({verdict:'supported'});
+    }
     if(params.response_format)return JSON.stringify({mode:'recall',s1:'class',s2:'fruit'});
     frames.push(params.messages);
     return frames.length===1?'You will bring fruit instead of bread on Tuesday.':'You will bring fruit on Tuesday.';
@@ -974,7 +978,8 @@ test('damaged decode and unsupported alternatives cannot reach local speech',asy
   for(const invalid of ['You are bringing pa\uFFFDper on Wednesday.', 'You will bring paper or markers on Wednesday.']){
     const spoken=[];
     let count=0;
-    const api=handset(p=>p.response_format?JSON.stringify({mode:'recall',s1:'paper'}):
+    const api=handset(p=>p.response_format?.json_schema.schema.properties.verdict?
+      JSON.stringify({verdict:'supported'}):p.response_format?JSON.stringify({mode:'recall',s1:'paper'}):
       ++count===1?invalid:'You will bring paper on Wednesday.').state();
     await api.localChat('What am I bringing and on what day?',history,v=>spoken.push(v),true,undefined,'en');
     assert.deepEqual(spoken,['You will bring paper on Wednesday.']);
@@ -1052,7 +1057,9 @@ test('direct mixed repair keeps the private goal out of captions',async()=>{
   const captions=[];
   let writes=0;
   const engine=handset(p=>{
-    if(p.response_format?.json_schema.schema.properties.verdict)return JSON.stringify({verdict:'supported'});
+    const fields=p.response_format?.json_schema.schema.properties;
+    if(fields?.register)return JSON.stringify({register:'english'});
+    if(fields?.verdict)return JSON.stringify({contribution:'practical step',verdict:'supported'});
     if(p.response_format?.json_schema.schema.properties.seek)
       return JSON.stringify({seek:'improve lighting',avoid:'glare',constraint:''});
     writes++;
@@ -1101,7 +1108,7 @@ test('direction and the unavailable resource survive one repair without publishi
     if(fields?.verdict){
       assert.ok(fields.verdict.enum.includes('reversed'));
       assert.ok(fields.verdict.enum.includes('constraint'));
-      return JSON.stringify({verdict:++checks===1?'reversed':'supported'});
+      return JSON.stringify({...fields.contribution?{contribution:'practical step'}:{},verdict:++checks===1?'reversed':'supported'});
     }
     if(++generated===1)return 'Place a brighter lamp opposite the screen.';
     assert.match(JSON.stringify(p.messages),/opposite result/);
@@ -1150,7 +1157,7 @@ test('fluent but irrelevant mixed-language advice gets one local repair before d
       return JSON.stringify({seek:'start sketching',avoid:'',constraint:''});
     if(params.response_format){
       assert.ok(params.response_format.json_schema.schema.properties.verdict);
-      return JSON.stringify({verdict:++checks===1?'irrelevant':'supported'});
+      return JSON.stringify({...params.response_format.json_schema.schema.properties.contribution?{contribution:'practical step'}:{},verdict:++checks===1?'irrelevant':'supported'});
     }
     assert.equal(params.grammar,undefined);
     return ++drafts===1?'Aap paudhon ko dhoop mein rakhiye.':'Aap pehle pencil se halke strokes banaiye.';
@@ -1183,11 +1190,10 @@ test('intermediate advice never reaches history or streaming if the listener int
   const pending=new Promise(resolve=>{release=resolve;});
   const waiting=new Promise(resolve=>{arrive=resolve;});
   const phone=handset(params=>{
-    if(params.response_format?.json_schema.schema.properties.seek){
-      arrive();
-      return pending;
-    }
-    assert.fail('no generation after cancellation');
+    assert.equal(params.response_format,undefined);
+    assert.match(JSON.stringify(params.messages),/first stage show/);
+    arrive();
+    return pending;
   });
   const api=phone.state(),captions=[];
   api.voiceInUse(true);
@@ -1195,7 +1201,7 @@ test('intermediate advice never reaches history or streaming if the listener int
     t=>captions.push(t),true,undefined,'mixed',undefined,'advice');
   await waiting;
   api.voiceInUse(false);
-  release({text:'Rehearse before a small audience.'});
+  release({text:'Pehle akele mirror ke saamne practice kar lijiye.'});
   await assert.rejects(reply,/Interrupted/);
   assert.deepEqual(captions,[]);
   assert.equal(api.currentPhone().answerTrace.completed,undefined);
@@ -1249,9 +1255,15 @@ test('a short English closing can complete a mixed reply when it adds meaning',a
   let checked=0;
   const engine=handset(params=>{
     if(!params.response_format)return answer;
+    const fields=params.response_format.json_schema.schema.properties;
+    if(fields.register){
+      assert.deepEqual([...params.response_format.json_schema.schema.required],['register']);
+      assert.equal(JSON.parse(params.messages.at(-1).content),answer);
+      assert.doesNotMatch(JSON.stringify(params.messages),/Preview kaise/);
+      return JSON.stringify({register:'roman_hindi'});
+    }
     checked++;
-    assert.deepEqual([...params.response_format.json_schema.schema.required],['example','register','verdict']);
-    return JSON.stringify({example:'lijiye',register:'roman_hindi',verdict:'supported'});
+    return JSON.stringify({verdict:'supported'});
   });
   const delivered=[];
   await engine.state().localChat('Preview kaise dekhun?',[],v=>delivered.push(v),true,undefined,'mixed');
@@ -1281,7 +1293,7 @@ test('a cancelled startup cannot pass or quarantine a model when the native prob
 
 test('a supported meaning cannot approve an English-only answer in a mixed turn',async()=>{
   const engine=handset(params=>params.response_format?
-    JSON.stringify({register:'other',verdict:'supported'}):'Choose a thicker pen.');
+    JSON.stringify({register:'english'}):'Choose a thicker pen.');
   const stages=[];
   await assert.rejects(engine.state().localChat('Line dark kaise karun?',[],()=>assert.fail('wrong register'),
     true,undefined,'mixed',(stage,why)=>stages.push([stage,why])),/Unverified/);
@@ -1321,7 +1333,7 @@ test('an extra participant is an actor error even if the weekday and complete ob
   assert.equal(checked,2);
   assert.deepEqual(heard,['Your friend will design a paper kite on Wednesday.']);
 });
-test('a reviewer cannot cite a Hindi word absent from the generated draft',async()=>{
+test('unexpected register evidence cannot substitute for a conforming verdict',async()=>{
   const phone=handset(p=>p.response_format?
     JSON.stringify({verdict:'supported',register:'roman_hindi',example:'dekhiye'}):'Try a second layer.');
   await assert.rejects(phone.state().localChat('Paint dark kaise karun?',[],()=>assert.fail('invented evidence'),
@@ -1365,4 +1377,275 @@ test('a fresh method proposal cannot discard a named person after a withheld mix
       assert.equal(heard.length,1);
     }
   }
+});
+
+test('constraint references go to contextual checking before delivery without blocking unrelated contrasts',async()=>{
+  for(const verdict of ['supported','constraint','reversed']){
+    const heard=[];
+    let checks=0,generated=0;
+    const engine=handset(p=>{
+      const fields=p.response_format?.json_schema.schema.properties;
+      if(fields?.seek)return JSON.stringify({seek:'cool the room',avoid:'',constraint:'no fan'});
+      if(fields?.verdict){
+        assert.match(p.messages[0].content,/unavailable option/);
+        return JSON.stringify({...fields.contribution?{contribution:'practical step'}:{},verdict:++checks===1?verdict:'supported'});
+      }
+      generated++;
+      return generated===1&&verdict!=='supported'?'Use a fan instead of opening the windows.':
+        'Without a fan, close the blinds rather than leaving them open.';
+    });
+    await engine.state().localChat('I can use curtains but not a fan. How can I keep the room cooler?',[],t=>heard.push(t),
+      true,undefined,'en',undefined,'advice');
+    assert.equal(heard.length,1);
+    assert.equal(generated,verdict==='supported'?1:2);
+  }
+});
+
+test('a comparison unrelated to a withdrawn activity survives while the old activity stays blocked',async()=>{
+  const now=Date.now()-50;
+  const history=['I will photograph birds.','I chose flowers instead of birds.'].map((body,i)=>({
+    role:'user',listenerOnly:true,listenerScope:'focus',body,at:now+i,validUntil:now+i+900000}));
+  for(const stale of [true,false]){
+    const heard=[];
+    let drafts=0,reviews=0;
+    const phone=handset(p=>{
+      const schema=p.response_format?.json_schema.schema.properties;
+      if(schema?.seek)return JSON.stringify({seek:'steady image',avoid:'blur',constraint:''});
+      if(schema?.verdict){reviews++;return JSON.stringify({...schema.contribution?{contribution:'practical step'}:{},verdict:'supported'});}
+      assert.doesNotMatch(JSON.stringify(p.messages),/birds/);
+      drafts++;
+      return stale&&drafts===1?'Wait for the birds to land.':'Rest the camera on a table rather than holding it.';
+    });
+    await phone.state().localChat('Any tip for a steadier image?',history,t=>heard.push(t),
+      true,undefined,'en',undefined,'adviceFollowup');
+    assert.equal(drafts,stale?2:1);
+    assert.equal(reviews,1);
+    assert.deepEqual(heard,['Rest the camera on a table rather than holding it.']);
+  }
+});
+
+test('Roman and Devanagari constraints remain visible to the reviewer and never authorize an excluded action',async()=>{
+  for(const [lang,ask,answer] of [
+    ['mixed','Door band nahi kar sakta. Noise kaise ghatau?','Door band nahi kar sakte toh mic paas rakhiye.'],
+    ['hi','दरवाज़ा बंद नहीं कर सकता। शोर कैसे घटाऊँ?','दरवाज़ा बंद नहीं कर सकते तो माइक पास रखिए।'],
+  ]){
+    let drafts=0;
+    const heard=[];
+    const phone=handset(p=>{
+      const fields=p.response_format?.json_schema.schema.properties;
+      if(fields?.seek)return JSON.stringify({seek:'less noise',avoid:'',constraint:'open door'});
+      if(fields?.verdict){
+        const input=JSON.parse(p.messages.at(-1).content);
+        assert.equal(input.question,ask);
+        assert.equal(input.answer,answer);
+        assert.match(p.messages[0].content,/unavailable option/);
+        return JSON.stringify({verdict:'supported'});
+      }
+      drafts++;
+      return answer;
+    });
+    await phone.state().localChat(ask,[],t=>heard.push(t),true,undefined,lang,undefined,'advice');
+    assert.equal(drafts,1);
+    assert.deepEqual(heard,[answer]);
+    assert.ok(!phone.calls.includes('remote'));
+  }
+});
+
+test('the owner of a Hindi relationship stays with the listener through prompt, review and delivery',async()=>{
+  const now=Date.now()-50;
+  const rows=['मैं मंगलवार को कला सीखूँगी।','मेरी बहन शनिवार को बाँसुरी बजाएगी।'].map((body,i)=>({
+    role:'user',body,listenerOnly:true,listenerScope:'art',at:now+i,validUntil:now+i+900000}));
+  let review=0;
+  const delivered=[];
+  const app=handset(p=>{
+    const fields=p.response_format?.json_schema.schema.properties;
+    if(fields?.mode)return JSON.stringify({mode:'recall',actor:'बहन',choice:'s2 | बाँसुरी',changes:''});
+    if(fields?.verdict){
+      review++;
+      assert.match(JSON.stringify(p.messages),/मेरी बहन/);
+      return JSON.stringify({verdict:'supported'});
+    }
+    assert.doesNotMatch(JSON.stringify(p.messages),/मेरी|मंगलवार/);
+    assert.match(JSON.stringify(p.messages),/बहन शनिवार को बाँसुरी बजाएगी/);
+    return 'आपकी बहन शनिवार को बाँसुरी बजाएगी।';
+  });
+  await app.state().localChat('मेरी बहन कब क्या बजाएगी?',rows,s=>delivered.push(s),true,
+    undefined,'hi',undefined,'recall');
+  assert.deepEqual(delivered,['आपकी बहन शनिवार को बाँसुरी बजाएगी।']);
+  assert.equal(review,1);
+});
+
+test('scoped self recall keeps a corrected activity after an overconfident self-contained advice decision',async()=>{
+  const now=Date.now()-50;
+  const rows=['I will present a science poster on Tuesday.','I chose a water filter instead of the science poster.'].map((body,i)=>({
+    role:'user',body,listenerOnly:true,listenerScope:'demo',at:now+i,validUntil:now+i+900000}));
+  const heard=[];
+  let calls=0;
+  const app=handset(p=>{
+    const fields=p.response_format?.json_schema.schema.properties;
+    if(fields?.mode){
+      calls++;
+      assert.deepEqual([...fields.choice.enum],['','s1 | water filter','s2 | water filter']);
+      return JSON.stringify({mode:'recall',choice:'s1 | water filter',changes:'s2'});
+    }
+    if(fields?.verdict)return JSON.stringify({verdict:'supported'});
+    assert.ok(!fields?.seek);
+    const input=JSON.stringify(p.messages);
+    assert.doesNotMatch(input,/science poster|\bI\b/i);
+    assert.match(input,/will/);
+    assert.match(input,/present/);
+    return 'You will present a water filter on Tuesday.';
+  });
+  await app.state().localChat('What will I present, and on which day?',rows,(t,until)=>{
+    assert.equal(until,rows[0].validUntil);
+    heard.push(t);
+  },
+    true,undefined,'en',undefined,'advice');
+  assert.equal(calls,1);
+  assert.deepEqual(heard,['You will present a water filter on Tuesday.']);
+});
+
+test('a general daily habit is not a request for an older listener event',async()=>{
+  const at=Date.now()-100;
+  const rows=[{role:'user',body:'I will display my pottery on Monday.',listenerOnly:true,listenerScope:'one',at,validUntil:at+900000}];
+  const spoken=[];
+  const app=handset(p=>{
+    const fields=p.response_format?.json_schema.schema.properties;
+    assert.ok(!fields?.mode);
+    if(fields?.seek)return JSON.stringify({seek:'practise daily',avoid:'',constraint:''});
+    if(fields?.verdict)return JSON.stringify({verdict:'supported'});
+    assert.doesNotMatch(JSON.stringify(p.messages),/pottery|Monday/);
+    return 'Keep a pencil by your notebook so you can draw after breakfast.';
+  });
+  await app.state().localChat('How can I practise drawing every day?',rows,v=>spoken.push(v),true,undefined,'en',undefined,'advice');
+  assert.deepEqual(spoken,['Keep a pencil by your notebook so you can draw after breakfast.']);
+});
+
+test('familiar second person survives Hindi relationship recall but unsupported first person and intimate shifts do not',async()=>{
+  const at=Date.now()-100;
+  const rows=[{role:'user',body:'मेरी मौसी सोमवार को कविता पढ़ेंगी।',at,listenerScope:'one',validUntil:at+900000}];
+  for(const [form,allowed] of [['तुम्हारी',true],['मेरी',false],['तेरी',false]]){
+    let attempts=0,checks=0;
+    const spoken=[];
+    const app=handset(p=>{
+      const fields=p.response_format?.json_schema.schema.properties;
+      if(fields?.mode)return JSON.stringify({mode:'recall',actor:'मौसी',choice:'s1 | कविता',changes:''});
+      if(fields?.verdict){checks++;return JSON.stringify({verdict:'supported'});}
+      attempts++;
+      return form+' मौसी सोमवार को कविता पढ़ेंगी।';
+    });
+    const turn=app.state().localChat('मेरी मौसी क्या पढ़ेंगी और कब?',rows,v=>spoken.push(v),true,undefined,'hi',undefined,'recall');
+    if(allowed)await turn;
+    else await assert.rejects(turn,/Unverified/);
+    assert.deepEqual(spoken,allowed?['तुम्हारी मौसी सोमवार को कविता पढ़ेंगी।']:[]);
+    assert.equal(checks,Number(allowed));
+    assert.equal(attempts,allowed?1:2);
+  }
+});
+
+test('the current constraint reaches the free dialogue writer and the independent semantic check intact',async()=>{
+  const at=Date.now()-70;
+  const previous={role:'user',body:'I am decorating a notebook.',at,listenerOnly:true,listenerScope:'design',validUntil:at+900000};
+  let drafts=0,reviews=0;
+  const app=handset(p=>{
+    const fields=p.response_format?.json_schema.schema.properties;
+    if(fields?.mode)return JSON.stringify({mode:'dialogue',s1:''});
+    assert.match(p.messages.at(-1).content,/not glitter/);
+    if(fields?.verdict){
+      reviews++;
+      return JSON.stringify({verdict:reviews===1?'constraint':'supported'});
+    }
+    drafts++;
+    return drafts===1?'Glitter would give the cover some sparkle.':'Try coloured paper in place of glitter.';
+  });
+  const heard=[];
+  await app.state().localChat('I want a splash of colour, not glitter.',[previous],t=>heard.push(t),true,
+    undefined,'en',undefined,'chat');
+  assert.deepEqual(heard,['Try coloured paper in place of glitter.']);
+  assert.equal(reviews,2);
+  assert.equal(drafts,2);
+});
+
+test('a rejected advice draft cannot become an empty restatement merely through a supported verdict',async()=>{
+  const outputs=[];
+  let attempts=0;
+  const phone=handset(p=>{
+    const fields=p.response_format?.json_schema.schema.properties;
+    if(fields?.verdict){
+      assert.ok(fields.contribution.enum.includes('none'));
+      return JSON.stringify({contribution:'none',verdict:'supported'});
+    }
+    return ++attempts===1?'What do you mean?':'Haan, bag ko halka karne ka ek tareeka hai.';
+  });
+  await assert.rejects(phone.state().localChat('Backpack ka load kam kaise karun?',[],t=>outputs.push(t),
+    true,undefined,'mixed',undefined,'advice'),/Unverified/);
+  assert.equal(attempts,2);
+  assert.deepEqual(outputs,[]);
+});
+
+test('explicit actor selection never offers a different speaker as an update',async()=>{
+  const at=Date.now()-100;
+  for(const [lang,first,second,q,actor,object,answer] of [
+    ['hi','मेरे चाचा सोमवार को सितार बजाएँगे।','मैं गुरुवार को नाचूँगा।','मेरे चाचा कब क्या बजाएँगे?','चाचा','सितार','आपके चाचा सोमवार को सितार बजाएँगे।'],
+    ['mixed','Asha will bring a silver bowl on Sunday.','I will bring a spoon on Wednesday.','Asha kya layegi aur kab?','Asha','silver bowl','Asha Sunday ko silver bowl layegi.'],
+  ]){
+    const rows=[first,second].map((body,i)=>({role:'user',listenerScope:'show',at:at+i,validUntil:at+i+900000,body}));
+    const spoken=[];
+    const phone=handset(p=>{
+      const f=p.response_format?.json_schema.schema.properties;
+      if(f?.mode){
+        assert.deepEqual([...f.changes.enum],['']);
+        assert.ok(f.choice.enum.includes('s1 | '+object));
+        if(lang==='hi')assert.ok(!f.choice.enum.some(v=>v.includes('बजाएँगे')));
+        return JSON.stringify({mode:'recall',actor,choice:'s1 | '+object,changes:''});
+      }
+      if(f?.verdict)return JSON.stringify({verdict:'supported'});
+      assert.doesNotMatch(JSON.stringify(p.messages),/मेरे|Wednesday/);
+      return answer;
+    });
+    await phone.state().localChat(q,rows,t=>spoken.push(t),true,undefined,lang,undefined,'recall');
+    assert.deepEqual(spoken,[answer]);
+  }
+});
+
+test('a repair in English is checked on its own before any mixed context can bias support',async()=>{
+  const sample='Use a drawstring to close the bag.';
+  let drafted=0,classified=0;
+  const engine=handset(p=>{
+    const fields=p.response_format?.json_schema.schema.properties;
+    if(fields?.register){
+      classified++;
+      assert.equal(JSON.parse(p.messages.at(-1).content),sample);
+      assert.doesNotMatch(JSON.stringify(p.messages),/band karun/);
+      return JSON.stringify({register:'english'});
+    }
+    if(fields?.verdict)return JSON.stringify({verdict:'supported',contribution:'practical step'});
+    return ++drafted===1?{text:'incomplete',stopped_limit:true}:sample;
+  });
+  await assert.rejects(engine.state().localChat('Bag band karun kaise?',[],()=>assert.fail('wrong register'),
+    true,undefined,'mixed',undefined,'advice'),/Unverified/);
+  assert.deepEqual([drafted,classified],[2,1]);
+});
+
+test('context classification has a closed local schema and cannot open a normal planner or an action',async()=>{
+  const q='The call has a delay. No wired connection here. What options do I have?';
+  let next;
+  const phone=handset(p=>{
+    assert.deepEqual([...p.response_format.json_schema.schema.required],['intent']);
+    assert.equal(JSON.parse(p.messages.at(-1).content),q);
+    return next;
+  }),api=phone.state(),controller=new AbortController();
+  const signal=controller.signal;
+  assert.equal(await api.contextualAdvice('No calls. Do not give out my location.',signal),false);
+  assert.equal(await api.chooseReadPlan(q,{},signal),undefined);
+  assert.deepEqual(phone.calls,[]);
+  for(const output of ['restricted','unclear','advice',{intent:'advice',to:'x'}]){
+    next=JSON.stringify(typeof output==='string'?{intent:output}:output);
+    assert.equal(await api.contextualAdvice(q,signal),output==='advice');
+  }
+  next={text:'{"intent":"advice"}',stopped_limit:1};
+  assert.equal(await api.contextualAdvice(q,signal),false);
+  controller.abort();
+  assert.equal(await api.contextualAdvice(q,signal),false);
+  assert.ok(!phone.calls.some(x=>x==='remote'||x==='desktop'));
 });

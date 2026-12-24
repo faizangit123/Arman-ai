@@ -1,6 +1,6 @@
 # Arman AI · V6 Voice
 
-**[Raw model and app comparison](../../../docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Measure first useful speech and caption agreement from approved playback. Keep raw generation time separate. Test a natural interruption and a follow-up in another language.
+**[Preserve meaning in Hinglish](../../../docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Speak only the final approved reply. Preserve practical meaning, preferred language and natural cadence. Include rewrite time in latency and verify interruptions.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Listen for the right speaker, revised topic and preserved date after the user switches languages. Check pronunciation, brevity and natural code switching independently of text validation.
 

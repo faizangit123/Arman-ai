@@ -1,6 +1,6 @@
 # Online-first research and real-time conversation
 
-**[Raw model and app comparison](NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** For paired comparisons give both conditions equivalent synthetic evidence. Verify live freshness separately. A raw claim cannot prove a website was checked or that an external action succeeded.
+**[Preserve meaning in Hinglish](NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Rephrase supported live findings while retaining freshness, scope and uncertainty. A change in wording alone must not launch another search or advertise a previous result as newly verified.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep the private conversation on the phone while a public lookup runs independently. Surface partial results accurately and refresh only branches whose evidence is missing or outdated.
 

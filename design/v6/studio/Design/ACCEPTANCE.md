@@ -1,6 +1,6 @@
 # Android comparison and acceptance
 
-**[Raw model and app comparison](../../../../docs/NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Verify that rejected drafts stay silent and invisible. Check that captions, speech and character motion follow the accepted turn through cancellation.
+**[Preserve meaning in Hinglish](../../../../docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Verify no speaking animation or caption starts for a discarded English draft. On repair, motion and approved Hinglish playback begin together and stop on interruption.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Fail review when an answer recalls a replaced topic, attributes the listener’s plan to Arman or presents a pending branch as complete. Verify interruption on actual audio.
 

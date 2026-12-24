@@ -71,6 +71,20 @@ export function outboundLimits(input:string){
     localRequest:positive&&remaining.some(c=>c.replace(/[,.!?;। ]+$/gu,'')===positive)?positive:undefined};
 }
 
+// A broad veto can join a description to an unrelated negative
+// sentence. This gate only permits a second, local reading of intent.
+// It never changes the veto, strips a clause or grants an action.
+export function callContextCandidate(input:string){
+  if(input.length>640||/[\p{N}\p{Cf}@:/\\“”"‘’]/u.test(input))return false;
+  const limits=outboundLimits(input);
+  if(!limits?.call||limits.sharing||limits.localRequest)return false;
+  const text=input.normalize('NFC');
+  if(privateObject.test(text)||restricted.test(text)||disclose.test(text)||confidential(text))return false;
+  const parts=text.split(/[.!?।。！？\n]+/u).map(s=>s.trim()).filter(Boolean);
+  return parts.length>1&&parts.some(part=>voiceCall.test(part))&&
+    parts.some(part=>negative.test(part))&&!parts.some(prohibitsCall);
+}
+
 export function independentCount(text:string){
   // A complete count clause only. No filtered subjects, recipient,
   // content request, notification access prompt or inferred account.

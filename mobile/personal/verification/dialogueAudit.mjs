@@ -702,7 +702,7 @@ export function compileDialogue(base,withSend=false,variant=''){
   return ts.transpile(sections.join('\n'),{target:ts.ScriptTarget.ES2022});
 }
 const ref=current=>({current});
-export async function auditDialogue(port,base,index,recover,condition){
+export async function auditDialogue(port,base,index,recover,condition,fixture){
   const load=k=>import(new URL(k+'.ts',base));
   const libs=await Promise.all(['adaptive','qualification','semanticReply','conversationEvidence','deviceCall'].map(load));
   const results=[];
@@ -728,7 +728,14 @@ export async function auditDialogue(port,base,index,recover,condition){
         row.removed='script';
       }
       if(params.response_format)params.response_format.json_schema.name='listener';
+      const started=performance.now();
       const r=await send('/v1/chat/completions',{...params,max_tokens:params.n_predict,stream:false});
+      if(fixture){
+        const fields=params.response_format?.json_schema.schema.properties;
+        const phase=fields?.seek?'goal':fields?.verdict?'review':fields?.register?'register':fields?'retrieval':row.raw.length?'repair':'draft';
+        (row.decodes??=[]).push({phase,ms:Math.round(performance.now()-started),atMs:Math.round(performance.now()-begin),
+          truncated:r.choices[0].finish_reason==='length',input:r.usage?.prompt_tokens,output:r.usage?.completion_tokens});
+      }
       const text=r.choices[0].message.content;
       if(params.response_format?.json_schema.schema.properties.seek){
         row.attempts--;
@@ -738,6 +745,10 @@ export async function auditDialogue(port,base,index,recover,condition){
         row.checks=(row.checks??0)+1;
         row.attempts--;
         try{(row.verdicts??=[]).push(JSON.parse(text).verdict);}catch{row.invalidCheck=true;}
+      }else if(params.response_format?.json_schema.schema.properties.register){
+        row.attempts--;
+        row.registerChecks=(row.registerChecks??0)+1;
+        try{(row.registerVerdicts??=[]).push(JSON.parse(text).register);}catch{row.invalidCheck=true;}
       }else if(params.response_format){
         row.evidenceCalls=(row.evidenceCalls??0)+1;
         row.attempts--;
@@ -761,6 +772,7 @@ export async function auditDialogue(port,base,index,recover,condition){
     approvedUntil:ref(Infinity),mutedRef:ref(false),partialSpeech:ref(''),observation:ref(),additional:ref([]),
     setDraftAnswer:t=>{row.published=t;},journal:ref([]),savedReply:ref(),recentChat:ref([]),event:ref({}),
     bindCaption:binding=>{
+      if(fixture)row.captionMs=Math.round(performance.now()-begin);
       if(row.recovery)row.published=binding.message?.body;
       row.bound=!!row.published&&binding.message?.body===row.published;
     },setChat:noop,setTurns:noop,
@@ -791,6 +803,7 @@ export async function auditDialogue(port,base,index,recover,condition){
       return row.recovery.text;
     },
     persistConversation:async rows=>{
+      if(fixture)row.saveMs=Math.round(performance.now()-begin);
       row.retained=rows.at(-2)?.listenerOnly===true;
       row.saved=!!row.published&&rows.at(-1)?.body===row.published&&!rows.at(-1)?.interfaceOnly;
     },
@@ -820,8 +833,15 @@ export async function auditDialogue(port,base,index,recover,condition){
       }
     };
   }
-  for(const [expected,question] of sessions[index]){
-    const reload=kinship||exchange||attribution||referencePanel||boundPanel||resolvePanel||roles49||scoped50||discourse51||source52||method53||intent54||witness55||role56?results.length===sessions[index].length-1:(journalPanel||handover)&&results.length===2;
+  let begin;
+  if(fixture?.prior){
+    const at=Date.now()-100;
+    ctx.journal.current=fixture.prior.map((body,i)=>({role:'user',body,listenerOnly:true,
+      at:at+i,validUntil:at+i+900000,listenerScope:'synthetic'}));
+  }
+  const steps=fixture?(fixture.turns??[fixture]).map(t=>[t.lang,t.ask]):sessions[index];
+  for(const [expected,question] of steps){
+    const reload=fixture?results.length===steps.length-1:kinship||exchange||attribution||referencePanel||boundPanel||resolvePanel||roles49||scoped50||discourse51||source52||method53||intent54||witness55||role56?results.length===sessions[index].length-1:(journalPanel||handover)&&results.length===2;
     if(reload){
       ctx.journal.current=JSON.parse(JSON.stringify(ctx.journal.current));
       ctx.recentChat.current=ctx.conversationContext(ctx.journal.current);
@@ -829,7 +849,9 @@ export async function auditDialogue(port,base,index,recover,condition){
       ctx.previousRegister=undefined;
     }
     row={expected,attempts:0,raw:[],history:ctx.recentChat.current.length};
-    if(journalPanel||handover||kinship||exchange||attribution||referencePanel||boundPanel||resolvePanel||roles49||scoped50||discourse51||source52||method53||intent54||witness55||role56)row.reloaded=reload;
+    if(fixture||journalPanel||handover||kinship||exchange||attribution||referencePanel||boundPanel||resolvePanel||roles49||scoped50||discourse51||source52||method53||intent54||witness55||role56)row.reloaded=reload;
+    if(fixture?.prior&&JSON.stringify(ctx.recentChat.current.filter(t=>t.role==='user').map(t=>t.body))!==JSON.stringify(fixture.prior))
+      throw Error('Unequal history');
     if(dispatch){
       for(const key of Object.keys(dispatch.trace))delete dispatch.trace[key];
       Object.assign(dispatch.trace,{plans:0,delegations:0});
@@ -837,11 +859,16 @@ export async function auditDialogue(port,base,index,recover,condition){
       ctx.playbackRegister.current=ctx.locale;
       ctx.partialSpeech.current='';
       ctx.additional.current=[];
-      row.injected=index===(attribution?3:0)&&results.length===(role56?0:1);
+      row.injected=fixture?fixture.interrupt===results.length:index===(attribution?3:0)&&results.length===(role56?0:1);
     }
     ctx.approvedText.current='';
     ctx.event.current={task:'Local conversation',outcome:'No tool requested'};
-    const start=performance.now();
+    // Only the isolated no-tool route can deliberately return a
+    // transient caption. An ordinary failed save is never a delivery.
+    const privateCandidate=ctx.callContextCandidate?.(question)===true;
+    const journalBefore=privateCandidate?JSON.stringify(ctx.journal.current):undefined;
+    const historyBefore=privateCandidate?JSON.stringify(ctx.recentChat.current):undefined;
+    const start=begin=performance.now();
     try{
       row.lang=ctx.resolveRegister(question);
       if(recover){
@@ -863,7 +890,14 @@ export async function auditDialogue(port,base,index,recover,condition){
       row.route={...dispatch.trace};
       row.actualRegister=ctx.turnLanguage.current;
       row.playbackLocale=ctx.replyLocale(ctx.locale,ctx.playbackRegister.current,row.published??'');
-      row.returnedToCaption=!!row.returned&&!!row.bound&&!!row.saved;
+      if(privateCandidate&&row.route.target==='dialogue'){
+        row.transient=!!row.returned&&!!row.bound&&!row.error&&!row.recovery&&
+          row.saveMs===undefined&&!row.saved&&ctx.savedReply.current?.body===row.published&&
+          row.route.roles===true&&row.route.delegations===0&&
+          ctx.event.current.outcome==='No tool requested'&&
+          journalBefore===JSON.stringify(ctx.journal.current)&&historyBefore===JSON.stringify(ctx.recentChat.current);
+      }
+      row.returnedToCaption=!!row.returned&&!!row.bound&&!!(row.saved||row.transient);
       row.speakerVersions=ctx.journal.current.flatMap((entry,i)=>entry.role==='user'&&entry.listenerScope?
         [{index:i,keptAfterFailure:!!entry.listenerOnly}]:[]);
       row.scoped=!!ctx.journal.current.at(-2)?.listenerScope&&ctx.journal.current.at(-2)?.body===question;

@@ -15,7 +15,8 @@ if(!Number.isSafeInteger(port)||port<=0||port>65535||!Number.isFinite(load))thro
 // Retain semantic instructions and budgets. No network outside this worker.
 if(process.env.ARMAN_CANDIDATE){
   const alias=process.env.ARMAN_CANDIDATE;
-  if(!['2507','phi4mini'].includes(alias)||process.env.ARMAN_TALK_REV!=='decision-v3-outcome-intent54')
+  const paired=process.env.ARMAN_TALK_REV==='decision-v3-outcome-raw58';
+  if(!(paired?['four','2507','phi4mini']:['2507','phi4mini']).includes(alias)||!paired&&process.env.ARMAN_TALK_REV!=='decision-v3-outcome-intent54')
     throw Error('Unsupported isolated candidate');
   const send=globalThis.fetch;
   globalThis.fetch=async(url,options)=>{
@@ -23,9 +24,10 @@ if(process.env.ARMAN_CANDIDATE){
     if(url==='http://127.0.0.1:'+port+'/tokenize')return send(url,options);
     if(url!==chat)throw Error('Not the isolated inference endpoint');
     const request=JSON.parse(options.body);
-    for(const row of request.messages)row.content=row.content.replace(/\s*\/no_think\s*$/gu,'');
-    delete request.enable_thinking;
-    const response=await send(chat,{...options,body:JSON.stringify(request)});
+    if(paired)request.seed=58391;
+    if(alias!=='four')for(const row of request.messages)row.content=row.content.replace(/\s*\/no_think\s*$/gu,'');
+    if(alias!=='four')delete request.enable_thinking;
+    const response=await send(chat,{...options,redirect:'error',body:JSON.stringify(request)});
     if(response.ok&&(await response.clone().json()).model!==alias)throw Error('Wrong serving model');
     return response;
   };
@@ -50,7 +52,7 @@ const sequenceCheck=bilingual||dialogue||continuation||transfer||evidence||accur
 const isolated=sequenceCheck||boundaryCheck||turnCheck||costCheck||focusCheck||process.env.ARMAN_TALK_REV==='decision-v3-meaning-isolated';
 const snapshot=process.env.ARMAN_FROZEN;
 if(isolated&&!/^D:[\\/]AV7-build[\\/]tmp[\\/]arman-frozen-[a-f0-9]+$/i.test(snapshot))throw Error('Use a frozen D snapshot');
-const spanTrial=['spans','transfer','agreement','inflection','concord','reasoning','continuity','perspective','retention','alignment','scope','source','junction','bridge','anchors','polarity','voices','rolespanel','journal','handover','kinship','exchange','attribution','referencepanel','boundpanel','resolvepanel','roles49','scoped50','discourse51','source52','method53','intent54','witness55','role56'].some(s=>process.env.ARMAN_TALK_REV==='decision-v3-outcome-'+s);
+const spanTrial=['spans','transfer','agreement','inflection','concord','reasoning','continuity','perspective','retention','alignment','scope','source','junction','bridge','anchors','polarity','voices','rolespanel','journal','handover','kinship','exchange','attribution','referencepanel','boundpanel','resolvepanel','roles49','scoped50','discourse51','source52','method53','intent54','witness55','role56','raw58'].some(s=>process.env.ARMAN_TALK_REV==='decision-v3-outcome-'+s);
 if(spanTrial&&!/^D:[\\/]AV7-build[\\/]tmp[\\/]arman-frozen-[a-f0-9]+$/i.test(snapshot))throw Error('Use a frozen D snapshot');
 const prior=isolated||spanTrial?pathToFileURL(join(snapshot,'onDevice.ts')):undefined;
 const old=prior?await import(new URL('understanding.ts',prior)):undefined;
@@ -354,7 +356,10 @@ if(spanTrial||['decision-v3-outcome-probe','decision-v3-outcome-roles','decision
   const continuity=process.env.ARMAN_TALK_REV==='decision-v3-outcome-continuity';
   const perspective=process.env.ARMAN_TALK_REV==='decision-v3-outcome-perspective';
   const retention=['decision-v3-outcome-retention','decision-v3-outcome-alignment','decision-v3-outcome-scope','decision-v3-outcome-junction','decision-v3-outcome-bridge'].includes(process.env.ARMAN_TALK_REV);
-  if(['decision-v3-outcome-voices','decision-v3-outcome-rolespanel','decision-v3-outcome-journal','decision-v3-outcome-handover','decision-v3-outcome-kinship','decision-v3-outcome-exchange','decision-v3-outcome-attribution','decision-v3-outcome-referencepanel','decision-v3-outcome-boundpanel','decision-v3-outcome-resolvepanel','decision-v3-outcome-roles49','decision-v3-outcome-scoped50','decision-v3-outcome-discourse51','decision-v3-outcome-source52','decision-v3-outcome-method53','decision-v3-outcome-intent54','decision-v3-outcome-witness55','decision-v3-outcome-role56'].includes(process.env.ARMAN_TALK_REV)){
+  if(process.env.ARMAN_TALK_REV==='decision-v3-outcome-raw58'){
+    const {compare}=await import('./pairedDialogue.mjs');
+    process.stdout.write(JSON.stringify(await compare(port,prior,(prev,lang,obs)=>generate(prev?baseline:current,lang,obs,false))));
+  }else if(['decision-v3-outcome-voices','decision-v3-outcome-rolespanel','decision-v3-outcome-journal','decision-v3-outcome-handover','decision-v3-outcome-kinship','decision-v3-outcome-exchange','decision-v3-outcome-attribution','decision-v3-outcome-referencepanel','decision-v3-outcome-boundpanel','decision-v3-outcome-resolvepanel','decision-v3-outcome-roles49','decision-v3-outcome-scoped50','decision-v3-outcome-discourse51','decision-v3-outcome-source52','decision-v3-outcome-method53','decision-v3-outcome-intent54','decision-v3-outcome-witness55','decision-v3-outcome-role56'].includes(process.env.ARMAN_TALK_REV)){
     const {auditDialogue}=await import('./dialogueAudit.mjs');
     const controls=process.env.ARMAN_TALK_REV==='decision-v3-outcome-role56'?
       ['plannerOff','frozen','current','off']:process.env.ARMAN_TALK_REV==='decision-v3-outcome-witness55'?

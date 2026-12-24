@@ -120,3 +120,13 @@ test('an English declarative with a named speaker overrides the previous registe
   assert.equal(classify('She was quietly reading outside.', 'chat',true,context).lang,'en');
   assert.equal(classify('Sam is learning dance aur main piano seekhunga.', 'chat',true,context).lang,'mixed');
 });
+
+test('Latin first person endings need independent evidence, regardless of the speech pack',()=>{
+  for(const task of ['chat','plan']){
+    const context={recognizer:'en-IN',locale:'en-IN'};
+    for(const text of ['Ink se sketch banaoon?', 'Desk ko kidhar ghumaun', 'Usse milne kidhar jaaun?', 'Yahan bike chalaun?'])
+      assert.equal(classify(text,task,true,context).lang,'mixed',text);
+    for(const text of ['Please pass the balloon', 'What is a par score at noon?', 'Mat for the living room', 'Meet Varun', 'Paint a balloon'])
+      assert.equal(classify(text,task,true,context).lang,'en',text);
+  }
+});

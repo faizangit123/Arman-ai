@@ -1,6 +1,6 @@
 # Intelligence, natural voice and autonomous execution
 
-**[Raw model and app comparison](NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** Separate the model’s ability to understand a request from the context and wording supplied by the app. Trace misclassified advice, missing facts, goal reversals and correct drafts lost after validation.
+**[Preserve meaning in Hinglish](NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Distinguish evidence retrieval, answer quality and language choice. Use the model to rephrase supported English in natural Hinglish only when appropriate. Resolve missing memory first and never invent details to make wording smoother.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Use the on-device model to infer goals, actors, facts and dependencies even when a parser misses. Validate a typed proposal before execution. Remove scripted conversational shortcuts and preserve exact arithmetic, approval boundaries and truthful receipts.
 

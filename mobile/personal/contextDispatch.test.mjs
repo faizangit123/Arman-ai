@@ -1335,6 +1335,15 @@ test('send through actual dialogue repair, caption and restart with recovery '+r
   port.journal.current=saved.at(-1);
   port.recentChat.current=conversationContext(port.journal.current);
   assert.equal(await turn('Which class am I taking and what day?'),'Your drawing class is on Sunday.');
+  // The day still depends on the original user turn. Saving a fresh
+  // correction cannot buy the assistant another fifteen minutes.
+  const restored=JSON.parse(JSON.stringify(saved.at(-1)));
+  const expiry=restored[0].validUntil;
+  assert.ok(Number.isSafeInteger(expiry));
+  assert.equal(restored.at(-1).validUntil,expiry);
+  assert.equal(port.approvedUntil.current,expiry);
+  assert.equal(conversationContext(restored,expiry-1).at(-1)?.body,'Your drawing class is on Sunday.');
+  assert.equal(conversationContext(restored,expiry).some(r=>r.body==='Your drawing class is on Sunday.'),false);
   assert.equal(frames.length,['timeout','sampler'].includes(recovery)?3:4);
   const prompt=JSON.stringify(frames.at(-1));
   assert.ok(prompt.includes('drawing')&&prompt.includes('Sunday')&&!prompt.includes('music'));
@@ -1757,4 +1766,145 @@ test('an expiring live reply stops only the active audio and cannot claim comple
     assert.equal(events.size,0);
     assert.equal('completed' in timing.snapshot().points,false);
   }finally{clearTimeout(guard);}
+});
+
+test('a shorter second lifetime cannot end the lead, revive stale facts or publish after correction',async()=>{
+  for(const outcome of ['retain','expire','supersede']){
+    const {port}=replySession();
+    let now=Date.now();
+    port.Date={now:()=>now};
+    port.observation.current={kind:'summaryCount',scope:'notes',count:2,checked:now};
+    port.additional.current=[{kind:'detail',field:'time',value:'15:00',checked:now-28600}];
+    const {port:audio,events,labels}=playback();
+    audio.approvedUntil=port.approvedUntil;
+    audio.Date=port.Date;
+    let release,entered;
+    const started=new Promise(r=>{entered=r;});
+    audio.voiceOutput.play=async(id,text)=>{
+      events.get('ArmanSpeechStarted')(id);
+      await new Promise(resolve=>{release=resolve;entered();});
+      events.get('ArmanSpeechRange')({id,end:text.length});
+      return 'done';
+    };
+    port.speak=audio.speak;
+    port.generate=async fact=>fact.kind==='detail'?'It is 15:00.':'There are two notes.';
+    const pending=port.finishReply('');
+    await started;
+    await new Promise(r=>setImmediate(r));
+    const lead=port.early.current;
+    const bound=port.approvedUntil.current;
+    const first=now;
+    if(outcome==='expire')now+=1500;
+    if(outcome==='supersede'){port.handoffSequence.current++;await audio.interruptSpeech();}
+    const count=labels.length;
+    release();
+    const reply=await pending;
+    await lead.done;
+    assert.equal(bound,first+900000);
+    assert.equal(!!lead.played,outcome!=='supersede');
+    assert.equal(events.size,0);
+    if(outcome==='supersede'){
+      assert.equal(reply,'');
+      assert.equal(port.approvedText.current,'');
+      assert.equal(labels.length,count);
+    }else{
+      assert.equal(remainingReply(reply,lead).rest,outcome==='expire'?'':'It is 15:00.');
+      assert.equal(port.approvedUntil.current,first+(outcome==='expire'?900000:1400));
+      assert.equal(!!port.partialSpeech.current,outcome==='expire');
+    }
+  }
+});
+
+test('dispatch carries the original recall lifetime into caption and replay approval',async()=>{
+  const {port,turn}=conversation();
+  port.missionRef.current=undefined;
+  const at=Date.now()-600000;
+  const prior={role:'user',body:'Rowan will bring the microscope on Friday.',
+    listenerOnly:true,listenerScope:'lecture',at,validUntil:at+900000};
+  port.recentChat.current=[prior];
+  let captured;
+  port.streamAnswer=(text,until)=>{captured={text,until};};
+  port.localChat=async (_q,history,stream)=>{
+    stream('synthetic',history[0].validUntil);
+    return 'synthetic';
+  };
+  await turn('What will Rowan bring and when?','chat');
+  assert.deepEqual(captured,{text:'synthetic',until:prior.validUntil});
+});
+
+const backgroundQuestions=[
+  ['A group call sounds hollow. I have no headset. What can I change?','en'],
+  ['कॉल में गूँज आती है. हेडफ़ोन नहीं है. क्या करूँ?','hi'],
+  ['Team call mein echo hai. Earbuds nahi hain. Kya try karun?','mixed'],
+  ['Video call par face dark aa raha hai. Extra light nahi hai, kya karun?','mixed'],
+];
+test('incidental call advice stays local with the veto intact, an ephemeral caption and no previous facts',async()=>{
+  for(const [q,lang] of backgroundQuestions){
+    const {port,calls,answers}=conversation();
+    const blocked=()=>assert.fail('no device, history or research access');
+    assert.equal(meaning.outboundLimits(q)?.call,true,q);
+    assert.equal(meaning.callContextCandidate(q),true,q);
+    assert.equal(canInterpret(q),false);
+    let classified=0,captured;
+    const answer='simulated approved sample';
+    Object.assign(port,{resolveRegister:()=>lang,decideTurn:blocked,interpretDeviceCall:blocked,
+      checkWeb:blocked,persistConversation:blocked,hasPhoneAccess:blocked,
+      recentChat:ref([{role:'user',body:'other private topic'}]),journal:ref([]),savedReply:ref(),mutedRef:ref(false),
+      bindCaption:v=>{captured=v.message;},streamAnswer:(text,until)=>{port.approvedText.current=text;port.approvedUntil.current=until;},
+      contextualAdvice:async(text,signal)=>{assert.equal(text,q);assert.ok(!signal.aborted);classified++;return true;},
+      localChat:async(text,history,emit,local,_scope,register,_trace,purpose)=>{
+        assert.deepEqual([text,history.length,local,register,purpose],[q,0,true,lang,'advice']);
+        emit(answer,Date.now()+3000);
+        return answer;
+      }});
+    const final=await port.finishReply(await port.resolveQuestion(q));
+    assert.equal(final,answer);
+    await port.saveExchange(q,final);
+    assert.equal(classified,1);
+    assert.equal(captured?.body,answer);
+    assert.equal(port.journal.current.length,0);
+    assert.equal(port.generation.current,null);
+    assert.deepEqual([...calls,...answers],[]);
+  }
+});
+test('private scope, direct exclusions, pending review and failed cleanup cannot be overridden by the classifier',async()=>{
+  for(const q of ['Never call the clinic. What else could I do?','Call mat karna. Kya karun?',
+    'कॉल मत करना. और क्या करूँ?', 'My number is private. No calls please.',
+    'The call keeps dropping. No signal at 9922223344. What helps?']){
+    assert.equal(meaning.outboundLimits(q)?.call,true,q);
+    assert.equal(meaning.callContextCandidate(q),false,q);
+  }
+  for(const state of ['pending','storage','invalid','aborted','late','new review']){
+    const {port,answers,calls}=conversation();
+    const q=backgroundQuestions[0][0];
+    const fail=()=>assert.fail('no access or late output');
+    port.interpretDeviceCall=port.decideTurn=port.checkWeb=port.streamAnswer=fail;
+    port.localChat=fail;
+    if(state==='pending')port.pendingReview.current={request:{kind:'sms'}};
+    if(state==='storage'){port.SecureStore.revoke=async()=>false;port.setStatus=()=>{};}
+    port.contextualAdvice=async()=>{
+      if(state==='pending'||state==='storage')fail();
+      if(state==='invalid')return 'advice';
+      if(state==='aborted')port.generation.current.abort();
+      if(state==='new review')port.pendingReview.current={request:{kind:'sms'}};
+      if(state==='late'){
+        port.handoffSequence.current++;
+        port.event.current={task:'New turn'};
+      }
+      return true;
+    };
+    await port.resolveQuestion(q);
+    if(['pending','storage','invalid'].includes(state))assert.equal(answers.at(-1)?.state,'call refused');
+    else assert.deepEqual(answers,[]);
+    if(state==='late')assert.equal(port.event.current.task,'New turn');
+    assert.equal(port.generation.current,null);
+    assert.deepEqual(calls,[]);
+  }
+});
+test('advice completion after a newer turn cannot stream or return a caption',async()=>{
+  const {port}=conversation();
+  port.contextualAdvice=async()=>true;
+  port.streamAnswer=()=>assert.fail('stale');
+  port.localChat=async(_q,_h,emit)=>{port.handoffSequence.current++;emit('late');return 'late';};
+  assert.equal(await port.resolveQuestion(backgroundQuestions[2][0]),'');
 });

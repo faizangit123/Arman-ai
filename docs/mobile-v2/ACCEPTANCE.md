@@ -1,6 +1,6 @@
 # Android V2 acceptance checks
 
-**[Raw model and app comparison](../NATURAL_CONVERSATION.md#raw-model-and-app-comparison)** For V6 acceptance compare meaning across raw output, approved text, caption and actual speech. Include ordinary negation and valid comparisons in English, Hindi and Hinglish.
+**[Preserve meaning in Hinglish](../NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish)** Check an English suggestion rephrased in Hinglish, an already-correct reply and a genuinely ambiguous event. Verify that useful meaning survives and no extra action occurs.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Verify the corrected subject and actor across a language switch. Exercise scoped cancellation, an unanswered branch and a late result through each retained entry point.
 

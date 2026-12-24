@@ -191,7 +191,7 @@ export async function probeOutcomes(port,generate,frozen,custom,connect){
   const concordTrial=process.env.ARMAN_TALK_REV==='decision-v3-outcome-concord';
   const expanded=!!custom||concordTrial||inflections||agreementTrial||process.env.ARMAN_TALK_REV==='decision-v3-outcome-transfer';
   const compiled=handlers('App.tsx',['resolveQuestion','respectLimits','resolveContext','finishReply','observed','showReview',...(connect?['processReminder','reminderProposal','selectTurnVoice','currentSpeech']:[])],base)+
-    handlers('meetingPrep.ts',['isNextMeetingRequest'],base)+handlers('onDevice.ts',['chooseReadPlan','resolveRegister','route','inferMission',...(expanded?['decideTurn']:[]),...(connect?['registerTurn']:[])],base);
+    handlers('meetingPrep.ts',['isNextMeetingRequest'],base)+handlers('onDevice.ts',['chooseReadPlan',...(mean.callContextCandidate?['contextualAdvice','incompleteDecode']:[]),'resolveRegister','route','inferMission',...(expanded?['decideTurn']:[]),...(connect?['registerTurn']:[])],base);
   const spanTrial=process.env.ARMAN_TALK_REV==='decision-v3-outcome-spans';
   const replay=Array.isArray(port)?port:null;
   const followup=!!replay||process.env.ARMAN_TALK_REV==='decision-v3-outcome-roles';
@@ -211,7 +211,7 @@ export async function probeOutcomes(port,generate,frozen,custom,connect){
     const ctx={endOnlineSession:noop,setReview:noop,setStatus:noop,persistConversation:async()=>{},withdrawReview,deniedChannel,deniedRecovery,draftWrite:ref(Promise.resolve()),SecureStore:{getItemAsync:async()=>null,deleteItemAsync:async()=>{}},...mean,...qty,independentCount:device.independentCount,performance,AbortController,classify:languageEngine.classify,voice:true,inputLocale:'en-IN',
       previousRegister:previous,turnLocale:'en-IN',testing:false,epoch:1,...research,...phone,discussionOnly,webTurn,conversationContext,recentChat:ref([]),
       used:noop,model:id=>[id,'local audit'],proposedAction:noop,quotedRequest,excludedLookup,
-      handoffSequence:ref(1),silenceReply:ref(false),AppState:{currentState:'active'},observation:ref(),additional:ref([]),
+      generation:ref(null),handoffSequence:ref(1),silenceReply:ref(false),AppState:{currentState:'active'},observation:ref(),additional:ref([]),
       turnLanguage:ref('en'),suggestedDevice:ref(),pendingReview:ref(),eventReview:ref(),eventDetails:ref(),
       reminderDraft:ref(),proposedFact:ref(),awaitingContact:ref(),checkingMessage:false,blockedPhone:ref(),dictating:ref(),
       shownRoutine:ref(),shownMeetings:ref(),offerRef:ref(),photoUri:null,pickPhoto:false,temporary:false,channelRun:ref(),
@@ -259,7 +259,8 @@ export async function probeOutcomes(port,generate,frozen,custom,connect){
             method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(15000),
             body:JSON.stringify({...params,max_tokens:params.n_predict,stream:false})});
           if(!response.ok)throw Error('Local audit HTTP '+response.status);
-          raw=(await response.json()).choices[0].message.content;
+          const completion=(await response.json()).choices[0];
+          raw=completion.message.content;
           if(expanded){
             // Bind only the single hash-checked workstation worker. This
             // instrumentation cannot write a phone trial or action receipt.
@@ -268,7 +269,7 @@ export async function probeOutcomes(port,generate,frozen,custom,connect){
             row.engine=id;
             if(receipt)receipt.use={id,task,lang};
           }
-          return {text:raw};
+          return {text:raw,stopped_limit:Number(completion.finish_reason==='length')};
         }});
         row.planMs=Math.round(performance.now()-at);
         (row.planStages??=[]).push({task,lang,budget,ms:row.planMs,accepted:!!answer&&row.planMs<budget});
