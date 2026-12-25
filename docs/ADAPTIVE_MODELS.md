@@ -1,5 +1,11 @@
 # Automatic free model selection on Android
 
+## Model selection after revision 120
+
+For ARCH-04 in the [shared intelligence architecture](INTELLIGENCE.md#shared-intelligence-architecture), use the integrated 120 handler and Qwen3 4B as controls. Compare a different multilingual instruction model family and a higher-capacity candidate from the catalogue where supported. Use native chat templates, verified official or authorized weights, documented quantization and matching test conditions. Verify licensing, free local use, integrity and runtime compatibility before adoption. Reuse completed diagnostics. An older failure under a different template or handler is evidence to investigate.
+
+Evaluate raw understanding and complete delivered language independently. Measure corrected recall, cross-person leakage, tool confusion, natural Hinglish, open-ended reasoning and response time. Then qualify a candidate on Android with measured RAM headroom, storage, startup, sustained latency, thermal behavior, interruption and audio quality. Use the best demonstrated eligible option per phone, remember the selected model and verify the loaded identity after restart with the PC off. Revert safely on load failure or memory pressure. Never silently send personal conversations to a remote service. A workstation win alone grants no automatic promotion.
+
 Apply the [generation and memory priorities](NATURAL_CONVERSATION.md#generation-and-memory) to model selection. Compare fresh compound recall, spontaneous speech, explanations and constraint following on the same context. Separate missing evidence and dropped drafts from base model errors. Rank only eligible phone models using measured quality, memory, thermal load and time to useful speech. Identify bundled, installed, selected and actually loaded weights separately. Keep PC-off and restart qualification open until measured.
 
 ## Multilingual comparison

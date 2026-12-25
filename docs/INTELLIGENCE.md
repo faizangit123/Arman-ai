@@ -1,5 +1,43 @@
 # Intelligence, natural voice and autonomous execution
 
+## Shared intelligence architecture
+
+Within REAL-91–96, implement ARCH-01 to ARCH-06 in the live Android path. Start with the wrong task selection and incomplete answers in the [revision 120 comparison](PHONE_MODEL_CATALOGUE.md#revision-120-independent-check). Connect microphone, keyboard and floating follow-ups through the same decision path. Preserve the approved V6 interface and independent phone operation.
+
+### ARCH-01 · Separate conversation from action
+
+Replace repeated classification in `App.tsx`, `understanding.ts` and the tool dispatcher with one model-led interpretation per turn. Carry the original utterance, language preference, scoped history, requested details, constraints and active task versions together. Distinguish a question about a previous choice from an instruction to act. A topic, a name or the mere mention of a capability supplies no authority to use it.
+
+Let the model propose a direct answer, recall, clarification, current information lookup or specific action. Validate a typed proposal against the actual user request and live context before invoking any adapter. Require a supported requested operation, applicable capability, resolved arguments, current permission and any required approval. A missing or contradictory target cannot fall through to another capability. Resolve an answerable question locally or ask one focused question. Tool text and stored facts cannot authorize side effects. Reject stale, duplicate or cancelled operations. Keep independent authorized tasks moving.
+
+Start with a regression that observes each proposed decision and each attempted adapter call. For private recall, hypotheticals, quotations, negation, corrections and unrelated conversation require zero unintended calls, messages, searches or writes. Pair these with genuine authorized requests in each language to detect an implementation that simply disables tools. Use isolated adapters for consequential actions.
+
+### ARCH-02 · Carry corrected meaning through memory
+
+Represent facts with person, event, source turn, time, scope and revision. Retrieve the latest relevant evidence after an aside, a language switch or a permitted restart. An unrelated comment should not create an extra candidate for an existing plan. Retain unchanged facts when a correction replaces a single detail. Invalidate superseded outputs. Keep genuinely competing people separate and clarify when needed. Respect expiry, deletion, account boundaries and private mode.
+
+Record which details the speaker actually requested before selecting evidence. Preserve that set through extraction, repair and publication. A colour is insufficient when someone asks what will arrive and when. Check all requested details against the same current event. If only part is known, state that limit or ask for the missing detail. Never manufacture an answer to meet a coverage metric.
+
+### ARCH-03 · Generate natural speech
+
+Generate directly from the current evidence and the speaker’s meaning. Preserve person, verb direction, tense, exclusions and register. Use ordinary spoken English, Hindi or Roman Hinglish as appropriate, including switches mid-conversation. Prefer one generation for an ordinary turn. Keep a verified answer available through a bounded optional repair. Distinguish an allowed English fallback from a natural Hinglish success. Never publish an incorrect fragment, an unsupported action claim or a cancelled response.
+
+Remove phrase-to-intent tables, memorized conversational text, hardcoded translations, example names, test-specific exceptions and sentence templates from production decisions and replies. A model prompt may define the task and response contract. Deterministic validation still owns schemas, access, evidence, arithmetic, scheduling, deadlines and verified receipts. Do not add a new classifier or another wording veto to patch each example.
+
+### ARCH-04 · Select a stronger multilingual model
+
+Follow the [Android comparison](ADAPTIVE_MODELS.md#model-selection-after-revision-120). Integrate the strongest eligible model demonstrated on each device class. Make the model replaceable without changing conversation semantics. Attribute failures to the base model, retrieval, decision, generation, validation or delivery before tuning. Do not train on evaluation questions. Preserve the verified working model until a replacement qualifies.
+
+### ARCH-05 · Deliver through the voice companion
+
+Carry one response version through captions, speech playback and the V6 mascot. Interruption invalidates old speech, follow-ups and callbacks. Check pending edits separately from already scheduled actions. Verify corrected reminders, fresh multi-source answers, floating return and independent task completion with real evidence where available. A blocked physical check stays open while other implementation work continues.
+
+### ARCH-06 · Prove the improvement
+
+Compare against integrated revision 120 with a fixed model and matched inputs, then compare eligible models on the same changed path. Use unfamiliar multi-turn requests, negative constraints, open-ended advice, changed plans and implied follow-ups in all three registers. Reserve a disjoint confirmation set. Track unaided answers, planning disabled, inference disabled, full handler, delivered caption, heard Android speech and actual effects separately. Keep synthetic examples outside production.
+
+Report complete useful answers, natural multiword Hinglish, false tool proposals, unintended adapter calls, correct authorized actions, corrections retained, wrong-person leakage, false rejection, silence, model calls and time to useful speech. Include denominators and failure examples. Require zero unintended effects, no loss of supported short facts, and meaningful gains on new compound recall and natural speech before claiming success. Count each part independently and keep unverified criteria open.
+
 **[Generation and memory](NATURAL_CONVERSATION.md#generation-and-memory)** Keep one model-led interpretation of the original utterance, active person, requested details and constraints. Use current evidence for generation. A correction changes only the intended detail. Retain validated content if stylistic repair fails.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Carry the original request and permitted evidence through understanding, action and response. Use one direct generation for ordinary conversation when possible. Preserve specific facts and natural Hinglish without scripted replies or repeated style judgments.

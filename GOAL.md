@@ -1,6 +1,6 @@
 # Arman AI | Voice-first Android assistant
 
-**[Generation and memory](docs/NATURAL_CONVERSATION.md#generation-and-memory)** A speaker can change one detail, switch languages, return after a digression and hear a complete answer about the right person. Success requires useful original explanations and advice in natural Hinglish, with no scripted conversation or invented outcomes.
+**[Shared intelligence architecture](docs/INTELLIGENCE.md#shared-intelligence-architecture)** Success means the assistant can recall a corrected plan after a digression, answer every requested detail in natural Hinglish and perform only the intended authorized work. Use the strongest eligible free multilingual model each phone can sustain independently.
 
 **[Voice-first execution](docs/NATURAL_CONVERSATION.md#voice-first-execution)** The end goal is the complete approved V6 personal assistant. Speak naturally, let Arman carry out authorized work across apps, correct one task while others continue and hear a truthful outcome. The [next Android delivery](PLAN.md#next-android-delivery) connects reasoning, real effects and the companion.
 

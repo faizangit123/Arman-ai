@@ -1,6 +1,6 @@
 # Motion, rig and physical direction
 
-**[Generation and memory](../../../../docs/NATURAL_CONVERSATION.md#generation-and-memory)** Drive speaking cues with the actual audio range. A rewrite or cancelled turn must never start a second animation or replay an earlier phrase.
+**[Shared intelligence architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Animate actual listening, reasoning, authorized work and playback transitions. A rejected proposal or cancelled response cannot trigger a success cue.
 
 **[Voice-first execution](../../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Preserve the opening ribbon and permitted gaze tracking. Align speech motion to real playback, stop cleanly and avoid animating hidden retries or stale turns.
 

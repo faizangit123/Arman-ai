@@ -9,7 +9,7 @@ import {travelPause,travelResume,type Trip} from './searchReview';
 import {SearchReview,FarePanel} from './SearchReviewCard';
 import {normalizeRequest,wantsSearch,safeForVoiceSearch,spokenQuery,searchUrl} from './searchReview';
 import {readCapacity,type ReadMetrics} from './parallelReads';
-import {mixedReads,researchGroup,runGroup,groupAction,reviseQuestion,restoreGroup,groupProgress,attachGroupReport,waitingFor,answered,type ResearchGroup} from './researchGroup';
+import {mixedReads,researchGroup,runGroup,groupAction,reviseQuestion,restoreGroup,groupProgress,researchExpiry,attachGroupReport,waitingFor,answered,type ResearchGroup} from './researchGroup';
 import {priceRows,priceDetail,sellerFindings,type PriceRows} from './offerPresentation';
 import {shoppingIntent,reviewTurn,listingDetail,type ProductReview} from './productReview';
 import {permitted as publicTerms,webInterruption,webTurn,discover,readEvidence,publicLink,sourceDispatch,keywords,restoreWeb,staleWeb,pageComparison,type WebQuery,type WebRead,type Evidence,type WebReport} from './webResearch';
@@ -39,7 +39,7 @@ import {DayAgenda,appointments,describeAppointments} from './DayAgenda';
 import {agendaChoice} from './agendaChoice';
 import {repeatingReminder} from './repeatingReminder';
 import {reconcileSchedule} from './scheduleRecovery';
-import {editRequest,editFields,editPrompt,proposeEdit,editableReminder} from './reminderEdit';
+import {editRequest,editFields,editPrompt,proposeEdit,editableReminder,revisePending} from './reminderEdit';
 import {noteWithReminder,reminderTurn,reviewedReminder,sameReminder,type ReminderDraft} from './reminderDialogue';
 import {isSetupStage,nextSetupStep,previousSetupStep} from './setupPath';
 import {PreparedReply} from './PreparedReply';
@@ -374,6 +374,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
   const speechWindow=useRef(0);
   const interruptMonitor=useRef(false),playback=useRef('');
   const nextSpokenRequest=useRef('');
+  const correctionLease=useRef<{turn:number;until:number;stopped:boolean;draft:ReminderDraft|null}|null>(null);
   const heardDuringPlayback=useRef('');
   const heardAt=useRef(0),segmentsSupported=useRef(true),inSegmentSession=useRef(false);
   const voiceOutput=NativeModules.ArmanSpeech as {captureStatus:()=>Promise<CaptureStatus>;stop:()=>Promise<void>;isSpeaking:()=>Promise<boolean>;play:(id:string,text:string,language:string,rate:number)=>Promise<string>};
@@ -405,9 +406,13 @@ function Assistant({desk}:{desk?:TripDesk}) {
 
     if(interruptMonitor.current){interruptMonitor.current=false;ExpoSpeechRecognitionModule.abort();}
     bindCaption(null);setCaptionTarget('');setSpeechCaption('');setSpeaking(false);
-    try{await voiceOutput.stop();recordPoint(turn,'stopReturned');}
-    catch{setSpeechIssue('Android did not confirm the stop request.');}
-    if(!lock.current){allowFollowUp();resumeSession();}
+    const stoppedId=utterance.current;
+    let confirmed=false;
+    try{await voiceOutput.stop();recordPoint(turn,'stopReturned');confirmed=true;}
+    catch{if(utterance.current===stoppedId)setSpeechIssue('Android did not confirm the stop request.');}
+    if(utterance.current!==stoppedId)return false;
+    if(!lock.current&&!nextSpokenRequest.current){allowFollowUp();resumeSession();}
+    return confirmed;
   }
   const [turns,setTurns]=useState<Message[]>([]);
   const [pending,setPending]=useState('');
@@ -798,7 +803,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       const answer=await localChat(question,detached?[]:listenerHistory,
         (text,until)=>{if(same()&&!silenceReply.current)streamAnswer(text,until);},
         local||!!(trip||item||sheet||report||focus.listener?.length),
-        {signal:token.signal,current:same},register,undefined,detached?undefined:purpose,detached?undefined:concern,selectionOnly,need);
+        {signal:token.signal,current:same,inferredRegister:true},register,undefined,detached?undefined:purpose,detached?undefined:concern,selectionOnly,need);
       return same()&&!silenceReply.current?answer:'';
     };
     webRun.current=token;setPlanning(true);setTaskPose('Planning');setStep('Understanding your request…');
@@ -1237,6 +1242,28 @@ function Assistant({desk}:{desk?:TripDesk}) {
     });
     groupRef.current=value;setGroup(value);
   }
+  useEffect(()=>{
+    if(!group||checkingWeb)return;
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    const expire=()=>{
+      clearTimeout(timer);
+      if(groupRef.current!==group)return;
+      const state=researchExpiry(group);
+      if(state.group!==group){
+        rememberGroup(state.group);
+        const selected=webRef.current;
+        if(selected&&state.group.rows.some(row=>row.report?.cached&&row.query.terms===selected.query.terms)){
+          const previous={...selected,cached:true,dispatch:undefined};
+          webRef.current=previous;setWeb(previous);
+        }
+        return;
+      }
+      if(Number.isFinite(state.next))timer=setTimeout(expire,Math.max(1,state.next-Date.now()+1));
+    };
+    expire();
+    const resume=AppState.addEventListener('change',state=>{if(state==='active')expire();});
+    return ()=>{clearTimeout(timer);resume.remove();};
+  },[group,checkingWeb]);
   function keepWeb(report:WebReport|null){
     webRef.current=report;setWeb(report);
     const prior=groupRef.current;
@@ -1314,8 +1341,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
           if(!current())return;
           // A queued save can finish after a replacement. Persist the
           // newest live snapshot, never rewind a card to the older query.
-          if(state.rows.every((row,i)=>batch.rows[i]===row))rememberGroup(state);
-          await persistConversation(journal.current);
+          if(!state.rows.every((row,i)=>batch.rows[i]===row))return;
+          rememberGroup(state);
+          await persistConversation(journal.current,true);
         }
       }).catch(()=>{webFailed=true;});
       if(round===groupRunId.current)groupStop.current=null;
@@ -1349,6 +1377,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       const localFacts:Observation[]=pending?[{kind:'status',task:'Phone checks',state:'earlier task pending in Activity'}]:
         phone.length?briefingFacts(currentTask.current,phoneScope):[];
       if(!selected?.report){
+        if(webFailed)additional.current.push({kind:'failure',task:'Research checkpoint',state:'unverified'});
         const failure:Observation={kind:'failure',task:'Public sources',state:'unverified'};
         if(!localFacts.length)return observed(failure);
         const [primary,...others]=localFacts;
@@ -2422,7 +2451,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     ++speechWindow.current;clearTimeout(interimTimer.current);clearTimeout(micGuard.current);clearTimeout(pauseRecovery.current);
     heardAt.current=0;segmentsSupported.current=true;inSegmentSession.current=false;
     heardDuringPlayback.current='';
-    nextSpokenRequest.current='';
+    nextSpokenRequest.current='';correctionLease.current=null;
     interruptMonitor.current=false;playback.current='';utterance.current++;
 
     unfinished.current='';
@@ -2548,7 +2577,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     if(listeningCheck.current||readingDraft.current)return;
     const read=playbackRequest(heardDuringPlayback.current,playback.current);
     if(Date.now()-heardAt.current<4500 && read && completeFollowUp(read) && !pendingReview.current && !eventReview.current && !approval){
-      nextSpokenRequest.current=read;void interruptSpeech().then(drainSpokenRequest);
+      void queueCorrection(read);
     }
   }
   useSpeechRecognitionEvent('nomatch',()=>{
@@ -2674,8 +2703,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
         if(correction==='stop'&&e.isFinal){void interruptSpeech();return;}
         const request=correction??playbackRequest(phrase,playback.current,editing);
         if(request && e.isFinal && !approval && !pendingReview.current && !eventReview.current){
-          nextSpokenRequest.current=request;
-          void interruptSpeech().then(drainSpokenRequest);
+          void queueCorrection(request);
         }else if(e.isFinal && stopPhrase(phrase,playback.current)){
           if(/(?:hold on|pause|wait a second|one second|ruko|रुको)/i.test(phrase)){
             endSession();setPaused(true);
@@ -2747,8 +2775,38 @@ function Assistant({desk}:{desk?:TripDesk}) {
     if(turn.kind==='wake'){void run(async()=>observed({kind:'setup',stage:'listening'}));return;}
     void run(()=>send(turn.text),stopMic||partialOnly?'Partial speech result':'Speech result');
   }
+  async function queueCorrection(request:string){
+    const lease={turn:handoffSequence.current,until:performance.now()+8000,stopped:false,draft:reminderDraft.current};
+    correctionLease.current=lease;
+    nextSpokenRequest.current=request;
+    const stopped=await interruptSpeech();
+    if(correctionLease.current!==lease)return;
+    lease.stopped=stopped;
+    if(!stopped){
+      nextSpokenRequest.current='';correctionLease.current=null;
+      // A failed stop is not permission to start another microphone.
+      if(mode.current==='talk'&&!lock.current&&lease.turn===handoffSequence.current){
+        endSession();setPaused(true);
+      }
+      return;
+    }
+    if(!drainSpokenRequest()&&!lock.current&&mode.current==='talk'&&
+       lease.turn===handoffSequence.current&&AppState.currentState==='active'&&!mutedRef.current){
+      allowFollowUp();resumeSession();
+    }
+  }
   function drainSpokenRequest(){
-    if(lock.current || !nextSpokenRequest.current || mode.current!=='talk' || AppState.currentState!=='active')return false;
+    const lease=correctionLease.current;
+    if(!lease||!nextSpokenRequest.current)return false;
+    if(mode.current!=='talk'||AppState.currentState!=='active'||mutedRef.current||
+       lease.turn!==handoffSequence.current||lease.draft!==reminderDraft.current||performance.now()>=lease.until){
+      correctionLease.current=null;nextSpokenRequest.current='';
+      return false;
+    }
+    // The interrupted run can unlock before the native stop promise.
+    // Keep the microphone parked until both sides have released it.
+    if(!lease.stopped||lock.current)return true;
+    correctionLease.current=null;
     const request=nextSpokenRequest.current;
     nextSpokenRequest.current='';clearTimeout(restart.current);
     accepted.current=true;heard.current=true;
@@ -4881,6 +4939,30 @@ function Assistant({desk}:{desk?:TripDesk}) {
     const reminderInFocus=meetingReview||!!reminderDraft.current&&lastReceipt?.task==='Reminder'&&
       (lastReceipt.outcome==='Waiting for review'||lastReceipt.outcome==='Waiting for details');
     const blocked=blockedPhone.current;
+    // A pending draft disables free planning. Allow a correction after
+    // a digression without turning a late yes into authorization.
+    const waiting=reminderDraft.current;
+    if(waiting?.at&&!waiting.meeting&&!interpreted&&!temporary&&!blocked&&!pendingReview.current&&
+       !eventReview.current&&!eventDetails.current&&!dictating.current&&!checkingMessage&&!awaitingContact.current&&
+       !offerRef.current&&!searchRef.current&&!missionRef.current&&!productRef.current&&!photoUri&&!pickPhoto&&
+       !actionReply(question)&&editRequest(question,true)&&
+       (!reminderInFocus||!reminderTurn(question,waiting))){
+      const token=new AbortController();
+      const current=()=>entryTurn===handoffSequence.current&&waiting===reminderDraft.current&&
+        !silenceReply.current&&!token.signal.aborted&&AppState.currentState==='active';
+      if(!current())return '';
+      webRun.current=token;
+      try{
+        const raw=await chooseReadPlan(question,editPrompt(question,true),token.signal);
+        if(!current()||webRun.current!==token)return '';
+        const fields=editFields(question,raw,true);
+        if(fields){
+          const amended=revisePending(waiting,fields);
+          if(!amended)return observed({kind:'clarification',field:'which reminder or future time'});
+          return processReminder({kind:'collect',draft:amended});
+        }
+      }finally{if(webRun.current===token)webRun.current=null;}
+    }
     if(blocked){
       const command=spokenIntent(question).trim().replace(/[.!?]+$/,'');
       if(/^(?:open (?:android |app |permission )?settings|allow permission)$/i.test(command))return openPhoneSettings(blocked);

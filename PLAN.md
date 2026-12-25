@@ -4,13 +4,13 @@
 
 Use [REAL-91 through REAL-96](docs/NATURAL_CONVERSATION.md#voice-first-execution) as the current order. Previous plans remain scope and evidence. The next batch connects the production conversation path to real Android actions and the approved [V6 review matrix](design/v6/ANDROID_REVIEW.csv). Preserve valid work and implement the first missing link in each journey.
 
-### First batch after revision 116
+### First batch after revision 120
 
-Use the [generation and memory priorities](docs/NATURAL_CONVERSATION.md#generation-and-memory) and [revision 116 review](docs/PHONE_MODEL_CATALOGUE.md#revision-116-independent-check). Carry these changes into the journeys below.
+Implement ARCH-01 through ARCH-06 from the [shared intelligence architecture](docs/INTELLIGENCE.md#shared-intelligence-architecture). Start with the [revision 120 review](docs/PHONE_MODEL_CATALOGUE.md#revision-120-independent-check). First separate personal recall from side effects in the shared production dispatcher. Require a valid requested operation before any adapter call. Pair negative routing checks with authorized positive controls. Then apply the [generation and memory priorities](docs/NATURAL_CONVERSATION.md#generation-and-memory) to the journeys below.
 
 1. **Recover meaning.** Trace the original turn through `App.tsx`, `understanding.ts`, `conversationEvidence.ts` and `onDevice.ts`. Preserve every requested part, current person, action, object, time and constraints across interruptions. An inferred reference can select a draft, never authorize it.
 2. **Generate and deliver.** Give the model the supported facts and conversational context together. Produce one natural answer. Remove repeated classifications and language-only vetoes. Preserve validated meaning through captions, audio, interruption and floating return.
-3. **Check generalization.** Compare changed and frozen 116 handlers with identical model settings and new inputs. Keep failures by stage. If the base model misses meaning, compare eligible multilingual alternatives on that failure class. If the handler discards good content, fix delivery first.
+3. **Check generalization.** Compare changed and frozen 120 handlers with identical model settings and new inputs. Keep failures by stage. Compare stronger multilingual alternatives on the same path. Verify the selected model on Android and trace discarded good content to its first failing stage.
 4. **Continue product work.** Exercise actual Android correction and restart, live comparison, selected source handoff and parallel work. Check B01 against the compact reference and B05–B09 against speech. Keep unverified device work open while advancing independent paths.
 
 ### Android journeys

@@ -1,6 +1,6 @@
 # Arman AI · V6 floating companion
 
-**[Generation and memory](../../../docs/NATURAL_CONVERSATION.md#generation-and-memory)** Keep the active person and task when the companion floats. Show only the current spoken segment after a correction. A late answer must never revive an interrupted bubble.
+**[Shared intelligence architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Preserve one turn and one active task version when the companion floats. A correction cancels superseded speech without changing other tasks.
 
 **[Voice-first execution](../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Connect listening, working and speaking to real microphone, task and playback events. Respect reduced motion and avoid playing a second response after handoff.
 

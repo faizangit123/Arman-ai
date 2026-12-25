@@ -10,7 +10,9 @@ export function homeMeasures(width:number,height:number) {
   const size=landscape?Math.min(520,height*.648):Math.min(nominal,510);
   const cy=landscape?.451:.486+.004*tall+.003*tablet;
   const dock=landscape?.86:.89+.008*tall+.004*tablet;
-  const dial=Math.max(48,Math.min(77,Math.round(size*.151)));
+  // B01 scales the orange disk with the art, while the halo and
+  // the side targets retain their own touch dimensions.
+  const dial=Math.max(48,Math.min(72,Math.round(size*.151)));
   return {size:Math.round(size),center:height*cy-size*.016,voiceY:height*dock,
     dial,headerY:height*(landscape?.128:.123-.012*tall-.006*tablet)};
 }

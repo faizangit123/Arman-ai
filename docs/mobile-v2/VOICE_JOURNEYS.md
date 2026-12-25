@@ -1,6 +1,6 @@
 # Voice journeys and missing design states
 
-**[Generation and memory](../NATURAL_CONVERSATION.md#generation-and-memory)** Use two people with similar plans. Change one time after a digression, ask for the complete plan in Hinglish and interrupt the reply. Confirm only the correct task resumes and all unchanged details survive.
+**[Shared intelligence architecture](../INTELLIGENCE.md#shared-intelligence-architecture)** Change one plan, discuss an unrelated topic, then ask for the original person’s full plan in Hinglish. Confirm no external action occurs. Follow with an authorized change and verify one outcome.
 
 **[Voice-first execution](../NATURAL_CONVERSATION.md#voice-first-execution)** Use unscripted English, Hindi and Hinglish. Correct a pending reminder after a digression, request a live comparison, interrupt the answer and continue from the floating companion. Verify actual speech separately from text.
 

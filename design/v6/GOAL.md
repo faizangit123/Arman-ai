@@ -1,6 +1,6 @@
 # Arman AI Android goal
 
-**[Generation and memory](../../docs/NATURAL_CONVERSATION.md#generation-and-memory)** The speaker can correct a plan naturally in Hinglish and hear the full updated answer once while the V6 mascot stays responsive. Keep typing optional throughout.
+**[Shared intelligence architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Support a full voice-led correction and a spoken follow-up after a digression. The companion must communicate whether it is recalling a fact, clarifying intent or carrying out an authorized task.
 
 **[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Keep the approved ribbon, 3D mascot, gaze, motion and voice dock central. Let the user speak, revise a request and hear its verified result without mandatory typing or manual task navigation.
 

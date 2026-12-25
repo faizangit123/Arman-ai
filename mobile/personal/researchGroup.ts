@@ -339,6 +339,26 @@ export function attachGroupReport(prior:ResearchGroup,index:number,report:WebRep
   }
   return {rows,selected:index};
 }
+// Expire a whole chain even if the user is viewing another result.
+// Preserve unrelated object identities so an editor on a sibling stays live.
+// A prerequisite becoming current later must not revive an old child.
+export function researchExpiry(group:ResearchGroup,now=Date.now()){
+  let next=Infinity;
+  const rows=group.rows.slice();
+  const result={...group,rows};
+  let changed=false;
+  for(let i=0;i<rows.length;i++){
+    const row=rows[i],report=row.report;
+    if(!report||report.cached||!report.items.length)continue;
+    const parent=row.after===undefined?undefined:rows[row.after]?.report;
+    if(staleWeb(report,now)||row.after!==undefined&&(!parent||parent.cached||
+        !parent.items.length||parent.focusUrl&&parent.items[parent.selected]?.url!==parent.focusUrl)){
+      rows[i]={...row,report:{...report,cached:true,dispatch:undefined}};
+      changed=true;
+    }else for(const item of report.items)next=Math.min(next,item.checked+900000);
+  }
+  return {group:changed?result:group,next};
+}
 export function groupProgress(group:ResearchGroup){
   const ready=group.rows.filter((row,index)=>answered(row)&&waitingFor(group,index)===undefined),total=group.rows.length;
   const selected=group.rows[group.selected];
@@ -374,7 +394,11 @@ export async function runGroup(group:ResearchGroup,options:{
   let saves=Promise.resolve();
   const save=()=>{
     const state=snapshot();
-    saves=saves.then(()=>options.save(state));
+    // Interim snapshots are superseded by each newer state. A
+    // transient storage error must not terminate other public reads.
+    // Always await the final full checkpoint below and report failure
+    // if that authoritative write fails. Never retry a transport.
+    saves=saves.then(()=>options.save(state)).catch(()=>{});
     return saves;
   };
   const stopAll=()=>pending.forEach(controller=>controller.abort());
@@ -398,7 +422,7 @@ export async function runGroup(group:ResearchGroup,options:{
     }
     controller.abort();
     options.progress(done,group.rows.length,snapshot());
-    void save().catch(()=>{}); // awaited again before completion
+    void save(); // the final checkpoint also waits for this queue
     return true;
   });
   await save();

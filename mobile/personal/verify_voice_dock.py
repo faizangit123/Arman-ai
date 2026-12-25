@@ -2,6 +2,7 @@
 import re
 import time
 
+from verification.home_reference import voice_disk
 from verify_meeting import (
     install_release, read_test_screen, reduced_motion, reset_activity, shell, tap,
 )
@@ -42,11 +43,12 @@ def check():
     # be measured in the rendered frame, independent of accessibility nodes.
     if "Interact with Arman" in labels:
         print("Stage center and canvas size (dp)", bounds(tree, "Interact with Arman", density))
-    for label, x, size in (("Open camera", 88, 50), ("Speak to Arman", 206, 68),
+    cx, cy, diameter = voice_disk("Standard", 412, 892)
+    for label, x, size in (("Open camera", 88, 50), ("Speak to Arman", cx, diameter),
                            ("Type a message", 324, 50)):
         measured = bounds(tree, label, density)
         print(label, measured, flush=True)
-        expected = (x, 801, size, size)
+        expected = (x, cy, size, size)
         assert all(abs(a - b) <= 2 for a, b in zip(measured, expected)), (label, measured, expected)
     assert "Message or note" not in labels, "Unexpected editor on Home"
 

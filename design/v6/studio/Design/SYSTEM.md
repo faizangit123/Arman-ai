@@ -1,6 +1,6 @@
 # Screen and component specification
 
-**[Generation and memory](../../../../docs/NATURAL_CONVERSATION.md#generation-and-memory)** Keep the approved visual hierarchy when generated Hinglish wraps. Preserve the microphone and stop controls, accessible touch areas and safe space around the mascot.
+**[Shared intelligence architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Allow generated Hinglish to wrap without clipping meaningful details. Keep the approved voice controls accessible during longer speech and changes of intent.
 
 **[Voice-first execution](../../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Bind microphone, companion, caption and task receipt to one active turn. Preserve responsive layout across scripts, large text, app transitions and floating return.
 

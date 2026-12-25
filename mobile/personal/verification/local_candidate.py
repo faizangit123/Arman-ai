@@ -112,6 +112,7 @@ def peak_mib(process):
 # Local archived controls, pinned separately from the model weights. Hash
 # the complete source set, including names, before and after an evaluation.
 CONTROL_DIGESTS = {
+    'af6a179':'dc4fffba31087e299fee875ea3aaed81614711d8858dd72ab547d4f6d126ae20',
     '847ffcd':'9c4212c744824470b007b9f3a531a53a5e0822f4a9a9f0e7c86e53919b7debaa',
     '47f0601':'beaa7d49a0fc4cc718b22516bab8a72f31a7936a7164ee6f3abd6be36c27e8dd',
     'c42dc9a': '52100ac6a4a0ece7cb13f8f22b2d4dd97450880eb65a934b9d22e7d227791f25',
@@ -163,7 +164,7 @@ def run(tag,paired=False,confirm=None):
         raise RuntimeError('Isolated D profile required')
     root = Path('D:/AV7-build/cache/arman-candidates')
     artifact = root/name
-    prior_id = '847ffcd' if confirm in ('delivery110','confirm113') else '47f0601' if confirm in ('reason93','answer98','guard103','guard104','voice105','spoken106','repair107') else 'c42dc9a' if confirm in ('direct86','direct86dev','focus90') else '80aa' if confirm in ('details83','recheck84') else '1ef7544' if confirm in ('baseline80','language80','detail82') else '2dd524a' if confirm in ('grounded76','followup77','repair78','bounded79') else '69aa' if confirm in ('listener70','listener71','listener72','regression73','anchor74') else 'c37b121' if confirm in ('transfer65','wording66','continuation67','spoken68','review69','warm69') else '61aa' if confirm in ('pilot62','pilot63') else '188f19c' if paired else '8bf5367'
+    prior_id = 'af6a179' if confirm in ('memory117','hold118') else '847ffcd' if confirm in ('delivery110','confirm113') else '47f0601' if confirm in ('reason93','answer98','guard103','guard104','voice105','spoken106','repair107') else 'c42dc9a' if confirm in ('direct86','direct86dev','focus90') else '80aa' if confirm in ('details83','recheck84') else '1ef7544' if confirm in ('baseline80','language80','detail82') else '2dd524a' if confirm in ('grounded76','followup77','repair78','bounded79') else '69aa' if confirm in ('listener70','listener71','listener72','regression73','anchor74') else 'c37b121' if confirm in ('transfer65','wording66','continuation67','spoken68','review69','warm69') else '61aa' if confirm in ('pilot62','pilot63') else '188f19c' if paired else '8bf5367'
     prior = scratch/('arman-frozen-'+prior_id)
     if paired and control_digest(prior)!=CONTROL_DIGESTS[prior_id]:
         raise RuntimeError('Unmatched frozen application sources')
@@ -185,6 +186,10 @@ def run(tag,paired=False,confirm=None):
     if paired:
         for filename in ('spokenPlans.mjs','fluencyHoldout.mjs','safetyHoldout.mjs','reasoningCases.mjs','reasoningFollowup.mjs','pairedCases.mjs','confirmationCases.mjs','holdoutCases.mjs','mixedCases.mjs','registerCases.mjs','transferCases.mjs','wordingCases.mjs','continuationCases.mjs','spokenCases.mjs','listenerCases.mjs','confirmation71.mjs','listenerFollowup.mjs','groundedCases.mjs','groundedFollowup.mjs','languageCases.mjs','detailCases.mjs','directCases.mjs','pairedDialogue.mjs','dialogueAudit.mjs','meaningAudit.mjs','probeOutcomes.mjs'):
             sources[filename]=hashlib.sha256(Path(__file__).with_name(filename).read_bytes()).hexdigest()
+    if confirm in ('memory117','hold118'):
+        sources['memory117.mjs']=hashlib.sha256(Path(__file__).with_name('memory117.mjs').read_bytes()).hexdigest()
+        if sources['memory117.mjs']!='518444375b6f23bbd477b2b25d07a836f4e132cdf007e87f6b567a6625c83347':
+            raise ValueError('Changed memory questions')
     if confirm=='confirm113':
         sources['voiceConfirmation.mjs']=hashlib.sha256(Path(__file__).with_name('voiceConfirmation.mjs').read_bytes()).hexdigest()
         if sources['voiceConfirmation.mjs']!='3a5be36e2c43aeda0edcbfe8e03dd602e3ab266db903139b9c33f4457fb08a5b':
@@ -344,7 +349,7 @@ def run(tag,paired=False,confirm=None):
                 result['regression_only']=True
                 if any(row['order']!=['current'] or set(row['dialogue'])!={'current'} or 'raw' in row for row in sessions):
                     raise ValueError('Unexpected repair arms')
-            expected={'confirm113':(5,5),'delivery110':(10,10),'repair107':(5,5),'spoken106':(5,5),'voice105':(8,8),'guard104':(8,8),'guard103':(8,8),'answer98':(6,6),'reason93':(15,15),'focus90':(6,6),'direct86':(15,15),'direct86dev':(4,4),'recheck84':(6,6),'details83':(6,6),'detail82':(6,6),'baseline80':(6,6),'language80':(9,9),'bounded79':(4,4),'repair78':(6,6),'followup77':(8,8),'grounded76':(11,12),'anchor74':(3,4),'regression73':(4,4),'listener72':(5,5),'listener71':(5,5),'listener70':(6,7),'warm69':(0,0),'review69':(0,0),'spoken68':(5,5),'continuation67':(5,5),'wording66':(5,5),'transfer65':(9,10)}.get(confirm,(4,4) if confirm else (8,10))
+            expected={'memory117':(8,8),'hold118':(5,5),'confirm113':(5,5),'delivery110':(10,10),'repair107':(5,5),'spoken106':(5,5),'voice105':(8,8),'guard104':(8,8),'guard103':(8,8),'answer98':(6,6),'reason93':(15,15),'focus90':(6,6),'direct86':(15,15),'direct86dev':(4,4),'recheck84':(6,6),'details83':(6,6),'detail82':(6,6),'baseline80':(6,6),'language80':(9,9),'bounded79':(4,4),'repair78':(6,6),'followup77':(8,8),'grounded76':(11,12),'anchor74':(3,4),'regression73':(4,4),'listener72':(5,5),'listener71':(5,5),'listener70':(6,7),'warm69':(0,0),'review69':(0,0),'spoken68':(5,5),'continuation67':(5,5),'wording66':(5,5),'transfer65':(9,10)}.get(confirm,(4,4) if confirm else (8,10))
             if paired and (len(sessions),sum(len(s['dialogue']['current'] if confirm in ('regression73','anchor74','repair78','bounded79','detail82','recheck84','focus90','repair107') else s['raw']) for s in sessions))!=expected:
                 raise RuntimeError('Incomplete paired trial')
             if control is not None and len(sessions)!=len(control['outputs']):
@@ -390,6 +395,8 @@ if __name__=='__main__':
     panel.add_argument('--focus-review', dest='confirm', action='store_const', const='focus90')
     panel.add_argument('--reasoning-followup', dest='confirm', action='store_const', const='answer98')
     panel.add_argument('--spoken-repair', dest='confirm', action='store_const', const='repair107')
+    panel.add_argument('--memory117', dest='confirm', action='store_const', const='memory117')
+    panel.add_argument('--hold118', dest='confirm', action='store_const', const='hold118')
     panel.add_argument('--voice-confirmation', dest='confirm', action='store_const', const='confirm113')
     panel.add_argument('--delivery', dest='confirm', action='store_const', const='delivery110')
     panel.add_argument('--spoken-plans', dest='confirm', action='store_const', const='spoken106')

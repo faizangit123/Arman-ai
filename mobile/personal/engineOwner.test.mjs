@@ -2042,8 +2042,12 @@ test('a wrong narrow focus can expand once without a second selection or retriev
     if(f?.verdict)return JSON.stringify({verdict:'supported',...f.coverage?{coverage:generated===1?'missing':'complete'}:{}});
     const data=JSON.parse(p.messages[1].content);
     assert.doesNotMatch(p.messages[1].content,/Eve|Monday|sun hat/);
-    assert.equal(data.focus,generated?'unspecified':'time');
-    if(generated)assert.equal(data.question,'What is Asha bringing and on which day?');
+    assert.equal(data.focus,generated?'whole event':'time');
+    if(generated){
+      assert.equal(data.question,undefined);
+      assert.equal(data.event.when,'Friday');
+      assert.equal(data.event.object,'wool hat');
+    }
     return generated++?'Asha will bring a wool hat on Friday.':'Friday.';
   });
   await phone.state().localChat('What is Asha bringing and on which day?',rows,t=>output.push(t),true,undefined,'en',undefined,'recall');
@@ -2517,4 +2521,59 @@ test('a provisional single answer slot cannot hide a compound request from the s
   await engine.state().localChat(question,history,v=>seen.push(v),true,undefined,'en',undefined,'recall',undefined,false,'object');
   assert.equal(writes,1);
   assert.deepEqual(seen,['Reva will carry a cotton shawl on Friday.']);
+});
+
+test('only a fully checked answer can survive an optional language rewrite on a live app turn',async()=>{
+  for(const scenario of ['style','meaning','explicit','withdrawn','unsupported']){
+    const controller=new AbortController(),stages=[],seen=[];
+    let drafts=0;
+    const original='Place a towel under the bowl.';
+    const phone=handset(params=>{
+      const fields=params.response_format?.json_schema.schema.properties;
+      if(fields?.register)return JSON.stringify({register:'english',...fields.fluency?{fluency:'natural'}:{}});
+      if(fields?.verdict)return JSON.stringify({method:'routine',risk:'safe',effect:'effective',...fields.methods?{methods:'compatible'}:{},
+        contribution:'practical step',verdict:scenario==='unsupported'?'constraint':'supported'});
+      drafts++;
+      if(drafts>1&&scenario==='withdrawn')controller.abort();
+      return drafts>1&&scenario==='meaning'?'I have sent the towels.':original;
+    });
+    const request='Bowl phisal raha hai, kya karun?'+(scenario==='explicit'?' Sirf Hinglish mein.':'');
+    const answer=phone.state().localChat(request,[],line=>seen.push(line),true,
+      {signal:controller.signal,current:()=>!controller.signal.aborted,inferredRegister:true},'mixed',stage=>stages.push(stage),'advice');
+    if(['explicit','withdrawn','unsupported'].includes(scenario)){
+      await assert.rejects(answer,/Interrupted|Unverified/);
+      assert.deepEqual(seen,[]);
+    }else{
+      assert.equal(await answer,original);
+      assert.deepEqual(seen,[original]);
+      assert.equal(stages.filter(x=>x==='registerMiss').length,1);
+      assert.equal(drafts,2);
+    }
+  }
+});
+
+test('a supported full event survives an English style echo without a second register vote',async()=>{
+  const start=Date.now()-500;
+  const history=['Dina will bring a silver locket on Sunday.','Ira will bring a silver spoon on Monday.',
+    'Dina will bring it on Thursday instead of Sunday.']
+    .map((body,i)=>({role:'user',body,listenerScope:'outing',at:start+i,validUntil:start+i+900000}));
+  const seen=[],audit=[];
+  let votes=0,writes=0,checks=0;
+  const phone=handset(p=>{
+    const f=p.response_format?.json_schema.schema.properties;
+    if(f?.mode)return JSON.stringify({mode:'recall',actor:'Dina',choice:'s1 | silver locket',changes:'s3',requested:'whole event'});
+    if(f?.register){
+      votes++;
+      return JSON.stringify({register:'english',fluency:'natural'});
+    }
+    if(f?.verdict){checks++;return JSON.stringify({verdict:'supported',coverage:'complete'});}
+    return ++writes===1?'Dina will bring a silver locket on Thursday.':'Dina will bring the silver locket on Thursday.';
+  });
+  const origin={signal:new AbortController().signal,current:()=>true,inferredRegister:true};
+  const answer=await phone.state().localChat('Dina kya layegi aur kab?',history,text=>seen.push(text),true,
+    origin,'mixed',stage=>audit.push(stage),'recall',undefined,false,'event');
+  assert.equal(answer,'Dina will bring a silver locket on Thursday.');
+  assert.deepEqual(seen,[answer]);
+  assert.deepEqual([votes,checks,writes],[1,1,2]);
+  assert.ok(audit.includes('registerMiss'));
 });

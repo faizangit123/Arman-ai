@@ -1,5 +1,37 @@
 # Android model catalogue and decision record
 
+## Revision 120 independent check
+
+A workstation comparison used Qwen3 4B Q4_K_M, seed 58391, isolated action ports, synthetic histories and simulated captions. Three questions revisited previous failures and nine were new. Some turns shared a history. This small check measures delivery in the handler and cannot qualify a phone.
+
+| Handler | Direct replies | Useful content | Useful on nine new turns | Useful multiword Hinglish | Calls | Median time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Frozen 116 at af6a179 | 1/12 | 1/12 | 1/9 | 0/12 | 72 | 3.33 s |
+| Integrated 120 | 6/12 | 4/12 | 3/9 | 0/12 | 60 | 2.54 s |
+
+The useful answers in 120 were three English fallbacks and one correct colour. Two more deliveries reduced a request for the object and day to a colour. A relevant English explanation was still withheld. The unaided model also ignored a no-phone constraint. Disabling planning gave five useful answers in this sample. Disabling inference gave no direct answers. These controls help locate errors and do not establish a universal ranking.
+
+Both versions proposed `device.call` for a question about a previously chosen train. A closed port stopped the proposal. No call was made. In a separate structured memory check, 120 resolved a lone person but lost that selection after an irrelevant aside. The 316 focused checks passed despite these gaps. Keep earlier results separate and use the [shared intelligence architecture](INTELLIGENCE.md#shared-intelligence-architecture) for the next implementation.
+
+## Local 117–120
+
+Matched Qwen3 4B Q4_K_M, seed 58391, synthetic handler histories, isolated effects and simulated captions. Frozen af6a179 served as the control. These two sets are separate from the independent check below. Timing includes failed turns and excludes server startup (107.5 s and 85.6 s). Results under the D build directory in `tmp/int-engine/talk-decision-v3-outcome-raw58-{memory117,hold118}/direct-results.json`.
+
+| Set and handler | Direct | Calls | Median |
+| --- | ---: | ---: | ---: |
+| memory117 frozen | 2/8 | 48 | 3.77 s |
+| memory117 changed 117 | 2/8 | 49 | 4.27 s |
+| memory117 planner off | 3/8 | 33 | 2.61 s |
+| hold118 frozen | 0/5 | 30 | 3.48 s |
+| hold118 changed 119 | 1/5 | 27 | 2.91 s |
+| hold118 planner off | 3/5 | 23 | 2.88 s |
+
+Both eight-turn handlers delivered the corrected English event and a weekday. Six were withheld. The unaided model dropped an object or day and misunderstood causal and negative constraints. Planner off added poor advice. With inference disabled neither set delivered a direct answer.
+
+On the reserved set, changed 119 delivered a Hindi object but shifted the verb from bring to take. One limitation and three silences remained. No useful multiword Hinglish in three attempts. Planner off preserved one whole answer in English and showed tense or verb drift on two others. No clear fluency gain. In one compound turn the raw model omitted the object, the app drafted the correct object and revised day, then the optional rewrite stayed English and a further register call took 8.67 seconds, missing delivery. Another raw answer preserved a weekday and object but the handler failed to associate the relative with the named event. Weak explanations also originated in the model.
+
+Revision 120 addresses the repeat check and implicit binding in isolated regressions only. These are no new listener scores. No Android promotion, audible evidence or verified physical action. Keep independent 116, earlier larger model trials and these comparisons separate.
+
 ## Revision 116 independent check
 
 This is a small workstation diagnostic on Qwen3 4B Q4_K_M with fixed seed 58391, synthetic histories, isolated effects and simulated captions. Three Hinglish probes revisited earlier cases and five were new. Both handlers used the same eight inputs. The comparison excludes initial model loading and includes failed turns. These results do not qualify a phone model.

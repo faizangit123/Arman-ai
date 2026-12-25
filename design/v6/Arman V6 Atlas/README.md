@@ -1,6 +1,6 @@
 # Arman AI V6 · React Native design handoff
 
-**[Generation and memory](../../../docs/NATURAL_CONVERSATION.md#generation-and-memory)** Trace a multi-part answer from B01 through B05–B09, then G02–G03. Compare the visible and heard correction with the actual current task.
+**[Shared intelligence architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Trace recall, clarification and authorized execution as distinct states across B01, B05–B09 and G02–G03. A question about the past must not display a new task as running.
 
 **[Voice-first execution](../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Use the Atlas states to review real reminder correction, source selection, floating handoff and return. Preserve task identity as the companion changes size.
 

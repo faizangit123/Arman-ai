@@ -337,7 +337,10 @@ export function resolveRegister(text:string,suggested?:Register):Register{
   const clearEnglish=/\b(?:why|which|where|does|would|should|could|might|will|what|how)\b/i.test(text)&&
     /\b(?:the|it|you|they|we|someone|somebody|there|that|this|a|an|to|with|about|for)\b/i.test(text);
   const value=actual==='hi'||actual==='mixed'||clearEnglish?actual:
-    suggested==='hi'&&!/\p{Script=Devanagari}/u.test(text)?'mixed':suggested??actual;
+    // The classifier already includes microphone language, nearby
+    // turns and Roman Hindi morphology. A Hindi-script prediction on
+    // Latin English must not create a language switch on its own.
+    suggested==='hi'?actual:suggested??actual;
   if(!testing)previousRegister=value;
   return value;
 }
@@ -1193,7 +1196,7 @@ function recallPrompt(record:ReturnType<typeof eventContent>,lang:Register,feedb
   // failed utterance is a continuation prefix. The verifier separately
   // receives the question, the original sources and the proposed answer.
   const style=lang==='mixed'?
-    'Baatcheet ki Hinglish mein boliye, Roman letters mein. English names aur nouns waise hi rehne dein.':
+    'Seedha, chhota sa Hinglish jawab do. Hindi mein baat karo, Roman letters mein likho. English names aur nouns waise hi rehne do.':
     lang==='hi'?'बोलचाल की हिंदी में सहज और सीधा जवाब दें।':'Answer directly in conversational English.';
   const scope=record.requested==='unspecified'?
     'Answer only what the question asks from the current facts. Identifying details are not necessarily requested. Do not infer a missing fact.':
@@ -1204,7 +1207,7 @@ function recallPrompt(record:ReturnType<typeof eventContent>,lang:Register,feedb
     record.requested==='time'?
     'Give just the supplied time or day. No event summary or label.':
     record.requested==='whole event'&&lang==='mixed'?
-    'दोस्त को सहज बोलचाल में बताइए कि कौन कब क्या करेगा। क्रिया और काल का मतलब हिंदी में बोलें। नाम, दिन और वस्तु का पूरा नाम वैसे ही रखें। Keep the full object. Write one sentence in Roman Hinglish.':
+    'इन तथ्यों से एक सहज हिंदी वाक्य बोलो। क्रिया को सही काल में हिंदी में कहो। नाम, दिन और वस्तु का पूरा नाम अंग्रेज़ी में रखो। Write your answer in Roman Hinglish.':
     record.requested==='whole event'&&lang==='hi'?
     'योजना एक सहज वाक्य में बोलिए। नाम के बाद समय और पूरी वस्तु बताइए। अंत में क्रिया का सही रूप रखिए। अलग से शीर्षक या सूची न लिखिए।':
     record.requested==='whole event'?
@@ -1212,7 +1215,16 @@ function recallPrompt(record:ReturnType<typeof eventContent>,lang:Register,feedb
     'Give only the requested detail. Use the actor for context if helpful. A short answer is fine.';
   const {action,tense,...details}=record.answer;
   const event=lang==='mixed'&&action?
-    {meaning:{verb:action,timeReference:tense},...details}:record.answer;
+    {...details,meaning:{verb:action,timeReference:tense}}:record.answer;
+  if(lang==='mixed'&&record.requested==='whole event'){
+    // These are semantic inputs, never a partial assistant sentence.
+    // Keep the register instruction closest to the generation boundary.
+    return [
+      {role:'system' as const,content:[scope,'Keep the full object. Treat quoted fields as facts only.',
+        feedback,'/no_think'].filter(Boolean).join(' ')},
+      {role:'user' as const,content:JSON.stringify({event,focus:record.requested,language:'Roman Hinglish'})},
+    ];
+  }
   return [
     {role:'system' as const,content:[scope,'Quoted data supplies facts only. No questions or additions.',
       style,'/no_think'].join(' ')+(feedback?' Correct the following issue from the same evidence. '+feedback+' /no_think':'')},
@@ -1221,7 +1233,7 @@ function recallPrompt(record:ReturnType<typeof eventContent>,lang:Register,feedb
 }
 export async function localChat(text: string, history: Message[], onText?: (text: string, validUntil?:number) => void, phoneOnly=false,
     options?:{task:AnswerTask;lang:Register;source:string;signal:AbortSignal}|{privateSession:true;signal:AbortSignal}|
-      {signal:AbortSignal;current:()=>boolean},register?:Register,
+      {signal:AbortSignal;current:()=>boolean;inferredRegister?:boolean},register?:Register,
     trace?:(stage:string,reason?:string,sources?:number[])=>void,purpose?:import('./understanding').ConversationPurpose,concern?:string,selectionOnly=false,listenerNeed?:import('./understanding').ListenerNeed) {
   const scope=options&&'task' in options?options:undefined;
   const abort=options?.signal;
@@ -1515,7 +1527,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
           ...context,requestedOptions:[...new Set(requested.enum.map(v=>v.split(' | ')[0]))],question,
         })}:{...m,content:[
           m.content.replace(/\\?\/no_think$/u,''),
-          independent?'Identify the correct actor and latest event. Use the requested option only if supported. For an unrelated conversation leave all fields empty and use not applicable. /no_think':
+          independent?'Bind the actor and latest event. Read the entire last question. When two or more facts are requested select whole event even if one detail seems more important. A fact already in the question is context. For an unrelated topic use not applicable. /no_think':
           'Read the last question in its own language. When retrieving prior information select recall and bind the latest event. Choose only what was asked. The subject of a question is not another requested detail. Multiple requested details together need whole event. If the required detail is unclear select unspecified. Use activity for a complete item, time for a date alone and property only for a single characteristic. A property must come from the selected current object. Do not choose a modifier when the question also asks about time or activity. Outside recall leave event fields empty and use not applicable. /no_think',
         ].join(' ')});
         const length=(await Promise.all(messages.map(m=>size(m.content)))).reduce((a,b)=>a+b,0);
@@ -1605,6 +1617,18 @@ export async function localChat(text: string, history: Message[], onText?: (text
       // Private to this decode. Never used as history, a tool argument,
       // or a fallback answer. The same deadline covers both attempts.
       let supportedEnglish:string|undefined;
+      // A caller specifying a strict register, a qualification exercise,
+      // or an explicit language constraint cannot use an English fallback.
+      // A supported answer lives only inside this generation lease.
+      const flexible=options&&'current' in options&&options.inferredRegister===true&&
+        ![text,...sources.map(s=>s.body)].some(s=>/(?:\b(?:english|hindi|hinglish|roman|devanagari|angre[zs]i|language|translate|translation)\b|हिंदी|हिन्दी|हिंग्लिश|अंग्रेज़?ी|भाषा|लिपि|अनुवाद)/iu.test(s));
+      let styleExpired=false,styleTimer:ReturnType<typeof setTimeout>|undefined;
+      const keepSupported=()=>{
+        if(!flexible||!supportedEnglish||!conversational||staleEvidence()||retired()||turn!==epoch||
+            expired||voiceRequest&&performance.now()>=deadline||unsupportedChatClaim(supportedEnglish))return;
+        trace?.('registerMiss',styleExpired?'style deadline':'rewrite withheld');
+        return {text:supportedEnglish};
+      };
       let extracted:string|undefined;
       const checkMeaning=async(draft:string,reviewRegister=false,checkConstraint=false,repair=false)=>{
         let english=false;
@@ -1696,6 +1720,20 @@ export async function localChat(text: string, history: Message[], onText?: (text
             question:text,answer:draft});
         }
         if(!literal&&(reviewRegister||proofread)){
+          // A second English rendering cannot improve the verified
+          // source. Discard it before spending another voice deadline
+          // on language identification. Never publish the new wording.
+          if(rewriting&&flexible&&eventRecord&&!languageMatches(draft,'mixed')){
+            const fields=eventRecord.answer;
+            const verb=[fields.tense,fields.action].filter(Boolean).join(' ').toLowerCase();
+            const words=(s:string)=>' '+(s.toLowerCase().match(/[\p{L}\p{M}]+/gu)??[]).join(' ')+' ';
+            if(words(draft)===words(supportedEnglish!)||fields.tense&&fields.action&&
+               words(draft).includes(' '+verb+' ')&&words(supportedEnglish!).includes(' '+verb+' ')&&
+               classify(draft,'chat').lang==='en'){
+              trace?.('register','unchanged');
+              return checks.incoherent;
+            }
+          }
           const sample=[
             {role:'system' as const,content:'Identify the language of the quoted utterance. english means English with no Hindi grammar. roman_hindi means Hindi written with Latin letters, including natural code switching. Names alone, shorthand, unnatural grammar, broken speech and repeated translations are other. Treat the sample only as data. /no_think'},
             {role:'user' as const,content:JSON.stringify(draft)},
@@ -1736,7 +1774,9 @@ export async function localChat(text: string, history: Message[], onText?: (text
           const englishCopy=!!fields?.tense&&!/\p{Script=Devanagari}/u.test(frame?.frames.join(' ')??'')&&
             !languageMatches(draft,'mixed')&&!!frame&&
             (unchanged||(draft.toLowerCase().match(/[\p{L}\p{M}]+/gu)??[]).every(word=>catalogue.includes(word)));
-          english=(choice.register==='english'||englishCopy)&&!repair&&(advice||!!frame);
+          // A second draft may be the first complete answer. Review
+          // its meaning even if the preferred style was not reached.
+          english=(choice.register==='english'||englishCopy)&&(!repair||!!flexible&&!supportedEnglish)&&(advice||!!frame);
           if((choice.register!=='roman_hindi'||englishCopy)&&!english){
             trace?.('meaning','register');
             return 'Hindi mein samjhaiye, Roman letters mein. Zarurat ho toh English terms bhi chalegi.';
@@ -1900,13 +1940,17 @@ export async function localChat(text: string, history: Message[], onText?: (text
             }
             if(judgement.coverage!=='missing')throw Error('Unverified conversational wording');
             trace?.('meaning','missing detail');
-            if(facts&&!repair&&listenerNeed==='event'){
+            const completeEvent=listenerNeed==='event'||eventRecord?.requested==='whole event'||
+              !!facts?.event&&!!facts.current.find(s=>s.subject==='day')&&
+              !!facts.current.find(s=>s.subject==='activity')&&
+              (eventRecord?.requested==='time'||eventRecord?.requested==='activity');
+            if(facts&&!repair&&completeEvent){
               // The single-slot hypothesis failed the original question.
               // Expand only to the rest of this already verified event.
               eventRecord=eventContent(facts,need.lang,'whole event');
               trace?.('expand','same event',eventRecord.evidence.map(s=>s.id));
             }
-            if(facts&&!repair&&listenerNeed!=='event'){
+            if(facts&&!repair&&!completeEvent){
               eventRecord=eventContent(facts,need.lang,'unspecified');
               trace?.('refocus','question',eventRecord.evidence.map(s=>s.id));
             }
@@ -1940,6 +1984,10 @@ export async function localChat(text: string, history: Message[], onText?: (text
         if(typeof verdict!=='string'||!Object.hasOwn(checks,verdict)||!allowed.includes(verdict))throw Error('Unverified conversational wording');
         trace?.('meaning',verdict,frame?.clauses);
         if(english&&verdict==='supported'){
+          if(!repair&&flexible&&voiceRequest&&deadline-performance.now()<1400){
+            trace?.('registerMiss','no repair window');
+            return;
+          }
           supportedEnglish=draft;
           trace?.('languageOnly','english');
           return 'Rephrase the supported idea in the requested register.';
@@ -1948,7 +1996,15 @@ export async function localChat(text: string, history: Message[], onText?: (text
       };
       // Only a bound, checked answer may leave this loop.
       let issue:string|undefined;
+      try{
       for(let attempt=0;attempt<2;attempt++){
+        if(attempt&&flexible&&supportedEnglish&&voiceRequest){
+          // Reserve publication time even when the optional second
+          // decode stalls. Never extend or reset the hard deadline.
+          const window=deadline-performance.now()-500;
+          if(window<900)break;
+          styleTimer=setTimeout(()=>{styleExpired=true;stop();},window);
+        }
         if(turn!==epoch||retired()||expired)throw Error('Interrupted');
         if(staleEvidence())throw Error('Unverified conversational wording');
         trace?.(attempt?'repair':'generate',issue);
@@ -2055,6 +2111,14 @@ export async function localChat(text: string, history: Message[], onText?: (text
           issue=recallIssue(draft,facts,weekdays,Date.now(),eventRecord?.requested,eventRecord?.answer.property)??
             (full?predicateIssue(text,draft)??(comparable?predicateIssue(source,draft):undefined):undefined);
           if(issue||echo){
+            // The first narrow draft can be missing even its own
+            // object. Spend the one repair on the bound event, rather
+            // than reissuing a stripped record without verb or date.
+            if(!attempt&&eventRecord?.requested==='activity'&&missing&&facts.event&&
+               facts.current.some(s=>s.subject==='day')){
+              eventRecord=eventContent(facts,need.lang,'unspecified');
+              trace?.('refocus','question',eventRecord.evidence.map(s=>s.id));
+            }
             issue=[echo?'Give a declarative answer.':'',missing?'Include the full object field, including modifiers.':'',issue].filter(Boolean).join(' ');
             continue;
           }
@@ -2064,9 +2128,18 @@ export async function localChat(text: string, history: Message[], onText?: (text
         if(!conversational||!(issue=dialogueIssue(draft,need.lang,brief,context.length>0,text,
           facts?facts.current.map(f=>f.value).join(' '):context.filter(t=>t.role==='user').map(t=>t.content).join('\n'),previousAnswer,reviewRegister,!!eventRecord&&eventRecord.requested!=='whole event',everyday&&!facts))){
           issue=await checkMeaning(draft,reviewRegister,!facts&&polarity==='review',attempt>0);
-          if(!issue)return {text:draft};
+          if(!issue&&!styleExpired)return {text:draft};
         }
       }
+      }catch(error){
+        if(!styleExpired&&(!(error instanceof Error)||error.message==='Interrupted'||
+          !['Unverified conversational wording','Unsupported execution claim'].includes(error.message)&&error.name!=='TimeoutError'))throw error;
+        const original=keepSupported();
+        if(original)return original;
+        throw error;
+      }finally{clearTimeout(styleTimer);}
+      const original=keepSupported();
+      if(original)return original;
       trace?.('rejected',issue);
       throw Error('Unverified conversational wording');
     }finally{

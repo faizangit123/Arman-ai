@@ -39,7 +39,7 @@ test('Home uses one vertical stage and the controls remain outside scrolling con
 });
 import {homeMeasures} from './homeMeasures.ts';
 test('B01 projected portrait size and anchoring using measured first-frame silhouette',()=>{
- for(const [w,h,bw,bh,cy,diameter] of [[412,892,209.9,234.5,.489594,68.3],[360,640,162.6,180.9,.485846,53.2],[432,960,220.2,246.9,.490288,72],[600,960,235.9,263.2,.488672,76.5]]){
+ for(const [w,h,bw,bh,cy,diameter] of [[412,892,209.9,234.5,.489594,68.3],[360,640,162.6,180.9,.485846,53.2],[432,960,220.2,246.9,.490288,72],[600,960,235.9,263.2,.488672,72]]){
   const m=homeMeasures(w,h);
   assert.ok(Math.abs(m.size*.4647-bw)<2);
   assert.ok(Math.abs(m.size*.5147-bh)<2);

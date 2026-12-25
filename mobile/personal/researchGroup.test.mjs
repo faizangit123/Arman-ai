@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parallelReads} from './parallelReads.ts';
-import {researchGroup,groupAction,reviseQuestion,restoreGroup,groupProgress,runGroup} from './researchGroup.ts';
+import {researchGroup,groupAction,reviseQuestion,restoreGroup,groupProgress,researchExpiry,runGroup} from './researchGroup.ts';
 import {beginBriefing,executeReads,newReadTask,receiptFor,restoreReads} from './readTask.ts';
 
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
@@ -334,4 +334,43 @@ test('siblings becoming eligible together can use every free lane without anothe
   try{assert.deepEqual(entered,[0,1,2,3]);}finally{release.release();}
   await run;
   assert.deepEqual([summary.started,summary.settled,summary.peak],[4,4,3]);
+});
+
+test('one failed research checkpoint cannot erase a sibling or rerun any public request',async()=>{
+  for(const persistent of [false,true]){
+    const batch=researchGroup(queries(3));
+    const reads=[],committed=[];
+    let writes=0;
+    const job=runGroup(batch,{...base(),workers:2,
+      fetch:async q=>{reads.push(q.terms);await tick();return report(q);},
+      save:async state=>{
+        writes++;
+        if(writes===2||persistent&&writes>=2)throw Error('write unavailable');
+        committed.push(structuredClone(state));
+      }});
+    if(persistent)await assert.rejects(job,/write unavailable/);
+    else await job;
+    assert.deepEqual(reads.sort(),batch.rows.map(row=>row.query.terms).sort());
+    assert.equal(groupProgress(batch).ready,3);
+    assert.equal(groupProgress(committed.at(-1)).ready,persistent?0:3);
+  }
+});
+
+test('a parent expiring on browser return retires descendant pages without disturbing the next independent read',()=>{
+  const batch=researchGroup(queries(4));
+  const now=Date.now();
+  batch.rows.forEach((row,i)=>{
+    row.report=report(row.query);
+    row.report.items[0].checked=now-(i?100:899999);
+    if(i===1||i===2)row.after=i-1;
+  });
+  const before=researchExpiry(batch,now);
+  assert.equal(before.group,batch);
+  assert.equal(before.next,now+1);
+  const after=researchExpiry(batch,now+1);
+  assert.deepEqual(after.group.rows.map(r=>!!r.report.cached),[true,true,true,false]);
+  assert.equal(after.group.rows[3],batch.rows[3]);
+  assert.equal(after.next,now+899900);
+  assert.equal(researchExpiry(after.group,now+2).group,after.group);
+  assert.equal(groupProgress(after.group).ready,1);
 });

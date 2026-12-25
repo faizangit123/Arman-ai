@@ -1,6 +1,6 @@
 # Arman AI
 
-**[Generation and memory](docs/NATURAL_CONVERSATION.md#generation-and-memory)** The current focus is accurate recall after a correction and natural spoken Hinglish. The latest workstation check delivered two short facts in eight turns. Natural multi-part replies and independent Android speech remain open.
+**[Shared intelligence architecture](docs/INTELLIGENCE.md#shared-intelligence-architecture)** The latest workstation check delivered four useful answers in twelve Hinglish turns, including three English fallbacks. Natural multiword Hinglish and safe task selection remain open.
 
 **[Voice-first execution](docs/NATURAL_CONVERSATION.md#voice-first-execution)** Arman is a voice-first Android assistant in development. The [next delivery](PLAN.md#next-android-delivery) connects natural Hinglish, real task execution and the [approved companion](design/v6/README.md). The [revision 108 review](docs/PHONE_MODEL_CATALOGUE.md#revision-108-independent-check) records current limits.
 

@@ -1,6 +1,6 @@
 # Many tasks in one voice conversation
 
-**[Generation and memory](NATURAL_CONVERSATION.md#generation-and-memory)** Bind a spoken correction to one task version even when its name is omitted. Check that an unrelated task still finishes and a late callback cannot speak obsolete facts or overwrite a newer result.
+**[Shared intelligence architecture](INTELLIGENCE.md#shared-intelligence-architecture)** Give each goal its own version, evidence and authorized effect. Asking about one goal cannot start another. Retain unrelated results after a correction and ignore obsolete callbacks.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Run independent lookups and authorized local work together. A follow-up changes only the referenced task. Keep separate receipts, cancel superseded work and summarize partial results once.
 

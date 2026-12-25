@@ -485,3 +485,20 @@ test('script changes protect private actors without joining similar people',()=>
   const selection=listenerRecall(sources,'वीना क्या लाएगी?',now,'recall');
   assert.ok(selection.ambiguous);
 });
+
+test('one dated actor retains the object and weekday when the speaker refers to the actor indirectly',()=>{
+  const now=Date.now(),at=now-400;
+  const days=text=>text.includes('Monday')?[1]:[];
+  const row=body=>({role:'user',body,listenerScope:'plans',at,validUntil:at+900000});
+  const recall=(prior,question)=>listenerRecall(prior.map(row),question,now,'recall',days);
+  const ask='What will she take and when?';
+  const person='My aunt Amina will take a metal flask on Monday.';
+  const selection=JSON.stringify({mode:'recall',actor:'Amina',choice:'s1 | metal flask',changes:''});
+  const bound=recall([person],ask).select(selection,days,now);
+  assert.equal(bound.event.participant,'Amina');
+  assert.deepEqual(bound.current.map(f=>f.value),['metal flask','Monday']);
+  assert.equal(recall([person,'My cousin Tia will take crayons on Monday.'],ask).select(selection,days,now),undefined);
+  const single=recall(['Tarun will wear cotton trousers on Monday.'],'Tarun ki trousers ka fabric?');
+  assert.ok(single.schema.properties.choice.enum.includes('s1 | cotton trousers'));
+  assert.ok(single.attributes.includes('cotton'));
+});

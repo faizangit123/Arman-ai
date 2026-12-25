@@ -78,3 +78,22 @@ test('Atlas voice controls fit the usable rail in every layout',()=>{
     }
   }
 });
+
+import {readFileSync} from 'node:fs';
+test('B01 uses one responsive disk measurement for placement and the live touch target',()=>{
+  for(const board of ['Compact','Short','Standard','Tall','Tablet','Landscape','Large type']){
+    const svg=readFileSync(new URL('../../design/v6/Arman V6 Atlas/'+board+'/B01.svg',import.meta.url),'utf8');
+    const [,w,h]=svg.match(/<svg [^>]*width="(\d+)" height="(\d+)"/u).map(Number);
+    const disk=svg.match(/<rect [^>]+fill="#B9401E"[^>]*>/giu).at(-1);
+    const diameter=Number(disk.match(/width="([\d.]+)"/u)[1]);
+    assert.equal(diameter,Number(disk.match(/height="([\d.]+)"/u)[1]));
+    assert.ok(diameter>=48);
+    const dock=dockLayout(w,'home',h);
+    assert.equal(dock.dial,diameter);
+    assert.equal(stageSize(w,h,1,false,false).measures.dial,dock.dial);
+    assert.equal(stageSize(w,h,1,true,false).measures.dial,dock.dial);
+    assert.ok(dock.content>=100+2*dock.gap+dock.dial);
+    assert.equal(dockLayout(w,'compact',h).dial,58);
+    assert.equal(dockLayout(w,'result',h).dial,64);
+  }
+});

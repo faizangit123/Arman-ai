@@ -1,6 +1,6 @@
 # Arman AI · V6 design and implementation
 
-**[Generation and memory](../../docs/NATURAL_CONVERSATION.md#generation-and-memory)** Use fresh spoken turns to check the approved composition during listening, generated speech and corrections. Example board text is illustrative and must stay out of production replies.
+**[Shared intelligence architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Use unseen spoken requests for visual acceptance. Keep board text illustrative and render responses from the current verified conversation.
 
 **[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Use the [Android review matrix](ANDROID_REVIEW.csv) with the [delivery plan](../../PLAN.md#next-android-delivery). Build the responsive native V6 surfaces from approved assets. Keep gallery examples out of the runtime.
 

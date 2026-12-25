@@ -1,6 +1,6 @@
 # Arman AI design review
 
-**[Generation and memory](../../docs/NATURAL_CONVERSATION.md#generation-and-memory)** At 320 × 568 compare B01 with the approved compact board. Its orange circle is 48 units while the current home dock requests 68. Check the visible diameter separately from the tap target and halo. Inspect real long Hinglish captions on B05–B09.
+**[Shared intelligence architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Recheck the revised B01 dock against all seven boards, including the compact 48-unit orange circle, halo and tap area. Verify complete natural responses and no action state for recall.
 
 **[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Check ribbon, mascot, voice dock, captions and results against the approved references at compact, tall and large-text sizes. Record any duplicate art, clipping, overlap or incorrect action state.
 

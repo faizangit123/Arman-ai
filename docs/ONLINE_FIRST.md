@@ -1,6 +1,6 @@
 # Online-first research and real-time conversation
 
-**[Generation and memory](NATURAL_CONVERSATION.md#generation-and-memory)** Resolve contextual references locally before retrieval. Send only the necessary public query. A switch to Hinglish must preserve the selected source, its time and the limits of what it confirms.
+**[Shared intelligence architecture](INTELLIGENCE.md#shared-intelligence-architecture)** A personal recall question stays local even if it mentions travel, shopping or a website. Use live retrieval when the user needs current information. Exclude private context from public requests.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Use live information for time-sensitive requests. Keep ordinary conversation local where possible. If retrieval fails, distinguish current verified facts from cached results and keep unrelated local work moving.
 

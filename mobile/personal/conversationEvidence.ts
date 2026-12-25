@@ -333,7 +333,7 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
   // reference. The free noun table cannot encode the actor separately.
   const competing=turns.filter(t=>calendar?.(t.text).length).length>1||
     !!calendar&&interrogative&&heads.some((list,i)=>list.length&&calendar(turns[i].text).length&&
-      list.some(head=>contains(question,head))&&!self);
+      list.some(head=>mentionsParticipant(question,head))&&!self);
   const entries=turns.map((source,i)=>{
     const words=tokens(source.text);
     const key='s'+(i+1);
@@ -418,7 +418,7 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
         /^(?:am|is|are|was|were)$/iu.test(words[finite])&&/ing$/iu.test(initialVerb))
       ?initialVerb:undefined;
     const relationship=alias?words[subjectIndex]:undefined;
-    const participant=alias&&contains(question,alias)?alias:words[subjectIndex];
+    const participant=alias&&mentionsParticipant(question,alias)?alias:words[subjectIndex];
     return {participant,relationship,alias,predicate:initialVerb??inflected,groups,standalone,
       relative:at>0&&at===subjectIndex,auxiliary:words[finite]};
   });
@@ -439,9 +439,21 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
   // complete noun group for the selector even on an undated turn.
   const anchoredObject=interrogative&&!turns.some(t=>calendar?.(t.text).length)&&roleSpans.some(({participant,groups},i)=>
     !calendar?.(entries[i].source.text).length&&groups.length>0&&
-    (participant&&contains(question,participant)||self&&entries[i].subject==='listener')&&
+    (participant&&mentionsParticipant(question,participant)||self&&entries[i].subject==='listener')&&
     groups.some(group=>tokens(group).some(word=>word.length>1&&contains(question,word))));
-  const links=anchoredObject||competing||datedRevision||!!(purpose==='recall'&&self&&turns.length===1&&
+  // A unique third-party plan has the same evidence requirements
+  // as a set of competing plans. Keep role-bearing groups intact for
+  // a pronoun or an implicit request after a short aside. The model
+  // can still decline the binding or select unrelated dialogue.
+  const singlePlan=roleSpans.flatMap((role,i)=>role.groups.length&&role.predicate&&
+    calendar?.(entries[i].source.text).length===1&&role.participant&&
+    role.participant!=='listener'?[i]:[]);
+  const implicitPlan=!self&&!explicit.length&&(purpose==='recall'||interrogative)&&!ambiguous&&
+    singlePlan.length===1&&new Set(named).size<=1;
+  const singleNamedObject=singlePlan.length===1&&explicit.length===1&&
+    entries.length===1&&roleSpans[0].participant===explicit[0]&&
+    roleSpans[0].groups.some(group=>tokens(group).some(word=>contains(question,word)));
+  const links=singleNamedObject||implicitPlan||anchoredObject||competing||datedRevision||!!(purpose==='recall'&&self&&turns.length===1&&
     roleSpans[0].groups.length&&roleSpans[0].predicate&&calendar?.(turns[0].text).length===1);
   // A named relative can later be addressed by name alone. Resolve
   // that clause's identity before matching a replacement, never by the
@@ -535,7 +547,7 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
       const matches=entries.slice(0,i).flatMap(({key,source},j)=>{
         const a=roleSpans[j],b=roleSpans[i];
         const sameNamed=!identity(i)&&!identity(j)&&!!a.participant&&a.participant===b.participant&&
-          !a.relative&&!b.relative&&contains(question,a.participant)&&
+          !a.relative&&!b.relative&&mentionsParticipant(question,a.participant)&&
           contains(source.text,a.participant)&&contains(row.source.text,a.participant);
         if(!(sameActor(i,j)||sameNamed)||!a.predicate||!b.predicate||wordsOnly(a.predicate)!==wordsOnly(b.predicate)||
            replacements.has(j)||rescheduled.has(j)||!calendar(source.text).includes(old[0]))return [];
@@ -552,7 +564,7 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
     // of the revision grammar. Unresolved pronouns are still checked
     // against the selected source by select().
     const namedRoles=[...new Set(roleSpans.flatMap(({participant})=>
-      participant&&contains(question,participant)?[participant]:[]))];
+      participant&&mentionsParticipant(question,participant)?[participant]:[]))];
     const target=self?'listener':explicit.length===1?explicit[0]:
       !explicit.length&&namedRoles.length===1?namedRoles[0]:undefined;
     for(const [index,entry] of entries.entries()){
@@ -569,7 +581,7 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
     // source as the answer. Preserve an unresolved option when the
     // user asks about details absent from the selected event.
     const matching=entries.flatMap(({source,key},i)=>roleSpans[i].participant&&
-      contains(question,roleSpans[i].participant!)&&contains(source.text,roleSpans[i].participant!)?[key]:[]);
+      mentionsParticipant(question,roleSpans[i].participant!)&&contains(source.text,roleSpans[i].participant!)?[key]:[]);
     const scoped=matching.length&&!self?choices.filter(c=>matching.includes(options.get(c)!.event)):choices;
     const owners=new Set(matching.map(k=>roleSpans[Number(k.slice(1))-1].participant));
     if(askActor&&!self&&owners.size===1&&matching.length){
@@ -583,7 +595,7 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
   // about the day cannot silently choose between independent activities.
   const addressed=entries.flatMap(({key,source},i)=>{
     const who=roleSpans[i].participant;
-    if(!who||!contains(question,who)||!calendar?.(source.text).length)return [];
+    if(!who||!mentionsParticipant(question,who)||!calendar?.(source.text).length)return [];
     const objects=[...options.values()].filter(o=>o.event===key);
     if(!objects.length)return [];
     return [{who,alias:roleSpans[i].alias,index:i,
@@ -643,7 +655,7 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
   // its dated correction can share the same object across two clauses.
   // Their existing revision-chain checks remain authoritative.
   if(links&&!self&&!explicit.length&&roleSpans.some(s=>s.relative&&s.alias)&&
-      !roleSpans.some(s=>s.participant&&contains(question,s.participant))){
+      !roleSpans.some(s=>s.participant&&mentionsParticipant(question,s.participant))){
     for(const id of fields.choice.enum){
       const event=options.get(id);
       if(!event||replacements.has(Number(event.event.slice(1))-1))continue;
@@ -695,9 +707,15 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
       if(role.relative&&role.participant&&owner!==role.participant){
         // A relationship and its adjacent name are the same subject
         // only within this already selected, unambiguous source frame.
-        if(role.alias!==owner||!role.relationship||identified.length!==1||
-          !tokens(object).some(w=>w.length>1&&contains(question,w))||
-          entries[ids[0]].key!==identified[0]||!contains(origin.source.text,owner))return;
+        const objectAnchor=identified.length===1&&entries[ids[0]].key===identified[0]&&
+          tokens(object).some(w=>w.length>1&&contains(question,w));
+        // A pronoun may point to the named member of a relationship
+        // even when the speaker requests the missing object itself.
+        // Never infer this identity by recency between competing people.
+        const uniqueActor=implicitPlan&&singlePlan[0]===ids[0]&&entries.length===1&&
+          !speaker&&refersToSomeone(question)&&!identified.length;
+        if(role.alias!==owner||!role.relationship||!contains(origin.source.text,owner)||
+          !(objectAnchor||uniqueActor))return;
       }
       if(role.alias&&ids.some(i=>identity(i)&&!sameActor(ids[0],i)))return;
       if(!object||ids.every(i=>replacements.has(i)||!contains(entries[i].source.text,object)))return;
@@ -868,7 +886,7 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
   // source available to the private evidence selector even when the
   // earlier planner proposed new advice. A tie is not a selection.
   const objectLink=interrogative&&identified.length>0;
-  const listenerLink=objectLink||self&&interrogative&&entries.some(({source,subject},i)=>{
+  const listenerLink=implicitPlan||objectLink||self&&interrogative&&entries.some(({source,subject},i)=>{
     if(subject!=='listener'||roleSpans[i].relative||!calendar?.(source.text).length)return false;
     const {predicate,groups}=roleSpans[i];
     return !!predicate&&contains(question,predicate)||

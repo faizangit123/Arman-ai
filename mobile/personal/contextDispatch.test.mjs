@@ -23,7 +23,7 @@ import {speechExpiry,remainingReply} from './replyDelivery.ts';
 
 const source=readFileSync(new URL('./App.tsx',import.meta.url),'utf8');
 const syntax=ts.createSourceFile('App.tsx',source,ts.ScriptTarget.Latest,true);
-const names=new Set(['followWeb','reminderProposal','processReminder','forgetDialogue','send','saveExchange','inspectCalendar','meetingDetail','respectLimits','resumeDraft','contactHandoff','submitReviewedAction','resumePhoneAction','runPhoneReads','checkpoint','calendarAccess','runResearchGroup','forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech','greet']);
+const names=new Set(['followWeb','reminderProposal','processReminder','forgetDialogue','send','saveExchange','inspectCalendar','meetingDetail','respectLimits','resumeDraft','contactHandoff','submitReviewedAction','resumePhoneAction','runPhoneReads','checkpoint','calendarAccess','runResearchGroup','forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech','queueCorrection','drainSpokenRequest','greet']);
 const handlers=[];
 function collect(node){
   if(ts.isFunctionDeclaration(node)&&names.has(node.name?.text))handlers.push(node.getText(syntax));
@@ -38,7 +38,7 @@ function conversation(){
   const noop=()=>{};
   const initial=reviseMission('Weather in Kochi tomorrow',undefined,undefined,'fixture','Pune',Date.now());
   const port={
-    ...edits,...quantities,conversationContext,localParticipant,independentCount,endOnlineSession:noop,readTools,semanticReads,proposeReadSpans,mixedReads,compoundPrompt,briefingField,groupRef:ref(null),allocationRef:ref(),chooseReadPlan:async()=>undefined,setPreviewRows:noop,
+    correctionLease:ref(null),nextSpokenRequest:ref(''),...edits,...quantities,conversationContext,localParticipant,independentCount,endOnlineSession:noop,readTools,semanticReads,proposeReadSpans,mixedReads,compoundPrompt,briefingField,groupRef:ref(null),allocationRef:ref(),chooseReadPlan:async()=>undefined,setPreviewRows:noop,
     ...meaning,discussionOnly,excludedLookup,quotedRequest,briefingReads,requestedReads,explicitBriefing,
     channelRun:ref(null),suggestedDevice:ref(null),proposedFact:ref(null),pendingReview:ref(null),eventReview:ref(null),eventDetails:ref(null),dictating:ref(false),
     reminderDraft:ref(null),blockedPhone:ref(null),awaitingContact:ref(null),checkingMessage:false,shownRoutine:ref(null),
@@ -2567,5 +2567,48 @@ test('a Hindi recall with a Latin actor never reaches forecast even on a conflic
     };
     assert.equal(await turn(q,proposal),'isolated local response');
     assert.deepEqual(calls,[]);
+  }
+});
+
+test('a pending time correction after a digression changes only the proposed alert and needs fresh review',async()=>{
+  const {port,answers}=conversation();
+  const base=new Date();base.setDate(base.getDate()+3);base.setHours(12,15,0,0);
+  const draft={body:'wash aprons',at:+base,key:'dialogue-'+Date.now()};
+  Object.assign(port,{missionRef:ref(null),journal:ref([{role:'model',receipt:{task:'Public research'}}]),
+    reminderDraft:ref(draft),actionReply:()=>undefined,
+    chooseReadPlan:async(_q,p)=>{
+      assert.ok(!JSON.stringify(p).includes(draft.body));
+      return JSON.stringify({operation:'edit',time:'shaam 7 baje',replacement:'',subject:''});
+    },scheduleReminder:()=>assert.fail('unapproved schedule')});
+  await port.resolveQuestion('Isko shaam 7 baje karna');
+  assert.equal(answers.at(-1).kind,'reminderReview');
+  assert.deepEqual({...port.reminderDraft.current},{...draft,at:base.setHours(19,0,0,0)});
+  const latest=port.reminderDraft.current;
+  port.chooseReadPlan=async()=>{port.handoffSequence.current++;return JSON.stringify({operation:'edit',time:'in 20 minutes',replacement:'',subject:''});};
+  await port.resolveQuestion('Move this in 20 minutes');
+  assert.equal(port.reminderDraft.current,latest);
+});
+test('spoken replacement waits for stop and unlock once and never crosses a changed task or voice session',async()=>{
+  for(const state of ['live','changed','muted','retired','expired','failed']){
+    const {port}=conversation();
+    const received=[];
+    let release;
+    Object.assign(port,{mode:ref('talk'),lock:ref(true),mutedRef:ref(false),restart:ref(),heard:ref(false),accepted:ref(false),
+      endSession:()=>{port.mode.current='off';},setPaused:()=>{},allowFollowUp:()=>{},resumeSession:()=>{},
+      interruptSpeech:()=>new Promise(done=>{release=done;}),performance:{now:()=>0},
+      run:async fn=>fn(),send:q=>received.push(q)});
+    const job=port.queueCorrection('user correction');
+    port.lock.current=false;
+    assert.equal(port.drainSpokenRequest(),true);
+    assert.deepEqual(received,[]);
+    if(state==='changed')port.reminderDraft.current={key:'new'};
+    if(state==='muted')port.mutedRef.current=true;
+    if(state==='retired')port.handoffSequence.current++;
+    if(state==='expired')port.performance.now=()=>8000;
+    release(state!=='failed');
+    await job;
+    assert.equal(port.drainSpokenRequest(),false);
+    assert.deepEqual(received,state==='live'?['user correction']:[]);
+    if(state==='failed')assert.equal(port.mode.current,'off');
   }
 });

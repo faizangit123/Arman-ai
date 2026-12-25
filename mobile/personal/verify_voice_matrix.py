@@ -6,6 +6,7 @@ import tempfile
 import time
 
 from verify_meeting import adb, call, device, package, read_test_screen, reduced_motion, shell
+from verification.home_reference import voice_disk
 from verify_voice_dock import bounds, check as standard_home
 
 
@@ -45,11 +46,14 @@ def check():
                 errors.append(name+" unavailable")
                 print(name,"missing Ready or controls",flush=True)
                 continue
+            expected_x, expected_y, diameter = voice_disk(name, width, height)
             results[name]=dock
+            if abs(dock[1][0]-expected_x)>2 or abs(dock[1][1]-expected_y)>3:
+                errors.append(name+" voice center")
             print(name, dock, flush=True)
             gap=min(118,round((min(width,480)-(36 if width<=360 else 48))*.324))
             for index,(x,y,w,h) in enumerate(dock):
-                target=[50,68,50][index]
+                target=[50,diameter,50][index]
                 if not (abs(w-target)<=1 and abs(h-target)<=1 and abs(y-dock[1][1])<=1 and
                         abs(x-width/2-(index-1)*gap)<=2 and 0<=x-w/2<x+w/2<=width and y+h/2<=height):
                     errors.append(name+" control "+str(index))

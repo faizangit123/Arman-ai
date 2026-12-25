@@ -11,21 +11,23 @@ export function editableReminder(row:NotificationRequest,now=Date.now()){
     typeof data.at!=='number'||data.at<=now||trigger?.type!=='date'||trigger.repeats===true||trigger.value!==data.at)return;
   return {key,at:data.at,body};
 }
-export function editRequest(text:string){
-  return text.length<=360&&/(?:\breminders?\b|रिमाइंडर|रिमाइन्डर)/iu.test(text)&&
+export function editRequest(text:string,pending=false){
+  return text.length<=360&&(pending||/(?:\breminders?\b|रिमाइंडर|रिमाइन्डर)/iu.test(text))&&
     !/["“”\n]|(?:^|\s)(?:don't|do not|never|mat|मत|नहीं)(?:\s|$)/iu.test(text);
 }
 // Ask for literal spans only. No schedule or private reminder content
 // is sent to a decoder. An edit is always a new review, never approval.
-export function editPrompt(text:string){
+export function editPrompt(text:string,pending=false){
   return {messages:[
-    {role:'system',content:'Is this a direct request to change one existing reminder? For a change, copy exact separate substrings from the request for its current subject, new time (including day or period), and new subject. Leave absent fields empty. For a question, refusal, other task, new reminder or multiple instructions choose other. /no_think'},
+    {role:'system',content:(pending?
+      'There is one unapproved reminder draft. Is this a correction to that draft? A change of time or subject may refer to it implicitly. For approval, cancellation, a new topic, an unrelated time or any uncertainty choose other.':
+      'Is this a direct request to change one existing reminder?')+' For a change, copy exact separate substrings from the request for its current subject, new time (including day or period), and new subject. Leave absent fields empty. For a question, refusal, other task, new reminder or multiple instructions choose other. /no_think'},
     {role:'user',content:text},
   ],format:{type:'object',additionalProperties:false,required:['operation','subject','time','replacement'],
     properties:{operation:{type:'string',enum:['other','edit']},subject:{type:'string'},time:{type:'string'},replacement:{type:'string'}}}};
 }
-export function editFields(text:string,raw?:string){
-  if(!raw||!editRequest(text))return;
+export function editFields(text:string,raw?:string,pending=false){
+  if(!raw||!editRequest(text,pending))return;
   try{
     const v=JSON.parse(raw);
     if(v.operation!=='edit'||Object.keys(v).length!==4||(!v.time&&!v.replacement))return;
@@ -46,4 +48,16 @@ export function proposeEdit(fields:NonNullable<ReturnType<typeof editFields>>,ro
   const body=fields.replacement||prior.body;
   if(!at||at<=now||body===prior.body&&at===prior.at)return;
   return {key:prior.key,body,at,replaces:prior};
+}
+
+/** A proposal replaces only a draft. It cannot approve, reschedule
+ * or fetch a notification. Preserve the original CAS precondition. */
+export function revisePending(draft:ReminderDraft,fields:NonNullable<ReturnType<typeof editFields>>,now=Date.now()){
+  if(draft.meeting||!draft.key||!draft.body.trim()||!draft.at||draft.at<=now)return;
+  const fold=(s:string)=>s.toLowerCase().normalize('NFC');
+  if(fields.subject&&!fold(draft.body).includes(fold(fields.subject)))return;
+  const at=fields.time?parseTime(fields.time,now,draft.at):draft.at;
+  const body=fields.replacement||draft.body;
+  if(!at||at<=now||!body.trim()||at===draft.at&&body===draft.body)return;
+  return {...draft,at,body};
 }

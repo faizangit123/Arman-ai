@@ -1,6 +1,6 @@
 # Open-web research and automatic voice answers
 
-**[Generation and memory](NATURAL_CONVERSATION.md#generation-and-memory)** Resolve what the speaker wants compared before searching. Preserve prices, dates, qualifications and source disagreement in spoken Hinglish. Do not replace a verified comparison with a generic status or infer a booking.
+**[Shared intelligence architecture](INTELLIGENCE.md#shared-intelligence-architecture)** Distinguish a remembered choice from a request to refresh it. Resolve the selected item locally, send only the required public query and preserve source qualifications through spoken follow-ups.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Follow a spoken comparison through current sources, evidence-backed synthesis, correction, opening the chosen URL and floating follow-up. Preserve the original question and source identity without narrating raw pages.
 

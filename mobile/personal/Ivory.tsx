@@ -178,9 +178,9 @@ type DockProps=Pick<Props,'write'|'photo'|'voice'|'busy'|'meter'|'session'|'inte
   speaking:boolean;paused?:boolean;kind:'home'|'result'|'compact';draft?:boolean;
 };
 export function VoiceDock(p:DockProps){
-  const {width}=useAssistantWindow();
+  const {width,height}=useAssistantWindow();
   const insets=useSafeAreaInsets();
-  const {dial,gap,content}=dockLayout(Math.min(480,width-insets.left-insets.right),p.kind);
+  const {dial,gap,content}=dockLayout(width-insets.left-insets.right,p.kind,height);
   const ctrl=controlState(!!p.session,p.speaking,!!p.paused,p.busy,p.interruptible);
   return <View style={[s.dock,{width:content,gap}]}>
     <Key icon={Camera} label="Open camera" press={p.photo} disabled={p.busy}/>

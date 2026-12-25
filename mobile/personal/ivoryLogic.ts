@@ -22,10 +22,11 @@ export function homeFrame(size:number,center:number,headerBottom:number,viewport
     2*Math.min(center-headerBottom,viewport-center+headerBottom)));
   return {side,frame,top:heroOffset(center,headerBottom,frame,viewport)};
 }
-export function dockLayout(width:number,kind:'home'|'result'|'compact'){
-  const nominal=kind==='home'?68:kind==='result'?64:58;
+export function dockLayout(width:number,kind:'home'|'result'|'compact',height?:number){
+  const nominal=kind==='home'?(height===undefined?68:homeMeasures(width,height).dial):kind==='result'?64:58;
   // Two 50dp side keys and the 1.5dp outline on either side of the rail.
   const dial=Math.max(48,Math.min(nominal,Math.floor(width-103)));
+  width=Math.min(width,480);
   const gutter=Math.min(width<=360?18:24,Math.max(0,Math.floor((width-103-dial-12)/2)));
   const content=Math.min(480,Math.max(0,width-2*gutter));
   const offset=Math.min(118,Math.round(content*.324));
@@ -37,7 +38,7 @@ export function stageSize(width:number,height:number,fontScale:number,session:bo
   const short=height<710||fontScale>1.35;
   const tiny=height<500;
   const rail=Math.min(width,480);
-  const {content:dock,dial}=dockLayout(rail,session&&hasCard?'result':'home');
+  const {content:dock,dial}=dockLayout(width,session&&hasCard?'result':'home',height);
   const measures={...homeMeasures(width,height),dial};
   const available=height-(tiny?136:short?200:248)-(hasCard&&!tiny?88:0)-Math.max(0,fontScale-1)*26;
   const size=Math.max(104,Math.floor(Math.min(measures.size,rail*1.11,600,available,session&&hasCard?height*(short?.33:.405):height*.79)));

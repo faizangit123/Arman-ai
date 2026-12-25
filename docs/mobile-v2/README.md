@@ -1,6 +1,6 @@
 # Android requirements and earlier V2 decisions
 
-**[Generation and memory](../NATURAL_CONVERSATION.md#generation-and-memory)** Resume Android work at shared recall and spoken delivery. A fresh question should survive a language change, interruption and return without retyping the task or repeating an action.
+**[Shared intelligence architecture](../INTELLIGENCE.md#shared-intelligence-architecture)** Use one model-led conversation path for speech, floating and keyboard turns. Preserve the current task and requested facts through changes in language or surface.
 
 **[Voice-first execution](../NATURAL_CONVERSATION.md#voice-first-execution)** Follow the [Android delivery plan](../../PLAN.md#next-android-delivery) and approved V6 references. Keep the microphone and companion primary and retain accessible typing. Advance the same verified task across surfaces.
 

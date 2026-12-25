@@ -1,6 +1,6 @@
 # Implementation batches and verification
 
-**[Generation and memory](NATURAL_CONVERSATION.md#generation-and-memory)** Change production behavior before another benchmark cycle. Compare the integrated 116 handler with the changed path and keep a separate unseen confirmation set. Break down lost evidence, weak generation, rejected good drafts and speech failures.
+**[Shared intelligence architecture](INTELLIGENCE.md#shared-intelligence-architecture)** Start with the production decision boundary. Compare changed behavior with integrated 120, then vary the model on the same path. Keep raw errors, wrong proposals, incomplete replies, lost drafts and speech failures separate.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Use the [delivery plan](../PLAN.md#next-android-delivery). Start from the first missing production link. Do not repeat a benchmark without a changed implementation or a specific new question. While a job runs, implement the next independent task or V6 surface.
 

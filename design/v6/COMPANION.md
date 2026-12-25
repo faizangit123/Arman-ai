@@ -1,6 +1,6 @@
 # Arman AI · V6 floating companion
 
-**[Generation and memory](../../docs/NATURAL_CONVERSATION.md#generation-and-memory)** Check a corrected multiword reply during floating handoff. Keep gaze reactive to touch and speech motion tied to playback. Clear the superseded phrase before resuming.
+**[Shared intelligence architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Retain the person and event through a floating follow-up. Keep gaze reactive to touch and align speaking motion to the current generated response.
 
 **[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Keep one animated mascot with responsive gaze, listening and speaking states. Drive gestures from the active task and actual playback. Cancel speech motion immediately on interruption.
 

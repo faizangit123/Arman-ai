@@ -1,6 +1,6 @@
 # Existing Android entry points
 
-**[Generation and memory](../NATURAL_CONVERSATION.md#generation-and-memory)** Pass the same turn, speaker preference and scoped task version from the microphone, floating companion and keyboard. Reject stale callbacks after interruption or handoff.
+**[Shared intelligence architecture](../INTELLIGENCE.md#shared-intelligence-architecture)** Pass the original utterance, language preference and scoped task versions from all entry points to the same decision owner. Never infer permission from the entry surface.
 
 **[Voice-first execution](../NATURAL_CONVERSATION.md#voice-first-execution)** Use the shared conversation and task context from every voice entry point. Preserve original arguments and permissions through foreground changes, including during a spoken correction.
 

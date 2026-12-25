@@ -1,6 +1,6 @@
 # Android comparison and acceptance
 
-**[Generation and memory](../../../../docs/NATURAL_CONVERSATION.md#generation-and-memory)** Compare a single fact and a full corrected answer at compact size and large text. Verify the voice button, caption bounds, interruption control and mascot remain usable.
+**[Shared intelligence architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Verify the correction retains both requested details at compact size and large text. Keep the caption, stop control and mascot visible throughout the reply.
 
 **[Voice-first execution](../../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Confirm a complete voice journey reaches a verified result, a correction updates the right task and an interruption prevents late speech. Record actual evidence separately from preview behavior.
 

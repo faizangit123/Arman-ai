@@ -1,6 +1,6 @@
 # V6 Android implementation notes
 
-**[Generation and memory](../../docs/NATURAL_CONVERSATION.md#generation-and-memory)** Review the compact dock and a complete generated correction on the same build. Capture the active model, spoken range and interruption outcome separately. Keep physical speech verification open.
+**[Shared intelligence architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Verify the revised compact dock and a naturally generated multi-part response on the same build. Keep physical playback, actual loaded model and interruption evidence separate.
 
 **[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Carry the same task and approved response through app, floating assistant and return. Preserve interruption, voice preference and privacy. Use a supported in-app fallback when overlays are unavailable.
 

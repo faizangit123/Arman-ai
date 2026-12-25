@@ -1,6 +1,6 @@
 # Install Arman
 
-**[Generation and memory](NATURAL_CONVERSATION.md#generation-and-memory)** Record the exact model loaded after cold start and restart. Test a corrected multi-part question and a spontaneous Hinglish explanation with the PC off. Separate emulator evidence from physical playback.
+**[Shared intelligence architecture](INTELLIGENCE.md#shared-intelligence-architecture)** Verify the selected multilingual model is actually loaded after restart with the PC off. Measure first speech and sustained performance. Check a corrected plan and an unrelated question that must never reach a device action.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Verify the installed edition, active model and actual voice. Exercise a corrected reminder after restart and an authorized handoff. Document unavailable device or audio evidence explicitly.
 

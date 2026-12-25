@@ -1,6 +1,6 @@
 # Android V2 acceptance checks
 
-**[Generation and memory](../NATURAL_CONVERSATION.md#generation-and-memory)** Use unseen compound questions and corrections after a language switch. Verify all requested details, natural phrasing, heard audio, interruption and no duplicate effects. Score an accurate English fallback separately from fluent Hinglish.
+**[Shared intelligence architecture](../INTELLIGENCE.md#shared-intelligence-architecture)** Verify zero unintended adapter calls during recall, complete corrected events after digressions, and useful multiword speech on unseen bilingual turns. Report English fallbacks separately.
 
 **[Voice-first execution](../NATURAL_CONVERSATION.md#voice-first-execution)** Require one corrected reminder after restart, a live result with its exact source and an interruption that stops audio. Record actual observed app, floating and return states against the V6 matrix.
 

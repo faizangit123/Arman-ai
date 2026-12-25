@@ -1,6 +1,6 @@
 # V6 character production files
 
-**[Generation and memory](../../../docs/NATURAL_CONVERSATION.md#generation-and-memory)** Validate motion with generated Hinglish, corrected names and pauses. Use existing studio assets and native rendering without baking dialogue into the art.
+**[Shared intelligence architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Exercise the native mascot with generated responses of different lengths, pauses and interrupted corrections. Keep dialogue independent of the studio assets.
 
 **[Voice-first execution](../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Use approved studio references to inspect live states. Separate mock content from production outcomes and keep example dialogue out of prompts and reply logic.
 

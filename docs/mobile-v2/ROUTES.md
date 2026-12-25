@@ -1,6 +1,6 @@
 # Android route and state map
 
-**[Generation and memory](../NATURAL_CONVERSATION.md#generation-and-memory)** Route an implicit edit through the active task context and normal review. Avoid requiring the speaker to repeat the task category. Use one delivery owner across native, floating and in-app returns.
+**[Shared intelligence architecture](../INTELLIGENCE.md#shared-intelligence-architecture)** Keep memory questions on a read-only route. Validate an actual operation and target before dispatch. Missing or contradictory arguments trigger clarification, never a different tool.
 
 **[Voice-first execution](../NATURAL_CONVERSATION.md#voice-first-execution)** Keep conversation free of unnecessary tool planning. When a task needs an app, file or website, confirm the destination actually opened before transferring the active turn to an allowed floating surface.
 

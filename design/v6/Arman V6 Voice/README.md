@@ -1,6 +1,6 @@
 # Arman AI · V6 Voice
 
-**[Generation and memory](../../../docs/NATURAL_CONVERSATION.md#generation-and-memory)** Use generated Hinglish with names and corrected dates to check spoken ranges. Halt old captions and playback together on interruption. Keep the final phrase audible once.
+**[Shared intelligence architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Use actual playback ranges for captions and mascot speech. Verify complete Hinglish sentences after a correction and silence late callbacks from the old turn.
 
 **[Voice-first execution](../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Begin speech with approved text and advance captions using actual playback. Check natural phrasing, genuine interruptions and follow-up continuity with the same voice across surfaces.
 
