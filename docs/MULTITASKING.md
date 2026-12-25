@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-For [ROUTE-16–17](INTELLIGENCE.md#spoken-answers-and-task-execution), replace the single active reminder assumption with per-task identities, local source spans, revisions and receipts. Parse natural Hinglish connectors and pauses. Resolve the intended task before editing. Run independent reads concurrently within device and provider budgets. Pause only the ambiguous step. Keep unrelated research alive during a correction. Record confirmed, cancelled, blocked and pending tasks separately across restart.
+Continue the existing multiple-draft path in [ROUTE-22](INTELLIGENCE.md#answer-quality-and-task-recovery). Reproduce cold clarification and compare with warm execution. Keep stop responsive during model loading. Preserve local task identifiers, original subject spans, time, ordering and approval on recovery. A correction or cancellation may affect only the intended draft. Verify surviving reminders against Android, reopen edited copies and report a declined viewer separately from a successful save.
 
 Exercise a flight comparison, a presentation edit, an authorized message and a price lookup together. Change only the flight time by voice. Verify bounded concurrency, independent receipts, interruption, restart and an accurate spoken summary.
 

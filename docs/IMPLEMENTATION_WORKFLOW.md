@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Continue from revision 149 with [ROUTE-12–17](INTELLIGENCE.md#spoken-answers-and-task-execution). Advance multilingual task handling and verified effects while model comparisons or builds run. Reuse unchanged evidence. Save a short comparison showing the input class, affected production path, outcome and remaining limitation. Never infer answer quality from test volume.
+Use revision 163 as the source baseline for [ROUTE-18–23](INTELLIGENCE.md#answer-quality-and-task-recovery). Start at the first traceable lost answer. Compare a supported case with a contrary or prohibited one, then evaluate unseen turns through the whole handler. Record delivery and error counts separately from unit tests. Continue independent memory and task work while builds run. Rebuild both Android editions from stable inputs and label hardware or provider gaps explicitly.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Use the [delivery plan](../PLAN.md#next-android-delivery). Start from the first missing production link. Do not repeat a benchmark without a changed implementation or a specific new question. While a job runs, implement the next independent task or V6 surface.
 

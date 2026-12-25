@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep provider diagnostics, model comparisons, caches, weights, SDK and emulator files on D. Reuse verified local files before downloading candidates. Keep keys, private speech, raw personal conversations, test models and signed builds outside the repository. Publish only redacted, approved measurements.
+Keep model files, offline comparison snapshots, builds, SDKs, emulator images and caches on D. Preserve the existing reference model and release catalogue. Separate synthetic host runs from physical listener evidence. Check source parity after rebuilding revision 159 packages. Keep raw private prompts, credentials and signed artifacts outside Git.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Preserve the 108, 116, 120 and 136 source snapshots, completed model diagnostics, dependencies, builds, SDK, emulator and caches on D. Reuse verified files and keep weights, local reports and signed artifacts outside the public repository.
 

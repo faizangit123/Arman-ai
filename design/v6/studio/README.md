@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use the same character timing checks for online and offline playback. Review pauses, code switching and interrupted partial summaries against recorded playback times. Keep synthetic timing distinct from observed speech.
+Review character continuity across cold startup, natural Hinglish, a corrected answer and an interrupted document handoff. Compare the rig with actual audible timing. Keep generated or simulated timings out of physical listener evidence.
 
 Test the ribbon, idle movement, touch gaze, expressive speaking and floating transition with real generated audio. Keep animation reusable across unfamiliar phrases and task domains.
 

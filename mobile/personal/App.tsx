@@ -1,7 +1,7 @@
 import {normalizeTurn,spokenLocale} from './companionLogic';
 import {OfflineLanguagePanel,OfflineVoicePanel} from './OfflineLanguagePanel';
 import {matchesModel} from './offlineLanguage';
-import {companionTurn} from './companionTurn';
+import {companionTurn,stageRevision} from './companionTurn';
 import {SearchHandoff,handoffStatus,readHandoff,type TravelHandoff} from './travelHandoff';
 import {tripAction,sameTrip,type TripDesk,type Journey,type TripAction} from './tripCheckout';
 import {availabilityQuestion} from './tripLanguage';
@@ -40,7 +40,7 @@ import {agendaChoice} from './agendaChoice';
 import {repeatingReminder} from './repeatingReminder';
 import {pendingScheduleCheck,reconcileSchedule} from './scheduleRecovery';
 import {editRequest,editFields,editPrompt,proposeEdit,editableReminder,revisePending} from './reminderEdit';
-import {noteWithReminder,reminderTurn,reviewedReminder,sameReminder,type ReminderDraft} from './reminderDialogue';
+import {reminderTarget,revisedDraft,restorePeers,reminderEditTurn,noteWithReminder,reminderTurn,reviewedReminder,sameReminder,type ReminderDraft} from './reminderDialogue';
 import {isSetupStage,nextSetupStep,previousSetupStep} from './setupPath';
 import {PreparedReply} from './PreparedReply';
 import {isThreadReply,maySubmit} from './replyReview';
@@ -369,18 +369,37 @@ function Assistant({desk}:{desk?:TripDesk}) {
     Animated.timing(playbackMeter,{toValue:0,duration:265,useNativeDriver:true,isInteraction:false}).start();
   }
   const reminderDraft=useRef<ReminderDraft|null>(null);
+  // Only the focused item may enter the existing approval port. Every
+  // other reminder is an unscheduled local draft with its own identity.
+  const reminderPeers=useRef<ReminderDraft[]>([]);
+  function focusReminder(shown:ReminderDraft){
+    const peers=reminderPeers.current;
+    const prior=reminderDraft.current;
+    if(!prior||!peers.includes(shown)||prior.meeting||prior.replaces||blockedPhone.current||uncheckedSchedule.current)return false;
+    reminderPeers.current=peers.map(row=>row===shown?prior:row);
+    reminderDraft.current=shown;
+    redrawReview(n=>n+1);
+    return true;
+  }
+  function advanceReminder(){
+    reminderDraft.current=reminderPeers.current.shift()??null;
+    redrawReview(n=>n+1);
+  }
   const concurrentReview=useRef<{turn:number;draft:ReminderDraft|null;dirty:boolean}|null>(null);
   const [,redrawReview]=useState(0);
-  function changeConcurrentReview(shown:ReminderDraft,at:number|null){
+  function changeConcurrentReview(shown:ReminderDraft,at:number|null,source?:string){
     const owner=concurrentReview.current;
-    if(!owner||owner.turn!==handoffSequence.current||owner.draft!==shown||shown!==reminderDraft.current||
+    if(!owner||owner.turn!==handoffSequence.current||owner.draft!==reminderDraft.current||shown!==reminderDraft.current&&!reminderPeers.current.includes(shown)||
         silenceReply.current||temporary||AppState.currentState!=='active'||shown.meeting||shown.replaces||
         at!==null&&(!Number.isSafeInteger(at)||at<=Date.now()))return false;
     // This channel edits an unscheduled draft only. It has no confirmation
     // path and no access to the public read controllers or their terms.
-    owner.draft=at===null?null:{...shown,at};
+    const next=at===null?null:revisedDraft(shown,at,source);
+    if(shown===reminderDraft.current){
+      if(next)reminderDraft.current=next;else advanceReminder();
+      owner.draft=reminderDraft.current;
+    }else reminderPeers.current=reminderPeers.current.flatMap(row=>row!==shown?[row]:next?[next]:[]);
     owner.dirty=true;
-    reminderDraft.current=owner.draft;
     redrawReview(n=>n+1);
     void persistConversation(journal.current,true).catch(()=>{
       if(owner.turn===handoffSequence.current)setHistoryWarning('Reminder change could not be saved.');
@@ -882,8 +901,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
         return observed({kind:'status',task:'Trip planning',state:'paused'});
       }
       const prior=allocationRef.current;
-      let quantities=combined||lookup||candidate?undefined:allocationPlan(question,prior);
-      const flexible=!combined&&!candidate&&!lookup&&!quantities?semanticReads(question,mixed):undefined;
+      const graph=!combined&&!candidate&&!lookup?semanticReads(question,mixed):undefined;
+      let quantities=combined||lookup||candidate||graph?.boundReview?undefined:allocationPlan(question,prior);
+      const flexible=quantities?undefined:graph;
       // Offer only a self-contained public utterance before starting
       // the local decoder. The provider gets neither the listener journal
       // nor a tool callback. Recheck ownership before and after TTS setup.
@@ -1000,14 +1020,32 @@ function Assistant({desk}:{desk?:TripDesk}) {
         if(!combined||decision==='clarify'||!candidate&&!flexible&&decision!==undefined&&decision!=='independent')return observed({kind:'clarification',field:'which checks can run independently'});
         if(groupRef.current?.rows.some(row=>!answered(row)))
           return observed({kind:'clarification',field:'whether to resume or clear unfinished research'});
+        if(combined.document){
+          if(temporary||pendingReview.current||reminderDraft.current||eventReview.current||blockedPhone.current||
+              workspaceSession.uncertain||!same())return interruptedControl('Workspace');
+          const review=stageRevision(workspaceSession,combined.document);
+          if(!review)return observed({kind:'clarification',field:'existing document draft to finish or discard'});
+          redrawReview(n=>n+1);
+          const fact:Observation={kind:'clarification',field:'approval to save a separate document copy'};
+          setPlanning(false);
+          if(combined.group.rows.length){
+            const summary=await runResearchGroup(combined.group,[]);
+            if(focus.turn===handoffSequence.current&&!silenceReply.current&&workspaceSession.review===review&&
+               review.expires>Date.now())additional.current.push(fact);
+            return summary;
+          }
+          event.current={task:'Workspace',outcome:'Waiting for review'};
+          return observed(fact);
+        }
         const pending=combined.review;
         if(pending){
           if(temporary||reminderDraft.current||blockedPhone.current||pendingReview.current||eventReview.current||
-              !pending.at||pending.at<=Date.now()||!pending.body)return interruptedControl('Reminder');
+              reminderPeers.current.length||uncheckedSchedule.current||pending.at!==undefined&&pending.at<=Date.now()||!pending.body)return interruptedControl('Reminder');
           // Persist the review with the read set. A restart may restore an
           // unfinished draft but can never treat it as confirmation.
           reminderDraft.current=pending;
-          rememberGroup(combined.group);
+          reminderPeers.current=combined.reviews?.slice(1)??[];
+          if(combined.group.rows.length)rememberGroup(combined.group);
           await persistConversation(journal.current,true);
           if(!same()||reminderDraft.current!==pending)return retire('Reminder');
         }
@@ -1016,24 +1054,24 @@ function Assistant({desk}:{desk?:TripDesk}) {
         if(owner)concurrentReview.current=owner;
         let result:string;
         try{
-          result=await runResearchGroup(combined.group,combined.phone);
+          if(combined.group.rows.length)result=await runResearchGroup(combined.group,combined.phone);
+          else if(combined.phone.length)result=await runPhoneReads('',combined.phone,false);
+          else result=observed({kind:'status',task:'Reminder drafts',state:'awaiting individual review'});
         }finally{
           if(owner&&concurrentReview.current===owner)concurrentReview.current=null;
         }
         if(owner&&reminderDraft.current===owner.draft&&focus.turn===handoffSequence.current&&
             !silenceReply.current&&AppState.currentState==='active'){
-          const current=owner.draft;
-          if(current?.at&&current.at>Date.now()){
-            additional.current.push({kind:'reminderReview',body:current.body,
-              when:new Date(current.at).toLocaleString('en-IN'),changed:owner.dirty});
-            event.current.outcome+=' · Reminder awaiting review';
-          }else if(current){
-            additional.current.push({kind:'clarification',field:'future reminder time'});
-            event.current.outcome+=' · Reminder time expired';
-          }else{
-            additional.current.push({kind:'status',task:'Reminder',state:'draft discarded'});
-            event.current.outcome+=' · Reminder discarded';
+          const active=[...owner.draft?[owner.draft]:[],...reminderPeers.current];
+          for(const current of active){
+            if(current.at&&current.at>Date.now()){
+              additional.current.push({kind:'reminderReview',body:current.body,
+                when:new Date(current.at).toLocaleString('en-IN'),changed:(current.revision??0)>1});
+            }else additional.current.push({kind:'clarification',field:'future reminder time for '+current.body});
           }
+          const discarded=(combined.reviews?.length??1)-active.length;
+          if(discarded)additional.current.push({kind:'status',task:'Reminder',state:'draft discarded'});
+          event.current.outcome+=' · '+active.length+' reminders awaiting review';
         }
         if(combined.unresolved?.length&&focus.turn===handoffSequence.current&&!silenceReply.current){
           event.current.outcome='Partial · clarification required';
@@ -1218,6 +1256,14 @@ function Assistant({desk}:{desk?:TripDesk}) {
         const context=proposal?.independent?undefined:trip;
         const selection=await inferMission(question,context?.tools??[],token.signal);
         if(!same())return retire();
+        // The specialist can reject a broad registry guess. A dialogue
+        // decision never carries tool authority, even with stray slot data.
+        if(selection.selection?.outcome==='dialogue'&&selection.selection.evidence?.trim()&&
+           question.includes(selection.selection.evidence)&&!context&&!item&&!sheet&&!report&&scope==='open'&&
+           !focus.listener?.length&&!requestedReads(question).length&&!requestedDevice(question)){
+          purpose='story';
+          return await converse(resolveRegister(question,selection.selection.language),false,true);
+        }
         if(missionTurn(question,context,selection.selection))return runMission(question,selection,proposal?.independent?null:context);
         return observed({kind:'clarification',field:'trip or forecast details'});
       }
@@ -1237,7 +1283,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
         if(plan.reason==='stale scope')return retire('Local interpretation');
         const detached=!!(trip||item||sheet||report)&&
           (plan.reason==='no comparison requested'||plan.reason==='unsupported plan scope'||discussionOnly(question));
-        return await converse(register,detached);
+        return await converse(register,detached,plan.reason==='unsupported plan scope'||multipleClauses(question));
       }
     }finally{
       if(webRun.current===token){webRun.current=null;stopWebMonitor();}
@@ -2216,7 +2262,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
     const sequence=handoffSequence.current;
     const clauses:{fact:Observation;phrase:string;until:number}[]=[];
     const facts=[data,...additional.current];
-    const independent=(fact:Observation)=>fact.kind==='source'||fact.kind==='detail'&&fact.field==='time'||
+    const hasReviews=facts.some(f=>f.kind==='reminderReview');
+    const independent=(fact:Observation)=>hasReviews&&(fact.kind==='reminderReview'||fact.kind==='failure'||
+      fact.kind==='status'&&fact.task==='Reminder drafts')||fact.kind==='source'||fact.kind==='detail'&&fact.field==='time'||
       (fact.kind==='summaryCount'||fact.kind==='status')&&fact.checked!==undefined;
     const partial=()=>{
       partialSpeech.current='Partial spoken result · Check the remaining task details';
@@ -2840,7 +2888,13 @@ function Assistant({desk}:{desk?:TripDesk}) {
         const pending=concurrentReview.current?.draft;
         if(e.isFinal&&pending&&!playback.current&&awaitingWebCorrection()&&!approval&&
             !pendingReview.current&&!eventReview.current&&!outboundLimits(phrase)&&!stopPhrase(phrase,'')){
-          const next=reminderTurn(phrase,pending);
+          if(reminderPeers.current.length){
+            const change=reminderEditTurn(phrase,[pending,...reminderPeers.current]);
+            if(change&&changeConcurrentReview(change.draft,change.at,change.source)){
+              heardDuringPlayback.current='';return;
+            }
+          }
+          const next=reminderPeers.current.length?undefined:reminderTurn(phrase,pending);
           if(next?.kind==='collect'&&next.draft.key===pending.key&&next.draft.body===pending.body&&
               next.draft.at&&next.draft.at!==pending.at&&changeConcurrentReview(pending,next.draft.at)){
             heardDuringPlayback.current='';return;
@@ -3112,7 +3166,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
           setHistoryWarning('Schedule unavailable · Reopen Reminders to review the current alert');
         }
       }
-      reminderDraft.current=restoredReminder;
+      reminderPeers.current=restorePeers(session.reminderPeers,session.reminderDraft?.key??uncheckedSchedule.current?.key);
+      reminderDraft.current=restoredReminder??(uncheckedSchedule.current?null:reminderPeers.current.shift()??null);
       agendaList.current=Array.isArray(session.agendaList)?session.agendaList.slice(0,40):[];
       setChat(journal.current);setTurns(journal.current);
       setGmailGoal(typeof session.mailGoal==='string'?session.mailGoal:'');eventDetails.current=session.details??null;meetingId.current=meetingId.current??session.meeting??null;
@@ -3485,7 +3540,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     await rememberBlocked(null);
     const action=pending.action;
     if(action.kind==='recipient')awaitingContact.current=null;
-    if(action.kind==='reminder'&&action.reminder.key===reminderDraft.current?.key)reminderDraft.current=null;
+    if(action.kind==='reminder'&&action.reminder.key===reminderDraft.current?.key)advanceReminder();
     if(action.kind==='meetingLead'&&action.previousKey===reminderDraft.current?.key)reminderDraft.current=null;
     if(action.kind==='callReview'||action.kind==='smsReview')showReview(null);
     event.current={task:pending.access,outcome:'Cancelled'};
@@ -3997,6 +4052,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     uncheckedSchedule.current=null;
     setScheduled(rows);
     if(result.state==='continue')reminderDraft.current=result.draft;
+    else if(reminderPeers.current.length)advanceReminder();
     await persistConversation(journal.current,true);
     if(turn!==handoffSequence.current||silenceReply.current||AppState.currentState!=='active')return '';
     if(result.state==='confirmed'){
@@ -4745,7 +4801,11 @@ function Assistant({desk}:{desk?:TripDesk}) {
       event.current={task:'Reminder',outcome:'Waiting for details'};
       if(reminder.kind==='approve'&&(!reminderDraft.current||!sameReminder(reminderDraft.current,reminder.draft)))return reminderProblem('interrupted');
       const revision=handoffSequence.current;
-      if(reminder.kind==='cancel'){reminderDraft.current=null;event.current.outcome='Draft discarded';return observed({kind:'status',task:'Reminder',state:'draft discarded'});}
+      if(reminder.kind==='cancel'){
+        if(!reminderDraft.current||!sameReminder(reminderDraft.current,reminder.draft))return reminderProblem('interrupted');
+        advanceReminder();
+        if(!temporary)await persistConversation(journal.current,true);
+        event.current.outcome='Draft discarded';return observed({kind:'status',task:'Reminder',state:'draft discarded'});}
       if(reminder.draft.meeting&&reminder.draft.body!==reminder.draft.meeting.title)
         return reminderProblem();
       if(reminder.draft.meeting&&reminder.draft.at){
@@ -4757,28 +4817,30 @@ function Assistant({desk}:{desk?:TripDesk}) {
       }else reminderDraft.current=reminder.draft;
       if(reminder.kind==='approve'){
         const {meeting,body,key}=reminder.draft,at=reminder.draft.at!;
-        const spec={body,at,key:meeting?alertKey(meeting,at):key,meeting,...reminder.draft.replaces?{replaces:reminder.draft.replaces}:{}};
+        const spec={...reminder.draft,body,at,key:meeting?alertKey(meeting,at):key,meeting,...reminder.draft.replaces?{replaces:reminder.draft.replaces}:{}};
         reminderDraft.current=spec;
         const current=()=>reminderDraft.current===spec&&revision===handoffSequence.current&&
           !silenceReply.current&&AppState.currentState==='active';
         try{
           if(!temporary)await persistConversation(journal.current,true);
           if(!current())return interruptedControl('Reminder');
-          await scheduleReminder(spec,current);
+          await scheduleReminder({body:spec.body,at:spec.at,key:spec.key,meeting:spec.meeting,replaces:spec.replaces},current);
           if(!current())return interruptedControl('Reminder');
         }
         catch(error){
           if(meeting&&error instanceof MeetingChanged)return reviewMovedMeeting({...spec,meeting});
           throw error;
         }
-        reminderDraft.current=null;
+        advanceReminder();
         if(!temporary)await persistConversation(journal.current);
         if(revision!==handoffSequence.current||AppState.currentState!=='active'||silenceReply.current)return '';
         event.current={task:meeting?'Meeting reminder':'Reminder',outcome:'Reminder verified'};
         void Notifications.getAllScheduledNotificationsAsync().then(setScheduled).catch(()=>{});
         return observed({kind:'reminder',status:'verified',receipt:spec.key,when:new Date(spec.at).toLocaleString('en-IN')});
       }
-      return reminderProposal(reminder.draft,!!reminder.draft.replaces);
+      if(!temporary&&reminder.draft.origin)await persistConversation(journal.current,true);
+      if(revision!==handoffSequence.current||silenceReply.current||reminderDraft.current!==reminder.draft)return '';
+      return reminderProposal(reminder.draft,!!reminder.draft.replaces||(reminder.draft.revision??0)>1);
   }
   async function saveStudioReminder(spec:ReminderSpec){
     const revision=handoffSequence.current;
@@ -4865,6 +4927,28 @@ function Assistant({desk}:{desk?:TripDesk}) {
         if(current()&&details)setPreviewRows(details);
         return observed(fact);
       }
+  }
+  async function reviewCopy(review:NonNullable<typeof workspaceSession.review>,save:boolean){
+    const turn=handoffSequence.current;
+    const current=()=>handoffSequence.current===turn&&!silenceReply.current&&AppState.currentState==='active';
+    const result=await companionTurn(workspaceSession,{workspace:save?'saveCopy':'discardCopy',review},
+      locale==='en-IN-x-hinglish',current).catch(()=>undefined);
+    redrawReview(n=>n+1);
+    if(!current())return '';
+    if(!result)return observed({kind:'failure',task:'Document copy',state:'unverified'});
+    if(result.details)setPreviewRows(result.details);
+    const fact=result.fact;
+    event.current={task:'Workspace',outcome:fact.kind==='fileCopy'?'Copy checked':fact.kind==='failure'?fact.state:'Review closed'};
+    const saved=workspaceSession.saved;
+    if(save&&review.viewer&&fact.kind==='fileCopy'&&saved&&saved.checksum===fact.receipt&&
+       workspaceSession.last===review.draft&&review.expires>Date.now()){
+      const view=await companionTurn(workspaceSession,{workspace:'viewCopy',saved},false,current).catch(()=>undefined);
+      redrawReview(n=>n+1);
+      if(!current())return '';
+      additional.current.push(view?.fact??{kind:'failure',task:'Android viewer',state:'unverified'});
+      event.current.outcome+=view?.fact.kind==='handoff'?' · Android handoff':' · Viewer unverified';
+    }
+    return observed(fact);
   }
   async function workspaceControl(workspace:'choose'|'forget'){
     return await workspaceRequest({workspace})??observed({kind:'failure',task:'Workspace',state:'unverified'});
@@ -4996,6 +5080,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
       offer(null);
     }
     if(freeToPlan&&!temporary&&!photoUri&&!pickPhoto){
+      if(workspaceSession.review&&workspaceSession.pending===workspaceSession.review.draft&&
+         workspaceSession.review.expires>Date.now()&&/^(?:discard draft|cancel edit|discard edit)[.!]*$/iu.test(question.trim()))
+        return reviewCopy(workspaceSession.review,false);
       if(!searchRef.current&&missionRef.current&&/^(?:forget|clear|discard) (?:the |my )?(?:weather plan|travel plan|active plan)[.!?]*$/i.test(question.trim())){
         if(!await forgetPlan())return interruptedControl('Active plan');
         return observed({kind:'status',task:'Active plan',state:'cleared'});
@@ -5135,7 +5222,37 @@ function Assistant({desk}:{desk?:TripDesk}) {
     // A pending draft disables free planning. Allow a correction after
     // a digression without turning a late yes into authorization.
     const waiting=reminderDraft.current;
-    if(waiting?.at&&!waiting.meeting&&!interpreted&&!temporary&&!blocked&&!pendingReview.current&&
+    if(waiting&&reminderPeers.current.length&&!temporary&&!blocked&&!pendingReview.current&&!eventReview.current&&
+        !dictating.current&&!checkingMessage&&!awaitingContact.current&&!interpreted){
+      const all=[waiting,...reminderPeers.current];
+      const edit=reminderEditTurn(question,all);
+      if(edit){
+        if(edit.draft!==waiting&&!focusReminder(edit.draft))return interruptedControl('Reminder');
+        return processReminder(edit.at===null?{kind:'cancel',draft:edit.draft}:
+          {kind:'collect',draft:revisedDraft(edit.draft,edit.at,edit.source)});
+      }
+      // Selecting an individual card by voice can request review. The
+      // explicit confirmation surface must still show this revision,
+      // subject and timestamp before the scheduling port receives it.
+      const selected=reminderTarget(question,all);
+      if(selected&&/^(?:please\s+)?(?:review|confirm|schedule)\s+(?:the\s+)?[\p{L}\p{M}\p{N} ]+\s+reminder[.!]?$/iu.test(question.trim())&&
+          !/\b(?:not|don't|never|all|both|if|and|or|except|unless|without|cancel|instead|change|mat|nahi|aur)\b|नहीं|मत |और|अगर|दोनों/iu.test(question)){
+        if(selected!==waiting&&!focusReminder(selected))return interruptedControl('Reminder');
+        if(!selected.at||selected.at<=Date.now()||!selected.body.trim()||/\breview\b/iu.test(question))
+          return reminderProposal(selected,(selected.revision??0)>1);
+        const captured={...selected};
+        const consent=await confirm([selected.body,new Date(selected.at).toLocaleString()].join(' · '));
+        if(!consent||entryTurn!==handoffSequence.current||reminderDraft.current!==selected||
+           blockedPhone.current||pendingReview.current||eventReview.current||silenceReply.current||
+           AppState.currentState!=='active'||!sameReminder(selected,captured))return interruptedControl('Reminder');
+        return reminderControl(selected,'approve');
+      }
+      // No unscoped “yes” may pick a draft or modify its siblings.
+      const direct=reminderTurn(question,waiting);
+      if(direct||actionReply(question)||selected)
+        return observed({kind:'clarification',field:'which reminder to review'});
+    }
+    if(waiting?.at&&!reminderPeers.current.length&&!waiting.meeting&&!interpreted&&!temporary&&!blocked&&!pendingReview.current&&
        !eventReview.current&&!eventDetails.current&&!dictating.current&&!checkingMessage&&!awaitingContact.current&&
        !offerRef.current&&!searchRef.current&&!missionRef.current&&!productRef.current&&!photoUri&&!pickPhoto&&
        !actionReply(question)&&editRequest(question,true)&&
@@ -5908,7 +6025,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     const reviewVersion=reviewStore.version();
     const checkpoint=JSON.stringify({turns:rows,allocation:restoreAllocation(allocationRef.current),search:searchRef.current,parkedTrip:parkedTrip.current,travelHandoff:lastLaunch.current,newsReport:newsRef.current,webReport:webRef.current,researchGroup:groupRef.current,mailGoal:mailboxGoalRef.current,details:eventDetails.current,meeting:meetingId.current,offer:offerRef.current,
       eventReview:eventReview.current,proposedFact:proposedFact.current,inbox:inbox.current,selectedEmail:selectedEmail.current,whatsapp:whatsList.current,dictating:dictating.current,messageSource:lastMessageSource.current,previewKey:selectedPreview.current,
-      agendaList:agendaList.current,reminderDraft:reminderDraft.current,uncheckedSchedule:uncheckedSchedule.current,recipient:awaitingContact.current,choices:choices.current});
+      agendaList:agendaList.current,reminderDraft:reminderDraft.current,reminderPeers:reminderPeers.current,uncheckedSchedule:uncheckedSchedule.current,recipient:awaitingContact.current,choices:choices.current});
     try{
       await conversationWrites.write(()=>{
         if(reviewVersion!==reviewStore.version())throw Error('Superseded review checkpoint');
@@ -6183,7 +6300,46 @@ function Assistant({desk}:{desk?:TripDesk}) {
         onPress={()=>void run(()=>memoryDecision(memoryCard,true))}/>
       <Button disabled={busy} title="Cancel" onPress={()=>void run(()=>memoryDecision(memoryCard,false))}/>
     </View>}
-    {currentReminder && <View style={s.proposal}><Text style={d.section}>{currentReminder.replaces?'Review reminder change':'Reminder'}</Text>
+    {workspaceSession.returned&&workspaceSession.returned.saved===workspaceSession.saved&&!workspaceSession.pending&&
+      workspaceSession.returned.expires>Date.now()&&!temporary&&((receipt:NonNullable<typeof workspaceSession.returned>)=>
+      <View style={s.proposal}>
+        <Text style={d.section}>Verified copy</Text>
+        <Text selectable style={s.message}>{receipt.folder} · {receipt.saved.name}</Text>
+        <Text style={d.subtitle}>{receipt.viewer==='handoff'?'Viewer launch accepted':receipt.viewer==='unverified'?
+          'Viewer launch unverified':receipt.viewer==='pending'?'Viewer waiting':'Saved separately'}</Text>
+        <Button title="Open verified copy" disabled={busy} onPress={()=>{void run(async()=>{
+          if(receipt!==workspaceSession.returned||receipt.expires<=Date.now())return interruptedControl('Document copy');
+          return await workspaceRequest({workspace:'viewCopy',saved:receipt.saved})??
+            observed({kind:'failure',task:'Android viewer',state:'unverified'});
+        });}}/>
+        <Button title="Dismiss" disabled={busy} onPress={()=>{
+          if(workspaceSession.returned===receipt){workspaceSession.returned=undefined;redrawReview(n=>n+1);}
+        }}/>
+      </View>)(workspaceSession.returned)}
+    {workspaceSession.review&&workspaceSession.review.draft===workspaceSession.pending&&
+      workspaceSession.review.expires>Date.now()&&!temporary&&((review:NonNullable<typeof workspaceSession.review>)=>
+      <View style={s.proposal}>
+        <Text style={d.section}>Review a separate copy</Text>
+        <Text style={s.message}>{review.draft.source} · Workspace</Text>
+        <Text selectable style={s.message}>{review.draft.body}</Text>
+        <Text style={d.subtitle}>The original stays unchanged.</Text>
+        <Button title={review.viewer?'Save copy and open in viewer':'Save copy'} disabled={busy||!!workspaceSession.uncertain}
+          onPress={()=>{void run(()=>reviewCopy(review,true));}}/>
+        <Button title="Discard edit" disabled={busy} onPress={()=>{void run(()=>reviewCopy(review,false));}}/>
+      </View>)(workspaceSession.review)}
+    {currentReminder&&reminderPeers.current.map(peer=><View key={peer.key} style={s.proposal}>
+      <Text style={d.section} accessibilityRole="header">Pending reminder{peer.ordinal!==undefined?' '+(peer.ordinal+1):''}</Text>
+      <Text style={s.message}>{peer.body}</Text>
+      <Text style={d.subtitle}>{peer.at?new Date(peer.at).toLocaleString():'Choose a time'}</Text>
+      {parallelDraft?<><TimeChoice label={peer.ordinal===undefined?'Change pending reminder time':'Change reminder '+(peer.ordinal+1)+' time'} value={peer.at}
+        choose={at=>{changeConcurrentReview(peer,at);}}/>
+        <Button title="Discard this draft" onPress={()=>{changeConcurrentReview(peer,null);}}/></>:
+        <Button title="Review this reminder" disabled={busy} onPress={()=>{
+          if(focusReminder(peer))void persistConversation(journal.current);
+        }}/>}
+    </View>)}
+    {currentReminder && <View style={s.proposal}><Text style={d.section} accessibilityRole="header">{currentReminder.replaces?'Review reminder change':
+        currentReminder.ordinal===undefined?'Reminder':'Review reminder '+(currentReminder.ordinal+1)}</Text>
       {currentReminder.replaces&&<Text style={d.subtitle}>Currently scheduled · {currentReminder.replaces.body} · {new Date(currentReminder.replaces.at).toLocaleString()}</Text>}
       <Text style={s.message}>{currentReminder.body || 'Waiting for reminder text'}</Text>
       {currentReminder.meeting&&<>
@@ -6210,7 +6366,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
             if(blockedPhone.current?.action.kind==='reminder')await rememberBlocked(null);
             return recheckReminder(spec);
           }
-          reminderDraft.current={...currentReminder,at};
+          reminderDraft.current=revisedDraft(currentReminder,at);
           event.current={task:'Reminder',outcome:'Waiting for review'};
           return reminderProposal(reminderDraft.current);
         });
@@ -6768,7 +6924,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(!mutedRef.current)void announce({kind:'status',task:'Task',state:stateOf(updated)});
     }}/>}
     {listPage&&<ChecklistScreen seed={listPage.seed} initialId={listPage.id} close={()=>showLists(null)} read={text=>void speak(text)} remind={body=>{
-      showLists(null);typeInChat();void run(async()=>{reminderDraft.current={body,key:'list-reminder-'+Date.now()};
+      showLists(null);typeInChat();void run(async()=>{if(reminderDraft.current||reminderPeers.current.length||uncheckedSchedule.current||blockedPhone.current)return reminderProblem('interrupted');
+      reminderDraft.current={body,key:'list-reminder-'+Date.now()};
         return reminderProposal(reminderDraft.current);});
     }}/>}
     {eventEditor && <EventComposer close={()=>{showEventEditor(false);setDayOpen(true);}} review={draft=>{showEventEditor(false);setTab('Chat');void run(()=>prepareCalendar(draft));}}/>}
@@ -6906,6 +7063,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       <Button title="Close brief" onPress={()=>setBrief(null)}/></Sheet>}
     {approval && <Sheet title="Review action" close={()=>decide(false)}><VoiceArt size={126} phase="Paused"/><Text style={d.eyebrow}>APPROVAL REQUIRED</Text><Text style={s.message}>{approval.text}</Text><Button title="Continue" onPress={()=>decide(true)}/><Button title="Cancel" onPress={()=>decide(false)}/></Sheet>}
     {toolsOpen && tool==='Saved notes' && <NoteBook makeList={body=>{showTools(false);showLists({seed:body});}} remind={body=>{showTools(false);typeInChat();void run(async()=>{
+      if(reminderDraft.current||reminderPeers.current.length||uncheckedSchedule.current||blockedPhone.current)return reminderProblem('interrupted');
       reminderDraft.current={body,key:'note-reminder-'+Date.now()};
       event.current={task:'Reminder from note',outcome:'Waiting for details'};
       return reminderProposal(reminderDraft.current);

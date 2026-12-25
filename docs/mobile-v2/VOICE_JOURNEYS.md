@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Ask for two reminders and live research in casual Hinglish, then correct a time and cancel the other reminder. Interrupt narration, return through the floating companion and confirm only the intended task. Repeat offline. Check the final spoken meaning and the actual scheduled entry.
+Correct a place or time in Hinglish, discuss another person and ask about the first event again. Verify that the spoken answer contains the right person, object and revised time. Add two reminders and a search, interrupt one, change its time and return from floating mode. Confirm only intended effects, including after restart.
 
 Start with an overwhelmed speaker, ask about unfinished work and use available calendar evidence. Follow with a corrected plan after a digression. Then support concurrent document and travel work without losing conversational context.
 

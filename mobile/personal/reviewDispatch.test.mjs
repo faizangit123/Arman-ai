@@ -17,7 +17,7 @@ import {sourceResponse,refreshedSource} from './research.ts';
 import {prepareMemory,currentMemory} from './memoryReview.ts';
 import {sameMeetingReview} from './meetingAlerts.ts';
 import {staleWeb,pageComparison} from './webResearch.ts';
-const names=['exportSchedule','emailAlertPreview','readMailboxItem','cancelScheduled','alertSetting','routineReview','routineDecision','checkMeetingReceipt','cite','evidence','followWeb','groupCommand','reviewMeetingCommand','reviewMeetingPermission','queueMemory','reviewMemoryAction','removeRelationship',
+const names=['advanceReminder','exportSchedule','emailAlertPreview','readMailboxItem','cancelScheduled','alertSetting','routineReview','routineDecision','checkMeetingReceipt','cite','evidence','followWeb','groupCommand','reviewMeetingCommand','reviewMeetingPermission','queueMemory','reviewMemoryAction','removeRelationship',
   'interruptedControl','checkInbox','connectAccount','showInbox','searchControl','chooseRecipient','decideSuggestion','memoryDecision','whatsappSelection','followSource','researchTopic','reminderProposal','reminderProblem','reminderControl','processReminder','resumePhoneAction',
   'loadWhatsApp','loadAlerts','latestReply','reviewCalendar','calendarIssue','calendarObservation','dispatchChannel','submitReviewedAction','submitReview',
   'draftFailure','reviewFact','channel','readDraft','presentReview','followUpReview','dismissDraft'];
@@ -33,7 +33,7 @@ const ref=current=>({current});
 function recovery(){
   const facts=[],calls=[];
   const port={
-    reviewedReminder,sameReminder,matchesReview,draftObservation,silenceReply:ref(false),event:ref({}),reminderDraft:ref(null),blockedPhone:ref(null),
+    reminderPeers:ref([]),redrawReview(){},reviewedReminder,sameReminder,matchesReview,draftObservation,silenceReply:ref(false),event:ref({}),reminderDraft:ref(null),blockedPhone:ref(null),
     handoffSequence:ref(1),AppState:{currentState:'active'},setTab(){},temporary:true,
     observed:data=>{facts.push(data);return '';},
     hasPhoneAccess:async()=>true,rememberBlocked:async value=>{port.blockedPhone.current=value;},

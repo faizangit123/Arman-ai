@@ -23,6 +23,16 @@ def exercise():
       process.stdout.write(fixed.body);
     """],cwd=mobile)
     (workspace/"body.txt").write_bytes(draft)
+    # Only the locally validated draft crosses into the disposable writer.
+    revision=subprocess.check_output(["node","--experimental-strip-types","--input-type=module","-e", '''
+      import {semanticReads} from './researchGroup.ts';
+      const plan=semanticReads('What is mica and in word Report append समीक्षा & actions then open the saved copy');
+      const graph=plan.select(JSON.stringify({goals:[
+        {source:'public',end:3,after:0},{source:'documentReview',end:11,after:0},{source:'viewer',end:16,after:2}]}));
+      if(!graph?.document?.viewer||graph.document.draft.source!=='Report.docx')throw Error('Unverified document request');
+      process.stdout.write(graph.document.draft.body);
+    '''],cwd=mobile)
+    (workspace/"revision.txt").write_bytes(revision)
     entry=workspace/"RoundTrip.kt"
     entry.write_text('''package ai.arman.personal
 import java.io.File
@@ -32,6 +42,13 @@ fun main(){
     val cells="0.123456789012345678\\t=1+2\\t_x0041_\\t00056\\tहिंदी 😀"
     File("Exact.xlsx").writeBytes(OfficeArchive.create(cells,true))
     File("Report.docx").writeBytes(OfficeArchive.create("पहला 😀\\nA & B",false))
+    val original=File("Report.docx")
+    val revised=original.inputStream().use { OfficeArchive.revise(original.name,File("revision.txt").readText(),it) }
+    File("Updated.docx").writeBytes(revised)
+    val sheet=File("Supplies.xlsx")
+    val changed=sheet.inputStream().use { OfficeArchive.revise(sheet.name,"B3\\n=12+19",it) }
+    File("Updated.xlsx").writeBytes(changed)
+    check(runCatching { sheet.inputStream().use { OfficeArchive.revise(sheet.name,"Q90\\nbad",it) } }.isFailure)
     check(runCatching { OfficeArchive.create("a".repeat(32768),true) }.isFailure)
     check(runCatching { OfficeArchive.create(0xD800.toChar().toString(),false) }.isFailure)
 }
@@ -52,6 +69,14 @@ fun main(){
     with zipfile.ZipFile(workspace/"Report.docx") as package:
         document=ET.fromstring(package.read("word/document.xml"))
         assert [t.text for t in document.findall(".//{*}t")]==["पहला 😀","A & B"]
+    with zipfile.ZipFile(workspace/"Updated.docx") as package:
+        document=ET.fromstring(package.read("word/document.xml"))
+        assert [t.text for t in document.findall(".//{*}t")]==["पहला 😀","A & B","समीक्षा & actions"]
+    with zipfile.ZipFile(workspace/"Updated.xlsx") as package:
+        sheet=ET.fromstring(package.read("xl/worksheets/sheet1.xml"))
+        cell=sheet.find(".//{*}c[@r='B3']")
+        assert cell.get("t")=="inlineStr" and "".join(cell.itertext())=="=12+19" and not sheet.findall(".//{*}f")
+    print("Reopened both revisions. Verified Unicode paragraph, literal cell, unknown cell refusal and untouched originals.")
     with zipfile.ZipFile(workspace/"Supplies.xlsx") as package:
         assert package.testzip() is None
         for member in package.namelist():

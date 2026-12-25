@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-For revision 149 distinguish implemented routing, isolated tests, raw PC responses, live free inference, heard Android replies and durable tool effects. Track actual provider, permission, timing, quality and recovery per capability. See the [independent review](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-149) for the limits of current evidence.
+Use the [revision 163 comparison](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-163). Track raw factual accuracy, supported answers rejected, incorrect replies accepted, useful captions and heard results independently. Report concurrent plans separately from scheduled reminders, saved document copies and accepted viewer handoffs. Keep live provider and physical speech status open pending direct evidence.
 
 Track the breadth of the assistant through the evidence matrix below. Test each capability alongside a nearby conversational request that must have no external effect.
 

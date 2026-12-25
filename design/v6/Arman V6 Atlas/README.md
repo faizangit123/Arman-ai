@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Compare the approved boards for streaming, privacy, interrupted speech, offline recovery and partial completion. Show two independently editable drafts with distinct statuses in the existing task surface.
+Compare the same boards for a supported correction, a genuine ambiguity and partial completion. Use the current fact in the active caption and preserve the status of unrelated drafts. Check privacy and offline recovery without obscuring stop.
 
 Map everyday speech to the actual states of each board. Capture interruptions, partial results, ambiguity, recovery and external handoffs as well as successful answers.
 

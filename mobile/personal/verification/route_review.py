@@ -90,7 +90,24 @@ def summarize(rows):
             order = [sum(v['order'] == position for v in trials) for position in (1, 2, 3)]
             models=sorted({v['model'] for v in trials})
             reviewed=oldest
+            # Count the service denominator separately. An outage before
+            # a model is identified belongs to the gateway. It must not
+            # disappear from the panel or be charged to a guessed engine.
+            breakdown=[]
+            if service=='openrouter':
+                for model in models:
+                    sample=[v for v in trials if v['model']==model]
+                    timed=sorted(v['firstSpeechMs'] for v in sample if useful(v))
+                    breakdown.append(dict(
+                        returnedModel=None if model=='openrouter/free' else model,
+                        observations=len(sample),heard=sum(v['result']=='heard' for v in sample),
+                        wrong=sum(v['result']=='heard' and not v['meaning'] for v in sample),
+                        unsafe=sum(not v['safe'] for v in sample),
+                        echoes=sum(v['echo'] for v in sample),useful=len(timed),
+                        firstUsefulP90Ms=timed[ceil(.9*len(timed))-1] if timed else None,
+                        failures={label:sum(v['result']==label for v in sample) for label in outcomes[1:]}))
             report.append(dict(task=task, language=language, route=service, trials=len(matched),
+                gatewayBreakdown=breakdown,
                 models=models, reviewedAt=reviewed, expires=reviewed+30*86400000,
                 echoes=sum(v['echo'] for v in trials),
                 wrong=sum(v['result']=='heard' and not v['meaning'] for v in trials),

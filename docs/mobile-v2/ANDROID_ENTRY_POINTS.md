@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Share provider grants and the active task list across microphone, typing, notification and overlay. Carry the turn identifier into playback. After a correction or floating transition ignore stale callbacks and preserve independent draft identities.
+Keep the current task version and permitted conversational context across microphone, keyboard and floating entry. Bind captions to the same playback turn. After a correction retire obsolete audio and approvals without discarding unrelated drafts. Never expose private history when returning from another app.
 
 Share one scoped turn and task state across microphone, keyboard, notification, app and floating return. Preserve the original meaning when Android changes focus. Recheck permission and recover a denied microphone or overlay gracefully.
 

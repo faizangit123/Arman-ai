@@ -7,16 +7,34 @@ import {newFile,editDraft,webTarget,revision,type Creation} from './companionLog
 
 const api=NativeModules.ArmanApps;
 const scope='voice.workspace.v1';
-type State={uncertainFolder?:string;uncertain?:Creation;saved?:{id:string;tree:string;name:string;checksum:string};last?:Creation;pending?:Creation;until?:number;folder?:string;busy?:boolean};
+export type WorkspaceReview={draft:Creation;viewer:boolean;expires:number};
+type CopyReceipt={id:string;tree:string;name:string;checksum:string};
+type State={returned?:{saved:CopyReceipt;folder:string;viewer:'not requested'|'pending'|'unverified'|'handoff';expires:number};review?:WorkspaceReview;uncertainFolder?:string;uncertain?:Creation;saved?:CopyReceipt;last?:Creation;pending?:Creation;until?:number;folder?:string;busy?:boolean};
 type Result={fact:Observation;details?:string[]};
 const problem=(state:'unverified'|'permission required'|'interrupted'='unverified',task='Workspace'):Result=>({fact:{kind:'failure',task,state}});
 const missing=(field:string,details?:string[]):Result=>({fact:{kind:'clarification',field},details});
 const status=(state:string,details?:string[]):Result=>({fact:{kind:'status',task:'Workspace',state},details});
-export async function companionTurn(s:State,input:string|{workspace:'choose'|'forget'},hinglish:boolean,current:()=>boolean):Promise<Result|undefined>{
+export function stageRevision(s:State,item:{draft:Creation;viewer:boolean},now=Date.now()){
+  if(s.busy||s.pending&&(s.until??0)>now||!item.draft.source||!item.draft.body.trim())return;
+  const draft={...item.draft};
+  const review={draft,viewer:item.viewer,expires:now+600000};
+  s.review=review;s.pending=draft;s.until=review.expires;s.folder=undefined;
+  return review;
+}
+export async function companionTurn(s:State,input:string|{workspace:'choose'|'forget'}|{workspace:'saveCopy'|'discardCopy';review:WorkspaceReview}|{workspace:'viewCopy';saved:NonNullable<State['saved']>},hinglish:boolean,current:()=>boolean):Promise<Result|undefined>{
   const q=typeof input==='string'?input.trim():'',cmd=q.replace(/[.!?]+$/,'');
   if(s.busy||!current())return problem('interrupted');
-  if((s.until??0)<Date.now()){s.uncertainFolder=undefined;s.pending=undefined;s.last=undefined;s.folder=undefined;s.saved=undefined;s.uncertain=undefined}
+  if((s.until??0)<Date.now()){s.returned=undefined;s.review=undefined;s.uncertainFolder=undefined;s.pending=undefined;s.last=undefined;s.folder=undefined;s.saved=undefined;s.uncertain=undefined}
 
+  const control=typeof input==='object'?input:undefined;
+  if(control&&'review' in control){
+    if(s.review!==control.review||s.pending!==control.review.draft||control.review.expires<=Date.now())return problem('interrupted');
+    if(control.workspace==='discardCopy'){
+      s.review=undefined;s.pending=undefined;
+      return status('draft discarded');
+    }
+  }
+  if(control?.workspace==='viewCopy'&&(!s.saved||s.saved!==control.saved))return problem('interrupted');
   const rule=/^(?:when |next time )(.{1,60}?) (?:next )?(?:messages|texts)(?: me)?(?: on whatsapp)?[, ]+(?:auto[- ]?reply|reply automatically)(?: with)?[, ]+(.{1,500})$/i.exec(q);
   const act=rule?'review':/^enable this auto reply$/i.test(cmd)?'enable':/^(?:stop|cancel|disable) auto ?repl(?:y|ies)$/i.test(cmd)?'stop':/^auto ?reply status$/i.test(cmd)?'status':null;
   if(act){
@@ -63,9 +81,12 @@ export async function companionTurn(s:State,input:string|{workspace:'choose'|'fo
       return s.pending?missing('destination folder',[s.pending.name]):status('connected');
     }finally{s.busy=false}
   }
-  if(s.pending&&/^(?:cancel|discard draft|never mind)$/i.test(cmd)){s.pending=undefined;return status('draft discarded');}
+  if(s.pending&&/^(?:cancel|discard draft|never mind)$/i.test(cmd)){s.review=undefined;s.pending=undefined;return status('draft discarded');}
+  // Bind the card to the exact source and body. A separate voice turn can
+  // discard it, but cannot implicitly confirm, replace or retarget it.
+  if(s.review&&s.review.draft===s.pending&&!control)return missing('review of pending document copy');
   const createFolder=saveInNewFolder(cmd);
-  const budget=createFolder?undefined:travelBudget(cmd,s.pending??s.last,hinglish);
+  const budget=createFolder||control?undefined:travelBudget(cmd,s.pending??s.last,hinglish);
   if(budget){
     if(budget.draft){
       s.pending=budget.draft;s.until=Date.now()+600000;
@@ -91,14 +112,16 @@ export async function companionTurn(s:State,input:string|{workspace:'choose'|'fo
   const open=/^(?:find|open|show me)(?: my| the)? (folder|file|document|pdf|workbook) (.{1,120})$/i.exec(cmd);
   const make=/^(?:create|make)(?: a| new)* folder(?: named| called)? (.{1,90})$/i.exec(cmd);
   if(createFolder&&!s.pending)return missing('document name');
-  const save=s.pending&&/^(?:save(?: it)? (?:here|in (?:the folder )?(.+))|yahin save kar do|(.+?) mein save kar do)$/i.exec(cmd);
-  const reopen=s.saved&&/^(?:open|reopen) (?:it|the saved file|that file|the workbook|the saved copy)$/i.test(cmd);
+  const save=s.pending&&(control?.workspace==='saveCopy'?[]:/^(?:save(?: it)? (?:here|in (?:the folder )?(.+))|yahin save kar do|(.+?) mein save kar do)$/i.exec(cmd));
+  const reopen=s.saved&&(control?.workspace==='viewCopy'||/^(?:open|reopen) (?:it|the saved file|that file|the workbook|the saved copy)$/i.test(cmd));
   if((save||createFolder)&&s.pending&&travelBudgetEmpty(s.pending))
     return missing('budget amount in rupees');
   if(open||save||make||reopen||createFolder){
     s.busy=true;
     try{
       const tree=await SecureStore.getItemAsync(scope);
+      if(control&&'review' in control&&(s.review!==control.review||s.pending!==control.review.draft||
+          control.review.expires<=Date.now()))return problem('interrupted');
       if(!tree)return problem('permission required');
       if(!current())return problem('interrupted');
       if((s.until??0)<Date.now()&&(reopen||save||createFolder))
@@ -106,8 +129,11 @@ export async function companionTurn(s:State,input:string|{workspace:'choose'|'fo
       if(reopen&&s.saved){
         if(s.saved.tree!==tree)return problem('interrupted');
         try{
+          const awaiting=s.returned?.saved===s.saved?s.returned:undefined;
+          if(awaiting)awaiting.viewer='unverified';
           const opened=await api.voiceFile(tree,'reopen',s.saved.name,s.saved.checksum,s.saved.id);
           if(opened?.kind!=='reopen'||opened.name!==s.saved.name||opened.accepted!==true)return problem('unverified','Android viewer');
+          if(awaiting&&s.returned===awaiting&&s.saved===awaiting.saved)awaiting.viewer='handoff';
           return {fact:{kind:'handoff',destination:s.saved.name,state:'Android handoff'}};
         }catch(error:any){
           if(error?.code!=='OPEN'||s.last?.kind!=='travel')throw error;
@@ -160,7 +186,16 @@ export async function companionTurn(s:State,input:string|{workspace:'choose'|'fo
           !/^[a-zA-Z0-9+/]{43}=$/.test(result.checksum))return problem('unverified','File write');
         s.uncertain=undefined;
         const {name:saved,folder,id,checksum}=result;
+        const suffix='.'+d.type;
+        const base=saved.slice(0,-suffix.length);
+        if(base!==d.name&&!(base.startsWith(d.name+' ')&&/^\([1-9]\d*\)$/u.test(base.slice(d.name.length+1)))){
+          s.uncertain=d;
+          return problem('unverified','File write');
+        }
         s.saved={tree,id,name:saved,checksum};s.last=d;
+        s.returned=s.review?.draft===d?{saved:s.saved,folder,
+          viewer:s.review.viewer?'pending':'not requested',expires:s.review.expires}:undefined;
+        s.review=undefined;
         s.pending=undefined;s.folder=destination;s.until=Date.now()+600000;
         return {fact:{kind:'fileCopy',name:saved,folder,receipt:checksum},details:[folder,saved]};
       }

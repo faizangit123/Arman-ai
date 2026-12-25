@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Verify signatures, permissions and packaged sources separately from live inference and heard speech. Check the release catalogue for accidental fixture grades, embedded credentials or transcripts. Verify cold offline startup and recovery with both online services unavailable.
+Revision 163 source is newer than the verified revision 159 APKs. Rebuild both editions and check signatures, permissions, packaged source parity, model identities and absence of credentials. Keep packaging evidence separate from real provider, cold-start, speech and device results.
 
 Exercise the shipped native assets, animation, voice engine and loaded model together. Record actual device playback and PC-off operation independently from emulator signing and package checks.
 

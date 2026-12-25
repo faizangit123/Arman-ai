@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Test unfamiliar English, Hindi and Hinglish on both authorized services and the phone. Exercise denied access, offline startup, quota, interruption and reconnection. Change one of two reminder drafts during research. Verify one surviving approved effect, no duplicate speech, no private transfer and no paid fallback.
+Pair a corrected fact with its obsolete alternative. Require the correct answer to survive and the obsolete one to fail. Include prohibited advice, bilingual recall after a digression, two reminders during live research, a declined document handoff and a restart. Record actual Android effects and speech separately from host simulation.
 
 Follow a new multi-task request from microphone to evidence and spoken outcome. Change language and revise one part. Check person and object binding, negative constraints, actual tool effects and interruption. Count fluent speech separately from useful English fallbacks.
 

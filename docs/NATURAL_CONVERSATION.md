@@ -1,6 +1,6 @@
 # Natural conversation and implied requests
 
-**[automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** Follow [ROUTE-15](INTELLIGENCE.md#spoken-answers-and-task-execution). Trace ordinary multi-sentence speech through interpretation, consent, local or online generation, validation and playback. Test natural language switching and a corrected choice after another topic. Judge whether Arman answers the intended question in the requested register. Count a repeated prompt, an unrequested translation or advice that cannot be used as a failed answer. Preserve local privacy even for a difficult turn.
+**[automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** Apply [ROUTE-18–21](INTELLIGENCE.md#answer-quality-and-task-recovery). Determine whether the user supplied a fact, asked for recall, requested advice or authorized a task. For factual replies resolve the latest applicable subject, object and time before checking wording. Protect negation and exclusions. Avoid applying advice-specific reversal checks to a supported fact. Test natural Hinglish and Devanagari with corrections, pronouns, a digression and two similar events. Compare actual spoken meaning with the original request and record each false rejection.
 
 ## Voice-first execution
 

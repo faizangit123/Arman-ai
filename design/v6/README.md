@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Share one approved mascot and voice dock across models. Keep automatic selection details in settings. Use the activity and companion surfaces to show verified progress, independent drafts and failed steps without overwhelming the spoken exchange.
+Use one approved mascot and voice dock across providers. Preserve a useful corrected answer in speech and captions. Show independent reminder, document and handoff states in the existing activity surface. Keep provider details in settings.
 
 Use the original approved art and native components. Render current personal context and task outcomes dynamically. Keep examples and demonstration text out of the production conversation.
 

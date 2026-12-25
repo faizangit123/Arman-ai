@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Check consent and zero spend before dispatch. Show whether the model is rated. Switch once only under the existing authorization and timing rules. Preserve the turn, draft identities and verified effects during local recovery. A retry must never restore a cancelled task.
+Route supplied facts to evidence-based answering before research. Preserve scoped history during fallback. A response repair cannot change an approval or invoke a tool. Keep unrated choices visible, respect zero spend and limit switching to eligible pre-publication attempts. Reconcile task receipts on return.
 
 Use one model-led interpretation for ordinary speech, memory, live research and work. Keep read-only personal context separate from external operations. Route a task change to its existing owner and preserve other active tasks.
 

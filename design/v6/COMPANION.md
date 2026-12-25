@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep provider permissions and task versions on the phone during handoff. Never transfer another app’s content without permission. Distinguish a launched app, a verified edit and a pending confirmation when reporting partial completion.
+A document copy can succeed while its viewer declines. Preserve the successful receipt and offer only the unfinished handoff. Keep private context and pending reminders scoped locally, and prevent duplicate writes when the companion returns.
 
 Give the single mascot responsive gaze, idle motion and context-appropriate reactions. Preserve speech and interruption on authorized floating handoffs. Show a payment handoff distinctly from a confirmed purchase.
 

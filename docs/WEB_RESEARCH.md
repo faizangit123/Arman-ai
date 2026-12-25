@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep public retrieval separate from model consent. Strip unrelated private clauses before any lookup and decline to transmit ambiguous spans. Run independent authorized searches concurrently. Verify page contents and freshness before comparison. Keep usable results and disclose a missing source when a peer fails. Never equate an ordered query list with completed research.
+A question about a fact supplied in the same turn or authorized memory should first resolve locally. A missing reference alone cannot authorize a public lookup. Keep same-turn details out of generated searches. For current facts isolate the public span, verify retrieved sources and disclose remaining uncertainty. Preserve independent results during corrections and partial failures.
 
 Compare current offers, alternatives, costs and conditions across relevant sources. Speak the practical differences, preserve uncertainty and hand off the exact chosen page to the floating companion. Recheck availability before commitment.
 

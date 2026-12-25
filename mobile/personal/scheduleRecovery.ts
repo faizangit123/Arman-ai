@@ -1,5 +1,5 @@
 import type {NotificationRequest} from 'expo-notifications';
-import type {ReminderDraft} from './reminderDialogue';
+import {restorePeers,type ReminderDraft} from './reminderDialogue.ts';
 import {editableReminder} from './reminderEdit.ts';
 
 // No writes during recovery. Android owns the durable alarm. A review
@@ -32,7 +32,13 @@ export function pendingScheduleCheck(value:unknown):ReminderDraft|null{
   const {key,at,body,meeting,replaces}=value as ReminderDraft;
   if(meeting||typeof key!=='string'||!/^(?:dialogue|studio|tool-reminder|note-reminder|list-reminder|note-dialogue)-\d+$/.test(key)||
       !Number.isSafeInteger(at)||typeof body!=='string'||!body.trim()||body.length>4000)return null;
-  if(!replaces)return {key,at,body};
+  if(!replaces){
+    // A failed schedule read may leave a batch item waiting across
+    // several restarts. Retain its validated identity so it can move
+    // back into the peer list. Never restore an approval or tool args.
+    const [peer]=restorePeers([value]);
+    return peer??{key,at,body};
+  }
   if(replaces.key!==key||!Number.isSafeInteger(replaces.at)||typeof replaces.body!=='string'||
      !replaces.body.trim()||replaces.body.length>4000)return null;
   return {key,at,body,replaces:{key,at:replaces.at,body:replaces.body}};

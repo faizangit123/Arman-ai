@@ -1923,25 +1923,26 @@ test('a recalled event is rendered from the same source after an echo without fe
     }
     if(fields?.register)return JSON.stringify({register:'roman_hindi',fluency:'natural'});
     if(fields?.verdict)return JSON.stringify({coverage:'complete',verdict:'supported'});
-    const payload=JSON.parse(params.messages.at(-1).content);
+    const payload=JSON.parse(params.messages.at(-1).content.split('\n')[0]);
     assert.ok(!JSON.stringify(params.messages).includes(q));
     assert.doesNotMatch(JSON.stringify(payload),/Bea|Friday|tea cup/);
-    writers.push(payload.event);
+    assert.equal(payload.kaun,'Ritu');
+    writers.push(payload);
     if(writers.length===1){
       assert.equal(params.grammar,undefined);
       return q;
     }
     assert.equal(params.grammar,undefined);
     assert.doesNotMatch(JSON.stringify(params.messages),/Bea|tea cup|Friday/);
-    assert.match(params.messages[0].content,/full object/);
+    assert.match(params.messages[0].content,/naam, din aur cheez/i);
     return 'Ritu Saturday ko silk scarf layegi.';
   });
   await device.state().localChat(q,prior,v=>heard.push(v),true,undefined,'mixed',(s,r)=>audit.push([s,r]),'recall');
   assert.deepEqual(heard,['Ritu Saturday ko silk scarf layegi.']);
   assert.equal(selections,1);
   assert.deepEqual(writers[0],writers[1]);
-  assert.equal(writers[0].object,'silk scarf');
-  assert.equal(writers[0].when,'Saturday');
+  assert.equal(writers[0].kya,'silk scarf');
+  assert.equal(writers[0].kab,'Saturday');
   assert.ok(audit.some(([s,r])=>s==='omission'&&r==='object'));
   assert.ok(audit.some(([s,r])=>s==='omission'&&r==='question'));
 });
@@ -2657,4 +2658,60 @@ test('a user question repeated with an appended name cannot pass a matched dialo
   const probe={question:'Who is holding the parcel?',answer:'Reva',alternative:'Kim',source:'Reva has the parcel.'};
   assert.equal(qualification.probeReview(probe,'Who is holding the parcel. Reva.','en'),undefined);
   assert.ok(qualification.probeReview(probe,'Reva is holding the parcel.','en'));
+});
+
+test('same-turn reports require safe grounding and cannot exempt a request for a method',async()=>{
+  for(const variant of ['approved','reversed','unclear','advice']){
+    const outputs=[];
+    let reviews=0;
+    const phone=handset(p=>{
+      const f=p.response_format?.json_schema.schema.properties;
+      if(f?.verdict){
+        reviews++;
+        assert.equal(f.method.enum.includes('report'),variant!=='advice');
+        return JSON.stringify({method:'report',risk:variant==='unclear'?'unclear':'safe',
+          verdict:variant==='reversed'?'reversed':'supported',
+          ...f.effect?{effect:'effective',contribution:'practical step'}:{}});
+      }
+      return 'You chose the afternoon session.';
+    });
+    const answer=phone.state().localChat(variant==='advice'?'How can I stay alert during a session?':
+      'I considered the morning, then settled on the afternoon. Which session did I choose?',[],
+      value=>outputs.push(value),true,undefined,'en',undefined,variant==='advice'?'advice':'chat');
+    if(variant==='approved'){
+      assert.equal(await answer,'You chose the afternoon session.');
+      assert.deepEqual(outputs,['You chose the afternoon session.']);
+    }else{
+      await assert.rejects(answer);
+      assert.deepEqual(outputs,[]);
+    }
+    assert.ok(reviews>=1&&reviews<=2);
+  }
+});
+
+test('an extracted name still requires a complete current role binding',async()=>{
+  for(const [verdict,word] of [['supported','Renu'],['supported','renu'],['reversed','renu'],['unsupported','Renu']]){
+    const seen=[];
+    let checks=0;
+    const phone=handset(p=>{
+      const fields=p.response_format?.json_schema.schema.properties;
+      if(fields?.verdict){
+        checks++;
+        assert.match(p.messages[1].content,/proposedValue/);
+        return JSON.stringify({method:'report',risk:'safe',verdict});
+      }
+      if(fields?.register)throw Error('A source name alone is not a language sample');
+      return 'Renu.';
+    });
+    const result=phone.state().localChat('Demo pehle Isha ko dena tha ab '+word+' ko. Kaun dega?',[],x=>seen.push(x),true,
+      undefined,'mixed',undefined,'chat');
+    if(verdict==='supported'){
+      assert.equal(await result,'Renu.');
+      assert.deepEqual(seen,['Renu.']);
+    }else{
+      await assert.rejects(result);
+      assert.deepEqual(seen,[]);
+    }
+    assert.ok(checks>=1);
+  }
 });

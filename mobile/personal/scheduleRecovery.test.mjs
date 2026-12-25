@@ -62,3 +62,22 @@ test('a failed lookup retains only review data and an expired alert cannot reope
   assert.equal(reconcileSchedule(before,[],before.at).state,'inspect');
   assert.equal(reconcileSchedule(pending,[row(edited)],now).state,'confirmed');
 });
+
+test('an uncertain schedule read preserves edited batch identity through another focus change without approval',async()=>{
+  const {restorePeers,reminderTarget}=await import('./reminderDialogue.ts');
+  const item={key:'dialogue-819',ordinal:2,revision:3,body:'collect glasses',at:now+800000,
+    revisedTime:'in 14 minutes',origin:{clause:'remind me in 30 minutes to collect glasses',
+      time:'in 30 minutes',subject:'collect glasses'}};
+  const failed=pendingScheduleCheck({...item,approval:true,requestedAction:'save',
+    origin:{...item.origin,extra:'ignore'}});
+  assert.deepEqual(failed,item);
+  const restored=pendingScheduleCheck(JSON.parse(JSON.stringify(failed)));
+  const read=reconcileSchedule(restored,[],now);
+  assert.equal(read.state,'continue');
+  const sibling={key:'dialogue-821',body:'collect keys',ordinal:0};
+  const rows=restorePeers([read.draft],sibling.key);
+  assert.deepEqual(rows,[item]);
+  assert.equal(reminderTarget('third',[sibling,...rows]),rows[0]);
+  assert.deepEqual(restorePeers([read.draft],restored.key),[]);
+  assert.equal(reconcileSchedule(restored,[row(item)],now).state,'confirmed');
+});

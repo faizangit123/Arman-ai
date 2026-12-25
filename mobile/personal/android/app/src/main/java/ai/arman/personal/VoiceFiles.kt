@@ -49,89 +49,10 @@ internal class VoiceFiles(val ctx:Context,val tree:Uri){
     /** Make a separate copy. Reject formats whose essential semantics could be lost. */
     private fun revise(source:String,edit:String):ByteArray{
         val original=find(source,false)
-        val excel=source.endsWith(".xlsx",true)
-        require(excel||source.endsWith(".docx",true))
-        val limit=8*1024*1024
-        val parts=linkedMapOf<String,ByteArray>()
-        var size=0
-        java.util.zip.ZipInputStream(checkNotNull(resolver.openInputStream(doc(original.id))).buffered()).use{zip->
-            while(true){
-                val e=zip.nextEntry?:break
-                val path=e.name
-                require(path.length<256 && !path.startsWith("/") && !path.contains("..") && !path.contains("\\") && !parts.containsKey(path))
-                require(parts.size<256 && e.size<=limit && !Regex("vbaProject|_xmlsignatures|embeddings/|externalLinks/|activeX/|calcChain",RegexOption.IGNORE_CASE).containsMatchIn(path)){"This file needs its original editor."}
-                val buffer=ByteArray(16384)
-                val bytes=ByteArrayOutputStream()
-                while(true){
-                    val n=zip.read(buffer)
-                    if(n<0)break
-                    size+=n
-                    require(size<=limit){"Choose a smaller document."}
-                    bytes.write(buffer,0,n)
-                }
-                parts[path]=bytes.toByteArray()
-            }
+        return checkNotNull(resolver.openInputStream(doc(original.id))).use { input ->
+            OfficeArchive.revise(source,edit,input)
         }
-        require(parts.containsKey("[Content_Types].xml")&&parts.containsKey("_rels/.rels"))
-        fun xml(path:String):org.w3c.dom.Document{
-            val bytes=requireNotNull(parts[path]){"This file layout needs its original editor."}
-            require(bytes.size<=1500000)
-            val sourceText=bytes.toString(Charsets.UTF_8)
-            require(!sourceText.contains('\u0000')&&!sourceText.contains('\uFFFD')&&!sourceText.contains("<!DOCTYPE",true)&&!sourceText.contains("<!ENTITY",true))
-            val builder=javax.xml.parsers.DocumentBuilderFactory.newInstance().apply{isNamespaceAware=true;isExpandEntityReferences=false}.newDocumentBuilder()
-            builder.setEntityResolver { _,_ -> throw IllegalArgumentException("External definitions are unsupported.") }
-            return builder.parse(org.xml.sax.InputSource(java.io.StringReader(sourceText)))
-        }
-        require(!parts.getValue("[Content_Types].xml").toString(Charsets.UTF_8).contains("macroEnabled",true))
-        val part=if(excel)"xl/worksheets/sheet1.xml" else "word/document.xml"
-        val data=xml(part)
-        val ns=data.documentElement.namespaceURI
-        fun tags(tag:String)=data.getElementsByTagNameNS(ns,tag)
-        fun el(tag:String)=data.createElementNS(ns,if(excel)tag else "w:"+tag)
-        fun text(value:String)=el("t").apply{
-            setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve")
-            textContent=value
-        }
-        if(excel){
-            require(ns=="http://schemas.openxmlformats.org/spreadsheetml/2006/main")
-            val workbook=xml("xl/workbook.xml")
-            require(workbook.getElementsByTagNameNS(ns,"workbookProtection").length==0 &&
-                tags("sheetProtection").length==0){"This workbook is protected. Use its original editor."}
-            require(workbook.getElementsByTagNameNS(ns,"sheet").length==1&&
-                listOf("f","sheetProtection","mergeCell","tableParts","pivotTableParts").none{tags(it).length>0}){"Use a single sheet without formulas, tables, merges or protection."}
-            val address=edit.substringBefore('\n')
-            val value=edit.substringAfter('\n',"")
-            require(address.matches(Regex("[A-Z]{1,3}[1-9][0-9]{0,6}"))&&value.isNotBlank()&&value.length<=2000)
-            val cells=tags("c")
-            val cell=(0 until cells.length).asSequence().map{cells.item(it) as org.w3c.dom.Element}
-                .singleOrNull{it.getAttribute("r")==address}?:error("Choose an existing cell on the sheet.")
-            while(cell.hasChildNodes())cell.removeChild(cell.firstChild)
-            if(value.matches(Regex("-?(0|[1-9][0-9]{0,11})(\\.[0-9]+)?"))){
-                cell.setAttribute("t","n");cell.appendChild(el("v").apply{textContent=value})
-            }else{
-                cell.setAttribute("t","inlineStr")
-                cell.appendChild(el("is").apply{appendChild(text(value))})
-            }
-        }else{
-            require(ns=="http://schemas.openxmlformats.org/wordprocessingml/2006/main")
-            require("word/settings.xml" !in parts||xml("word/settings.xml").getElementsByTagNameNS(ns,"documentProtection").length==0){"Open protected documents in Word."}
-            val body=checkNotNull(tags("body").item(0))
-            val section=(0 until body.childNodes.length).map{body.childNodes.item(it)}.firstOrNull{it.localName=="sectPr"}
-            for(line in edit.lines()){
-                val p=el("p");p.appendChild(el("r")).appendChild(text(line));body.insertBefore(p,section)
-            }
-        }
-        val rewritten=ByteArrayOutputStream()
-        javax.xml.transform.TransformerFactory.newInstance().newTransformer().transform(
-            javax.xml.transform.dom.DOMSource(data),javax.xml.transform.stream.StreamResult(rewritten))
-        parts[part]=rewritten.toByteArray()
-        val result=ByteArrayOutputStream()
-        ZipOutputStream(result).use{zip->for((path,bytes)in parts){
-            zip.putNextEntry(ZipEntry(path));zip.write(bytes);zip.closeEntry()
-        }}
-        return result.toByteArray()
     }
-
     private fun pdf(text:String):ByteArray{
         val bytes=ByteArrayOutputStream()
         val paint=TextPaint(Paint.ANTI_ALIAS_FLAG).apply{textSize=13f}

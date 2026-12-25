@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep the existing type, controls and animated mascot. Show individual service grants, an unrated model state and a phone-only choice in AI Engine. Keep each pending task distinguishable at small widths.
+Keep the approved visual language and mascot. Show provider grants, unrated choices and phone-only mode in AI Engine. Use the existing review surface for genuine ambiguity. Let an ordinary supported answer play directly.
 
 Keep the approved composition fluid from small phones to tablets and landscape. Test long bilingual replies, the keyboard, large type, permission sheets and reduced motion without obscuring the mascot or controls.
 

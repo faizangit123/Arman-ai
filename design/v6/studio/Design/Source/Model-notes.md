@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../../GOAL.md#product-vision)** · [Architecture](../../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use the same rig across language models. Preserve local touch and gaze continuity when pending speech is cancelled. A second task finishing in the background must not take mouth control from the active utterance.
+Retain the approved character geometry and local gaze tracking. Keep touch response available during a cold model load. Retire obsolete mouth cues when a corrected answer takes playback ownership and preserve independent task state.
 
 Preserve the original character geometry, materials and expressions. Decouple gaze from response length and let playback timing drive speaking cues across languages and model changes.
 

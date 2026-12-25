@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Preserve a single voice and identity through corrections and network changes. The user should hear which task changed, which completed and which still needs confirmation, even after returning from another app.
+Keep the assistant’s voice, gaze and identity continuous when the user corrects a fact or interrupts several tasks. Speak the latest supported answer once. Explain remaining approvals and failed handoffs clearly, without presenting a draft as complete.
 
 A speaker can move from an informal question to several verified outcomes while the same animated companion listens and responds. Preserve voice-first access, a responsive V6 composition and optional touch or typing.
 

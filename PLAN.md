@@ -8,7 +8,7 @@ Use the [product vision](GOAL.md#product-vision) as the acceptance target. Follo
 
 Follow [online and local AI](docs/INTELLIGENCE.md#online-and-local-ai). This replaces local-first sequencing. Work across phases when dependencies allow. Deliver [automatic provider and model selection](docs/INTELLIGENCE.md#automatic-provider-and-model-selection) through the ROUTE milestones below. Keep advancing the existing voice, memory and execution phases as the shared path becomes available. Carry unresolved role, constraint and correction issues through the new path. Keep the proven device boundary and fix the isolated replay imports before using disabled controls.
 
-**Current batch** Follow [spoken answers and task execution](docs/INTELLIGENCE.md#spoken-answers-and-task-execution). Start with multilingual reminder interpretation, separate drafts and spoken corrections in ROUTE-15–16. Advance real provider evaluation and offline quality in parallel. Extend the same execution path to ROUTE-17. Reuse prior wiring and keep missing live acceptance checks open.
+**Current batch** Use [answer quality and task recovery](docs/INTELLIGENCE.md#answer-quality-and-task-recovery) and the [revision 163 comparison](docs/PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-163). Start ROUTE-18 with the false reversal and Hindi fact failures. Work on ROUTE-19–22 while provider access or hardware is pending. Refresh both packages for ROUTE-23 when production inputs are stable. Keep earlier open acceptance items.
 
 | Milestone | Implementation and acceptance |
 | --- | --- |
@@ -29,6 +29,12 @@ Follow [online and local AI](docs/INTELLIGENCE.md#online-and-local-ai). This rep
 | ROUTE-15 | Handle natural Hinglish advice and amended details across turns without echoing, translating the request or disclosing private facts. |
 | ROUTE-16 | Run independent research with two distinct reminder drafts in English, Hindi and Hinglish. Correct one, cancel another and verify the surviving effect once after restart. |
 | ROUTE-17 | Extend the shared planner to document changes and app handoffs. Verify each outcome and narrate partial completion through the floating assistant. |
+| ROUTE-18 | Preserve supported corrections and Hindi facts through the actual reply path. Compare false rejections and false acceptances with matched contrary and prohibited cases. |
+| ROUTE-19 | Verify useful live answers and free access independently for both services. Trace where an online answer is lost and keep unverified models unrated. |
+| ROUTE-20 | Improve natural Hinglish and offline generation on fresh advice and corrections. Compare stronger multilingual candidates, cold starts, meaning and useful speech. |
+| ROUTE-21 | Recover person, object and revised time across a digression and permitted restart. Ensure deletion, ambiguous cases and private sessions do not leak information. |
+| ROUTE-22 | Improve cold planning and partial recovery for concurrent research, reminders, document copies and viewer handoffs. Verify each effect once. |
+| ROUTE-23 | Rebuild both Android editions and verify the current source, physical speech, cancellation, captions, notification recovery and viewer results separately. |
 
 | Phase | First observable result |
 | --- | --- |

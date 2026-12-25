@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Record the requested language, provider, first audible response, superseded draft, verified effects and floating return. Treat callback timing separately from the words a listener actually heard.
+Report the source and APK revisions separately. Capture the first heard answer, caption, language, corrected task and verified outcomes. Keep physical listener, simulated callback and build evidence distinct when handing off a revision.
 
 Use the opening, a natural conversation, a corrected task and an external checkout as a continuous review. Link each visible state to live task progress and each speaking cue to current audio.
 

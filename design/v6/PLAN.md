@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Start at B01 and B05–B09 with unfamiliar Hinglish advice. Carry two draft corrections through E07–E08 while H05 research runs. Interrupt at G02–G03 and verify that only pending work resumes. Cover both providers, private recovery and the full V6 matrix.
+Start at B01 and B05–B09 with a supported corrected fact and a nearby prohibited suggestion. Continue through two E07–E08 drafts alongside H05 research. Interrupt the G02–G03 handoff and check the surviving outcomes in both current Android editions.
 
 Start at the V6 ribbon and welcome, continue through B01 and B05–B09, then verify E07–E08 corrections, H05 sources and G02–G03 floating return. Continue across every pending board, including failures and accessible fallback states.
 

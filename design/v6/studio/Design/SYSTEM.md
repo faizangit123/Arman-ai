@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Expose provider, unrated or measured preference, privacy and offline limits through accessible text. Distinguish each task by subject, time and state. Announce changes only for the affected task and support enlarged bilingual captions.
+Use accessible labels for an unrated route, limited offline capability, pending approval and partial completion. Keep the corrected subject and time legible at large text sizes. Avoid repeating unchanged task status through the screen reader.
 
 Reserve one responsive mascot area and keep the central voice control accessible. Let generated captions wrap without hiding a critical control, payment boundary or pending correction.
 

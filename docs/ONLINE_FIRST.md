@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use authorized free online intelligence for eligible conversation. Verify each provider independently with unseen public input. Separate the raw response, accepted wording, speech callback and listener outcome. Retain an unrated state until qualified evidence exists. Current facts require independent live retrieval. Recovery must preserve useful local tasks without replaying uploads.
+Keep online intelligence primary for eligible conversations and live retrieval separate for changing facts. Exercise each authorized free service with fresh public prompts. Compare the provider result, app interpretation, retained response and first useful speech. Diagnose false rejection without bypassing permission or payment controls. Preserve bounded failover, local processing and no replay on reconnect.
 
 The phone should reach public services directly with the PC off. Keep personal recall local. Treat live retrieval, hosted language inference and external actions as separate decisions. Preserve useful local work during outages and mark stale results clearly.
 

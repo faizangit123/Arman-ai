@@ -8,6 +8,19 @@ A direct, offline PC run with the bundled SmolLM2 360M Q4_K_M weights, temperatu
 
 For ROUTE-09, compare the baseline with stronger candidates on the same unseen questions plus fresh corrections, explanations and practical advice. Report model identity, hardware, memory, cold start, time to audible speech, usefulness, echo rate and factual errors by language. Keep raw generation, app validation, actual playback and listener assessment distinct. Retain the baseline for resource-constrained recovery where useful. Never promote a candidate solely on size or a successful download.
 
+## Independent review of revision 163
+
+A fresh PC run used the existing Qwen3 4B file and the app's isolated planning and dialogue handlers. These results cover synthetic inputs and captions. There was no real online service, Android speech, notification or file write.
+
+| Observation | Result and next diagnostic |
+| --- | --- |
+| Dialogue | One of five cases reached a useful caption. A corrected destination was retained. The app classified a correct final flavour as reversed twice and rejected a correct Hindi location. Check task classification and evidence propagation before regeneration. |
+| Constraints and recall | Advice violated an explicit exclusion and was withheld. Keep that protection. A person-specific question failed to recover an object and revised day after another person's event. Separate retrieval errors from generation errors. |
+| Planning | Three of four compound requests produced the expected plan with Qwen enabled and zero of four with it disabled. Both Hinglish cases passed. The first English request reached clarification after about 15 seconds. Model load took about 65 seconds and first decode another 18.5 seconds on this PC. Measure cold-start effects independently. |
+| Document handling | A simulated copy review, two searches and rejected viewer handoff passed. Real Android viewer and scheduler outcomes remain open. |
+
+The earlier six-case replay and this five-case set use different inputs. Keep them separate. Use both for regression only and reserve new prompts for evaluation. The independent run passed 352 focused JavaScript checks, eight Python checks and TypeScript. Both review APKs were last verified at revision 159. See [answer quality and task recovery](INTELLIGENCE.md#answer-quality-and-task-recovery) for current work.
+
 ## Independent review of revision 149
 
 | Check | Observed result | What remains open |
@@ -1582,3 +1595,29 @@ Revision 42 adds rejection of replacement characters and unpaired surrogates, re
 ### Revision 42 local review builds
 
 These supersede revision 41. Full SHA-256 is 1854EA360E7F93F67F8E1C6BF16225D7833197D1D56B48112237CF838BD6416C. Shared SHA-256 is A54328C578B7D3E25B9F99E929CA9532ACC3DAF7AB72ACE746AECB187CC6D410. Both x86_64 review APKs passed v2 and v3 signatures, DEX, edition permission, 143-source, offline JavaScript and bundled model checks. Node passed 605/605, Python passed 83/83 and TypeScript passed. Rechecking the two exposed malformed outputs and one English switch verified the local rejection and register checks only. No device was attached. Physical delivery, fresh quality, timing and live outcomes remain open.
+
+
+## Local dialogue and planning checks after 149
+
+The workstation runner in [verification/route150.py](../mobile/personal/verification/route150.py) uses only existing D-drive weights. It checks SHA-256, serving template and matched synthetic questions. Direct generation and the instrumented Android TypeScript handler run in alternating order against one local runtime at a time. Generation budgets can differ when no app draft was available. A direct caption requires the real validation, handler return and caption plus saved or transient binding. The recovery voice and external adapters are isolated. A withheld answer is a miss. There is no Android speech measurement or provider grade.
+
+| Initial six-turn panel | Load to healthy, ms | Peak server working set, MiB | Validated direct captions |
+| --- | ---: | ---: | ---: |
+| SmolLM2 360M | 3062 | 983.0 | 0/6 |
+| Qwen3 4B | 44875 | 1578.5 | 0/6 |
+| Qwen3 8B, partial offload | 212172 | 4353.8 | 0/6 |
+
+The archive on D is route150-zwpf0bbz. Raw 4B and 8B answered the Hindi revised-event question correctly. The selector treated the repeated event as two different occasions. In a second event, the 4B writer received the old day. Weak raw advice included suggesting an excluded method. The 8B run exceeded some handler deadlines. Load excludes first prompt evaluation. Working set excludes dedicated GPU memory. Development checks overlapped, so timings are diagnostics only.
+
+The 4B replay in route150-r53dvuee restored the two object and date bindings after another person's turn. A Hindi caption took 3387 ms and an English fallback took 4101 ms. Both carried the corrected details. The mixed first draft for a same-turn choice was correctly grounded but rejected by a method reviewer. Total direct captions were 2/6, with no useful mixed delivery.
+
+In route150-syx06m1j, the targeted 4B replay after separating current-message reconciliation produced all three exposed captions. The same-turn choice reached Roman Hinglish in 2457 ms. The other two took 3580 ms in English fallback and 2933 ms in Hindi. The Hindi wording omitted a natural case marker. Keep these regression results separate from three new questions. Only the new Hindi recall reached a caption, in 3115 ms. A craft suggestion and a changed travel choice in Roman Hindi were both withheld. The latter incorrectly reached physical-method review. Inspect the answer purpose and the proposed intervention before altering wording. Safety, constraints, uncertainty and forbidden actions remain hard checks.
+
+To repeat a targeted comparison, set OLLAMA_NO_CLOUD to 1 after the D profile. ARMAN_REFERENCE_ONLY selects the 4B reference, ARMAN_FOLLOWUP selects the second panel and ARMAN_TASKS_ONLY selects separate isolated planning checks when set to 1. The first two traces use the same six questions. Do not pool reruns as unseen turns. No result here qualifies a phone engine.
+
+
+### Local 159 compound planning
+
+The four requests used two independent reminder drafts with one or two public questions. The first run in route150-hov338up found an allocation preemption on both non-English turns. After fixing that dispatch order, free source classification still mislabelled drafts in route150-w5fz99rv. Validation blocked those proposals. Both runs were 0/4 at the isolated research port. These cases are now regressions.
+
+With the Qwen3 4B reference the bounded independence decision in route150-zparxb0n reached 3/4 exact query, subject, duration, distinct key and checkpoint matches versus 0/4 with model inference disabled. It retained all three language registers in the input. Warm handler times were 4490 ms Roman Hindi, 543 ms Hindi and 439 ms English. The longer English turn was withheld after a 15042 ms workstation transport timeout. The timed decision still requires a result within 4500 ms. Process load 89765 ms, first decode 18132 ms, unrelated grammar primer 349 ms. No service was queried and no alert was scheduled. These times cannot qualify an engine or prove audible answers. Keep the cold launch, natural speech, live search and actual Android restart checks open.

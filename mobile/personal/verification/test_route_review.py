@@ -41,6 +41,23 @@ class MatchedRouteReview(unittest.TestCase):
         with self.assertRaises(ValueError):
             summarize(rows)
 
+    def test_unassigned_outages_and_changing_gateway_models_are_separate_ungraded_strata(self):
+        rows=fixture(6)
+        rows[1].update(model='openrouter/free', result='quota', live=False, firstSpeechMs=None, meaning=False, fluent=False)
+        rows[4].update(model='fixture/other', echo=True)
+        rows[7].update(model='fixture/other', meaning=False)
+        report=summarize(rows)
+        phone,gateway,workers=report
+        self.assertFalse(phone['gatewayBreakdown'] or workers['gatewayBreakdown'])
+        parts={s['returnedModel']:s for s in gateway['gatewayBreakdown']}
+        self.assertEqual(sum(s['observations'] for s in parts.values()),gateway['trials'])
+        self.assertEqual(parts[None]['failures']['quota'],1)
+        other=parts['fixture/other']
+        self.assertEqual((other['heard'],other['wrong'],other['echoes'],other['useful']),(2,1,1,0))
+        self.assertIsNone(other['firstUsefulP90Ms'])
+        self.assertEqual(parts['fixture/model']['useful'],3)
+        self.assertEqual([r['service'] for r in candidates(report)],['workers'])
+
     def test_partial_ambiguous_and_private_records_cannot_be_graded(self):
         for patch in [dict(case=4),dict(live=False),dict(pcOff=False),dict(physical=False),
                       dict(zeroSpend=False),dict(order=2),dict(language='en'),dict(fluent=1),

@@ -38,6 +38,11 @@ test('a copy must have a complete native receipt, hidden from local wording',asy
   assert.equal((await lost.run()).fact.kind,'failure');
   assert.equal((await lost.run()).fact.kind,'failure');
   assert.equal(lost.calls.length,1);
+  const swapped=fixture({...proof,name:'Another.xlsx'});
+  assert.equal((await swapped.run()).fact.kind,'failure');
+  assert.equal((await swapped.run()).fact.kind,'failure');
+  assert.equal(swapped.calls.length,1);
+  assert.equal(swapped.state.saved,undefined);
   const mismatch=fixture({...proof,name:'Costs.txt'});
   assert.equal((await mismatch.run()).fact.kind,'failure');
 });
