@@ -1,6 +1,6 @@
 # Implementation batches and verification
 
-**[Multilingual reasoning and spoken Hinglish](NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Keep the model fixed for handler comparisons and the handler fixed for model comparisons. Record the exact artifact and source, start real inference early and continue substantive edits during slow jobs.
+**[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Use the [delivery plan](../PLAN.md#next-android-delivery). Start from the first missing production link. Do not repeat a benchmark without a changed implementation or a specific new question. While a job runs, implement the next independent task or V6 surface.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Work in connected production batches across interpretation, memory, execution and delivery. Keep timing runs separate from packaging and continue independent coding. Preserve failed trials and document unverified prerequisites.
 

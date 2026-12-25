@@ -1,6 +1,6 @@
 # Arman AI · Character studio
 
-**[Multilingual reasoning and spoken Hinglish](../../../../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Keep the character rig independent of the chosen language model. Test mouth timing and interruption on continuous speech without phrase-specific animation.
+**[Voice-first execution](../../../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Keep the approved character rig independent of inference stages. Use actual audio progress for speaking and interaction coordinates for gaze within each supported app or floating surface.
 
 **[Reasoning, memory and dynamic tasks](../../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Cancel speech and caption cues associated with superseded turns. Completed gestures must never become evidence for task completion.
 

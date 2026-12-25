@@ -1,6 +1,6 @@
 # Many tasks in one voice conversation
 
-**[Multilingual reasoning and spoken Hinglish](NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Track the owner, corrected constraints and intended effect for each task. A blocked action must stay blocked while a separate safe question can still receive a relevant spoken answer.
+**[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Run independent lookups and authorized local work together. A follow-up changes only the referenced task. Keep separate receipts, cancel superseded work and summarize partial results once.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Validate a variable number of proposed tasks with explicit dependencies. Prevent duplicate or cyclic work, run unrelated reads together and retain sibling results when a user cancels, corrects or retries one branch.
 

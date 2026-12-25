@@ -1,6 +1,6 @@
 # Existing Android entry points
 
-**[Multilingual reasoning and spoken Hinglish](../NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Preserve intent and prior corrections across entry points. A casual mention of another app must not open it. Require the same authorization on every surface.
+**[Voice-first execution](../NATURAL_CONVERSATION.md#voice-first-execution)** Use the shared conversation and task context from every voice entry point. Preserve original arguments and permissions through foreground changes, including during a spoken correction.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Feed retained entry points into the same task-scoped memory and planning rules. An older fallback must preserve active constraints and cannot silently drop a requested branch.
 

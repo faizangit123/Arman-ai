@@ -1,6 +1,6 @@
 # Arman AI · V6 Voice
 
-**[Multilingual reasoning and spoken Hinglish](../../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Judge native-sounding phrasing, politeness, perspective and intent in spontaneous speech. A correct colour or name alone cannot demonstrate conversational fluency.
+**[Voice-first execution](../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Begin speech with approved text and advance captions using actual playback. Check natural phrasing, genuine interruptions and follow-up continuity with the same voice across surfaces.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Listen for the right speaker, revised topic and preserved date after the user switches languages. Check pronunciation, brevity and natural code switching independently of text validation.
 

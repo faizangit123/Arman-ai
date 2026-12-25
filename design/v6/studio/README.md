@@ -1,6 +1,6 @@
 # V6 character production files
 
-**[Multilingual reasoning and spoken Hinglish](../../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Keep benchmark questions separate from design fixtures and production prompts. Review synthetic, approved language examples without private conversation logs.
+**[Voice-first execution](../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Use approved studio references to inspect live states. Separate mock content from production outcomes and keep example dialogue out of prompts and reply logic.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Exercise an interrupted multilingual sequence with out-of-order results. Compare studio cues with actual runtime playback before recording acceptance.
 

@@ -1,6 +1,20 @@
 # Android V6 delivery plan
 
-**[Multilingual reasoning and spoken Hinglish](docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Freeze revision 92 and new conversations. Start the [higher-capacity comparison](docs/PHONE_MODEL_CATALOGUE.md#stronger-candidate-trials) alongside production work on purpose, evidence and phrasing. Evaluate unseen multiword answers before qualifying the best fit on phones.
+## Next Android delivery
+
+Use [REAL-91 through REAL-96](docs/NATURAL_CONVERSATION.md#voice-first-execution) as the current order. Previous plans remain scope and evidence. The next batch connects the production conversation path to real Android actions and the approved [V6 review matrix](design/v6/ANDROID_REVIEW.csv). Preserve valid work and implement the first missing link in each journey.
+
+| Journey | Work to complete | Observable result |
+| --- | --- | --- |
+| Speak, correct and resume · PHONE-02, LIVE-07 | From B01 and B05–B09 accept a natural request for a reminder. Let the speaker change its time or subject after a digression. Resolve the intended record in E07–E08. | Read back the actual stored and scheduled state. Verify one corrected reminder survives restart and the old one cannot still fire. Hear one accurate response and see synchronized captions. |
+| Compare, open and follow up · WEB-05, LIVE-07 | Ask for a current comparison. Retrieve independent relevant sources, explain the important difference aloud and open the selected source from H05. Follow through G02–G03 on supported Full builds. | Verify source URLs, timestamps, disagreement and destination. Continue the same conversation in the floating assistant, interrupt it and return once. Keep Shared usable without overlay privileges. |
+| Handle multiple tasks · MULTI | Combine a local task and an independent lookup. Revise or cancel one while the other runs. | Only the intended task changes. Each result has separate evidence. A failed lookup never erases a saved reminder or produces a false completion. |
+
+Use disposable test records and isolated external effects for development. Exercise real authorized local persistence and safe public retrieval where available. Never send a real message or perform a purchase to prove a flow. If hardware, permissions or a provider are unavailable, complete independent code, record exactly what remains unobserved and keep the corresponding acceptance item open.
+
+Continue from those shared paths into documents, spreadsheets, folders, messaging, notifications, shopping, travel and the rest of the V6 matrix. Track capabilities and concurrent work against the full goal. Do not treat these initial journeys as the whole assistant.
+
+**[Voice-first execution](docs/NATURAL_CONVERSATION.md#voice-first-execution)** Use the delivery sequence above. Simplify ordinary inference and cut unnecessary wording checks while advancing real tasks. Keep all remaining V6 capabilities in scope.
 
 **[Reasoning, memory and dynamic tasks](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** First resolve unnecessary clarification and lost Hindi clauses alongside corrected-fact memory and natural Hinglish. Connect model interpretation to safe parallel execution, selective cancellation and grounded narration. Then compare unseen turns with matched controls, verify first useful audio and continue the remaining V6 journeys.
 

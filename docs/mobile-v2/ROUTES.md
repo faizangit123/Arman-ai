@@ -1,6 +1,6 @@
 # Android route and state map
 
-**[Multilingual reasoning and spoken Hinglish](../NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Vary phrasing while keeping the goal fixed and check route consistency. Change the intended goal and verify the response adapts without replaying an earlier task.
+**[Voice-first execution](../NATURAL_CONVERSATION.md#voice-first-execution)** Keep conversation free of unnecessary tool planning. When a task needs an app, file or website, confirm the destination actually opened before transferring the active turn to an allowed floating surface.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Map goals and dependencies to stable task IDs. Keep each corrected fact and receipt tied to its revision. Restore only eligible work and reject delayed completions for an earlier target.
 

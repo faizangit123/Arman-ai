@@ -1,6 +1,6 @@
 # Arman AI · V6 floating companion
 
-**[Multilingual reasoning and spoken Hinglish](../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Animate the actual approved speech. Keep rejected wording, model selection and internal checks out of the companion’s visible conversation and avoid false task completion.
+**[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Keep one animated mascot with responsive gaze, listening and speaking states. Drive gestures from the active task and actual playback. Cancel speech motion immediately on interruption.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Allow the user to stop one task while other results continue. Keep one speech owner and discard delayed playback, captions and answers for the superseded revision.
 

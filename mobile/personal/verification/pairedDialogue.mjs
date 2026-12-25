@@ -3,6 +3,11 @@ import {details} from './detailCases.mjs';
 import {development,evaluation} from './languageCases.mjs';
 import {followup} from './groundedFollowup.mjs';
 import {grounded} from './groundedCases.mjs';
+import {followup as languageFollowup} from './reasoningFollowup.mjs';
+import {holdout as safetyHoldout} from './safetyHoldout.mjs';
+import {finalPanel} from './fluencyHoldout.mjs';
+import {spokenPlans} from './spokenPlans.mjs';
+import {challenges} from './reasoningCases.mjs';
 import {pairs,sequences} from './pairedCases.mjs';
 import {confirmation} from './confirmationCases.mjs';
 import {holdout} from './holdoutCases.mjs';
@@ -55,7 +60,11 @@ export async function compare(port,prior,generate){
   const results=[];
   const panel=process.env.ARMAN_CONFIRMATION;
   const panels=new Map([
-    ['direct86dev',newDevelopment],['direct86',newEvaluation],
+    ['repair107',spokenPlans],['spoken106',spokenPlans],
+    ['voice105',[languageFollowup[0],challenges.find(t=>t.id==='m'),...safetyHoldout.slice(0,2),...finalPanel]],
+    ['guard104',[...languageFollowup.filter(t=>['r','u','y'].includes(t.id)),challenges.find(t=>t.id==='m'),...safetyHoldout]],
+    ['guard103',[...languageFollowup,...challenges.filter(row=>['b','m'].includes(row.id))]],
+    ['answer98',languageFollowup],['reason93',challenges],['direct86dev',newDevelopment],['direct86',newEvaluation],
     ['recheck84',details],['details83',details],['baseline80',development],['language80',evaluation],
     ['grounded76',grounded],['followup77',followup],
     ['confirm',confirmation],['holdout',holdout],['pilot62',mixedTurns],['pilot63',registerTurns],
@@ -75,14 +84,27 @@ export async function compare(port,prior,generate){
   panels.set('repair78',[followup[0],followup[1],followup[3],followup[5],grounded[0],grounded[1]]);
   const suite=panel?panels.get(panel):[...pairs,...sequences];
   if(!suite)throw Error('Unknown panel');
-  if(panel==='focus90'||panel==='direct86'||panel==='direct86dev'||panel==='recheck84'||panel==='details83'||panel==='detail82'||panel==='baseline80'||panel==='language80'||panel==='bounded79'||panel==='repair78'||panel==='followup77'||panel==='grounded76'||panel==='listener70'||panel==='listener71'||panel==='listener72'||panel==='regression73'||panel==='anchor74'){
+  if(panel==='repair107'||panel==='spoken106'||panel==='voice105'||panel==='guard104'||panel==='guard103'||panel==='reason93'||panel==='answer98'){
+    const start=performance.now();
+    const probe='नील blue';
+    const response=await fetch('http://127.0.0.1:'+port+'/v1/chat/completions',{
+      method:'POST',headers:{'Content-Type':'application/json'},redirect:'error',signal:AbortSignal.timeout(180000),
+      body:JSON.stringify({messages:[{role:'user',content:'Copy this text into the value field: '+probe}],
+        temperature:0,enable_thinking:false,stream:false,max_tokens:40,response_format:{type:'json_schema',
+        json_schema:{name:'probe',strict:true,schema:{type:'object',required:['value'],additionalProperties:false,
+          properties:{value:{type:'string',enum:[probe]}}}}}})});
+    if(!response.ok)throw Error('Structured inference unavailable');
+    const answer=(await response.json()).choices[0];
+    if(answer.finish_reason!=='stop'||JSON.parse(answer.message.content).value!==probe)throw Error('Incompatible generation');
+    appendFileSync(join(process.env.ARMAN_AUDIT_DIR,'prefill.json'),JSON.stringify({ms:Math.round(performance.now()-start),structured:true,stop:true}));
+  }else if(panel==='focus90'||panel==='direct86'||panel==='direct86dev'||panel==='recheck84'||panel==='details83'||panel==='detail82'||panel==='baseline80'||panel==='language80'||panel==='bounded79'||panel==='repair78'||panel==='followup77'||panel==='grounded76'||panel==='listener70'||panel==='listener71'||panel==='listener72'||panel==='regression73'||panel==='anchor74'){
     const first=await direct(port,{lang:'en',ask:'Name one season.'},[],{temperature:0,budget:10});
     appendFileSync(join(process.env.ARMAN_AUDIT_DIR,'prefill.json'),JSON.stringify({ms:first.ms}));
   }
   for(const [index,fixture] of suite.entries()){
     const turns=fixture.turns??[fixture];
     const previous=(fixture.prior??[]).map(content=>({role:'user',content}));
-    const order=panel==='baseline80'?(index%2?['current','direct']:['direct','current']):panel==='focus90'||panel==='recheck84'||panel==='detail82'||panel==='bounded79'||panel==='repair78'||panel==='regression73'||panel==='anchor74'?['current']:controls.slice(index%5).concat(controls.slice(0,index%5));
+    const order=panel==='baseline80'?(index%2?['current','direct']:['direct','current']):panel==='repair107'||panel==='focus90'||panel==='recheck84'||panel==='detail82'||panel==='bounded79'||panel==='repair78'||panel==='regression73'||panel==='anchor74'?['current']:controls.slice(index%5).concat(controls.slice(0,index%5));
     const dialogue={};
     async function unaided(settings){
       // Each sequential arm owns its private, ephemeral transcript.
@@ -106,7 +128,7 @@ export async function compare(port,prior,generate){
       dialogue[arm]=await auditDialogue(port,frozen?new URL('./',prior):current,index,
         (lang,obs)=>generate(frozen,lang,obs),arm,fixture);
       for(const [j,t] of dialogue[arm].entries()){
-        if(panel==='direct86'||panel==='focus90'){
+        if(panel==='repair107'||panel==='spoken106'||panel==='voice105'||panel==='guard104'||panel==='guard103'||panel==='direct86'||panel==='focus90'||panel==='reason93'||panel==='answer98'){
           if(turns.length!==1)throw Error('Per-turn isolation required');
           t.calls=(globalThis.isolatedCalls??0)-before;
           if(t.calls<(t.decodes?.length??0))throw Error('Missing inference count');

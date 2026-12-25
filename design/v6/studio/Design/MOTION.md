@@ -1,6 +1,6 @@
 # Motion, rig and physical direction
 
-**[Multilingual reasoning and spoken Hinglish](../../../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Time speech motion from actual playback across code switches. A model retry must not replay the last confirmed gesture or animate an unapproved reply.
+**[Voice-first execution](../../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Preserve the opening ribbon and permitted gaze tracking. Align speech motion to real playback, stop cleanly and avoid animating hidden retries or stale turns.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Tie speech motion to the active audio turn. A late branch can update its result without restarting an old speaking animation. Preserve reduced-motion behavior.
 

@@ -302,6 +302,7 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
   // revisions. Never ask the model to fill a table for unrelated people.
   // Values are exact spans. Dates and scope always come from the sources.
   const replacements=new Map<number,number>();
+  const rescheduled=new Map<number,number>();
   const withdrawn=new Map<number,Set<string>>();
   const disallowed=new Map<number,Set<string>>();
   const options=new Map<string,{event:string;object:string}>();
@@ -464,6 +465,32 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
         options.set(key+' | '+word,{event:key,object:word});
       }
     }
+    // A date revision may repeat only the head of an object. Resolve
+    // it to an earlier complete group only for one owner, one action,
+    // one exact withdrawn date and one unambiguous antecedent. Keep
+    // object replacement and day replacement as different edges.
+    if(calendar)for(const [i,row] of entries.entries()){
+      const old=[...row.excluded].flatMap(value=>calendar(value));
+      const dates=calendar(row.source.text);
+      if(old.length!==1||dates.length!==2||new Set(dates).size!==2||!dates.includes(old[0]))continue;
+      const revised=[...options.values()].filter(o=>o.event===row.key);
+      if(revised.length!==1)continue;
+      const group=wordsOnly(revised[0].object);
+      const matches=entries.slice(0,i).flatMap(({key,source},j)=>{
+        const a=roleSpans[j],b=roleSpans[i];
+        const sameNamed=!identity(i)&&!identity(j)&&!!a.participant&&a.participant===b.participant&&
+          !a.relative&&!b.relative&&contains(question,a.participant)&&
+          contains(source.text,a.participant)&&contains(row.source.text,a.participant);
+        if(!(sameActor(i,j)||sameNamed)||!a.predicate||!b.predicate||wordsOnly(a.predicate)!==wordsOnly(b.predicate)||
+           replacements.has(j)||rescheduled.has(j)||!calendar(source.text).includes(old[0]))return [];
+        const objects=[...options.values()].filter(o=>o.event===key&&
+          (' '+wordsOnly(o.object)).endsWith(' '+group));
+        return objects.length===1?[j]:[];
+      });
+      if(matches.length!==1)continue;
+      rescheduled.set(matches[0],i);
+      for(const [choice,o] of options)if(o.event===row.key)options.delete(choice);
+    }
     const changes=[''];
     // Keep an unambiguous reference to another person's event out
     // of the revision grammar. Unresolved pronouns are still checked
@@ -596,6 +623,10 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
       // a unique antecedent. Never extend scope beyond this journal.
       for(const [prior,next] of [...replacements].reverse())if(ids[0]===next)ids.unshift(prior);
       for(const [prior,next] of replacements)if(ids.includes(prior)&&!ids.includes(next))ids.push(next);
+      for(const [prior,next] of rescheduled){
+        if(ids.includes(next)&&!ids.includes(prior))return;
+        if(ids.includes(prior)&&!ids.includes(next))ids.push(next);
+      }
       ids.sort((a,b)=>a-b);
       const origin=entries[ids[0]];
       const object=selection.object;

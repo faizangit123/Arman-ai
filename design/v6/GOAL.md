@@ -1,6 +1,6 @@
 # Arman AI Android goal
 
-**[Multilingual reasoning and spoken Hinglish](../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Preserve the approved V6 look and voice-first behavior. The companion should explain and advise naturally while retaining the people, facts and constraints in the request.
+**[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Keep the approved ribbon, 3D mascot, gaze, motion and voice dock central. Let the user speak, revise a request and hear its verified result without mandatory typing or manual task navigation.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** A spoken correction should update only the intended task. The companion should remember unaffected details and respond naturally in the current language without requiring command syntax.
 

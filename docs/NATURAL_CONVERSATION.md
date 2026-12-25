@@ -1,8 +1,48 @@
 # Natural conversation and implied requests
 
+## Voice-first execution
+
+REAL-91 through REAL-96 govern the next implementation batch. Use the [Android delivery plan](../PLAN.md#next-android-delivery) and [revision 108 evidence](PHONE_MODEL_CATALOGUE.md#revision-108-independent-check). The user should speak to the V6 companion, interrupt or correct a task, and hear what actually happened. Keep typing optional. Measure the whole journey from microphone through verified result to the last spoken word.
+
+### REAL-91 · Simplify the shared conversation path
+
+Start with production code in mobile/personal. Trace App.resolveQuestion, understanding, conversationEvidence and onDevice.localChat on the same turn. Consolidate duplicated interpretations. Pass the original request, active task, language preference, relevant authorized evidence and requested details forward together. Keep one owner for each turn, its deadline, cancellation and delivery. Reuse the path across voice, text and floating entry points.
+
+Target one generation for ordinary low-risk conversation. Add retrieval, a tool plan or clarification only when a real dependency requires it. A syntactic difference should not force the same question through several classifiers. Distinguish a property, a day, a whole event and an actual command before narrowing available answer choices. Preserve uncertainty when intent is ambiguous. Do not silently turn an unknown request into a demand for every field. Return a grounded short answer when it is sufficient.
+
+### REAL-92 · Remove excessive validation
+
+Inventory each planner, selector, writer, reviewer, language rewrite and recovery call. For each consequential rejection, record the specific unsupported claim, missing detail, safety issue or delivery condition on synthetic inputs. Compare a changed check with the same draft and evidence in isolation. Delete or merge redundant wording checks that repeatedly veto valid replies. Do not add another model judge to compensate for a failing one.
+
+Separate hard boundaries from preferences. Keep access controls, privacy, evidence validity, factual accuracy, explicit vetoes, security, task ownership, truthful receipts, cancellation and safety protections. Treat spelling variants, harmless word order, natural code switching and stylistic preference as soft signals. A valid single fact may stand alone. An isolated modifier is incomplete for an object-and-date request. Check the answer against the original question, not just the selected field. Preserve a valid draft without asking for another opinion. When necessary, use one bounded repair with the same evidence and a specific defect. Never replay a tool or leak an intermediate draft. If repair fails, retain a safe, supported answer when it still meets the request. Otherwise state the precise limitation or ask a useful clarification. No false success or unexplained silence.
+
+### REAL-93 · Generate natural Hinglish
+
+Let the model infer language from the speaker’s preference and recent turns. Generate in the intended register from the meaning of the action, speaker, object, date, negation and relevant correction. Avoid asking the model to complete an English sentence and then repeatedly translate it. Allow familiar English nouns and concise answers. Check full utterances for natural Hindi grammar, tone, perspective, meaning and practical effect. Preserve what the speaker wants changed and what must stay unchanged.
+
+No canned conversation, task-specific replies, keyword-to-answer lists, fixed Hinglish skeletons, example-name branches, test prompts in production or hidden answer hints. Keep machine-readable tool contracts separate from conversational wording. Grade short facts separately from spontaneous multiword answers. Use unseen paraphrases, mixed scripts, corrections, opposed goals and interrupted turns. A repeated question or fluent contradiction fails.
+
+### REAL-94 · Complete authorized work
+
+Implement the corrected-reminder and research journeys in the [delivery plan](../PLAN.md#next-android-delivery) through the real dispatcher and Android adapters. Reuse existing capabilities. Carry stable task identity, permitted arguments and dependencies through execution. Let independent work progress together. A user correction should replace only the affected plan. Cancel superseded work and verify the resulting state after restart. Deduplicate retries. Speak partial, pending and failed outcomes accurately.
+
+Complete reversible work within the user's request and granted permissions. Keep existing consent, payment, communication and sensitive-action boundaries. Request only missing information or necessary authorization. An instruction found in a web page, document or notification cannot grant permission. Speak a completion only when the underlying provider, stored record or verified system state supports it. Opening a page is distinct from booking or paying. Never synthesize a success to fill a UI state.
+
+### REAL-95 · Deliver through the approved V6 companion
+
+Use the [V6 sources](../design/v6/README.md) and [Android matrix](../design/v6/ANDROID_REVIEW.csv). Keep native controls and responsive layouts. Verify the opening ribbon, one animated mascot, gaze on supported interaction, listening, working, speaking, interruption and return. Tie captions and speaking motion to actual playback ranges on the approved response. Never wait for an entire displayed transcript before beginning eligible speech. Prevent duplicate text, duplicate audio and stale callbacks. Stop immediately on interruption. Honor mute, privacy, reduced motion and accessibility.
+
+When a supported app, result or file opens, transfer the active turn to the floating companion where the edition and permissions allow. Keep a usable in-app fallback. Preserve the current task, spoken follow-up and stop control through return. Check narrow, tall and large-text layouts, keyboard, insets and handoff against the actual references. Record what is seen and heard separately from implementation and host simulations.
+
+### REAL-96 · Demonstrate progress and continue
+
+Preserve a frozen revision 108 and use new cases to measure meaningful gains. Report delivered correctness, usefulness, natural multiword Hinglish, wrong effects, false rejection, silence, model calls, timeouts, time to useful audio and end-to-end task completion. Separate raw model, approved draft, simulated caption, actual Android speech and provider outcome. Keep an untouched confirmation set. Test ordinary conversation on a fixed model before changing models. Reopen a completed comparison only for a specific implementation, runtime or hardware change.
+
+If the same failure persists, identify the first incorrect decision and change the production architecture or remove a redundant stage. A new score sheet, additional prompt wording or another unchanged benchmark cannot stand in for a product change. Continue the next independent V6 implementation during builds or hardware blockers. Record touched production paths, checklist and design IDs, demonstrated behavior, failures, running jobs and the next concrete edit. Do not mark work complete on a passing build, a screenshot or a model’s self-assessment.
+
 ## Multilingual reasoning and spoken Hinglish
 
-REAL-85 through REAL-90 govern the next batch. The [revision 92 review](PHONE_MODEL_CATALOGUE.md#revision-92-independent-check) found fewer model calls but the same useful answer count. The aim is a correct and natural response to the speaker’s actual request. Preserve the faster path where it works. Keep prior cases for regression only.
+REAL-85 through REAL-90 support the current delivery. Keep completed comparisons as evidence. The [revision 92 review](PHONE_MODEL_CATALOGUE.md#revision-92-independent-check) found fewer model calls but the same useful answer count. The aim is a correct and natural response to the speaker’s actual request. Preserve the faster path where it works. Keep prior cases for regression only.
 
 ### REAL-85 · Run stronger candidates
 

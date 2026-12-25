@@ -1,6 +1,6 @@
 # Screen and component specification
 
-**[Multilingual reasoning and spoken Hinglish](../../../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Bind approved text, audio and active surface to the same turn. Support natural bilingual variation without clipping a correction or exposing an expired reply.
+**[Voice-first execution](../../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Bind microphone, companion, caption and task receipt to one active turn. Preserve responsive layout across scripts, large text, app transitions and floating return.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Support variable task counts with individually addressable status and recovery controls. A local clarification cannot hide a verified result from an unrelated branch.
 

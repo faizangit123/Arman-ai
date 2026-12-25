@@ -1,6 +1,6 @@
 # Arman AI design review
 
-**[Multilingual reasoning and spoken Hinglish](../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Check what the listener hears against the original request. Review a spontaneous multiword reply as well as a short fact. Flag omissions even when captions look polished.
+**[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Check ribbon, mascot, voice dock, captions and results against the approved references at compact, tall and large-text sizes. Record any duplicate art, clipping, overlap or incorrect action state.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Review whether a correction is reflected in every visible and spoken answer. Flag wrong actors, stale subjects, ignored requests and missing replies even when validators pass.
 

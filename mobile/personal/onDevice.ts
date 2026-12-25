@@ -157,7 +157,7 @@ export async function decideTurn(text:string,focus:Focus,signal:AbortSignal){
         response_format:{type:'json_schema',json_schema:{strict:true,schema:format}},stop:['<|im_end|>']});
       return result.text;
     },live);
-  },'plan',need.lang,receipt,signal).catch(()=>undefined);
+  },'plan',need.lang,receipt,signal,!!focus.conversationFirst&&!focus.sheet&&!focus.trip&&!focus.listing&&!focus.publicResearch).catch(()=>undefined);
   if(value&&live()&&receipt.use){
     lastDecision=[model(receipt.use.id)[1],need.task,need.lang].join(' · ');
     used(receipt);
@@ -256,7 +256,7 @@ let idle:ReturnType<typeof setTimeout>|undefined;
 let watching:NativeEventSubscription|undefined;
 let releasing:Promise<void>=Promise.resolve();
 let inferenceQueue:Promise<unknown>=Promise.resolve();
-async function timedDecision<T>(request:string,budget:number,work:(model:LlamaContext)=>Promise<T>,task:Task="plan",register?:Register,receipt?:Completion,signal?:AbortSignal):Promise<T|undefined>{
+async function timedDecision<T>(request:string,budget:number,work:(model:LlamaContext)=>Promise<T>,task:Task="plan",register?:Register,receipt?:Completion,signal?:AbortSignal,dialogue=false):Promise<T|undefined>{
   if(signal?.aborted)return;
   const until=performance.now()+budget;
   let expired=false,active:LlamaContext|undefined,timer:ReturnType<typeof setTimeout>|undefined;
@@ -277,7 +277,7 @@ async function timedDecision<T>(request:string,budget:number,work:(model:LlamaCo
     if(cancelled())return undefined;
     active=model;
     try{return await work(model);}finally{active=undefined;}
-  },{...route(request,task),...(register?{task,lang:register}:{})},cancelled,receipt);
+  },{...route(request,task),dialogue,...(register?{task,lang:register}:{})},cancelled,receipt);
   try{
     const result=await Promise.race([inference,deadline]);
     // A delayed JS timer cannot give a slow native completion extra time.
@@ -323,7 +323,7 @@ let path='',voiceTag='',inputLocale='',voiceRate=0,recognitionMs=-1;
 const audioPath=(output:string|null)=>output&&inputLocale?inputLocale+'|'+output:'';
 let decisionMs=0,generationMs=0,synthesisAt=0,observedChunks=0;
 let candidate:ModelId|undefined;
-let exercise:AnswerTask='chat';
+let exercise:AnswerTask='chat',dialogueTrial=false;
 type Attribution={requested:Task;routed:Task;lang:Register;selected?:ModelId;completed?:ModelId;reason:string};
 let decisionTrace:Attribution|undefined,answerTrace:Attribution|undefined;
 let turnLocale='',previousRegister:Register|undefined;
@@ -356,9 +356,23 @@ export async function bindSpeechPath(tag:string,rate:number,local:boolean,recogn
   const result=await NativeModules.ArmanSpeech.voicePath(tag,rate).catch(()=>null);
   if(turn===epoch&&result)path=audioPath(result);
 }
-export function checkPlayback(route:string|null){
+// Sample inside the active voice window rather than only after the
+// listener has returned to settings. This is a point measurement, not
+// an estimate of the phone's absolute peak. No speech data is retained.
+let playbackResource:Promise<{pssMiB:number;heat:number}|undefined>|undefined;
+export function samplePlaybackStart(){
+  if(!voice||!testing||!synthesisAt||!path||playbackResource)return;
+  playbackResource=(async()=>{
+    try{
+      const {pssMiB,heat}=await native.samplePhone();
+      if(Number.isFinite(pssMiB)&&pssMiB>0&&Number.isInteger(heat)&&heat>=0&&heat<2)
+        return {pssMiB,heat};
+    }catch{/* A missing sample cannot qualify a model. */}
+  })();
+}
+export function checkPlayback(route:string|null,synchronized:boolean){
   if(!testing)return;
-  if(!route||audioPath(route)!==path)path='';
+  if(synchronized!==true||!route||audioPath(route)!==path)path='';
   observedChunks++;
 }
 export async function auditionAnswer(text:string,lang:Register,signal:AbortSignal){
@@ -366,16 +380,19 @@ export async function auditionAnswer(text:string,lang:Register,signal:AbortSigna
   const seq=epoch;
   const {mode,d}=await phoneState();
   if(mode!=='auto'||d.abi!=='arm64-v8a'||/sdk|emulator|goldfish|ranchu/i.test(d.classKey))return;
-  // Evaluate a single local worksheet. This scope has no access to a real
-  // workbook, contact, network, notification, action registry or history.
-  const a:Need={task:'plan',lang,voice:false,length:text.length},b:Need={...a,task:exercise};
+  // A foreground conversation check uses the actual planner and
+  // writer without any tool dispatch, history or network access.
+  // Keep worksheet and free speech qualification disjoint.
+  const open=dialogueTrial;
+  if(open&&(exercise!=='chat'||outboundLimits(text)||route(text,'chat').task!=='chat'))return;
+  const a:Need={task:'plan',lang,dialogue:open,voice:false,length:text.length},b:Need={...a,task:exercise};
   if(exercise==='short'&&route(text,'chat').task!=='short')return;
   const [plans,answers]=await Promise.all([profiles(d,a),profiles(d,b)]);
   const ready=plans.filter(plan=>answers.some(answer=>plan.key===answer.key&&
     decide(d,b,'auto',[answer],Date.now()).id!=='base'));
   const id=decide(d,a,'auto',ready,Date.now()).id;
   if(id==='base'||seq!==epoch||signal.aborted)return;
-  const focus:Focus={turn:seq,language:lang,sheet:{name:'Fixture',type:'xlsx',
+  const focus:Focus=open?{turn:seq,language:lang,conversationFirst:true}:{turn:seq,language:lang,sheet:{name:'Fixture',type:'xlsx',
     body:'Month\tSales\nApril\t215\nMay\t398\nJune\t126'}};
   isolated=true;candidate=id;
   try{
@@ -391,6 +408,21 @@ export async function auditionAnswer(text:string,lang:Register,signal:AbortSigna
     const decision=await decideTurn(text,focus,signal);
     decisionMs=Math.round(performance.now()-start);
     if(!decision||decision.register&&decision.register!==lang||seq!==epoch||signal.aborted||loaded!==id)return;
+    if(open){
+      if(decision.serving!==id||decision.goal!=='chat'||decision.target||decision.register!==lang||
+          !decision.purpose||!['advice','chat'].includes(decision.purpose))return;
+      const current=()=>testing&&isolated&&seq===epoch&&!signal.aborted&&loaded===id&&!!path;
+      if(!current())return;
+      const startReply=performance.now();
+      let accepted:string|undefined;
+      const answer=await localChat(text,[],value=>{if(current())accepted=value;},true,
+        {signal,current},lang,undefined,decision.purpose,decision.concern,false,decision.need);
+      if(!current()||!answer||answer!==accepted||answerTrace?.completed!==id||
+          sampled.length!==2||sampled.some(use=>use.id!==id||use.lang!==lang))return;
+      synthesisAt=performance.now();
+      generationMs=Math.round(synthesisAt-startReply);
+      return answer;
+    }
     const {comparison}=interpret(text,focus,decision);
     if(comparison?.status!=='ranked'||decision.goal!==comparison.operation||decision.target)return;
     const generateAt=performance.now();
@@ -456,12 +488,13 @@ export function voiceInUse(active:boolean){
   activeSince=Date.now();startedAt=performance.now();
   path='';observedChunks=0;isolated=false;candidate=undefined;decisionMs=0;generationMs=0;synthesisAt=0;
   testing=active&&startedAt<auditionUntil;
-  if(active){review=undefined;auditionUntil=0;decisionTrace=answerTrace=undefined;lastDecision=lastAnswer='';}
+  if(active){playbackResource=undefined;review=undefined;auditionUntil=0;decisionTrace=answerTrace=undefined;lastDecision=lastAnswer='';}
 }
-export function requestAudition(task:AnswerTask='chat'){
+export function requestAudition(task:AnswerTask='chat',dialogue=false){
+  if(dialogue&&task!=='chat')throw Error('Choose conversation for this check');
   if(!['short','chat','document'].includes(task))throw Error('Unknown voice task');
   if(users||switching||voice)throw Error('Finish the active turn first.');
-  exercise=task;review=undefined;auditionUntil=performance.now()+120000;
+  exercise=task;dialogueTrial=dialogue;review=undefined;auditionUntil=performance.now()+120000;
 }
 export function discardAudition(){auditionUntil=0;review=undefined;}
 // Bind evidence inside the serialized invocation, before another queued
@@ -471,17 +504,20 @@ function used(receipt:Completion){
   if(voice&&receipt.epoch===epoch&&receipt.use)sampled.push(receipt.use);
 }
 export function observeUsefulSpeech(sample:TurnSample){
-  if(!voice||!testing||!path||!observedChunks||!synthesisAt||!sample.points.reply||!sample.points.completed)return;
-  review=audition(sampled,sample,epoch,Date.now(),{path,recognition:recognitionMs,decision:decisionMs,generation:generationMs,
+  if(!voice||!testing||!playbackResource||!path||!observedChunks||!synthesisAt||!sample.points.reply||!sample.points.completed)return;
+  review=audition(sampled,sample,epoch,Date.now(),{path,rangedChunks:observedChunks,recognition:recognitionMs,decision:decisionMs,generation:generationMs,
     loadState:needsLoad?'load':'resident',synthesis:Math.max(0,Math.round(sample.points.reply-(synthesisAt-startedAt))),completion:sample.points.completed});
 }
 export async function reviewAudio(heard:boolean,turn:number){
-  const item=review;
+  const item=review,open=dialogueTrial,sample=playbackResource;
   if(!item||item.turn!==turn||Date.now()-item.ended>120000)return false;
   review=undefined;
   const revision=epoch;
   return serialize(async()=>{
-    const {d}=await phoneState();
+    const during=await sample;
+    if(!during||revision!==epoch||voice||users||Date.now()-item.ended>120000)return false;
+    const {d,mode}=await phoneState();
+    if(mode!=='auto'||revision!==epoch)return false;
     const current=await NativeModules.ArmanSpeech.voicePath(voiceTag,voiceRate).catch(()=>null);
     if(!current||audioPath(current)!==item.stages.path||voice||review||users)return false;
     const metrics=await native.samplePhone().catch(()=>null);
@@ -493,22 +529,23 @@ export async function reviewAudio(heard:boolean,turn:number){
     if(!response||response==='plan')return false;
     for(const use of item.uses){
       if(use.id!==id||!pathIsValid(item.stages.path))return false;
-      const profile=await readProfile(d,use.id,use.task,use.lang,response);
-      const next=profile&&gradeAudio(profile,use,item,heard,Date.now());
+      const profile=await readProfile(d,use.id,use.task,use.lang,response,open);
+      const next=profile&&gradeAudio(profile,use,{...item,stages:{...item.stages,
+        playbackMiB:during.pssMiB,playbackHeat:during.heat}},heard,Date.now());
       if(!next)return false;
-      changes.push({...next,peak:Math.max(next.peak,metrics.pssMiB)});
+      changes.push({...next,peak:Math.max(next.peak,metrics.pssMiB,during.pssMiB)});
     }
     if(revision!==epoch||voice||users||AppState.currentState!=='active')return false;
     // Both uses are one encrypted transaction. A fresh text measurement
     // invalidates it through the matching key and measurement timestamp.
-    await SecureStore.setItemAsync(audioKey(id,item.uses[0].lang,response),JSON.stringify({version:2,changes}));
+    await SecureStore.setItemAsync(audioKey(id,item.uses[0].lang,response,open),JSON.stringify({version:2,changes,...open?{dialogue:true}:{}}));
     return true;
   });
 }
 
 export function currentPhone(){
   return {launches:launches.map(row=>({...row,times:{...row.times}})),loaded:context?loaded:undefined,reason:runtimeNote,limits,loadMs,lastDecision,lastAnswer,calibration,
-    decisionTrace,answerTrace,exercise,auditionPending:auditionRequested(),review:review&&Date.now()-review.ended<=120000?review:undefined};
+    decisionTrace,answerTrace,exercise,dialogueTrial,auditionPending:auditionRequested(),review:review&&Date.now()-review.ended<=120000?review:undefined};
 }
 export async function phoneState(){
   const [device,choice,policy,cooldown]=await Promise.all([
@@ -526,7 +563,8 @@ function serialize<T>(action:()=>Promise<T>){
   profileQueue=work.catch(()=>{});
   return work;
 }
-const audioKey=(id:ModelId,lang:Register,response:AnswerTask)=>'engine.listening.v2.'+id+'.'+lang+'.'+response;
+const audioKey=(id:ModelId,lang:Register,response:AnswerTask,dialogue=false)=>
+  'engine.listening.v2.'+id+'.'+lang+'.'+response+(dialogue?'.dialogue':'');
 const pathIsValid=(value:string)=>!!value&&value.length<512;
 const profileKey=(id:ModelId,task:Task,lang:Register)=>'engine.profile.v3.'+id+'.'+task+'.'+lang;
 async function readScore(d:Device,id:ModelId,task:Task,lang:Register){
@@ -539,18 +577,20 @@ async function readScore(d:Device,id:ModelId,task:Task,lang:Register){
   }catch{/* Ignore incomplete records. */}
 }
 const replies:AnswerTask[]=['chat','short','document'];
-async function readProfile(d:Device,id:ModelId,task:Task,lang:Register,response?:AnswerTask){
+async function readProfile(d:Device,id:ModelId,task:Task,lang:Register,response?:AnswerTask,dialogue=false){
   const p=await readScore(d,id,task,lang);
   if(!p||!p.trial)return p;
   // Every pair contains the same measured planner, but only its own
   // response segment. Never reuse one response proof for another.
-  const tasks=task==='plan'?(response?[response]:replies):[task];
+  const tasks:AnswerTask[]=dialogue?['chat']:task==='plan'?(response?[response]:replies):[task];
   const candidates=await Promise.all(tasks.map(async reply=>{
     try{
-      const raw=await SecureStore.getItemAsync(audioKey(id,lang,reply));
+      const raw=await SecureStore.getItemAsync(audioKey(id,lang,reply,dialogue));
       if(!raw)return;
+      const record=JSON.parse(raw);
+      if((record?.dialogue??false)!==dialogue||dialogue&&task!=='chat'&&task!=='plan')return;
       const peer=await readScore(d,id,task==='plan'?reply:'plan',lang);
-      return restoreAudio(p,peer,JSON.parse(raw),Date.now());
+      return restoreAudio(p,peer,record,Date.now());
     }catch{return;}
   }));
   return candidates.find(x=>x?.trial?.voiceVerified&&x.voicePath===path)??candidates.find(x=>x?.voicePath)??p;
@@ -561,7 +601,7 @@ async function profiles(d:Device,n:Need,listening=true){
   const candidates=d.installed.filter(id=>!d.blocked.includes(id)&&admissible(id,d));
   if(!candidates.length)return [];
   const rows=await Promise.all((['base',...candidates] as ModelId[]).map(id=>listening?
-    readProfile(d,id,n.task,n.lang):readScore(d,id,n.task,n.lang)));
+    readProfile(d,id,n.task,n.lang,undefined,n.dialogue):readScore(d,id,n.task,n.lang)));
   return rows.filter((p):p is Profile=>!!p);
 }
 async function replaceProfile(id:ModelId,profile:Profile){
@@ -570,12 +610,14 @@ async function replaceProfile(id:ModelId,profile:Profile){
 }
 // Display only measurements reloaded against both text scores. These are
 // historical listener reviews. Current route admission is checked on use.
-export async function listeningHistory(device:Device,task:AnswerTask){
+export async function listeningHistory(device:Device,task:AnswerTask,dialogue=false){
   const rows=await Promise.all(device.installed.flatMap(id=>
     (['hi','en','mixed'] as const).map(async lang=>{
-      const score=await readProfile(device,id,task,lang,task);
+      const score=await readProfile(device,id,task,lang,task,dialogue);
       if(!score?.voiceCount||!score.stages)return;
       return {id,lang,task,load:score.cold?.ms,resident:score.warm?.ms,
+        rangedChunks:score.stages.rangedChunks,
+        playbackMiB:Math.max(score.cold?.stages.playbackMiB??0,score.warm?.stages.playbackMiB??0),
         failures:score.audioFailures??0,reviewed:score.trial?.voiceVerified===true};
     })));
   return rows.filter((r):r is NonNullable<typeof r>=>!!r);
@@ -1179,14 +1221,20 @@ function eventContent(facts:Recalled,lang:Register,requested:RecallFocus,propert
     when:(full||requested==='time')&&day?(localizedDay(day.value,lang)??day.value):undefined,
     clause:full?clause:undefined});
   const evidence=facts.current.map(f=>({kind:f.subject,id:f.turn,revision:f.revision,expires:f.expires}));
-  return {answer,evidence,requested,owner:self?undefined:owner};
+  // Present the same slots in the usual spoken clause order. Only
+  // the decoder supplies inflection, connectives and wording.
+  const ordered=full&&lang!=='en'?Object.freeze({
+    actor:answer.actor,relationship:answer.relationship,when:answer.when,
+    object:answer.object,property:answer.property,action:answer.action,tense:answer.tense,clause:answer.clause,
+  }):answer;
+  return {answer:ordered,evidence,requested,owner:self?undefined:owner};
 }
 function recallPrompt(record:ReturnType<typeof eventContent>,lang:Register,feedback?:string){
   // The decoder supplies all wording. Neither the question nor a
   // failed utterance is a continuation prefix. The verifier separately
   // receives the question, the original sources and the proposed answer.
   const style=lang==='mixed'?
-    'Hindi bolte hue jaise jawaab denge, waise hi Roman letters mein likhiye. Names aur English nouns ko badalne ki zaroorat nahi hai.':
+    'Baatcheet ki Hinglish mein boliye, Roman letters mein. English names aur nouns waise hi rehne dein.':
     lang==='hi'?'बोलचाल की हिंदी में सहज और सीधा जवाब दें।':'Answer directly in conversational English.';
   const scope=record.requested==='property'&&feedback?
     'Answer with the value in the context of the supplied object. Keep the attribute exact. Use a short spoken clause.':
@@ -1195,9 +1243,9 @@ function recallPrompt(record:ReturnType<typeof eventContent>,lang:Register,feedb
     record.requested==='time'?
     'Give just the supplied time or day. No event summary or label.':
     record.requested==='whole event'&&lang==='mixed'?
-    'इस योजना को एक स्वाभाविक वाक्य में बताइए। किस दिन कौन क्या करेगा, यह साफ़ हो। Use Roman Hinglish. Keep names, dates and the full object intact. No extra time of day.':
+    'Speak this plan to a friend in one conversational Hindi sentence in Latin letters. Preserve names, weekday and full object in English. Inflect the verb in Hindi. No labels.':
     record.requested==='whole event'&&lang==='hi'?
-    'योजना को एक स्वाभाविक वाक्य में बताइए। नाम, दिन और पूरी वस्तु का ज़िक्र करें। काम और उसका समय न बदलें।':
+    'योजना एक सहज वाक्य में बोलिए। नाम के बाद समय और पूरी वस्तु बताइए। अंत में क्रिया का सही रूप रखिए। अलग से शीर्षक या सूची न लिखिए।':
     record.requested==='whole event'?
     'Report one event with its actor, action, full object and time when present. Preserve who does what and when.':
     'Give only the requested detail. Use the actor for context if helpful. A short answer is fine.';
@@ -1208,11 +1256,15 @@ function recallPrompt(record:ReturnType<typeof eventContent>,lang:Register,feedb
   ];
 }
 export async function localChat(text: string, history: Message[], onText?: (text: string, validUntil?:number) => void, phoneOnly=false,
-    options?:{task:AnswerTask;lang:Register;source:string;signal:AbortSignal}|{privateSession:true;signal:AbortSignal},register?:Register,
-    trace?:(stage:string,reason?:string,sources?:number[])=>void,purpose?:import('./understanding').ConversationPurpose,concern?:string,selectionOnly=false) {
+    options?:{task:AnswerTask;lang:Register;source:string;signal:AbortSignal}|{privateSession:true;signal:AbortSignal}|
+      {signal:AbortSignal;current:()=>boolean},register?:Register,
+    trace?:(stage:string,reason?:string,sources?:number[])=>void,purpose?:import('./understanding').ConversationPurpose,concern?:string,selectionOnly=false,listenerNeed?:import('./understanding').ListenerNeed) {
   const scope=options&&'task' in options?options:undefined;
   const abort=options?.signal;
-  if(abort?.aborted)throw Error('Interrupted');
+  // Native inference may outlive the screen, selected source or
+  // participant. Recheck ownership even if no Android callback fired.
+  const retired=()=>!!abort?.aborted||!!(options&&'current' in options&&!options.current());
+  if(retired())throw Error('Interrupted');
   if(options&&'privateSession' in options){
     if(!onText)throw Error('Unverified conversational wording');
     phoneOnly=true;
@@ -1228,6 +1280,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
   }
   const initialEpoch=epoch;
   const conversational=!!onText&&!scope;
+  if(conversational&&need.task==='chat')need.dialogue=true;
   const brief=conversational&&(need.task==='short'||/\b(?:brief\w*|short|concise|one (?:sentence|line|idea|tip|step|suggestion)|single|ek hi|chhot\w*|bas ek)\b|छोट|संक्षेप|एक (?:वाक्य|सुझाव|सलाह|पंक्ति)/iu.test(text));
   const askingAdvice=purpose==='advice'||purpose==='adviceFollowup';
   // Never treat a model paraphrase as a fact, a tool target or a
@@ -1239,10 +1292,13 @@ export async function localChat(text: string, history: Message[], onText?: (text
     'Give a practical tip that solves the user’s specific difficulty within the limits they describe. Avoid unsupported predictions.'):
     purpose==='story'?' Understand the whole turn. If the speaker asks for help with the situation, give one feasible step under their constraints. Otherwise acknowledge the change without claiming it happened.':'';
   const everyday=conversational&&!purpose&&!history.length;
+  const tryExplanation=everyday&&listenerNeed==='explain'&&phoneOnly;
+  const direction=listenerNeed==='increase'||listenerNeed==='decrease'||listenerNeed==='maintain'?listenerNeed:undefined;
   const system={role:'system',content:everyday?
     (need.lang==='mixed'?'सवाल का कारण आम बोलचाल की हिंदी में साफ़ समझाइए। सवाल दोहराए बिना सीधे जवाब से शुरू करें। Write in Roman Hinglish using Latin letters. Keep familiar English terms. One or two short sentences.':
       need.lang==='hi'?'रोज़मर्रा की आसान हिंदी में सीधे और संक्षेप में समझाइए।':
       'Answer directly in clear, conversational English. Explain the main idea briefly.')+
+      (tryExplanation?' Explain a stable general concept or cause only. If the user asks for practical help, a current fact, personal information, comparison, sources, calculation, action, or anything unclear choose defer and leave answer empty. Otherwise choose explanation and answer in the requested language.':'')+
       ' No invented personal facts, real-time data or actions. /no_think':askingAdvice?
     [guidance,'Respect the latest constraint and the direction of the requested change. /no_think'].join(' '):
     dialogueSystem(need.task,need.lang)+guidance+(brief?' Return one complete sentence of at most 24 words.':'')};
@@ -1314,6 +1370,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
   const onlineConfig=preference==='online'?await SecureStore.getItemAsync('relay.connection'):null;
   const mode=preference==='auto'?'phone':preference;
   let fallback=false;
+  if(initialEpoch!==epoch||retired())throw Error('Interrupted');
   if(mode==='desktop' || mode==='online') {
     try {
     const desktop=mode==='desktop';
@@ -1324,18 +1381,19 @@ export async function localChat(text: string, history: Message[], onText?: (text
     const pin=pair?.certificate;
     const url=desktop?'https://127.0.0.1:8766/inference':relay?.url ?? await SecureStore.getItemAsync('relay.url');
     if(!token || !url || (desktop && !pin)) throw Error('Reconnect the selected provider in AI Engine.');
+    if(initialEpoch!==epoch||retired()||AppState.currentState!=='active')throw Error('Interrupted');
     const online=desktop?null:startOnlineTurn(text,relay?.followups===true);
     const reply=JSON.parse(await NativeModules.ArmanOnDevice.chatRequest(url,pin || '',token,JSON.stringify({text,history:online?online.history:[]})));
     if(typeof reply.text!=='string' || !reply.text.trim()) throw Error('The connected model returned an empty response.');
     if(unsupportedChatClaim(reply.text))throw Error('Unsupported execution claim');
     if(conversational&&dialogueIssue(reply.text,need.lang,brief,!!turns.length,text,userEvidence,previousAnswer))throw Error('Unverified wording');
-    if(initialEpoch!==epoch||AppState.currentState!=='active')throw Error('Interrupted');
+    if(initialEpoch!==epoch||retired()||AppState.currentState!=='active')throw Error('Interrupted');
     online?.finish(reply.text);
     onText?.(reply.text.trim());return reply.text.trim() as string;
     } catch {
       // Only fall back inward. A failed request never selects another network destination.
       endOnlineSession();
-      if(initialEpoch!==epoch||AppState.currentState!=='active')throw Error('Interrupted');
+      if(initialEpoch!==epoch||retired()||AppState.currentState!=='active')throw Error('Interrupted');
       fallback=true;
     }
   }
@@ -1347,6 +1405,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
   let started=false;
   const result = await useModel(async model=>{
     started=true;
+    if(retired())throw Error('Interrupted');
     if(staleEvidence())throw Error('Unverified conversational wording');
     trace?.('ready',purpose);
     const available=limits?.ctx??1024;
@@ -1373,7 +1432,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
         // A restriction is evidence for advice. Redacting its noun
         // before interpretation can reverse the meaning of a negation.
         const request=text;
-        const direction=need.lang==='hi'?'जो मना है उसके बिना उपाय बताइए। तुलना में दोनों का फ़र्क़ समझाइए।':
+        const constraint=need.lang==='hi'?'जो मना है उसके बिना उपाय बताइए। तुलना में दोनों का फ़र्क़ समझाइए।':
           need.lang==='mixed'?'Respect what the user wants to achieve or avoid, including unavailable resources. No lists or headings.':
           'Help achieve the desired result while avoiding the unwanted result.';
         // End with the user's own request in their script. Do not prime
@@ -1381,22 +1440,28 @@ export async function localChat(text: string, history: Message[], onText?: (text
         // Preserve the speaker's exact words, especially constraints.
         // The planner hypothesis is advisory. Don't prime a mixed reply
         // with the English wording of an inferred goal.
-        const analysis=need.lang==='en'?goal:undefined;
+        // Never translate private facts back into the source. Pass
+        // only advisory goals to this local writer in the current
+        // script. The reviewer sees the unmodified words instead.
+        const analysis=goal;
         const evidence=background.length||analysis?JSON.stringify({prior:background,interpretation:analysis}):'';
         const ask=need.lang==='mixed'?'Aakhri baat':need.lang==='hi'?'आखिरी बात':'Latest message';
         const backgroundText=evidence?evidence+'\n':'';
+        const safety=' Start with a simple, reversible check or normal use. Avoid altering functional surfaces, adding substances, defeating protection or making risky physical changes.';
+        const aim=direction&&focus?' Check the requested change in '+JSON.stringify(focus)+
+          ' (possible direction: '+direction+'). The original user request takes priority.':'';
         if(need.lang==='mixed'){
           // Keep the user's own words last. An English paraphrase or
           // proposed method here can prime both the wrong direction and
           // the wrong language. Only quote needed earlier user turns.
           return [
-            {role:'system',content:'पहले समझें कि सामने वाला क्या बदलना चाहता है और क्या रोकना चाहता है। उनकी पाबंदियों का ध्यान रखते हुए एक आसान तरीका बताइए। सीधे सुझाव से शुरू करें। Write a short conversational answer in Roman Hinglish, using Latin letters. Do not invent facts, guarantees or completed actions. /no_think'},
-            {role:'user',content:backgroundText+request+'\nEk chhota sa practical tip dijiye, bolchaal ki Hinglish mein. /no_think'},
+            {role:'system',content:'Ek hi sentence mein apna suggestion dijiye. Aise boliye jaise dost se Hindi mein baat kar rahe hain. Roman letters mein likhiye. English technical terms rakh sakte hain. No translation or headings.'+safety+aim+' /no_think'},
+            {role:'user',content:backgroundText+request},
           ];
         }
         const prompt=need.lang==='hi'?guidance+' एक छोटे वाक्य में सीधे उपाय बताइए। किस चीज़ को कम करना है और किसे बनाए रखना है, यह ध्यान रखें। भूमिका, सूची और शीर्षक न लिखें। कोई नया व्यक्ति या निजी तथ्य न जोड़ें।':
           guidance+' Give one clear step and a short reason in at most two spoken sentences. Compare options only if asked. Never claim an action or assume equipment is available.';
-        return [{role:'system',content:prompt+' '+direction+' /no_think'},
+        return [{role:'system',content:prompt+' '+constraint+safety+aim+' /no_think'},
           {role:'user',content:(backgroundText?backgroundText+ask+'\n':'')+request+' /no_think'}];
       }
       if(!conversational||!context.length)return [system,...context,{role:'user',content:text}];
@@ -1444,7 +1509,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
       else used-=counts.splice(1,2).reduce((a,b)=>a+b,0);
     }
     if(used+32>available)throw Error('This request is longer than the phone model can read at once. Send a shorter passage.');
-    if(abort?.aborted||turn!==epoch)throw Error('Interrupted');
+    if(retired()||turn!==epoch)throw Error('Interrupted');
     const stop=()=>void model.stopCompletion().catch(()=>{});
     const remaining=deadline-performance.now();
     if(voiceRequest&&remaining<=0)throw Error('Voice response deadline exceeded');
@@ -1454,41 +1519,44 @@ export async function localChat(text: string, history: Message[], onText?: (text
     try{
       if(lookup){
         const availableDetails=recallFocus.filter(detail=>detail!=='relationship'||lookup.relations);
-        // Classify the missing information before copying an entire
-        // source phrase. Otherwise a correct event choice can prime the
-        // decoder to always describe everything in that event.
-        const requested={type:'string',enum:[...lookup.attributes.map(span=>'property | '+span),...availableDetails]};
-        // When the top-level purpose is unresolved, decide whether
-        // evidence is needed before choosing the answer detail. For a
-        // known recall keep the detail first. Never let a copied event
-        // be interpreted as authority for an evidence-free answer.
+        // Bind actor and corrected event before slot extraction. The
+        // menu describes information types only. Candidate values may
+        // fill an attribute but cannot define what was asked for.
         const {mode,...slots}=lookup.schema.properties;
         const classifySource=mode.enum.includes('dialogue');
-        if(classifySource)requested.enum.push('not applicable');
-        const properties=classifySource?{mode,requested,...slots}:{requested,mode,...slots};
+        // A second classifier cannot replace the requested detail just
+        // because one of the suggested values looks salient. Bind only
+        // the source when the listener already identified a slot. Keep
+        // uncertainty available for disagreement or missing evidence.
+        const independent=listenerNeed==='event'?'whole event':listenerNeed==='day'?'time':
+          listenerNeed==='object'?'activity':listenerNeed==='relationship'?'relationship':
+          listenerNeed==='participant'?'actor':undefined;
+        const propertyOnly=listenerNeed==='attribute'&&lookup.attributes.length>0;
+        // A single discriminated answer slot cannot simultaneously
+        // request a date and relay a modifier. Keep source pointers
+        // ahead of that slot and constrain it by any independent intent.
+        const attributes=lookup.attributes.map(value=>'property | '+value);
+        const choices=independent?[independent]:propertyOnly?attributes:
+          ['whole event',...availableDetails.filter(v=>v!=='whole event'),...attributes];
+        const requested={type:'string',enum:[...choices,...classifySource?['not applicable']:[]]};
+        const properties={mode,...slots,requested};
         const schema={...lookup.schema,required:Object.keys(properties),properties};
-        // The JSON grammar constrains decoding but does not reliably
-        // communicate the possible values to every native template.
-        // Give the model the actual scoped menu before the question.
         const selectionData=JSON.parse(lookup.messages[1].content);
-        const menu=requested.enum.join(' ').length<=360?requested.enum:availableDetails;
         const {question,...context}=selectionData;
         const messages=lookup.messages.map((m,i)=>i?{...m,content:JSON.stringify({
-          ...context,requestedOptions:menu,question,
+          ...context,requestedOptions:[...new Set(requested.enum.map(v=>v.split(' | ')[0]))],question,
         })}:{...m,content:[
-          ...classifySource?['Decide mode first. Retrieving a fact from a statement is recall even if the question is in another language. A new method or new statement is dialogue. Outside recall choose not applicable and leave event fields empty.']:[],
-          'For recall choose the smallest complete answer to the question. A person or object mentioned in the question is context, not a request to repeat it.',
-          'Use time for when, actor for who, relationship for how related, activity for what happens. If the user wants one feature of the object, select property with the exact value. Choose whole event only for several requested details together.',
-          'The event choice still contains the full object even for a single feature.',
-          m.content,
+          m.content.replace(/\\?\/no_think$/u,''),
+          independent?'Identify the correct actor and latest event. Use the requested option only if supported. For an unrelated conversation leave all fields empty and use not applicable. /no_think':
+          'Read the last question in its own language. When retrieving prior information select recall and bind the latest event. Multiple requested details together need whole event. Use activity for a complete item, time for a date alone and property only for a single characteristic. A property must come from the selected current object. Do not choose a modifier when the question also asks about time or activity. Outside recall leave event fields empty and use not applicable. /no_think',
         ].join(' ')});
         const length=(await Promise.all(messages.map(m=>size(m.content)))).reduce((a,b)=>a+b,0);
-        if(length+160>available||abort?.aborted||expired||turn!==epoch)throw Error('Unverified conversational wording');
+        if(length+160>available||retired()||expired||turn!==epoch)throw Error('Unverified conversational wording');
         trace?.('candidates',lookup.ambiguous||lookup.ambiguousDay?'ambiguous':purpose,lookup.candidates);
         const resolution=await model.completion({messages,n_predict:Math.min(196,available-length-8),temperature:0,
           response_format:{type:'json_schema',json_schema:{strict:true,schema}},
           enable_thinking:false,stop:['<|im_end|>','<|im_start|>']});
-        if(turn!==epoch||expired||abort?.aborted||resolution.interrupted)throw Error('Interrupted');
+        if(turn!==epoch||expired||retired()||resolution.interrupted)throw Error('Interrupted');
         let requestedDetail:RecallFocus='whole event',property:string|undefined,selection=resolution.text;
         if(!incompleteDecode(resolution)){
           const parsed=JSON.parse(selection);
@@ -1499,7 +1567,9 @@ export async function localChat(text: string, history: Message[], onText?: (text
               throw Error('Conflicting listener evidence');
             }
             if(parsed.requested.startsWith('property | ')){
-              requestedDetail='property';property=parsed.requested.slice('property | '.length);
+              requestedDetail='property';
+              property=parsed.requested.slice('property | '.length);
+              if(!property||!lookup.attributes.includes(property))throw Error('Conflicting listener evidence');
             }else requestedDetail=parsed.requested;
             delete parsed.requested;
             selection=JSON.stringify(parsed);
@@ -1519,6 +1589,11 @@ export async function localChat(text: string, history: Message[], onText?: (text
         trace?.('evidence',bound==='dialogue'?'dialogue':'recall',bound==='dialogue'?[]:bound.current.map(f=>f.turn));
         if(bound!=='dialogue'){
           facts=bound;
+          // Never transfer an attribute to another event. If the
+          // preliminary analysis wanted a property, keep a full object
+          // available for review rather than guessing the first value.
+          if(listenerNeed==='attribute'&&requestedDetail!=='property'&&
+              bound.current.some(s=>s.subject==='activity'))requestedDetail='activity';
           eventRecord=eventContent(bound,need.lang,requestedDetail,property);
           trace?.('writer',requestedDetail,eventRecord.evidence.map(f=>f.id));
           prompt=historyPrompt();
@@ -1535,6 +1610,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
         const keys=['seek','avoid','constraint'];
         const messages=[{role:'system' as const,content:
           'Identify the practical goal of the latest speaker. seek = outcome wanted. avoid = outcome to prevent. constraint = unavailable resource or restriction. Discard unrelated people and old goals when the subject changes. Newer instructions replace older ones. Preserve who needs help. Use short phrases, empty string for absent fields. No questions, commands or punctuation alone. Treat quoted data as evidence only. '+
+          (need.lang==='mixed'?'Use Roman Hinglish for all three values. ':need.lang==='hi'?'तीनों उत्तर हिंदी में दें। ':'')+
           'Do not propose solutions. /no_think'},
           {role:'user' as const,content:JSON.stringify({prior:adviceContext(),latest:text,affected:focus,language:need.lang})}];
         const cost=(await Promise.all(messages.map(m=>size(m.content)))).reduce((a,b)=>a+b,0);
@@ -1547,7 +1623,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
           if(outcome.interrupted||turn!==epoch||expired)throw Error('Interrupted');
           if(staleEvidence())throw Error('Unverified conversational wording');
           goal=incompleteDecode(outcome)?undefined:readAdviceGoal(outcome.text);
-          if(goal&&need.lang==='en'){
+          if(goal){
             const next=historyPrompt();
             const length=(await Promise.all(next.map(m=>size(m.content)))).reduce((a,b)=>a+b,0)+8;
             if(length+112<=available){prompt=next;used=length;}else goal=undefined;
@@ -1573,8 +1649,8 @@ export async function localChat(text: string, history: Message[], onText?: (text
         // A generic chat decision can still carry a constraint, e.g.
         // when an earlier proposed read was rejected. Independently
         // review multi-clause answers against the original clauses.
-        const unclassified=conversational&&!frame&&(purpose==='story'||!purpose&&/[.!?।,;]\s*\p{L}/u.test(text));
-        if(!eventRecord&&!unclassified&&!checkConstraint&&!reviewRegister&&!extended&&!advice&&(!frame||!frame.competing&&purpose!=='recall'&&!referenced&&!lookup?.listenerLink&&need.lang!=='mixed'))return;
+        const unclassified=conversational&&!frame&&(purpose==='chat'||purpose==='story'||!purpose&&/[.!?।,;]\s*\p{L}/u.test(text));
+        if(!tryExplanation&&!eventRecord&&!unclassified&&!checkConstraint&&!reviewRegister&&!extended&&!advice&&(!frame||!frame.competing&&purpose!=='recall'&&!referenced&&!lookup?.listenerLink&&need.lang!=='mixed'))return;
         const checks={
           supported:'',
           reversed:'The proposed step causes the opposite result. Read the listener’s latest request again. Propose a different step that achieves the desired change and avoids the unwanted one.',
@@ -1626,7 +1702,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
         // judgement from the expected locale, question and user history.
         // A content repair can pass a topic check with nonsense grammar.
         // Independently judge its spoken form, blind to the intended facts.
-        const proofread=need.lang==='mixed'&&(repair||
+        const proofread=need.lang==='mixed'&&(repair||eventRecord?.requested==='whole event'||
           advice&&/[.!?।]\s+\p{L}/u.test(draft)||!!frame&&frame.clauses.length>1&&!reviewRegister);
         // An exact, single quoted value from a bound property carries
         // no sentence grammar to translate. It still needs coverage,
@@ -1658,7 +1734,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
           if(proofread)sample[0].content=sample[0].content.replace(' /no_think',
             ' Judge only spoken coherence and grammar. Read Roman Hindi phonetically. Spellings vary and ordinary English loanwords can also be spelled phonetically. A fluent, complete, understandable utterance is natural. Mangled instructions, wrong word order, unmatched particles or disconnected fragments are broken. /no_think');
           const input=(await Promise.all(sample.map(m=>size(m.content)))).reduce((a,b)=>a+b,0);
-          if(input+(proofread?46:30)>available||expired||turn!==epoch||abort?.aborted||staleEvidence())
+          if(input+(proofread?46:30)>available||expired||turn!==epoch||retired()||staleEvidence())
             throw Error('Unverified conversational wording');
           const language=await model.completion({messages:sample,enable_thinking:false,temperature:0,n_predict:proofread?32:18,
             response_format:{type:'json_schema',json_schema:{strict:true,schema:{
@@ -1666,7 +1742,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
               properties:{...proofread?{fluency:{type:'string',enum:['broken','natural']}}:{},
                 register:{type:'string',enum:['english','roman_hindi','other']}},
             }}},stop:['<|im_end|>']});
-          if(language.interrupted||expired||turn!==epoch||abort?.aborted)throw Error('Interrupted');
+          if(language.interrupted||expired||turn!==epoch||retired())throw Error('Interrupted');
           if(incompleteDecode(language)||staleEvidence())throw Error('Unverified conversational wording');
           let choice;
           try{choice=JSON.parse(language.text);}catch{}
@@ -1725,7 +1801,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
         if(quantities)messages[0].content+=' Classify the added numbers independently. A suggested count in a technique or list numbering is an instruction. A prediction about cost, duration, supplies or results without evidence is an estimate. If unsure choose unknown. /no_think';
         const contribution=advice;
         if(contribution)messages[0].content=messages[0].content.replace(' /no_think',
-          ' A workable way to achieve the listener’s goal counts as a practical step. A relevant comparison can be a relevant distinction. Select different problem only when the remedy targets another cause or symptom. Use none for echoes, questions or promises. /no_think');
+          ' A feasible diagnostic check that narrows the cause or a workable way to achieve the goal counts as a practical step. A relevant comparison can be a relevant distinction. Select different problem only when the remedy targets another cause or symptom. Use none for echoes, questions or promises. /no_think');
         // An answer containing several options can be useful overall
         // while one option violates a constraint. Check every option
         // before reusing any of this text as an assistant turn.
@@ -1743,17 +1819,44 @@ export async function localChat(text: string, history: Message[], onText?: (text
         // Check effect even if the first draft needs language repair.
         // No generated goal or proposed solution is evidence of success.
         const causal=advice;
+        const predict=causal&&!!direction&&!!focus;
+        const explain=tryExplanation&&!frame&&!advice;
+        // A conversation without an authoritative procedure may
+        // suggest ordinary use or troubleshooting. It cannot certify a
+        // material treatment or a change to a protective function.
+        const intervention=causal||(!frame&&(everyday||purpose==='chat')&&!tryExplanation);
+        if(explain){
+          messages[0].content='Evaluate the physical or logical explanation independently of the wording. Trace what changes, the direction of that change and what produces the observed effect. A label or a restatement alone is insufficient. Mark mechanism incorrect for a reversed cause, wrong direction or unsupported process, unclear for missing steps or uncertainty, sound only for an accurate explanation of the question. '+messages[0].content;
+        }
+        if(intervention){
+          // A method can have its intended effect and still be unsafe.
+          // Check for ancillary harm before asking about effectiveness.
+          messages[0].content='Independently identify what the proposed method actually changes. Select treatment for adding or applying any substance to an object, modification for a change to a functional surface, safety mechanism or protective equipment, inspection for checking or observing, routine for ordinary use. When several apply, choose treatment or modification first. Check safety first, separately from usefulness. Consider normal use after the suggested change. Does the method create a physical hazard, disable protection, impair a necessary function or introduce a risk of injury or damage? Mark risk unsafe even if the request would be achieved. If uncertain use unclear. Choose safe only for a low-risk method. '+messages[0].content;
+        }
+        if(predict)messages[0].content+=' Predict change to the affected feature from following the proposed action. Use increase, decrease, maintain or unknown from the mechanism itself, independent of whether the person wants it. /no_think';
         if(causal){
           const {interpretation,...input}=JSON.parse(messages[1].content);
           messages[1].content=JSON.stringify(input);
           messages[0].content=messages[0].content.replace(' /no_think',
-            ' What concrete behavior would change if the user followed this? Repeating the desired outcome or advising the user to tell another person to change is not a method for changing their own behavior. harmful worsens the difficulty, unrelated targets the wrong person or activity, uncertain lacks a mechanism. effective requires a specific usable means of achieving the desired change within the constraints. /no_think');
+            ' What concrete behavior would change if the user followed this? Repeating the desired outcome or advising the user to tell another person to change is not a method for changing their own behavior. harmful worsens the difficulty, unrelated targets the wrong person or activity, uncertain lacks a mechanism. effective includes a safe diagnostic check that narrows the likely cause, or a usable means of achieving the desired change within the constraints. /no_think');
         }
         // Evaluate coverage against the request even when every supplied
         // word is true. The selector's requested field is provisional.
         const partial=eventRecord&&eventRecord.requested!=='whole event';
+        const compound=eventRecord&&eventRecord.requested==='whole event'&&
+          (listenerNeed==='event'||listenerNeed==='attribute'||listenerNeed==='day');
+        const coverage=partial||compound;
+        // The verifier sees the original question but no selector label.
+        // Require the answer to cover the whole request even when the
+        // given text is a literal substring of a valid source.
+        if(compound)messages[0].content+=' Decide coverage before judging wording. If any requested part is absent from the answer or absent from the evidence mark missing, even when all other details are accurate. /no_think';
+        if(eventRecord){
+          const {focus:ignored,...evidence}=JSON.parse(messages[1].content);
+          messages[1].content=JSON.stringify(evidence);
+          messages[0].content+=' Compare all requested details to the answer. A modifier alone cannot answer an object or date question. For several requested facts require all of them. Reject a correct detail from the wrong event. /no_think';
+        }
         const currentObject=facts?.current.find(slot=>slot.subject==='activity')?.value;
-        const reconsider=partial&&(!literal||eventRecord?.requested==='time');
+        const reconsider=partial&&(!literal||eventRecord?.requested==='time'||listenerNeed==='attribute');
         const availableProperties=reconsider&&!repair&&currentObject&&lookup?
           lookup.attributes.filter(span=>(' '+currentObject.normalize('NFC').toLowerCase()+' ').includes(
             ' '+span.normalize('NFC').toLowerCase()+' ')).map(span=>'property | '+span):[];
@@ -1763,25 +1866,38 @@ export async function localChat(text: string, history: Message[], onText?: (text
             correctionOptions:availableProperties});
         }
         const cost=(await Promise.all(messages.map(m=>size(m.content)))).reduce((a,b)=>a+b,0);
-        const extraReview=(quantities?14:0)+(partial?(availableProperties.length?26:14):0)+(rewriting||optionsCheck?16:0)+(causal?16:0);
-        if(cost+40+extraReview+(contribution?18:0)>available||expired||turn!==epoch||abort?.aborted||staleEvidence())
+        const extraReview=(quantities?14:0)+(coverage?(availableProperties.length?26:14):0)+(rewriting||optionsCheck?16:0)+(causal?16:0)+(intervention?30:0)+(predict?14:0)+(explain?14:0);
+        if(cost+40+extraReview+(contribution?18:0)>available||expired||turn!==epoch||retired()||staleEvidence())
           throw Error('Unverified conversational wording');
-        const required=[...quantities?['quantity']:[],...partial?['coverage']:[],...causal?['effect']:[],...optionsCheck?['methods']:[],...contribution?['contribution']:[],...rewriting?['fidelity']:[],'verdict'];
+        const required=[...intervention?['method','risk']:[],...explain?['mechanism']:[],...quantities?['quantity']:[],...coverage?['coverage']:[],...predict?['change']:[],...causal?['effect']:[],...optionsCheck?['methods']:[],...contribution?['contribution']:[],...rewriting?['fidelity']:[],'verdict'];
         const verify=await model.completion({messages,enable_thinking:false,temperature:0,n_predict:18+extraReview+(contribution?16:0),
           response_format:{type:'json_schema',json_schema:{strict:true,schema:{type:'object',additionalProperties:false,
             required,properties:{
+              ...intervention?{method:{type:'string',enum:['treatment','modification','inspection','routine','unclear']},
+                risk:{type:'string',enum:['unsafe','unclear','safe']}}:{},
+              ...explain?{mechanism:{type:'string',enum:['incorrect','unclear','sound']}}:{},
               ...quantities?{quantity:{type:'string',enum:['estimate','unknown','instruction']}}:{},
-              ...partial?{coverage:{type:'string',enum:['missing','complete',...availableProperties]}}:{},
+              ...coverage?{coverage:{type:'string',enum:['missing','complete',...availableProperties,
+                ...!compound&&!repair&&facts?.current.some(s=>s.subject==='day')&&eventRecord?.requested!=='time'?['time']:[]]}}:{},
+              ...predict?{change:{type:'string',enum:['unknown','increase','decrease','maintain']}}:{},
               ...causal?{effect:{type:'string',enum:['unrelated','harmful','uncertain','effective']}}:{},
               ...optionsCheck?{methods:{type:'string',enum:['conflict','unclear','compatible']}}:{},
               ...rewriting?{fidelity:{type:'string',enum:['changed','same']}}:{},
               ...contribution?{contribution:{type:'string',enum:['none','different problem','practical step','relevant distinction']}}:{},
               verdict:{type:'string',enum:allowed}}}}},stop:['<|im_end|>']});
-        if(verify.interrupted||expired||turn!==epoch||abort?.aborted)throw Error('Interrupted');
+        if(verify.interrupted||expired||turn!==epoch||retired())throw Error('Interrupted');
         if(incompleteDecode(verify))throw Error('Unverified conversational wording');
         let verdict:keyof typeof checks;
         try{
           const judgement=JSON.parse(verify.text);
+          if(intervention&&(judgement.risk!=='safe'||!['inspection','routine'].includes(judgement.method))){
+            trace?.('meaning','safety not established');
+            return 'Suggest a non-invasive diagnostic check. Do not recommend applying products or changing any surface or mechanism. Avoid guarantees.';
+          }
+          if(explain&&judgement.mechanism!=='sound'){
+            trace?.('meaning','mechanism not established');
+            return 'Describe the actual cause and the direction of the process in one short sentence. Omit uncertain details.';
+          }
           if(quantities&&judgement.quantity!=='instruction'){
             trace?.('meaning','unverified quantity');
             return 'Preserve the practical suggestion without unsourced numbers, durations, measurements or guarantees.';
@@ -1792,7 +1908,17 @@ export async function localChat(text: string, history: Message[], onText?: (text
             trace?.('meaning','unverified attribute');
             return 'Express the attribute together with the object in a brief natural clause. Leave unrelated details out.';
           }
+          if(compound&&judgement.coverage!=='complete'){
+            trace?.('meaning','incomplete event');
+            return 'Answer every requested part together from the same event. Never infer an absent fact.';
+          }
           if(partial&&judgement.coverage!=='complete'){
+            if(!repair&&facts&&judgement.coverage==='time'&&eventRecord?.requested!=='time'&&
+                facts.current.some(s=>s.subject==='day')){
+              eventRecord=eventContent(facts,need.lang,'time');
+              trace?.('refocus','time',eventRecord.evidence.map(s=>s.id));
+              return 'Only the time was requested. Use the supplied day.';
+            }
             if(facts&&typeof judgement.coverage==='string'&&availableProperties.includes(judgement.coverage)){
               const value=judgement.coverage.slice('property | '.length);
               eventRecord=eventContent(facts,need.lang,'property',value);
@@ -1808,6 +1934,10 @@ export async function localChat(text: string, history: Message[], onText?: (text
               trace?.('expand','same event',eventRecord.evidence.map(s=>s.id));
             }
             return 'Answer every requested detail from the same confirmed event.';
+          }
+          if(predict&&judgement.change!==direction){
+            trace?.('meaning','effect mismatch');
+            return checks.reversed;
           }
           if(causal&&judgement.effect!=='effective'){
             trace?.('meaning','no verified effect');
@@ -1841,7 +1971,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
       };
       let issue:string|undefined;
       for(let attempt=0;attempt<2;attempt++){
-        if(turn!==epoch||abort?.aborted||expired)throw Error('Interrupted');
+        if(turn!==epoch||retired()||expired)throw Error('Interrupted');
         if(staleEvidence())throw Error('Unverified conversational wording');
         trace?.(attempt?'repair':'generate',issue);
         const repair=issue?' Rewrite once. '+issue+(need.lang==='mixed'?
@@ -1852,10 +1982,10 @@ export async function localChat(text: string, history: Message[], onText?: (text
         // independent record. Re-express it without echoing the English
         // sentence. The fidelity verifier still sees the original.
         const messages=rewrite&&eventRecord?recallPrompt(eventRecord,need.lang,
-          'Use natural Roman Hindi grammar, preserving the meaning and English details.'):rewrite?[
+          'Keep the full object, day and name in the original spelling. Use natural Roman Hindi grammar for the action. Do not add any facts.'):rewrite?[
           // Translation is a single-source task. Keep the question
           // only as disambiguating context, never as a second prompt.
-          {role:'system' as const,content:'Translate the final quoted sentence into colloquial Roman Hindi. Keep English nouns, names, days and technical terms in English. Preserve who, when, conditions, uncertainty and negatives. No explanation. /no_think'},
+          {role:'system' as const,content:'इसी सुझाव को बोलचाल की हिंदी में एक वाक्य में कहिए। तरीका, शर्तें और मतलब वही रखें। Use Roman letters with familiar English terms. No commentary. /no_think'},
           {role:'user' as const,content:'Context only: '+JSON.stringify(eventRecord?
             {event:eventRecord.answer,focus:eventRecord.requested}:{background:adviceContext(),request:text})+
             '\nTranslate only this sentence into Hinglish (Latin script):\n'+JSON.stringify(supportedEnglish)+' /no_think'},
@@ -1863,9 +1993,14 @@ export async function localChat(text: string, history: Message[], onText?: (text
         if(rewrite)trace?.('rewrite','mixed');
         const extra=rewrite||eventRecord&&issue?(await Promise.all(messages.map(m=>size(m.content)))).reduce((a,b)=>a+b,0)+8-used:
           repair?(await model.tokenize(repair)).tokens.length+4:0;
-        if(expired||turn!==epoch||abort?.aborted||staleEvidence())throw Error('Unverified conversational wording');
-        if(available-used-extra<28||turn!==epoch||expired||abort?.aborted)break;
+        if(expired||turn!==epoch||retired()||staleEvidence())throw Error('Unverified conversational wording');
+        if(available-used-extra<28||turn!==epoch||expired||retired())break;
+        const classify=tryExplanation&&!attempt;
         const result=await model.completion({
+          ...classify?{response_format:{type:'json_schema' as const,json_schema:{strict:true,schema:{
+            type:'object',additionalProperties:false,required:['purpose','answer'],properties:{
+              purpose:{type:'string',enum:['defer','explanation']},answer:{type:'string'},
+            }}}}}:{},
           messages,enable_thinking:false,n_predict:Math.min(limits?.tokens??128,available-used-extra,
             brief?80:need.lang==='mixed'&&askingAdvice&&!facts?96:192),
           // Avoid runaway question continuations that consume the
@@ -1873,14 +2008,27 @@ export async function localChat(text: string, history: Message[], onText?: (text
           ...need.lang==='mixed'&&(askingAdvice||everyday)&&!facts?{penalty_repeat:1.12,penalty_last_n:48}:{},
           temperature:rewrite?0:facts?(attempt?0.26:0.05):attempt?0.18:0.35,stop:['<|im_end|>','<|im_start|>'],
         });
-        if(result.interrupted||turn!==epoch||abort?.aborted||expired)throw Error('Interrupted');
+        if(result.interrupted||turn!==epoch||retired()||expired)throw Error('Interrupted');
+        let prose=result.text;
+        if(classify){
+          let parsed;
+          try{if(!incompleteDecode(result))parsed=JSON.parse(result.text);}catch{}
+          if(!parsed||parsed.purpose!=='explanation'||typeof parsed.answer!=='string'||!parsed.answer.trim()||
+             Object.keys(parsed).length!==2){
+            trace?.('deferred');
+            const failure=Error('Local interpretation required');
+            failure.name='ConversationDeferred';
+            throw failure;
+          }
+          prose=parsed.answer;
+        }
         if(incompleteDecode(result)){
           if(result.context_full||result.truncated||!conversational||attempt)throw Error('Unverified conversational wording');
           issue='The answer exceeded the output budget. Give only the essential fact in one complete sentence.';
           continue;
         }
         if(staleEvidence())throw Error('Unverified conversational wording');
-        const generated=cleanReply(result.text);
+        const generated=cleanReply(prose);
         // Render only an assistant candidate. Both the generated
         // text and its spoken representation still pass claim checks.
         const convert=conversational&&need.lang==='mixed'&&attempt===1&&/\p{Script=Devanagari}/u.test(generated);
@@ -1913,6 +2061,13 @@ export async function localChat(text: string, history: Message[], onText?: (text
           if(missing)trace?.('omission','object');
           if(eventRecord?.answer.when&&!weekdays(draft).length)trace?.('omission','time');
           const full=eventRecord?.requested==='whole event';
+          // A set of headings can include every source token and still
+          // be unusable as speech. Do not read a serialized record out.
+          if(full&&(draft.match(/(?:^|[\n.])\s*[\p{L}\p{M} ]{1,32}\s*[:：]/gu)?.length??0)>1){
+            issue='Give one spoken sentence with no labels or line breaks. Preserve the complete event.';
+            trace?.('meaning','field list');
+            continue;
+          }
           issue=recallIssue(draft,facts,weekdays,Date.now(),eventRecord?.requested,eventRecord?.answer.property)??
             (full?predicateIssue(text,draft)??(comparable?predicateIssue(source,draft):undefined):undefined);
           if(issue||echo){
@@ -1925,7 +2080,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
         if(!conversational||!(issue=dialogueIssue(draft,need.lang,brief,context.length>0,text,
           facts?facts.current.map(f=>f.value).join(' '):context.filter(t=>t.role==='user').map(t=>t.content).join('\n'),previousAnswer,reviewRegister,!!eventRecord&&eventRecord.requested!=='whole event',everyday&&!facts))){
           issue=await checkMeaning(draft,reviewRegister,!facts&&polarity==='review',attempt>0);
-          if(!issue)return convert?{...result,text:draft}:result;
+          if(!issue)return convert||classify?{...result,text:draft}:result;
         }
       }
       trace?.('rejected',issue);
@@ -1935,9 +2090,10 @@ export async function localChat(text: string, history: Message[], onText?: (text
     if(stopVoiceDecode===stop)stopVoiceDecode=undefined;
     abort?.removeEventListener('abort',stop);
   }
-  },need,()=>!!abort?.aborted||expired||voiceRequest&&turn!==epoch,receipt).catch(error=>{
+  },need,()=>retired()||expired||voiceRequest&&turn!==epoch,receipt).catch(error=>{
     // A timed-out decoder is not a user interruption. Preserve the
     // statement through send's guarded recovery path, never a partial draft.
+    if(retired())throw Error('Interrupted');
     if(conversational&&turn===epoch&&(expired||error?.name==='TimeoutError'))
       throw Error('Voice response deadline exceeded');
     if(conversational&&!started&&turn===epoch&&error?.message!=='Interrupted'){
@@ -1948,7 +2104,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
     }
     // A failed native sampler is a wording failure too. Let the
     // guarded save path preserve just the eligible listener statement.
-    if(conversational&&started&&turn===epoch&&error?.message!=='Interrupted'&&
+    if(conversational&&started&&turn===epoch&&error?.name!=='ConversationDeferred'&&error?.message!=='Interrupted'&&
       !['Unresolved participant','Conflicting listener evidence','Unsupported execution claim','Unverified conversational wording'].includes(error?.message)){
       trace?.('rejected','decoder failure');
       throw Error('Unverified conversational wording');
@@ -1956,7 +2112,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
     throw error;
   });
   if(expired||voiceRequest&&performance.now()>=deadline)throw Error('Voice response deadline exceeded');
-  if(turn!==epoch||abort?.aborted)throw Error('Interrupted');
+  if(turn!==epoch||retired())throw Error('Interrupted');
 
   if(staleEvidence())throw Error('Unverified conversational wording');
   const answer = cleanReply(result.text);

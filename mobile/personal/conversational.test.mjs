@@ -104,3 +104,16 @@ test('private playback never reveals a guessed word before an Android range',()=
   assert.equal(c.range(6),'एक नया');
   assert.equal(c.finish(),'एक नया तरीका');
 });
+
+test('no caption proof from a stale range, fallback tick, fragment or completion',()=>{
+  const c=captionPlayback('पेपर craft',true);
+  c.range(4);
+  c.start();c.tick();
+  assert.equal(c.sawSpokenRange(),false);
+  c.range(1);
+  assert.equal(c.sawSpokenRange(),false);
+  c.range(4);
+  assert.equal(c.sawSpokenRange(),true);
+  c.finish();
+  assert.equal(c.sawSpokenRange(),false);
+});

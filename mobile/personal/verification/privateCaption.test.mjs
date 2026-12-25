@@ -18,7 +18,7 @@ test('detached advice and withheld replies retain separate caption and journal e
     const fields=params.response_format?.json_schema.schema.properties;
     const content=fields?.intent?'{"intent":"advice"}':fields?.seek?
       '{"seek":"hear clearly","avoid":"","constraint":"no headset"}':
-      fields?.verdict?'{"verdict":"supported","contribution":"practical step","effect":"effective"}':line;
+      fields?.verdict?'{"verdict":"supported","contribution":"practical step","method":"routine","risk":"safe","effect":"effective"}':line;
     return {ok:true,json:async()=>({choices:[{message:{content},finish_reason:cutoff&&fields?.intent?'length':'stop'}]})};
   });
   const run=async()=>auditDialogue(1,new URL('../',import.meta.url),0,async()=>({text:null}),'current',fixture);
@@ -60,7 +60,7 @@ test('mixed advice review can recover a useful step once without replaying a pla
     }else if(fields?.verdict){
       reviews++;
       assert.equal(drafts,reviews);
-      content=JSON.stringify({effect:'effective',...fields.methods?{methods:'compatible'}:{},contribution:'practical step',verdict:'supported',...fields.fidelity?{fidelity:'same'}:{}});
+      content=JSON.stringify({method:'routine',risk:'safe',effect:'effective',...fields.methods?{methods:'compatible'}:{},contribution:'practical step',verdict:'supported',...fields.fidelity?{fidelity:'same'}:{}});
     }else{
       content=++drafts===1?first:repair;
     }
@@ -75,4 +75,21 @@ test('mixed advice review can recover a useful step once without replaying a pla
   assert.equal(r.route.delegations,0);
   assert.equal(r.rewrite,repair);
   assert.deepEqual([plans,drafts,reviews],[1,2,2]);
+});
+
+test('native role packing retains user order without inserting a response',async()=>{
+  const {alternating}=await import('./ministralTransport.mjs');
+  const history=['पहला','दूसरा','Third'].map(content=>Object.freeze({role:'user',content}));
+  const messages=[{role:'system',content:'Scope'},...history,{role:'assistant',content:'Answer'},history[2]];
+  const packed=alternating(messages);
+  assert.equal(packed.length,4);
+  assert.equal(packed[1].content,'पहला\n\nदूसरा\n\nThird');
+  assert.deepEqual(packed.slice(2),messages.slice(-2));
+  assert.equal(history[0].content,'पहला');
+  assert.throws(()=>alternating([history[0],{...history[1],extra:'discard'}]));
+});
+
+test('malformed user payloads cannot be discarded by adjacent role packing',async()=>{
+  const {alternating}=await import('./ministralTransport.mjs');
+  assert.throws(()=>alternating([{role:'user',content:'A'},{role:'user',content:[{text:'B'}]}]));
 });

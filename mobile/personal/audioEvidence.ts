@@ -4,12 +4,12 @@ import type {TurnSample} from './turnTiming.ts';
 // A speech callback is timing evidence only. An independent listener must
 // review each completed turn. No microphone samples or utterances are stored.
 export type InferenceUse={id:ModelId;task:Task;lang:Register;key:string;started:number};
-export type VoiceStages={path:string;loadState?:'load'|'resident';recognition:number;decision:number;generation:number;synthesis:number;completion:number};
+export type VoiceStages={rangedChunks?:number;playbackMiB?:number;playbackHeat?:number;path:string;loadState?:'load'|'resident';recognition:number;decision:number;generation:number;synthesis:number;completion:number};
 export type Audition={stages:VoiceStages;uses:InferenceUse[];ms:number;ended:number;turn:number};
 export function audition(uses:InferenceUse[],sample:TurnSample,turn:number,ended:number,stages:VoiceStages):Audition|undefined{
   const p=sample.points;
   if(!['load','resident'].includes(stages.loadState??'')||uses.length!==2||uses[0].key!==uses[1].key||
-    !stages.path||!uses.some(u=>u.task==='plan')||!uses.some(u=>u.task!=='plan')||
+    !stages.path||!Number.isSafeInteger(stages.rangedChunks)||stages.rangedChunks!<1||!uses.some(u=>u.task==='plan')||!uses.some(u=>u.task!=='plan')||
     ![stages.recognition,stages.decision,stages.generation,stages.synthesis,stages.completion].every(ms=>Number.isFinite(ms)&&ms>=0))return;
   if(!['Speech result','Spoken correction'].includes(sample.input)||p.reply===undefined||p.completed===undefined||
     p.failed!==undefined||p.stopRequested!==undefined||!Number.isFinite(p.reply)||!Number.isFinite(p.completed)||
@@ -24,13 +24,16 @@ export function gradeAudio(profile:Profile,use:InferenceUse,review:Audition,hear
     (profile.audioAt??0)>=review.ended||profile.at>now||now-profile.at>30*86400000)return;
   const phase=review.stages.loadState;
   if(!phase||!Number.isFinite(review.ms)||review.ms<=review.stages.recognition)return;
+  const {playbackMiB,playbackHeat}=review.stages;
+  if(!playbackMiB||!Number.isFinite(playbackMiB)||playbackMiB<=0||playbackHeat===undefined||
+      !Number.isInteger(playbackHeat)||playbackHeat<0||playbackHeat>=2)return;
   const same=profile.voicePath===review.stages.path;
   const sample={at:review.ended,ms:review.ms,stages:review.stages};
   const cold=phase==='load'?sample:same?profile.cold:undefined;
   const warm=phase==='resident'?sample:same?profile.warm:undefined;
   const passes=heard&&review.ms<=3200?(same?profile.audioPasses??0:0)+1:0;
   const failures=(same?profile.audioFailures??0:0)+Number(!heard||review.ms>3200);
-  const next:Profile={...profile,cold,warm,voicePath:review.stages.path,stages:review.stages,provenance:'foreground-listener-v2',audioAt:review.ended,audioPasses:passes,audioFailures:failures,
+  const next:Profile={...profile,peak:Math.max(profile.peak,playbackMiB),cold,warm,voicePath:review.stages.path,stages:review.stages,provenance:'foreground-listener-v2',audioAt:review.ended,audioPasses:passes,audioFailures:failures,
     voiceCount:(same?profile.voiceCount??0:0)+1,voiceMs:Math.max(same?profile.voiceMs??0:0,review.ms),
     trial:{...profile.trial,voiceVerified:false}};
   next.trial!.voiceVerified=passes>=2&&failures===0&&measuredBoth(next);
@@ -63,6 +66,8 @@ export function restoreAudio(score:Profile,peer:Profile|undefined,record:unknown
     const {audioPasses:passes,audioFailures:failures,voiceCount:count}=item;
     if(passes===undefined||failures===undefined||!count||![passes,failures,count].every(Number.isSafeInteger)||
       passes<0||failures<0||count<1||passes+failures>count)return;
+    const latest=item.stages.loadState==='load'?item.cold:item.warm;
+    if(!latest||latest.at!==item.audioAt||JSON.stringify(latest.stages)!==JSON.stringify(item.stages))return;
     return item;
   };
   const a=match(clean),b=match(peer);

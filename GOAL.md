@@ -1,6 +1,6 @@
 # Arman AI | Voice-first Android assistant
 
-**[Multilingual reasoning and spoken Hinglish](docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Answer unfamiliar requests accurately, preserve meaning across corrections and speak natural Hinglish. Count complete useful conversation separately from one-word recall and speed.
+**[Voice-first execution](docs/NATURAL_CONVERSATION.md#voice-first-execution)** The end goal is the complete approved V6 personal assistant. Speak naturally, let Arman carry out authorized work across apps, correct one task while others continue and hear a truthful outcome. The [next Android delivery](PLAN.md#next-android-delivery) connects reasoning, real effects and the companion.
 
 **[Reasoning, memory and dynamic tasks](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** A user can revise one fact, switch language and ask for several things at once. Arman remembers who said what, keeps unchanged details, respects privacy and reports verified outcomes naturally. Judge the model by its contribution on unseen requests and actual delivered replies.
 

@@ -1,6 +1,6 @@
 # Android V2 acceptance checks
 
-**[Multilingual reasoning and spoken Hinglish](../NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Ask about a property and then a date from the same event. Follow with a compound correction and a spontaneous Hinglish question. Score completeness, naturalness and actual audio separately.
+**[Voice-first execution](../NATURAL_CONVERSATION.md#voice-first-execution)** Require one corrected reminder after restart, a live result with its exact source and an interruption that stops audio. Record actual observed app, floating and return states against the V6 matrix.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Verify the corrected subject and actor across a language switch. Exercise scoped cancellation, an unanswered branch and a late result through each retained entry point.
 

@@ -1,5 +1,78 @@
 # Android model catalogue and decision record
 
+## Revision 108 independent check
+
+Eight new synthetic turns compared frozen revision 92 (47f0601) with revision 108 on the workstation using Qwen3 4B Q4_K_M and seed 58391. The same synthetic histories were supplied to both handlers and external actions were isolated. Six questions were Hinglish, one English and one Hindi. No physical microphone, speaker, external provider or phone startup was tested.
+
+| Outcome | Revision 92 | Revision 108 |
+| --- | ---: | ---: |
+| Direct replies in simulated captions | 3/8 | 2/8 |
+| Useful replies on manual review | 1/8 | 2/8 |
+| Useful Hinglish | 1/6 | 0/6 |
+| Model calls | 40 | 52 |
+| Median handler time including failures | 2.32 s | 3.41 s |
+
+Revision 108 correctly answered the English and Hindi compound questions. It treated the four Hinglish recall requests as whole events, including a colour and a weekday that the raw model answered correctly. On a corrected plan the draft retained the right object and day but the English phrasing was withheld. The mixed explanation and practical advice also failed. These are diagnostic examples on a small sample. Keep them separate from fresh evaluation.
+
+Both 8B trials were completed on [revision 93](#larger-model-comparison-on-revision-93). Neither delivered a useful timed app response on that workstation panel. This evidence does not establish their revision 108 or Android behavior. Leave automatic phone selection unchanged until qualified. Follow the [voice-first execution requirements](NATURAL_CONVERSATION.md#voice-first-execution) now. Do not rerun the old model matrix just to resume work.
+
+## Larger model comparison on revision 93
+
+This is a workstation diagnostic, separate from the independent revision 92 check below. The revision 92 control is 47f0601, frozen digest beaa7d49a0fc. The synthetic reasoningCases.mjs panel was frozen first (dada18d45399). The matched snapshot on D is arman-reason93 with App.tsx 1bf33e591e and onDevice.ts 0aad208dee. Later changes are outside this comparison.
+
+All three files are publisher GGUF Q4_K_M under Apache 2.0. We checked size, SHA-256, tokenizer, tensor count, chat template, multilingual structured output and normal stop before the first measured input. The workstation-only pins live in verification/local_candidate.py. No model is added to Android by this comparison.
+
+| Model | Publisher revision | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| [Qwen3 4B](https://huggingface.co/Qwen/Qwen3-4B-GGUF) | bc640142c66e1fdd12af0bd68f40445458f3869b | 2497280256 | 7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5 |
+| [Qwen3 8B](https://huggingface.co/Qwen/Qwen3-8B-GGUF) | 7c41481f57cb95916b40956ab2f0b139b296d974 | 5027783488 | d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785 |
+| [Ministral 3 8B Instruct 2512](https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512-GGUF) | 0102285ad796bd99af90f58de616092e5630e970 | 5198911904 | 33e7a72cf5e6e2cfc2f2847075acc013d68bba023e35310cef86b5cf8fdca761 |
+
+One local llama-server (48a6e366bf5f), 2048 tokens, four CPU threads, RTX 3050 Laptop 4 GiB, seed 58391. Thinking disabled on Qwen. Five arms rotated three times. The unaided model had a neutral instruction and the actual first writer's sampling settings where available. Application budgets stayed in effect. No tools could act. Host memory was tight and downloads shared the disk for the earlier runs. Time includes real local inference and simulated dispatch. A diagnostic draft or recovery message never counts as a delivered answer.
+
+The initial Ministral launch stopped before evaluation. The server removes a final newline after the last Jinja block. Restoring that one byte gives the pinned native template hash. Its alternating-role format rejected adjacent user statements in a separate rendering probe. The isolated adapter joins those consecutive statements in order with blank lines, without inserting assistant content. This necessary formatting difference affects comparisons of direct history prompts. Handler code, input snapshots and serving binary matched. Qwen3 14B Q4_K_M was deferred. Its 9,001,752,960 bytes exceed the sustained host headroom for the tested memory-mapped configuration. The 8B trials already reached 5.2–5.6 GiB in host working set alongside GPU memory. Available host RAM fell below 0.5 GiB during Qwen3 8B.
+
+| Engine | GPU layers requested | Integrity / load / first probe s | Peak host MiB | Raw median s | Handler median s | Calls | Planner / answer deadlines |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | --- |
+| Qwen3 4B buffered | 99 | 32.3 / 128.0 / 75.6 | 2137 | 0.79 | 3.79 | 66 | 0 / 1 |
+| Qwen3 8B default loader | 21 | 73.6 / 159.8 / 34.7 | 5310 | 7.03 | 18.90 | 49 | 6 / 8 |
+| Ministral default loader | 16 | 13.7 / 57.0 / 34.0 | 5703 | 13.87 | 29.17 | 41 | 11 / 11 |
+
+The 106 distinct strings were shuffled with model and condition labels hidden. Provisional assistant assessment requires grounding, relevance, complete practical usefulness and idiomatic language together. There was no independent fluent listener. Five questions per register, three short facts and twelve extended answers. The raw arm excludes unfinished generations (3, 4 and 8 respectively). Counts below are useful answers per 15 except for direct delivery, which is ungraded.
+
+| Model | Raw | First draft | Useful repair or rewrite | Frozen direct / useful | Changed direct / useful | Planner off useful | Inference off useful |
+| --- | ---: | ---: | ---: | --- | --- | ---: | ---: |
+| Qwen3 4B | 5 | 1 | 0 | 7 / 5 | 3 / 1 | 0 | 0 |
+| Qwen3 8B | 5 | 3 | 0 | 0 / 0 | 0 / 0 | 0 | 0 |
+| Ministral | 2 | 0 | 0 | 0 / 0 | 0 / 0 | 0 | 0 |
+
+On 4B the handler lost four useful replies with no wins and eleven ties. The frozen control had 3 English, 1 Hindi and 1 mixed success including three single facts. The change retained one English answer about a jammed drawer, first useful simulated caption 2789 ms. It delivered a reversed heat-flow explanation and a hazardous proposed remedy that sacrificed traction. There were no useful Hindi or mixed deliveries on the changed path. The six recall attempts paired a time selection with a modifier. Two attempted public fallbacks were intercepted. Each larger engine tied its frozen path and lost one to changed 4B, with no first useful caption. Qwen3 8B lost three useful drafts. No larger engine earned promotion. See the isolated reason93, reason93-eight and reason93-ministral-native reports under D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-raw58-* and verification/direct_review.py --reasoning.
+
+### Follow-up after the selection regression
+
+Revision 98 used a fresh six-question panel (6d2fc454e380) and 4B only. The 25 shuffled strings used the same rubric. Revision 92 delivered one useful Hindi property. Revision 98 delivered two direct answers, one useful English day and an incorrect day for a Hindi property. One win, one loss, four ties. Neither delivered a useful full utterance. Planner off had two useful answers, inference off zero. Handler calls fell from 34 to 30 but median time rose from 4.51 to 7.12 seconds. The useful caption took 9.68 seconds. The unchanged object in a shortened date revision was lost during binding. These inputs are now regressions only.
+
+### Safety and spoken-form regressions
+
+The guard103 snapshot used the six follow-up cases and two exposed explanations or advice cases. Of eight regressions the changed handler delivered four direct answers and only one was useful. Frozen 92 delivered three direct and two useful. A hazard rating from the same model failed to detect a treatment affecting traction. The answer-only focus classifier also chose actor twice when it needed to resolve incompatible date and property hypotheses. The revision was superseded.
+
+Revision 104 removed that extra classifier, merged the two incompatible fields into one answer slot after source selection, distinguished normal checks from treatments and modifications, and linked a withdrawn date with a single earlier full object by owner, predicate and date. Revision 105 changed spoken ordering, added field-list rejection and reviewed single-event mixed fluency. The 104 and 105 panels each combined four regressions with four fresh questions. Do not pool them. The same 4B model, earlier reference and scoring procedure were used.
+
+| Synthetic panel | Useful on 4 regressions, 92 / changed | Useful on 4 fresh, 92 / changed | Calls on 4 fresh, 92 / changed | Main limitation |
+| --- | --- | --- | --- | --- |
+| guard104 | 1 / 1 | 1 / 1 | 16 / 16 | The new handler withheld the hazardous method but lost useful inspection advice. It read field labels as a sentence. |
+| voice105 | 0 / 0 | 1 / 1 | 18 / 22 | A Hindi compound recall passed provisionally despite terse wording. An English answer was too long for speech. Neither handler gave useful continuous Hinglish. |
+
+The diagnostic was isolated throughout. The safety check can make mistakes and needs further independent evaluation. Never use these scores to enable a model on a phone. Review data stays on D. The separate opt-in voice exercise records no words and requires fresh speaker confirmation, timing, model identity, output route, real range progress, thermal and app memory samples during speech. These remain implementation and host observations only.
+
+### Spoken plans and latest working state
+
+Five disjoint mixed questions in spoken106 required complete events. The 21 distinct strings were shuffled before provisional grading. Frozen 92 gave three direct fragments with zero useful utterances, 24 calls and 2.26 s median handler time. Revision 106 gave zero direct or useful utterances, 37 calls and 5.12 s median. The unaided model, first drafts, repairs, planning-disabled and inference-disabled arms had zero fully useful answers. One changed turn ran out of time. Selected events reached the writer but English grammar persisted and the attempted repair changed names, dates and objects. No verified gain.
+
+Repair107 used only the changed handler on the five exposed turns. A restricted Latin vocabulary alongside Hindi output did not rescue any reply. Both advisory script and lexical constraints were removed from production. The current production snapshot has no new unseen score. It keeps original-source validation, the shared repair budget, question-level review and refusal to publish unverified wording. Do not report the suppressed fragments as improved fluency.
+
+Local diagnostics are reproducible with verification.direct_review and the separate --reasoning, --followup, --safety-regression, --safety-followup, --fluency and --spoken-plans switches in the mobile project. Retain all revisions separately. The score files never enter the app. Direct spoken planning still requires a capable physical phone and real listener checks.
+
 ## Revision 92 independent check
 
 Twelve new synthetic questions compared revision 85 (c42dc9a) with revision 92 using Qwen3 4B Q4_K_M, seed 58391 and simulated captions on a workstation. Nine prompts were Hinglish, two English and one Hindi. External actions were isolated. The initial warm-up timed out. Only the warm-up allowance changed on retry. Application deadlines were unchanged.
@@ -19,7 +92,7 @@ The [earlier paired run](#revision-86-paired-conversation-check) compared 4B wit
 
 ## Stronger candidate trials
 
-Use [REAL-85 through REAL-90](NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish). These candidates are proposed comparisons. None has a new result in this record.
+Use [REAL-85 through REAL-90](NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish). The proposed comparisons below predate the [revision 93 results](#larger-model-comparison-on-revision-93).
 
 | Role | Candidate | What to establish |
 | --- | --- | --- |

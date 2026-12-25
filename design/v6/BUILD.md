@@ -1,6 +1,6 @@
 # Private Android review build
 
-**[Multilingual reasoning and spoken Hinglish](../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Bind reviewed packages to the source and actual model identity. A desktop trial does not establish spoken behavior in a phone build.
+**[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Match review builds to the active source and edition. Separate package integrity, rendered surface review and audible device proof. Rebuild after connected changes instead of every wording experiment.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Record the serving model and source revision. Keep packaging separate from cold latency comparisons. Verify the correct source, speech and research bridges in both review editions.
 

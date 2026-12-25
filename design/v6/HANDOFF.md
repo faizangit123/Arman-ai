@@ -1,6 +1,6 @@
 # V6 Android implementation notes
 
-**[Multilingual reasoning and spoken Hinglish](../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Pass the approved reply to both surfaces with its actual speech timing. Preserve meaning through interruptions and hide draft or candidate text.
+**[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Carry the same task and approved response through app, floating assistant and return. Preserve interruption, voice preference and privacy. Use a supported in-app fallback when overlays are unavailable.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Pass the current goal, owner, fact revision and evidence status into the overlay. On return, reconcile superseded actions before displaying a completion state.
 

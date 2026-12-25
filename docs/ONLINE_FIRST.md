@@ -1,6 +1,6 @@
 # Online-first research and real-time conversation
 
-**[Multilingual reasoning and spoken Hinglish](NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Infer whether fresh evidence is necessary across paraphrases and languages. Keep local reasoning independent of a desktop server and preserve freshness when a live result is required.
+**[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Use live information for time-sensitive requests. Keep ordinary conversation local where possible. If retrieval fails, distinguish current verified facts from cached results and keep unrelated local work moving.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep the private conversation on the phone while a public lookup runs independently. Surface partial results accurately and refresh only branches whose evidence is missing or outdated.
 

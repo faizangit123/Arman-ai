@@ -741,12 +741,22 @@ export async function auditDialogue(port,base,index,recover,condition,fixture){
       const r=await send('/v1/chat/completions',{...params,...sampler,max_tokens:params.n_predict,stream:false});
       if(fixture){
         const fields=params.response_format?.json_schema.schema.properties;
-        const phase=fields?.seek?'goal':fields?.verdict?'review':fields?.register?'register':fields?'retrieval':row.stages?.at(-1)?.stage==='rewrite'?'rewrite':row.raw.length?'repair':'draft';
+        const phase=fields?.purpose?'draft':fields?.seek?'goal':fields?.verdict?'review':fields?.register?'register':fields?'retrieval':row.stages?.at(-1)?.stage==='rewrite'?'rewrite':row.raw.length?'repair':'draft';
         (row.decodes??=[]).push({phase,ms:Math.round(performance.now()-started),atMs:Math.round(performance.now()-begin),
           truncated:r.choices[0].finish_reason==='length',input:r.usage?.prompt_tokens,output:r.usage?.completion_tokens});
       }
       const text=r.choices[0].message.content;
-      if(params.response_format?.json_schema.schema.properties.seek){
+      if(params.response_format?.json_schema.schema.properties.purpose){
+        row.attempts--;
+        try{
+          const draft=JSON.parse(text);
+          if(draft.purpose==='explanation'&&typeof draft.answer==='string'){
+            row.attempts++;
+            row.raw.push(draft.answer);
+            (row.generation??=[]).push({temperature:params.temperature,budget:params.n_predict,...sampler});
+          }else row.deferred=true;
+        }catch{row.deferred=true;}
+      }else if(params.response_format?.json_schema.schema.properties.seek){
         row.attempts--;
         row.intentCalls=(row.intentCalls??0)+1;
         try{row.proposedOutcome=JSON.parse(text);}catch{row.invalidOutcome=true;}
@@ -862,7 +872,7 @@ export async function auditDialogue(port,base,index,recover,condition,fixture){
       catch(error){
         // send can turn this into a valid limitation. Preserve the
         // original cause separately without serializing a native error.
-        active.chatFailure=chatFailure(error);
+        if(error?.name!=='ConversationDeferred')active.chatFailure=chatFailure(error);
         throw error;
       }
     };

@@ -2,15 +2,15 @@
 
 ## Current implementation order
 
-On startup, resume and compaction recover the full prompt, checklist and current work. [REAL-85 through REAL-90](docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish) supersede earlier sequencing. Read the [revision 92 review](docs/PHONE_MODEL_CATALOGUE.md#revision-92-independent-check) and [stronger candidate trials](docs/PHONE_MODEL_CATALOGUE.md#stronger-candidate-trials). Preserve the approved V6 design, D-drive setup, independent Android operation and unfinished requirements.
+On startup, resume and compaction recover the entire brief, checklist and current work. [REAL-91 through REAL-96](docs/NATURAL_CONVERSATION.md#voice-first-execution), the [delivery plan](PLAN.md#next-android-delivery) and the current checklist action are the single active sequence. Earlier priority labels preserve scope and evidence. Never restart a completed batch just because a historical instruction says to start with it. Read the [revision 108 review](docs/PHONE_MODEL_CATALOGUE.md#revision-108-independent-check). Keep D-drive setup, independent Android use and the complete approved V6 design.
 
-Freeze revision 92 and unfamiliar cases. Run higher-capacity candidates against the fixed 4B reference. Smaller models are a separate device-fit track. Implement real changes in mobile/personal while comparisons run. Fix intent and requested-detail selection, reasoning across corrections and constraints, and direct natural Hinglish. Remove phrase-driven conversational shortcuts and canned dialogue. Keep privacy, authorization and verified outcomes intact. Show actual listener gains and losses, including full Hinglish utterances. Continue with another approach when results are flat.
+Begin production edits in mobile/personal after recovery. Simplify the shared handler, remove redundant validation and generate natural Hinglish without canned replies. In the same batch advance real corrected reminders and live research through the voice companion, floating handoff and verified outcomes. Reuse implemented paths and close missing links. Keep consent, privacy, safety, cancellation and action verification intact. Record what changed for a user and continue unfinished work during slow jobs.
 
 Verify the final user-visible outcome in unfamiliar English, Hindi and Hinglish. Inspect actual generated meaning, speaker perspective, fluency, withheld turns and late callbacks. Track model gains and losses separately from rule-only results. Never use live communication, purchases or private disclosures for evaluation. Continue independent production work during slow jobs, isolate benchmarks from packaging and record the next concrete action before handoff.
 
 Trace new language through actual decisions and results. Replace scripted conversational bypasses and simulated production success. Preserve isolated tests and deterministic safeguards. Report saved capacity, observed concurrency, model inference, handler replay and audible Android delivery separately. Keep any unverified requirement open. After a batch, record the next concrete change and continue available implementation without waiting for another prompt.
 
-## Active implementation batch
+## Continuing implementation requirements
 
 Within the current batch continue [TALK-13 through TALK-18](docs/NATURAL_CONVERSATION.md#hinglish-memory-and-first-response) alongside the existing V6 checklist. Implement the shared language, task memory and model startup changes together. Confirm each result against the active task, language and evidence. Extend the handler checks through App.resolveQuestion and continue independent V6 work during builds. Keep TALK-07 through TALK-12, MODEL-14 through MODEL-19 and outstanding phone checks active. Use the latest next action in ASTRA_CHECKLIST.md.
 
@@ -34,7 +34,7 @@ On startup, resume and compaction read [automatic free model selection](docs/ADA
 
 Read [independent Android operation](docs/INTELLIGENCE.md#independent-android-use) on startup, resume and compaction. Apply PHONE-01 through PHONE-05 within INT-01 through INT-06. Implement the core assistant on Android first, with the PC off and no user-run server. Preserve direct live retrieval on the phone. Treat pairing, private relays and hosted models as opt-in enhancements. Desktop evaluation cannot block Android development. Maintain the five acceptance rows and distinguish requirements from observed behavior.
 
-## Highest implementation priority
+## Product goal
 
 On startup, resume and compaction read [intelligence, natural voice and autonomous execution](docs/INTELLIGENCE.md) and apply INT-01 through INT-06 before older sequencing. Start with model-backed conversation, interruptible natural voice and verified tool execution in one Android journey. Reuse active drafts. Prioritize stronger on-phone models and evaluate any optional connected engine separately. Keep paid services off. Continue independent production work when a device or provider is unavailable. General web research and the remaining V6 journeys stay in scope.
 

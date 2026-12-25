@@ -16,25 +16,54 @@ TASKS = {**dict.fromkeys('abc','explanation'), **dict.fromkeys('de','direction')
 DIRECT_CASES='777d2811ef802e9e675f3115189fa07b1126b3d9752fc7c8682c67c1ab7c5a6c'
 
 
+REASONING_CASES='dada18d45399249dcc981d2797343b23673adb7216c32dcb859bc89c5cc4fef6'
+REASONING = {**dict.fromkeys('abc','explanation'), **dict.fromkeys('dfi','compound'),
+             **dict.fromkeys('egh','single'), **dict.fromkeys('jk','direction'),
+             **dict.fromkeys('ln','bounded advice'), **dict.fromkeys('mo','restriction')}
+
+
 def collect(runs):
-    if [r['model'] for r in runs] not in (['four'],['four','light']):
+    reasoning=bool(runs and runs[0].get('frozen')=='47f0601')
+    profiles=(['four'],['four','eight'],['four','eight','ministral']) if reasoning else (['four'],['four','light'])
+    if [r['model'] for r in runs] not in profiles:
         raise ValueError('Reference required')
+    tasks=REASONING if reasoning else TASKS
+    revision,file,pin=('47f0601','reasoningCases.mjs',REASONING_CASES) if reasoning else ('c42dc9a','directCases.mjs',DIRECT_CASES)
     cells, sheet, identity=[], {}, None
+    if reasoning and len(runs[0].get('outputs',[]))==5:
+        tasks=dict.fromkeys('JKLMN','compound')
+        file,pin='spokenPlans.mjs','ca232cc2422604ee9675680afff1392a0931e8afbb0d3b16374990787cf27844'
+    if reasoning and runs[0]['source_sha256'].get('reasoningFollowup.mjs') and len(runs[0].get('outputs',[])) in (6,8):
+        tasks={**dict.fromkeys('rv','compound'), **dict.fromkeys('su','single'), **dict.fromkeys('wy','direction')}
+        file,pin='reasoningFollowup.mjs','6d2fc454e380925bafc1e6e7ca72d6efed7d032d2773803a68a39236a3a732bb'
+        if len(runs[0]['outputs'])==8:
+            if runs[0]['source_sha256'].get('reasoningCases.mjs')!=REASONING_CASES:
+                raise ValueError('Wrong regression source')
+            tasks.update(b='explanation',m='restriction')
+            ids={s.get('id') for s in runs[0]['outputs']}
+            if ids & {'p','q','t','x'}:
+                if runs[0]['source_sha256']['safetyHoldout.mjs']!='871c8d6b0b6ec7ffaaa8d155e44f79c80eb42ce06231026da343b12e1aaadc62':
+                    raise ValueError('Changed safety holdout')
+                tasks=dict(r='compound',u='single',y='direction',m='restriction',p='compound',q='advice',t='single',x='advice')
+            if ids & {'A','B','C','D'}:
+                if runs[0]['source_sha256']['fluencyHoldout.mjs']!='23b3d9f11d0cfc6ea040abed2d4dae04bc55c443e102dbdf8b8a57f49867d709':
+                    raise ValueError('Changed fluency holdout')
+                tasks=dict(r='compound',m='restriction',p='compound',q='advice',A='compound',B='compound',C='advice',D='advice')
     for run in runs:
-        if run.get('frozen')!='c42dc9a' or run['source_sha256'].get('directCases.mjs')!=DIRECT_CASES:
+        if run.get('frozen')!=revision or run['source_sha256'].get(file)!=pin:
             raise ValueError('Wrong handler or fixture')
         signatures=[(s['id'],s['snapshot'],s['order']) for s in run['outputs']]
         signature=(signatures,run['source_sha256'],run['runtime_sha256'])
         if identity is not None and identity!=signature:
             raise ValueError('Unmatched trials')
         identity=signature
-        if len(signatures)!=len(TASKS) or set(s[0] for s in signatures)!=set(TASKS):
+        if len(signatures)!=len(tasks) or set(s[0] for s in signatures)!=set(tasks):
             raise ValueError('Missing or duplicate inputs')
         for sample,i,raw,rows,values in sample_rows(run):
             if i or any(len(a)!=1 for a in sample['dialogue'].values()):
                 raise ValueError('One scored question per fixture')
             case=sample['id']
-            cell=dict(case=case,task=TASKS[case],lang=rows['current']['expected'],model=run['model'],
+            cell=dict(case=case,task=tasks[case],lang=rows['current']['expected'],model=run['model'],
                       raw_ms=raw['ms'],raw_incomplete=raw['truncated'],attempts={},delivery={})
             for arm,row in rows.items():
                 if (not isinstance(row.get('calls'),int) or row['calls']<len(row.get('decodes',[]))
@@ -94,16 +123,87 @@ def outcomes(cells,marks):
     return totals
 
 
+def quality(cells,marks):
+    """Summarize only complete, blind-scored panels. Keep word-level
+    retrieval out of full conversation and captions out of audio."""
+    stats=outcomes(cells,marks)
+    reports={}
+    for model in dict.fromkeys(row['model'] for row in cells):
+        batch=[row for row in cells if row['model']==model]
+        final=stats[model+'/current']
+        success=set(final['successes'])
+        comparisons={}
+        for reference in (model+'/frozen',model+'/plannerOff','four/current'):
+            other=set(stats[reference]['successes'])
+            comparisons[reference]=dict(win=sorted(success-other),loss=sorted(other-success),
+                                        tie=len(batch)-len(success^other))
+        def group(rows):
+            return dict(cases=len(rows),language=score(rows,{
+                k:marks[k] for row in rows for k in row['attempts'].values()
+            }).get(model,{}))
+        errors=Counter()
+        for row in batch:
+            observed=row['delivery']['current']
+            if observed['failure']:
+                errors[observed['failure']]+=1
+            if observed['denied']:
+                errors['blocked port']+=1
+            if observed['planner_timeout']:
+                errors['planner timeout']+=1
+        # The short follow-ups deliberately reused some failure cases.
+        # Never turn a rerun or exposed input into an unseen gain.
+        keys=frozenset(c['case'] for c in batch)
+        known={frozenset('rsuvwybm'):keys,
+               frozenset('ruympqtx'):frozenset('ruym'),
+               frozenset('rmpqABCD'):frozenset('rmpq')}.get(keys,frozenset())
+        populations={}
+        for label,subset in (('new',keys-known),('regression',keys&known)):
+            if not subset:
+                continue
+            examples=[r for r in batch if r['case'] in subset]
+            previous=set(stats[model+'/frozen']['successes'])&subset
+            accepted=success&subset
+            populations[label]=dict(
+                n=len(subset),frozen=sorted(previous),current=sorted(accepted),
+                gains=sorted(accepted-previous),losses=sorted(previous-accepted),
+                unchanged=len(subset)-len(previous^accepted),
+                calls={arm:sum(r['delivery'][arm]['calls'] for r in examples)
+                       for arm in ('frozen','current','plannerOff','off')},
+                elapsed_ms={arm:median(r['delivery'][arm]['elapsed'] for r in examples)
+                            for arm in ('frozen','current')},
+                single=group([r for r in examples if r['task']=='single']),
+                conversation=group([r for r in examples if r['task']!='single']))
+        reports[model]=dict(
+            populations=populations,
+            comparisons=comparisons, errors=errors, raw_ms=median(r['raw_ms'] for r in batch),
+            raw_incomplete=sum(r['raw_incomplete'] for r in batch),
+            single=group([r for r in batch if r['task']=='single']),
+            conversation=group([r for r in batch if r['task']!='single']))
+    return dict(arms=stats,detail=reports)
+
+
 if __name__=='__main__':
     root=Path(os.environ['TEMP']).resolve()
     if root.drive.upper()!='D:':
         raise ValueError('Use the D profile')
-    panel=root/'int-engine'/'talk-decision-v3-outcome-raw58-direct86'
-    files=[panel,panel.with_name(panel.name+'-light')]
+    import argparse
+    options=argparse.ArgumentParser()
+    options.add_argument('--reasoning',action='store_true')
+    options.add_argument('--followup',action='store_true')
+    options.add_argument('--safety-regression',action='store_true')
+    options.add_argument('--safety-followup',action='store_true')
+    options.add_argument('--fluency',action='store_true')
+    options.add_argument('--spoken-plans',action='store_true')
+    args=options.parse_args()
+    reasoning=args.spoken_plans or args.fluency or args.reasoning or args.followup or args.safety_regression or args.safety_followup
+    suffix='spoken106' if args.spoken_plans else 'voice105' if args.fluency else 'guard104' if args.safety_followup else 'guard103' if args.safety_regression else 'answer98' if args.followup else 'reason93' if reasoning else 'direct86'
+    panel=root/'int-engine'/('talk-decision-v3-outcome-raw58-'+suffix)
+    files=[panel] if args.spoken_plans or args.fluency or args.followup or args.safety_regression or args.safety_followup else [panel]+[panel.with_name(panel.name+'-'+tag)
+                   for tag in (('eight','ministral-native') if reasoning else ('light',))]
     cells,sheet=collect([json.loads((f/'direct-results.json').read_text('utf8'))[0] for f in files])
     flags=panel/'flags.json'
     if flags.exists():
-        print(json.dumps(outcomes(cells,json.loads(flags.read_text('utf8')))))
+        print(json.dumps((quality if reasoning else outcomes)(cells,json.loads(flags.read_text('utf8')))))
     else:
         with (panel/'blind.json').open('x',encoding='utf8') as f:
             json.dump(sheet,f)

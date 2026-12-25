@@ -1,6 +1,6 @@
 # Arman AI · Codex GPT-6.3 Astra implementation prompt
 
-**Current implementation order** Start and resume with [REAL-85 through REAL-90](docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish), the current checklist action, the [revision 92 review](docs/PHONE_MODEL_CATALOGUE.md#revision-92-independent-check) and [stronger candidate trials](docs/PHONE_MODEL_CATALOGUE.md#stronger-candidate-trials). These supersede earlier sequencing. Keep the complete V6 scope.
+**Current implementation order** Follow [REAL-91 through REAL-96](docs/NATURAL_CONVERSATION.md#voice-first-execution), the [delivery plan](PLAN.md#next-android-delivery) and the checklist next action on every implementation start, resume and compaction. Read the [revision 108 review](docs/PHONE_MODEL_CATALOGUE.md#revision-108-independent-check). These supersede earlier sequencing. Keep the complete product scope and approved V6 design.
 
 You are the lead implementation engineer for Arman AI. Work in faizangit123/Arman-ai on branch **codex/arman-v6-voice-companion** or an up-to-date implementation descendant. Start from this branch even if the default checkout opens main. Check the remote, branch, commit and existing changes. Preserve unrelated work. If a checkout change risks losing local edits, use a clean checkout of this branch. Work directly on the real application in mobile/personal, its Android native modules, and the backend or connected clients where the user journeys require them.
 
@@ -526,8 +526,18 @@ Work on production code during model loads and builds. If results remain poor, i
 
 ## Multilingual reasoning and spoken Hinglish
 
-Follow [REAL-85 through REAL-90](docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish). Freeze revision 92 and untouched multilingual cases. Launch the [stronger candidate trials](docs/PHONE_MODEL_CATALOGUE.md#stronger-candidate-trials) using the pinned 4B reference, Qwen3 8B and Ministral 3 8B Instruct where compatible. Check a higher-capacity desktop candidate when feasible. Try comparable alternatives for blocked models. Run real matched inference, document exclusions and separate results by model and handler. Smaller models do not satisfy this comparison.
+Preserve [REAL-85 through REAL-90](docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish). The [larger-model trials](docs/PHONE_MODEL_CATALOGUE.md#larger-model-comparison-on-revision-93) are recorded. Keep their results separate from phone eligibility. Resume the current implementation priority above.
 
 Implement the shared reasoning changes while trials run. Preserve the actual request through interpretation, event selection, generation and review. Resolve what the person asked for before choosing a stored property. Reject incomplete answers, retain correct short facts, check practical advice against the intended effect and keep real action controls independent of language. Replace brittle conversational phrase gates with model-led decisions. Generate natural Hinglish without canned replies or case-specific rules.
 
 Review delivered answers on unfamiliar speech-like prompts. Show spontaneous multiword Hinglish separately from single facts. Trace each harmful change, maintain a paired comparison and keep improving the failing stage. Record honest limitations. Keep physical Android speech, phone independence and model eligibility open until verified.
+
+## Voice-first execution
+
+Deliver the complete approved V6 voice-first personal assistant. Apply [REAL-91 through REAL-96](docs/NATURAL_CONVERSATION.md#voice-first-execution) through the [delivery plan](PLAN.md#next-android-delivery). The user can speak naturally to the animated companion, give several requests, correct or cancel one, and hear verified progress without navigating a command menu. Keep text secondary and accessible. Complete supported, authorized work automatically. Ask only for a missing decision or necessary authorization. Never report a result the adapter cannot verify.
+
+Start with a connected change to the production code. Reduce ordinary-turn inference calls. Carry the original goal and correct evidence through one shared path. Remove excessive prose validation, preserve supported concise answers and generate idiomatic Hinglish without hardcoded conversation. Keep safeguards for factual claims, unsafe advice, action authority, payment, privacy and cancellation. Use one bounded repair when justified. Report actual outcomes and time to useful speech.
+
+Complete real Android task execution alongside inference work. Advance corrected reminder persistence, live multi-source research, exact-page opening, automatic floating handoff where supported and independent task progress. Use approved V6 screens, dock, ribbon, gaze, mascot motion and synchronized voice. Verify the behavior against the design matrix and record unobserved audio and device checks separately. Continue other journeys after these examples.
+
+Do not spend successive batches on regrading old conversations, swapping prompts, repeating unchanged builds or writing more plans. If evidence stays flat, change the failing architecture. Maintain the exact recovery point and proceed to the next unfinished product behavior without waiting for another continue message while the session can run.

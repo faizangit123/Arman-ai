@@ -10,7 +10,7 @@ export type ModelId=typeof catalogue[number][0];
 export type Mode='auto'|ModelId;
 export type Task='chat'|'short'|'plan'|'document';
 export type Register='en'|'hi'|'mixed';
-export type Need={requested?:Task;voicePath?:string;task:Task;lang:Register;voice:boolean;length:number};
+export type Need={dialogue?:boolean;requested?:Task;voicePath?:string;task:Task;lang:Register;voice:boolean;length:number};
 export type Device={available:number;total:number;threshold:number;free:number;low:boolean;
   heat:number;battery:number;charging:boolean;saver:boolean;cores:number;abi:string;sdk:number;classKey:string;
   installed:ModelId[];blocked:ModelId[];busy:boolean;partial:string;bytes:number;metered:boolean};
@@ -93,9 +93,12 @@ export function measuredBoth(p:Profile){
   return [cold,warm].every(s=>Number.isSafeInteger(s.at)&&s.at>=p.at&&s.ms>0&&s.ms<=3200&&
     s.ms<=p.voiceMs!&&s.ms>s.stages.recognition&&s.stages.path===p.voicePath&&
     [s.stages.recognition,s.stages.decision,s.stages.generation,s.stages.synthesis,s.stages.completion].every(v=>Number.isFinite(v)&&v>=0)&&
+    Number.isSafeInteger(s.stages.rangedChunks)&&s.stages.rangedChunks!>0&&
+    Number.isFinite(s.stages.playbackMiB)&&s.stages.playbackMiB!>0&&s.stages.playbackMiB!<=p.peak&&
+    Number.isInteger(s.stages.playbackHeat)&&s.stages.playbackHeat!>=0&&s.stages.playbackHeat!<2&&
     s.stages.completion>=s.ms-s.stages.recognition);
 }
-export const identity=(d:Device,id:ModelId,ctx:number)=>['v4-matched-voice-86',model(id)[6],d.abi,d.sdk,d.classKey,d.cores,'llama.rn-0.8.0','cpu',ctx].join('/');
+export const identity=(d:Device,id:ModelId,ctx:number)=>['v4-matched-voice-108',model(id)[6],d.abi,d.sdk,d.classKey,d.cores,'llama.rn-0.8.0','cpu',ctx].join('/');
 export type Limits={ctx:number;batch:number;threads:number;tokens:number};
 export type Pick=Limits&{id:ModelId;reason:string;until:number;critical:boolean};
 export function headroom(d:Device){

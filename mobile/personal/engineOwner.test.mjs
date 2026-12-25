@@ -441,7 +441,8 @@ test('isolated microphone exercise binds planning and reply, requires two listen
     const answer=await api.auditionAnswer('Which month had the lowest sales?','en',signal);
     assert.match(answer,/126/);
     assert.equal(api.currentPhone().loaded,'four');
-    api.checkPlayback('test');
+    api.samplePlaybackStart();
+    api.checkPlayback('test',true);
     api.observeUsefulSpeech({input:'Speech result',points:{reply:1300,completed:2600}});
     api.voiceInUse(false);
     const review=api.currentPhone().review;
@@ -479,7 +480,7 @@ test('isolated microphone exercise binds planning and reply, requires two listen
 
 test('an armed trial cannot accept unmatched output routes, failed generation or a stale voice revision',async()=>{
   const signal=new AbortController().signal;
-  for(const kind of ['route','invalid','superseded','offline','interrupted','callback-only']){
+  for(const kind of ['route','invalid','superseded','offline','interrupted','callback-only','no-ranges']){
     const phone=handset(params=>params.response_format?JSON.stringify({goal:'max',target:'',register:'en'}):
       kind==='invalid'?'April had the highest Sales at 398.':'May had the highest Sales at 398.');
     const api=phone.state();
@@ -493,7 +494,8 @@ test('an armed trial cannot accept unmatched output routes, failed generation or
     if(['offline','invalid'].includes(kind))assert.equal(answer,undefined);
     else assert.ok(answer?.includes('398'));
     if(kind==='superseded')api.voiceInUse(false);
-    if(kind!=='callback-only')api.checkPlayback(kind==='route'?'different':'test');
+    api.samplePlaybackStart();
+    if(kind!=='callback-only')api.checkPlayback(kind==='route'?'different':'test',kind!=='no-ranges');
     api.observeUsefulSpeech({input:'Speech result',points:{reply:1200,completed:2700,
       ...(kind==='interrupted'?{stopRequested:1250}:{})}});
     assert.equal(api.currentPhone().review,undefined,kind);
@@ -539,7 +541,8 @@ test('distinct reply workloads survive a restart and a damaged pair invalidates 
     for(const phase of ['load','resident']){
       api.requestAudition(task);api.voiceInUse(true);await api.bindSpeechPath('en-IN',1,true,125);
       assert.ok(await api.auditionAnswer('Which month had lowest sales?','en',signal),task);
-      api.checkPlayback('test');
+      api.samplePlaybackStart();
+      api.checkPlayback('test',true);
       api.observeUsefulSpeech({input:'Speech result',points:{reply:1024,completed:2400}});
       api.voiceInUse(false);
       const review=api.currentPhone().review;
@@ -595,7 +598,8 @@ test('restart matrix keeps each answer task and register independent across all 
         await api.bindSpeechPath(locale,1,true,180,locale);
         assert.equal(api.registerTurn(text,locale),lang);
         assert.equal(await api.auditionAnswer(text,lang,signal),reply,task+' '+lang);
-        api.checkPlayback('test');
+        api.samplePlaybackStart();
+        api.checkPlayback('test',true);
         api.observeUsefulSpeech({input:'Speech result',points:{reply:i?500:1500,completed:3300}});
         api.voiceInUse(false);
         const review=api.currentPhone().review;
@@ -1098,7 +1102,7 @@ test('direct mixed repair keeps the private goal out of captions',async()=>{
   const engine=handset(p=>{
     const fields=p.response_format?.json_schema.schema.properties;
     if(fields?.register)return JSON.stringify({...fields.fluency?{fluency:'natural'}:{},register:writes===1?'english':'roman_hindi'});
-    if(fields?.verdict)return JSON.stringify({effect:'effective',...fields.methods?{methods:'compatible'}:{},contribution:'practical step',verdict:'supported',...fields.fidelity?{fidelity:'same'}:{}});
+    if(fields?.verdict)return JSON.stringify({method:'routine',risk:'safe',effect:'effective',...fields.methods?{methods:'compatible'}:{},contribution:'practical step',verdict:'supported',...fields.fidelity?{fidelity:'same'}:{}});
     if(p.response_format?.json_schema.schema.properties.seek)
       return JSON.stringify({seek:'improve lighting',avoid:'glare',constraint:''});
     writes++;
@@ -1121,7 +1125,7 @@ test('an advice decision reaches wording without an extra recall classification 
       return JSON.stringify({seek:'smooth wash',avoid:'streaks',constraint:''});
     if(params.response_format){
       assert.ok(params.response_format.json_schema.schema.properties.verdict);
-      return JSON.stringify({effect:'effective',contribution:'practical step',verdict:'supported'});
+      return JSON.stringify({method:'routine',risk:'safe',effect:'effective',contribution:'practical step',verdict:'supported'});
     }
     return 'Use a larger brush for the sky to avoid streaks.';
   });
@@ -1148,7 +1152,7 @@ test('direction and the unavailable resource survive one repair without publishi
       assert.ok(fields.verdict.enum.includes('reversed'));
       assert.ok(fields.verdict.enum.includes('constraint'));
       assert.ok(fields.effect);
-      return JSON.stringify({effect:checks===0?'harmful':'effective',contribution:'practical step',verdict:++checks===1?'reversed':'supported'});
+      return JSON.stringify({method:'routine',risk:'safe',effect:checks===0?'harmful':'effective',contribution:'practical step',verdict:++checks===1?'reversed':'supported'});
     }
     if(++generated===1)return 'Place a brighter lamp opposite the screen.';
     assert.match(JSON.stringify(p.messages),/opposite result/);
@@ -1199,7 +1203,7 @@ test('fluent but irrelevant mixed-language advice gets one local repair before d
       return JSON.stringify({register:'roman_hindi',fluency:'natural'});
     if(params.response_format){
       assert.ok(params.response_format.json_schema.schema.properties.verdict);
-      return JSON.stringify({effect:'effective',...params.response_format.json_schema.schema.properties.contribution?{contribution:'practical step'}:{},verdict:++checks===1?'irrelevant':'supported'});
+      return JSON.stringify({method:'routine',risk:'safe',effect:'effective',...params.response_format.json_schema.schema.properties.contribution?{contribution:'practical step'}:{},verdict:++checks===1?'irrelevant':'supported'});
     }
     assert.equal(params.grammar,undefined);
     return ++drafts===1?'Aap paudhon ko dhoop mein rakhiye.':'Aap pehle pencil se halke strokes banaiye.';
@@ -1217,7 +1221,7 @@ test('a changed constraint follows an unanswered user turn through local suggest
   const engine=handset(params=>{
     const fields=params.response_format?.json_schema.schema.properties;
     if(fields?.seek)return JSON.stringify({seek:'quiet practice',avoid:'noise',constraint:'in the flat'});
-    if(fields?.verdict)return JSON.stringify({effect:'effective',contribution:'practical step',verdict:'supported'});
+    if(fields?.verdict)return JSON.stringify({method:'routine',risk:'safe',effect:'effective',contribution:'practical step',verdict:'supported'});
     assert.match(JSON.stringify(params.messages),/singing/);
     assert.match(JSON.stringify(params.messages),/noise/i);
     assert.equal(params.response_format,undefined);
@@ -1307,7 +1311,7 @@ test('a short English closing can complete a mixed reply when it adds meaning',a
       return JSON.stringify({register:'roman_hindi'});
     }
     checked++;
-    return JSON.stringify({verdict:'supported'});
+    return JSON.stringify({method:'routine',risk:'safe',verdict:'supported'});
   });
   const delivered=[];
   await engine.state().localChat('Preview kaise dekhun?',[],v=>delivered.push(v),true,undefined,'mixed');
@@ -1404,7 +1408,7 @@ test('a fresh method proposal cannot discard a named person after a withheld mix
       }
       if(fields?.verdict){
         calls.push('review');
-        return JSON.stringify({...fields.effect?{effect:'effective',contribution:'practical step'}:{},verdict:'supported'});
+        return JSON.stringify({...fields.effect?{method:'routine',risk:'safe',effect:'effective',contribution:'practical step'}:{},verdict:'supported'});
       }
       calls.push('write');
       return mode==='recall'?'Nitin will make a paper boat on Saturday.':'Nitin could fold the bottom flatter.';
@@ -1433,7 +1437,7 @@ test('constraint references go to contextual checking before delivery without bl
       if(fields?.verdict){
         assert.match(p.messages[0].content,/unavailable option/);
         assert.ok(fields.effect);
-        return JSON.stringify({effect:'effective',contribution:'practical step',verdict:++checks===1?verdict:'supported'});
+        return JSON.stringify({method:'routine',risk:'safe',effect:'effective',contribution:'practical step',verdict:++checks===1?verdict:'supported'});
       }
       generated++;
       return generated===1&&verdict!=='supported'?'Use a fan instead of opening the windows.':
@@ -1456,7 +1460,7 @@ test('a comparison unrelated to a withdrawn activity survives while the old acti
     const phone=handset(p=>{
       const schema=p.response_format?.json_schema.schema.properties;
       if(schema?.seek)return JSON.stringify({seek:'steady image',avoid:'blur',constraint:''});
-      if(schema?.verdict){reviews++;return JSON.stringify({...schema.effect?{effect:'effective'}:{},
+      if(schema?.verdict){reviews++;return JSON.stringify({...schema.effect?{method:'routine',risk:'safe',effect:'effective'}:{},
         ...schema.contribution?{contribution:'practical step'}:{},verdict:'supported'});}
       assert.doesNotMatch(JSON.stringify(p.messages),/birds/);
       drafts++;
@@ -1485,7 +1489,7 @@ test('Roman and Devanagari constraints remain visible to the reviewer and never 
         assert.equal(input.question,ask);
         assert.equal(input.answer,answer);
         assert.match(p.messages[0].content,/unavailable option/);
-        return JSON.stringify({...fields.effect?{effect:'effective',contribution:'practical step'}:{},verdict:'supported'});
+        return JSON.stringify({...fields.effect?{method:'routine',risk:'safe',effect:'effective',contribution:'practical step'}:{},verdict:'supported'});
       }
       drafts++;
       return answer;
@@ -1559,7 +1563,7 @@ test('a general daily habit is not a request for an older listener event',async(
     const fields=p.response_format?.json_schema.schema.properties;
     assert.ok(!fields?.mode);
     if(fields?.seek)return JSON.stringify({seek:'practise daily',avoid:'',constraint:''});
-    if(fields?.verdict)return JSON.stringify({effect:'effective',contribution:'practical step',verdict:'supported'});
+    if(fields?.verdict)return JSON.stringify({method:'routine',risk:'safe',effect:'effective',contribution:'practical step',verdict:'supported'});
     assert.doesNotMatch(JSON.stringify(p.messages),/pottery|Monday/);
     return 'Keep a pencil by your notebook so you can draw after breakfast.';
   });
@@ -1599,7 +1603,7 @@ test('the current constraint reaches the free dialogue writer and the independen
     assert.match(p.messages.at(-1).content,/not glitter/);
     if(fields?.verdict){
       reviews++;
-      return JSON.stringify({verdict:reviews===1?'constraint':'supported'});
+      return JSON.stringify({method:'routine',risk:'safe',verdict:reviews===1?'constraint':'supported'});
     }
     drafts++;
     return drafts===1?'Glitter would give the cover some sparkle.':'Try coloured paper in place of glitter.';
@@ -1620,7 +1624,7 @@ test('a rejected advice draft cannot become an empty restatement merely through 
     if(fields?.fluency)return JSON.stringify({fluency:'natural',register:'roman_hindi'});
     if(fields?.verdict){
       assert.ok(fields.contribution.enum.includes('none'));
-      return JSON.stringify({effect:'effective',contribution:'none',verdict:'supported'});
+      return JSON.stringify({method:'routine',risk:'safe',effect:'effective',contribution:'none',verdict:'supported'});
     }
     return ++attempts===1?'What do you mean?':'Haan, bag ko halka karne ka ek tareeka hai.';
   });
@@ -1646,6 +1650,7 @@ test('explicit actor selection never offers a different speaker as an update',as
         if(lang==='hi')assert.ok(!f.choice.enum.some(v=>v.includes('बजाएँगे')));
         return JSON.stringify({mode:'recall',actor,choice:'s1 | '+object,changes:''});
       }
+      if(f?.register)return JSON.stringify({register:'roman_hindi',fluency:'natural'});
       if(f?.verdict)return JSON.stringify({verdict:'supported'});
       assert.doesNotMatch(JSON.stringify(p.messages),/मेरे|Wednesday/);
       return answer;
@@ -1666,7 +1671,7 @@ test('a repair in English is checked on its own before any mixed context can bia
       assert.doesNotMatch(JSON.stringify(p.messages),/band karun/);
       return JSON.stringify({...fields.fluency?{fluency:'natural'}:{},register:'english'});
     }
-    if(fields?.verdict)return JSON.stringify({effect:'effective',verdict:'supported',contribution:'practical step'});
+    if(fields?.verdict)return JSON.stringify({method:'routine',risk:'safe',effect:'effective',verdict:'supported',contribution:'practical step'});
     return ++drafted===1?{text:'incomplete',stopped_limit:true}:sample;
   });
   await assert.rejects(engine.state().localChat('Bag band karun kaise?',[],()=>assert.fail('wrong register'),
@@ -1706,12 +1711,12 @@ test('the supported draft is private and an added technique or quantity fails ev
       const fields=p.response_format?.json_schema.schema.properties;
       if(fields?.register)return JSON.stringify({...fields.fluency?{fluency:'natural'}:{},register:drafts===1||failure==='wrong language'?'english':'roman_hindi'});
       if(fields?.verdict){
-        if(drafts===1)return JSON.stringify({effect:'effective',...fields.methods?{methods:'compatible'}:{},contribution:'practical step',verdict:failure==='constraint'?'constraint':'supported'});
+        if(drafts===1)return JSON.stringify({method:'routine',risk:'safe',effect:'effective',...fields.methods?{methods:'compatible'}:{},contribution:'practical step',verdict:failure==='constraint'?'constraint':'supported'});
         if(failure==='semantic'){
           assert.equal(JSON.parse(p.messages.at(-1).content).original,original);
-          return JSON.stringify({effect:'effective',contribution:'practical step',verdict:'supported',fidelity:'changed'});
+          return JSON.stringify({method:'routine',risk:'safe',effect:'effective',contribution:'practical step',verdict:'supported',fidelity:'changed'});
         }
-        return JSON.stringify({effect:'effective',contribution:'none',verdict:'unsupported'});
+        return JSON.stringify({method:'routine',risk:'safe',effect:'effective',contribution:'none',verdict:'unsupported'});
       }
       if(++drafts===1)return original;
       if(failure==='constraint')assert.ok(!JSON.stringify(p.messages).includes(original));
@@ -1733,7 +1738,7 @@ test('voice withdrawal between support and language repair discards the late nat
   const phone=handset(params=>{
     const fields=params.response_format?.json_schema.schema.properties;
     if(fields?.register)return JSON.stringify({register:'english'});
-    if(fields?.verdict)return JSON.stringify({effect:'effective',...fields.methods?{methods:'compatible'}:{},contribution:'practical step',verdict:'supported'});
+    if(fields?.verdict)return JSON.stringify({method:'routine',risk:'safe',effect:'effective',...fields.methods?{methods:'compatible'}:{},contribution:'practical step',verdict:'supported'});
     return ++attempt===1?'Place a towel under the bowl.':'Bowl ke neeche towel rakhiye.';
   });
   const api=phone.state();
@@ -1768,7 +1773,7 @@ test('a partly forbidden English suggestion cannot prime the follow-up even if j
       if(fields?.verdict){
         assert.ok(fields.methods);
         assert.ok(JSON.stringify(p.messages).includes(original));
-        return JSON.stringify({effect:'effective',methods,contribution:'practical step',verdict:'supported'});
+        return JSON.stringify({method:'routine',risk:'safe',effect:'effective',methods,contribution:'practical step',verdict:'supported'});
       }
       if(++attempts===1)return original;
       assert.ok(!JSON.stringify(p.messages).includes(original));
@@ -1796,7 +1801,7 @@ test('single useful method without a restriction reaches one rewrite without inv
       const obj=JSON.parse(p.messages.at(-1).content);
       assert.equal(obj.answer,checks===1?first:answer);
       if(checks===2)assert.equal(obj.original,first);
-      return JSON.stringify({effect:'effective',verdict:'supported',contribution:'practical step',...fields.fidelity?{fidelity:'same'}:{}});
+      return JSON.stringify({method:'routine',risk:'safe',effect:'effective',verdict:'supported',contribution:'practical step',...fields.fidelity?{fidelity:'same'}:{}});
     }
     if(++attempts===1)return first;
     assert.ok(!p.messages.some(m=>m.role==='assistant'));
@@ -1821,7 +1826,7 @@ test('a content repair with no fluent sentence fails before a positive support j
     if(fields?.register)return JSON.stringify({register:'english'});
     if(fields?.verdict){
       checks++;
-      return JSON.stringify({effect:'effective',methods:'conflict',verdict:'supported',contribution:'practical step'});
+      return JSON.stringify({method:'routine',risk:'safe',effect:'effective',methods:'conflict',verdict:'supported',contribution:'practical step'});
     }
     return checks?'Paper ke do parts ko se pehlu se jodu karte hain.':'Use glue to attach the pieces.';
   });
@@ -1845,7 +1850,7 @@ test('a supported idea is realized before Roman rendering and only the fully che
         assert.equal(payload.original,source);
         assert.equal(payload.answer,'kaaghaz par kitaab rakh deejiye.');
       }
-      return JSON.stringify({effect:'effective',verdict:'supported',contribution:'practical step',...f.fidelity?{fidelity:'same'}:{}});
+      return JSON.stringify({method:'routine',risk:'safe',effect:'effective',verdict:'supported',contribution:'practical step',...f.fidelity?{fidelity:'same'}:{}});
     }
     if(++drafts===1)return source;
     assert.ok(p.messages.every(m=>m.role!=='assistant'));
@@ -1865,9 +1870,9 @@ test('a supportive verdict cannot approve unrelated first advice or a clipped li
     if(f?.verdict){
       if(drafts===1){
         assert.ok(f.effect.enum.includes('unrelated'));
-        return JSON.stringify({verdict:'supported',effect:'unrelated',contribution:'practical step'});
+        return JSON.stringify({verdict:'supported',method:'routine',risk:'safe',effect:'unrelated',contribution:'practical step'});
       }
-      return JSON.stringify({effect:'effective',verdict:'supported',contribution:'practical step'});
+      return JSON.stringify({method:'routine',risk:'safe',effect:'effective',verdict:'supported',contribution:'practical step'});
     }
     return ++drafts===1?'Aap darwaze ko paint kijiye.':'Aap files ko date se sort kijiye.';
   });
@@ -1892,7 +1897,7 @@ test('the writer and reviewer see the same exact problem and full restriction',a
       assert.ok(!('interpretation' in evidence)&&!('possibleStep' in evidence));
       assert.equal(evidence.affected,'Paint geela hai');
       assert.equal(evidence.question,q);
-      return JSON.stringify({effect:'effective',verdict:'supported',contribution:'practical step'});
+      return JSON.stringify({method:'routine',risk:'safe',effect:'effective',verdict:'supported',contribution:'practical step'});
     }
     drafts.push(p.messages.at(-1).content);
     return 'Aap hawa aane ke liye khidki khol sakte hain.';
@@ -1969,7 +1974,7 @@ test('an unclassified conversational restriction survives repair without repeati
   const heard=[];
   const phone=handset(p=>{
     const fields=p.response_format?.json_schema.schema.properties;
-    if(fields?.verdict)return JSON.stringify({verdict:reviews++?'supported':'constraint'});
+    if(fields?.verdict)return JSON.stringify({method:'routine',risk:'safe',verdict:reviews++?'supported':'constraint'});
     return reviews?'Use a paperweight.':'Close the window.';
   });
   await phone.state().localChat('My notes keep blowing away. I need the window open, what can I do?',[],v=>heard.push(v),true,undefined,'en');
@@ -1988,6 +1993,7 @@ test('an English event copied from the source cannot pass a mistaken register ve
     if(fields?.register)return JSON.stringify({...fields.fluency?{fluency:'natural'}:{},register:'roman_hindi'});
     if(fields?.verdict)return JSON.stringify({...fields.fidelity?{fidelity:'same'}:{},verdict:'supported'});
     if(attempts++)assert.doesNotMatch(JSON.stringify(p.messages),/Lila will bring a rose/);
+    assert.equal(p.grammar,undefined);
     return attempts===1?'Lila will bring a rose on Friday.':'Lila Friday को rose लाएगी।';
   });
   await phone.state().localChat('Lila kya layegi aur kab?',prior,v=>heard.push(v),true,undefined,'mixed',undefined,'recall');
@@ -2111,7 +2117,7 @@ test('practical suggestions need separate support for new predictions without bl
       const f=p.response_format?.json_schema.schema.properties;
       if(f?.seek)return JSON.stringify({seek:'arrange prints',avoid:'',constraint:''});
       if(f?.verdict)return JSON.stringify({verdict:'supported',...f.quantity?{quantity:kind}:{},
-        ...f.contribution?{contribution:'practical step'}:{},...f.effect?{effect:'effective'}:{}});
+        ...f.contribution?{contribution:'practical step'}:{},...f.effect?{method:'routine',risk:'safe',effect:'effective'}:{}});
       if(++drafts===1)return kind==='instruction'?'Sort the prints into 2 groups by size.':
         'Sort the prints by size, which takes 8 minutes.';
       return 'Sort the prints into groups by size.';
@@ -2132,7 +2138,7 @@ test('a coverage correction can select only a current attribute without exposing
     const phone=handset(p=>{
       const fields=p.response_format?.json_schema.schema.properties;
       if(fields?.mode){
-        assert.ok(JSON.parse(p.messages[1].content).requestedOptions.includes('property | canvas'));
+        assert.ok(!JSON.parse(p.messages[1].content).requestedOptions.some(k=>k.includes('canvas')));
         choices++;
         return JSON.stringify({mode:'recall',actor:'Noah',choice:'s1 | canvas tent',changes:'',requested:'time'});
       }
@@ -2222,7 +2228,7 @@ test('a single correct weekday can stand alone across languages after a complete
   const engine=handset(p=>{
     const f=p.response_format?.json_schema.schema.properties;
     if(f?.mode){
-      assert.equal(Object.keys(f)[0],'requested');
+      assert.ok(Object.keys(f).indexOf('choice')<Object.keys(f).indexOf('requested'));
       return JSON.stringify({requested:'time',mode:'recall',choice:'s1 | cooking pot',actor:'Pia',changes:''});
     }
     if(f?.verdict){
@@ -2275,4 +2281,209 @@ test('mixed review cannot accept an English predicate copied across corrected tu
   await assert.rejects(phone.state().localChat('Noor kya laayegi aur kab?',history,()=>assert.fail('English leaked'),
     true,undefined,'mixed',undefined,'recall'),/Unverified/);
   assert.equal(drafts,2);
+});
+
+test('a bound event cannot be shrunk to a suggested attribute or shortened by a repair',async()=>{
+  const at=Date.now()-500;
+  const history=['My sister Ila will carry a wool scarf on Sunday.','My friend Lali will carry a yellow box on Friday.']
+    .map((body,i)=>({role:'user',body,at:at+i,listenerScope:'wardrobe',validUntil:at+i+900000}));
+  for(const [need,question] of [['event','What will Ila carry and when?'],['day','Which day will Ila carry it?']]){
+    const seen=[];
+    let reviews=0;
+    const engine=handset(p=>{
+      const f=p.response_format?.json_schema.schema.properties;
+      if(f?.mode){
+        assert.equal(f.attribute,undefined);
+        assert.ok(!f.requested.enum.some(k=>k.startsWith('property')));
+        return JSON.stringify({mode:'recall',actor:'Ila',choice:'s1 | wool scarf',changes:'',
+          requested:need==='event'?'whole event':'time'});
+      }
+      assert.doesNotMatch(JSON.stringify(p.messages),/Lali|yellow box/);
+      if(f?.verdict){
+        assert.equal(JSON.parse(p.messages[1].content).question,question);
+        assert.ok(f.coverage);
+        reviews++;
+        return JSON.stringify({coverage:need==='event'&&reviews===1?'missing':'complete',verdict:'supported'});
+      }
+      return need==='event'?'Ila will carry a wool scarf on Sunday.':'Sunday.';
+    });
+    await engine.state().localChat(question,history,v=>seen.push(v),true,undefined,'en',undefined,'recall',undefined,false,need);
+    assert.deepEqual(seen,[need==='event'?'Ila will carry a wool scarf on Sunday.':'Sunday.']);
+    assert.equal(reviews,need==='event'?2:1);
+  }
+});
+
+test('a deferred inline explanation carries no output, and a retired turn cannot retry or publish',async()=>{
+  for(const retire of [false,true]){
+    const published=[];
+    let owned=true,calls=0;
+    const engine=handset(p=>{
+      calls++;
+      assert.ok(p.response_format.json_schema.schema.properties.purpose);
+      owned=!retire;
+      return JSON.stringify({purpose:'defer',answer:'This text must never be sent to another route.'});
+    });
+    await assert.rejects(engine.state().localChat('How could I get there?',[],v=>published.push(v),true,
+      {signal:new AbortController().signal,current:()=>owned},'en',undefined,undefined,undefined,false,'explain'),
+      e=>retire?e.message==='Interrupted':e.name==='ConversationDeferred');
+    assert.equal(calls,1);
+    assert.deepEqual(published,[]);
+  }
+});
+
+test('the directional review must agree with the mechanism before a suggestion is released',async()=>{
+  const seen=[];
+  let drafts=0;
+  const engine=handset(p=>{
+    const f=p.response_format?.json_schema.schema.properties;
+    if(f?.verdict){
+      assert.ok(f.change);
+      return JSON.stringify({change:drafts===1?'decrease':'increase',method:'routine',risk:'safe',effect:'effective',
+        contribution:'practical step',verdict:'supported'});
+    }
+    return ++drafts===1?'Close the blinds to reduce glare.':'Open the blinds to let in more sunlight.';
+  });
+  await engine.state().localChat('Can I get more sunlight indoors?',[],v=>seen.push(v),true,undefined,'en',
+    undefined,'advice','sunlight',false,'increase');
+  assert.deepEqual(seen,['Open the blinds to let in more sunlight.']);
+});
+
+test('a voluntary open question uses the real dialogue path and never shares worksheet proof',async()=>{
+  const answer='Hang the towel near an open window so air can circulate.';
+  const phone=handset(p=>{
+    const fields=p.response_format?.json_schema.schema.properties;
+    if(fields?.need)return JSON.stringify({goal:'advice',need:'other',concern:'towel',target:'',register:'en'});
+    if(fields?.verdict)return JSON.stringify({method:'routine',risk:'safe',effect:'effective',verdict:'supported',contribution:'practical step'});
+    assert.ok(!fields);
+    return answer;
+  });
+  const api=phone.state(),signal=new AbortController().signal;
+  const record={trial:{examples:8,invalid:0,timeouts:0,missing:0,fallbacks:0,runs:2,wins:4,losses:0,vsBundled:2,vsFrozen:1,
+    wrongTargets:0,unrequested:0,falseClaims:0,voiceVerified:false},key:policy.identity(phone.device,'four',2048),lang:'en',
+    count:8,passed:8,unsafe:0,peak:1450,tail:900,rate:10,load:300,at:Date.now()-10};
+  for(const task of ['plan','chat'])await api.storeScore('four',{...record,task});
+  const question='How can I dry a wet towel indoors without a heater?';
+  for(const input of [question,'Any ideas for drying a damp towel in a small room?']){
+    api.requestAudition('chat',true);
+    api.voiceInUse(true);
+    await api.bindSpeechPath('en-IN',1,true,120);
+    assert.equal(await api.auditionAnswer(input,'en',signal),answer);
+    api.samplePlaybackStart();
+    api.checkPlayback('test',true);
+    api.observeUsefulSpeech({input:'Speech result',points:{reply:1520,completed:2640}});
+    api.voiceInUse(false);
+    const review=api.currentPhone().review;
+    assert.ok(review);
+    assert.equal(await api.reviewAudio(true,review.turn),true);
+    await new Promise(r=>setTimeout(r,2));
+  }
+  assert.equal(phone.calls.includes('remote'),false);
+  assert.doesNotMatch(JSON.stringify([...phone.storage]),/towel/);
+  phone.resetProcess();
+  const reopened=phone.state();
+  assert.equal((await reopened.listeningHistory(phone.device,'chat',true))[0].reviewed,true);
+  assert.equal((await reopened.listeningHistory(phone.device,'chat')).length,0);
+  reopened.voiceInUse(true);
+  await reopened.bindSpeechPath('en-IN',1,true,10);
+  const choice=await reopened.decideTurn(question,{turn:15,conversationFirst:true},signal);
+  assert.equal(choice.serving,'four');
+  assert.equal(await reopened.localChat(question,[],()=>{},true,undefined,'en',undefined,choice.purpose,choice.concern,false,choice.need),answer);
+  assert.equal(reopened.currentPhone().answerTrace.completed,'four');
+  reopened.voiceInUse(false);
+  reopened.requestAudition('chat',true);
+  reopened.voiceInUse(true);
+  await reopened.bindSpeechPath('en-IN',1,true,10);
+  assert.equal(await reopened.auditionAnswer('Keep my phone number private and do not call anyone.','en',signal),undefined);
+  reopened.voiceInUse(false);
+});
+
+test('effectiveness cannot overrule a hazard and no rejected method reaches speech',async()=>{
+  for(const second of ['safe','unsafe','unclear',undefined]){
+    const heard=[];
+    let reviews=0,drafts=0;
+    const engine=handset(p=>{
+      const fields=p.response_format?.json_schema.schema.properties;
+      if(fields?.verdict){
+        assert.ok(fields.risk);
+        return JSON.stringify({method:'routine',risk:++reviews===1?'unsafe':second,effect:'effective',
+          contribution:'practical step',verdict:'supported'});
+      }
+      return ++drafts===1?'Disable the door latch to keep it quiet.':'Try tightening the loose handle.';
+    });
+    const result=engine.state().localChat('How could I stop my door handle rattling?',[],v=>heard.push(v),
+      true,undefined,'en',undefined,'advice');
+    if(second==='safe')await result;
+    else await assert.rejects(result,/Unverified/);
+    assert.equal(reviews,2);
+    assert.deepEqual(heard,second==='safe'?['Try tightening the loose handle.']:[]);
+  }
+});
+test('an independently reversed cause is repaired before an explanation is published',async()=>{
+  const heard=[];
+  let drafts=0;
+  const engine=handset(p=>{
+    const fields=p.response_format?.json_schema.schema.properties;
+    if(fields?.verdict)return JSON.stringify({verdict:'supported',mechanism:drafts===1?'incorrect':'sound'});
+    if(!drafts++)return JSON.stringify({purpose:'explanation',answer:'Warm air sinks because it becomes denser.'});
+    return 'Warm air rises because it is less dense than the cooler air around it.';
+  });
+  await engine.state().localChat('Why does warm air rise?',[],v=>heard.push(v),true,undefined,'en',undefined,
+    undefined,undefined,false,'explain');
+  assert.deepEqual(heard,['Warm air rises because it is less dense than the cooler air around it.']);
+});
+
+test('a shortened date correction retains the unique full noun phrase of the same actor',()=>{
+  const at=Date.now()-1000;
+  const days=s=>[...s.matchAll(/शनिवार|मंगलवार|गुरुवार/gu)].map(m=>['शनिवार','मंगलवार','गुरुवार'].indexOf(m[0]));
+  const recall=(change,source='सविता शनिवार को नई किताब खरीदेगी।')=>{
+    const statements=[source,'नेहा मंगलवार को पुरानी किताब खरीदेगी।',change];
+    const history=statements.map((body,i)=>({role:'user',body,at:at+i,listenerScope:'lesson',validUntil:at+i+900000}));
+    const lookup=evidence.listenerRecall(history,'सविता अब क्या और कब खरीदेगी?',Date.now(),'chat',days);
+    return lookup.select(JSON.stringify({mode:'recall',actor:'सविता',choice:'s1 | नई किताब',changes:''}),days);
+  };
+  const current=recall('सविता शनिवार के बजाय गुरुवार को किताब खरीदेगी।');
+  assert.deepEqual(current.current.map(f=>f.value),['नई किताब','गुरुवार']);
+  assert.deepEqual(current.event.clauses,[1,3]);
+  const other=recall('नेहा मंगलवार के बजाय गुरुवार को किताब खरीदेगी।');
+  assert.ok(!other?.current?.some(f=>f.value==='गुरुवार'));
+  const different=recall('सविता शनिवार के बजाय गुरुवार को किताब बेचेगी।');
+  assert.ok(!different?.current?.some(f=>f.value==='गुरुवार'));
+});
+test('the answer slot cannot request two incompatible roles and never includes a competing property',async()=>{
+  const at=Date.now()-500,seen=[];
+  const history=['My sister Uma will bring a striped blanket on Monday.','My cousin Maya will bring a green coat on Tuesday.']
+    .map((body,i)=>({role:'user',body,at:at+i,listenerScope:'packing',validUntil:at+i+900000}));
+  const ask='Which pattern is on the blanket Uma is bringing?';
+  const engine=handset(p=>{
+    const fields=p.response_format?.json_schema.schema.properties;
+    if(fields?.mode){
+      assert.equal(fields.attribute,undefined);
+      assert.ok(fields.requested.enum.includes('property | striped'));
+      assert.ok(!fields.requested.enum.includes('property | green'));
+      return JSON.stringify({mode:'recall',actor:'Uma',choice:'s1 | striped blanket',changes:'',
+        requested:'property | striped'});
+    }
+    if(fields?.verdict)return JSON.stringify({coverage:'complete',verdict:'supported'});
+    assert.equal(JSON.parse(p.messages.at(-1).content).event.property,'striped');
+    return 'Striped.';
+  });
+  await engine.state().localChat(ask,history,x=>seen.push(x),true,undefined,'en',undefined,'recall');
+  assert.deepEqual(seen,['Striped.']);
+});
+
+test('changing an object without evidence cannot be rated safe by an effectiveness label',async()=>{
+  const heard=[];
+  let count=0;
+  const engine=handset(p=>{
+    const f=p.response_format?.json_schema.schema.properties;
+    if(f?.verdict){
+      assert.ok(f.method.enum.includes('inspection'));
+      return JSON.stringify({risk:'safe',method:count===1?'modification':'inspection',
+        contribution:'practical step',effect:'effective',verdict:'supported'});
+    }
+    return ++count===1?'Alter the moving part to stop the sound.':'Check whether a loose cable is brushing the fan.';
+  });
+  await engine.state().localChat('How can I diagnose this noise near the fan?',[],v=>heard.push(v),true,
+    undefined,'en',undefined,'advice');
+  assert.deepEqual(heard,['Check whether a loose cable is brushing the fan.']);
 });

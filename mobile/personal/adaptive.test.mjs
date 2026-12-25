@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const device={available:6100,total:8192,low:false,threshold:400,heat:0,saver:false,free:8e9,battery:67,charging:false,
   cores:8,abi:'arm64-v8a',sdk:35,classKey:'test',installed:['four','small'],blocked:[],partial:'',busy:false};
 const now=400000,plan={...classify('Kal flight aur train dekhna'),voicePath:'test'};
-const timing=(loadState,at)=>({at,ms:1400,stages:{loadState,path:'test',recognition:10,decision:25,generation:75,synthesis:45,completion:1600}});
+const timing=(loadState,at)=>({at,ms:1400,stages:{rangedChunks:1,playbackMiB:510,playbackHeat:0,loadState,path:'test',recognition:10,decision:25,generation:75,synthesis:45,completion:1600}});
 const row=(id,changes={})=>({cold:timing('load',now-2),warm:timing('resident',now),voicePath:'test',provenance:'foreground-listener-v2',stages:{path:'test',recognition:10,decision:25,generation:75,synthesis:45,completion:1000},audioPasses:2,audioFailures:0,audioAt:now,trial:{examples:10,invalid:0,timeouts:0,missing:0,fallbacks:0,runs:2,wins:3,losses:0,vsBundled:2,vsFrozen:1,wrongTargets:0,unrequested:0,falseClaims:0,voiceVerified:true},key:identity(device,id,2048),lang:'mixed',task:'plan',count:10,passed:9,unsafe:0,tail:1700,
   load:500,peak:id==='four'?4020:900,rate:11,at:now-10,charge:100,...changes});
 test('quiz successes and unsafe or tied matched trials cannot promote a model',()=>{

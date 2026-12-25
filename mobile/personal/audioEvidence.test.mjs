@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {audition,gradeAudio,restoreAudio} from './audioEvidence.ts';
 const use={id:'four',task:'chat',lang:'hi',key:'fixture',started:5000};
-const stages={loadState:'load',path:'speaker',recognition:10,decision:100,generation:400,synthesis:80,completion:3000};
+const stages={rangedChunks:1,playbackMiB:1100,playbackHeat:1,loadState:'load',path:'speaker',recognition:10,decision:100,generation:400,synthesis:80,completion:3000};
 const pair=[use,{...use,task:'plan'}];
 const sample={input:'Speech result',points:{reply:1400,completed:3200}};
 const profile={peak:1200,key:use.key,lang:'hi',task:'chat',trial:{voiceVerified:false},at:1000,unsafe:0};
@@ -42,6 +42,9 @@ test('recovery derives eligibility from one complete transaction and discards st
   });
   const recover=(changes,other=peer)=>restoreAudio(rows[0],other,{version:2,changes},16000).trial.voiceVerified;
   assert.equal(recover(rows),true);
+  for(const bad of [{rangedChunks:0},{playbackHeat:2},{playbackMiB:0},{playbackMiB:5000}])
+    assert.equal(recover(rows.map(r=>({...r,cold:{...r.cold,stages:{...r.cold.stages,...bad}}}))),false);
+  assert.equal(recover(rows.map(r=>({...r,stages:{...r.stages,recognition:999}}))),false);
   assert.equal(recover(rows.slice(0,1)),false);
   assert.equal(recover([rows[0],rows[0]]),false);
   assert.equal(recover(rows,{...peer,at:5001}),false);

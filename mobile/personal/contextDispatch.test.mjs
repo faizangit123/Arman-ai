@@ -1394,6 +1394,11 @@ test('a model can decompose a new turn when no legacy span, list or arithmetic m
   assert.equal(answers.at(-1).kind,'clarification');
   const funds='Nine hundred rupees total, ninety rupees for materials, nine artists get identical shares';
   assert.equal(quantities.allocationPlan(funds),undefined);
+  port.localChat=async (...args)=>{
+    assert.equal(args[0],funds);
+    assert.equal(args[10],'explain');
+    throw Object.assign(new Error('deferred'),{name:'ConversationDeferred'});
+  };
   port.decideTurn=async(_,f)=>({goal:'allocate',target:'',register:'en',revision:meaning.reference(f)});
   port.chooseReadPlan=async()=> 'total,reserved,count';
   await port.resolveQuestion(funds);
@@ -1736,7 +1741,8 @@ test('a missing start or retired audition cannot supply a completion or resume c
     const {port,labels,events,timing}=playback();
     let authorized=true,checked=0,delivered=0,late,start,token;
     port.auditionActive=()=>authorized;
-    port.checkPlayback=()=>checked++;
+    port.samplePlaybackStart=()=>{};
+    port.checkPlayback=(_path,synchronized)=>{assert.equal(synchronized,true);checked++;};
     port.NativeModules={ArmanSpeech:{completedVoicePath:async()=>{
       if(fault==='muted')port.mutedRef.current=true;
       if(fault==='superseded')port.utterance.current++;
@@ -1749,7 +1755,7 @@ test('a missing start or retired audition cannot supply a completion or resume c
       token=id;
       late({id,end:6});
       assert.deepEqual(labels,['']);
-      if(fault!=='missing')start(id);
+      if(fault!=='missing'){start(id);late({id,end:6});}
       return 'done';
     };
     await port.speak('दो पन्ने पढ़िए','',{body:'दो पन्ने पढ़िए'},false,false,()=>delivered++);

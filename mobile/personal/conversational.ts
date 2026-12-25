@@ -57,6 +57,9 @@ export function captionPlayback(text:string,rangesOnly=false){
       if(!finished&&!started){started=true;if(!rangesOnly&&ends.length)index=0;}
       return visible();
     },
+    sawSpokenRange(){
+      return started&&!finished&&ranged&&index>=0;
+    },
     range(end:number){
       if(!started||finished||!Number.isInteger(end)||end<1||end>text.length)return visible();
       ranged=true;

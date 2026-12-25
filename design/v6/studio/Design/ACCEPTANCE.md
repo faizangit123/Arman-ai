@@ -1,6 +1,6 @@
 # Android comparison and acceptance
 
-**[Multilingual reasoning and spoken Hinglish](../../../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Verify the complete requested answer, correct voice and single caption delivery after an interruption. Check that blocked actions show no false success.
+**[Voice-first execution](../../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Confirm a complete voice journey reaches a verified result, a correction updates the right task and an interruption prevents late speech. Record actual evidence separately from preview behavior.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Fail review when an answer recalls a replaced topic, attributes the listener’s plan to Arman or presents a pending branch as complete. Verify interruption on actual audio.
 

@@ -1,6 +1,6 @@
 # Arman AI · V6 design handoff
 
-**[Multilingual reasoning and spoken Hinglish](../../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Check concise facts and longer natural Hinglish replies on narrow screens. Keep modifiers, dates, exclusions and compound answers readable.
+**[Voice-first execution](../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Adapt the approved native composition to insets, keyboard, safe areas and text scale. Maintain a single foreground mascot and allow short facts and full Hinglish answers to fit.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Verify the approved V6 layout with an unpunctuated multi-part request, a short Hinglish clarification and a corrected Hindi answer on small and large screens.
 

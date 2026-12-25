@@ -1,6 +1,6 @@
 # Real conversation and verified execution
 
-**[Multilingual reasoning and spoken Hinglish](NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Keep reasoning about an action separate from permission to execute it. Respect refusals and report exactly the verified outcome without repeating an operation during language repair.
+**[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Prove an actual reminder correction survives restart and a selected result opens the intended source. Ground every spoken status in the corresponding adapter outcome. A language retry must never replay an action.
 
 These are open requirements for the approved V6 Android app. Use the existing TALK, LLM, INT, MULTI, MODEL, LIVE and WEB work. Keep the current code and earlier evidence. The [resume record](../ASTRA_CHECKLIST.md#resume-record) tracks each outcome separately.
 

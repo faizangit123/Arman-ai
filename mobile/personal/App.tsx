@@ -117,7 +117,7 @@ import {reviewedChannel} from './channelProof';
 import {allocationPlan,allocationPrompt,applyAllocation,restoreAllocation,type Allocation} from './allocation';
 import {semanticReads,proposeReadSpans,compoundPrompt} from './researchGroup';
 import {briefingField} from './devicePlan';
-import {prepareListeningFile,chooseReadPlan,contextualAdvice,discardAudition,auditionActive,auditionRequested,auditionAnswer,bindSpeechPath,checkPlayback,currentPhone,qualifyNext,composeReply,type WordingTrace,decideTurn,observeUsefulSpeech,voiceInUse,inferMission,chooseGoalTools,interpretDeviceCall} from './onDevice';
+import {prepareListeningFile,chooseReadPlan,contextualAdvice,discardAudition,auditionActive,auditionRequested,auditionAnswer,bindSpeechPath,samplePlaybackStart,checkPlayback,currentPhone,qualifyNext,composeReply,type WordingTrace,decideTurn,observeUsefulSpeech,voiceInUse,inferMission,chooseGoalTools,interpretDeviceCall} from './onDevice';
 import {canInterpret,type DeviceCall} from './deviceCall';
 import {checklistReply} from './listDialogue';
 import * as Notifications from 'expo-notifications';
@@ -785,12 +785,15 @@ function Assistant({desk}:{desk?:TripDesk}) {
     };
     let purpose:import('./understanding').ConversationPurpose|undefined;
     let concern:string|undefined;
+    let need:import('./understanding').ListenerNeed|undefined;
+    let deferred=false;
     const converse=async(register:ReturnType<typeof resolveRegister>,detached=false,local=false,selectionOnly=false)=>{
       if(!same()||silenceReply.current)return '';
       event.current={task:'Local conversation',outcome:'No tool requested'};
       const answer=await localChat(question,detached?[]:conversationContext(recentChat.current),
         (text,until)=>{if(same()&&!silenceReply.current)streamAnswer(text,until);},
-        local||!!(trip||item||sheet||report||focus.listener?.length),undefined,register,undefined,detached?undefined:purpose,detached?undefined:concern,selectionOnly);
+        local||!!(trip||item||sheet||report||focus.listener?.length),
+        {signal:token.signal,current:same},register,undefined,detached?undefined:purpose,detached?undefined:concern,selectionOnly,need);
       return same()&&!silenceReply.current?answer:'';
     };
     webRun.current=token;setPlanning(true);setTaskPose('Planning');setStep('Understanding your request…');
@@ -834,7 +837,16 @@ function Assistant({desk}:{desk?:TripDesk}) {
         const register=resolveRegister(question);
         await selectTurnVoice(register);
         if(!same())return retire();
-        return await converse(register,true,true);
+        // A deferred answer is not a plan. Discard its text and
+        // submit only the unchanged listener request to normal routing.
+        need='explain';
+        try{return await converse(register,true,true);}
+        catch(error){
+          if(!error||typeof error!=='object'||!('name' in error)||error.name!=='ConversationDeferred')throw error;
+          if(!same())return retire();
+          need=undefined;
+          deferred=true;
+        }
       }
       // A turn spanning both privacy domains needs the graph decoder
       // first. A single-goal model choice can discard a clause before
@@ -845,6 +857,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(proposal?.goal==='chat'){
         purpose=proposal.purpose;
         concern=proposal.concern;
+        need=proposal.need;
       }
       // If a personal task reaches its specialist handler below, it
       // must not first be repurposed as an implicit public search.
@@ -1064,6 +1077,12 @@ function Assistant({desk}:{desk?:TripDesk}) {
         if(intent&&(!proposal?.independent||intent.kind==='lookup'))return checkOffers(intent);
         if(scope==='open'&&!item&&!intent)return await converse(register);
         return observed({kind:'clarification',field:'product and variant'});
+      }
+      // A failed local interpretation cannot turn a tentative
+      // explanation into a web query via an older search fallback.
+      if(deferred&&!proposal&&plan.goal==='chat'){
+        if(!same())return retire();
+        return observed({kind:'clarification',field:'the intended question or action'});
       }
       if(plan.goal==='chat'&&(proposal||trip&&plan.reason==='stale scope'||discussionOnly(question))){
         if(plan.reason==='stale scope')return retire('Local interpretation');
@@ -2154,6 +2173,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
             if(token!==key||started||!active())return;
             started=true;
             recordPoint(measured,progress?'progress':'reply');
+            if(!progress&&!replay&&auditionActive())samplePlaybackStart();
             setSpeaking(true);playback.current=chunk;wordPulse();
             show(captions.start());
             clearInterval(fallback);
@@ -2170,13 +2190,16 @@ function Assistant({desk}:{desk?:TripDesk}) {
             const outcome=await voiceOutput.play(key,chunk,language,speechRate);
             if(outcome==='done'){
               if(!started||!active())return 'interrupted';
+              // A final completion callback can fill in the remaining
+              // words. It is not evidence of captions during speech.
+              const synchronized=captions.sawSpokenRange();
               show(captions.finish());
               settled=true;
               clearInterval(fallback);
               if(!replay&&auditionActive()&&!progress){
                 const path=await NativeModules.ArmanSpeech.completedVoicePath(key).catch(()=>null);
                 if(!ownsSpeech()||!auditionActive())return 'interrupted';
-                checkPlayback(path);
+                checkPlayback(path,synchronized);
               }
             }
             return outcome;
@@ -5327,8 +5350,12 @@ function Assistant({desk}:{desk?:TripDesk}) {
         if(!text||mutedRef.current||silenceReply.current||token.signal.aborted||!auditionActive()){
           setSpeechIssue('Listening check incomplete · check AI Engine and offline speech packs');return '';
         }
+        if(revision!==handoffSequence.current||AppState.currentState!=='active')return '';
+        const at=Date.now();
         approvedText.current=text;
-        savedReply.current={role:'model',body:text};
+        approvedUntil.current=at+120000;
+        savedReply.current={role:'model',body:text,at,validUntil:approvedUntil.current,transient:true};
+        bindCaption({message:savedReply.current,playing:false});
         return text;
       }finally{if(generation.current===token)generation.current=null;}
     }

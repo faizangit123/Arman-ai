@@ -1,6 +1,6 @@
 # Intelligence, natural voice and autonomous execution
 
-**[Multilingual reasoning and spoken Hinglish](NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Resolve the target, goal direction, requested information and constraints from the whole turn. Judge a candidate against the original request and the current evidence, including corrections. Avoid conversational rules tied to wording.
+**[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Carry the original request and permitted evidence through understanding, action and response. Use one direct generation for ordinary conversation when possible. Preserve specific facts and natural Hinglish without scripted replies or repeated style judgments.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Use the on-device model to infer goals, actors, facts and dependencies even when a parser misses. Validate a typed proposal before execution. Remove scripted conversational shortcuts and preserve exact arithmetic, approval boundaries and truthful receipts.
 

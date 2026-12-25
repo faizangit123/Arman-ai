@@ -1,6 +1,6 @@
 # Install Arman
 
-**[Multilingual reasoning and spoken Hinglish](NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Record the active model identity after restarting on a disconnected phone. Verify a full spoken exchange and a corrected follow-up. Keep larger host comparisons outside phone qualification.
+**[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Verify the installed edition, active model and actual voice. Exercise a corrected reminder after restart and an authorized handoff. Document unavailable device or audio evidence explicitly.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Try a harmless plan in one language, replace the activity in another and ask what you are doing and when. Check the subject and unchanged day. Then try two independent read-only requests together.
 

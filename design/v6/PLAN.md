@@ -1,6 +1,6 @@
 # Android implementation plan
 
-**[Multilingual reasoning and spoken Hinglish](../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Review authentic spoken answers after reasoning changes. Compare short facts, complete mixed-language sentences, corrections and interrupted turns across screen sizes.
+**[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Prioritize the B01 and B05–B09 conversation states, E07–E08 reminders, H05 research and G02–G03 floating handoff. Continue the full Android review matrix after those journeys.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Exercise a request with three goals and one dependency. Show one unresolved branch, cancel a second and verify the remaining result through spoken delivery and restart.
 
