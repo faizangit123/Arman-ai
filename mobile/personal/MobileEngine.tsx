@@ -3,7 +3,7 @@ import React,{useEffect,useState} from 'react';
 import {Text,TextInput,View} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import {Action} from './AssistantUI';
-import {freeMode,keySlot,validProviderKey} from './intelligence/freeOnline';
+import {automaticMode,freeMode,keySlot,validProviderKey} from './intelligence/freeOnline';
 import {lastRoute,revokeOnline} from './intelligence/androidOnline';
 import {endOnlineSession} from './onlineSession';
 import {desktopPair} from './desktopPair';
@@ -19,7 +19,7 @@ export function MobileEngine(){
   useEffect(()=>{
     let active=true;
     void Promise.all([SecureStore.getItemAsync('inference.mode'),SecureStore.getItemAsync('relay.connection'),desktopPair(),SecureStore.getItemAsync(keySlot)])
-      .then(([value,relay,desktop,key])=>{if(active){setHasKey(!!key&&validProviderKey(key));setMode(value===freeMode||value==='desktop'||value==='online'?value:'phone');setConnected(Boolean(relay));setPaired(Boolean(desktop?.certificate));setLoaded(true);}})
+      .then(([value,relay,desktop,key])=>{if(active){setHasKey(!!key&&validProviderKey(key));setMode(value===automaticMode||value===freeMode||value==='desktop'||value==='online'?value:'phone');setConnected(Boolean(relay));setPaired(Boolean(desktop?.certificate));setLoaded(true);}})
       .catch(()=>{if(active)setMessage('Could not read AI connection preferences.');});
     return ()=>{active=false;};
   },[]);
@@ -27,7 +27,7 @@ export function MobileEngine(){
     setBusy(true);
     revokeOnline();
     try{
-      if(value===freeMode){
+      if(value===freeMode||value===automaticMode){
         const key=access.trim()||await SecureStore.getItemAsync(keySlot);
         if(!key||!validProviderKey(key))throw Error('Enter a valid OpenRouter API key.');
         await SecureStore.setItemAsync(keySlot,key);
@@ -50,20 +50,21 @@ export function MobileEngine(){
   }
   const input={backgroundColor:design.color.raised,minHeight:52,borderWidth:1,borderColor:design.color.line,color:design.color.text,fontFamily:design.type.family,padding:12,borderRadius:10};
   const choice=(value:string,label:string)=>label+(loaded&&mode===value?' · Selected':'');
-  return <View style={{gap:12}}><Text style={{color:design.color.text,fontFamily:design.type.family}}>{!loaded?'Reading connection preferences…':mode===freeMode?'Online first for approved public turns. Private work stays on your phone.':mode==='desktop'?'Ollama needs the paired computer online over USB.':mode==='phone'||!connected?'Chat uses the model on this phone.':'Chat tries your private online service first. Offline actions remain available.'}</Text>
-    <Text style={{color:design.color.secondary,fontFamily:design.type.family}}>Public conversation, reasoning and planning can use a free model. Arman checks before sharing each turn. Tools, permissions and memory stay on this phone.</Text>
-    <Action title={choice(freeMode,'Online first · Free models')} disabled={busy||!loaded} onPress={()=>setConfigure(!configure)}/>
-    {mode===freeMode&&status&&<Text accessibilityLiveRegion="polite" style={{color:design.color.secondary}}>Last online request · {status.state}{status.model?' · '+status.model:''}</Text>}
+  return <View style={{gap:12}}><Text style={{color:design.color.text,fontFamily:design.type.family}}>{!loaded?'Reading connection preferences…':mode===automaticMode?'Automatic · Free online AI for public turns and local AI for private or offline work.':mode===freeMode?'Online first for approved public turns. Private work stays on your phone.':mode==='desktop'?'Ollama needs the paired computer online over USB.':mode==='phone'||!connected?'Chat uses the model on this phone.':'Chat tries your private online service first. Offline actions remain available.'}</Text>
+    <Text style={{color:design.color.secondary,fontFamily:design.type.family}}>Public conversation, reasoning and planning can use a free model. You choose what to share. Tools, permissions and memory stay on this phone.</Text>
+    <Action title={choice(automaticMode,'Automatic · Free online AI')} disabled={busy||!loaded} onPress={()=>setConfigure(!configure)}/>
+    {(mode===freeMode||mode===automaticMode)&&status&&<Text accessibilityLiveRegion="polite" style={{color:design.color.secondary}}>Last online request · {status.state}{status.model?' · '+status.model:''}</Text>}
     {configure&&<>
-      <Text style={{color:design.color.secondary}}>Requires an OpenRouter key. The key is stored securely on this phone. Each approved question goes to OpenRouter and a free provider it selects. Safety logs may be retained. If the free route is unavailable, Arman uses the phone. No paid fallback.</Text>
+      <Text style={{color:design.color.secondary}}>Requires an OpenRouter key. The key is stored securely on this phone. Automatic sends eligible public typed or spoken text and language instructions to OpenRouter and a free provider it selects. It does this for each eligible turn until you change modes. No microphone audio, saved memories, files or tool results. Safety logs may be retained. Choose review for each turn if you prefer to check the text first. If the free route is unavailable, Arman uses the phone. No paid fallback.</Text>
       <TextInput style={input} accessibilityLabel="OpenRouter API key" placeholderTextColor={design.color.secondary}
         placeholder={hasKey?'Saved key · enter to replace':'OpenRouter API key'} secureTextEntry autoComplete="off" autoCorrect={false} autoCapitalize="none" maxLength={240} value={access} onChangeText={setAccess}/>
-      <Action title="Enable and ask before sharing" disabled={busy||(!hasKey&&!access.trim())} onPress={()=>void select(freeMode)}/>
+      <Action title="Allow public turns automatically" disabled={busy||(!hasKey&&!access.trim())} onPress={()=>void select(automaticMode)}/>
+      <Action title={choice(freeMode,'Review each turn')} disabled={busy||(!hasKey&&!access.trim())} onPress={()=>void select(freeMode)}/>
     </>}
     {hasKey&&<Action title="Remove OpenRouter key" disabled={busy} onPress={()=>void (async()=>{
       revokeOnline();setBusy(true);setAccess('');
       try{
-        if(mode===freeMode){await SecureStore.setItemAsync('inference.mode','phone');setMode('phone');}
+        if(mode===freeMode||mode===automaticMode){await SecureStore.setItemAsync('inference.mode','phone');setMode('phone');}
         await SecureStore.deleteItemAsync(keySlot);setHasKey(false);setConfigure(false);setMessage('Key removed.');
       }catch{setMessage('Removal incomplete. Check the saved settings.');}finally{setBusy(false);}
     })()}/>}

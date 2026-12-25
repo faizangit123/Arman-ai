@@ -10,6 +10,7 @@ export type Provider={
   status:(state:RouteState,model?:string)=>void;
 };
 export const freeMode='free-first-v1';
+export const automaticMode='public-automatic-v1';
 export const keySlot='inference.openrouter.v1';
 export function validProviderKey(key:string){
   return /^sk-or-[A-Za-z0-9_-]{24,240}$/.test(key);

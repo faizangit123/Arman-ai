@@ -86,7 +86,7 @@ test('a public answer reaches the approved caption once, with no local planning 
       assert.equal(input.text,'Why does laundry dry faster in dry air?');
       assert.equal(input.current(),true);
       if(stale)port.handoffSequence.current++;
-      return answer;
+      return {answer,model:'synthetic/free',current:input.current};
     };
     const value=await port.resolveQuestion('Why does laundry dry faster in dry air?');
     assert.equal(value,stale?'':answer);

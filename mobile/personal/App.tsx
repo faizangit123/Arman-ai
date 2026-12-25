@@ -866,7 +866,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(!combined&&!candidate&&!lookup&&!prior&&!quantities&&!flexible?.unresolved&&
           !searchRef.current&&!pendingReview.current&&!blockedPhone.current&&!awaitingContact.current&&
           !suggestedDevice.current&&!reminderDraft.current&&!proposedFact.current&&!eventReview.current&&
-          !dictating.current&&!temporary&&!book&&publicConversation(question,focus)){
+          !dictating.current&&!temporary&&!book&&!localParticipant(listenerStatements,question)&&publicConversation(question,focus)){
         const register=resolveRegister(question);
         const value=await onlineConversation({text:question,language:register,privateContext:false,
           signal:token.signal,current:same});
@@ -874,9 +874,10 @@ function Assistant({desk}:{desk?:TripDesk}) {
         if(value){
           await selectTurnVoice(register);
           if(!same())return retire();
-          streamAnswer(value);
-          event.current={task:'Online conversation',outcome:'No tool requested'};
-          return value;
+          if(!value.current())return retire();
+          streamAnswer(value.answer);
+          event.current={task:'Online conversation',outcome:'No tool requested',engine:'OpenRouter · '+value.model};
+          return value.answer;
         }
       }
       // No registry prompt for a standalone explanation. Wording stays
@@ -5775,6 +5776,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     const receipt=dialogue||event.current.outcome==='Answered'?undefined:{...event.current};
     const interfaceOnly=!answer||answer!==approvedText.current||Date.now()>=approvedUntil.current;
     if(answer||receipt)rows.push({role:'model',body:answer.slice(0,8000),at,receipt,interfaceOnly,
+      ...(dialogue&&event.current.engine?{engine:event.current.engine}:{}),
       ...answerScope(observation.current,additional.current,approvedUntil.current,!!partialSpeech.current)});
     recentChat.current=conversationContext(rows,at);
     savedReply.current=rows[rows.length-1];
@@ -5896,8 +5898,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
     if(phoneApps.mailPreviewsSupported)void phoneApps.floating('phase:'+resultPhase(phase,taskPose,verified,partialOutcome)).catch(()=>{});
   },[phase,verified,taskPose,partialOutcome]);
   const voiceLabel=voiceMode==='wake' && phase==='Listening'?'Listening for “Hey Arman”':phase;
-  const historyScope=(m:Message)=>m.role==='model'&&(m.partialResult||expiredTurn(m))?
-    <Text style={d.muted}>{[m.partialResult?'Partial result':'',expiredTurn(m)?'Earlier check · refresh before use':''].filter(Boolean).join(' · ')}</Text>:null;
+  const historyScope=(m:Message)=>m.role==='model'&&(m.engine||m.partialResult||expiredTurn(m))?
+    <Text style={d.muted}>{[m.engine,m.partialResult?'Partial result':'',expiredTurn(m)?'Earlier check · refresh before use':''].filter(Boolean).join(' · ')}</Text>:null;
   const transcript=(m:Message,i:number)=><View key={i} onLayout={e=>{messagePositions.current.set(i,e.nativeEvent.layout.y);if(i===selectedTurn.current)positionTranscript();}} style={m.role==='user'?s.mine:s.theirs}>
     {m.role==='model' && <Text style={s.byline}>{m.interfaceOnly?'Task details':'Arman'}</Text>}
     {m.receipt&&<View style={s.receipt}><Text style={d.label}>{m.receipt.task}</Text><Text style={d.muted}>{m.receipt.outcome}</Text></View>}
