@@ -1,6 +1,6 @@
 # Arman AI · Character studio
 
-**[Simpler conversation pipeline](../../../../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Keep the character rig independent of inference stages and model identity. Use playback timing for mouth motion and respect cancellation across surfaces.
+**[Multilingual reasoning and spoken Hinglish](../../../../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Keep the character rig independent of the chosen language model. Test mouth timing and interruption on continuous speech without phrase-specific animation.
 
 **[Reasoning, memory and dynamic tasks](../../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Cancel speech and caption cues associated with superseded turns. Completed gestures must never become evidence for task completion.
 

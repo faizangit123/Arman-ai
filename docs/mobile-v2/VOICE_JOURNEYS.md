@@ -1,6 +1,6 @@
 # Voice journeys and missing design states
 
-**[Simpler conversation pipeline](../NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Ask for one property after correcting an item, then ask for an everyday step under a constraint. Switch languages and interrupt the answer. Check meaning and actual spoken delivery.
+**[Multilingual reasoning and spoken Hinglish](../NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Try opposing goals, an interrupted correction and a natural language switch. Listen for the whole answer and correct speaker perspective, including when a single property would be insufficient.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Change one fact in a conversation, insert an unrelated Hinglish question and recall both the changed and unchanged facts. Test a multi-goal request with a dependency and a separately cancelled lookup.
 

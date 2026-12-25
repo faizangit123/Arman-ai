@@ -1,6 +1,6 @@
 # Screen and component specification
 
-**[Simpler conversation pipeline](../../../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Allow variable-length answers across scripts. Keep captions bound to the active turn and expire temporary text even when speech is muted.
+**[Multilingual reasoning and spoken Hinglish](../../../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Bind approved text, audio and active surface to the same turn. Support natural bilingual variation without clipping a correction or exposing an expired reply.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Support variable task counts with individually addressable status and recovery controls. A local clarification cannot hide a verified result from an unrelated branch.
 

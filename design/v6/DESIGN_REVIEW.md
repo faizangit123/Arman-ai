@@ -1,6 +1,6 @@
 # Arman AI design review
 
-**[Simpler conversation pipeline](../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Compare the spoken result with the speaker’s goal. Check that a concise fact fits the visible caption and that a fluent but misleading reply fails review.
+**[Multilingual reasoning and spoken Hinglish](../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Check what the listener hears against the original request. Review a spontaneous multiword reply as well as a short fact. Flag omissions even when captions look polished.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Review whether a correction is reflected in every visible and spoken answer. Flag wrong actors, stale subjects, ignored requests and missing replies even when validators pass.
 

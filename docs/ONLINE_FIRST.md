@@ -1,6 +1,6 @@
 # Online-first research and real-time conversation
 
-**[Simpler conversation pipeline](NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Distinguish an ordinary question from one requiring fresh information. Keep conversation independent of workstation services and retain real retrieval and freshness checks when needed.
+**[Multilingual reasoning and spoken Hinglish](NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Infer whether fresh evidence is necessary across paraphrases and languages. Keep local reasoning independent of a desktop server and preserve freshness when a live result is required.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep the private conversation on the phone while a public lookup runs independently. Surface partial results accurately and refresh only branches whose evidence is missing or outdated.
 

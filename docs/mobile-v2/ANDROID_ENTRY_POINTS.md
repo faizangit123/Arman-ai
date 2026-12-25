@@ -1,6 +1,6 @@
 # Existing Android entry points
 
-**[Simpler conversation pipeline](../NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Send ordinary speech and text through the shared conversation path. A question mentioning another app must not grant permission to launch it.
+**[Multilingual reasoning and spoken Hinglish](../NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Preserve intent and prior corrections across entry points. A casual mention of another app must not open it. Require the same authorization on every surface.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Feed retained entry points into the same task-scoped memory and planning rules. An older fallback must preserve active constraints and cannot silently drop a requested branch.
 

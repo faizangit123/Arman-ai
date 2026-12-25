@@ -152,6 +152,32 @@ test('distinguish different percentages, units, years and negative conditions wi
   assert.equal(answer('Samples show a change in temperature over time.','A change in temperature affects pressure.').shared,'change in temperature');
 });
 
+test('public discovery rejects disguised private identifiers and contact instructions before any request',()=>{
+  for(const q of ['१२३४५६७८९०','१२-34-५६७','＋１２３４５６７８９','ｍｙ ｅｍａｉｌ','pri\u200bvate details','me＠example']){
+    assert.equal(webTurn('What is '+q+'?'),undefined,q);
+  }
+});
+
+test('comparison retains the exact quoted figure and rejects malformed ranges or scales',async()=>{
+  const report=await pair();
+  const compare=(a,b)=>{
+    report.items[0].passage=a;
+    report.items[1].passage=b;
+    return pageComparison(report);
+  };
+  assert.notEqual(report.query,query);
+  report.query={...report.query,terms:'यात्रा का किराया'};
+  const result=compare('कुल किराया ₹१,२५,०००.५० है।','The fare is INR 125,000.5.');
+  assert.equal(result.relation,'same figure');
+  assert.equal(result.left,'₹१,२५,०००.५०');
+  assert.equal(result.currentUnverified,true);
+  assert.equal(compare('कुल ३६० रुपये।','Fee INR 360.00.').relation,'same figure');
+  assert.equal(compare('दर ७.२५ प्रतिशत।','Growth was 7.250%.').relation,'same figure');
+  for(const passage of ['The quote was ₹12,34.','The quote is ₹2 lakh.','The quote is ₹2 – 5.','Trip length 4 to 5 km.']){
+    assert.equal(compare(passage,'Cost INR 2.').relation,'scope unverified',passage);
+  }
+});
+
 test('compare retains the selected publisher and flags uncertainty before time-sensitive claims',async()=>{
   const report=await pair();
   report.items.push({...report.items[0],site:'third.example',url:'https://third.example/report',published:'2024-01-02',passage:'Thermal inertia is measured by tracking heat storage in rocks.'});

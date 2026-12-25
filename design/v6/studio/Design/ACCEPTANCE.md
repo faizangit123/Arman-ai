@@ -1,6 +1,6 @@
 # Android comparison and acceptance
 
-**[Simpler conversation pipeline](../../../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Confirm one approved utterance, no duplicate action and no exposure of a discarded draft. Evaluate the advice itself against the stated goal.
+**[Multilingual reasoning and spoken Hinglish](../../../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Verify the complete requested answer, correct voice and single caption delivery after an interruption. Check that blocked actions show no false success.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Fail review when an answer recalls a replaced topic, attributes the listener’s plan to Arman or presents a pending branch as complete. Verify interruption on actual audio.
 

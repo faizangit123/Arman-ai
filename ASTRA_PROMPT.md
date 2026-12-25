@@ -1,6 +1,6 @@
 # Arman AI · Codex GPT-6.3 Astra implementation prompt
 
-**Current implementation order** On startup, resume and compaction follow [REAL-79 through REAL-84](docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline) and the current checklist action. Use the [revision 85 evidence](docs/PHONE_MODEL_CATALOGUE.md#revision-85-independent-check) as the baseline. Earlier ordering is historical. Preserve the full V6 scope.
+**Current implementation order** Start and resume with [REAL-85 through REAL-90](docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish), the current checklist action, the [revision 92 review](docs/PHONE_MODEL_CATALOGUE.md#revision-92-independent-check) and [stronger candidate trials](docs/PHONE_MODEL_CATALOGUE.md#stronger-candidate-trials). These supersede earlier sequencing. Keep the complete V6 scope.
 
 You are the lead implementation engineer for Arman AI. Work in faizangit123/Arman-ai on branch **codex/arman-v6-voice-companion** or an up-to-date implementation descendant. Start from this branch even if the default checkout opens main. Check the remote, branch, commit and existing changes. Preserve unrelated work. If a checkout change risks losing local edits, use a clean checkout of this branch. Work directly on the real application in mobile/personal, its Android native modules, and the backend or connected clients where the user journeys require them.
 
@@ -518,8 +518,16 @@ Record wins and losses by language on untouched input. Keep workstation, emulato
 
 ## Simpler conversation pipeline
 
-Implement [REAL-79 through REAL-84](docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline). Preserve a frozen revision 85 and untouched evaluation cases. First simplify the shared production conversation path. Let the selected model answer ordinary conversational questions directly using minimal relevant context. Remove redundant generation, translation and judgment where the evidence supports removal. Keep authorized memory, live facts, user control and external actions behind their appropriate boundaries. Preserve cancellation, privacy, truthful status and single spoken delivery.
+Retain [REAL-79 through REAL-84](docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline) and the earlier revision 85 evidence. Preserve improvements to the shared production conversation path. Let the selected model answer ordinary conversational questions directly using minimal relevant context. Remove redundant generation, translation and judgment where the evidence supports removal. Keep authorized memory, live facts, user control and external actions behind their appropriate boundaries. Preserve cancellation, privacy, truthful status and single spoken delivery.
 
 Fix requested-attribute recall, negation scope and advice that reverses the speaker's goal. Generate natural Hinglish without canned phrases, benchmark branches or forced language patterns. Compare additional free multilingual candidates beyond the previous three. Keep model choice fixed while comparing handlers and the handler fixed while comparing models. Record matched results for delivered meaning, fluency, latency and safety. A higher response count alone cannot close the checklist.
 
 Work on production code during model loads and builds. If results remain poor, isolate the first failing stage, change the approach and continue. Keep the checkpoint current across sessions. Never promote a phone model from desktop results alone.
+
+## Multilingual reasoning and spoken Hinglish
+
+Follow [REAL-85 through REAL-90](docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish). Freeze revision 92 and untouched multilingual cases. Launch the [stronger candidate trials](docs/PHONE_MODEL_CATALOGUE.md#stronger-candidate-trials) using the pinned 4B reference, Qwen3 8B and Ministral 3 8B Instruct where compatible. Check a higher-capacity desktop candidate when feasible. Try comparable alternatives for blocked models. Run real matched inference, document exclusions and separate results by model and handler. Smaller models do not satisfy this comparison.
+
+Implement the shared reasoning changes while trials run. Preserve the actual request through interpretation, event selection, generation and review. Resolve what the person asked for before choosing a stored property. Reject incomplete answers, retain correct short facts, check practical advice against the intended effect and keep real action controls independent of language. Replace brittle conversational phrase gates with model-led decisions. Generate natural Hinglish without canned replies or case-specific rules.
+
+Review delivered answers on unfamiliar speech-like prompts. Show spontaneous multiword Hinglish separately from single facts. Trace each harmful change, maintain a paired comparison and keep improving the failing stage. Record honest limitations. Keep physical Android speech, phone independence and model eligibility open until verified.

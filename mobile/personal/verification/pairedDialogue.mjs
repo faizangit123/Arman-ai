@@ -20,6 +20,7 @@ import {createHash} from 'node:crypto';
 import {appendFileSync} from 'node:fs';
 import {join} from 'node:path';
 
+import {development as newDevelopment,final as newEvaluation} from './directCases.mjs';
 export const seed=58391;
 const labels={hi:'Hindi in Devanagari',mixed:'conversational Hinglish in Latin script',en:'English'};
 const defaults={temperature:0.35,budget:80};
@@ -54,6 +55,7 @@ export async function compare(port,prior,generate){
   const results=[];
   const panel=process.env.ARMAN_CONFIRMATION;
   const panels=new Map([
+    ['direct86dev',newDevelopment],['direct86',newEvaluation],
     ['recheck84',details],['details83',details],['baseline80',development],['language80',evaluation],
     ['grounded76',grounded],['followup77',followup],
     ['confirm',confirmation],['holdout',holdout],['pilot62',mixedTurns],['pilot63',registerTurns],
@@ -68,18 +70,19 @@ export async function compare(port,prior,generate){
       {lang:'mixed',ask:'Mira kya le jayegi aur kis din?'},
     ]}]);
   panels.set('detail82',evaluation.filter(row=>['trim','string','pack','samosa','hall','privacy'].includes(row.id)));
+  panels.set('focus90',newEvaluation.filter(row=>['c','d','e','h','i','l'].includes(row.id)));
   panels.set('bounded79',[followup[0],followup[1],grounded[0],grounded[1]]);
   panels.set('repair78',[followup[0],followup[1],followup[3],followup[5],grounded[0],grounded[1]]);
   const suite=panel?panels.get(panel):[...pairs,...sequences];
   if(!suite)throw Error('Unknown panel');
-  if(panel==='recheck84'||panel==='details83'||panel==='detail82'||panel==='baseline80'||panel==='language80'||panel==='bounded79'||panel==='repair78'||panel==='followup77'||panel==='grounded76'||panel==='listener70'||panel==='listener71'||panel==='listener72'||panel==='regression73'||panel==='anchor74'){
+  if(panel==='focus90'||panel==='direct86'||panel==='direct86dev'||panel==='recheck84'||panel==='details83'||panel==='detail82'||panel==='baseline80'||panel==='language80'||panel==='bounded79'||panel==='repair78'||panel==='followup77'||panel==='grounded76'||panel==='listener70'||panel==='listener71'||panel==='listener72'||panel==='regression73'||panel==='anchor74'){
     const first=await direct(port,{lang:'en',ask:'Name one season.'},[],{temperature:0,budget:10});
     appendFileSync(join(process.env.ARMAN_AUDIT_DIR,'prefill.json'),JSON.stringify({ms:first.ms}));
   }
   for(const [index,fixture] of suite.entries()){
     const turns=fixture.turns??[fixture];
     const previous=(fixture.prior??[]).map(content=>({role:'user',content}));
-    const order=panel==='baseline80'?(index%2?['current','direct']:['direct','current']):panel==='recheck84'||panel==='detail82'||panel==='bounded79'||panel==='repair78'||panel==='regression73'||panel==='anchor74'?['current']:controls.slice(index%5).concat(controls.slice(0,index%5));
+    const order=panel==='baseline80'?(index%2?['current','direct']:['direct','current']):panel==='focus90'||panel==='recheck84'||panel==='detail82'||panel==='bounded79'||panel==='repair78'||panel==='regression73'||panel==='anchor74'?['current']:controls.slice(index%5).concat(controls.slice(0,index%5));
     const dialogue={};
     async function unaided(settings){
       // Each sequential arm owns its private, ephemeral transcript.
@@ -99,9 +102,16 @@ export async function compare(port,prior,generate){
         continue;
       }
       const frozen=arm==='frozen';
+      const before=globalThis.isolatedCalls??0;
       dialogue[arm]=await auditDialogue(port,frozen?new URL('./',prior):current,index,
         (lang,obs)=>generate(frozen,lang,obs),arm,fixture);
       for(const [j,t] of dialogue[arm].entries()){
+        if(panel==='direct86'||panel==='focus90'){
+          if(turns.length!==1)throw Error('Per-turn isolation required');
+          t.calls=(globalThis.isolatedCalls??0)-before;
+          if(t.calls<(t.decodes?.length??0))throw Error('Missing inference count');
+          if(arm==='off'&&t.calls)throw Error('Disabled inference');
+        }
         if(t.expected!==turns[j].lang)throw Error('Different synthetic input');
         // Record a mistaken route. Every operation boundary is closed.
         t.deniedPort=!!(t.route?.delegations||t.route?.target?.startsWith('public:')||t.route?.target?.startsWith('phone:'));

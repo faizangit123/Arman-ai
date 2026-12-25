@@ -1,6 +1,6 @@
 # Private Android review build
 
-**[Simpler conversation pipeline](../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Match each reviewed edition to its source and active model. Measure time to first useful audio separately from build success and caption display.
+**[Multilingual reasoning and spoken Hinglish](../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Bind reviewed packages to the source and actual model identity. A desktop trial does not establish spoken behavior in a phone build.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Record the serving model and source revision. Keep packaging separate from cold latency comparisons. Verify the correct source, speech and research bridges in both review editions.
 

@@ -1,6 +1,6 @@
 # Arman AI · V6 floating companion
 
-**[Simpler conversation pipeline](../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Use actual listening and playback events for the mascot. A routine answer should not trigger task progress or a second speaking cycle during a retry.
+**[Multilingual reasoning and spoken Hinglish](../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Animate the actual approved speech. Keep rejected wording, model selection and internal checks out of the companion’s visible conversation and avoid false task completion.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Allow the user to stop one task while other results continue. Keep one speech owner and discard delayed playback, captions and answers for the superseded revision.
 

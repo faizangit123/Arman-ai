@@ -1,8 +1,48 @@
 # Natural conversation and implied requests
 
+## Multilingual reasoning and spoken Hinglish
+
+REAL-85 through REAL-90 govern the next batch. The [revision 92 review](PHONE_MODEL_CATALOGUE.md#revision-92-independent-check) found fewer model calls but the same useful answer count. The aim is a correct and natural response to the speaker’s actual request. Preserve the faster path where it works. Keep prior cases for regression only.
+
+### REAL-85 · Run stronger candidates
+
+Freeze the revision 92 handler and an untouched evaluation set before editing. Begin the [stronger candidate trials](PHONE_MODEL_CATALOGUE.md#stronger-candidate-trials) early. Run Qwen3 4B as the reference and at least two new higher-capacity multilingual instruction models, including a different family. Run actual inference on matched prompts with identical authorized evidence. A model card, file download, startup test or smaller memory-tier model cannot close this item. Record specific blockers and try eligible alternatives. Keep the comparison open if evidence is missing.
+
+Use one shared handler and evaluation harness. Reuse the original native chat template for each model, normalize output budgets and document unavoidable differences in sampling, quantization or context. Check that structured output, stop tokens and multilingual text survive the runtime before measuring quality. Distinguish model capability from app integration by comparing direct generation, frozen handler and changed handler. Keep a fixed reference when comparing code changes. Do not mix development examples with final evaluation.
+
+### REAL-86 · Understand requests across paraphrases
+
+Start in App.resolveQuestion, understanding.generalExplanation and onDevice.localChat. Preserve the original request and use the model to resolve purpose, current subject, requested details, desired effect, limits and relevant context. Reuse that decision through generation and review. Avoid a mandatory extra model call for ordinary questions. Remove dependence on particular openings, exact keyword order or punctuation for ordinary conversation. Ask the same question casually, formally and across scripts. Change just the goal and verify that the answer changes accordingly.
+
+Model-generated wording cannot create authority. Keep explicit prohibitions, privacy, expiry, user approval, evidence freshness and action receipts deterministic. Handle advice about a tool separately from permission to use it. Isolate independent tasks and prevent any retry from replaying an effect. Check whether advice can achieve the requested result within the given resources. A restatement, an unrelated tip or a recommendation with the opposite effect fails.
+
+### REAL-87 · Verify the full answer against the question
+
+Separate the requested information from the values available in memory. In conversationEvidence and the onDevice selector, bind the latest valid person and event before deciding which details answer the request. An attribute appearing first in a list is no evidence that it was requested. Keep complete noun groups, corrections, unchanged dates and relationships together. Validate coverage against the original question and source even when the proposed answer is an exact substring. A one-word reply can be correct for a single property and wrong for a compound question.
+
+Use the same history to ask for different attributes, a date, an object and then both. Reverse order, change only one fact, add a competing person and return after a digression. Test uncertainty, deletion and interruption. If reliable evidence is missing, ask a focused clarification. Do not reward a wrong fragment just because it matches a source word. Do not require unrelated details to pass review.
+
+### REAL-88 · Speak naturally without canned dialogue
+
+Generate directly in the speaker’s preferred register, including Roman Hinglish, Hindi and English. Keep familiar English terms where natural. Preserve speaker perspective, agreement, names, dates, negation and intent. A useful reply should sound plausible aloud. For advice, give an actionable step that fits the actual goal. For an explanation, state the cause. Allow normal variation and concise facts without enforcing particular phrases or a language ratio.
+
+Use model interpretation and evidence instead of phrase-to-answer tables, example-specific routing, scripted replies, benchmark names, fixed translations or keyword patches. Keep expected answers out of runtime prompts and qualification inputs. When a good answer needs only a language change, keep its meaning during at most one bounded repair. Never speak an intermediate draft or repeat a tool. Score a one-word lookup separately from continuous conversational Hinglish.
+
+### REAL-89 · Prove gains on unseen turns
+
+Freeze balanced cases for English, Hindi and Hinglish with an explicit subset requiring spontaneous multiword Hinglish. Include multi-turn corrections, paired opposite goals, indirect help, common explanations, refusals with unrelated safe questions and naturally varied wording. Keep the tests synthetic with external actions closed. Shuffle and hide model labels from reviewers. Compare meaning, coverage, usefulness, native-sounding phrasing and delivery separately. Record clear pass criteria before generation. If fluent review is unavailable, label that evidence provisional.
+
+Report direct and useful counts by model, language and task. Separate single facts from complete utterances, useful first drafts lost from bad answers prevented, and timing failures from deliberate refusals. Include paired wins, losses, ties, call counts, cold load, first useful answer, latency and peak memory. Compare raw, first draft, repair, actual caption, planner-off and model-off controls. Report representative failures and identify the earliest failing stage. Faster execution alone cannot establish improved reasoning. If the first approach fails, change the affected production code and evaluate on new material.
+
+### REAL-90 · Translate results into phone behavior
+
+Keep large workstation candidates separate from production eligibility. Choose by measured useful outcomes, language consistency, safety and resource fit. Verify actual model identity after restart, peak RAM alongside speech, thermal stability, cancellation, synchronized captions, floating handoff and first audible reply on eligible ARM64 hardware with the PC off. A host-only winner is evidence for model selection research. It must never create a PC dependency or silently enable Automatic. Preserve a qualified local fallback for smaller devices.
+
+Keep builds, weights and diagnostic snapshots on D and out of Git. Implement during long loads or downloads. Record exact code changes, completed runs, blocked trials, comparative outcomes and the next production edit before handoff. Keep independent V6 work moving while slow tasks run.
+
 ## Simpler conversation pipeline
 
-REAL-79 through REAL-84 govern implementation and recovery. The [revision 85 evidence](PHONE_MODEL_CATALOGUE.md#revision-85-independent-check) shows why a returned caption and a useful answer must be measured separately. Use the existing cases for regression only. The next deliverable is a working change to the Android conversation path with a matched comparison.
+REAL-79 through REAL-84 remain active as supporting requirements. The [revision 85 evidence](PHONE_MODEL_CATALOGUE.md#revision-85-independent-check) shows why a returned caption and a useful answer must be measured separately. Use the existing cases for regression only. The next deliverable is a working change to the Android conversation path with a matched comparison.
 
 ### REAL-79 · Find where meaning is lost
 

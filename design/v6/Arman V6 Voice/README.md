@@ -1,6 +1,6 @@
 # Arman AI · V6 Voice
 
-**[Simpler conversation pipeline](../../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Review natural Hindi grammar, familiar English terms and faithful perspective. Time the first useful spoken words and flag literal rewrites or redundant repetition.
+**[Multilingual reasoning and spoken Hinglish](../../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Judge native-sounding phrasing, politeness, perspective and intent in spontaneous speech. A correct colour or name alone cannot demonstrate conversational fluency.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Listen for the right speaker, revised topic and preserved date after the user switches languages. Check pronunciation, brevity and natural code switching independently of text validation.
 

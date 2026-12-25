@@ -1,6 +1,6 @@
 # Arman AI Android goal
 
-**[Simpler conversation pipeline](../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Keep the approved V6 experience. Reduce the wait for a useful spoken answer without inventing progress or displaying private drafts.
+**[Multilingual reasoning and spoken Hinglish](../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Preserve the approved V6 look and voice-first behavior. The companion should explain and advise naturally while retaining the people, facts and constraints in the request.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** A spoken correction should update only the intended task. The companion should remember unaffected details and respond naturally in the current language without requiring command syntax.
 

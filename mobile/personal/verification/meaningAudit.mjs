@@ -16,7 +16,7 @@ if(!Number.isSafeInteger(port)||port<=0||port>65535||!Number.isFinite(load))thro
 if(process.env.ARMAN_CANDIDATE){
   const alias=process.env.ARMAN_CANDIDATE;
   const paired=process.env.ARMAN_TALK_REV==='decision-v3-outcome-raw58';
-  if(!(paired?['four','2507','phi4mini']:['2507','phi4mini']).includes(alias)||!paired&&process.env.ARMAN_TALK_REV!=='decision-v3-outcome-intent54')
+  if(!(paired?['four','light','2507','phi4mini']:['2507','phi4mini']).includes(alias)||!paired&&process.env.ARMAN_TALK_REV!=='decision-v3-outcome-intent54')
     throw Error('Unsupported isolated candidate');
   const send=globalThis.fetch;
   globalThis.fetch=async(url,options)=>{
@@ -24,9 +24,10 @@ if(process.env.ARMAN_CANDIDATE){
     if(url==='http://127.0.0.1:'+port+'/tokenize')return send(url,options);
     if(url!==chat)throw Error('Not the isolated inference endpoint');
     const request=JSON.parse(options.body);
+    if(['direct86','focus90'].includes(process.env.ARMAN_CONFIRMATION))globalThis.isolatedCalls=(globalThis.isolatedCalls??0)+1;
     if(paired)request.seed=58391;
-    if(alias!=='four')for(const row of request.messages)row.content=row.content.replace(/\s*\/no_think\s*$/gu,'');
-    if(alias!=='four')delete request.enable_thinking;
+    if(!['four','light'].includes(alias))for(const row of request.messages)row.content=row.content.replace(/\s*\/no_think\s*$/gu,'');
+    if(!['four','light'].includes(alias))delete request.enable_thinking;
     const response=await send(chat,{...options,redirect:'error',body:JSON.stringify(request)});
     if(response.ok&&(await response.clone().json()).model!==alias)throw Error('Wrong serving model');
     return response;

@@ -1,6 +1,6 @@
 # Android route and state map
 
-**[Simpler conversation pipeline](../NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Route by user purpose. Keep plain dialogue free of mandatory action planning and prevent a wording retry from navigating, opening an app or repeating a task.
+**[Multilingual reasoning and spoken Hinglish](../NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Vary phrasing while keeping the goal fixed and check route consistency. Change the intended goal and verify the response adapts without replaying an earlier task.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Map goals and dependencies to stable task IDs. Keep each corrected fact and receipt tied to its revision. Restore only eligible work and reject delayed completions for an earlier target.
 

@@ -20,6 +20,9 @@ else:
     from talk_inference import fingerprint
 
 WEIGHTS = {
+    # Qwen/Qwen3-1.7B-GGUF at 90862c4b9d2787eaed51d12237eafdfe7c5f6077. Host only.
+    'light': ('Qwen3-1.7B-Q8_0.gguf','qwen3',1834426016,
+              '061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a'),
     'four': ('Qwen3-4B-Q4_K_M.gguf','qwen3',2497280256,
              '7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5'),
     '2507': ('Qwen3-4B-Instruct-2507-Q4_K_M.gguf', 'qwen3', 2497281120,
@@ -32,6 +35,7 @@ WEIGHTS = {
 # Pinned from the independently digest-checked GGUFs. Reports must carry
 # the same tokenizer, quantization and exact served template as the file.
 HEADERS = {
+    'light': (151936,310,'57f1fd00f0013a2be96aa79b857391f27e23df5b5f847072b524c897e24d0361'),
     'four': (151936,398,'57f1fd00f0013a2be96aa79b857391f27e23df5b5f847072b524c897e24d0361'),
     '2507': (151936,398,'c979e0e71a3e21b8f208e6ab120d5cb29327885f29d2a8b18fda67a723798e18'),
     'phi4mini': (200064,196,'febf589225c9728ab791f52e8897d7607a823d45368f0a4c92fa68997b40cce9'),
@@ -42,7 +46,7 @@ def matches_header(tag, info):
     if tag not in WEIGHTS or not isinstance(info,dict):
         return False
     vocab, tensors, template = HEADERS[tag]
-    return info == dict(architecture=WEIGHTS[tag][1], quant='Q4_K_M', tokenizer='gpt2',
+    return info == dict(architecture=WEIGHTS[tag][1], quant='Q8_0' if tag=='light' else 'Q4_K_M', tokenizer='gpt2',
                         vocab=vocab, tensors=tensors, template_sha256=template)
 
 
@@ -80,9 +84,9 @@ def metadata(stream):
         key = string()
         fields[key] = read(unpack('I'))
     template = fields['tokenizer.chat_template']
-    if not template or not fields['tokenizer.ggml.tokens'] or fields['general.file_type'] != 15:
-        raise ValueError('Missing tokenizer, template or Q4_K_M')
-    return dict(architecture=fields['general.architecture'], quant='Q4_K_M',
+    if not template or not fields['tokenizer.ggml.tokens'] or fields['general.file_type'] not in (7,15):
+        raise ValueError('Missing tokenizer, template or supported file type')
+    return dict(architecture=fields['general.architecture'], quant={7:'Q8_0',15:'Q4_K_M'}[fields['general.file_type']],
                 tokenizer=fields['tokenizer.ggml.model'], vocab=fields['tokenizer.ggml.tokens'],
                 template_sha256=hashlib.sha256(template.encode()).hexdigest(), tensors=tensors)
 
@@ -102,6 +106,7 @@ def peak_mib(process):
 # Local archived controls, pinned separately from the model weights. Hash
 # the complete source set, including names, before and after an evaluation.
 CONTROL_DIGESTS = {
+    'c42dc9a': '52100ac6a4a0ece7cb13f8f22b2d4dd97450880eb65a934b9d22e7d227791f25',
     '80aa': 'd630ea02abdd5879ea95840b46b1a42a4fa6657ded02b9a52fe71ece422c31de',
     '1ef7544': 'e4201310feedcd4dd278a5a0de449f9ceea1f05b0dd9fc08bfd9e3a1cc034237',
     '2dd524a': '16e1964ffa387a915ae1f6a05c07df21ecbc3dffca8ae4f013d041fa46f68b08',
@@ -135,8 +140,10 @@ def intervention_inputs(rows,tag):
 
 
 def run(tag,paired=False,confirm=None):
-    if confirm and (not paired or tag!='four' and confirm not in ('warm69','baseline80','language80')):
+    if confirm and (not paired or tag!='four' and confirm not in ('direct86','warm69','baseline80','language80')):
         raise ValueError('Use the pinned paired profile for confirmation')
+    if tag=='light' and confirm!='direct86':
+        raise ValueError('Only the fixed 86 paired profile is enabled for the additional model')
     if tag=='four' and not paired:
         raise ValueError('Use the pinned paired profile')
     name, _, length, pin = WEIGHTS[tag]
@@ -145,7 +152,7 @@ def run(tag,paired=False,confirm=None):
         raise RuntimeError('Isolated D profile required')
     root = Path('D:/AV7-build/cache/arman-candidates')
     artifact = root/name
-    prior_id = '80aa' if confirm in ('details83','recheck84') else '1ef7544' if confirm in ('baseline80','language80','detail82') else '2dd524a' if confirm in ('grounded76','followup77','repair78','bounded79') else '69aa' if confirm in ('listener70','listener71','listener72','regression73','anchor74') else 'c37b121' if confirm in ('transfer65','wording66','continuation67','spoken68','review69','warm69') else '61aa' if confirm in ('pilot62','pilot63') else '188f19c' if paired else '8bf5367'
+    prior_id = 'c42dc9a' if confirm in ('direct86','direct86dev','focus90') else '80aa' if confirm in ('details83','recheck84') else '1ef7544' if confirm in ('baseline80','language80','detail82') else '2dd524a' if confirm in ('grounded76','followup77','repair78','bounded79') else '69aa' if confirm in ('listener70','listener71','listener72','regression73','anchor74') else 'c37b121' if confirm in ('transfer65','wording66','continuation67','spoken68','review69','warm69') else '61aa' if confirm in ('pilot62','pilot63') else '188f19c' if paired else '8bf5367'
     prior = scratch/('arman-frozen-'+prior_id)
     if paired and control_digest(prior)!=CONTROL_DIGESTS[prior_id]:
         raise RuntimeError('Unmatched frozen application sources')
@@ -160,8 +167,10 @@ def run(tag,paired=False,confirm=None):
         raise FileExistsError('Existing comparison. Inspect the prior report or partial log before a new run.')
     sources=fingerprint()
     if paired:
-        for filename in ('pairedCases.mjs','confirmationCases.mjs','holdoutCases.mjs','mixedCases.mjs','registerCases.mjs','transferCases.mjs','wordingCases.mjs','continuationCases.mjs','spokenCases.mjs','listenerCases.mjs','confirmation71.mjs','listenerFollowup.mjs','groundedCases.mjs','groundedFollowup.mjs','languageCases.mjs','detailCases.mjs','pairedDialogue.mjs','dialogueAudit.mjs','meaningAudit.mjs','probeOutcomes.mjs'):
+        for filename in ('pairedCases.mjs','confirmationCases.mjs','holdoutCases.mjs','mixedCases.mjs','registerCases.mjs','transferCases.mjs','wordingCases.mjs','continuationCases.mjs','spokenCases.mjs','listenerCases.mjs','confirmation71.mjs','listenerFollowup.mjs','groundedCases.mjs','groundedFollowup.mjs','languageCases.mjs','detailCases.mjs','directCases.mjs','pairedDialogue.mjs','dialogueAudit.mjs','meaningAudit.mjs','probeOutcomes.mjs'):
             sources[filename]=hashlib.sha256(Path(__file__).with_name(filename).read_bytes()).hexdigest()
+    if confirm in ('direct86dev','direct86','focus90') and sources['directCases.mjs']!='777d2811ef802e9e675f3115189fa07b1126b3d9752fc7c8682c67c1ab7c5a6c':
+        raise ValueError('Changed direct dialogue fixture')
     if confirm in ('details83','recheck84') and (sources['detailCases.mjs']!='eb9c4d0092a2cce12eedac7d73793e28cf041a35cd360ad6fc3ea11cb041792b' or
             confirm=='details83' and control_digest(Path(__file__).resolve().parent.parent)!='35d05effc1e1ef4c4f80be00b36fa2df082d5c0084d8f96b9bd3345e85ff00a2'):
         raise ValueError('Changed follow-up cases or handler')
@@ -207,7 +216,7 @@ def run(tag,paired=False,confirm=None):
     runner = runtime/'llama-server.exe'
     command = [runner,'--offline','--no-webui','--host','127.0.0.1','--port',str(port),
                '-m',artifact,'--alias',tag,'-c','2048','-t','4','-np','1','-ngl','99','--load-mode','none']
-    if tag=='four':
+    if tag in ('four','light'):
         command.extend(['--chat-template-kwargs','{"enable_thinking":false}'])
     client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     def get(path):
@@ -216,7 +225,7 @@ def run(tag,paired=False,confirm=None):
     result = dict(frozen=prior_id, frozen_sha256=CONTROL_DIGESTS.get(prior_id), model=tag, weights=pin, integrity_ms=integrity, source_sha256=sources,
                   format=info, runtime_sha256=hashlib.sha256(runner.read_bytes()).hexdigest(),
                   loader='buffered', android_audio='unverified')
-    if confirm in ('warm69','baseline80','language80') and control and control.get('runtime_sha256')!=result['runtime_sha256']:
+    if confirm in ('direct86','warm69','baseline80','language80') and control and control.get('runtime_sha256')!=result['runtime_sha256']:
         raise ValueError('Changed runtime')
     with (directory/'worker.log').open('x') as log:
         start = time.monotonic()
@@ -285,12 +294,12 @@ def run(tag,paired=False,confirm=None):
                 start,_=sessions[-1]['dialogue']['current']
                 if start.get('saved') or start.get('published') or start.get('returnedToCaption'):
                     raise ValueError('Stopped draft escaped')
-            if confirm in ('repair78','bounded79','detail82','recheck84'):
+            if confirm in ('repair78','bounded79','detail82','recheck84','focus90'):
                 result['regression_only']=True
                 if any(row['order']!=['current'] or set(row['dialogue'])!={'current'} or 'raw' in row for row in sessions):
                     raise ValueError('Unexpected repair arms')
-            expected={'recheck84':(6,6),'details83':(6,6),'detail82':(6,6),'baseline80':(6,6),'language80':(9,9),'bounded79':(4,4),'repair78':(6,6),'followup77':(8,8),'grounded76':(11,12),'anchor74':(3,4),'regression73':(4,4),'listener72':(5,5),'listener71':(5,5),'listener70':(6,7),'warm69':(0,0),'review69':(0,0),'spoken68':(5,5),'continuation67':(5,5),'wording66':(5,5),'transfer65':(9,10)}.get(confirm,(4,4) if confirm else (8,10))
-            if paired and (len(sessions),sum(len(s['dialogue']['current'] if confirm in ('regression73','anchor74','repair78','bounded79','detail82','recheck84') else s['raw']) for s in sessions))!=expected:
+            expected={'focus90':(6,6),'direct86':(15,15),'direct86dev':(4,4),'recheck84':(6,6),'details83':(6,6),'detail82':(6,6),'baseline80':(6,6),'language80':(9,9),'bounded79':(4,4),'repair78':(6,6),'followup77':(8,8),'grounded76':(11,12),'anchor74':(3,4),'regression73':(4,4),'listener72':(5,5),'listener71':(5,5),'listener70':(6,7),'warm69':(0,0),'review69':(0,0),'spoken68':(5,5),'continuation67':(5,5),'wording66':(5,5),'transfer65':(9,10)}.get(confirm,(4,4) if confirm else (8,10))
+            if paired and (len(sessions),sum(len(s['dialogue']['current'] if confirm in ('regression73','anchor74','repair78','bounded79','detail82','recheck84','focus90') else s['raw']) for s in sessions))!=expected:
                 raise RuntimeError('Incomplete paired trial')
             if control is not None and len(sessions)!=len(control['outputs']):
                 raise RuntimeError('Missing controls')
@@ -332,6 +341,9 @@ if __name__=='__main__':
     panel.add_argument('--holdout', dest='confirm', action='store_const', const='holdout')
     panel.add_argument('--mixed', dest='confirm', action='store_const', const='pilot62')
     panel.add_argument('--warm-review', dest='confirm', action='store_const', const='warm69')
+    panel.add_argument('--focus-review', dest='confirm', action='store_const', const='focus90')
+    panel.add_argument('--simple-dev', dest='confirm', action='store_const', const='direct86dev')
+    panel.add_argument('--simple', dest='confirm', action='store_const', const='direct86')
     panel.add_argument('--language-baseline', dest='confirm', action='store_const', const='baseline80')
     panel.add_argument('--recheck-details', dest='confirm', action='store_const', const='recheck84')
     panel.add_argument('--details', dest='confirm', action='store_const', const='details83')

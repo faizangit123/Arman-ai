@@ -60,7 +60,7 @@ test('mixed advice review can recover a useful step once without replaying a pla
     }else if(fields?.verdict){
       reviews++;
       assert.equal(drafts,reviews);
-      content=JSON.stringify({...fields.methods?{methods:'compatible'}:{},contribution:'practical step',verdict:'supported',...fields.fidelity?{fidelity:'same'}:{}});
+      content=JSON.stringify({effect:'effective',...fields.methods?{methods:'compatible'}:{},contribution:'practical step',verdict:'supported',...fields.fidelity?{fidelity:'same'}:{}});
     }else{
       content=++drafts===1?first:repair;
     }

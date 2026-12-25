@@ -193,9 +193,9 @@ export function replyPrompt(data:Observation,language:string,repair=false,
         const actions=object?denied.map((v,i)=>i!==denied.length-1?v:
           hi?object+' साझा करना':mixed?object+' share karna':'sharing the '+object):denied;
         facts=hi?{निषिद्ध:actions}:{restrictedActivities:actions};
-        task=hi?'सूची के सभी कार्यों को एक साथ कर्ता बनाएं। उनकी अनुमति नहीं है। कोई व्यक्ति या सर्वनाम न जोड़ें।':
-          mixed?'Begin with the restricted activity names joined by aur. Use ki before the noun permission. Put the negative verb only once at the very end. No promises.':
-          'Acknowledge that every listed activity is currently not permitted. Start with the activities exactly as given, joined by and. Use a single negative permission predicate. No other details or past actions.';
+        task=hi?'उपयोगकर्ता ने इन कामों को मना किया है। हर पाबंदी को अपने शब्दों में एक साथ स्वीकार करें। केवल वर्तमान अनुमति की स्थिति बताएं। किसी व्यक्ति या किए हुए काम का दावा न करें।':
+          mixed?'Acknowledge the restrictions together in natural Roman Hinglish. State the current lack of permission for every listed activity. No promise or action report.':
+          'Acknowledge every restriction together in ordinary English. Describe current lack of permission only. Do not imply an action or promise.';
         if(fields?.length)task+=hi?' हर निजी जानकारी का प्रकार जस का तस लिखें।':
           ' Retain every specific object of sharing. Use ordinary words.';
         if(repair&&object)task+=hi?' इन शब्दों को न छोड़ें — '+object+'।':

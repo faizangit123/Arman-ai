@@ -1,6 +1,6 @@
 # Arman AI · V6 design handoff
 
-**[Simpler conversation pipeline](../../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Check one-word property answers and natural mixed sentences at varied font sizes. Keep the requested detail and negative constraints readable.
+**[Multilingual reasoning and spoken Hinglish](../../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Check concise facts and longer natural Hinglish replies on narrow screens. Keep modifiers, dates, exclusions and compound answers readable.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Verify the approved V6 layout with an unpunctuated multi-part request, a short Hinglish clarification and a corrected Hindi answer on small and large screens.
 

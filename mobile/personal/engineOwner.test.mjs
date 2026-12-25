@@ -1098,7 +1098,7 @@ test('direct mixed repair keeps the private goal out of captions',async()=>{
   const engine=handset(p=>{
     const fields=p.response_format?.json_schema.schema.properties;
     if(fields?.register)return JSON.stringify({...fields.fluency?{fluency:'natural'}:{},register:writes===1?'english':'roman_hindi'});
-    if(fields?.verdict)return JSON.stringify({...fields.methods?{methods:'compatible'}:{},contribution:'practical step',verdict:'supported',...fields.fidelity?{fidelity:'same'}:{}});
+    if(fields?.verdict)return JSON.stringify({effect:'effective',...fields.methods?{methods:'compatible'}:{},contribution:'practical step',verdict:'supported',...fields.fidelity?{fidelity:'same'}:{}});
     if(p.response_format?.json_schema.schema.properties.seek)
       return JSON.stringify({seek:'improve lighting',avoid:'glare',constraint:''});
     writes++;
@@ -1121,7 +1121,7 @@ test('an advice decision reaches wording without an extra recall classification 
       return JSON.stringify({seek:'smooth wash',avoid:'streaks',constraint:''});
     if(params.response_format){
       assert.ok(params.response_format.json_schema.schema.properties.verdict);
-      return JSON.stringify({verdict:'supported'});
+      return JSON.stringify({effect:'effective',contribution:'practical step',verdict:'supported'});
     }
     return 'Use a larger brush for the sky to avoid streaks.';
   });
@@ -1130,7 +1130,7 @@ test('an advice decision reaches wording without an extra recall classification 
   await engine.state().localChat('How can I make my watercolour wash smooth?',history,t=>captions.push(t),
     false,undefined,'en',undefined,'advice');
   assert.deepEqual(captions,['Use a larger brush for the sky to avoid streaks.']);
-  assert.equal(engine.calls.filter(c=>c.startsWith('invoke')).length,3);
+  assert.equal(engine.calls.filter(c=>c.startsWith('invoke')).length,2);
   assert.ok(!engine.calls.includes('remote'));
 });
 
@@ -1157,8 +1157,8 @@ test('direction and the unavailable resource survive one repair without publishi
   await engine.state().localChat('I need less screen glare and have no curtains.',[],s=>spoken.push(s),true,
     undefined,'en',(stage,why)=>stages.push([stage,why]),'advice');
   assert.deepEqual(spoken,['Angle the monitor away from the window.']);
-  assert.deepEqual([plans,generated,checks],[1,2,2]);
-  assert.deepEqual(stages.filter(([s])=>s==='goalResult'),[['goalResult','resolved']]);
+  assert.deepEqual([plans,generated,checks],[0,2,2]);
+  assert.deepEqual(stages.filter(([s])=>s==='goalResult'),[]);
 });
 test('a late meaning verdict cannot resume an interrupted scoped reply or leave completion proof',async()=>{
   const at=Date.now()-100;
@@ -1199,7 +1199,7 @@ test('fluent but irrelevant mixed-language advice gets one local repair before d
       return JSON.stringify({register:'roman_hindi',fluency:'natural'});
     if(params.response_format){
       assert.ok(params.response_format.json_schema.schema.properties.verdict);
-      return JSON.stringify({...params.response_format.json_schema.schema.properties.contribution?{contribution:'practical step'}:{},verdict:++checks===1?'irrelevant':'supported'});
+      return JSON.stringify({effect:'effective',...params.response_format.json_schema.schema.properties.contribution?{contribution:'practical step'}:{},verdict:++checks===1?'irrelevant':'supported'});
     }
     assert.equal(params.grammar,undefined);
     return ++drafts===1?'Aap paudhon ko dhoop mein rakhiye.':'Aap pehle pencil se halke strokes banaiye.';
@@ -1404,7 +1404,7 @@ test('a fresh method proposal cannot discard a named person after a withheld mix
       }
       if(fields?.verdict){
         calls.push('review');
-        return JSON.stringify({verdict:'supported'});
+        return JSON.stringify({...fields.effect?{effect:'effective',contribution:'practical step'}:{},verdict:'supported'});
       }
       calls.push('write');
       return mode==='recall'?'Nitin will make a paper boat on Saturday.':'Nitin could fold the bottom flatter.';
@@ -1559,7 +1559,7 @@ test('a general daily habit is not a request for an older listener event',async(
     const fields=p.response_format?.json_schema.schema.properties;
     assert.ok(!fields?.mode);
     if(fields?.seek)return JSON.stringify({seek:'practise daily',avoid:'',constraint:''});
-    if(fields?.verdict)return JSON.stringify({verdict:'supported'});
+    if(fields?.verdict)return JSON.stringify({effect:'effective',contribution:'practical step',verdict:'supported'});
     assert.doesNotMatch(JSON.stringify(p.messages),/pottery|Monday/);
     return 'Keep a pencil by your notebook so you can draw after breakfast.';
   });
@@ -1620,7 +1620,7 @@ test('a rejected advice draft cannot become an empty restatement merely through 
     if(fields?.fluency)return JSON.stringify({fluency:'natural',register:'roman_hindi'});
     if(fields?.verdict){
       assert.ok(fields.contribution.enum.includes('none'));
-      return JSON.stringify({contribution:'none',verdict:'supported'});
+      return JSON.stringify({effect:'effective',contribution:'none',verdict:'supported'});
     }
     return ++attempts===1?'What do you mean?':'Haan, bag ko halka karne ka ek tareeka hai.';
   });
@@ -1666,7 +1666,7 @@ test('a repair in English is checked on its own before any mixed context can bia
       assert.doesNotMatch(JSON.stringify(p.messages),/band karun/);
       return JSON.stringify({...fields.fluency?{fluency:'natural'}:{},register:'english'});
     }
-    if(fields?.verdict)return JSON.stringify({verdict:'supported',contribution:'practical step'});
+    if(fields?.verdict)return JSON.stringify({effect:'effective',verdict:'supported',contribution:'practical step'});
     return ++drafted===1?{text:'incomplete',stopped_limit:true}:sample;
   });
   await assert.rejects(engine.state().localChat('Bag band karun kaise?',[],()=>assert.fail('wrong register'),
@@ -1706,12 +1706,12 @@ test('the supported draft is private and an added technique or quantity fails ev
       const fields=p.response_format?.json_schema.schema.properties;
       if(fields?.register)return JSON.stringify({...fields.fluency?{fluency:'natural'}:{},register:drafts===1||failure==='wrong language'?'english':'roman_hindi'});
       if(fields?.verdict){
-        if(drafts===1)return JSON.stringify({...fields.methods?{methods:'compatible'}:{},contribution:'practical step',verdict:failure==='constraint'?'constraint':'supported'});
+        if(drafts===1)return JSON.stringify({effect:'effective',...fields.methods?{methods:'compatible'}:{},contribution:'practical step',verdict:failure==='constraint'?'constraint':'supported'});
         if(failure==='semantic'){
           assert.equal(JSON.parse(p.messages.at(-1).content).original,original);
-          return JSON.stringify({contribution:'practical step',verdict:'supported',fidelity:'changed'});
+          return JSON.stringify({effect:'effective',contribution:'practical step',verdict:'supported',fidelity:'changed'});
         }
-        return JSON.stringify({contribution:'none',verdict:'unsupported'});
+        return JSON.stringify({effect:'effective',contribution:'none',verdict:'unsupported'});
       }
       if(++drafts===1)return original;
       if(failure==='constraint')assert.ok(!JSON.stringify(p.messages).includes(original));
@@ -1733,7 +1733,7 @@ test('voice withdrawal between support and language repair discards the late nat
   const phone=handset(params=>{
     const fields=params.response_format?.json_schema.schema.properties;
     if(fields?.register)return JSON.stringify({register:'english'});
-    if(fields?.verdict)return JSON.stringify({...fields.methods?{methods:'compatible'}:{},contribution:'practical step',verdict:'supported'});
+    if(fields?.verdict)return JSON.stringify({effect:'effective',...fields.methods?{methods:'compatible'}:{},contribution:'practical step',verdict:'supported'});
     return ++attempt===1?'Place a towel under the bowl.':'Bowl ke neeche towel rakhiye.';
   });
   const api=phone.state();
@@ -1768,7 +1768,7 @@ test('a partly forbidden English suggestion cannot prime the follow-up even if j
       if(fields?.verdict){
         assert.ok(fields.methods);
         assert.ok(JSON.stringify(p.messages).includes(original));
-        return JSON.stringify({methods,contribution:'practical step',verdict:'supported'});
+        return JSON.stringify({effect:'effective',methods,contribution:'practical step',verdict:'supported'});
       }
       if(++attempts===1)return original;
       assert.ok(!JSON.stringify(p.messages).includes(original));
@@ -1796,7 +1796,7 @@ test('single useful method without a restriction reaches one rewrite without inv
       const obj=JSON.parse(p.messages.at(-1).content);
       assert.equal(obj.answer,checks===1?first:answer);
       if(checks===2)assert.equal(obj.original,first);
-      return JSON.stringify({verdict:'supported',contribution:'practical step',...fields.fidelity?{fidelity:'same'}:{}});
+      return JSON.stringify({effect:'effective',verdict:'supported',contribution:'practical step',...fields.fidelity?{fidelity:'same'}:{}});
     }
     if(++attempts===1)return first;
     assert.ok(!p.messages.some(m=>m.role==='assistant'));
@@ -1821,7 +1821,7 @@ test('a content repair with no fluent sentence fails before a positive support j
     if(fields?.register)return JSON.stringify({register:'english'});
     if(fields?.verdict){
       checks++;
-      return JSON.stringify({methods:'conflict',verdict:'supported',contribution:'practical step'});
+      return JSON.stringify({effect:'effective',methods:'conflict',verdict:'supported',contribution:'practical step'});
     }
     return checks?'Paper ke do parts ko se pehlu se jodu karte hain.':'Use glue to attach the pieces.';
   });
@@ -1845,7 +1845,7 @@ test('a supported idea is realized before Roman rendering and only the fully che
         assert.equal(payload.original,source);
         assert.equal(payload.answer,'kaaghaz par kitaab rakh deejiye.');
       }
-      return JSON.stringify({verdict:'supported',contribution:'practical step',...f.fidelity?{fidelity:'same'}:{}});
+      return JSON.stringify({effect:'effective',verdict:'supported',contribution:'practical step',...f.fidelity?{fidelity:'same'}:{}});
     }
     if(++drafts===1)return source;
     assert.ok(p.messages.every(m=>m.role!=='assistant'));
@@ -1867,7 +1867,7 @@ test('a supportive verdict cannot approve unrelated first advice or a clipped li
         assert.ok(f.effect.enum.includes('unrelated'));
         return JSON.stringify({verdict:'supported',effect:'unrelated',contribution:'practical step'});
       }
-      return JSON.stringify({verdict:'supported',contribution:'practical step'});
+      return JSON.stringify({effect:'effective',verdict:'supported',contribution:'practical step'});
     }
     return ++drafts===1?'Aap darwaze ko paint kijiye.':'Aap files ko date se sort kijiye.';
   });
@@ -1892,7 +1892,7 @@ test('the writer and reviewer see the same exact problem and full restriction',a
       assert.ok(!('interpretation' in evidence)&&!('possibleStep' in evidence));
       assert.equal(evidence.affected,'Paint geela hai');
       assert.equal(evidence.question,q);
-      return JSON.stringify({fit:'compatible',effect:'effective',verdict:'supported',contribution:'practical step'});
+      return JSON.stringify({effect:'effective',verdict:'supported',contribution:'practical step'});
     }
     drafts.push(p.messages.at(-1).content);
     return 'Aap hawa aane ke liye khidki khol sakte hain.';
@@ -1900,7 +1900,7 @@ test('the writer and reviewer see the same exact problem and full restriction',a
   await phone.state().localChat(q,[],v=>heard.push(v),true,undefined,'mixed',undefined,'advice','Paint geela hai');
   assert.equal(heard.length,1);
   assert.equal(drafts.length,1);
-  assert.ok(drafts[0].includes(q)&&drafts[0].includes('"affected":"Paint geela hai"'));
+  assert.ok(drafts[0].startsWith(q)&&!drafts[0].includes('possibleStep'));
 });
 
 test('a recalled event is rendered from the same source after an echo without feeding back the question',async()=>{
@@ -2164,6 +2164,77 @@ test('a coverage correction can select only a current attribute without exposing
     }
     assert.equal(choices,1);
   }
+});
+
+test('an object-only question classified as advice still uses the current event for its attribute',async()=>{
+  const at=Date.now()-200;
+  const history=['My brother Shah will carry a velvet cushion on Saturday.',
+    'My friend Zara will bring a silver frame on Thursday.'].map((body,i)=>({
+      role:'user',body,at:at+i,validUntil:at+i+900000,listenerScope:'room'}));
+  for(const wrong of [false,true]){
+    const spoken=[];
+    let reads=0;
+    const engine=handset(p=>{
+      const f=p.response_format?.json_schema.schema.properties;
+      if(f?.mode){
+        reads++;
+        return JSON.stringify({requested:'property | velvet',mode:'recall',choice:'s1 | velvet cushion',actor:'Shah',changes:''});
+      }
+      assert.equal(reads,1);
+      assert.doesNotMatch(JSON.stringify(p.messages),/silver|Zara/);
+      if(f?.verdict)return JSON.stringify({coverage:'complete',verdict:'supported'});
+      return wrong?'Cotton.':'Velvet.';
+    });
+    const result=engine.state().localChat('Which fabric is the cushion made from?',history,
+      v=>spoken.push(v),true,undefined,'en',undefined,'advice');
+    if(wrong)await assert.rejects(result,/Unverified/);
+    else assert.equal(await result,'Velvet.');
+    assert.deepEqual(spoken,wrong?[]:['Velvet.']);
+    assert.equal(reads,1);
+  }
+});
+
+test('a dialogue label contradicting a proposed event cannot escape into ungrounded advice',async()=>{
+  const at=Date.now()-200;
+  const history=['My brother Ish will bring a brass lamp on Friday.',
+    'My cousin Lina will bring a cotton mat on Sunday.'].map((body,i)=>({
+      role:'user',body,at:at+i,validUntil:at+i+900000,listenerScope:'visit'}));
+  for(const requested of ['time','not applicable']){
+    let decodes=0;
+    const engine=handset(p=>{
+      decodes++;
+      const fields=p.response_format.json_schema.schema.properties;
+      assert.equal(Object.keys(fields)[0],'mode');
+      assert.ok(fields.requested.enum.includes('not applicable'));
+      return JSON.stringify({mode:'dialogue',requested,actor:'Ish',choice:'s1 | brass lamp',changes:''});
+    });
+    await assert.rejects(engine.state().localChat('Ish ka lamp kab aayega?',history,
+      ()=>assert.fail('contradictory selection'),true,undefined,'mixed',undefined,'advice'),/Unverified|Conflicting/);
+    assert.equal(decodes,1);
+  }
+});
+
+test('a single correct weekday can stand alone across languages after a complete coverage decision',async()=>{
+  const at=Date.now()-100;
+  const history=[{role:'user',body:'My cousin Pia will pack a cooking pot on Thursday.',
+    at,listenerScope:'tent',validUntil:at+900000}];
+  const spoken=[];
+  const engine=handset(p=>{
+    const f=p.response_format?.json_schema.schema.properties;
+    if(f?.mode){
+      assert.equal(Object.keys(f)[0],'requested');
+      return JSON.stringify({requested:'time',mode:'recall',choice:'s1 | cooking pot',actor:'Pia',changes:''});
+    }
+    if(f?.verdict){
+      assert.ok(f.coverage);
+      return JSON.stringify({coverage:'complete',verdict:'supported'});
+    }
+    assert.equal(f,undefined);
+    assert.equal(JSON.parse(p.messages.at(-1).content).event.object,undefined);
+    return 'Thursday.';
+  });
+  await engine.state().localChat('Pia kis din pack karegi?',history,v=>spoken.push(v),true,undefined,'mixed',undefined,'recall');
+  assert.deepEqual(spoken,['Thursday.']);
 });
 
 test('a rejected bare attribute needs a contextual repair from the same source and fresh review',async()=>{

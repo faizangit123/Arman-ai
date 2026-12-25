@@ -81,6 +81,19 @@ export function TemporaryChat({close}:{close:()=>void}){
     const sub=AppState.addEventListener('change',state=>{if(state==='background'){session.clear();epoch.current++;close();}});
     return ()=>{sub.remove();session.clear();epoch.current++;};
   },[session,close]);
+  useEffect(()=>{
+    if(!rows.length)return;
+    const request=epoch.current;
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    const reconcile=()=>{
+      if(request!==epoch.current)return;
+      const live=session.snapshot();
+      if(live.rows.length!==rows.length){show(live.rows);return;}
+      if(Number.isFinite(live.until))timer=setTimeout(reconcile,Math.max(1,live.until-Date.now()));
+    };
+    reconcile();
+    return ()=>clearTimeout(timer);
+  },[session,rows]);
   async function submit(){
     if(!text.trim()||pending.current)return;
     const request=epoch.current;
@@ -95,7 +108,7 @@ export function TemporaryChat({close}:{close:()=>void}){
   return <Panel title="Temporary chat" close={leave}>
     <ScrollView ref={list} keyboardShouldPersistTaps="handled" style={{flex:1}} contentContainerStyle={s.content}
       onContentSizeChange={()=>list.current?.scrollToEnd({animated:false})}>
-      <Text style={s.note}>On this phone only. No saved chat, memory or actions. Leaving this screen or switching apps clears the conversation.</Text>
+      <Text style={s.note}>On this phone only. No saved chat, memory or actions. Messages expire within 15 minutes. Leaving this screen or switching apps clears the conversation.</Text>
       {rows.map((row,i)=><View key={i} style={[s.bubble,row.role==='user'&&s.mine]}>
         <Text style={s.speaker}>{row.role==='user'?'You':'Arman'}</Text>
         <Text selectable style={s.copy}>{row.body}</Text>

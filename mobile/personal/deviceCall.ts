@@ -26,7 +26,7 @@ const preserve=/\b(?:keep|keeping|stay|stays|remain|remains|leave|hold|treat|wan
 // Store field categories only. Never pass a protected value, contact
 // name or destination to the wording model or public research.
 const privacyFields=[
-  ['contact',/\b(?:contacts?|details|sampark)\b|संपर्क|विवरण/iu],
+  ['contact',/\b(?:contacts?|sampark)\b|संपर्क/iu],
   ['address',/\b(?:address|pata)\b|पता|पते/iu],
   ['number',/\b(?:number|mobile)\b|नं(?:बर|॰)|नम्बर/iu],
   ['location',/\blocation\b|लोकेशन/iu],
@@ -56,6 +56,14 @@ function directedVeto(clause:string){
   return before&&(!right||/^(?:kar|lag|mil|कर|लगा|मिल)/iu.test(right)||
     /(?:^|\s)(?:mat|मत|ना|न|never|stop)$/iu.test(marker[0].trim()));
 }
+// Strip bounded, unit-bearing quantities only for the sensitivity
+// test. Retain the original constraint in the private question. Never
+// consume digits adjacent to identifiers, separators or another number.
+const privatePassage=(text:string)=>{
+  const normalized=text.normalize('NFKC').replace(/[०-९]/gu,d=>String(d.charCodeAt(0)-2406));
+  if((normalized.match(/[0-9]+/gu)??[]).length>1)return true;
+  return sensitivePassage.test(normalized.replace(/(^|\s)[1-9]\d{0,2}\s*(?:seconds?|minutes?|hours?|mins?|hrs?|ghante?|minat|सेकंड|मिनट|घंटे|घंटा)(?=$|[\s,.!?।])/iu,'$1'));
+};
 const sensitivePassage=/[\p{N}\p{Cf}@:/\\“”"‘’]/u;
 const explicitContact=(s:string)=>privateObject.test(s)||restricted.test(s)||disclose.test(s)||confidential(s);
 
@@ -70,10 +78,14 @@ export function outboundLimits(input:string){
     negative.test(s)&&(prohibitsCall(s)||disclose.test(s)))))return;
   let call=false,sharing=confidential(text);
   const independent:string[]=[];
+  // Scope protected categories to the clauses that actually restrict
+  // disclosure. Never copy a value, name or unrelated advice subject.
+  const privateClauses:string[]=[];
   const transfers=/\b(?:shar(?:e|ing)|send(?:ing)?|forward\w*|disclos\w*|post(?:ing)?|upload\w*|reveal\w*|messages?|texts?|emails?|sms|whatsapp|bhej\w*)\b|साझा|भेज|शेयर|मैसेज|संदेश/iu;
   const reveals=(clause:string)=>transfers.test(clause)||disclose.test(clause)&&privateObject.test(clause);
   for(const clause of text.split(/\s*(?:[,;।!?]+|\b(?:and|but|or|aur|lekin|magar)\b|(?:^|\s)(?:और|लेकिन|मगर|या)(?=\s))\s*/iu)){
     if(!clause.trim())continue;
+    if(confidential(clause)||negative.test(clause)&&reveals(clause))privateClauses.push(clause);
     if(confidential(clause)&&!negative.test(clause))continue;
     if(!negative.test(clause)){independent.push(clause.trim());continue;}
     call||=prohibitsCall(clause);
@@ -92,30 +104,40 @@ export function outboundLimits(input:string){
   const denied=(part:string)=>negative.test(part)||confidential(part);
   const positive=parts.length===2&&parts.filter(denied).length===1?
     parts.find(c=>!denied(c))?.replace(/^[,; ]+|[,.!?;। ]+$/gu,''):undefined;
-  const fields=sharing&&confidential(text)?privacyFields.filter(([,pattern])=>pattern.test(text)).map(([field])=>field):[];
+  // A boundary between speakers may itself contain a conjunction.
+  const protectedScope=privateClauses.length?privateClauses.join(' '):confidential(text)?text:'';
+  const fields=sharing?privacyFields.filter(([,pattern])=>pattern.test(protectedScope)).map(([field])=>field):[];
   // A separable question can be considered by the local advice-only
   // decoder. No destination, private fact or vetoed clause accompanies
   // it. Never let the remainder re-enter planning or the journal.
   // A resource constraint may itself be a negative sentence. Pass
   // one contiguous, entirely nonsensitive span, or nothing. Picking
   // just the question risks losing a limit on the proposed method.
-  const excluded=sentences.map(s=>directedVeto(s)||confidential(s)||negative.test(s)&&reveals(s));
+  // Contrast may separate a genuine prohibition from the next
+  // question without a full stop. Never detach across a conjunction
+  // that could extend the prohibition, or split an unresolved object.
+  const segments=sentences.flatMap(sentence=>{
+    const clauses=sentence.split(/\s*(?:;|[—–]|\s+(?:but|lekin|magar|लेकिन|मगर)\s+)\s*/iu).filter(Boolean);
+    return clauses.length===2&&clauses.some(s=>directedVeto(s)||confidential(s))?clauses:[sentence];
+  });
+  const excluded=segments.map(s=>directedVeto(s)||confidential(s)||negative.test(s)&&reveals(s));
   const first=excluded.indexOf(false),last=excluded.lastIndexOf(false);
-  const separate=first<0?[]:sentences.slice(first,last+1);
+  const separate=first<0?[]:segments.slice(first,last+1);
   const detached=excluded.includes(true)&&!excluded.slice(first,last+1).includes(true)&&
-    separate.length>0&&separate.every(s=>!explicitContact(s)&&!sensitivePassage.test(s)&&
+    separate.length>0&&separate.every(s=>!explicitContact(s)&&!privatePassage(s)&&
       !voiceCall.test(s)&&!prohibitsCall(s)&&!transfers.test(s));
-  const adviceRequest=detached&&!sensitivePassage.test(input)&&!positive&&text.length<=640?
+  const localRequest=positive&&remaining.some(c=>c.replace(/[,.!?;। ]+$/gu,'')===positive)?positive:undefined;
+  const adviceRequest=detached&&!privatePassage(input)&&!(localRequest&&independentCount(localRequest))&&text.length<=640?
     separate.join('. '):undefined;
   return {call,sharing,...adviceRequest?{adviceRequest}:{},...fields.length?{fields}:{},independent:remaining,
-    localRequest:positive&&remaining.some(c=>c.replace(/[,.!?;। ]+$/gu,'')===positive)?positive:undefined};
+    localRequest};
 }
 
 // A broad veto can join a description to an unrelated negative
 // sentence. This gate only permits a second, local reading of intent.
 // It never changes the veto, strips a clause or grants an action.
 export function callContextCandidate(input:string){
-  if(input.length>640||sensitivePassage.test(input))return false;
+  if(input.length>640||privatePassage(input))return false;
   const limits=outboundLimits(input);
   if(!limits?.call||limits.sharing||limits.localRequest)return false;
   const text=input.normalize('NFC');

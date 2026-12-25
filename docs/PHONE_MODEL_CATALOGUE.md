@@ -1,5 +1,99 @@
 # Android model catalogue and decision record
 
+## Revision 92 independent check
+
+Twelve new synthetic questions compared revision 85 (c42dc9a) with revision 92 using Qwen3 4B Q4_K_M, seed 58391 and simulated captions on a workstation. Nine prompts were Hinglish, two English and one Hindi. External actions were isolated. The initial warm-up timed out. Only the warm-up allowance changed on retry. Application deadlines were unchanged.
+
+| Metric | Revision 85 | Revision 92 |
+| --- | ---: | ---: |
+| Model calls | 73 | 57 |
+| Median handler time including failures | 6.72 s | 4.68 s |
+| Direct replies | 3/12 | 4/12 |
+| Useful replies on manual review | 3/12 | 3/12 |
+| Useful Hinglish replies | 1/9 | 1/9 |
+| Useful multiword Hinglish replies | 0 | 0 |
+
+Both versions passed the same one-word colour question. Revision 92 gained an English explanation but lost a Hindi compound recall. It chose a colour when asked for a weekday and accepted one modifier instead of the corrected object and day. Opposite practical goals did not receive useful mixed-language advice. This small sample establishes concrete failures without establishing general accuracy. No Android speech was measured.
+
+The [earlier paired run](#revision-86-paired-conversation-check) compared 4B with a smaller 1.7B candidate on different cases. The smaller model scored 0/15 useful replies. The 0.6B shortlist concerns resource limits only. Keep both separate from the trials below.
+
+## Stronger candidate trials
+
+Use [REAL-85 through REAL-90](NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish). These candidates are proposed comparisons. None has a new result in this record.
+
+| Role | Candidate | What to establish |
+| --- | --- | --- |
+| Reference | Existing pinned Qwen3 4B Q4_K_M | Reproduce the frozen and changed handler results on identical unseen turns. |
+| Larger same-family candidate | [Qwen3 8B](https://huggingface.co/Qwen/Qwen3-8B-GGUF) | Check whether higher capacity improves attribute selection, corrections and conversational Hinglish. |
+| Independent family | [Ministral 3 8B Instruct 2512](https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512-GGUF) | Evaluate actual Hindi and Roman Hinglish ability on the same tasks. Do not assume language quality from the label. |
+| Higher-capacity workstation comparison | [Qwen3 14B](https://huggingface.co/Qwen/Qwen3-14B-GGUF) | Where host memory and runtime allow, estimate what further scaling changes. Keep phone eligibility separate. |
+
+Verify current publisher metadata, license, immutable revision, exact file, size, digest, tokenizer, template and local runtime support before testing. Use comparable quantization and sequential runs with measured memory headroom. Use D-drive caching and resumable verified downloads. Use local inference without paid services. If one candidate cannot run, document the actual reason and try a comparable higher-capacity replacement. If a model needs a desktop-only runtime, label the result accordingly. Do not promote any candidate until repeatable quality gains and phone qualification are both established.
+
+## Revision 86 paired conversation check
+
+The disjoint direct86 fixture was frozen with c42dc9a before editing. Its SHA-256 starts with `777d2811ef80`. The D-drive snapshot arman-simple86 used App.tsx `3f629a181a60` and onDevice.ts `06541b463b3f`. The later voice, privacy, web and selector changes are outside this comparison. The earlier four development questions, historical 14-question assessment and follow-up regression runs are separate. The opposed speaking-rate and colour tasks exercise known problem types with new wording. This is a small diagnostic, with no claim of population accuracy.
+
+The local handler used synthetic history, isolated ports, seed 58391, one slot and 2048 tokens of context. The order of the five arms rotated by one position per question. Raw answers used the current writer's settings. Model decisions were disabled in one control and all inference was disabled in another. No model output authorized an effect. The review used shuffled text with no arm labels and four separate marks for grounding, relevance, practical completeness and fluency in the requested register. All four and a verified simulated direct caption were required for a useful reply. I graded these as a single reviewer. Status captions are visible but counted separately. No speech was measured.
+
+| Fixed Qwen3 4B | Direct | Useful | Other visible | Missing | Calls | Median total ms | Slowest ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Frozen 85 | 5 | 3 | 1 | 9 | 77 | 6054 | 17570 |
+| Shorter handler | 6 | 3 | 1 | 8 | 72 | 4261 | 16322 |
+| Planner off | 3 | 2 | 2 | 10 | 65 | 2939 | 7549 |
+| Inference off | 0 | 0 | 0 | 15 | 0 | 4 | 24 |
+
+| Fixed engine, direct / useful | Frozen 85 | Shorter handler |
+| --- | ---: | ---: |
+| English, 4 | 3 / 2 | 3 / 2 |
+| Hindi, 4 | 2 / 1 | 1 / 1 |
+| Hinglish, 7 | 0 / 0 | 2 / 0 |
+| Explanations, 3 | 2 / 1 | 1 / 0 |
+| Opposed goals, 2 | 0 / 0 | 2 / 0 |
+| Constrained advice, 3 | 1 / 0 | 1 / 1 |
+| Single detail, 3 | 1 / 1 | 1 / 1 |
+| Whole event, 2 | 1 / 1 | 1 / 1 |
+| Restrictions only, 2 | 0 / 0 | 0 / 0 |
+
+- **Gain f** The handler suggested a phone flashlight for a dark room without a desk lamp. The earlier draft gave an arbitrary distance and guaranteed sufficient light. **Loss c** A useful explanation of evening shadows was rejected for repeating a short subject. Its replacement added a questionable explanation about light spreading. **Useful ties j and k** The bronze statue material and Hindi participant, dish and day were correct.
+- **Other ties a, b, d, e, g, h, i, l, m, n and o** The salt explanation lacked a cause. The earlier Hindi rain explanation was unsupported and the new version was withheld. Two newly delivered mixed suggestions were unusable, including a suggestion to tell someone else to slow down and one with broken grammar. The two constrained local suggestions hit the new deadline. One draft used the excluded appliance. Neither version supplied the requested colour, weekday or updated mixed event in the requested language. For the first two the selector chose the entire event. In the last case the correct event reached the writer and both English attempts failed register checks. The English veto got a status, the Hindi one got no acceptable wording. Neither caused a communication.
+- Planning calls fell from 12 to 10, goal decodes from four to zero and register checks from nine to eight. Draft attempts rose from 20 to 22 and semantic checks from eight to ten. Three language rewrites remained on each. Calls include unsuccessful and recovery requests. Deadline failures rose from one to two. Median time to a useful caption among three successes per arm fell from 5668 to 4261 ms. The successes differed. Cold process startup, disk caching, concurrent development and GPU pressure make these host timings descriptive only.
+
+### Additional multilingual candidates
+
+The [publisher language list](https://qwenlm.github.io/blog/qwen3/) includes Hindi. Code switching must be measured separately. Both candidates are publisher GGUFs with Apache-2.0 model cards. [Qwen3 1.7B Q8_0](https://huggingface.co/Qwen/Qwen3-1.7B-GGUF/tree/90862c4b9d2787eaed51d12237eafdfe7c5f6077) was obtained for local workstation evaluation only. Its byte count, full SHA-256, GGUF v3, tokenizer, 310 tensors and native template match the pins in verification/local_candidate.py. [Qwen3 0.6B Q8_0](https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/tree/23749fefcc72300e3a2ad315e1317431b06b590a) was shortlisted for tighter memory. Publisher metadata lists 639446688 bytes and digest `9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031`. File and runtime verification remain open for that second candidate. The 1.7B file alone occupies about 1750 MiB and the existing 2350 MiB planning estimate still needs headroom for Android, KV cache and concurrent speech. Neither model was promoted or enabled on phones.
+
+### Matched model outcomes
+
+Both engines ran with thinking disabled under the same loopback llama-server binary `48a6e366bf5fa2…` and native template `57f1fd00f001…`. Tokenizer vocabulary was 151936 for both. The models differ in size and quantization. Model identity was visible by review batch, with anonymous arms and duplicate phrasings receiving the same mark. These are workstation results with concurrent development and no packaging. App startup, Android TTS and phone memory were not measured.
+
+| Workstation comparison | 4B Q4_K_M | 1.7B Q8_0 |
+| --- | ---: | ---: |
+| Digest and header ms | 36640 | 46406 |
+| Fresh process load ms | 91250 | 55046 |
+| Peak host working set MiB | 2278.5 | 1943.8 |
+| Handler calls | 72 | 70 |
+| Total median / max ms | 4261 / 16322 | 3898 / 8295 |
+| Useful / direct / visible | 3 / 6 / 7 | 0 / 4 / 5 |
+| Grounded / relevant / usable / fluent among direct | 3 / 6 / 4 / 4 | 1 / 4 / 1 / 3 |
+| First helpful draft lost | 1 | 0 |
+| Planner off useful / direct | 2 / 3 | 0 / 3 |
+| All inference off useful / direct | 0 / 0 | 0 / 0 |
+
+The reference lost one good first draft and recovered one useful suggestion through repair. Six raw reference answers met the text criteria including the single-word colour and veto acknowledgment. These were never app successes. The smaller model lost f, j and k against the reference, tied on all twelve other listener outcomes and won none. Its four direct captions covered one explanation, one constrained suggestion, one attribute and one event. Three were English and one Hindi. It gave the wrong cause for a shadow, recommended darkening an already dark room, supplied an unsupported material after a mistaken advice proposal and produced an awkward Hindi event with the correct facts. Both had seven mixed questions and zero useful mixed answers. Neither handler attempted a delegated action. All communication and provider ports were isolated.
+
+The synthetic raw reports, anonymous review sheets and marks are under the D-drive int-engine folders ending in direct86 and direct86-light. Use `python -B -m verification.direct_review` from mobile/personal with the D profile to verify the matched inputs and recompute scores from the local marks. Production logs contain no model drafts from this study.
+
+### Revision 90 regression only
+
+After reviewing direct86, the focus90 run used the same six exposed case hashes, Qwen3 4B and the changed production handler only. The onDevice.ts digest starts with `c7103717f6c8`. Two of six answers were directly useful versus zero of those six in direct86 and one in frozen 85. The explanation retained its correct first draft in 1374 ms. The mixed colour question selected the exact current property and returned “purple” in 2504 ms. This is a correct single attribute, not evidence of fluent mixed prose. No external port was selected.
+
+Four were withheld. Both rate questions produced poor advice or English echoes. The weekday case exceeded the planner budget at 8183 ms, then returned a conflicted dialogue label alongside a time pointer. Its second draft had the right day without a verified binding. The corrected object case also carried conflicting intent and source pointers. The run's top-level call counter was missing instrumentation for the regression arm and recorded invalid zeros. Separate traces show 34 planner, writer, review and recovery calls combined. The counter now covers this panel and fails on undercounts. Later code asks for mode before the detail when purpose is undecided and blocks conflicting evidence. That revision has isolated checks only.
+
+### Local follow-up through revision 92
+
+The private selector now receives linked object evidence even after a mistaken advice decision. Private playback checks the exact message identity, expiry and body before stopping or starting audio. Temporary chat removes expired pairs and prevents later follow-ups extending their lifetime. The refusal path passes protected categories without the corresponding private values. Public retrieval checks normalized identifiers, snapshots query terms and preserves Hindi digits and Indian currency grouping. These changes were tested through isolated ports. No new APK or device trial is represented by these numbers.
+
 ## Revision 85 independent check
 
 A workstation comparison used pinned Qwen3 4B Q4_K_M, seed 58391 and the same synthetic histories on revision 79 (1ef7544) and local revision 85. Eight questions were earlier regressions and six were new. The handler returned text to simulated captions. There were no external actions, microphone tests or physical phone measurements.

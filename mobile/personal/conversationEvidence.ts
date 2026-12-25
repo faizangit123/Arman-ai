@@ -577,6 +577,7 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
         schema.required.some(key=>!Object.hasOwn(v,key)||!fields[key].enum.includes(v[key])))return;
     if(ambiguous&&v.mode!=='update')return;
     if(ambiguousDay&&v.mode!=='update'&&!(v.mode==='dialogue'&&purpose!=='recall'&&!requestedDay))return;
+    if(v.mode==='dialogue'&&links&&(v.choice||v.changes))return;
     if(v.mode==='dialogue'||v.mode==='update')return (self||explicit.length>0)&&requestedDay&&interrogative&&
       turns.some(t=>days(t.text).length)?undefined:'dialogue';
     if(v.mode!=='recall')return;
@@ -776,7 +777,11 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
   // A question about a dated listener activity can be mislabeled
   // as self-contained advice. Require the source decision only when
   // the question shares its actor and a meaningful event anchor.
-  const listenerLink=self&&interrogative&&entries.some(({source,subject},i)=>{
+  // A question can name the object instead of the owner. Keep that
+  // source available to the private evidence selector even when the
+  // earlier planner proposed new advice. A tie is not a selection.
+  const objectLink=interrogative&&identified.length>0;
+  const listenerLink=objectLink||self&&interrogative&&entries.some(({source,subject},i)=>{
     if(subject!=='listener'||roleSpans[i].relative||!calendar?.(source.text).length)return false;
     const {predicate,groups}=roleSpans[i];
     return !!predicate&&contains(question,predicate)||

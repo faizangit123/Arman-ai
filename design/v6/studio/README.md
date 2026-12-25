@@ -1,6 +1,6 @@
 # V6 character production files
 
-**[Simpler conversation pipeline](../../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Use anonymized or synthetic approved responses when previewing the interaction. Keep benchmark inputs and expected answers out of runtime prompts.
+**[Multilingual reasoning and spoken Hinglish](../../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Keep benchmark questions separate from design fixtures and production prompts. Review synthetic, approved language examples without private conversation logs.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Exercise an interrupted multilingual sequence with out-of-order results. Compare studio cues with actual runtime playback before recording acceptance.
 

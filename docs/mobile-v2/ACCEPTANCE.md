@@ -1,6 +1,6 @@
 # Android V2 acceptance checks
 
-**[Simpler conversation pipeline](../NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Compare delivered meaning, time to first useful output and repeated model calls. Exercise an attribute question, opposite goals and a refusal paired with independent advice.
+**[Multilingual reasoning and spoken Hinglish](../NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Ask about a property and then a date from the same event. Follow with a compound correction and a spontaneous Hinglish question. Score completeness, naturalness and actual audio separately.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Verify the corrected subject and actor across a language switch. Exercise scoped cancellation, an unanswered branch and a late result through each retained entry point.
 

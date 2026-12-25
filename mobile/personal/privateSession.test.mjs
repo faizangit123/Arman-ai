@@ -78,6 +78,44 @@ test('temporary history uses verified, scoped local pairs only and stops at excl
   await session.reply('A different question.');
   assert.deepEqual(context.slice(-2),[[],[]]);
 });
+test('an expiring turn cannot be restored by a longer-lived follow-up, redraw or clock rollback',async t=>{
+  let now=10000;
+  t.mock.method(Date,'now',()=>now);
+  const histories=[];
+  const session=temporarySession(async(q,h,approve)=>{
+    histories.push(h.map(r=>r.body));
+    approve(q, q==='first'?10080:Infinity);
+    return q;
+  });
+  await session.reply('first');
+  now+=50;
+  await session.reply('second');
+  assert.equal(session.snapshot().until,10080);
+  await session.reply('third');
+  assert.deepEqual(histories.at(-1),['first','first','second','second']);
+  assert.equal(session.snapshot().rows.length,6);
+  now=10080;
+  assert.deepEqual(session.snapshot().rows,[]);
+  now=10060;
+  assert.deepEqual(session.snapshot().rows,[]);
+  assert.equal((await session.reply('later')).length,2);
+  assert.deepEqual(histories.at(-1),[]);
+});
+
+test('a model result cannot reintroduce evidence that expired during a decode',async t=>{
+  let now=20000;
+  t.mock.method(Date,'now',()=>now);
+  const session=temporarySession(async(q,h,approve)=>{
+    if(h.length)now+=300;
+    approve(q,now+100);
+    return q;
+  });
+  await session.reply('earlier');
+  await assert.rejects(session.reply('late'),/Unverified/);
+  assert.equal(session.snapshot().until,Infinity);
+  assert.equal((await session.reply('fresh')).length,2);
+});
+
 test('temporary chat cannot publish unchecked, mismatched, duplicated or stale drafts',async()=>{
   for(const report of [()=>{},f=>f('other'),f=>{f('result');f('result');},f=>f('result',Date.now()-1)]){
     const session=temporarySession(async(_text,history,approve)=>{

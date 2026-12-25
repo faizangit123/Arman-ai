@@ -1,6 +1,7 @@
 // The model chooses a scoped interpretation. All executable arguments come
 // from the current turn or the versioned app context, never a generated URL.
 import {discussionOnly,excludedLookup,quotedRequest} from './meaning.ts';
+import {changingTopic,permitted as publicTopic} from './webResearch.ts';
 import {privateTripClause} from './tripLanguage.ts';
 import {cityName} from './searchReview.ts';
 import {actions,outboundLimits} from './deviceCall.ts';
@@ -97,6 +98,21 @@ function clockScope(text:string){
     /\b(?:clock|time|waqt|vakt|samay|baj[ae]\w*)\b|बज[ेा]|समय|वक़?्त|घड़ी/iu.test(text)&&
     !/[\d"“”]|\b(?:in|at|for|until|since|before|after|from|there|zone|utc|gmt|difference|meeting|appointment|train|flight|arrival|departure|travel|reminder|alarm|calendar|event|starts?|ends?|tomorrow|yesterday|duration|aur|and|then|kab|kal|wahan|kaise|mein|me)\b|बैठक|उड़ान|मीटिंग|ट्रेन|अलार्म|कब|कल|वहाँ|वहां|में|और|पहले|बाद/iu.test(text.replace(/\b(?:tell|show|give)\s+me\b/gi,' ')
       .replace(/((?:फ़?ोन|मोबाइल|डिवाइस)\s+की\s+घड़ी)\s+में(?=\s|[?।]|$)/gu,'$1'));
+}
+// Only self-contained general explanations can skip capability
+// discovery. A local answer has no execution or retrieval authority.
+// Context, numbers, live topics, people and instructions stay on the
+// ordinary semantic path. This is eligibility, never a tool classifier.
+export function generalExplanation(text:string,f:Focus){
+  if(f.pending||f.listener?.length||f.publicResearch||f.trip||f.listing||f.sheet||
+      !publicTopic(text)||changingTopic(text)||outboundLimits(text)||excludedLookup(text)||quotedRequest(text)||
+      protectedInstruction.test(text)||privateTripClause(text)||refused.test(text)||clockScope(text)||
+      goalCandidate(text)||explicitSources(text).length)return false;
+  const clause=text.normalize('NFC').trim().replace(/[?？.।]+$/u,'');
+  if(!/^[\p{L}\p{M} '’\-]+$/u.test(clause)||clause.split(/\s+/u).length<3)return false;
+  if(/\b(?:they|he|she|us|hum|and|then|aur|search|source\w*|web|online|verify)\b|(?:आप|खोज|और)/iu.test(clause))return false;
+  return /^(?:why|how)\s+(?:do|does|is|are)\s/iu.test(clause)||
+    /(?:^|\s)(?:kyu+n?|kyon|kaise|क्यों|कैसे)\s+[\p{L}\p{M} ]+(?:\s|^)(?:hai[n]?|है|हैं)$/iu.test(clause);
 }
 export function orientation(text:string,f:Focus){
   if(!text.trim()||text.length>500||discussionOnly(text)&&!clockScope(text)&&!(f.listing&&deliveredQuestion(text))||excludedLookup(text)||refused.test(text))return 'excluded';

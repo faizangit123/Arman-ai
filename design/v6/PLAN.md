@@ -1,6 +1,6 @@
 # Android implementation plan
 
-**[Simpler conversation pipeline](../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Review short direct replies and longer evidence-backed answers on compact and large phones. Confirm real speech timing after the model path changes.
+**[Multilingual reasoning and spoken Hinglish](../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Review authentic spoken answers after reasoning changes. Compare short facts, complete mixed-language sentences, corrections and interrupted turns across screen sizes.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Exercise a request with three goals and one dependency. Show one unresolved branch, cancel a second and verify the remaining result through spoken delivery and restart.
 

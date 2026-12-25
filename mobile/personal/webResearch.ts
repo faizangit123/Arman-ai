@@ -18,8 +18,21 @@ const sensitive=/[@\\/:=_#&%<>]|[^\S ]|[\u0000-\u001f\u202a-\u202e\u2066-\u2069]
 const protectedDetail=/\b(?:messages|emails|files|folders|meetings|alarms|reminders|contacts|notes|accounts|documents|payments|notifications|secrets|passwords|tokens|calls|appointments|chats|tasks|gallery|camera roll|device|birthday|contact number|remember|todo|clipboard|downloads|draft|invoices|orders|myself|mine|our|hamari|hamare|apne|privately|do not search|don['’]t search|without (?:the )?(?:web|internet)|offline only)\b|हमारे|हमारी|अपने|मेरी|कैलेंडर|रिमाइंडर|नोट्स|निजी|गोपनीय|अनुस्मारक|मीटिंग/i;
 const actionClause=/(?:\s+(?:and|also|aur|then|और|phir)\s+|[,;]\s*)(?:open|set|save|schedule|send|message|call|forward|share|book|submit|create|pay|buy|text|write|delete|download|upload|show|run|sign|launch|kholo|bhejo|likho|banao|भेजो|खोलो|लिखो|बनाओ)\b/i;
 export function permitted(text:string){
-  return text.length>=2&&text.length<=150&&!privateSpeaker.test(text)&&!sensitive.test(text)&&!protectedDetail.test(text)&&!actionClause.test(text)&&/[a-z\u0900-\u097f]/i.test(text);
+  // Classify the exact query and its compatibility form before
+  // discovery. Full-width punctuation, invisible controls and non-Latin
+  // digits must not turn private identifiers into public search terms.
+  if(text.length<2||text.length>150||/\p{Cf}/u.test(text))return false;
+  const canonical=text.normalize('NFKC');
+  const safe=(s:string)=>s.length<=150&&!privateSpeaker.test(s)&&!sensitive.test(s)&&
+    !protectedDetail.test(s)&&!actionClause.test(s)&&!/(?:\p{Nd}[ ,.-]?){7,}/u.test(s);
+  return safe(text)&&safe(canonical)&&/[a-z\u0900-\u097f]/i.test(text);
 }
+// A freshness signal can disqualify a local explanation or flag an
+// article comparison. It never authorizes a search or supplies an answer.
+export function changingTopic(text:string){
+  return /\b(?:prices?|news|weather|forecasts?|stocks?|fares?|delays?|delayed|cancelled|canceled|closing|opening|available|flights?|trains?|tomorrow|yesterday|recently|recent|live|rates?|scores?|traffic|mausam|kal|today|latest|current|now|hours|open|close|availability|shipping|discounts?|offers?|stock|best|under|aaj|abhi|keemat|daam)\b|मौसम|कल|समाचार|ताज़|ट्रेन|उड़ान|कीमत|दाम|अभी|आज|उपलब्ध|छूट|किराया/iu.test(text);
+}
+
 export function webTurn(input:string,last?:WebReport|null,checking=false):WebTurn|undefined{
   if(/(?:\b(?:hai|hain)|है|हैं)\s+(?:aur|और|and)\s+.{1,100}(?:\b(?:kya|kyun|kaise|kab|kaun)\b|क्या|कौन|कब|कैसे)/i.test(input))return;
   // Invalid groups must never fall back to sending the whole utterance to a provider.
@@ -187,9 +200,12 @@ function alternate(terms:string){
   if(hours)return [...hours.entity,hours.day,'opening hours'].join(' ');
   return main.length>3?main.slice(0,3).join(' '):terms+' facts';
 }
-export async function discover(query:WebQuery,fetch:WebRead,signal:AbortSignal,previous?:WebReport|null,budgetMs=24000){
+export async function discover(request:WebQuery,fetch:WebRead,signal:AbortSignal,previous?:WebReport|null,budgetMs=24000){
   // Leave time before the app's 30s stop for saving and presenting the
   // sources already checked. A stalled sibling must never erase them.
+  // One immutable query identity per lookup. Later edits to a search
+  // field cannot change the terms attributed to already read passages.
+  const query={...request};
   const window=readWindow(signal,budgetMs);
   const read:WebRead=(kind,value)=>window.admit(()=>fetch(kind,value));
   const keys=keywords(query.terms);
@@ -254,13 +270,25 @@ export function staleWeb(report:WebReport,now=Date.now()){
 // Only compare literal observations. Equal numbers are not corroboration
 // when the scope, date or units are missing or different.
 function measurement(passage:string){
-  const matches=[...passage.matchAll(/(?:^|[\s(])(?:(₹|\$|€|£|INR\b|USD\b|EUR\b|GBP\b)\s*([−+-]?\d+(?:,\d{3})*(?:\.\d+)?)|([−+-]?\d+(?:,\d{3})*(?:\.\d+)?)\s*(%|percent|hours?|minutes?|km|kg|miles?|days?|years?|rupees?|°[cf]))(?=\s|$|[),.!?])(?![.,]\d)/gi)];
+  // Keep the original span for attribution. Compare decimal strings
+  // without rounding, including Indian digit grouping and Devanagari.
+  const normalized=passage.replace(/[०-९]/gu,d=>String(d.charCodeAt(0)-2406));
+  const matches=[...normalized.matchAll(/(?:^|[\s(])(?:(₹|\$|€|£|INR\b|USD\b|EUR\b|GBP\b)\s*([−+-]?\d(?:[\d,]*\d)?(?:\.\d+)?)|([−+-]?\d(?:[\d,]*\d)?(?:\.\d+)?)\s*(%|percent|प्रतिशत|hours?|minutes?|km|kg|miles?|days?|years?|rupees?|रुपये|रुपए|°[cf]))(?=\s|$|[),.!?।])(?![.,]\d)/giu)];
   if(matches.length!==1)return;
-  const m=matches[0];
-  const label=m[1]||m[4],unit=label.toLowerCase().replace(/s$/,'');
-  const alias:Record<string,string>={percent:'%',rupee:'inr','₹':'inr','€':'eur'};
-  return {unit:alias[unit]??unit,raw:m[0].replace(/^[\s(]+/,''),
-    value:(m[2]||m[3]).replace(/,/g,'').replace('−','-').replace(/\.0+$/,'')};
+  const m=matches[0],amount=m[2]||m[3];
+  // Neither a numeric range nor a scaled amount is a single observation.
+  const prefix=normalized.slice(0,m.index),suffix=normalized.slice(m.index+m[0].length);
+  if(/\d\s*(?:[-–—/]|to|से)\s*$/iu.test(prefix)||
+     /^\s*(?:[-–—/]|to\b|से|(?:lakh|crore|million|billion|thousand)s?\b|लाख|करोड़)/iu.test(suffix))return;
+  const currency=(m[1]||m[4]).toLowerCase();
+  const label=currency.replace(/s$/,'');
+  const alias:Record<string,string>={percent:'%',प्रतिशत:'%',rupee:'inr',रुपये:'inr',रुपए:'inr','₹':'inr','€':'eur'};
+  const unit=alias[label]??label;
+  if(!/^[−+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/u.test(amount)&&
+    !(unit==='inr'&&/^[−+-]?\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d+)?$/u.test(amount)))return;
+  const value=amount.replace(/,/g,'').replace('−','-').replace(/^\+/,'')
+    .replace(/^(-?)0+(?=\d)/,'$1').replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'').replace(/^-0$/,'0');
+  return {unit,raw:passage.slice(m.index,m.index+m[0].length).replace(/^[\s(]+/,''),value};
 }
 export function independentPage(report:WebReport,selected:Evidence){
   const origin=publicLink(selected.url);
@@ -279,7 +307,7 @@ export function pageComparison(report:WebReport,index=report.selected,now=Date.n
   const request=scheduleIntent(keywords(report.query.terms));
   const schedule=request&&compareSchedule(a.passage,b.passage,request.day);
   const shared=sharedSubject(a,b,report.query.terms);
-  const currentUnverified=!!request||/\b(?:price|today|latest|current|now|hours|open|close|availability|shipping|discount|offer|stock|best|under)\b/i.test(report.query.terms);
+  const currentUnverified=!!request||changingTopic(report.query.terms);
   const relation=negation(a.passage)!==negation(b.passage)?'polarity differs':
     a.published&&b.published&&a.published.slice(0,10)!==b.published.slice(0,10)?'publication dates differ':
     years(a.passage)!==years(b.passage)?'years differ':

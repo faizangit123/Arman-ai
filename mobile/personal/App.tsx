@@ -101,7 +101,7 @@ import {taskCommand,taskSnapshot,type TaskCommand} from './taskControl';
 import {controlTask,resumePendingGoals,goalHistory,subscribeGoals,createGoal,createMeetingReview,executeGoal,approveGoal,cancelGoal,retryGoal,timeGoal,goalReport,askAboutGoal,searchGoalContact} from './goalRunner';
 import {verifyGoalPerson} from './goalTools';
 import {liveMeetingOccurrences} from './goalTools';
-import {clockIntent,outboundLimits,callContextCandidate,contextTrip,waitingDestination,explicitRevision,pauseTripRead,interpret,modelQuestion,orientation,type Focus} from './understanding';
+import {clockIntent,outboundLimits,callContextCandidate,contextTrip,waitingDestination,explicitRevision,pauseTripRead,interpret,modelQuestion,orientation,generalExplanation,type Focus} from './understanding';
 
 import {placeLabel} from './placeChoice';
 import {considerMeaning,discussionOnly,excludedLookup,interpretNeed,quotedRequest} from './meaning';
@@ -825,6 +825,17 @@ function Assistant({desk}:{desk?:TripDesk}) {
       const prior=allocationRef.current;
       let quantities=combined||lookup||candidate?undefined:allocationPlan(question,prior);
       const flexible=!combined&&!candidate&&!lookup&&!quantities?semanticReads(question,mixed):undefined;
+      // No registry prompt for a standalone explanation. Wording stays
+      // on the phone and returns directly, including on interruption.
+      if(!combined&&!candidate&&!lookup&&!prior&&!quantities&&!flexible?.unresolved&&
+          !searchRef.current&&!pendingReview.current&&!blockedPhone.current&&!awaitingContact.current&&
+          !suggestedDevice.current&&!reminderDraft.current&&!proposedFact.current&&!eventReview.current&&
+          !dictating.current&&generalExplanation(question,focus)){
+        const register=resolveRegister(question);
+        await selectTurnVoice(register);
+        if(!same())return retire();
+        return await converse(register,true,true);
+      }
       // A turn spanning both privacy domains needs the graph decoder
       // first. A single-goal model choice can discard a clause before
       // coverage validation, including by proposing a write.
@@ -1932,7 +1943,17 @@ function Assistant({desk}:{desk?:TripDesk}) {
       recordPoint(timing.current,'failed');
   }
   async function finishReply(detail:string,onWithheld?:()=>void){
-    if(detail&&detail===approvedText.current)return detail;
+    if(detail&&detail===approvedText.current){
+      // A selected event can expire between the last decoder callback
+      // and this handoff, even in muted mode. Do not save an expired
+      // answer as interface-only text or let a late completion speak it.
+      if(silenceReply.current||AppState.currentState!=='active')return '';
+      if(!(Date.now()<approvedUntil.current)){
+        approvedText.current='';approvedUntil.current=0;
+        throw Error('Unverified conversational wording');
+      }
+      return detail;
+    }
     if(!observation.current&&pendingReview.current&&event.current.outcome==='Waiting for review'){
       const {request,destination}=pendingReview.current;
       observation.current={kind:'review',operation:request.kind,target:destination.name||destination.address};
@@ -2081,6 +2102,11 @@ function Assistant({desk}:{desk?:TripDesk}) {
     if(!text.trim()||mutedRef.current||AppState.currentState!=='active')return;
     const bound=replay||!!reply||streaming;
     const until=bound?approvedUntil.current:Infinity;
+    const stillBound=()=>!reply?.transient||(savedReply.current===reply&&
+      Number.isSafeInteger(until)&&reply.validUntil===until&&approvedText.current===reply.body&&
+      prefix+text===reply.body&&!silenceReply.current);
+    // A stale replay must not even stop audio belonging to a new turn.
+    if(!stillBound())return;
     const register=bound?playbackRegister.current:lock.current?turnLanguage.current:locale;
     if(!currentSpeech(until))return;
     const measured=!replay&&(progress||reply||streaming)?timing.current:null;
@@ -2088,7 +2114,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
     if(reply)bindCaption({message:reply,playing:true});
     const id=++utterance.current;
     const ownsSpeech=()=>id===utterance.current&&!mutedRef.current&&AppState.currentState==='active'&&
-      (!bound||approvedUntil.current===until)&&Date.now()<until;
+      (!bound||approvedUntil.current===until)&&Date.now()<until&&
+      stillBound();
     setCaptionTarget((prefix+text).trim());setSpeechCaption(prefix.trim());
     let previousWords=prefix;
 
@@ -2099,8 +2126,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     try{
       for(const chunk of speechChunks(text)){
         finished=false;
-        if(id!==utterance.current||mutedRef.current||AppState.currentState!=='active')break;
-        if(!currentSpeech(until))break;
+        if(!ownsSpeech())break;
         async function play(language:string){
           const key=id+'-'+(++part);
           const captions=captionPlayback(chunk,!!reply?.transient);
@@ -5446,6 +5472,12 @@ function Assistant({desk}:{desk?:TripDesk}) {
     const dialogue=event.current.task==='Local conversation'&&event.current.outcome==='No tool requested';
     // Excluded questions never enter the journal. Do not save an
     // orphan answer or attach its caption to a previous exchange.
+    if(dialogue&&answer&&(!(at<approvedUntil.current)||answer!==approvedText.current||
+        silenceReply.current||AppState.currentState!=='active')){
+      savedReply.current=null;approvedText.current='';approvedUntil.current=0;
+      if(outboundLimits(question))return;
+      throw Error('Unverified conversational wording');
+    }
     if(dialogue&&question&&outboundLimits(question)){
       const until=Math.min(approvedUntil.current,at+900000);
       if(!answer||answer!==approvedText.current||!(at<until)||silenceReply.current||AppState.currentState!=='active'){

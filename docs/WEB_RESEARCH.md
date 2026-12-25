@@ -1,6 +1,6 @@
 # Open-web research and automatic voice answers
 
-**[Simpler conversation pipeline](NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Retrieve when the question needs current evidence. Speak the useful result directly while preserving material disagreements, dates, quantities, uncertainty and source access.
+**[Multilingual reasoning and spoken Hinglish](NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Resolve the comparison the speaker actually requested. Preserve the source, timing, units, Indian number formats and exclusions in a natural spoken answer. Check the conclusion against the evidence.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Build a minimal public query only after validating independence from private data. Confirm the requested subject is intact, request framing is removed and no private text enters any provider attempt.
 

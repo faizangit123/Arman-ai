@@ -1,6 +1,6 @@
 # Windows storage for Arman V6
 
-**[Simpler conversation pipeline](NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Keep the revision 85 snapshot, isolated comparisons, model downloads, caches and Android builds on D. Reuse verified weights and keep private traces and large artifacts out of Git.
+**[Multilingual reasoning and spoken Hinglish](NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Use D for verified candidate files, download resumes, runtime caches, frozen sources and synthetic reports. Run large candidates sequentially and record memory headroom before allocating the next model.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Use D for temporary model artifacts, benchmarks and build caches. Record contention explicitly. Keep raw transcripts, private identifiers and weights outside Git and avoid competing large model processes.
 

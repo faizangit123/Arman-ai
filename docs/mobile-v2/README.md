@@ -1,6 +1,6 @@
 # Android requirements and earlier V2 decisions
 
-**[Simpler conversation pipeline](../NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Use the same direct conversation behavior across Android surfaces. Verify caption continuity, language switches and spoken answers independently of desktop model rankings.
+**[Multilingual reasoning and spoken Hinglish](../NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Review the same reasoning and spoken result across Android surfaces. Keep the measured candidate, voice locale and device state attached to each result.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Apply current V6 reasoning, memory and delivery criteria to retained journeys. Keep historical flows as regression examples and verify new utterances through the production path.
 

@@ -13,6 +13,21 @@ export function temporarySession(model:PhoneModel){
     revision++;lines=[];job=undefined;
     active?.abort();
   }
+  // The transcript and the context use the same lifetime. An expired
+  // pair is also a conversation boundary. Never join the two sides of
+  // a deleted or restricted turn, including after a wall-clock change.
+  function snapshot(now=Date.now()){
+    let start=lines.length,until=Infinity;
+    for(let i=lines.length-2;i>=0;i-=2){
+      const user=lines[i],answer=lines[i+1];
+      const end=Math.min(user.validUntil,answer.validUntil);
+      if(!(user.at<=now&&answer.at<=now&&now<end))break;
+      until=Math.min(until,end);
+      start=i;
+    }
+    if(start)lines=lines.slice(start);
+    return {rows:lines.map(({role,body})=>({role,body})),until};
+  }
   async function reply(raw:string){
     const question=raw.trim();
     if(!question||question.length>2000)throw Error('Enter a question up to 2,000 characters.');
@@ -22,6 +37,7 @@ export function temporarySession(model:PhoneModel){
     const owns=()=>job===current&&!current.signal.aborted;
     try{
       const now=Date.now();
+      snapshot(now);
       const history:Entry[]=[];
       const restricted=!!outboundLimits(question);
       if(!restricted)for(let i=lines.length-2;i>=0&&history.length<6;i-=2){
@@ -35,17 +51,22 @@ export function temporarySession(model:PhoneModel){
       },true,{privateSession:true,signal:current.signal});
       if(!owns())return;
       const at=Date.now(),validUntil=at+900000;
-      if(count!==1||!answer.trim()||answer!==approved||!(at<expiry)||history.some(r=>r.validUntil<=at))
+      if(at<now||count!==1||!answer.trim()||answer!==approved||!(at<expiry)||history.some(r=>r.validUntil<=at))
         throw Error('Unverified conversational wording');
+      // A generated follow-up may depend on every supplied turn.
+      // Quoting it again must not extend any of their lifetimes.
+      const deadline=Math.min(expiry,validUntil,...history.map(r=>r.validUntil));
+      // Keep the normal listener timestamp contract. Both context and
+      // display check the earlier deadline on the paired model row.
       lines.push({role:'user',body:question,at,validUntil,
         listenerScope:restricted?undefined:'temporary-'+revision},
-        {role:'model',body:answer.trim(),at,validUntil:Math.min(expiry,validUntil)});
+        {role:'model',body:answer.trim(),at,validUntil:deadline});
       lines=lines.slice(-20);
-      return lines.map(({role,body})=>({role,body}));
+      return snapshot(at).rows;
     }catch(error){if(owns())throw error;}
     finally{if(owns())job=undefined;}
   }
-  return {reply,clear};
+  return {reply,clear,snapshot};
 }
 
 export function nameFromSpeech(text:string,isFinal:boolean,parse:(text:string,expecting:boolean)=>{name?:string;skip?:boolean}|undefined){

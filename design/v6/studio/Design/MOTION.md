@@ -1,6 +1,6 @@
 # Motion, rig and physical direction
 
-**[Simpler conversation pipeline](../../../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Tie speaking motion to real audio boundaries. Do not animate internal rewording or delay a short answer to fit a fixed transition.
+**[Multilingual reasoning and spoken Hinglish](../../../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Time speech motion from actual playback across code switches. A model retry must not replay the last confirmed gesture or animate an unapproved reply.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Tie speech motion to the active audio turn. A late branch can update its result without restarting an old speaking animation. Preserve reduced-motion behavior.
 

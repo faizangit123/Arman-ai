@@ -1,6 +1,6 @@
 # Arman AI · V6 design and implementation
 
-**[Simpler conversation pipeline](../../docs/NATURAL_CONVERSATION.md#simpler-conversation-pipeline)** Preserve the approved visuals while reducing unnecessary waiting. Use genuine generated responses in reviews and keep illustrative dialogue separate from the application.
+**[Multilingual reasoning and spoken Hinglish](../../docs/NATURAL_CONVERSATION.md#multilingual-reasoning-and-spoken-hinglish)** Keep the approved design while reviewing language quality. Treat design copy as illustrative and keep it out of model prompts and response logic.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep the approved character and styling. Drive feedback from actual branch status and validated playback as conversation changes language or focus.
 

@@ -693,7 +693,7 @@ test('a phone clock question cannot nominate calling and a second location still
 });
 
 test('a personal sharing veto stops before inference, saved contacts or another handler',async()=>{
-  for(const q of ['Never disclose my home address','Mera contact share mat karo','मेरी लोकेशन किसी को मत बताना']){
+  for(const [q,category] of [['Never disclose my home address','address'],['Mera contact share mat karo','contact details'],['मेरी लोकेशन किसी को मत बताना','location']]){
     const {port,calls,answers}=conversation();
     port.decideTurn=()=>assert.fail('a veto needs no action proposal');
     await port.resolveQuestion(q);
@@ -701,7 +701,8 @@ test('a personal sharing veto stops before inference, saved contacts or another 
     assert.equal(fact.state,'sharing refused');
     assert.deepEqual(calls,[]);
     assert.equal(JSON.stringify(fact).includes(q),false);
-    assert.ok(checkedReply(fact,'Information sharing is not authorized.',Date.now(),'en'));
+    assert.ok(checkedReply(fact,'Sharing the '+category+' is not authorized.',Date.now(),'en'));
+    assert.equal(checkedReply(fact,'Information sharing is not authorized.',Date.now(),'en'),undefined);
     assert.equal(checkedReply(fact,'Sharing is denied but I already sent it.',Date.now(),'en'),undefined);
   }
   assert.equal(meaning.sharingVeto('Translate "never share my contact" into Hindi'),false);
@@ -990,8 +991,8 @@ import {canInterpret,groundedCall,independentCount} from './deviceCall.ts';
 import {deviceIntent} from './deviceIntent.ts';
 test('negative constraints close every proposal and native port before an app reply',async()=>{
   for(const [input,lang,ack] of [
-    ['मेरा नंबर किसी को मत देना और कोई फ़ोन मत करना।','hi','कॉल और जानकारी साझा करने की अनुमति नहीं है।'],
-    ['Meri location forward mat karna aur call bhi mat karna','mixed','Call aur sharing ki permission nahi hai.'],
+    ['मेरा नंबर किसी को मत देना और कोई फ़ोन मत करना।','hi','कॉल करने और नंबर साझा करने की अनुमति नहीं है।'],
+    ['Meri location forward mat karna aur call bhi mat karna','mixed','Call aur location share karne ki permission nahi hai.'],
     ['Never give out the account details or dial anyone','en','Calling and sharing are not allowed.'],
     ['किसी को फोन नहीं मिलाना।','hi','फ़ोन करने की अनुमति नहीं है।'],
     ['Please avoid calling the studio or sharing my address.','en','Calling and sharing are not allowed.'],
@@ -2117,7 +2118,8 @@ test('private voice in compact and main surfaces only publishes active native ra
       }
       return 'done';
     };
-    port.savedReply.current={role:'model',body:text,transient:true};
+    port.approvedUntil.current=Date.now()+3000;
+    port.savedReply.current={role:'model',body:text,transient:true,validUntil:port.approvedUntil.current};
     port.approvedText.current=text;
     await port.speak(text,'',port.savedReply.current,false,false,()=>{heard=true;});
     if(stop){
@@ -2131,6 +2133,38 @@ test('private voice in compact and main surfaces only publishes active native ra
     assert.equal(labels.at(-1),'');
     assert.equal(events.size,0);
   }
+});
+
+test('stale or changed private playback never interrupts the current utterance',async()=>{
+  const {port,outputs,labels}=playback();
+  const message={role:'model',body:'private',transient:true,validUntil:Date.now()+5000};
+  port.approvedUntil.current=message.validUntil;
+  port.approvedText.current=message.body;
+  port.savedReply.current=message;
+  let stops=0;
+  port.voiceOutput.stop=async()=>{stops++};
+  await port.speak('changed','',message);
+  await port.speak('private','',{...message});
+  port.approvedUntil.current++;
+  await port.speak('private','',message);
+  assert.deepEqual([stops,outputs.length,labels.length,port.utterance.current],[0,0,0,0]);
+});
+
+test('private caption and completion authority end at a same-wording replacement',async()=>{
+  const {port,labels,events}=playback();
+  const message={role:'model',body:'private',transient:true,validUntil:Date.now()+5000};
+  port.approvedUntil.current=message.validUntil;
+  port.approvedText.current=message.body;
+  port.savedReply.current=message;
+  port.voiceOutput.play=async id=>{
+    events.get('ArmanSpeechStarted')(id);
+    port.savedReply.current={...message};
+    events.get('ArmanSpeechRange')({id,end:message.body.length});
+    return 'done';
+  };
+  await port.speak('private','',message,false,false,()=>assert.fail('late completion'));
+  assert.deepEqual(labels.filter(Boolean),[]);
+  assert.equal(events.size,0);
 });
 
 test('unrequested personal operations never enter a general-purpose tool choice',async()=>{
@@ -2196,6 +2230,58 @@ test('only a current listener phrase may anchor advice, with no extra planner, h
     await port.resolveQuestion(question);
     assert.deepEqual([attempts,writes,calls.length],[1,1,0]);
   }
+});
+
+test('ordinary explanations reach a single private writer without a tool decision and retire on interruption',async()=>{
+  for(const text of ['Why do stars twinkle?', 'Baraf kaise jamti hai?', 'तारे क्यों चमकते हैं?']){
+    for(const interrupted of [false,true]){
+      const {port,calls}=conversation();
+      port.missionRef.current=undefined;
+      let writes=0;
+      port.decideTurn=port.checkWeb=()=>assert.fail('unnecessary planning');
+      port.localChat=async(question,h,emit,local)=>{
+        assert.equal(question,text);
+        assert.equal(h.length,0);
+        assert.equal(local,true);
+        writes++;
+        if(interrupted)port.handoffSequence.current++;
+        emit('synthetic');
+        return 'synthetic';
+      };
+      const captions=[];
+      port.streamAnswer=text=>captions.push(text);
+      assert.equal(await port.resolveQuestion(text),interrupted?'':'synthetic');
+      assert.equal(writes,1);
+      assert.deepEqual(calls,[]);
+      assert.deepEqual(captions,interrupted?[]:['synthetic']);
+    }
+  }
+});
+
+test('detached explanation eligibility excludes live and personal questions',()=>{
+  for(const text of ['How is the weather today?', 'Why is my flight delayed?', 'आज बारिश क्यों हो रही है?',
+    'Stock price kaise badal raha hai?', 'Why are tickets sold out now?', 'How is my battery doing?', 'How are stocks doing?', 'Why are flights delayed?', 'ट्रेन क्यों रुकी है?']){
+    assert.equal(meaning.generalExplanation(text,{turn:1}),false,text);
+  }
+  for(const focus of [{pending:'review'},{publicResearch:true},{listing:'offer'},{listener:['Earlier subject']}]){
+    assert.equal(meaning.generalExplanation('Why do tides rise?',{turn:1,...focus}),false);
+  }
+});
+
+test('a private answer expiring at either handoff cannot be published as ordinary history',async()=>{
+  const {port}=conversation();
+  const answer='synthetic approved wording';
+  port.approvedUntil.current=Date.now()-1;
+  port.approvedText.current=answer;
+  await assert.rejects(port.finishReply(answer),/Unverified/);
+  assert.equal(port.approvedText.current,'');
+  Object.assign(port,{savedReply:ref(),journal:ref([]),persistConversation:()=>assert.fail('no stale history')});
+  port.event.current={task:'Local conversation',outcome:'No tool requested'};
+  port.approvedText.current=answer;
+  port.approvedUntil.current=Date.now()-1;
+  await assert.rejects(port.saveExchange('Earlier plan?',answer),/Unverified/);
+  assert.equal(port.savedReply.current,null);
+  assert.deepEqual(port.journal.current,[]);
 });
 
 test('private text has a bounded replay lifetime and cannot reappear on a late background save',async()=>{
@@ -2293,6 +2379,52 @@ test('a detached method keeps adjacent negative constraints without receiving th
     'Do not call. My contact is Sal. What now?', 'Never call me. My room is 12 feet. Any ideas?']){
     assert.equal(meaning.outboundLimits(q)?.call,true);
     assert.equal(meaning.outboundLimits(q)?.adviceRequest,undefined);
+  }
+});
+
+
+test('an explicit refusal carries the protected category without personal values or detached topics',async()=>{
+  for(const [q,field] of [
+    ['Never disclose my address or call anyone.', 'address'],
+    ['मेरा नंबर किसी को मत देना और फ़ोन मत करना।','number'],
+    ['Mera naam kisi ko mat batana aur call mat karo.', 'identity'],
+  ]){
+    const limits=meaning.outboundLimits(q);
+    assert.equal(limits.call,true,q);
+    assert.equal(limits.sharing,true,q);
+    assert.deepEqual(limits.fields,[field]);
+    const {port,calls,answers}=conversation();
+    port.decideTurn=port.checkWeb=()=>assert.fail('veto must be terminal');
+    await port.resolveQuestion(q);
+    assert.deepEqual(answers.at(-1).fields,[field]);
+    assert.equal(answers.at(-1).state,'communication refused');
+    assert.deepEqual(calls,[]);
+  }
+});
+
+test('a private local time budget survives a separate refusal but identifiers never cross',async()=>{
+  for(const [veto,join,ask] of [
+    ['Never call anyone','; ','How do I organise a drawer in 15 minutes'],
+    ['कॉल मत करना','। ','८ मिनट में बैग कैसे सजाऊँ'],
+    ['Kisi ko phone mat lagana',' lekin ','5 minat mein shelf kaise saaf karun'],
+  ]){
+    const q=veto+join+ask+'?';
+    const limits=meaning.outboundLimits(q);
+    assert.equal(limits.call,true);
+    assert.equal(limits.adviceRequest,ask);
+    const {port,calls}=conversation();
+    port.contextualAdvice=async()=>true;
+    port.decideTurn=port.checkWeb=port.interpretDeviceCall=()=>assert.fail('restricted');
+    port.localChat=async(text,h,emit,local)=>{
+      assert.equal(text,ask);
+      assert.equal(local,true);
+      return 'isolated';
+    };
+    assert.equal(await port.resolveQuestion(q),'isolated');
+    assert.deepEqual(calls,[]);
+  }
+  for(const unsafe of ['+91 123 456 minutes','account 23 minutes','33-44 minutes','६६६६ मिनट','55555','name@example.test']){
+    assert.equal(meaning.outboundLimits('No calls. How do I handle '+unsafe+'?')?.adviceRequest,undefined);
   }
 });
 
