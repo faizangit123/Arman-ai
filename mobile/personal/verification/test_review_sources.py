@@ -9,6 +9,13 @@ from verify_review_editions import check_native, current_modules, isolated_asset
 
 
 class ReviewSources(unittest.TestCase):
+    def test_model_traces_never_ship_in_review_packages(self):
+        for path in ('assets/four-methods.jsonl', 'assets/private/FOUR-task.JSONL',
+                     'res/raw-hi/multilingual.json', 'four.log', 'files/diagnostic.ndjson'):
+            with self.subTest(path=path), self.assertRaises(AssertionError):
+                isolated_assets([path])
+        isolated_assets(['assets/index.android.bundle', 'res/raw-hi/intro.json'])
+
     def test_signed_dex_must_match_the_same_edition_and_channel_bridge(self):
         def apk(entries):
             buf = io.BytesIO()

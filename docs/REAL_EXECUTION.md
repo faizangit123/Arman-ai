@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Interpret exclusions across languages before proposing a step. A statement that a method is unnecessary must never become a tool instruction. Independently validate the current target, authority and approval. Reconcile task receipts after interruption. Report a draft, a confirmed schedule, a saved copy and a viewer launch as separate outcomes. Preserve finished tasks while repairing narration.
+Use the selected online model to interpret eligible requests and propose plans. Android retains authority over permissions, targets, confirmations, task versions and receipts. Keep private details local. A plausible reply cannot establish that an action succeeded. Report partial outcomes clearly, preserve payment handoffs and reconcile uncertain effects before retrying.
 
 Match every effect to a requested outcome and current authority. Validate recipient and channel for delegated replies. Reopen saved documents, confirm schedules and check provider receipts. Retry safely after failure and preserve unrelated work.
 

@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Across voice, typing, notifications and the overlay, retain the requested language, permitted event identity and task version. Stop obsolete playback promptly. Preserve separable drafts after timeout without uploading private clauses or repeating approved operations.
+Use the same online coordinator for speech, typing, settings verification and floating requests. Provider setup must preserve user grants and local-only preferences. Retain the turn and draft versions through handoff. Stop obsolete playback promptly and keep sensitive previews off the overlay.
 
 Share one scoped turn and task state across microphone, keyboard, notification, app and floating return. Preserve the original meaning when Android changes focus. Recheck permission and recover a denied microphone or overlay gracefully.
 

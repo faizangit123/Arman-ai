@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use the [revision 171 comparison](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-171). Keep replay and fresh results separate. Record accurate facts, practical advice, correct language, recalled fields and forbidden methods accepted. Separate completed plans from retained drafts and verified effects. Report actual accounts, physical speech and restart behavior only when observed, without personal identifiers.
+Use the [revision 179 comparison](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-179). For each service distinguish configured credentials, eligible free access, live generation, useful accepted text, heard speech and completed effects. Record false rejection, false acceptance and timeouts separately. Treat an incorrect rejection reason as a diagnosis gap. Keep simulated candidate reviews out of production rankings.
 
 Track the breadth of the assistant through the evidence matrix below. Test each capability alongside a nearby conversational request that must have no external effect.
 

@@ -2,7 +2,7 @@
 
 ## Model selection after revision 120
 
-Follow [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection) and [ROUTE-24–28](INTELLIGENCE.md#multilingual-reasoning-and-voice-delivery). Filter by authorization, free access and capability. Compare sustained accuracy, useful bilingual advice, indirect recall and first usable speech within each phone’s resource limits. Keep cold load, first decode and warm turns distinct. Never infer intelligence from a returned caption or promote a route from simulated scores. Preserve rollback and local privacy.
+Prioritize [live online intelligence](INTELLIGENCE.md#live-online-intelligence) using [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection). Filter authorized free routes by task, language, availability, cost and data policy. Rank using verified outcomes and first useful speech. An opaque gateway receives no grade for an unidentified model. Keep offline calibration asynchronous so a cold local model cannot delay an eligible online request. Preserve fast controls and qualified local fallback.
 
 For ARCH-04 in the [shared intelligence architecture](INTELLIGENCE.md#shared-intelligence-architecture), use the integrated 136 handler and Qwen3 4B as controls. Compare a different multilingual instruction model family and a higher-capacity candidate from the catalogue where supported. Use native chat templates, verified official or authorized weights, documented quantization and matching test conditions. Verify licensing, free local use, integrity and runtime compatibility before adoption. Reuse completed diagnostics. An older failure under a different template or handler is evidence to investigate.
 

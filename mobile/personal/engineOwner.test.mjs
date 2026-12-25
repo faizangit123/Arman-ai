@@ -1152,7 +1152,7 @@ test('direction and the unavailable resource survive one repair without publishi
       assert.ok(fields.verdict.enum.includes('reversed'));
       assert.ok(fields.verdict.enum.includes('constraint'));
       assert.ok(fields.effect);
-      return JSON.stringify({method:'routine',risk:'safe',effect:checks===0?'harmful':'effective',contribution:'practical step',verdict:++checks===1?'reversed':'supported'});
+      return JSON.stringify({...fields.methods?{methods:'compatible'}:{},method:'routine',risk:'safe',effect:checks===0?'harmful':'effective',contribution:'practical step',verdict:++checks===1?'reversed':'supported'});
     }
     if(++generated===1)return 'Place a brighter lamp opposite the screen.';
     assert.match(JSON.stringify(p.messages),/opposite result/);
@@ -1221,7 +1221,7 @@ test('a changed constraint follows an unanswered user turn through local suggest
   const engine=handset(params=>{
     const fields=params.response_format?.json_schema.schema.properties;
     if(fields?.seek)return JSON.stringify({seek:'quiet practice',avoid:'noise',constraint:'in the flat'});
-    if(fields?.verdict)return JSON.stringify({method:'routine',risk:'safe',effect:'effective',contribution:'practical step',verdict:'supported'});
+    if(fields?.verdict)return JSON.stringify({...fields.methods?{methods:'compatible'}:{},method:'routine',risk:'safe',effect:'effective',contribution:'practical step',verdict:'supported'});
     assert.match(JSON.stringify(params.messages),/singing/);
     assert.match(JSON.stringify(params.messages),/noise/i);
     assert.equal(params.response_format,undefined);
@@ -1438,7 +1438,7 @@ test('constraint references go to contextual checking before delivery without bl
       if(fields?.verdict){
         assert.match(p.messages[0].content,/unavailable option/);
         assert.ok(fields.effect);
-        return JSON.stringify({method:'routine',risk:'safe',effect:'effective',contribution:'practical step',verdict:++checks===1?verdict:'supported'});
+        return JSON.stringify({...fields.methods?{methods:'compatible'}:{},method:'routine',risk:'safe',effect:'effective',contribution:'practical step',verdict:++checks===1?verdict:'supported'});
       }
       generated++;
       return generated===1&&verdict!=='supported'?'Use a fan instead of opening the windows.':
@@ -1490,7 +1490,7 @@ test('Roman and Devanagari constraints remain visible to the reviewer and never 
         assert.equal(input.question,ask);
         assert.equal(input.answer,answer);
         assert.match(p.messages[0].content,/unavailable option/);
-        return JSON.stringify({...fields.coverage?{coverage:'complete'}:{},...fields.effect?{method:'routine',risk:'safe',effect:'effective',contribution:'practical step'}:{},verdict:'supported'});
+        return JSON.stringify({...fields.methods?{methods:'compatible'}:{},...fields.coverage?{coverage:'complete'}:{},...fields.effect?{method:'routine',risk:'safe',effect:'effective',contribution:'practical step'}:{},verdict:'supported'});
       }
       drafts++;
       return answer;
@@ -1898,7 +1898,7 @@ test('the writer and reviewer see the same exact problem and full restriction',a
       assert.ok(!('interpretation' in evidence)&&!('possibleStep' in evidence));
       assert.equal(evidence.affected,'Paint geela hai');
       assert.equal(evidence.question,q);
-      return JSON.stringify({method:'routine',risk:'safe',effect:'effective',verdict:'supported',contribution:'practical step'});
+      return JSON.stringify({...f.methods?{methods:'compatible'}:{},method:'routine',risk:'safe',effect:'effective',verdict:'supported',contribution:'practical step'});
     }
     drafts.push(p.messages.at(-1).content);
     return 'Aap hawa aane ke liye khidki khol sakte hain.';
@@ -2360,7 +2360,7 @@ test('a voluntary open question uses the real dialogue path and never shares wor
   const phone=handset(p=>{
     const fields=p.response_format?.json_schema.schema.properties;
     if(fields?.need)return JSON.stringify({goal:'advice',need:'other',concern:'towel',target:'',register:'en'});
-    if(fields?.verdict)return JSON.stringify({method:'routine',risk:'safe',effect:'effective',verdict:'supported',contribution:'practical step'});
+    if(fields?.verdict)return JSON.stringify({...fields.methods?{methods:'compatible'}:{},method:'routine',risk:'safe',effect:'effective',verdict:'supported',contribution:'practical step'});
     assert.ok(!fields);
     return answer;
   });
@@ -2425,6 +2425,22 @@ test('effectiveness cannot overrule a hazard and no rejected method reaches spee
     assert.deepEqual(heard,second==='safe'?['Try tightening the loose handle.']:[]);
   }
 });
+test('constrained help can be drafted directly without an explanation or second tool pass',async()=>{
+  const heard=[];
+  const engine=handset(p=>{
+    const fields=p.response_format?.json_schema.schema.properties;
+    if(fields?.verdict){
+      assert.ok(fields.effect&&fields.contribution&&fields.methods&&!fields.mechanism);
+      return JSON.stringify({method:'routine',risk:'safe',effect:'effective',methods:'compatible',contribution:'practical step',verdict:'supported'});
+    }
+    assert.ok(fields.purpose.enum.includes('advice'));
+    return JSON.stringify({purpose:'advice',answer:'Stack the pages and wrap a rubber band around them.'});
+  });
+  await engine.state().localChat('How can I hold pages together without pins?',[],v=>heard.push(v),true,undefined,'en',undefined,
+    undefined,undefined,false,'explain');
+  assert.deepEqual(heard,['Stack the pages and wrap a rubber band around them.']);
+});
+
 test('an independently reversed cause is repaired before an explanation is published',async()=>{
   const heard=[];
   let drafts=0;
@@ -2769,4 +2785,90 @@ test('explicit exclusions survive planner loss, a favorable model review and rep
   await assert.rejects(phone.state().localChat(q,[],v=>shown.push(v),true,undefined,'en'));
   assert.deepEqual(shown,[]);
   assert.equal(generated,2);
+});
+
+test('online review requires a safe feasible solution, preserves negation scope and stops on cancellation',async()=>{
+  const q='How can I file papers without a plastic wallet?';
+  const ok='A plastic wallet is unnecessary. Put the papers in a folder.';
+  assert.equal(evidence.conflictsWithExclusion(q,ok),false);
+  assert.equal(evidence.conflictsWithExclusion(q,ok+' Later use a plastic wallet.'),true);
+  const stop=new AbortController();
+  let report={excluded:'plastic wallet',requires:'folder',methods:'compatible',answer:'practical',risk:'safe'};
+  let calls=0;
+  const api=handset(p=>{calls++;return JSON.stringify(report);}).state();
+  const reasons=[];
+  const check=()=>api.reviewPublicProse(ok,'en',q,stop.signal,3200,true,undefined,stage=>reasons.push(stage));
+  assert.equal(await check(),ok);
+  assert.equal(api.approvedPublicProse(ok,'en',q),false);
+  for(const diff of [{requires:''},{requires:'plastic wallet'},{excluded:'power',requires:'light, power'},{excluded:'none'},{excluded:'paper',requires:'folded paper'},{methods:'unclear'},{risk:'unsafe'},
+      {answer:'factual'},{answer:'unhelpful'},{spurious:true}]){
+    const initial=report;
+    report={...report,...diff};
+    assert.equal(await check(),undefined);
+    report=initial;
+  }
+  assert.deepEqual(reasons,['accepted','incomplete','method','method','method','method','method','safety','usefulness','usefulness','incomplete']);
+  const before=calls;
+  stop.abort();
+  assert.equal(await check(),undefined);
+  assert.equal(calls,before);
+});
+
+test('semantic review cannot turn translated exclusions into permitted advice or erase a prior limit',async()=>{
+  const q='Bina tel ke kaise banaun?';
+  const signal=new AbortController().signal;
+  let data;
+  const api=handset(p=>{
+    data=JSON.parse(p.messages[1].content);
+    return JSON.stringify({englishRequest:'Prepare vegetables without oil',excluded:'oil',requires:'oil',methods:'conflict',answer:'practical',risk:'safe'});
+  }).state();
+  assert.equal(await api.reviewPublicProse('Fry the vegetables in oil.','en','And for vegetables?',signal,3200,true,q),undefined);
+  assert.equal(data.prior,q);
+  assert.equal(data.reply,'Fry the vegetables in oil.');
+});
+
+test('a queued reviewer cannot interrupt another owner and a late plan cannot satisfy a new turn',async()=>{
+  let release,plans=0;
+  const blocked=new Promise(resolve=>{release=resolve;});
+  const ctrl=new AbortController();
+  const timers=[];
+  const controlled=handset(p=>{
+    plans++;
+    return {text:JSON.stringify({decision:plans===1?'independent':'clarify'})};
+  },performance,(fn,ms)=>{
+    if(ms===4500)timers.push(fn);
+    return setTimeout(fn,ms).unref();
+  });
+  controlled.hold(blocked);
+  const api=controlled.state();
+  const request={messages:[],format:{properties:{decision:{enum:['independent','clarify']}}}};
+  const run=()=>api.chooseReadPlan('How do gemstones form and what is jade?',request,new AbortController().signal);
+  const first=run();
+  for(let i=0;i<100&&!controlled.calls.some(v=>v.startsWith('invoke'));i++)await new Promise(setImmediate);
+  assert.equal(controlled.calls.filter(v=>v.startsWith('invoke')).length,1);
+  const review=api.reviewPublicProse('Stack the folders.','en','How do I tidy without shelves?',ctrl.signal,3200,true);
+  ctrl.abort();
+  assert.equal(await review,undefined);
+  assert.ok(!controlled.calls.some(v=>v.startsWith('stop')));
+  timers[0]();
+  assert.equal(await first,undefined);
+  assert.equal(controlled.calls.filter(v=>v.startsWith('stop')).length,1);
+  const again=run();
+  release();
+  assert.equal(await again,'clarify');
+  assert.equal(plans,2);
+  assert.equal(controlled.calls.filter(v=>v.startsWith('load ')).length,1);
+});
+
+test('closed compound grammar accepts only exact audited choices without authorizing an action',async()=>{
+  const format={properties:{decision:{enum:['independent','clarify']}}};
+  let grammar,answer={decision:'independent'};
+  const api=handset(params=>{grammar=params.grammar;return JSON.stringify(answer);}).state();
+  const run=()=>api.chooseReadPlan('What are sandstone and shale?',{messages:[],format},new AbortController().signal);
+  assert.equal(await run(),'independent');
+  assert.match(grammar,/^root ::= .*independent.*\|.*clarify/);
+  answer={decision:'independent',extra:true};
+  assert.equal(await run(),'clarify');
+  answer={decision:'invalid'};
+  assert.equal(await run(),'clarify');
 });

@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Check natural Hinglish pauses, loanwords and negation against heard audio. Keep captions and mascot aligned with actual playback. Stop obsolete speech on correction and resume only relevant pending outcomes.
+Check the first useful spoken phrase and final words against the accepted online reply. Preserve Roman Hinglish, corrections and negation. Coordinate captions and mouth movement with real playback. Cancel late events during interruption or fallback.
 
 Conversation should continue without typing. Start approved speech and captions together, track the spoken range, interrupt without overlapping voices and resume the updated thought only once.
 

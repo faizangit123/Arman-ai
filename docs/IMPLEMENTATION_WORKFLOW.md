@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use the [revision 171 comparison](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-171) and [ROUTE-24–29](INTELLIGENCE.md#multilingual-reasoning-and-voice-delivery). Trace the first failed production step and implement connected changes. Use a small matched regression set plus fresh disjoint cases. Compare false acceptance, false rejection, practical usefulness and register. Continue independent implementation during slow inference or builds. Reuse unchanged evidence and record genuine live or device blockers.
+Begin ROUTE-24 at the first unverified step of [live online intelligence](INTELLIGENCE.md#live-online-intelligence). Use the [revision 179 comparison](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-179). Implement secure setup, provider readiness and production voice delivery before another local benchmark cycle. If access is missing, identify the precise dependency and keep coding the same path. Label fixtures, local inference, live provider results, heard speech and verified effects separately. Preserve approved settings and never publish credentials.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Use the [delivery plan](../PLAN.md#next-android-delivery). Start from the first missing production link. Do not repeat a benchmark without a changed implementation or a specific new question. While a job runs, implement the next independent task or V6 surface.
 

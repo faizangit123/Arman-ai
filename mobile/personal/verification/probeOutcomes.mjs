@@ -264,12 +264,14 @@ export async function probeOutcomes(port,generate,frozen,custom,connect){
         const at=performance.now();
         const answer=await run({completion:async params=>{
           row.plans++;
-          params.response_format.json_schema.name='quantities';
+          if(params.response_format)params.response_format.json_schema.name='quantities';
+          else if(!params.grammar)throw Error('Unbounded decision');
           const response=await fetch('http://127.0.0.1:'+port+'/v1/chat/completions',{
-            method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(15000),
+            method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(90000),
             body:JSON.stringify({...params,max_tokens:params.n_predict,stream:false})});
           if(!response.ok)throw Error('Local audit HTTP '+response.status);
-          const completion=(await response.json()).choices[0];
+          const {choices,timings}=await response.json();
+          const completion=choices[0];
           raw=completion.message.content;
           if(expanded){
             // Bind only the single hash-checked workstation worker. This
@@ -279,10 +281,10 @@ export async function probeOutcomes(port,generate,frozen,custom,connect){
             row.engine=id;
             if(receipt)receipt.use={id,task,lang};
           }
-          return {text:raw,stopped_limit:Number(completion.finish_reason==='length')};
+          return {text:raw,timings,stopped_limit:Number(completion.finish_reason==='length')};
         }});
         row.planMs=Math.round(performance.now()-at);
-        (row.planStages??=[]).push({task,lang,budget,ms:row.planMs,accepted:!!answer&&row.planMs<budget});
+        (row.planStages??=[]).push({task,lang,budget,...receipt?.plan,ms:row.planMs,accepted:!!answer&&row.planMs<budget});
         row.roles=answer;
         if(row.planMs<budget)return answer;
         row.timeout=true;

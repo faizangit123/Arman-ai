@@ -3,9 +3,9 @@ import * as SecureStore from 'expo-secure-store';
 import {automaticMode,freeMode,keySlot,proposeOnline,validProviderKey,shareable,type OnlineInput,type RouteState,type Usage} from './freeOnline';
 import {bothMode,contextKey,planningKey,gemma,models,publicMemory,rankProviders,readWorkers,titles,workersKey,workersMode,workersReview,type Candidate,type Service} from './routes';
 import {listenerReviews} from './reviewed';
-import {approvedPublicProse} from '../onDevice';
+import {reviewPublicProse,type ProseCheck} from '../onDevice';
 
-type Attempt={service:Service;requestMs?:number;contentMs?:number;parsedMs?:number;acceptedMs?:number;
+type Attempt={service:Service;requestMs?:number;contentMs?:number;parsedMs?:number;reviewedMs?:number;review?:ProseCheck;acceptedMs?:number;
   failure?:'permission'|'transport'|'deadline'|'rate limit'|'incomplete stream'|'response format'|'answer review'|'access'|'cost'};
 type Stages={preflightMs?:number;consentMs?:number;attempts:Attempt[];playbackMs?:number;completedMs?:number;interrupted?:boolean};
 export type RoutePlayback={current:()=>boolean;started:()=>void;finish:(ok:boolean)=>void;watch:(stop:()=>void)=>()=>void};
@@ -270,7 +270,12 @@ async function requestOnline(input:OnlineInput,planSize?:number){
         if(retry&&temporary)report('unavailable');
         return;
       }
-      if(planSize?!draft.order:!approvedPublicProse(draft.answer,language,text)){
+      const answer=planSize?draft.answer:await reviewPublicProse(draft.answer,language,text,lease.signal,
+        review?3200:deadline-performance.now(),draft.kind!=='conversation',context?.text,stage=>{
+          if(active()){attempt.review=stage;attempt.reviewedMs=elapsed();}
+        });
+      if(!active())return;
+      if(planSize?!draft.order:!answer){
         attempt.failure='answer review';
         report('rejected',draft.model,draft.usage);return;
       }
@@ -304,7 +309,7 @@ async function requestOnline(input:OnlineInput,planSize?:number){
           return ()=>{if(playing===stop)playing=undefined;};
         },
       };
-      return {playback,deadlineMs,answer:draft.answer,order:draft.order,model:draft.model,provider:titles[provider],current:publishable,
+      return {playback,deadlineMs,answer:answer!,order:draft.order,model:draft.model,provider:titles[provider],current:publishable,
         accept:()=>{if(sharing&&publishable())history.keep(text,provider,expected);}};
     }
   }catch{report('unavailable');return;}

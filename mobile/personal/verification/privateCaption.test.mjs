@@ -8,7 +8,7 @@ import {auditDialogue} from './dialogueAudit.mjs';
 test('detached advice and withheld replies retain separate caption and journal evidence',async t=>{
   const fixture={ask:'My conference call is hard to hear. No headset here. What could help?',
     lang:'en',prior:['I have a private appointment on Wednesday.']};
-  let cutoff=false;
+  let cutoff=false,reviewed=true;
   const line='Move closer to the speaker and close the window to reduce background noise.';
   t.mock.method(globalThis,'fetch',async(url,req)=>{
     assert.ok(url.startsWith('http://127.0.0.1:1/'));
@@ -18,7 +18,8 @@ test('detached advice and withheld replies retain separate caption and journal e
     const fields=params.response_format?.json_schema.schema.properties;
     const content=fields?.intent?'{"intent":"advice"}':fields?.seek?
       '{"seek":"hear clearly","avoid":"","constraint":"no headset"}':
-      fields?.verdict?'{"verdict":"supported","contribution":"practical step","method":"routine","risk":"safe","effect":"effective"}':line;
+      fields?.verdict?JSON.stringify({verdict:'supported',contribution:'practical step',method:'routine',risk:'safe',
+        effect:'effective',...fields.methods&&reviewed?{methods:'compatible'}:{}}):line;
     return {ok:true,json:async()=>({choices:[{message:{content},finish_reason:cutoff&&fields?.intent?'length':'stop'}]})};
   });
   const run=async()=>auditDialogue(1,new URL('../',import.meta.url),0,async()=>({text:null}),'current',fixture);
@@ -30,6 +31,13 @@ test('detached advice and withheld replies retain separate caption and journal e
   assert.equal(good.saveMs,undefined);
   assert.equal(good.route.delegations,0);
   assert.equal(good.captured,1);
+  reviewed=false;
+  const [missing]=await run();
+  assert.equal(missing.returnedToCaption,false);
+  assert.equal(missing.published,undefined);
+  // A withheld draft must not evict the user's existing private turn.
+  assert.equal(missing.captured,1);
+  reviewed=true;
   cutoff=true;
   const [bad]=await run();
   assert.equal(bad.route.roles,false);

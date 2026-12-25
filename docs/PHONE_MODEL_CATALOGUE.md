@@ -2,6 +2,18 @@
 
 **[automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** Record each independent service, requested and returned models, date, region, verified free API access, retention, zero-spend controls, remaining allowance when known, language and task quality, speech latency and recovery. Count OpenRouter as one integration even when its returned model changes. The local scores below evaluate fallback engines.
 
+## Independent review of revision 179
+
+**Priority evidence still missing.** No live provider inference, audible physical Android answer or PC-off acceptance was established. The production grade catalogue is empty. The verified revision 178 review builds match the revision 179 production sources. Use [live online intelligence](INTELLIGENCE.md#live-online-intelligence) as the next deliverable.
+
+| Independent PC check | Result | Interpretation |
+| --- | --- | --- |
+| Six pairs of synthetic replies evaluated with the local reviewer | Permitted replies accepted rose from 4/6 to 5/6 against revision 171. Conflicting replies accepted fell from 5/6 to 1/6. | The reviewer still permitted a live map for an offline request and rejected a useful alternative. Several correct blocks had incorrect reasons. This measures review, not online generation. |
+| Eight isolated Qwen3 4B conversations | Four captions, three factually useful. None of the three practical Hinglish advice requests yielded usable advice. | One unusable answer passed. A correct explicit event update came through in English. Two indirect corrections failed. |
+| Four compound requests | Three complete plans with local inference, zero without it. Both private drafts survived the cold timeout. | PC load took about 61 seconds and first decode about 18 seconds. The first plan missed its deadline. Separate warm throughput from readiness and actual effects. |
+
+The focused verification passed 382 JavaScript checks, 13 Python checks and TypeScript. Use these examples for regression only. Hold out new public prompts for comparing candidate models. Record observed model, consent, confirmed cost status, usefulness, register, latency and spoken result without raw personal data. Never convert this host panel into production listener grades.
+
 ## Independent review of revision 171
 
 The independent PC review used Qwen3 4B through isolated app handlers. Its typed inputs, model output and accepted captions cannot establish live service quality or audible Android delivery. Keep these exposed cases as regressions and use new material for qualification.

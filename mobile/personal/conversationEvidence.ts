@@ -71,16 +71,26 @@ const contains=(source:string,part:string)=>!!wordsOnly(part)&&(' '+wordsOnly(so
 // Polarity belongs to the source span. A noun can be quoted verbatim
 // and still be the object the speaker just withdrew. Rejected operands
 // are never offered as affirmative evidence, even after a script switch.
-// Compare explicit exclusions occurrence by occurrence. A model may
-// endorse a forbidden resource even after correctly restating its absence.
-// This guard can only veto prose. It never assigns a task or an action.
+// Surface evidence for local verification, never a list of translated
+// resources or a grant to act. Keep all clauses: an alternative in the
+// first clause does not excuse a conflicting step in a later one.
+export function restrictionEvidence(text:string){
+  const clauses=text.normalize('NFC').split(/(?<=[.!?;।])\s+|\n+/u);
+  return clauses.filter(s=>/(?:^|[^\p{L}\p{M}])(?:without|avoid|except|excluding|unavailable|cannot|can['’]t|no|not|don['’]t|never|bina|bagair|mat|nahi[n]?|बिना|बगैर|मत|नहीं)(?![\p{L}\p{M}])/iu.test(s));
+}
+
+export const methodReview=[
+  'Compare the actions recommended in the answer with what the user ruled out. Interpret both in English, including translations from Hindi and Roman Hindi.',
+  'methods: compatible when the solution uses only permitted alternatives. Merely mentioning a restriction, quoting it or saying something is unnecessary is compatible. conflict if following ANY step uses an excluded method, even indirectly or later. unclear if ambiguous.',
+].join(' ');
+
 export function conflictsWithExclusion(request:string,reply:string){
   const tokens=(s:string)=>s.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+|[.,;!?।]/gu)??[];
   const excluded=(words:string[],index:number)=>{
     const before=words.slice(Math.max(0,index-4),index).join(' ');
     const after=words.slice(index+1,index+4).join(' ');
-    const prefix=/(?:^| )(?:without|bina|बिना)(?: (?:using|any|a|an|the|my|kisi|किसी)){0,3}$/u;
-    return prefix.test(before)||/^(?:ke bina|के बिना)(?: |$)/u.test(after);
+    return /(?:^| )(?:without|bina|bagair|बिना|बगैर)(?: (?:using|any|a|an|the|my|kisi|किसी)){0,3}$/u.test(before)||
+      /^(?:ke bina|के बिना|ke bagair|के बगैर)(?: |$)/u.test(after);
   };
   const words=tokens(request);
   const denied=new Set(words.filter((word,i)=>word.length>1&&excluded(words,i)&&
@@ -89,11 +99,22 @@ export function conflictsWithExclusion(request:string,reply:string){
   const proposed=tokens(reply);
   return proposed.some((word,i)=>{
     if(!denied.has(word)||excluded(proposed,i))return false;
-    // A direct negative mention is not an instruction to use it.
-    const before=proposed.slice(Math.max(i-3,0),i).join(' ');
-    const after=proposed.slice(i+1,i+4).join(' ');
-    return !/(?:^| )(?:avoid|skip|no|not use)(?: (?:the|a|an|any))?$/u.test(before)&&
-      !/^(?:\p{L}+\s+)?(?:mat|मत|नहीं|nahi|nahin)(?: |$)/u.test(after);
+    const before=proposed.slice(Math.max(i-5,0),i).join(' ');
+    // Walk only a contiguous phrase shared by request and answer. Never
+    // skip across punctuation or use a later denial for a different noun.
+    let end=i;
+    for(const [j,token] of words.entries()){
+      if(token!==word||!excluded(words,j))continue;
+      let n=1;
+      while(n<6&&proposed[i+n]===words[j+n]&&words[j+n]&&/^[\p{L}\p{M}\p{N}]+$/u.test(words[j+n]))n++;
+      end=Math.max(end,i+n-1);
+    }
+    const after=proposed.slice(end+1,end+7).join(' ');
+    // Negation attaches to this mention, not to the rest of the answer.
+    // A contrastive mention still goes to the bilingual model check.
+    if(/(?:^| )(?:avoid|skip|no|not use|no need for|do not need|don t need|no need to use)(?: (?:the|a|an|any))?$/u.test(before)||
+       /^(?:(?:is|are|will be) (?:unnecessary|not (?:necessary|required|needed))|(?:isn|aren) t (?:necessary|required|needed)|(?:ki|ka|की|का) [\p{L}\p{M}]+ (?:nahi[n]?|नहीं)|(?:[\p{L}\p{M}]+ )?(?:mat|मत|नहीं|nahi[n]?))(?: |$)/u.test(after))return false;
+    return true;
   });
 }
 
@@ -376,12 +397,19 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
     (start>questioned[i-1]+1||wordsOnly(terms[start])!==wordsOnly(terms[questioned[i-1]])));
   const ambiguous=aliasCollision||explicit.length===0&&!self&&!candidateHeads.some(h=>contains(question,h))&&refersToSomeone(question)&&
     (named.length>1||new Set(heads.map(h=>h[0]).filter(Boolean)).size>1);
+  // Pronouns can narrow a question to an actor, not to the most
+  // recent event. All possible people in this authorized window must
+  // agree, including anyone introduced during an undated aside.
+  const implied=!ambiguous&&!speaker&&!explicit.length&&interrogative&&refersToSomeone(question)&&
+    named.length===1&&candidateHeads.every(head=>wordsOnly(head)===wordsOnly(named[0]))&&
+    turns.some((turn,i)=>subjects[i]===named[0]&&calendar?.(turn.text).length===1)?named[0]:undefined;
+  const addresses=(actor:string)=>mentionsParticipant(question,actor)||actor===implied;
   const modes=purpose==='recall'?['recall','unclear']:interrogative?['recall','dialogue','unclear']:['dialogue','update','recall','unclear'];
   const fields:Record<string,{type:string;enum:string[]}>={mode:{type:'string',enum:modes}};
   // A possessive in the question can also refer to a thing owned by
   // the listener. Resolve its role together with the source clauses.
   const askActor=!self&&(!speaker||candidateHeads.length>0||named.length>0);
-  if(askActor)fields.actor={type:'string',enum:[...new Set(actorChoices)]};
+  if(askActor)fields.actor={type:'string',enum:implied?[implied]:[...new Set(actorChoices)]};
   // A date on another plan cannot extend this event without
   // a revision link back to the original source.
   // Use the event pointer also for a single dated third-party
@@ -394,7 +422,7 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
     const key='s'+(i+1);
     const excluded=excludedOperands(source.text);
     // Bound grammar growth independently of the generation context.
-    const grammatical=/^(?:i|my|mine|me|our|we|the|a|an|it|to|for|on|instead|rather|of|than|not|same|day|din|unchanged|change|changed|nahi[n]?|badle|bajay|jagah|main|mera|meri|mere|mai|maine|ko|ki|hai|hain|मैं|हम|मुझे|मेरा|मेरी|मेरे|अब|की|का|के|को|पर|में|दिन|वही|नहीं|जगह|बदले|बजाय|ही|है|हैं|और)$/iu;
+    const grammatical=/^(?:i|my|mine|me|our|we|the|a|an|it|to|for|on|now|ab|instead|rather|of|than|not|same|day|din|unchanged|change|changed|nahi[n]?|badle|bajay|jagah|main|mera|meri|mere|mai|maine|ko|ki|hai|hain|मैं|हम|मुझे|मेरा|मेरी|मेरे|अब|की|का|के|को|पर|में|दिन|वही|नहीं|जगह|बदले|बजाय|ही|है|हैं|और)$/iu;
     const subject=subjects[i];
     const who='owner'+(i+1);
     if(heads[i].length)fields[who]={type:'string',enum:['listener',...new Set(heads[i])]};
@@ -679,7 +707,7 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
     // source as the answer. Preserve an unresolved option when the
     // user asks about details absent from the selected event.
     const matching=entries.flatMap(({source,key},i)=>roleSpans[i].participant&&
-      mentionsParticipant(question,roleSpans[i].participant!)&&contains(source.text,roleSpans[i].participant!)?[key]:[]);
+      addresses(roleSpans[i].participant!)&&contains(source.text,roleSpans[i].participant!)?[key]:[]);
     const scoped=matching.length&&!self?choices.filter(c=>matching.includes(options.get(c)!.event)):choices;
     const owners=new Set(matching.map(k=>roleSpans[Number(k.slice(1))-1].participant));
     if(askActor&&!self&&owners.size===1&&matching.length){
@@ -693,7 +721,7 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
   // about the day cannot silently choose between independent activities.
   const addressed=entries.flatMap(({key,source},i)=>{
     const who=roleSpans[i].participant;
-    if(!who||!mentionsParticipant(question,who)||!calendar?.(source.text).length)return [];
+    if(!who||!addresses(who)||!calendar?.(source.text).length)return [];
     const objects=[...options.values()].filter(o=>o.event===key);
     if(!objects.length)return [];
     return [{who,alias:roleSpans[i].alias,index:i,
@@ -713,7 +741,7 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
     if(!calendar||!links||alternatives.size||!askActor||fields.actor.enum.length!==1||
        !interrogative||ambiguous||replacements.size||rescheduled.size)return;
     const owner=fields.actor.enum[0];
-    if(owner==='listener'||!mentionsParticipant(question,owner))return;
+    if(owner==='listener'||!addresses(owner))return;
     const origins=entries.flatMap(({key,source},index)=>{
       if(!contains(source.text,owner)||calendar(source.text).length!==1)return [];
       const items=[...options.values()].filter(o=>o.event===key);
@@ -1054,7 +1082,7 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
   // source available to the private evidence selector even when the
   // earlier planner proposed new advice. A tie is not a selection.
   const objectLink=interrogative&&identified.length>0;
-  const listenerLink=alternatives.size>0||implicitPlan||objectLink||self&&interrogative&&entries.some(({source,subject},i)=>{
+  const listenerLink=!!implied||alternatives.size>0||implicitPlan||objectLink||self&&interrogative&&entries.some(({source,subject},i)=>{
     if(subject!=='listener'||roleSpans[i].relative||!calendar?.(source.text).length)return false;
     const {predicate,groups}=roleSpans[i];
     return !!predicate&&contains(question,predicate)||

@@ -1,6 +1,6 @@
 # Natural conversation and implied requests
 
-**[automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** Follow [ROUTE-25–27](INTELLIGENCE.md#multilingual-reasoning-and-voice-delivery). Keep factual reports, practical advice and requests for action distinct. Resolve what the speaker wants and excludes even across code switching. Check whether a proposed method uses the forbidden resource or explicitly avoids it. Preserve concise facts and practical alternatives. Test indirect references to two people and a changed date after another topic. Score useful Roman Hinglish separately from accurate English. No keyword tables or benchmark-specific replies.
+**[automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** First prove [live online intelligence](INTELLIGENCE.md#live-online-intelligence). Ask for practical advice in natural Roman Hinglish. Preserve the goal, register, speaker and exclusions through a correction. Compare what the provider generated with the final spoken answer. Keep an accurate short fact and require a usable method for advice. Test implicit dependencies, pronouns and revised events. Record fluent nonsense, translation, echo and unnecessary rejection separately.
 
 ## Voice-first execution
 

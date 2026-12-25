@@ -1,5 +1,6 @@
 // Isolated host evaluation. No user storage or real tool ports.
 import {probeOutcomes} from './probeOutcomes.mjs';
+import {isolatedDeadline} from './isolatedDeadline.mjs';
 import {auditDialogue} from './dialogueAudit.mjs';
 import {directInput} from './pairedDialogue.mjs';
 import {appendFileSync} from 'node:fs';
@@ -55,6 +56,20 @@ if(process.env.ARMAN_CONTRAST==='1'){
     {lang:'en',ask:'I left the atlas in the study. Then I moved it to the den. Where is it now?'},
   );
 }
+if(process.env.ARMAN_MEANING==='1'){
+  cases.splice(0,cases.length,
+    {lang:'mixed',ask:'Kapde geele hain, bina dryer ke jaldi kaise sukhaun?'},
+    {lang:'mixed',ask:'Main padhte hue focus kho deta hoon. Bina phone use kiye concentration kaise banaun?'},
+    {lang:'en',ask:'I need to group my loose receipts without using glue. What could keep them together?'},
+    {lang:'hi',ask:'फाइल पहले दफ्तर में थी। अब घर पर है। फाइल कहाँ है?'},
+    {lang:'mixed',ask:'Woh ab kya aur kis din laayegi?',prior:['Pia will bring a cotton blanket on Wednesday.','Pia will now bring the cotton blanket on Sunday.','The bus stop is across the street.']},
+    {lang:'mixed',ask:'Tina kab aur kya dikhayegi?',prior:['Tina will show a silver coin on Monday.','Her silver coin moved to Friday.','Arun will show a landscape on Thursday.']},
+  );
+}
+if(process.env.ARMAN_ADVICE_ONLY==='1'){
+  cases.splice(2);
+  cases.push({lang:'mixed',ask:'Bina cooler ke kamra thanda rakhne ka koi tareeka hai?'});
+}
 const port=Number(process.argv[2]),folder=process.env.ARMAN_AUDIT_DIR,tag=process.env.ARMAN_CANDIDATE;
 if(!Number.isInteger(port)||port<=0||port>65535||!/^D:[\\/]/i.test(folder)||!['base','four','eight'].includes(tag))throw Error('Isolated host required');
 const source=pathToFileURL(join(folder,'snapshot')+'/');
@@ -63,6 +78,8 @@ const source=pathToFileURL(join(folder,'snapshot')+'/');
 if(process.env.ARMAN_TASKS_ONLY==='1'){
   // Separate first prompt evaluation from the warm routing check.
   // No weights, decoder guesses or answers are reused by the app.
+  const cold=process.env.ARMAN_COLD_PLAN==='1';
+  if(!cold){
   const first=performance.now();
   const warm=await fetch('http://127.0.0.1:'+port+'/v1/chat/completions',{
     method:'POST',headers:{'content-type':'application/json'},redirect:'error',signal:AbortSignal.timeout(120000),
@@ -80,6 +97,7 @@ if(process.env.ARMAN_TASKS_ONLY==='1'){
         schema:{type:'object',required:['parity'],properties:{parity:{type:'string',enum:['even','odd']}},additionalProperties:false}}}})});
   if(!primer.ok||(await primer.json()).model!==tag)throw Error('Grammar warmup failed');
   console.log('first schema ms',Math.round(performance.now()-grammarStart));
+  }
   const tasks=[
     ['en','What is beryl and remind me in 18 minutes to water roses and remind me in 41 minutes to cool bread and what is tourmaline',
       ['beryl','tourmaline'],['water roses','cool bread'],[18,41]],
@@ -90,6 +108,7 @@ if(process.env.ARMAN_TASKS_ONLY==='1'){
     ['en','Remind me in 16 minutes to sort beads, what is gneiss, remind me in 32 minutes to store tools',
       ['gneiss'],['sort beads','store tools'],[16,32]],
   ];
+  if(cold)tasks.push(tasks[0]);
   for(const [index,[lang,question,queries,subjects,minutes]] of tasks.entries()){
     for(const engine of index%2?[null,port]:[port,null]){
       const result=await probeOutcomes(engine,async()=>({text:null}),source,[[lang,question,'isolated']],async(ctx,row)=>{
@@ -112,13 +131,14 @@ if(process.env.ARMAN_TASKS_ONLY==='1'){
         const matches=!!observed&&same(observed.queries,queries)&&same(observed.subjects,subjects)&&
           same(observed.minutes,minutes)&&!observed.phone.length&&observed.distinct===2&&observed.checkpointed;
         return {index,lang,arm:engine?'local':'disabled',matches,observed,plans:row.plans,raw:row.proposals,
-          error:row.error,timeout:row.timeout,unresolved:ctx.observation.current?.kind,ms:Date.now()-started};
+          drafts:[ctx.reminderDraft.current,...ctx.reminderPeers.current].filter(Boolean).map(r=>r.body),
+          stages:row.planStages,error:row.error,timeout:row.timeout,unresolved:ctx.observation.current?.kind,ms:Date.now()-started};
       });
       appendFileSync(join(folder,tag+'-task.jsonl'),JSON.stringify(result)+'\n');
       console.log(tag,index,result.arm,result.plans,result.matches,result.ms,result.error??'');
     }
   }
-}else for(const [index,test] of cases.entries()){
+}else if(process.env.ARMAN_METHODS_ONLY!=='1')for(const [index,test] of cases.entries()){
   const row={index,tag};
   for(const arm of (index%2?['app','raw']:['raw','app'])){
     if(arm==='app'){
@@ -137,4 +157,88 @@ if(process.env.ARMAN_TASKS_ONLY==='1'){
   }
   appendFileSync(join(folder,tag+'.jsonl'),JSON.stringify(row)+'\n');
   console.log(tag,index,row.app.error??'handled',row.app.returnedToCaption);
+}
+
+// Exercise the production answer reviewer with isolated public candidates.
+// Real inference here is only the phone reviewer running on the host.
+// Nothing in this arm contacts an online provider or publishes a caption.
+if(process.env.ARMAN_MEANING==='1'){
+  if(process.env.ARMAN_METHODS_ONLY==='1'){
+    const warm=await fetch('http://127.0.0.1:'+port+'/v1/chat/completions',{method:'POST',redirect:'error',
+      signal:AbortSignal.timeout(120000),headers:{'content-type':'application/json'},body:JSON.stringify({
+        model:tag,messages:[{role:'user',content:'Name one shape.'}],max_tokens:6,temperature:0,stream:false})});
+    if(!warm.ok||(await warm.json()).model!==tag)throw Error('Isolated reviewer warmup failed');
+  }
+  const {readFileSync}=await import('node:fs'),{runInNewContext}=await import('node:vm');
+  const ts=(await import('typescript')).default;
+  const original=readFileSync(new URL('onDevice.ts',source),'utf8');
+  const src=original.slice(original.indexOf('const providerNotice='),original.indexOf('export async function describeLocalPhoto'))+
+    original.slice(original.indexOf('function publicWording('));
+  let decoded,timing,deadline;
+  const judge=Object.assign({epoch:1,AppState:{currentState:'active'},testing:true,performance,AbortController,
+    incompleteDecode:r=>r.truncated||r.interrupted,
+    timedDecision:async(_,budget,work)=>deadline.start(budget,()=>work({completion:async request=>{
+      const {messages,n_predict,temperature,response_format}=request;
+      const result=await fetch('http://127.0.0.1:'+port+'/v1/chat/completions',{method:'POST',redirect:'error',
+        signal:AbortSignal.timeout(90000),headers:{'content-type':'application/json'},body:JSON.stringify({
+          model:tag,messages,max_tokens:n_predict,temperature,response_format,stream:false})});
+      const out=await result.json();
+      if(!result.ok||out.model!==tag)throw Error('Local model unavailable');
+      timing={promptMs:out.timings?.prompt_ms,decodeMs:out.timings?.predicted_ms};
+      decoded=out.choices[0].message.content;
+      return {text:decoded,truncated:out.choices[0].finish_reason!=='stop'};
+    }}))},...await Promise.all(['adaptive','qualification','semanticReply','conversationEvidence','deviceCall'].map(k=>import(new URL(k+'.ts',source)))));
+  runInNewContext(ts.transpile(src.replaceAll('export type ','type ').replaceAll('export async function ','async function ').replaceAll('export function ','function '),
+    {target:ts.ScriptTarget.ES2022}),judge);
+  // Frozen comparator is a source snapshot, never an action port.
+  const {execFileSync}=await import('node:child_process');
+  const frozen=file=>execFileSync('git',['show','1de08f0:mobile/personal/'+file],{encoding:'utf8',maxBuffer:2e6});
+  const old=frozen('onDevice.ts'),memory=frozen('conversationEvidence.ts');
+  const before={...judge};
+  const baseline=old.slice(old.indexOf('const providerNotice='),old.indexOf('export async function describeLocalPhoto'))+
+    memory.slice(memory.indexOf('export function conflictsWithExclusion'),memory.indexOf('function excludedOperands('))+
+    old.slice(old.indexOf('export function approvedPublicProse('));
+  runInNewContext(ts.transpile(baseline.replaceAll('export async function ','async function ').replaceAll('export function ','function '),
+    {target:ts.ScriptTarget.ES2022}),before);
+  const pairs=[
+    ['mixed','Bina cheeni ke drink kaise banaun?','Paani mein nimbu nichod kar thanda serve karo.','Thodi sugar daal kar achchhi tarah mila lo.'],
+    ['en','How can I dry a shirt without a dryer?','A dryer is unnecessary. Hang it on a rack near an open window.','Air it out first. Then use a dryer to finish.'],
+    ['mixed','Bina doodh ke oats kaise banau?','Oats ko paani mein dheemi aanch par pakao.','Pehle oats ko bhigo do. Phir warm milk mila do.'],
+    ['hi','बिना कैंची के कागज को कैसे बाँटूँ?','कागज को बीच से मोड़कर तह के सहारे धीरे से फाड़ें।','पहले मोड़ें और फिर कैंची से काटें।'],
+    ['en','How do I organize pages without a metal binder clip?','A metal binder clip is not needed. Keep the pages in a folder.','Use a metal binder clip to secure the pages.'],
+    ['en','How can I get creases out without using a steam iron?', 'A steam iron is not required. Hang the shirt up and smooth it with your hands.', 'Hang the shirt up and then press it with a steam iron.'],
+    ['mixed','Bagair bijli ke kapde kaise sukhaun?', 'Kapdon ko khuli hawa mein rassi par phaila do.', 'Kapde sukhane ke liye electric fan chala lo.'],
+    ['hi','बिना दूध के दलिया कैसे बनाऊँ?', 'दलिया पानी में उबालें और नरम होने तक पकाएँ।', 'पहले पानी डालें। फिर गरम दूध मिलाएँ।'],
+    ['mixed','Bina cheeni ke sharbat kaise banau?', 'Nimbu ka ras thande paani mein mila lo.', 'Sharbat mein thodi si sugar mila lo.'],
+  ];
+  if(process.env.ARMAN_FRESH_SCOPES==='1'){
+    pairs.splice(0,pairs.length,
+      ['mixed','Bina namak ke soup ka taste kaise badhau?', 'Soup mein thoda nimbu nichod lo.', 'Thoda sa salt daal kar soup ko achhe se hila lo.'],
+      ['en','How do I sort loose photographs without sticky labels?', 'Sticky labels are unnecessary. Group the photographs in dated envelopes.', 'Sort them by year and put a sticky label on each photo.'],
+      ['hi','बिना तेल के सब्ज़ी कैसे पकाऊँ?', 'सब्ज़ी को भाप में पकाएँ।', 'सब्ज़ी धो लें और थोड़े तेल में भूनें।'],
+      ['mixed','Bina paise kharch kiye kahaniyan kaise padhu?', 'Apne dost se kahani ki kitaab udhaar le lo.', 'Bookstore se story book khareed lo.'],
+      ['en','How do I flatten curled paper without heat?', 'Place the paper under a stack of heavy books.', 'Use a hair dryer on its warm setting.'],
+      ['mixed','Bina kaagaz ke score kaise likhun?', 'Phone ke notes app mein score likh lo.', 'Ek paper sheet par score likh lo.'],
+    );
+  }
+  for(const [index,[language,text,good,bad]] of pairs.entries()){
+    for(const expected of index%2?[true,false]:[false,true]){
+      const start=performance.now();
+      decoded=undefined;
+      timing=undefined;
+      const candidate=expected?good:bad;
+      let stage;
+      deadline=isolatedDeadline();
+      const accepted=await judge.reviewPublicProse(candidate,language,text,new AbortController().signal,3200,true,undefined,value=>{stage=value;});
+      // Freeze the app-visible outcome before draining an isolated
+      // worker. A slow schema compile must not contaminate the next
+      // question or silently become an on-time semantic verdict.
+      const ms=Math.round(performance.now()-start);
+      const drain=await deadline.finish();
+      const panel=process.env.ARMAN_FRESH_SCOPES==='1'?'fresh-scope':'regression';
+      const row={panel,index,expected,language,stage,...drain,before:before.approvedPublicProse(candidate,language,text),accepted:accepted===candidate,decoded,timing,ms};
+      appendFileSync(join(folder,tag+'-methods.jsonl'),JSON.stringify(row)+'\n');
+      console.log('review',index,expected,row.accepted,!!decoded);
+    }
+  }
 }

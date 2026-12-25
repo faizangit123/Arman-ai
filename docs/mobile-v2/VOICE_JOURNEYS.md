@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Give a restriction in Hindi and ask for an alternative in Roman Hinglish. Check that the spoken method actually respects it. Change one person’s event indirectly after a digression, start two reminders with research and interrupt one. Confirm the intended correction survives floating return without replay.
+Start with a spoken public request for advice, exclude a resource in Hinglish and correct one detail. Confirm the actual provider, first useful words and final method. Interrupt during floating return. Revoke access and confirm the next private turn stays local. Verify a corrected task and a separate pending draft survive an outage.
 
 Start with an overwhelmed speaker, ask about unfinished work and use available calendar evidence. Follow with a corrected plan after a digression. Then support concurrent document and travel work without losing conversational context.
 

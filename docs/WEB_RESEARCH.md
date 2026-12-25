@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Resolve supplied facts and permitted indirect references locally. Failed recall or missing purpose cannot authorize a lookup. When authorized, isolate public terms, compare current sources and honor exclusions across paraphrases. Preserve successful research if a sibling task fails. Separate provider inference, retrieval freshness and actual spoken evidence.
+Verify the online language model and live research independently. Give the model only authorized public terms and permitted evidence. Check actual page contents, freshness and conflicting sources before speaking a comparison. Keep private context and memory out of web queries. A failed pronoun resolution cannot authorize a public search. Preserve current results when another source fails.
 
 Compare current offers, alternatives, costs and conditions across relevant sources. Speak the practical differences, preserve uncertainty and hand off the exact chosen page to the floating companion. Recheck availability before commitment.
 

@@ -7,7 +7,7 @@ import {withdrawReview,deniedChannel,deniedRecovery} from './withdrawReview.ts';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
-import {answerScope,turnEvidence,conversationContext,localParticipant,resultPhase,withoutDialogue} from './conversationEvidence.ts';
+import {answerScope,turnEvidence,restrictionEvidence,conversationContext,localParticipant,resultPhase,withoutDialogue} from './conversationEvidence.ts';
 import * as edits from './reminderEdit.ts';
 import * as quantities from './allocation.ts';
 import * as meaning from './understanding.ts';
@@ -40,7 +40,7 @@ function conversation(){
   const noop=()=>{};
   const initial=reviseMission('Weather in Kochi tomorrow',undefined,undefined,'fixture','Pune',Date.now());
   const port={
-    ...reminders,reminderPeers:ref([]),uncheckedSchedule:ref(null),concurrentReview:ref(null),redrawReview:noop,timing:ref(null),correctionLease:ref(null),nextSpokenRequest:ref(''),...edits,...quantities,turnEvidence,conversationContext,localParticipant,independentCount,endOnlineSession:noop,readTools,semanticReads,proposeReadSpans,mixedReads,compoundPrompt,briefingField,groupRef:ref(null),allocationRef:ref(),chooseReadPlan:async()=>undefined,setPreviewRows:noop,
+    ...reminders,reminderPeers:ref([]),uncheckedSchedule:ref(null),concurrentReview:ref(null),redrawReview:noop,timing:ref(null),correctionLease:ref(null),nextSpokenRequest:ref(''),...edits,...quantities,turnEvidence,restrictionEvidence,conversationContext,localParticipant,independentCount,endOnlineSession:noop,readTools,semanticReads,proposeReadSpans,mixedReads,compoundPrompt,briefingField,groupRef:ref(null),allocationRef:ref(),chooseReadPlan:async()=>undefined,setPreviewRows:noop,
     ...meaning,forgetPublicContext:noop,discussionOnly,excludedLookup,quotedRequest,briefingReads,requestedReads,explicitBriefing,
     channelRun:ref(null),suggestedDevice:ref(null),proposedFact:ref(null),pendingReview:ref(null),eventReview:ref(null),eventDetails:ref(null),dictating:ref(false),
     reminderDraft:ref(null),blockedPhone:ref(null),awaitingContact:ref(null),checkingMessage:false,shownRoutine:ref(null),
@@ -1651,8 +1651,11 @@ test('explanations remain independent of a separate local read across scripts',a
 });
 test('a dependency warning cannot fall through to local or public execution',async()=>{
   const {port,answers}=conversation();
-  port.chooseReadPlan=async()=> 'clarify';
+  port.chooseReadPlan=async()=>undefined;
   port.runResearchGroup=port.runPhoneReads=port.decideTurn=()=>assert.fail('dependent plan');
+  await port.resolveQuestion('Tell me my next meeting and what is an eclipse');
+  assert.equal(answers.at(-1).kind,'clarification');
+  port.chooseReadPlan=async()=> 'clarify';
   await port.resolveQuestion('Tell me my next meeting and what is an eclipse');
   assert.equal(answers.at(-1).kind,'clarification');
   for(const q of ['मेरी मीटिंग और उसके बाद मुझे जवाब भेजो','My notes and what is its title','What is wind and also send my notes',
@@ -3485,6 +3488,32 @@ test('review target intersects shared subject terms with original positions afte
   assert.equal(reminders.reminderTarget('fourth',pending),rows[3]);
 });
 
+test('a late cold response cannot dispatch or resurrect drafts after stop or a new voice owner',async()=>{
+  const {text}=spokenGraph(['Remind me in 31 minutes to wash brushes','and what is basalt',
+    'and remind me in 44 minutes to close the shed'],['reminderReview','public','reminderReview']);
+  for(const decision of [undefined,'independent']){
+    for(const changed of ['stop','new turn','background']){
+      const {port}=conversation();
+      let resume,started;
+      const planning=new Promise(resolve=>{started=resolve;});
+      const effects=[];
+      Object.assign(port,{missionRef:ref(null),journal:ref([]),persistConversation:async()=>effects.push('write'),
+        onlineConversation:async()=>{effects.push('provider');},runResearchGroup:()=>effects.push('query'),
+        runPhoneReads:()=>effects.push('phone'),chooseReadPlan:async()=>new Promise(resolve=>{resume=resolve;started();})});
+      const answer=port.resolveQuestion(text);
+      await planning;
+      if(changed==='stop')port.webRun.current.abort();
+      if(changed==='new turn')port.handoffSequence.current++;
+      if(changed==='background')port.AppState.currentState='background';
+      resume(decision);
+      await answer;
+      assert.deepEqual(effects,[],changed);
+      assert.ok(!port.reminderDraft.current);
+      assert.deepEqual(port.reminderPeers.current,[]);
+    }
+  }
+});
+
 test('cold planner retains only verified local drafts, never treats explicit uncertainty as approval',async()=>{
   const {text}=spokenGraph(['Remind me in 34 minutes to check seedlings','and what is feldspar',
     'and remind me in 58 minutes to fold blankets'],['reminderReview','public','reminderReview']);
@@ -3527,5 +3556,22 @@ test('supplied correction stays scoped to the user turn on planner deferral and 
     assert.equal(await port.resolveQuestion(text),'लाल।');
     assert.equal(writes,1);
     assert.deepEqual(calls,[]);
+  }
+});
+
+test('an implied owner keeps a corrected date after an unrelated aside, without resolving competing people by recency',async()=>{
+  const {listenerRecall}=await import('./conversationEvidence.ts');
+  const days=text=>['Tuesday','Saturday'].flatMap((d,i)=>text.includes(d)?[i]:[]);
+  const now=Date.now(),question='Woh kis din kya dikhayegi?';
+  const rows=['Jaya will show a bronze statue on Tuesday.','Jaya will now show the bronze statue on Saturday.',
+    'The sky is cloudy.'].map((body,i)=>({body,at:now-30+i,validUntil:now-30+i+900000,role:'user',listenerScope:'fixture'}));
+  const select=data=>data?.select(JSON.stringify({mode:'recall',actor:'Jaya',choice:'s1 | bronze statue',changes:'s2',relation:'rescheduled'}),days,now);
+  const current=history=>listenerRecall(JSON.parse(JSON.stringify(history)),question,now,'recall',days);
+  const facts=select(current(rows));
+  assert.deepEqual(facts?.current.map(f=>f.value),['bronze statue','Saturday']);
+  assert.equal(facts.event.participant,'Jaya');
+  for(const altered of [rows.slice(2),[...rows.slice(0,2),{...rows[2],body:'Neha will show a doll on Tuesday.'}],
+    [...rows.slice(0,2),{...rows[2],listenerScope:'other'}],[{...rows[0],validUntil:now-1},...rows.slice(1)]]){
+    assert.equal(select(current(altered)),undefined);
   }
 });

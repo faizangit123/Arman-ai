@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Exercise practical Roman Hinglish and indirect recall at B01 and B05–B09. Run E07–E08 drafts alongside H05 research from cold start. Check stop, cancellation and G02–G03 floating recovery against the signed baseline and current build.
+Start with secure provider setup, B01 and B05–B09 for an actual online exchange. Verify the corrected answer and cancellation through G02–G03. Continue E07–E08 drafts and H05 research during an outage. Preserve the complete V6 board matrix.
 
 Start at the V6 ribbon and welcome, continue through B01 and B05–B09, then verify E07–E08 corrections, H05 sources and G02–G03 floating return. Continue across every pending board, including failures and accessible fallback states.
 

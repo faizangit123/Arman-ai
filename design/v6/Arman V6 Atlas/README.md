@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Review corrected facts, useful Hinglish advice, provider limits and two pending drafts on the approved boards. Compare a cold wait with a request for clarification. Keep stop accessible in both states.
+Compare the approved boards for an eligible online turn, first useful speech, correction, interrupted playback and local recovery. Keep provider details in settings. Validate that the voice control remains reachable during slow setup.
 
 Map everyday speech to the actual states of each board. Capture interruptions, partial results, ambiguity, recovery and external handoffs as well as successful answers.
 

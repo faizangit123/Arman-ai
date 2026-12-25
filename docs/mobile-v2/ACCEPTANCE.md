@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Exercise an excluded method in both languages, a safe negative mention and a useful alternative. Test indirect recall, a changed date and two private reminders during research. Compare cold and warm execution. Verify a real approved effect once after restart and an interrupted spoken correction on an eligible device.
+First trace an authorized live question through the actual Android voice handler. Verify provider identity, a useful Hinglish reply, synchronized captions and interruption. Repeat on the second approved service with a different public question. Check revocation, quota and offline recovery. Prove actual device effects separately from simulation.
 
 Follow a new multi-task request from microphone to evidence and spoken outcome. Change language and revise one part. Check person and object binding, negative constraints, actual tool effects and interruption. Count fluent speech separately from useful English fallbacks.
 

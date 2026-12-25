@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Preserve the current voice, event identity and pending draft across app changes. A clarification applies only to the affected task. Keep private memory off the overlay and retire old speech after interruption.
+Carry the active turn into the floating companion without resending the request. Keep the same voice and correction scope through an app change. Stop obsolete audio on revocation. Preserve private details on the phone.
 
 Keep the same personality, scoped memories and task in the full app and the floating companion. Preserve continuity through app changes and offer an accessible return when an overlay is unavailable.
 

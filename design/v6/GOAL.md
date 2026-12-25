@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Give a practical spoken answer in the requested register, preserve the user’s exclusions and distinguish related people and events. Keep independent progress visible through a cold start, correction or interruption without claiming an unverified effect.
+A person should hear an accurate, useful online reply in the chosen language without managing models mid-conversation. Keep the mascot present and interruptible. Make private mode, material failures and pending approvals clear while preserving the approved V6 design.
 
 A speaker can move from an informal question to several verified outcomes while the same animated companion listens and responds. Preserve voice-first access, a responsive V6 composition and optional touch or typing.
 

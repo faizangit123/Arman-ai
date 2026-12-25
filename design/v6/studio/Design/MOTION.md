@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep the companion responsive during initialization and planning. Start speech cues at actual playback. Distinguish waiting, clarification and a verified outcome. Never animate a cancelled turn or an unscheduled draft as success.
+Keep listening, network waiting and active speech visually distinct. The first network chunk may arrive before playback. Drive speech motion from heard timing and retire prior cues on interruption. Reserve completion motion for confirmed outcomes.
 
 Let touch guide gaze and actual listening, reasoning, speech and task outcomes guide reactions. Cancel obsolete motion with its turn. Keep useful feedback when animation is reduced.
 

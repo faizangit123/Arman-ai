@@ -156,7 +156,12 @@ def isolated_assets(names):
         if path in seen and (path.startswith("assets/") or path.startswith("lib/")):
             raise AssertionError("Duplicate runtime asset")
         seen.add(path)
-        if not path.startswith(("assets/", "res/raw/")):
+        # Diagnostic records include raw synthetic drafts and private
+        # model reasoning. Never ship them, even in a localized resource
+        # folder or a renamed top-level trace.
+        if path.endswith((".jsonl", ".ndjson", ".log")):
+            raise AssertionError("Diagnostic trace in review package")
+        if not path.startswith(("assets/", "res/raw/", "res/raw-")):
             continue
         parts = path.split("/")
         if ("verification" in parts or ".." in parts or

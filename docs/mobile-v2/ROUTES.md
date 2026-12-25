@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Separate an unresolved purpose from a request for public research. Do not repeat a tool pass to repair prose. Keep eligibility, uncertainty, timeout and revocation distinct. Use at most one authorized switch before publication and retain only validated pending drafts after planner failure.
+Resolve grants, free eligibility and capability before dispatch. Distinguish saved setup, real provider response, review failure, quota and phone recovery. Show one actionable reason when the selected service cannot answer. Do not repeat a tool call to fix wording or silently switch after publication.
 
 Use one model-led interpretation for ordinary speech, memory, live research and work. Keep read-only personal context separate from external operations. Route a task change to its existing owner and preserve other active tasks.
 

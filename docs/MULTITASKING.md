@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Measure first-plan latency and warm task planning independently. Keep versioned reminder drafts responsive while research runs. When the planner is unavailable preserve only validated private drafts. Treat an explicit request for clarification separately. Recheck the schedule before retry, cancel only the selected sibling and restore untouched tasks once. Compare enabled and disabled model paths. Verify actual effects independently from the proposed plan.
+Keep online conversation responsive while local planning starts. Give each task its own state, cancellation and receipt. Separate cold load and first plan from warm performance. On timeout retain validated drafts for review. An ambiguous plan cannot authorize public queries or writes. Verify corrections, partial failures and restart recovery without replaying a confirmed action. Keep independent read concurrency within device and provider budgets.
 
 Exercise a flight comparison, a presentation edit, an authorized message and a price lookup together. Change only the flight time by voice. Verify bounded concurrency, independent receipts, interruption, restart and an accurate spoken summary.
 

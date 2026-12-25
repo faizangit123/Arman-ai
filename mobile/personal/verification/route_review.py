@@ -205,11 +205,72 @@ def offline_pairs(rows):
     return output
 
 
+def service_stages(rows):
+    """Count partial, redacted attempts without requiring a second provider.
+
+    No paired grades are produced. A service which never delivered a caption
+    must still be visible in a breakdown of credential and transport failures.
+    Timings are cumulative from the same turn, not individual durations.
+    """
+    keys = ('request', 'firstContent', 'parsed', 'accepted', 'caption', 'playback', 'heard')
+    fields = {'service', 'language', 'task', 'access', 'cost', 'listener', 'stop', *keys}
+    failures = {'access', 'permission', 'transport', 'rate limit', 'cost', 'response format',
+                'incomplete stream', 'deadline', 'wording', 'incomplete', 'method', 'safety',
+                'usefulness', 'unavailable', 'interrupted', 'caption', 'audio', 'none'}
+    summary = {}
+    if type(rows) is not list or not 0 < len(rows) <= 1800:
+        raise ValueError
+    for row in rows:
+        if type(row) is not dict or set(row) != fields:
+            raise ValueError
+        service, language, task = row['service'], row['language'], row['task']
+        if (service not in ('workers', 'openrouter') or language not in ('mixed', 'en', 'hi')
+                or task not in ('conversation', 'reasoning', 'followup')
+                or row['access'] not in ('unavailable', 'authorized', 'declined')
+                or row['cost'] not in ('unknown', 'free-eligible', 'reported-zero')
+                or row['listener'] not in ('unobserved', 'heard', 'missed')
+                or row['stop'] not in failures):
+            raise ValueError
+        last = -1
+        for stage in keys:
+            ms = row[stage]
+            if ms is None:
+                continue
+            if type(ms) is not int or not last <= ms <= 300000 or ms < 0:
+                raise ValueError
+            last = ms
+        # Streaming timestamps may be absent on a completed nonstreaming
+        # response. Playback callbacks and a human observation are separate.
+        seen = {k for k in keys if row[k] is not None}
+        if (row['access'] != 'authorized' and (seen or row['stop'] not in ('permission', 'access'))
+                or seen and 'request' not in seen
+                or 'accepted' in seen and 'parsed' not in seen
+                or seen & {'caption', 'playback', 'heard'} and 'accepted' not in seen
+                or ('heard' in seen) != (row['listener'] == 'heard')
+                or row['stop'] == 'none' and 'accepted' not in seen
+                or row['stop'] in ('method', 'safety', 'usefulness', 'wording') and
+                    ('parsed' not in seen or 'accepted' in seen)
+                or row['cost'] == 'reported-zero' and 'request' not in seen):
+            raise ValueError
+        slot = summary.setdefault((service, language, task),
+            dict(service=service, language=language, task=task, attempts=0,
+                 stages=dict.fromkeys(keys, 0), cost={}, stop={}, listeners={}))
+        slot['attempts'] += 1
+        for k in seen:
+            slot['stages'][k] += 1
+        for group, key in (('cost', 'cost'), ('stop', 'stop'), ('listeners', 'listener')):
+            slot[group][row[key]] = slot[group].get(row[key], 0) + 1
+    return list(summary.values())
+
+
 if __name__ == '__main__':
     try:
         raw = sys.stdin.buffer.read(1000001)
         if len(raw) > 1000000:
             raise ValueError
+        if sys.argv[1:]==['--service-stages']:
+            print(json.dumps(service_stages(json.loads(raw)),indent=2))
+            raise SystemExit(0)
         if sys.argv[1:]==['--offline-pairs']:
             print(json.dumps(offline_pairs(json.loads(raw)),indent=2))
             raise SystemExit(0)

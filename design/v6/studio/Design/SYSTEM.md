@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Provide accessible text for provider limits, unrated selection, awaiting review and partial completion. Keep long Roman Hinglish captions and corrected times readable. Announce only the changed task after a correction.
+Use accessible provider readiness states, a disclosed public test, separate review and automatic choices, and a visible local-only option. Keep long bilingual captions legible. Avoid announcing account metadata or repeating progress during retries.
 
 Reserve one responsive mascot area and keep the central voice control accessible. Let generated captions wrap without hiding a critical control, payment boundary or pending correction.
 

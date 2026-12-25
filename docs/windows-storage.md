@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep SDKs, emulator state, caches, model files and redacted diagnostics on D. Reuse the verified revision 171 APKs as references and preserve separate cold and warm measurements. Keep credential material, private dialogue, weights and signed packages outside the public repository.
+Keep SDKs, models, emulator state, builds and redacted provider diagnostics on D. Use the revision 178 packages matching revision 179 production sources as the reference. Separate live, simulated and cold-start evidence. Do not save keys, private transcripts or account data in project logs. Exclude signed builds and weights from source control.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Preserve the 108, 116, 120 and 136 source snapshots, completed model diagnostics, dependencies, builds, SDK, emulator and caches on D. Reuse verified files and keep weights, local reports and signed artifacts outside the public repository.
 

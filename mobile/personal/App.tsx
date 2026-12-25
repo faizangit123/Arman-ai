@@ -135,7 +135,7 @@ import {actionReply, actions, proposedAction, type NextAction} from './nextActio
 import {meetingQuestion,meetingFollowUp, recognitionRetryDelay, voiceTurn, type VoiceMode} from './voiceTurns';
 import {checkScam, scamRequest} from './scam';
 import {ExpoSpeechRecognitionModule, useSpeechRecognitionEvent} from 'expo-speech-recognition';
-import {answerScope,turnEvidence,conversationContext,expiredTurn,localParticipant,resultPhase,withoutDialogue} from './conversationEvidence';
+import {answerScope,turnEvidence,restrictionEvidence,conversationContext,expiredTurn,localParticipant,resultPhase,withoutDialogue} from './conversationEvidence';
 import {Message, messages, openDatabase, readNoteCount, readNoteRows, remember,scheduleReminder} from './assistant';
 
 Notifications.setNotificationHandler({handleNotification:async()=>({
@@ -1004,6 +1004,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
           !reminderDraft.current&&!dictating.current&&!awaitingContact.current&&!proposedFact.current&&
           (!proposal||proposal.goal==='clarify'||proposal.goal==='chat'||proposal.goal==='phone'||
              proposal.goal==='research'&&!webTurn(question,undefined))){
+        // A declined registry suggestion supplies no conversational
+        // purpose. Keep the user evidence, not a speculative procedure.
+        if(!purpose)purpose='chat';
         const register=resolveRegister(question,proposal?.register);
         await selectTurnVoice(register);
         if(!same())return retire();
@@ -1038,7 +1041,10 @@ function Assistant({desk}:{desk?:TripDesk}) {
         await selectTurnVoice(resolveRegister(question));
         if(!same())return retire('Read plan');
         if(lookup&&!combined)return inspectCalendar(null,'summary');
-        if(!combined||decision==='clarify'||!candidate&&!flexible&&decision!==undefined&&decision!=='independent')return observed({kind:'clarification',field:'which checks can run independently'});
+        // A deterministic split is a candidate, never approval to
+        // perform private reads or export a topic on a planner timeout.
+        // Only recoverDrafts above can retain local-only work.
+        if(!combined||decision==='clarify'||!candidate&&!flexible&&decision!=='independent')return observed({kind:'clarification',field:'which checks can run independently'});
         if(groupRef.current?.rows.some(row=>!answered(row)))
           return observed({kind:'clarification',field:'whether to resume or clear unfinished research'});
         if(combined.document){
@@ -1298,6 +1304,12 @@ function Assistant({desk}:{desk?:TripDesk}) {
       // explanation into a web query via an older search fallback.
       if(deferred&&!proposal&&plan.goal==='chat'){
         if(!same())return retire();
+        // An explanation can defer a practical question. The unchanged
+        // utterance already passed the detached general-topic boundary.
+        // No further planning, history, export or action is permitted.
+        if(restrictionEvidence(question).length&&publicConversation(question,focus)&&
+           !requestedReads(question).length&&!briefingReads(question).length)
+          return await converse(register,true,true);
         return observed({kind:'clarification',field:'the intended question or action'});
       }
       if(plan.goal==='chat'&&(proposal||trip&&plan.reason==='stale scope'||discussionOnly(question))){

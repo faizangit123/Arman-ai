@@ -103,7 +103,7 @@ export function MobileEngine(){
     {onlineModes.includes(mode)&&status&&<>
       <Text style={{color:design.color.secondary}}>Account checks · {status.stages.preflightMs??'—'} ms · Consent · {status.stages.consentMs??'—'} ms</Text>
       {status.stages.attempts.map((attempt,i)=><Text key={i} style={{color:design.color.secondary}}>
-        {titles[attempt.service]} · Request +{attempt.requestMs??'—'} ms · First content +{attempt.contentMs??'—'} ms · Parsed +{attempt.parsedMs??'—'} ms{attempt.failure?' · Stopped at '+attempt.failure:' · Accepted +'+(attempt.acceptedMs??'—')+' ms'}
+        {titles[attempt.service]} · Request +{attempt.requestMs??'—'} ms · First content +{attempt.contentMs??'—'} ms · Parsed +{attempt.parsedMs??'—'} ms{attempt.review?' · Review '+attempt.review+' +'+attempt.reviewedMs+' ms':''}{attempt.failure?' · Stopped at '+attempt.failure:' · Accepted +'+(attempt.acceptedMs??'—')+' ms'}
       </Text>)}
       <Text style={{color:design.color.secondary}}>Android playback callbacks · Start +{status.stages.playbackMs??'—'} ms · {status.stages.interrupted?'Interrupted':'End +'+(status.stages.completedMs??'—')+' ms'}</Text>
     </>}

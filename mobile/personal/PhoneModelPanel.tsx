@@ -76,6 +76,10 @@ export function PhoneModelPanel(){
       {info.launches.slice(-3).map((row,index)=><Text key={index} style={d.muted}>
         {row.task} · {row.lang} · {row.state} · {row.selected?model(row.selected)[1]:'Selecting'} → {row.serving?model(row.serving)[1]:'Pending'} · {row.outcome}{'\n'}
         {Object.entries(row.times).map(([part,ms])=>part+' '+ms).join(' · ')}
+        {row.deadline?' · Deadline reached':''}
+        {row.plan&&'\nRead plan · '+row.plan.constraint+' · Format '+row.plan.formatMs+
+          (row.plan.firstTokenMs===undefined?'':' · First token '+row.plan.firstTokenMs)+' · Inference '+row.plan.elapsedMs+
+          ' · Prompt '+(row.plan.promptMs??'—')+' · Decode '+(row.plan.decodeMs??'—')}
       </Text>)}
       <Text style={d.muted}>Decoder includes validation. Playback timing is separate.</Text>
     </View>}

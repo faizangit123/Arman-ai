@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep stop available while a cold planner loads. A timeout may leave drafts awaiting review. A saved copy can remain available if a viewer declines. Surface each verified status and never reopen or rewrite automatically after interruption.
+Retain one active response across a provider wait, app handoff and floating return. Keep stop responsive. Explain a material switch to the phone without repeating delivered speech. Preserve pending approvals and completed effects separately.
 
 Give the single mascot responsive gaze, idle motion and context-appropriate reactions. Preserve speech and interruption on authorized floating handoffs. Show a payment handoff distinctly from a confirmed purchase.
 
