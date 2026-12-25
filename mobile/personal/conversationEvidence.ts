@@ -1,3 +1,4 @@
+export {spokenEmphasis} from './meaningCheck.ts';
 import {outboundLimits} from './deviceCall.ts';
 import type {Message} from './assistant';
 import type {Observation} from './semanticReply';
@@ -70,6 +71,32 @@ const contains=(source:string,part:string)=>!!wordsOnly(part)&&(' '+wordsOnly(so
 // Polarity belongs to the source span. A noun can be quoted verbatim
 // and still be the object the speaker just withdrew. Rejected operands
 // are never offered as affirmative evidence, even after a script switch.
+// Compare explicit exclusions occurrence by occurrence. A model may
+// endorse a forbidden resource even after correctly restating its absence.
+// This guard can only veto prose. It never assigns a task or an action.
+export function conflictsWithExclusion(request:string,reply:string){
+  const tokens=(s:string)=>s.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+|[.,;!?।]/gu)??[];
+  const excluded=(words:string[],index:number)=>{
+    const before=words.slice(Math.max(0,index-4),index).join(' ');
+    const after=words.slice(index+1,index+4).join(' ');
+    const prefix=/(?:^| )(?:without|bina|बिना)(?: (?:using|any|a|an|the|my|kisi|किसी)){0,3}$/u;
+    return prefix.test(before)||/^(?:ke bina|के बिना)(?: |$)/u.test(after);
+  };
+  const words=tokens(request);
+  const denied=new Set(words.filter((word,i)=>word.length>1&&excluded(words,i)&&
+    !/^(?:a|an|the|my|any|using|kisi|किसी|के|ke|ki|ka|की|का)$/u.test(word)));
+  if(!denied.size)return false;
+  const proposed=tokens(reply);
+  return proposed.some((word,i)=>{
+    if(!denied.has(word)||excluded(proposed,i))return false;
+    // A direct negative mention is not an instruction to use it.
+    const before=proposed.slice(Math.max(i-3,0),i).join(' ');
+    const after=proposed.slice(i+1,i+4).join(' ');
+    return !/(?:^| )(?:avoid|skip|no|not use)(?: (?:the|a|an|any))?$/u.test(before)&&
+      !/^(?:\p{L}+\s+)?(?:mat|मत|नहीं|nahi|nahin)(?: |$)/u.test(after);
+  });
+}
+
 function excludedOperands(text:string){
   const rejected=new Set<string>();
   const tokens=wordsOnly(text).split(' ');
@@ -102,6 +129,18 @@ function possibleHeads(text:string){
   const match=text.match(/(?:^|\s)(?:my|our|mera|mere|meri|मेरी|मेरा|मेरे|हमारा|हमारे|हमारी)\s+([\p{L}\p{M}-]+(?:\s+[\p{L}\p{M}-]+)?)/iu);
   return match?match[1].split(/\s/u).filter(w=>w.length>1&&!/^(?:is|are|was|will|hai|hain|है|हैं|को|ko)$/iu.test(w)):[];
 }
+// Bound only to this utterance. These spans are neither a journal
+// entry nor authority to read a device or send a query. The last
+// clause can still ask for a method or an unrelated live lookup.
+export function turnEvidence(text:string){
+  if(text.length>600||outboundLimits(text)||/["“”«»]/u.test(text))return;
+  const split=text.trim().split(/(?<=[.!।;；])\s+(?=\p{L})/u);
+  const question=split.pop()?.trim();
+  if(!question||!split.length||split.length>5||split.some(s=>/[?？]/u.test(s))||
+      !split.every(s=>(s.match(/[\p{L}\p{M}\p{N}]+/gu)?.length??0)>=2))return;
+  return {statements:split,question};
+}
+
 function sourceClauses(body:string){
   return body.split(/(?<=[.!।?？])\s+|\s*[;；]\s*|,?\s+(?:and|while|but|aur|और|जबकि|लेकिन)\s+(?=(?:my|i|our|we|he|she|main|mera|mere|meri|मैं|मेरी|मेरा|मेरे|वो|वह)\s)/iu)
     .map(s=>s.trim()).filter(s=>s&&!/[?？]/u.test(s));
@@ -396,7 +435,11 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
     const alias=appositions[i]??(at>0&&at===subjectIndex&&(finite===at+2||namedPredicate)&&
       /^\p{Lu}[\p{L}\p{M}-]+$/u.test(words[at+1])&&!calendar?.(words[at+1]).length?
       words[at+1]:undefined);
-    const predicateIndex=finite>=0?finite+1:namedPredicate?at+2:subjectIndex>=0?subjectIndex+1:
+    // A temporal adverb between an auxiliary and its main verb
+    // belongs to the revision, never to the requested object.
+    const verbalStart=finite>=0&&/^(?:now|already|still|instead)$/iu.test(words[finite+1]??'')&&
+      /^[a-z]{2,}$/iu.test(words[finite+2]??'')?finite+2:finite+1;
+    const predicateIndex=finite>=0?verbalStart:namedPredicate?at+2:subjectIndex>=0?subjectIndex+1:
       /^(?:i|we)$/iu.test(words[0])?1:-1;
     const verb=words[predicateIndex];
     const initialVerb=verb&&!/^(?:a|an|the)$/iu.test(verb)&&/^[a-z]+$/iu.test(verb)&&!calendar?.(verb).length&&
@@ -685,14 +728,18 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
           calendar(source.text)[0]===calendar(entries[index].source.text)[0])return [];
       const named=contains(source.text,owner)&&roleSpans[j].participant===owner;
       const possessive=!subject&&j===index+1&&refersToSomeone(words[0])&&
-        !heads[j].some(h=>!contains(object,h)&&!(h===words[0]&&refersToSomeone(h)))&&tokens(object).length>=2;
+        !heads[j].some(h=>!contains(object,h)&&!(h===words[0]&&refersToSomeone(h)))&&
+        (tokens(object).length>=2||tokens(object).length===1&&wordsOnly(words[1]??'')===wordsOnly(object)&&
+          entries.slice(0,j).filter(e=>contains(e.source.text,object)).length===1);
       if(!named&&!possessive)return [];
       if(named){
         // Both subjects are explicit. Match all role-bearing words,
         // not merely a salient noun shared by unrelated predicates.
         const frame=(i:number)=>entries[i].words.filter(w=>!calendar(w).length&&
+          !/^(?:a|an|the)$/iu.test(w)&&
           !/^(?:now|instead|ab|अब|अबकी)$/iu.test(w)).map(wordsOnly).join(' ');
-        const undated=(i:number)=>entries[i].words.filter(w=>!calendar(w).length).map(wordsOnly).join(' ');
+        const undated=(i:number)=>entries[i].words.filter(w=>!calendar(w).length&&
+          !/^(?:a|an|the)$/iu.test(w)).map(wordsOnly).join(' ');
         // Merely repeating the same activity with another date gives
         // no indication that the original occasion was withdrawn.
         if(frame(index)!==frame(j)||undated(index)===undated(j))return [];

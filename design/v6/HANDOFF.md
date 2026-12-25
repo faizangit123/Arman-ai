@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Report the source and APK revisions separately. Capture the first heard answer, caption, language, corrected task and verified outcomes. Keep physical listener, simulated callback and build evidence distinct when handing off a revision.
+Record revision 171 as the verified emulator baseline. Capture provider, actual language, first audible response, corrected reference and task receipt in the next device review. Separate host captions, emulator callbacks and physical listener results.
 
 Use the opening, a natural conversation, a corrected task and an external checkout as a continuous review. Link each visible state to live task progress and each speaking cue to current audio.
 

@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../../GOAL.md#product-vision)** · [Architecture](../../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Retain the approved character geometry and local gaze tracking. Keep touch response available during a cold model load. Retire obsolete mouth cues when a corrected answer takes playback ownership and preserve independent task state.
+Keep approved character geometry and local gaze behavior independent of model loading. Stop mouth cues on interruption. Preserve gaze when the active register changes, and prevent background tasks from taking playback ownership.
 
 Preserve the original character geometry, materials and expressions. Decouple gaze from response length and let playback timing drive speaking cues across languages and model changes.
 

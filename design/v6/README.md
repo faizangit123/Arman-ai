@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use one approved mascot and voice dock across providers. Preserve a useful corrected answer in speech and captions. Show independent reminder, document and handoff states in the existing activity surface. Keep provider details in settings.
+Preserve one mascot and voice dock through model selection and recovery. Favor a useful spoken response, accessible bilingual captions and independently reviewable task states. Keep provider diagnostics in settings and show only relevant partial outcomes.
 
 Use the original approved art and native components. Render current personal context and task outcomes dynamically. Keep examples and demonstration text out of the production conversation.
 

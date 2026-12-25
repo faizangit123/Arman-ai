@@ -135,7 +135,7 @@ import {actionReply, actions, proposedAction, type NextAction} from './nextActio
 import {meetingQuestion,meetingFollowUp, recognitionRetryDelay, voiceTurn, type VoiceMode} from './voiceTurns';
 import {checkScam, scamRequest} from './scam';
 import {ExpoSpeechRecognitionModule, useSpeechRecognitionEvent} from 'expo-speech-recognition';
-import {answerScope,conversationContext,expiredTurn,localParticipant,resultPhase,withoutDialogue} from './conversationEvidence';
+import {answerScope,turnEvidence,conversationContext,expiredTurn,localParticipant,resultPhase,withoutDialogue} from './conversationEvidence';
 import {Message, messages, openDatabase, readNoteCount, readNoteRows, remember,scheduleReminder} from './assistant';
 
 Notifications.setNotificationHandler({handleNotification:async()=>({
@@ -904,6 +904,10 @@ function Assistant({desk}:{desk?:TripDesk}) {
       const graph=!combined&&!candidate&&!lookup?semanticReads(question,mixed):undefined;
       let quantities=combined||lookup||candidate||graph?.boundReview?undefined:allocationPlan(question,prior);
       const flexible=quantities?undefined:graph;
+      const supplied=scope==='open'&&!trip&&!sheet&&!item&&!report&&!focus.listener?.length&&
+        !combined&&!candidate&&!lookup&&!quantities&&!flexible?.unresolved&&turnEvidence(question);
+      // Public advice still requires the whole passage to pass export checks.
+      // A model decision must precede any detached explanation.
       // Offer only a self-contained public utterance before starting
       // the local decoder. The provider gets neither the listener journal
       // nor a tool callback. Recheck ownership before and after TTS setup.
@@ -948,7 +952,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(!combined&&!candidate&&!lookup&&!prior&&!quantities&&!flexible?.unresolved&&
           !searchRef.current&&!pendingReview.current&&!blockedPhone.current&&!awaitingContact.current&&
           !suggestedDevice.current&&!reminderDraft.current&&!proposedFact.current&&!eventReview.current&&
-          !dictating.current&&generalExplanation(question,focus)){
+          !dictating.current&&!supplied&&generalExplanation(question,focus)){
         const register=resolveRegister(question);
         await selectTurnVoice(register);
         if(!same())return retire();
@@ -992,6 +996,19 @@ function Assistant({desk}:{desk?:TripDesk}) {
         restriction=proposal.restriction;
         need=proposal.need;
       }
+      // Preserve the whole supplied message when a registry suggestion
+      // cannot bind a real operation. Do not downgrade genuine reads,
+      // pending approvals or mixed tasks into a discussion.
+      if(supplied&&!requestedReads(question).length&&!briefingReads(question).length&&
+          !requestedDevice(question)&&!pendingReview.current&&!blockedPhone.current&&!eventReview.current&&
+          !reminderDraft.current&&!dictating.current&&!awaitingContact.current&&!proposedFact.current&&
+          (!proposal||proposal.goal==='clarify'||proposal.goal==='chat'||proposal.goal==='phone'||
+             proposal.goal==='research'&&!webTurn(question,undefined))){
+        const register=resolveRegister(question,proposal?.register);
+        await selectTurnVoice(register);
+        if(!same())return retire();
+        return await converse(register,false,true);
+      }
       // If a personal task reaches its specialist handler below, it
       // must not first be repurposed as an implicit public search.
       if(proposal?.goal.startsWith('goal.')||proposal?.goal.startsWith('device.')||proposal?.goal==='phone')
@@ -1013,6 +1030,10 @@ function Assistant({desk}:{desk?:TripDesk}) {
         const decision=request?await chooseReadPlan(question,request,token.signal):undefined;
         if(candidate)combined=candidate.select(decision);
         if(flexible)combined=flexible.select(decision);
+        if(flexible&&decision===undefined&&!combined&&!token.signal.aborted&&same()&&
+           !temporary&&!dictating.current&&!awaitingContact.current&&!suggestedDevice.current&&
+           !proposedFact.current&&!searchRef.current&&!eventReview.current&&!pendingReview.current)
+          combined=flexible.recoverDrafts();
         if(!same())return retire('Read plan');
         await selectTurnVoice(resolveRegister(question));
         if(!same())return retire('Read plan');
@@ -4928,10 +4949,10 @@ function Assistant({desk}:{desk?:TripDesk}) {
         return observed(fact);
       }
   }
-  async function reviewCopy(review:NonNullable<typeof workspaceSession.review>,save:boolean){
+  async function reviewCopy(review:NonNullable<typeof workspaceSession.review>,save:boolean,openViewer=review.viewer){
     const turn=handoffSequence.current;
     const current=()=>handoffSequence.current===turn&&!silenceReply.current&&AppState.currentState==='active';
-    const result=await companionTurn(workspaceSession,{workspace:save?'saveCopy':'discardCopy',review},
+    const result=await companionTurn(workspaceSession,{workspace:save?'saveCopy':'discardCopy',review,openViewer},
       locale==='en-IN-x-hinglish',current).catch(()=>undefined);
     redrawReview(n=>n+1);
     if(!current())return '';
@@ -4940,7 +4961,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     const fact=result.fact;
     event.current={task:'Workspace',outcome:fact.kind==='fileCopy'?'Copy checked':fact.kind==='failure'?fact.state:'Review closed'};
     const saved=workspaceSession.saved;
-    if(save&&review.viewer&&fact.kind==='fileCopy'&&saved&&saved.checksum===fact.receipt&&
+    if(save&&openViewer&&review.viewer&&fact.kind==='fileCopy'&&saved&&saved.checksum===fact.receipt&&
        workspaceSession.last===review.draft&&review.expires>Date.now()){
       const view=await companionTurn(workspaceSession,{workspace:'viewCopy',saved},false,current).catch(()=>undefined);
       redrawReview(n=>n+1);
@@ -6325,6 +6346,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
         <Text style={d.subtitle}>The original stays unchanged.</Text>
         <Button title={review.viewer?'Save copy and open in viewer':'Save copy'} disabled={busy||!!workspaceSession.uncertain}
           onPress={()=>{void run(()=>reviewCopy(review,true));}}/>
+        {review.viewer&&<Button title="Save copy only" disabled={busy||!!workspaceSession.uncertain}
+          onPress={()=>{void run(()=>reviewCopy(review,true,false));}}/>}
         <Button title="Discard edit" disabled={busy} onPress={()=>{void run(()=>reviewCopy(review,false));}}/>
       </View>)(workspaceSession.review)}
     {currentReminder&&reminderPeers.current.map(peer=><View key={peer.key} style={s.proposal}>

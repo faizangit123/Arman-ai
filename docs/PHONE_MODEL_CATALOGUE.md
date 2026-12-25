@@ -2,11 +2,38 @@
 
 **[automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** Record each independent service, requested and returned models, date, region, verified free API access, retention, zero-spend controls, remaining allowance when known, language and task quality, speech latency and recovery. Count OpenRouter as one integration even when its returned model changes. The local scores below evaluate fallback engines.
 
+## Independent review of revision 171
+
+The independent PC review used Qwen3 4B through isolated app handlers. Its typed inputs, model output and accepted captions cannot establish live service quality or audible Android delivery. Keep these exposed cases as regressions and use new material for qualification.
+
+| Check | Observed result | Remaining question |
+| --- | --- | --- |
+| Same five dialogue prompts | Three useful captions, up from one at revision 163. Corrected English and Hindi facts now passed. | Can the pipeline keep factual gains while handling advice and indirect recall? |
+| Six fresh conversations | Five factually useful captions. One correct memory answer switched from Hinglish to English. Neither the fresh nor the replayed practical advice case produced a usable answer. | Assess natural phrasing and useful methods separately from factual content. |
+| Simulated online replies | The coordinator accepted a forbidden ingredient expressed in the other language and rejected a useful alternative that explicitly said the excluded method was unnecessary. | Compare cross-language recommendation and negation on both paths. These were synthetic replies. |
+| Task planning | Five of six complete plans with Qwen enabled and zero of six with it disabled. First plan timed out near 15 seconds. Model load took about 61 seconds and first decode about 19 seconds on the PC. | A separate unavailable-planner simulation preserved both drafts. Verify the actual task lifecycle and device recovery. |
+
+The focused host run passed 398 JavaScript checks, nine Python checks and TypeScript. The two review APK hashes matched the revision 171 checkpoint. No physical phone, paid account, real notification or live provider result was involved. The reviewed catalogue stays empty pending matched physical evidence. Follow [the next evaluation](INTELLIGENCE.md#multilingual-reasoning-and-voice-delivery).
+
 ## Bundled model probe
 
 A direct, offline PC run with the bundled SmolLM2 360M Q4_K_M weights, temperature zero and short conversational prompts produced zero useful answers out of three. It attributed condensation to glass absorbing water. It repeated both Roman Hinglish questions about heat transfer and interview practice. This is a small raw-model diagnostic. It cannot establish full Android behavior, the quality of other models or live service performance.
 
 For ROUTE-09, compare the baseline with stronger candidates on the same unseen questions plus fresh corrections, explanations and practical advice. Report model identity, hardware, memory, cold start, time to audible speech, usefulness, echo rate and factual errors by language. Keep raw generation, app validation, actual playback and listener assessment distinct. Retain the baseline for resource-constrained recovery where useful. Never promote a candidate solely on size or a successful download.
+
+## Route 18 to 23 workstation comparison
+
+The synthetic six-turn set used one English correction, a Hindi location, a Roman Hindi choice, two mixed-language questions about different people's updated plans, and advice under a resource exclusion. The local GGUF harness checked the pinned file, model header and serving template. All three candidates ran sequentially through the same revision 166 snapshot and isolated ports. The direct output was separate from the app draft. The last column is a manual assessment of published captions.
+
+| Engine | Host load | Published | Useful |
+| --- | ---: | ---: | ---: |
+| SmolLM2 360M | 2.6 s | 0/6 | 0/6 |
+| Qwen3 4B | 46.9 s | 3/6 | 2/6 |
+| Qwen3 8B | 89.5 s | 2/6 | 2/6 |
+
+The 4B handler accepted a broken suggestion and withheld a correct Hindi answer. The 8B handler delivered the English and Hindi facts in 10.8 and 10.0 seconds. Its direct mixed-language answer preserved a named event that the app's evidence selector lost. Neither candidate delivered both updated events. The timings include host contention and do not estimate Android speech latency.
+
+After revising time and actor binding and the status check, the 4B replay on revision 169 published five captions. Four contained the right answer. One was a short mixed phrase and the longer corrected event was in English. The other corrected event missed delivery. The fifth caption recommended an excluded resource. The subsequent local and online guard rejected the recorded caption in isolation. The replay counts only as a regression check. Evidence on D under AV7-build/tmp/route150-2a1qf3h1 and route150-i0mbykmx. No Android audio, service acceptance or release rating follows from these runs.
 
 ## Independent review of revision 163
 

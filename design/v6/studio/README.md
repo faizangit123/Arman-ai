@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Review character continuity across cold startup, natural Hinglish, a corrected answer and an interrupted document handoff. Compare the rig with actual audible timing. Keep generated or simulated timings out of physical listener evidence.
+Compare the approved rig across warm and cold playback, Hindi and Roman Hinglish, indirect corrections and floating return. Record observed timing separately from simulation and verify interruption before treating a device journey as complete.
 
 Test the ribbon, idle movement, touch gaze, expressive speaking and floating transition with real generated audio. Keep animation reusable across unfamiliar phrases and task domains.
 

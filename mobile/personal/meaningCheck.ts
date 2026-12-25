@@ -8,6 +8,11 @@ const script={en:'English',hi:'Hindi',mixed:'Hinglish'} as const;
 // Hints describe the actual characters and inflection in the candidate,
 // independent of the requested locale or expected answer. These never
 // replace the review, and cannot authorize a statement about a past trip.
+// Formatting is never evidence. Remove paired inline emphasis only
+// around ordinary words. Keep numbers, operators and negation intact.
+export function spokenEmphasis(s:string){
+  return s.replace(/(?<![\p{L}\p{N}*])\*\*([\p{L}\p{M}]+(?: [\p{L}\p{M}]+){0,5})\*\*(?![\p{L}\p{N}*])/gu,'$1');
+}
 function grammarEvidence(sentence:string){
   const devanagari=/\p{Script=Devanagari}/u.test(sentence);
   const latin=/[a-z]/i.test(sentence);

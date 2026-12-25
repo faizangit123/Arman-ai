@@ -7,7 +7,7 @@ import {withdrawReview,deniedChannel,deniedRecovery} from './withdrawReview.ts';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
-import {answerScope,conversationContext,localParticipant,resultPhase,withoutDialogue} from './conversationEvidence.ts';
+import {answerScope,turnEvidence,conversationContext,localParticipant,resultPhase,withoutDialogue} from './conversationEvidence.ts';
 import * as edits from './reminderEdit.ts';
 import * as quantities from './allocation.ts';
 import * as meaning from './understanding.ts';
@@ -40,7 +40,7 @@ function conversation(){
   const noop=()=>{};
   const initial=reviseMission('Weather in Kochi tomorrow',undefined,undefined,'fixture','Pune',Date.now());
   const port={
-    ...reminders,reminderPeers:ref([]),uncheckedSchedule:ref(null),concurrentReview:ref(null),redrawReview:noop,timing:ref(null),correctionLease:ref(null),nextSpokenRequest:ref(''),...edits,...quantities,conversationContext,localParticipant,independentCount,endOnlineSession:noop,readTools,semanticReads,proposeReadSpans,mixedReads,compoundPrompt,briefingField,groupRef:ref(null),allocationRef:ref(),chooseReadPlan:async()=>undefined,setPreviewRows:noop,
+    ...reminders,reminderPeers:ref([]),uncheckedSchedule:ref(null),concurrentReview:ref(null),redrawReview:noop,timing:ref(null),correctionLease:ref(null),nextSpokenRequest:ref(''),...edits,...quantities,turnEvidence,conversationContext,localParticipant,independentCount,endOnlineSession:noop,readTools,semanticReads,proposeReadSpans,mixedReads,compoundPrompt,briefingField,groupRef:ref(null),allocationRef:ref(),chooseReadPlan:async()=>undefined,setPreviewRows:noop,
     ...meaning,forgetPublicContext:noop,discussionOnly,excludedLookup,quotedRequest,briefingReads,requestedReads,explicitBriefing,
     channelRun:ref(null),suggestedDevice:ref(null),proposedFact:ref(null),pendingReview:ref(null),eventReview:ref(null),eventDetails:ref(null),dictating:ref(false),
     reminderDraft:ref(null),blockedPhone:ref(null),awaitingContact:ref(null),checkingMessage:false,shownRoutine:ref(null),
@@ -3241,7 +3241,7 @@ test('parallel voice reviews retain identity across correction, restart, cancell
   assert.equal(queries.length,2);
 });
 
-test('a reviewed private edit and viewer remain separate from competing searches and a rejected handoff',async()=>{
+for(const handoff of [false,true])test('reviewed private edit and searches preserve separate viewer approval '+handoff,async()=>{
   const {port,answers}=conversation();
   const {raw,text,goals}=spokenGraph(['What is perlite','and in word Garden append Recheck fence',
     'then open the saved copy','and what is pumice'],['public','documentReview','viewer','public']);
@@ -3282,8 +3282,15 @@ test('a reviewed private edit and viewer remain separate from competing searches
   assert.equal((await approval.companionTurn(port.workspaceSession,'save here',false,()=>true)).fact.kind,'clarification');
   await port.reviewCopy({...review},true);
   assert.equal(calls.length,0);
-  await port.reviewCopy(review,true);
+  await port.reviewCopy(review,true,handoff);
   assert.equal(answers.at(-1).kind,'fileCopy');
+  if(!handoff){
+    assert.equal(port.workspaceSession.returned.viewer,'not requested');
+    await port.reviewCopy(review,true,true);
+    assert.deepEqual(calls.map(c=>c[1]),['verified:revise:Garden.docx']);
+    assert.equal(issued.length,2);
+    return;
+  }
   assert.equal(port.additional.current.at(-1).kind,'failure');
   await port.reviewCopy(review,true);
   assert.deepEqual(calls.map(c=>c[1]),['verified:revise:Garden.docx','reopen']);
@@ -3298,6 +3305,10 @@ test('repeated dated event needs explicit model resolution, keeps complete objec
   const days=s=>['monday','friday','मंगलवार','गुरुवार','सोमवार'].flatMap((d,i)=>s.toLowerCase().includes(d)?[i]:[]);
   const now=Date.now();
   for(const [ask,actor,object,day,...prior] of [
+    ['Shiv ab kya aur kab layega?','Shiv','silk scarf','Friday',
+      'Shiv will bring a silk scarf on Monday.','Shiv will now bring the silk scarf on Friday.','Drew will bring a tag on Monday.'],
+    ['Which day and what is Loa showing?','Loa','chart','Friday',
+      'Loa will show a chart on Monday.','Her chart moved to Friday.','Jean will show a map on Monday.'],
     ['Alok ki class kis din hai aur kis cheez ki?','Alok','sculpture class','Friday',
       'Alok has a sculpture class on Monday.','His sculpture class moved to Friday.','Nina has a piano class on Monday.'],
     ['नीला क्या कब लाएगी?','नीला','चादर','गुरुवार',
@@ -3472,4 +3483,49 @@ test('review target intersects shared subject terms with original positions afte
     assert.equal(reminders.reminderEditTurn(request,pending),undefined,request);
   assert.equal(reminders.reminderTarget('चौथी',pending),rows[3]);
   assert.equal(reminders.reminderTarget('fourth',pending),rows[3]);
+});
+
+test('cold planner retains only verified local drafts, never treats explicit uncertainty as approval',async()=>{
+  const {text}=spokenGraph(['Remind me in 34 minutes to check seedlings','and what is feldspar',
+    'and remind me in 58 minutes to fold blankets'],['reminderReview','public','reminderReview']);
+  for(const decision of [undefined,'clarify','invalid']){
+    const {port}=conversation();
+    let checkpoints=0;
+    Object.assign(port,{missionRef:ref(null),journal:ref([]),persistConversation:async()=>{checkpoints++;},
+      onlineConversation:()=>assert.fail('remote inference'),runResearchGroup:()=>assert.fail('query'),
+      runPhoneReads:()=>assert.fail('phone'),chooseReadPlan:async()=>decision});
+    await port.resolveQuestion(text);
+    if(decision!==undefined){
+      assert.equal(checkpoints,0);
+      assert.ok(!port.reminderDraft.current);
+      continue;
+    }
+    assert.equal(checkpoints,1);
+    assert.equal(port.reminderDraft.current.body,'check seedlings');
+    assert.equal(port.reminderPeers.current[0].body,'fold blankets');
+    assert.equal(port.additional.current.filter(x=>x.kind==='reminderReview').length,2);
+    assert.ok(port.additional.current.some(x=>x.kind==='clarification'&&x.field.endsWith('2')));
+  }
+});
+
+test('supplied correction stays scoped to the user turn on planner deferral and a failed registry suggestion',async()=>{
+  const text='मैंने पहले नीली टोपी चुनी। अब मैंने लाल टोपी चुनी है। मेरी टोपी किस रंग की है?';
+  for(const goal of [undefined,'clarify','phone','research']){
+    const {port,calls}=conversation();
+    let writes=0;
+    Object.assign(port,{missionRef:ref(null),resolveRegister:()=> 'hi',decideTurn:async()=>goal&&
+      ({goal,register:'hi',target:'',revision:'unbound'}),
+      onlineConversation:()=>assert.fail('personal online transfer'),
+      checkWeb:()=>assert.fail('unrequested search'),runPhoneReads:()=>assert.fail('unrequested phone read'),
+      localChat:async(q,history,callback,phoneOnly,control)=>{
+        assert.equal(q,text);
+        assert.equal(history.length,0);
+        assert.ok(phoneOnly&&control.current());
+        writes++;
+        return 'लाल।';
+      }});
+    assert.equal(await port.resolveQuestion(text),'लाल।');
+    assert.equal(writes,1);
+    assert.deepEqual(calls,[]);
+  }
 });

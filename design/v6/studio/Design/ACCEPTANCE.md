@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Check that a corrected bilingual answer is heard once and displayed in sync. Reject late caption and mouth events from prior turns. Repeat after interruption and while a second task finishes in the background.
+Check the first audible word, negation and correction against bilingual captions and mouth movement. Repeat after a cold start, cancellation and floating transition. Ignore late voice events and preserve gaze tracking.
 
 Verify one 3D character from welcome to home, responsive gaze in both surfaces, speech-synchronized motion and interruption. Include small screens, large text and reduced motion.
 

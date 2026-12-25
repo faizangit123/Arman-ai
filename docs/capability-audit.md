@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use the [revision 163 comparison](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-163). Track raw factual accuracy, supported answers rejected, incorrect replies accepted, useful captions and heard results independently. Report concurrent plans separately from scheduled reminders, saved document copies and accepted viewer handoffs. Keep live provider and physical speech status open pending direct evidence.
+Use the [revision 171 comparison](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-171). Keep replay and fresh results separate. Record accurate facts, practical advice, correct language, recalled fields and forbidden methods accepted. Separate completed plans from retained drafts and verified effects. Report actual accounts, physical speech and restart behavior only when observed, without personal identifiers.
 
 Track the breadth of the assistant through the evidence matrix below. Test each capability alongside a nearby conversational request that must have no external effect.
 

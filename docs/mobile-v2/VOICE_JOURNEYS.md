@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Correct a place or time in Hinglish, discuss another person and ask about the first event again. Verify that the spoken answer contains the right person, object and revised time. Add two reminders and a search, interrupt one, change its time and return from floating mode. Confirm only intended effects, including after restart.
+Give a restriction in Hindi and ask for an alternative in Roman Hinglish. Check that the spoken method actually respects it. Change one person’s event indirectly after a digression, start two reminders with research and interrupt one. Confirm the intended correction survives floating return without replay.
 
 Start with an overwhelmed speaker, ask about unfinished work and use available calendar evidence. Follow with a corrected plan after a digression. Then support concurrent document and travel work without losing conversational context.
 

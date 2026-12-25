@@ -1,7 +1,9 @@
 """Typed offline integration probe for a disposable review emulator.
 
 Requires a fresh empty pre-granted ArmanWorkspace, airplane mode with all
-networks disconnected, and a local Office viewer. No account or provider.
+networks disconnected, and a local Office viewer for the handoff path.
+Set ARMAN_COPY_ONLY=1 on a separate fresh boot to decline opening.
+No account or provider.
 Only the original synthetic document is pushed. The Android app must create
 the copy. No approval is replayed after an interrupted or uncertain result.
 """
@@ -77,7 +79,8 @@ def check(folder):
                        "-t", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
     viewers = {line.strip().split('/')[0] for line in candidates.splitlines()
                if re.fullmatch(r"[\w.]+/[\w.$]+", line.strip())}
-    if not viewers.difference({'android', package}):
+    copy_only = os.environ.get("ARMAN_COPY_ONLY") == "1"
+    if not copy_only and not viewers.difference({'android', package}):
         raise RuntimeError("No matching document viewer. No test file written.")
     install_release()
     reset_activity()
@@ -97,23 +100,31 @@ def check(folder):
         find(label, scroll=True, attempts=15)
     assert entries() == {source.name}
     offline()
-    reviewed_tap("Save copy and open in viewer")
+    reviewed_tap("Save copy only" if copy_only else "Save copy and open in viewer")
     target = "garden (updated).docx"
     end = time.monotonic() + 35
     while target not in entries() and time.monotonic() < end:
         time.sleep(1)
-    # The file could already exist while its stream is still being
-    # verified. Wait for the foreground viewer before reading it.
-    for _ in range(24):
-        activity = shell("dumpsys", "activity", "activities")
-        if foreground_viewer(activity, viewers):
-            break
-        time.sleep(.5)
+    # The directory entry alone cannot prove either a receipt or a handoff.
+    if target not in entries():
+        raise AssertionError("Copy not found. Inspect the folder without approving again.")
+    if copy_only:
+        find("Verified copy", scroll=True, attempts=20)
+        find("Saved separately", scroll=True, exact_text=True)
+        if foreground_viewer(shell("dumpsys", "activity", "activities"), viewers):
+            raise AssertionError("Unexpected viewer in the foreground")
     else:
-        raise AssertionError("No foreground viewer observed. Check the copy without approving again.")
-    start()
-    find("Verified copy", scroll=True, attempts=20)
-    find("Viewer launch accepted", scroll=True)
+        for _ in range(24):
+            activity = shell("dumpsys", "activity", "activities")
+            if foreground_viewer(activity, viewers):
+                break
+            time.sleep(.5)
+        else:
+            raise AssertionError("No foreground viewer observed. Check the copy without approving again.")
+        start()
+        find("Verified copy", scroll=True, attempts=20)
+        find("Viewer launch accepted", scroll=True)
+    offline()
     local = folder / "checked.docx"
     call("pull", workspace + "/" + target, str(local))
     paragraphs = Document(local).paragraphs
@@ -125,12 +136,15 @@ def check(folder):
     reset_activity()
     enter_keyboard_path()
     assert entries() == {source.name, target}
-    print("One verified disposable edit, Android viewer handoff and two pending reads. Typed input only.")
+    outcome = "copy-only receipt" if copy_only else "foreground viewer handoff"
+    print("One verified disposable edit,", outcome, "and two pending reads. Typed input only.")
 
 
 if __name__ == "__main__":
     if Path(tempfile.gettempdir()).drive.upper() != "D:":
         raise SystemExit("Use the D-drive environment")
     offline()
+    if os.environ.get("ARMAN_DISPOSABLE_WORKSPACE") != "1" or entries():
+        raise RuntimeError("Fresh disposable Android workspace required")
     with reduced_motion(), tempfile.TemporaryDirectory() as folder:
         check(Path(folder))

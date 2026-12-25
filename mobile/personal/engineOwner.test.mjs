@@ -1345,7 +1345,8 @@ test('a supported meaning cannot approve an English-only answer in a mixed turn'
   const stages=[];
   await assert.rejects(engine.state().localChat('Line dark kaise karun?',[],()=>assert.fail('wrong register'),
     true,undefined,'mixed',(stage,why)=>stages.push([stage,why])),/Unverified/);
-  assert.equal(stages.filter(([,why])=>why==='register').length,2);
+  assert.equal(stages.filter(([,why])=>why==='register').length,1);
+  assert.ok(stages.some(([,why])=>why==='unchanged repair'));
 });
 test('an exhausted verification budget releases the optional marker before allocating any context',async()=>{
   let now=0;
@@ -2698,7 +2699,7 @@ test('an extracted name still requires a complete current role binding',async()=
       if(fields?.verdict){
         checks++;
         assert.match(p.messages[1].content,/proposedValue/);
-        return JSON.stringify({method:'report',risk:'safe',verdict});
+        return JSON.stringify({method:'report',risk:'safe',verdict:verdict==='reversed'?'obsolete':verdict});
       }
       if(fields?.register)throw Error('A source name alone is not a language sample');
       return 'Renu.';
@@ -2714,4 +2715,58 @@ test('an extracted name still requires a complete current role binding',async()=
     }
     assert.ok(checks>=1);
   }
+});
+
+test('supplied facts survive planner deferral and keep temporal status separate from advice polarity',async()=>{
+  for(const [verdict,value] of [['supported','अब वह **छत** पर है।'],['obsolete','वह दुकान पर है।'],['constraint','अब वह छत पर नहीं है।']]){
+    let reviews=0;
+    const shown=[];
+    const phone=handset(p=>{
+      const fields=p.response_format?.json_schema.schema.properties;
+      if(fields?.verdict){
+        assert.ok(fields.verdict.enum.includes('obsolete'));
+        assert.equal(fields.verdict.enum.includes('reversed'),false);
+        const data=JSON.parse(p.messages[1].content);
+        assert.deepEqual(data.statements,['गीता पहले दुकान पर थी।','अब वह छत पर है।']);
+        assert.equal(data.question,'गीता अब कहाँ है?');
+        reviews++;
+        return JSON.stringify({verdict,method:'report',risk:'safe'});
+      }
+      return value;
+    });
+    const result=phone.state().localChat('गीता पहले दुकान पर थी। अब वह छत पर है। गीता अब कहाँ है?',[],
+      v=>shown.push(v),true,undefined,'hi');
+    if(verdict==='supported'){
+      assert.equal(await result,'अब वह छत पर है।');
+      assert.deepEqual(shown,['अब वह छत पर है।']);
+    }else{
+      await assert.rejects(result);
+      assert.deepEqual(shown,[]);
+    }
+    assert.equal(reviews,1);
+  }
+});
+
+test('explicit exclusions survive planner loss, a favorable model review and repeated positive mentions',async()=>{
+  for(const [question,forbidden,compatible] of [
+    ['How can I hang a sign without using nails?', 'Without nails, try clips or use nails.', 'Try clips instead.'],
+    ['Bina stapler ke pages kaise jodu?', 'Stapler lagana padega.', 'Paper clip laga sakte hain.'],
+    ['गोंद के बिना कागज कैसे जोड़ूँ?', 'गोंद लगाएँ।', 'क्लिप लगाएँ।'],
+    ['बिना गोंद के कैसे जोड़ूँ?', 'गोंद लगा लें।', 'बिना गोंद के क्लिप लगाएँ।'],
+  ]){
+    assert.ok(evidence.conflictsWithExclusion(question,forbidden));
+    assert.ok(!evidence.conflictsWithExclusion(question,compatible));
+  }
+  let generated=0;
+  const shown=[];
+  const phone=handset(p=>{
+    if(p.response_format)return JSON.stringify({method:'routine',risk:'safe',verdict:'supported'});
+    generated++;
+    return 'Use nails to hang the sign.';
+  });
+  const q='The sign fell. How can I hang it without nails?';
+  assert.equal(phone.state().approvedPublicProse('Use nails to hang the sign.','en',q),false);
+  await assert.rejects(phone.state().localChat(q,[],v=>shown.push(v),true,undefined,'en'));
+  assert.deepEqual(shown,[]);
+  assert.equal(generated,2);
 });

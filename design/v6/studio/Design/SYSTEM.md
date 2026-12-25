@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use accessible labels for an unrated route, limited offline capability, pending approval and partial completion. Keep the corrected subject and time legible at large text sizes. Avoid repeating unchanged task status through the screen reader.
+Provide accessible text for provider limits, unrated selection, awaiting review and partial completion. Keep long Roman Hinglish captions and corrected times readable. Announce only the changed task after a correction.
 
 Reserve one responsive mascot area and keep the central voice control accessible. Let generated captions wrap without hiding a critical control, payment boundary or pending correction.
 

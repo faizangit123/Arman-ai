@@ -321,3 +321,21 @@ test('coordinator consumes only scoped release reviews and keeps reported cost d
   assert.equal(await blocked.ask(),undefined);
   assert.equal(blocked.workers.length,0);
 });
+
+test('diagnostics distinguish transport gaps from invalid claims and never retain prose',async()=>{
+  for(const [timing,answer,failure] of [
+    ['duplicate','Air expands when heated.','incomplete stream'],
+    ['normal','I have sent the email.','answer review'],
+    ['normal','Air expands when heated.',undefined],
+  ]){
+    const a=session();
+    a.respond(id=>a.reply(id,answer,timing));
+    const response=await a.ask();
+    const status=a.bridge.lastRoute(),attempt=status.stages.attempts[0];
+    assert.equal(attempt.failure,failure);
+    assert.equal(!!response,!failure);
+    assert.equal(attempt.parsedMs!==undefined,timing==='normal');
+    assert.equal(attempt.acceptedMs!==undefined,!failure);
+    assert.equal(JSON.stringify(status).includes(answer),false);
+  }
+});

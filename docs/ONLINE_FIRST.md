@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep online intelligence primary for eligible conversations and live retrieval separate for changing facts. Exercise each authorized free service with fresh public prompts. Compare the provider result, app interpretation, retained response and first useful speech. Diagnose false rejection without bypassing permission or payment controls. Preserve bounded failover, local processing and no replay on reconnect.
+For [ROUTE-24](INTELLIGENCE.md#multilingual-reasoning-and-voice-delivery) exercise authorized free access to each service separately with fresh public English, Hindi and Hinglish requests. Diagnose eligibility, network, deadline, parsing, review and audible output separately. Record where useful meaning was lost. Never send a private correction or personal task history as a test. Keep retrieval permission separate, honor revocation and fall back locally without replay.
 
 The phone should reach public services directly with the PC off. Keep personal recall local. Treat live retrieval, hosted language inference and external actions as separate decisions. Preserve useful local work during outages and mark stale results clearly.
 

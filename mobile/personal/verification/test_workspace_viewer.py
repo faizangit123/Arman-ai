@@ -22,3 +22,21 @@ class ViewerWindow(unittest.TestCase):
                      "mResumedActivity: ActivityRecord{1 u10 org.example.writer/.Document t9}",
                      "lastPausedActivity=ActivityRecord{1 u0 org.example.writer/.Document t9}"]:
             self.assertFalse(current(line,viewers))
+
+
+class DraftCard(unittest.TestCase):
+    def test_alert_requires_the_exact_review_number_and_subject_in_one_card(self):
+        from xml.etree.ElementTree import fromstring
+        source=Path(__file__).resolve().parents[1]/"verify_parallel_drafts.py"
+        tree=ast.parse(source.read_text(encoding="utf8"))
+        tree.body=[item for item in tree.body if isinstance(item, ast.FunctionDef) and item.name=="alert_for"]
+        env={}
+        exec(compile(tree,str(source),"exec"),env)
+        card='<node><node package="demo" text="Review reminder 2"/><node package="demo" text="test"/><node package="demo" text="Alert · 17:00"/></node>'
+        def check(xml):
+            return env["alert_for"](fromstring(xml),"Review reminder 2","test","demo")
+        self.assertEqual(check(card),"Alert · 17:00")
+        for bad in [card.replace('demo','other'), card.replace('2','1'),card.replace('test','other'),
+                    '<root>'+card+card+'</root>']:
+            with self.assertRaises(AssertionError):
+                check(bad)

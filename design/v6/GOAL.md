@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep the assistant’s voice, gaze and identity continuous when the user corrects a fact or interrupts several tasks. Speak the latest supported answer once. Explain remaining approvals and failed handoffs clearly, without presenting a draft as complete.
+Give a practical spoken answer in the requested register, preserve the user’s exclusions and distinguish related people and events. Keep independent progress visible through a cold start, correction or interruption without claiming an unverified effect.
 
 A speaker can move from an informal question to several verified outcomes while the same animated companion listens and responds. Preserve voice-first access, a responsive V6 composition and optional touch or typing.
 

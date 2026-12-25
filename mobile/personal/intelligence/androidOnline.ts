@@ -5,7 +5,8 @@ import {bothMode,contextKey,planningKey,gemma,models,publicMemory,rankProviders,
 import {listenerReviews} from './reviewed';
 import {approvedPublicProse} from '../onDevice';
 
-type Attempt={service:Service;requestMs?:number;contentMs?:number;acceptedMs?:number};
+type Attempt={service:Service;requestMs?:number;contentMs?:number;parsedMs?:number;acceptedMs?:number;
+  failure?:'permission'|'transport'|'deadline'|'rate limit'|'incomplete stream'|'response format'|'answer review'|'access'|'cost'};
 type Stages={preflightMs?:number;consentMs?:number;attempts:Attempt[];playbackMs?:number;completedMs?:number;interrupted?:boolean};
 export type RoutePlayback={current:()=>boolean;started:()=>void;finish:(ok:boolean)=>void;watch:(stop:()=>void)=>()=>void};
 let playing:(()=>void)|undefined;
@@ -193,6 +194,14 @@ async function requestOnline(input:OnlineInput,planSize?:number){
         firstContent:()=>{if(active())attempt.contentMs??=elapsed();},
         planSize,workersModel:service==='workers'?gemma:undefined,approvedContext:context?.text,
         status:(state,model)=>{
+          if(!valid())return;
+          if(state==='received')attempt.parsedMs=elapsed();
+          else if(state==='rejected')attempt.failure='response format';
+          else if(state==='declined')attempt.failure='permission';
+          else if(state==='quota')attempt.failure='rate limit';
+          else if(state==='cost')attempt.failure='cost';
+          else if(state==='credentials')attempt.failure='access';
+          else if(state==='unavailable'||state==='offline')attempt.failure??='transport';
           if(state==='sending')begin=performance.now();
           if(temporary)failures.set(adapter.service,state);
           if(!retry||!temporary||state!=='unavailable'&&state!=='quota')report(state,model);
@@ -216,6 +225,7 @@ async function requestOnline(input:OnlineInput,planSize?:number){
           // The attempt deadline can expire while the native promise is still pending.
           // Never treat a broken stream or a cancelled owner as a retryable timeout.
           if(child.aborted&&active()&&!failed&&!count)temporary=true;
+          if(active())attempt.failure??=failed?'incomplete stream':count?'incomplete stream':'deadline';
           done();listener.remove();port.cancelGeneration(id);
         };
         const listener=DeviceEventEmitter.addListener('ArmanGenerationChunk',event=>{
@@ -236,7 +246,9 @@ async function requestOnline(input:OnlineInput,planSize?:number){
           if(child.aborted||!active())return {code:0};
           if(response.code===200){
             const n=response.chunks??0;
-            if(!Number.isSafeInteger(n)||n<1||n>65536||count>n||failed)return {code:502};
+            if(!Number.isSafeInteger(n)||n<1||n>65536||count>n||failed){
+              attempt.failure='incomplete stream';return {code:502};
+            }
             expectedChunks=n;
             if(count<n&&!child.aborted)await drained;
             if(count!==n||failed||child.aborted||!valid())return {code:502};
@@ -258,8 +270,14 @@ async function requestOnline(input:OnlineInput,planSize?:number){
         if(retry&&temporary)report('unavailable');
         return;
       }
-      if(planSize?!draft.order:!approvedPublicProse(draft.answer,language,text)){report('rejected');return;}
-      if(!active()||!review&&performance.now()>=deadline)return;
+      if(planSize?!draft.order:!approvedPublicProse(draft.answer,language,text)){
+        attempt.failure='answer review';
+        report('rejected',draft.model,draft.usage);return;
+      }
+      if(!active())return;
+      if(!review&&performance.now()>=deadline){
+        attempt.failure='deadline';report('unavailable',draft.model,draft.usage);return;
+      }
       recent.set(group(service),{latency:Math.round(performance.now()-begin),failures:0});
       attempt.acceptedMs=elapsed();
       report('online',draft.model,draft.usage);

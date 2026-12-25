@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Start at B01 and B05–B09 with a supported corrected fact and a nearby prohibited suggestion. Continue through two E07–E08 drafts alongside H05 research. Interrupt the G02–G03 handoff and check the surviving outcomes in both current Android editions.
+Exercise practical Roman Hinglish and indirect recall at B01 and B05–B09. Run E07–E08 drafts alongside H05 research from cold start. Check stop, cancellation and G02–G03 floating recovery against the signed baseline and current build.
 
 Start at the V6 ribbon and welcome, continue through B01 and B05–B09, then verify E07–E08 corrections, H05 sources and G02–G03 floating return. Continue across every pending board, including failures and accessible fallback states.
 

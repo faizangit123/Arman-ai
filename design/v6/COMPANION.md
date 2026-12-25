@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-A document copy can succeed while its viewer declines. Preserve the successful receipt and offer only the unfinished handoff. Keep private context and pending reminders scoped locally, and prevent duplicate writes when the companion returns.
+Keep stop available while a cold planner loads. A timeout may leave drafts awaiting review. A saved copy can remain available if a viewer declines. Surface each verified status and never reopen or rewrite automatically after interruption.
 
 Give the single mascot responsive gaze, idle motion and context-appropriate reactions. Preserve speech and interruption on authorized floating handoffs. Show a payment handoff distinctly from a confirmed purchase.
 

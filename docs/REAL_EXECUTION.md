@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Separate language checks from action authority. A correct factual reply needs evidence for its meaning. A proposed action also needs a validated target, current task version, permission and any required approval. Verify each outcome against the real system. Preserve successful writes if another step fails and never rerun them to repair narration.
+Interpret exclusions across languages before proposing a step. A statement that a method is unnecessary must never become a tool instruction. Independently validate the current target, authority and approval. Reconcile task receipts after interruption. Report a draft, a confirmed schedule, a saved copy and a viewer launch as separate outcomes. Preserve finished tasks while repairing narration.
 
 Match every effect to a requested outcome and current authority. Validate recipient and channel for delegated replies. Reopen saved documents, confirm schedules and check provider receipts. Retry safely after failure and preserve unrelated work.
 

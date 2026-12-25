@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Preserve the current speaker, correction and draft identity when switching surfaces. End outdated speech promptly, protect private history and show only the pending step after a partial handoff.
+Preserve the current voice, event identity and pending draft across app changes. A clarification applies only to the affected task. Keep private memory off the overlay and retire old speech after interruption.
 
 Keep the same personality, scoped memories and task in the full app and the floating companion. Preserve continuity through app changes and offer an accessible return when an overlay is unavailable.
 

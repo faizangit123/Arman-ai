@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use real speech onset for mouth motion and waiting poses during loading. A private repair, network event or background completion must not interrupt the active spoken response. Reserve completion motion for verified outcomes.
+Keep the companion responsive during initialization and planning. Start speech cues at actual playback. Distinguish waiting, clarification and a verified outcome. Never animate a cancelled turn or an unscheduled draft as success.
 
 Let touch guide gaze and actual listening, reasoning, speech and task outcomes guide reactions. Cancel obsolete motion with its turn. Keep useful feedback when animation is reduced.
 

@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Compare the same boards for a supported correction, a genuine ambiguity and partial completion. Use the current fact in the active caption and preserve the status of unrelated drafts. Check privacy and offline recovery without obscuring stop.
+Review corrected facts, useful Hinglish advice, provider limits and two pending drafts on the approved boards. Compare a cold wait with a request for clarification. Keep stop accessible in both states.
 
 Map everyday speech to the actual states of each board. Capture interruptions, partial results, ambiguity, recovery and external handoffs as well as successful answers.
 

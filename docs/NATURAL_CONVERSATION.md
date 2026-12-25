@@ -1,6 +1,6 @@
 # Natural conversation and implied requests
 
-**[automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** Apply [ROUTE-18–21](INTELLIGENCE.md#answer-quality-and-task-recovery). Determine whether the user supplied a fact, asked for recall, requested advice or authorized a task. For factual replies resolve the latest applicable subject, object and time before checking wording. Protect negation and exclusions. Avoid applying advice-specific reversal checks to a supported fact. Test natural Hinglish and Devanagari with corrections, pronouns, a digression and two similar events. Compare actual spoken meaning with the original request and record each false rejection.
+**[automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** Follow [ROUTE-25–27](INTELLIGENCE.md#multilingual-reasoning-and-voice-delivery). Keep factual reports, practical advice and requests for action distinct. Resolve what the speaker wants and excludes even across code switching. Check whether a proposed method uses the forbidden resource or explicitly avoids it. Preserve concise facts and practical alternatives. Test indirect references to two people and a changed date after another topic. Score useful Roman Hinglish separately from accurate English. No keyword tables or benchmark-specific replies.
 
 ## Voice-first execution
 

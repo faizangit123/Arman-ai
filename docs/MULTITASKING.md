@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Continue the existing multiple-draft path in [ROUTE-22](INTELLIGENCE.md#answer-quality-and-task-recovery). Reproduce cold clarification and compare with warm execution. Keep stop responsive during model loading. Preserve local task identifiers, original subject spans, time, ordering and approval on recovery. A correction or cancellation may affect only the intended draft. Verify surviving reminders against Android, reopen edited copies and report a declined viewer separately from a successful save.
+Measure first-plan latency and warm task planning independently. Keep versioned reminder drafts responsive while research runs. When the planner is unavailable preserve only validated private drafts. Treat an explicit request for clarification separately. Recheck the schedule before retry, cancel only the selected sibling and restore untouched tasks once. Compare enabled and disabled model paths. Verify actual effects independently from the proposed plan.
 
 Exercise a flight comparison, a presentation edit, an authorized message and a price lookup together. Change only the flight time by voice. Verify bounded concurrency, independent receipts, interruption, restart and an accurate spoken summary.
 

@@ -21,7 +21,7 @@ export function stageRevision(s:State,item:{draft:Creation;viewer:boolean},now=D
   s.review=review;s.pending=draft;s.until=review.expires;s.folder=undefined;
   return review;
 }
-export async function companionTurn(s:State,input:string|{workspace:'choose'|'forget'}|{workspace:'saveCopy'|'discardCopy';review:WorkspaceReview}|{workspace:'viewCopy';saved:NonNullable<State['saved']>},hinglish:boolean,current:()=>boolean):Promise<Result|undefined>{
+export async function companionTurn(s:State,input:string|{workspace:'choose'|'forget'}|{workspace:'saveCopy'|'discardCopy';review:WorkspaceReview;openViewer?:boolean}|{workspace:'viewCopy';saved:NonNullable<State['saved']>},hinglish:boolean,current:()=>boolean):Promise<Result|undefined>{
   const q=typeof input==='string'?input.trim():'',cmd=q.replace(/[.!?]+$/,'');
   if(s.busy||!current())return problem('interrupted');
   if((s.until??0)<Date.now()){s.returned=undefined;s.review=undefined;s.uncertainFolder=undefined;s.pending=undefined;s.last=undefined;s.folder=undefined;s.saved=undefined;s.uncertain=undefined}
@@ -194,7 +194,7 @@ export async function companionTurn(s:State,input:string|{workspace:'choose'|'fo
         }
         s.saved={tree,id,name:saved,checksum};s.last=d;
         s.returned=s.review?.draft===d?{saved:s.saved,folder,
-          viewer:s.review.viewer?'pending':'not requested',expires:s.review.expires}:undefined;
+          viewer:s.review.viewer&&control&&'review' in control&&control.openViewer!==false?'pending':'not requested',expires:s.review.expires}:undefined;
         s.review=undefined;
         s.pending=undefined;s.folder=destination;s.until=Date.now()+600000;
         return {fact:{kind:'fileCopy',name:saved,folder,receipt:checksum},details:[folder,saved]};

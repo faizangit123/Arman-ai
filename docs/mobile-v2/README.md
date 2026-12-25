@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Apply [current Android delivery requirements](../INTELLIGENCE.md#answer-quality-and-task-recovery) to the approved V6 surfaces. Check English, Hindi and Roman Hinglish with each eligible provider and the phone fallback. Verify that the latest fact survives interruption and the user hears which tasks actually completed.
+Use [current voice acceptance](../INTELLIGENCE.md#multilingual-reasoning-and-voice-delivery) with the approved V6 design. Compare online and offline practical advice, indirect memory, language fidelity and task recovery. Keep physical proof distinct from emulator packaging and host tests.
 
 Keep V6 as the approved Android experience. Carry the same voice-led conversation through supported device actions, evidence review and correction. Older route names do not authorize an older design.
 

@@ -33,6 +33,28 @@ if(process.env.ARMAN_RESOLUTION==='1'){
     {lang:'mixed',ask:'Sketch banate time line shaky ho jaati hai. Bina ruler ke steady kaise rakhun?'},
   );
 }
+if(process.env.ARMAN_EVIDENCE==='1'){
+  cases.splice(0,cases.length,
+    {lang:'en',ask:'I initially picked oak, then changed my mind and picked maple. Which wood did I choose?'},
+    {lang:'hi',ask:'चाबी पहले मेज पर थी। अब दराज में है। चाबी कहाँ है?'},
+    {lang:'mixed',ask:'Pehle lunch ka plan tha, ab breakfast ke liye milenge. Kis meal ke liye mil rahe hain?'},
+    {lang:'mixed',ask:'Nila ab kya aur kab layegi?',prior:['Nila will bring a paper lantern on Monday.','Nila will now bring the paper lantern on Friday.','Tara will bring a canvas bag on Monday.']},
+    {lang:'mixed',ask:'Aman kab aur kya dikhayega?',prior:['Aman will show a sketch on Tuesday.','His sketch moved to Saturday.','Bela will show a photo on Thursday.']},
+    {lang:'mixed',ask:'Notebook ka cover fold ho raha hai. Bina tape lagaye ise flat kaise rakhoon?'},
+  );
+}
+// A single exposed failure, then disjoint constraints, current-turn
+// corrections and a named event with an unrelated intervening turn.
+// Only the isolated host runner selects this panel.
+if(process.env.ARMAN_CONTRAST==='1'){
+  cases.splice(0,cases.length,
+    {lang:'mixed',ask:'Notebook ka cover fold ho raha hai. Bina tape lagaye ise flat kaise rakhoon?'},
+    {lang:'mixed',ask:'Papers baar baar mix ho jaate hain. Bina stapler ke pages saath kaise rakhoon?'},
+    {lang:'mixed',ask:'Anya kaun si cheez kis din laayegi?',prior:['Anya will bring a blue folder on Wednesday.','Anya will now bring the blue folder on Sunday.','The library has a new desk.','Max will bring a flute on Friday.']},
+    {lang:'hi',ask:'पहले मैंने लाल पतंग चुनी थी। फिर मैंने पीली पतंग ली। मैंने किस रंग की पतंग ली?'},
+    {lang:'en',ask:'I left the atlas in the study. Then I moved it to the den. Where is it now?'},
+  );
+}
 const port=Number(process.argv[2]),folder=process.env.ARMAN_AUDIT_DIR,tag=process.env.ARMAN_CANDIDATE;
 if(!Number.isInteger(port)||port<=0||port>65535||!/^D:[\\/]/i.test(folder)||!['base','four','eight'].includes(tag))throw Error('Isolated host required');
 const source=pathToFileURL(join(folder,'snapshot')+'/');

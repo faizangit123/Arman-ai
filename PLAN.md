@@ -8,7 +8,7 @@ Use the [product vision](GOAL.md#product-vision) as the acceptance target. Follo
 
 Follow [online and local AI](docs/INTELLIGENCE.md#online-and-local-ai). This replaces local-first sequencing. Work across phases when dependencies allow. Deliver [automatic provider and model selection](docs/INTELLIGENCE.md#automatic-provider-and-model-selection) through the ROUTE milestones below. Keep advancing the existing voice, memory and execution phases as the shared path becomes available. Carry unresolved role, constraint and correction issues through the new path. Keep the proven device boundary and fix the isolated replay imports before using disabled controls.
 
-**Current batch** Use [answer quality and task recovery](docs/INTELLIGENCE.md#answer-quality-and-task-recovery) and the [revision 163 comparison](docs/PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-163). Start ROUTE-18 with the false reversal and Hindi fact failures. Work on ROUTE-19–22 while provider access or hardware is pending. Refresh both packages for ROUTE-23 when production inputs are stable. Keep earlier open acceptance items.
+**Current batch** Follow [multilingual reasoning and voice delivery](docs/INTELLIGENCE.md#multilingual-reasoning-and-voice-delivery) and the [revision 171 evidence](docs/PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-171). Start the authorized online path and shared meaning checks together. Advance ROUTE-26–28 during provider or device waits. Reuse the revision 171 builds until production changes require a refresh. Keep ROUTE-01–23 open wherever evidence is missing.
 
 | Milestone | Implementation and acceptance |
 | --- | --- |
@@ -35,6 +35,12 @@ Follow [online and local AI](docs/INTELLIGENCE.md#online-and-local-ai). This rep
 | ROUTE-21 | Recover person, object and revised time across a digression and permitted restart. Ensure deletion, ambiguous cases and private sessions do not leak information. |
 | ROUTE-22 | Improve cold planning and partial recovery for concurrent research, reminders, document copies and viewer handoffs. Verify each effect once. |
 | ROUTE-23 | Rebuild both Android editions and verify the current source, physical speech, cancellation, captions, notification recovery and viewer results separately. |
+| ROUTE-24 | Verify both authorized free services independently. Identify the first lost or unusable answer and compare real delivered speech with the provider result. |
+| ROUTE-25 | Interpret exclusions and negation across languages. Reject a prohibited recommendation expressed differently and keep a useful alternative that mentions the restriction. |
+| ROUTE-26 | Produce practical, natural Roman Hinglish after ambiguous routing. Check meaning, fluency, constraints and delivery separately from caption count. |
+| ROUTE-27 | Recover the intended person, object and corrected date after indirect references and digressions. Verify ambiguity, deletion and permitted restart. |
+| ROUTE-28 | Reduce cold planning timeouts while preserving independent drafts, corrections, cancellation and once-only recovery of verified effects. |
+| ROUTE-29 | Verify spoken and floating Android journeys with the PC off. Keep emulator checks, physical playback and real notification or viewer evidence distinct. |
 
 | Phase | First observable result |
 | --- | --- |

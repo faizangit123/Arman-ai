@@ -361,6 +361,16 @@ export function semanticReads(input:string,mixed=false){
       if(raw==='independent')return adjudicate?select(candidate):undefined;
       return select(raw);
     },unresolved,localDiscussion,
+    // Model unavailability is distinct from a rejected decomposition.
+    // Preserve only the local draft portion of a fully validated split.
+    // No public terms, file writes or phone reads cross this boundary.
+    recoverDrafts:():ReadGraph|undefined=>{
+      if(!adjudicate||!review||!verified||!verified.review||!verified.reviews?.length||
+         verified.phone.length||verified.document||!closed||verified.reviews.some(d=>!d.at||d.at<=Date.now()))return;
+      const unresolved=closed.flatMap(({source},i)=>source==='reminderReview'?[]:[i+1]);
+      return {phone:[],group:{rows:[],selected:0},review:verified.review,reviews:verified.reviews,
+        ...unresolved.length?{unresolved}:{}};
+    },
     // Every private span has already been accounted for. Its time or
     // cell number cannot also be an operand in an unrelated calculation.
     boundReview:!!review||!!document};

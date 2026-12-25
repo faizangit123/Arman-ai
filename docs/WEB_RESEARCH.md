@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-A question about a fact supplied in the same turn or authorized memory should first resolve locally. A missing reference alone cannot authorize a public lookup. Keep same-turn details out of generated searches. For current facts isolate the public span, verify retrieved sources and disclose remaining uncertainty. Preserve independent results during corrections and partial failures.
+Resolve supplied facts and permitted indirect references locally. Failed recall or missing purpose cannot authorize a lookup. When authorized, isolate public terms, compare current sources and honor exclusions across paraphrases. Preserve successful research if a sibling task fails. Separate provider inference, retrieval freshness and actual spoken evidence.
 
 Compare current offers, alternatives, costs and conditions across relevant sources. Speak the practical differences, preserve uncertainty and hand off the exact chosen page to the floating companion. Recheck availability before commitment.
 
