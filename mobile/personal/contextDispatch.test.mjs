@@ -13,12 +13,12 @@ import * as meaning from './understanding.ts';
 import {discussionOnly,excludedLookup,quotedRequest} from './meaning.ts';
 import {briefingFacts,briefingScope} from './briefingFacts.ts';
 import * as reads from './readTask.ts';
-import {semanticReads,proposeReadSpans,mixedReads,compoundPrompt,answered,runGroup,groupProgress,waitingFor} from './researchGroup.ts';
+import {researchGroup,semanticReads,proposeReadSpans,mixedReads,compoundPrompt,answered,runGroup,groupProgress,waitingFor} from './researchGroup.ts';
 import {briefingField,readTools,briefingReads,requestedReads,explicitBriefing} from './devicePlan.ts';
 import {coordinate,missionExpired,restoreMission,reviseMission,missionCorrection} from './mission.ts';
 import {tripObservations} from './tripObservations.ts';
 import {planFacts,phoneClock,recentClock,checkedReply,replyPrompt} from './semanticReply.ts';
-import {webTurn,pageComparison,staleWeb,publicLink,sourceDispatch,keywords,readEvidence,restoreWeb,sameResearch} from './webResearch.ts';
+import {permitted as publicTerms,webTurn,pageComparison,staleWeb,publicLink,sourceDispatch,keywords,readEvidence,restoreWeb,sameResearch} from './webResearch.ts';
 import {speechExpiry,remainingReply} from './replyDelivery.ts';
 
 const source=readFileSync(new URL('./App.tsx',import.meta.url),'utf8');
@@ -40,7 +40,7 @@ function conversation(){
   const initial=reviseMission('Weather in Kochi tomorrow',undefined,undefined,'fixture','Pune',Date.now());
   const port={
     correctionLease:ref(null),nextSpokenRequest:ref(''),...edits,...quantities,conversationContext,localParticipant,independentCount,endOnlineSession:noop,readTools,semanticReads,proposeReadSpans,mixedReads,compoundPrompt,briefingField,groupRef:ref(null),allocationRef:ref(),chooseReadPlan:async()=>undefined,setPreviewRows:noop,
-    ...meaning,discussionOnly,excludedLookup,quotedRequest,briefingReads,requestedReads,explicitBriefing,
+    ...meaning,forgetPublicContext:noop,discussionOnly,excludedLookup,quotedRequest,briefingReads,requestedReads,explicitBriefing,
     channelRun:ref(null),suggestedDevice:ref(null),proposedFact:ref(null),pendingReview:ref(null),eventReview:ref(null),eventDetails:ref(null),dictating:ref(false),
     reminderDraft:ref(null),blockedPhone:ref(null),awaitingContact:ref(null),checkingMessage:false,shownRoutine:ref(null),
     shownMeetings:ref(null),offerRef:ref(null),temporary:false,photoUri:null,pickPhoto:false,searchRef:ref(null),
@@ -83,10 +83,22 @@ test('actual send path uses one vetted stream for journal, caption and return, p
   };
   select(syntax);
   assert.equal(blocks.length,1);
-  for(const scenario of ['public','muted','offline','quota','revoked']){
+  const {contextKey,bothMode,workersKey,gemma}=await import('./intelligence/routes.ts');
+  for(const scenario of ['public','muted','offline','quota','revoked','follow','switch','exhausted']){
     const {port,calls}=conversation();
     const remote=session(),stored=[],captions=[],noop=()=>{};
     const q='Why does warm air rise?';
+    const backup=[];
+    if(['switch','follow','exhausted'].includes(scenario)){
+      remote.storage.set('inference.mode',bothMode);
+      remote.storage.set(workersKey,JSON.stringify({account:'a'.repeat(32),token:'b'.repeat(40)}));
+      remote.native.workersGeneration=async(id,account,key,body)=>{
+        backup.push(JSON.parse(body));
+        return scenario==='exhausted'?{code:503}:remote.reply(id,'Heated air expands and becomes less dense.','normal',gemma);
+      };
+      if(scenario==='follow')remote.storage.set(contextKey,bothMode);
+      else remote.respond(()=>({code:429}));
+    }
     let local=0;
     Object.assign(port,{
       onlineConversation:remote.bridge.onlineConversation,selectedTurn:ref(),followTranscript:noop,journalingTurn:ref(true),
@@ -120,7 +132,8 @@ test('actual send path uses one vetted stream for journal, caption and return, p
       assert.ok(!stored.flat().some(m=>m.role==='model'));
       continue;
     }
-    const fallback=['offline','quota'].includes(scenario);
+    assert.equal(backup.length,Number(scenario==='switch'||scenario==='exhausted'));
+    const fallback=['offline','quota','exhausted'].includes(scenario);
     assert.equal(local,Number(fallback));
     assert.equal(remote.requests.length,scenario==='offline'?0:1);
     assert.equal(stored.length,1);
@@ -129,11 +142,41 @@ test('actual send path uses one vetted stream for journal, caption and return, p
     assert.equal(reply.body,answer);
     assert.equal(reply.interfaceOnly,false);
     assert.equal(reply.receipt,undefined);
-    assert.match(reply.engine,fallback?/^On phone · /:/^OpenRouter · synthetic\/unit$/);
+    if(scenario==='switch')assert.equal(reply.engine,'Cloudflare Workers AI · '+gemma);
+    else assert.match(reply.engine,fallback?/^On phone · /:/^OpenRouter · synthetic\/unit$/);
     assert.deepEqual(captions,scenario==='muted'?[]:[answer]);
+    if(scenario==='follow'){
+      const correction='Thandi hawa ka kya hota hai?';
+      const next='Thandi hawa zyada dense hoti hai, isliye neeche aati hai.';
+      port.resolveRegister=port.registerTurn=()=> 'mixed';
+      port.compact=true;
+      remote.respond(id=>remote.reply(id,next));
+      const result=await port.send(correction);
+      assert.equal(result,next);
+      assert.equal(backup.length,0);
+      assert.deepEqual(JSON.parse(remote.requests[1].messages[1].content),{previousPublicQuestion:q,currentQuestion:correction});
+      assert.deepEqual(captions,[answer,next]);
+      assert.equal(stored.at(-1).at(-1).body,next);
+    }
   }
 });
 
+test('a temporary, denied or private turn cannot reach either transfer port',async()=>{
+  for(const [text,temporary] of [
+    ['Why do comets grow tails?',true],['What was my favourite route?',false],
+    ['Maine kaunsa option chuna tha?',false],['मेरा पासवर्ड किसी को मत बताना।',false],
+    ['Please do not search online for a blue painting.',false],
+  ]){
+    const {port,calls}=conversation();
+    port.missionRef.current=null;
+    port.temporary=temporary;
+    port.onlineConversation=()=>assert.fail('unexpected public grant');
+    port.decideTurn=async()=>undefined;
+    port.localChat=async()=>'';
+    await port.resolveContext(text);
+    assert.deepEqual(calls,[]);
+  }
+});
 test('provider failures fall inward once using the original request with no second tool plan',async()=>{
   const {proposeOnline}=await import('./intelligence/freeOnline.ts');
   for(const code of [0,401,402,429,503]){
@@ -169,7 +212,7 @@ test('a public answer reaches the approved caption once, with no local planning 
       assert.equal(input.text,'Why does laundry dry faster in dry air?');
       assert.equal(input.current(),true);
       if(stale)port.handoffSequence.current++;
-      return {answer,model:'synthetic/free',current:input.current};
+      return {answer,provider:'Synthetic',model:'synthetic/free',accept:()=>{},current:input.current};
     };
     const value=await port.resolveQuestion('Why does laundry dry faster in dry air?');
     assert.equal(value,stale?'':answer);
@@ -923,6 +966,27 @@ function combinedPorts(){
     accountKey:item=>item.key});
   return {port,saved,requests,batch:{rows:[{query:report.query}],selected:0}};
 }
+test('production research queue honors only an opted-in permutation and omits all local context',async()=>{
+  const {session}=await import('./verification/isolatedOnline.mjs');
+  const {planningKey}=await import('./intelligence/routes.ts');
+  for(const mode of ['granted','no-grant','temporary','late']){
+    const {port,requests}=combinedPorts();
+    const a=session();
+    if(mode!=='no-grant')a.storage.set(planningKey,a.storage.get('inference.mode'));
+    const batch=researchGroup('What is frost? What is condensation? What is humidity?');
+    const terms=batch.rows.map(row=>row.query.terms);
+    Object.assign(port,{temporary:mode==='temporary',publicTerms,researchOrder:a.bridge.researchOrder});
+    a.respond(id=>{
+      if(mode==='late')port.handoffSequence.current++;
+      return a.reply(id,{order:[3,2,1]});
+    });
+    await port.runResearchGroup(batch,[],undefined,'en');
+    assert.equal(a.requests.length,Number(mode==='granted'||mode==='late'));
+    if(a.requests.length)assert.equal(a.requests[0].messages[1].content,terms.map((q,i)=>(i+1)+'. '+q).join(' | '));
+    assert.deepEqual(requests,mode==='late'?[]:mode==='granted'?[...terms].reverse():terms);
+    assert.equal(a.seen.length,0);
+  }
+});
 test('the app shows native timing separately and rejects missing or impossible observations',async()=>{
   for(const timing of [
     {attempted:4,active:0,peak:2,longestWaitMs:35},

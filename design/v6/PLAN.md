@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Start with online speech at B01 and B05–B09. Continue offline and private recovery, handoffs and the full V6 matrix. Exercise both independent services and the local path on the same journey.
+Start with online speech at B01 and B05–B09. Continue offline and private recovery, handoffs and the full V6 matrix. Exercise both independent services and the local path on the same journey. Compare one Hinglish correction across both providers and the phone. Confirm the final state against the saved task.
 
 Start at the V6 ribbon and welcome, continue through B01 and B05–B09, then verify E07–E08 corrections, H05 sources and G02–G03 floating return. Continue across every pending board, including failures and accessible fallback states.
 

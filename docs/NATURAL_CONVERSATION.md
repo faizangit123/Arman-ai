@@ -1,6 +1,6 @@
 # Natural conversation and implied requests
 
-**[automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** Select a qualified free model for the current language and task. Compare casual multi-sentence advice and corrected follow-ups across providers. Inspect the actual generated reply and its spoken delivery. A rule excluding a request from upload must still allow useful local handling. Keep the same register, speaker roles and exclusions in private and offline conversation.
+**[automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** Select a qualified free model for the current language and task. Compare casual multi-sentence advice and corrected follow-ups across providers. Inspect the actual generated reply and its spoken delivery. A rule excluding a request from upload must still allow useful local handling. Keep the same register, speaker roles and exclusions in private and offline conversation. Trace an informal multi-sentence request through both public eligibility and local generation. Score practical usefulness, corrected meaning and echoed prompts separately.
 
 ## Voice-first execution
 

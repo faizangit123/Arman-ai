@@ -1,22 +1,26 @@
 import {Alert,AppState,DeviceEventEmitter,NativeModules} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import {automaticMode,freeMode,keySlot,proposeOnline,validProviderKey,type OnlineInput,type RouteState,type Usage} from './freeOnline';
+import {automaticMode,freeMode,keySlot,proposeOnline,validProviderKey,shareable,type OnlineInput,type RouteState,type Usage} from './freeOnline';
+import {bothMode,contextKey,planningKey,gemma,models,publicMemory,rankProviders,readWorkers,titles,workersKey,workersMode,workersReview,type Candidate,type Service} from './routes';
 import {approvedPublicProse} from '../onDevice';
 
 let live:AbortController|undefined;
 let sequence=0,revision=0;
 const pauseKey='inference.openrouter.retry.v1';
-let backoff=0;
-let last:{state:RouteState;model?:string;usage?:Usage;elapsed?:number}|undefined;
+const history=publicMemory();
+const backoffs:Record<Service,number>={openrouter:0,workers:0};
+const retrySlot=(service:Service)=>service==='workers'?'inference.workers.retry.v1':pauseKey;
+const recent=new Map<string,{latency?:number;failures:number}>();
+export function forgetPublicContext(){history.clear();live?.abort();revision++;}
+let last:{excluded?:Partial<Record<Service,RouteState>>;service?:Service;reason?:string;state:RouteState;model?:string;usage?:Usage;elapsed?:number}|undefined;
 export function lastRoute(){return last;}
 export function revokeOnline(){
-  revision++;
-  live?.abort();
+  forgetPublicContext();
   live=undefined;
   last=undefined;
 }
 
-function disclosure(text:string,signal:AbortSignal){
+function disclosure(text:string,signal:AbortSignal,service:Service){
   return new Promise<boolean>(resolve=>{
     let settled=false;
     const finish=(yes:boolean)=>{
@@ -28,21 +32,58 @@ function disclosure(text:string,signal:AbortSignal){
     const stop=()=>finish(false);
     if(signal.aborted)return stop();
     signal.addEventListener('abort',stop,{once:true});
-    Alert.alert('Share this turn with OpenRouter?',text+
-      '\n\nOnly the text above and answer instructions go to OpenRouter and its selected free model provider. They may keep safety logs. No chat history, tools or files. Keep private details on this phone.',
+    Alert.alert('Share this turn with '+titles[service]+'?',text+(service==='workers'?
+      '\n\nOnly this text and answer instructions go to Cloudflare Workers AI. Standard inference is transient, subject to legal exceptions. Keep private details on your phone.':
+      '\n\nOnly the text above and answer instructions go to OpenRouter and its selected free model provider. They may keep safety logs. No chat history, tools or files. Keep private details on this phone.'),
       [{text:'Use phone',style:'cancel',onPress:stop},{text:'Share once',onPress:()=>finish(true)}],
       {cancelable:true,onDismiss:stop});
   });
 }
 
-// The only return value is listener-facing speech. A refusal, missing
-// key or network failure leaves the original question in local control.
-export async function onlineConversation(input:OnlineInput):Promise<{answer:string;model:string;current:()=>boolean}|undefined>{
+type Adapter={service:Service;available:()=>Promise<number|{code:number;retrySeconds?:number}>;
+  dispatch:(id:string,body:string)=>Promise<{code:number;chunks?:number;retrySeconds?:number}>};
+async function adapterFor(service:Service,port:typeof NativeModules.ArmanOnDevice,probe:string):Promise<Adapter|undefined>{
+  if(service==='workers'){
+    const auth=readWorkers(await SecureStore.getItemAsync(workersKey));
+    if(!auth||!port.workersGeneration)return;
+    const {account,token}=auth;
+    return {service,available:()=>port.generationEligibility(probe,service,account,token),
+      dispatch:(id,body)=>port.workersGeneration(id,account,token,body)};
+  }
+  const key=await SecureStore.getItemAsync(keySlot);
+  if(!key||!validProviderKey(key)||!port.freeGeneration)return;
+  return {service,available:()=>port.generationEligibility(probe,service,'',key),
+    dispatch:(id,body)=>port.freeGeneration(id,key,body)};
+}
+function pause(service:Service,seconds=60){
+  const delay=Number.isFinite(seconds)?Math.max(1,Math.min(2147483647,seconds)):60;
+  backoffs[service]=Math.max(backoffs[service],Date.now()+delay*1000);
+  return SecureStore.setItemAsync(retrySlot(service),String(backoffs[service]));
+}
+
+// One logical owner across metadata probes and both transport attempts.
+// Probes carry no utterance. A second request can only use the original
+// authorized user input, never a first provider's answer or history.
+export async function onlineConversation(input:OnlineInput){
+  return requestOnline(input);
+}
+
+// An optimization only for a fresh queue of already authorized, independent public reads.
+// Never expand a tool, change scope, answer from the plan, or send previous turn context.
+export async function researchOrder(questions:string[],input:Pick<OnlineInput,'signal'|'language'|'current'|'privateContext'>){
+  if(input.privateContext||questions.length<2||questions.length>8||
+      questions.some(q=>!shareable(q)||q.length>150))return;
+  const text=questions.map((q,i)=>(i+1)+'. '+q).join(' | ');
+  const result=await requestOnline({...input,text,task:'planning'},questions.length);
+  if(result?.current())return result.order;
+}
+
+async function requestOnline(input:OnlineInput,planSize?:number){
   const {signal,text,language}=input;
   const expected=revision;
   const current=()=>expected===revision&&!signal.aborted&&input.current()&&AppState.currentState==='active';
-  if(!current()||input.privateContext)return;
-  const id=String(++sequence);
+  if(!current()||input.privateContext||!shareable(text))return;
+  const turn=++sequence;
   const lease=new AbortController();
   live?.abort();
   live=lease;
@@ -53,38 +94,109 @@ export async function onlineConversation(input:OnlineInput):Promise<{answer:stri
   const cancel=()=>lease.abort();
   signal.addEventListener('abort',cancel,{once:true});
   const valid=()=>current()&&live===lease&&!lease.signal.aborted;
-  let started=0;
+  const failures=new Map<Service,RouteState>();
+  let started=0,service:Service|undefined,reason:string|undefined;
   const report=(state:RouteState,model?:string,usage?:Usage)=>{
     if(!valid())return;
-    if(state==='sending')started=performance.now();
-    last={state,model,usage,elapsed:started?Math.round(performance.now()-started):undefined};
+    if(state==='sending'&&!started)started=performance.now();
+    last={state,model,usage,service,reason,excluded:Object.fromEntries(failures),elapsed:started?Math.round(performance.now()-started):undefined};
     input.progress?.(state);
   };
   try{
     const mode=await SecureStore.getItemAsync('inference.mode');
-    if((mode!==freeMode&&mode!==automaticMode)||!valid())return;
-    backoff=Math.max(backoff,Number(await SecureStore.getItemAsync(pauseKey))||0);
-    if(!valid())return;
-    if(backoff>Date.now()){report('quota');return;}
+    if(!mode||![freeMode,automaticMode,workersMode,workersReview,bothMode].includes(mode)||!valid())return;
+    const review=mode===freeMode||mode===workersReview;
+    if(planSize&&(review||mode===workersMode||await SecureStore.getItemAsync(planningKey)!==mode||!valid()))return;
     const port=NativeModules.ArmanOnDevice;
-    if(!port?.freeGeneration||!port?.cancelGeneration){report('unavailable');return;}
-    if(!await port.generationAvailable()){report('offline');return;}
+    if(!port?.generationEligibility||!port.cancelGeneration){report('unavailable');return;}
+    if(!await port.generationAvailable()){report('offline');history.clear();return;}
     if(!valid())return;
-    const draft=await proposeOnline({...input,signal:lease.signal,current:valid},{
-      status:report,
-      consent:mode===automaticMode?async()=>valid():disclosure,
-      complete:async(body,child,chunk)=>{
-        if(!valid()||child.aborted)return {code:0};
-        const key=await SecureStore.getItemAsync(keySlot);
-        if(!key||!validProviderKey(key))return {code:401};
-        if(await SecureStore.getItemAsync('inference.mode')!==mode||!valid()||child.aborted)return {code:0};
+    const prior=history.read(input.previous,expected);
+    const sharing=!planSize&&await SecureStore.getItemAsync(contextKey)===mode;
+    const context=sharing?prior:undefined;
+    if(!sharing)history.clear();
+    if(!valid())return;
+    const services:Service[]=mode===bothMode?['openrouter','workers']:
+      [mode===workersMode||mode===workersReview?'workers':'openrouter'];
+    const task=context?'followup':input.task??'conversation';
+    const group=(s:Service)=>[s,models[s],task,language].join('/');
+    const reasonFor=(code:number):RouteState=>code===429?'quota':code===401||code===403?'credentials':code===402?'cost':'unavailable';
+    const adapters=new Map<Service,Adapter>();
+    const deadline=performance.now()+(planSize?3000:8500);
+    const probes=await Promise.all(services.map(async(s):Promise<Candidate>=>{
+      const candidate:Candidate={service:s,approved:true,cooldown:0,...recent.get(group(s))};
+      if(planSize&&s!=='openrouter'||context&&context.service!==s)return candidate;
+      const probe='metadata-'+turn+'-'+s;
+      let timer:ReturnType<typeof setTimeout>|undefined;
+      let stop:(()=>void)|undefined;
+      try{
+        const cooldown=Math.max(backoffs[s],Number(await SecureStore.getItemAsync(retrySlot(s)))||0);
+        candidate.cooldown=cooldown;
+        if(cooldown>Date.now()){failures.set(s,'quota');return candidate;}
+        const adapter=await adapterFor(s,port,probe);
+        if(!adapter){failures.set(s,'credentials');return candidate;}
+        if(!valid()||performance.now()>=deadline)return candidate;
+        const retired=new Promise<number>(resolve=>{
+          stop=()=>{port.cancelGeneration(probe);resolve(0);};
+          timer=setTimeout(stop,planSize?1300:3200);
+          lease.signal.addEventListener('abort',stop,{once:true});
+        });
+        const result=await Promise.race([adapter.available(),retired]);
+        const status=typeof result==='number'?result:result.code;
+        if(!valid())return candidate;
+        if(status!==200){
+          failures.set(s,reasonFor(status));
+          if(status===429||status===503)await pause(s,typeof result==='number'?undefined:result.retrySeconds);
+          return candidate;
+        }
+        if(!valid())return candidate;
+        candidate.proof={model:models[s],free:true,expires:Date.now()+45000};
+        adapters.set(s,adapter);
+      }catch{failures.set(s,'unavailable');}
+      finally{
+        clearTimeout(timer);
+        if(stop)lease.signal.removeEventListener('abort',stop);
+      }
+      return candidate;
+    }));
+    if(!valid())return;
+    const ranked=rankProviders(probes,{task,language,characters:text.length+(context?.text.length??0),
+      structured:task==='planning',budget:deadline-performance.now()},Date.now());
+    if(!ranked.length){service=context?.service??services[0];report(failures.get(service)??'unavailable');return;}
+    for(const [i,candidate] of ranked.entries()){
+      const adapter=adapters.get(candidate.service)!;
+      const id=turn+'-'+i;
+      service=adapter.service;
+      const active=()=>valid()&&candidate.proof!.expires>Date.now()&&(!context||context.until>Date.now());
+      if(!active())return;
+      reason=(i?'Recovery · ':'')+task+' · '+language+' · '+candidate.reason;
+      const retry=mode===bothMode&&!context&&!i&&ranked.length>1;
+      const budget=review?7500:Math.floor(deadline-performance.now());
+      if(budget<900){report('unavailable');return;}
+      let temporary=false,begin=0;
+      const draft=await proposeOnline({...input,signal:lease.signal,current:active},{
+        planSize,workersModel:service==='workers'?gemma:undefined,approvedContext:context?.text,
+        status:(state,model)=>{
+          if(state==='sending')begin=performance.now();
+          if(temporary)failures.set(adapter.service,state);
+          if(!retry||!temporary||state!=='unavailable'&&state!=='quota')report(state,model);
+        },
+        consent:review?(value,abort)=>disclosure(value,abort,adapter.service):async()=>active(),
+        complete:async(body,child,chunk)=>{
+          if(!active()||child.aborted)return {code:0};
+          if(await SecureStore.getItemAsync('inference.mode')!==mode||!active()||child.aborted)return {code:0};
         // Promise results and native events may reach JS on separate
         // queues. A successful status does not prove the last chunk
         // arrived. Wait only inside the original provider deadline.
         let count=0,expectedChunks:number|undefined,failed=false;
         let done!:()=>void;
         const drained=new Promise<void>(resolve=>{done=resolve;});
-        const stop=()=>{done();listener.remove();port.cancelGeneration(id);};
+        const stop=()=>{
+          // The attempt deadline can expire while the native promise is still pending.
+          // Never treat a broken stream or a cancelled owner as a retryable timeout.
+          if(child.aborted&&active()&&!failed&&!count)temporary=true;
+          done();listener.remove();port.cancelGeneration(id);
+        };
         const listener=DeviceEventEmitter.addListener('ArmanGenerationChunk',event=>{
           if(event?.id!==id||!valid()||child.aborted||failed)return;
           if(event.index!==count||count>=65536||expectedChunks!==undefined&&count>=expectedChunks){
@@ -98,28 +210,41 @@ export async function onlineConversation(input:OnlineInput):Promise<{answer:stri
         });
         child.addEventListener('abort',stop,{once:true});
         try{
-          const response=await port.freeGeneration(id,key,body);
+          const response=await adapter.dispatch(id,body);
+          if(child.aborted||!active())return {code:0};
           if(response.code===200){
-            const n=response.chunks;
+            const n=response.chunks??0;
             if(!Number.isSafeInteger(n)||n<1||n>65536||count>n||failed)return {code:502};
             expectedChunks=n;
             if(count<n&&!child.aborted)await drained;
             if(count!==n||failed||child.aborted||!valid())return {code:502};
           }
-          if(response.code===429||response.code===503){
-            const delay=Number(response.retrySeconds)||60;
-            backoff=Math.max(backoff,Date.now()+1000*Math.max(1,Math.min(86400,delay)));
-            await SecureStore.setItemAsync(pauseKey,String(backoff));
-          }
+          if(response.code===429||response.code===503)await pause(adapter.service,response.retrySeconds);
+          temporary=!failed&&!count&&[429,502,503,504].includes(response.code);
           return response;
-        }
-        finally{listener.remove();child.removeEventListener('abort',stop);}
-      },
-    });
-    if(!valid()||!draft)return;
-    if(!approvedPublicProse(draft.answer,language,text)){report('rejected');return;}
-    report('online',draft.model,draft.usage);
-    return {answer:draft.answer,model:draft.model,current:()=>expected===revision&&sequence===Number(id)&&current()};
+        }catch{
+          if(!child.aborted)temporary=!failed&&!count;
+          return {code:503};
+        }finally{listener.remove();child.removeEventListener('abort',stop);}
+        },
+      },retry?Math.min(4400,budget):budget);
+      if(!active())return;
+      if(!draft){
+        if(temporary&&!failures.has(service))failures.set(service,'unavailable');
+        if(temporary)recent.set(group(service),{failures:(candidate.failures??0)+1});
+        if(retry&&temporary&&deadline-performance.now()>900)continue;
+        if(retry&&temporary)report('unavailable');
+        return;
+      }
+      if(planSize?!draft.order:!approvedPublicProse(draft.answer,language,text)){report('rejected');return;}
+      if(!active()||!review&&performance.now()>=deadline)return;
+      recent.set(group(service),{latency:Math.round(performance.now()-begin),failures:0});
+      report('online',draft.model,draft.usage);
+      const provider=service;
+      const publishable=()=>sequence===turn&&current()&&(!context||context.until>Date.now());
+      return {answer:draft.answer,order:draft.order,model:draft.model,provider:titles[provider],current:publishable,
+        accept:()=>{if(sharing&&publishable())history.keep(text,provider,expected);}};
+    }
   }catch{report('unavailable');return;}
   finally{
     lease.signal.removeEventListener('abort',invalidated);

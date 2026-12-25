@@ -2,10 +2,13 @@
 // this boundary. There is no transcript, device state, tool or memory port.
 export type Language='en'|'hi'|'mixed';
 export type Usage={cost:0;input?:number;output?:number};
-export type Proposal={usage:Usage;kind:'conversation'|'advice'|'plan';answer:string;model:string};
+export type Proposal={order?:number[];usage:Usage;kind:'conversation'|'advice'|'plan';answer:string;model:string};
 export type RouteState='consent'|'sending'|'received'|'declined'|'offline'|'quota'|'credentials'|'cost'|'unavailable'|'rejected'|'cancelled'|'local'|'online';
-export type OnlineInput={text:string;language:Language;privateContext:boolean;signal:AbortSignal;current:()=>boolean;progress?:(state:RouteState)=>void};
+export type OnlineInput={text:string;previous?:string;task?:import('./routes').Task;language:Language;privateContext:boolean;signal:AbortSignal;current:()=>boolean;progress?:(state:RouteState)=>void};
 export type Provider={
+  planSize?:number;
+  workersModel?:string;
+  approvedContext?:string;
   consent:(text:string,signal:AbortSignal)=>Promise<boolean>;
   complete:(body:string,signal:AbortSignal,chunk:(data:string)=>void)=>Promise<{code:number;body?:string;retrySeconds?:number}>;
   status:(state:RouteState,model?:string)=>void;
@@ -22,47 +25,72 @@ export function shareable(text:string){
   return !!text.trim()&&text.length<=600&&!/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(text)&&
     !/@|:\/\/|\bwww\.|\bsk-|(?:\p{N}[\s()+.-]*){5}|[a-z0-9_-]{28}/iu.test(normalized);
 }
-function payload(text:string,language:Language){
+function payload(text:string,language:Language,workersModel?:string,previous?:string,planSize?:number){
   const style=language==='hi'?'बातचीत की सहज हिंदी में जवाब दें।':
     language==='mixed'?'Speak idiomatic Hinglish in Latin script. Natural Hindi grammar with familiar English words.':'Use natural conversational English.';
-  return JSON.stringify({
+  const user=previous?JSON.stringify({previousPublicQuestion:previous,currentQuestion:text}):text;
+  const base={
     model:'openrouter/free',stream:true,stream_options:{include_usage:true},max_tokens:384,
     provider:{max_price:{prompt:0,completion:0,request:0},data_collection:'deny',zdr:true,require_parameters:true,allow_fallbacks:false},
     messages:[
       {role:'system',content:[
         'Act as a conversational assistant. Answer the user directly. Understand the desired outcome and constraints. Give practical advice or an ordered plan when asked. Keep it concise enough to speak.',
         'No tools, memory, live data or access to any device. For a request to perform work, personal recall, live facts, missing context or unsafe advice choose local with an empty answer. Never claim an action or cite a lookup. No markdown.',
+        previous?'Use the previous public question only to disambiguate this follow-up. Apply corrections from the current question.':'',
+        workersModel?'Respond with a single JSON object. Exactly two string fields: kind (conversation, advice, plan or local) and answer. Do not include markdown or commentary outside the object.':'',
         style,
       ].join(' ')},
-      {role:'user',content:text},
+      {role:'user',content:user},
     ],
     response_format:{type:'json_schema',json_schema:{name:'spoken_reply',strict:true,schema:{
       type:'object',additionalProperties:false,required:['kind','answer'],
       properties:{kind:{type:'string',enum:['conversation','advice','plan','local']},answer:{type:'string'}},
     }}},
-  });
+  };
+  if(planSize){
+    if(workersModel||previous||!Number.isInteger(planSize)||planSize<2||planSize>8)throw Error('Invalid plan');
+    return JSON.stringify({...base,max_tokens:64,messages:[
+      {role:'system',content:'Rank the numbered independent public questions in useful research order. Prioritize foundational questions and those that help interpret others. Return only order, an array containing each question number exactly once. No answers, tools or extra steps.'},
+      {role:'user',content:text},
+    ],response_format:{type:'json_schema',json_schema:{name:'read_order',strict:true,schema:{
+      type:'object',additionalProperties:false,required:['order'],properties:{
+        order:{type:'array',items:{type:'integer',enum:Array.from({length:planSize},(_,i)=>i+1)}},
+      },
+    }}}});
+  }
+  if(!workersModel)return JSON.stringify(base);
+  const {messages,stream,stream_options,max_tokens}=base;
+  return JSON.stringify({model:workersModel,messages,stream,stream_options,max_tokens});
 }
-function parse(body?:string):Proposal|undefined{
+function parse(body?:string,workersModel?:string,planSize?:number):Proposal|undefined{
   if(!body||body.length>65536)return;
   const value=JSON.parse(body);
   if(value?.error||!Array.isArray(value?.choices)||value.choices.length!==1||
-      typeof value.model!=='string'||!/^[A-Za-z0-9._:/-]{1,120}$/.test(value.model)||
+      typeof value.model!=='string'||(workersModel?value.model!==workersModel:!/^[A-Za-z0-9._:/-]{1,120}$/.test(value.model))||
       value.usage?.cost!==0)return;
   const choice=value.choices[0],m=choice?.message;
   if(choice?.finish_reason!=='stop'||m?.role!=='assistant'||m.refusal||m.tool_calls?.length||m.function_call||
       typeof m.content!=='string')return;
   const p=JSON.parse(m.content);
+  const count=(n:unknown)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0?n:undefined;
+  if(planSize){
+    const order:unknown[]=p?.order;
+    if(!Array.isArray(order)||Object.keys(p).length!==1||order.length!==planSize||
+        new Set(order).size!==planSize||order.some(n=>typeof n!=='number'||!Number.isInteger(n)||n<1||n>planSize))return;
+    // Indices are the only deliverable. No model-generated strings can enter a query or narration.
+    return {kind:'plan',answer:'',order:(order as number[]).map(n=>n-1),model:value.model,
+      usage:{cost:0,input:count(value.usage.prompt_tokens),output:count(value.usage.completion_tokens)}};
+  }
   if(!p||Object.keys(p).length!==2||!['conversation','advice','plan'].includes(p.kind)||
       typeof p.answer!=='string'||!p.answer.trim()||p.answer.length>1000||
       /[\p{Cc}\p{Cf}\p{Cs}<>\[\]{}]|:\/\/|\bwww\.|\bsk-or-/iu.test(p.answer))return;
-  const count=(n:unknown)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0?n:undefined;
   return {kind:p.kind,answer:p.answer.trim(),model:value.model,usage:{
     cost:0,input:count(value.usage.prompt_tokens),output:count(value.usage.completion_tokens),
   }};
 }
 // An incomplete sentence, partial JSON, hidden reasoning, tool arguments
 // and unverified billing data never enter the speech or caption queues.
-export function responseStream(){
+export function responseStream(workersModel?:string,planSize?:number){
   let tail='',model='',content='',id='',total=0,stopped=false,done=false;
   let usage:{cost:number;prompt_tokens?:number;completion_tokens?:number}|undefined;
   function push(chunk:string){
@@ -81,6 +109,11 @@ export function responseStream(){
       model=model||part.model;
       id=id||part.id;
       if(part.usage){
+        // Workers Free eligibility is enforced by the native
+        // subscription check before POST. Usage has no dollar field.
+        if(workersModel&&part.usage.cost===undefined&&Number.isSafeInteger(part.usage.prompt_tokens)&&
+            part.usage.prompt_tokens>0&&Number.isSafeInteger(part.usage.completion_tokens)&&part.usage.completion_tokens>0)
+          part.usage={...part.usage,cost:0};
         if(part.usage.cost!==0)throw Error('Unverified cost');
         usage=part.usage;
       }
@@ -98,7 +131,7 @@ export function responseStream(){
   }
   return {push,finish(){
     if(!stopped||!done||tail.trim()||!usage||!id||!model)return;
-    return parse(JSON.stringify({model,usage,choices:[{finish_reason:'stop',message:{role:'assistant',content}}]}));
+    return parse(JSON.stringify({model,usage,choices:[{finish_reason:'stop',message:{role:'assistant',content}}]}),workersModel,planSize);
   }};
 }
 // One bounded attempt. Every failure returns control to the original
@@ -115,20 +148,20 @@ export async function proposeOnline(input:OnlineInput,provider:Provider,timeout=
   try{
     provider.status('consent');
     timer=setTimeout(retire,30000);
-    const allowed=await Promise.race([provider.consent(text,child.signal),cancelled]);
+    const allowed=await Promise.race([provider.consent(provider.approvedContext?JSON.stringify({previousPublicQuestion:provider.approvedContext,currentQuestion:text}):text,child.signal),cancelled]);
     clearTimeout(timer);
     if(!active())return;
     if(!allowed||child.signal.aborted){provider.status('declined');return;}
     provider.status('sending');
     timer=setTimeout(retire,timeout);
-    const stream=responseStream();
+    const stream=responseStream(provider.workersModel,provider.planSize);
     let streaming=false;
     const consume=(chunk:string)=>{
       if(!active()||child.signal.aborted)return;
       streaming=true;
       try{stream.push(chunk);}catch{retire();}
     };
-    const result=await Promise.race([provider.complete(payload(text,language),child.signal,consume),cancelled]);
+    const result=await Promise.race([provider.complete(payload(text,language,provider.workersModel,provider.approvedContext,provider.planSize),child.signal,consume),cancelled]);
     if(!active())return;
     if(!result||child.signal.aborted){provider.status('unavailable');return;}
     const {code,body}=result;
@@ -136,7 +169,7 @@ export async function proposeOnline(input:OnlineInput,provider:Provider,timeout=
       provider.status(code===429?'quota':code===402?'cost':code===401||code===403?'credentials':code===0?'offline':'unavailable');
       return;
     }
-    const draft=streaming?stream.finish():parse(body);
+    const draft=streaming?stream.finish():provider.workersModel?undefined:parse(body,undefined,provider.planSize);
     provider.status(draft?'received':'rejected',draft?.model);
     return draft;
   }catch{

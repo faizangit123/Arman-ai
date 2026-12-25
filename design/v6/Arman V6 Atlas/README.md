@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Review the same boards during streaming, private use, quota exhaustion and offline recovery. Include an eligible switch and a blocked transfer alongside the phone-only state.
+Review the same boards during streaming, private use, quota exhaustion and offline recovery. Include an eligible switch and a blocked transfer alongside the phone-only state. Compare the visible states for waiting, hearing the first words and partial task completion.
 
 Map everyday speech to the actual states of each board. Capture interruptions, partial results, ambiguity, recovery and external handoffs as well as successful answers.
 

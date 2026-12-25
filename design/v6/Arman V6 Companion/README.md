@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep the same companion and turn during engine changes. Never expose a private transcript on floating return. Reuse the phone’s provider grants and cancel pending attempts when the user stops the turn.
+Keep the same companion and turn during engine changes. Never expose a private transcript on floating return. Reuse the phone’s provider grants and cancel pending attempts when the user stops the turn. Check that the floating surface resumes only the latest corrected task and active audio.
 
 Keep the same personality, scoped memories and task in the full app and the floating companion. Preserve continuity through app changes and offer an accessible return when an overlay is unavailable.
 

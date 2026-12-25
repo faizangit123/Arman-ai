@@ -85,8 +85,25 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
 
     // Only account eligibility is read, on the approved origin. Never
     // forward the response, key metadata or balance to JS or logging.
-    private fun freeAccount(id:String,key:String,ticket:Long,request:HttpsURLConnection):Int {
-        val check=URL("https://openrouter.ai/api/v1/key").openConnection() as HttpsURLConnection
+    private val gemma="@cf/google/gemma-4-26b-a4b-it"
+    private fun destination(service:String,account:String,key:String):String {
+        if(service=="openrouter"){
+            require(account.isEmpty() && key.matches(Regex("sk-or-[A-Za-z0-9_-]{24,240}")))
+            return "https://openrouter.ai/api/v1"
+        }
+        require(service=="workers" && account.matches(Regex("[a-f0-9]{32}")) &&
+            !key.startsWith("sk-") && key.matches(Regex("(?:cfat_|cfut_)?[A-Za-z0-9_-]{32,180}")))
+        return "https://api.cloudflare.com/client/v4/accounts/$account"
+    }
+    private fun retrySeconds(conn:HttpsURLConnection):Int {
+        val seconds=conn.getHeaderField("Retry-After")?.trim()?.toLongOrNull()
+        val date=conn.getHeaderFieldDate("Retry-After",0L)
+        val delay=seconds?:if(date>0L)(date-System.currentTimeMillis()+999)/1000 else 60L
+        return delay.coerceIn(1L,Int.MAX_VALUE.toLong()).toInt()
+    }
+    private fun metadata(id:String,key:String,ticket:Long,request:HttpsURLConnection,
+                         endpoint:String,throttle:(Int)->Unit,accept:(JSONObject)->Boolean):Int {
+        val check=URL(endpoint).openConnection() as HttpsURLConnection
         if(!generationCalls.replace(id,request,check))return 0
         try {
             check.instanceFollowRedirects=false
@@ -96,6 +113,7 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
             check.setRequestProperty("Authorization","Bearer $key")
             if(!preparing(ticket)||generationCalls[id]!==check)return 0
             val code=check.responseCode
+            if(code==429||code==503)throttle(retrySeconds(check))
             if(code!=200)return code
             val text=StringBuilder()
             check.inputStream.bufferedReader(Charsets.UTF_8).use { reader->
@@ -103,48 +121,124 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
                 while(true){
                     val size=reader.read(buf)
                     if(size<0)break
-                    require(text.length+size<=32768)
+                    require(text.length+size<=131072)
                     text.append(buf,0,size)
                 }
             }
-            val data=JSONObject(text.toString()).getJSONObject("data")
-            return if(data.opt("is_free_tier")==true)200 else 402
+            return if(accept(JSONObject(text.toString())))200 else 402
         }finally{
             generationCalls.replace(id,check,request)
             check.disconnect()
         }
     }
 
+    private fun eligibility(id:String,key:String,ticket:Long,request:HttpsURLConnection,
+                            service:String,base:String,throttle:(Int)->Unit):Int {
+        if(service=="openrouter")return metadata(id,key,ticket,request,"$base/key",throttle){
+            it.getJSONObject("data").opt("is_free_tier")==true
+        }
+        // No gateway or BYOK. Accept only a complete subscription
+        // inventory with no paid, trial or unidentifiable products.
+        val status=metadata(id,key,ticket,request,"$base/subscriptions",throttle){ envelope->
+            val rows=envelope.getJSONArray("result")
+            val info=envelope.getJSONObject("result_info")
+            envelope.opt("success")==true && envelope.getJSONArray("errors").length()==0 &&
+                info.getInt("page")==1 && info.getInt("count")==rows.length() &&
+                info.getInt("total_count")==rows.length() && (0 until rows.length()).all{index->
+                    val row=rows.getJSONObject(index)
+                    val plan=row.getJSONObject("rate_plan")
+                    plan.getString("id")=="free" && row.getDouble("price")==0.0 &&
+                        !plan.optBoolean("is_contract",true) && !plan.optBoolean("externally_managed",true)
+                }
+        }
+        if(status!=200)return status
+        return metadata(id,key,ticket,request,"$base/ai/models/$gemma",throttle){envelope->
+            val model=envelope.getJSONObject("result")
+            envelope.opt("success")==true && envelope.getJSONArray("errors").length()==0 &&
+                model.getString("model_id")==gemma && model.getString("modality")=="text-generation" &&
+                model.getInt("context_length")>=4096 && model.opt("catalog_only")==false
+        }
+    }
+
+    @ReactMethod
+    fun generationEligibility(id:String,service:String,account:String,key:String,promise:Promise){
+        val ticket=preparations.get()
+        val base=runCatching{destination(service,account,key)}.getOrNull()
+        if(base==null||!preparing(ticket)){promise.resolve(401);return}
+        val placeholder=URL(base).openConnection() as HttpsURLConnection
+        if(generationCalls.putIfAbsent(id,placeholder)!=null){promise.resolve(503);return}
+        Thread {
+            try {
+                var retry=0
+                val code=eligibility(id,key,ticket,placeholder,service,base){retry=it}
+                if(generationCalls[id]!==placeholder||!preparing(ticket))promise.resolve(0)
+                else if(retry==0)promise.resolve(code)
+                else promise.resolve(com.facebook.react.bridge.Arguments.createMap().apply{
+                    putInt("code",code)
+                    putInt("retrySeconds",retry)
+                })
+            }catch(_:Exception){promise.resolve(503)}
+            finally{generationCalls.remove(id,placeholder);placeholder.disconnect()}
+        }.start()
+    }
+
+    @ReactMethod
+    fun workersGeneration(id:String,account:String,key:String,body:String,promise:Promise){
+        dispatchGeneration(id,"workers",account,key,body,promise)
+    }
+
     // A dedicated, fixed-origin, foreground transport. Never reuse a
     // private service address, credentials or a desktop certificate.
     @ReactMethod
     fun freeGeneration(id:String,key:String,body:String,promise:Promise){
+        dispatchGeneration(id,"openrouter","",key,body,promise)
+    }
+
+    private fun dispatchGeneration(id:String,service:String,account:String,key:String,body:String,promise:Promise){
         val ticket=preparations.get()
+        val base=runCatching{destination(service,account,key)}.getOrNull()
+        if(base==null){promise.reject("UNAVAILABLE","Invalid provider");return}
+        val workers=service=="workers"
         val conn=try {
-            require(preparing(ticket) && body.length<=8192 && key.matches(Regex("sk-or-[A-Za-z0-9_-]{24,240}")))
+            require(preparing(ticket) && body.length<=8192)
             val data=JSONObject(body)
-            val provider=data.getJSONObject("provider")
-            val cap=provider.getJSONObject("max_price")
-            require(data.getString("model")=="openrouter/free" && data.getInt("max_tokens") in 1..384 &&
-                data.keys().asSequence().all { it in setOf("model","messages","provider","stream","stream_options","response_format","max_tokens") } &&
-                provider.getBoolean("zdr") && provider.getString("data_collection")=="deny" &&
-                !provider.getBoolean("allow_fallbacks") && data.getBoolean("stream") && data.getJSONObject("stream_options").getBoolean("include_usage") &&
-                listOf("prompt","completion","request").all { cap.getDouble(it)==0.0 })
+            val common=setOf("model","messages","stream","stream_options","max_tokens")
+            require(data.getInt("max_tokens") in 1..384 && data.getBoolean("stream") &&
+                data.getJSONObject("stream_options").getBoolean("include_usage"))
+            if(workers){
+                require(data.getString("model")==gemma && data.keys().asSequence().all{it in common})
+            }else{
+                val provider=data.getJSONObject("provider")
+                val cap=provider.getJSONObject("max_price")
+                require(data.getString("model")=="openrouter/free" &&
+                    data.keys().asSequence().all{it in common || it=="provider" || it=="response_format"} &&
+                    data.getJSONObject("response_format").getString("type")=="json_schema" &&
+                    provider.getBoolean("require_parameters") && provider.getBoolean("zdr") && provider.getString("data_collection")=="deny" &&
+                    !provider.getBoolean("allow_fallbacks") &&
+                    listOf("prompt","completion","request").all{cap.getDouble(it)==0.0})
+            }
             val messages=data.getJSONArray("messages")
-            require(messages.length()==2 && messages.getJSONObject(0).getString("role")=="system" &&
+            require(messages.length()==2 && (0..1).all{index->
+                val message=messages.getJSONObject(index)
+                message.length()==2 && message.opt("content") is String
+            } && messages.getJSONObject(0).getString("role")=="system" &&
                 messages.getJSONObject(1).getString("role")=="user" &&
-                messages.getJSONObject(1).getString("content").length in 1..600)
-            val connection=URL("https://openrouter.ai/api/v1/chat/completions").openConnection() as HttpsURLConnection
+                messages.getJSONObject(1).getString("content").length in 1..1400)
+            val connection=URL(if(workers)"$base/ai/v1/chat/completions" else "$base/chat/completions").openConnection() as HttpsURLConnection
             require(generationCalls.putIfAbsent(id,connection)==null)
             connection
         } catch(_:Exception){promise.reject("UNAVAILABLE","Online model unavailable");return}
         Thread {
             fun live()=generationCalls[id]===conn && preparing(ticket)
             try {
-                val eligibility=freeAccount(id,key,ticket,conn)
+                var retry=0
+                val eligibility=eligibility(id,key,ticket,conn,service,base){retry=it}
                 check(live())
                 if(eligibility!=200){
-                    promise.resolve(com.facebook.react.bridge.Arguments.createMap().apply{putInt("code",eligibility)})
+                    promise.resolve(com.facebook.react.bridge.Arguments.createMap().apply{
+                        putInt("code",eligibility)
+                        if(retry>0)putInt("retrySeconds",retry)
+                    })
                     return@Thread
                 }
                 conn.instanceFollowRedirects=false
@@ -165,10 +259,7 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
                 val response=com.facebook.react.bridge.Arguments.createMap()
                 response.putInt("code",status)
                 if(status==429||status==503){
-                    val delay=conn.getHeaderField("Retry-After")?.toLongOrNull()?.coerceIn(1,86400)
-                    val date=conn.getHeaderFieldDate("Retry-After",0L)
-                    val seconds=delay?:((date-System.currentTimeMillis())/1000).coerceIn(60,86400)
-                    response.putInt("retrySeconds",seconds.toInt())
+                    response.putInt("retrySeconds",retrySeconds(conn))
                 }
                 if(status==200){
                     require(conn.contentType?.substringBefore(';')?.trim()=="text/event-stream")

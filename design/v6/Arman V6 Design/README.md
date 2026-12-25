@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use the existing typography and controls for route selection and privacy. Keep the animated mascot visible. Show individual permissions, the automatically selected model when known and a phone-only option in AI Engine.
+Use the existing typography and controls for route selection and privacy. Keep the animated mascot visible. Show individual permissions, the automatically selected model when known and a phone-only option in AI Engine. Distinguish estimated free access from reported usage and explain unavailable evidence in settings.
 
 Keep the approved composition fluid from small phones to tablets and landscape. Test long bilingual replies, the keyboard, large type, permission sheets and reduced motion without obscuring the mascot or controls.
 

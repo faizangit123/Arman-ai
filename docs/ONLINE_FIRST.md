@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use online AI for reasoning and separate live tools for current facts. A model response alone cannot verify a changing fact. Switch inference services only under their own grants. Preserve retrieval times and source identity when the model changes.
+Use online AI for reasoning and separate live tools for current facts. A model response alone cannot verify a changing fact. Switch inference services only under their own grants. Preserve retrieval times and source identity when the model changes. Record account checks, approval delay, first content and actual speech separately. Keep simulated results out of production quality rankings.
 
 The phone should reach public services directly with the PC off. Keep personal recall local. Treat live retrieval, hosted language inference and external actions as separate decisions. Preserve useful local work during outages and mark stale results clearly.
 

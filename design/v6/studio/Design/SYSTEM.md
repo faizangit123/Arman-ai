@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Communicate privacy, provider and quota state without relying on color alone. Expose the active engine, free allowance status when known and a local-only choice to screen readers.
+Communicate privacy, provider and quota state without relying on color alone. Expose the active engine, free allowance status when known and a local-only choice to screen readers. Use accessible text for default routing, measured preference and limited offline capability.
 
 Reserve one responsive mascot area and keep the central voice control accessible. Let generated captions wrap without hiding a critical control, payment boundary or pending correction.
 

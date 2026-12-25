@@ -9,15 +9,22 @@ def online_panel(labels):
     # No free text, identifiers, credentials, prompts or answers leave the
     # device observer. Never infer spoken delivery from account metadata.
     choices={'Automatic · Free online AI · Selected':'automatic',
-             'Review each turn · Selected':'review'}
+             'Review each turn · Selected':'review',
+             'Cloudflare only · Selected':'workers',
+             'Cloudflare review · Selected':'workers-review',
+             'Automatic switching · Selected':'both'}
     modes=[choices[s] for s in labels if s in choices]
     rows=[s for s in labels if s.startswith('Last online request · ')]
     if len(rows)!=1 or len(modes)!=1:
         return None
     state=rows[0].removeprefix('Last online request · ')
-    answer=re.fullmatch(r'Received · ([a-zA-Z0-9_.-]+/[a-zA-Z0-9._:-]+) · (\d{1,6}) ms · \$0 · (\d{1,6}) in / (\d{1,6}) out tokens',state)
+    answer=re.fullmatch(r'Received · (@cf/google/gemma-4-26b-a4b-it|[a-zA-Z0-9_.-]+/[a-zA-Z0-9._:-]+) · (\d{1,6}) ms · \$0 · (\d{1,6}) in / (\d{1,6}) out tokens',state)
     if answer and 'sk-' not in answer[1].lower() and all(int(v)>0 for v in answer.groups()[1:]):
-        return dict(mode=modes[0],model=answer[1],request_ms=int(answer[2]),
+        workers=answer[1]=='@cf/google/gemma-4-26b-a4b-it'
+        if modes[0]!='both' and modes[0].startswith('workers')!=workers:
+            return None
+        return dict(mode=modes[0],provider='workers' if workers else 'openrouter',
+                    model=answer[1],request_ms=int(answer[2]),
                     input_tokens=int(answer[3]),output_tokens=int(answer[4]),
                     observed='zero cost shown',delivery='unverified')
     reasons={'Free access unverified':'cost','Rate limited':'throttled','Offline':'offline',

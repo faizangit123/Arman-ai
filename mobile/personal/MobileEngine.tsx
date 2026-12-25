@@ -4,6 +4,7 @@ import {Text,TextInput,View} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import {Action} from './AssistantUI';
 import {automaticMode,freeMode,keySlot,validProviderKey} from './intelligence/freeOnline';
+import {bothMode,workersMode,workersReview,workersKey,readWorkers,workerCredentials,contextKey,planningKey,titles} from './intelligence/routes';
 import {lastRoute,revokeOnline} from './intelligence/androidOnline';
 import {endOnlineSession} from './onlineSession';
 import {desktopPair} from './desktopPair';
@@ -13,23 +14,49 @@ export function MobileEngine(){
   const [mode,setMode]=useState('phone'),[url,setUrl]=useState(''),[token,setToken]=useState(''),[message,setMessage]=useState('');
   const [connected,setConnected]=useState(false),[paired,setPaired]=useState(false),[loaded,setLoaded]=useState(false);
   const [access,setAccess]=useState(''),[configure,setConfigure]=useState(false);
+  const [account,setAccount]=useState(''),[secret,setSecret]=useState(''),[workers,setWorkers]=useState(false);
+  const [follow,setFollow]=useState(false);
+  const [plan,setPlan]=useState(false);
+  const onlineModes=[automaticMode,freeMode,workersMode,workersReview,bothMode];
   const [hasKey,setHasKey]=useState(false);
   const status=lastRoute();
   const [busy,setBusy]=useState(false),[setup,setSetup]=useState(false);
   useEffect(()=>{
     let active=true;
-    void Promise.all([SecureStore.getItemAsync('inference.mode'),SecureStore.getItemAsync('relay.connection'),desktopPair(),SecureStore.getItemAsync(keySlot)])
-      .then(([value,relay,desktop,key])=>{if(active){setHasKey(!!key&&validProviderKey(key));setMode(value===automaticMode||value===freeMode||value==='desktop'||value==='online'?value:'phone');setConnected(Boolean(relay));setPaired(Boolean(desktop?.certificate));setLoaded(true);}})
+    void Promise.all([SecureStore.getItemAsync('inference.mode'),SecureStore.getItemAsync('relay.connection'),desktopPair(),SecureStore.getItemAsync(keySlot),
+      SecureStore.getItemAsync(workersKey),SecureStore.getItemAsync(contextKey),SecureStore.getItemAsync(planningKey)])
+      .then(([value,relay,desktop,key,cloud,grant,orderGrant])=>{if(active){
+        setPlan(!!value&&value===orderGrant);setWorkers(!!readWorkers(cloud));setFollow(!!value&&value===grant);setHasKey(!!key&&validProviderKey(key));setMode(value&&(onlineModes.includes(value)||value==='desktop'||value==='online')?value:'phone');setConnected(Boolean(relay));setPaired(Boolean(desktop?.certificate));setLoaded(true);}})
       .catch(()=>{if(active)setMessage('Could not read AI connection preferences.');});
     return ()=>{active=false;};
   },[]);
+  async function suspendGrant(){
+    // A failed key replacement must never activate another account under an old grant.
+    await SecureStore.setItemAsync('inference.mode','phone');
+    setMode('phone');endOnlineSession();
+    await SecureStore.deleteItemAsync(planningKey);setPlan(false);
+    await SecureStore.deleteItemAsync(contextKey);
+    setFollow(false);
+  }
   async function select(value:string){
     setBusy(true);
     revokeOnline();
     try{
+      if(value===workersMode||value===workersReview){
+        if(account.trim()||secret.trim()){
+          if(!workerCredentials(account.trim(),secret.trim()))throw Error('Check the Cloudflare account ID and scoped token.');
+          await suspendGrant();
+          const serialized=JSON.stringify({account:account.trim(),token:secret.trim()});
+          await SecureStore.setItemAsync(workersKey,serialized);
+          if(await SecureStore.getItemAsync(workersKey)!==serialized)throw Error('Could not verify Cloudflare access settings.');
+          setWorkers(true);
+        }else if(!readWorkers(await SecureStore.getItemAsync(workersKey)))throw Error('Cloudflare access is missing.');
+      }
+      if(value===bothMode&&(!workers||!hasKey))throw Error('Save each service separately first.');
       if(value===freeMode||value===automaticMode){
         const key=access.trim()||await SecureStore.getItemAsync(keySlot);
         if(!key||!validProviderKey(key))throw Error('Enter a valid OpenRouter API key.');
+        if(access.trim())await suspendGrant();
         await SecureStore.setItemAsync(keySlot,key);
         if(await SecureStore.getItemAsync(keySlot)!==key)throw Error('Could not verify the saved key.');
         setHasKey(true);
@@ -39,22 +66,32 @@ export function MobileEngine(){
         const address=new URL(url.trim());
         if(address.protocol!=='https:' || address.username || address.password || address.search || address.hash || token.trim().length<32)
           throw Error('Enter the HTTPS chat address and a current access pass from your private service.');
+        await suspendGrant();
         await SecureStore.setItemAsync('relay.connection',JSON.stringify({url:address.toString(),token:token.trim(),followups:true}));
         setConnected(true);
       }
+      await SecureStore.deleteItemAsync(planningKey);setPlan(false);
+      await SecureStore.deleteItemAsync(contextKey);
+      setFollow(false);
       await SecureStore.setItemAsync('inference.mode',value);
       endOnlineSession();
-      setAccess('');setConfigure(false);setMode(value);setToken('');setSetup(false);setMessage('');
+      setAccount('');setSecret('');setAccess('');setConfigure(false);setMode(value);setToken('');setSetup(false);setMessage('');
     }catch(error){setMessage(error instanceof Error?error.message:'Could not save preferences.');}
     finally{setBusy(false);}
   }
   const input={backgroundColor:design.color.raised,minHeight:52,borderWidth:1,borderColor:design.color.line,color:design.color.text,fontFamily:design.type.family,padding:12,borderRadius:10};
   const choice=(value:string,label:string)=>label+(loaded&&mode===value?' · Selected':'');
-  return <View style={{gap:12}}><Text style={{color:design.color.text,fontFamily:design.type.family}}>{!loaded?'Reading connection preferences…':mode===automaticMode?'Automatic · Free online AI for public turns and local AI for private or offline work.':mode===freeMode?'Online first for approved public turns. Private work stays on your phone.':mode==='desktop'?'Ollama needs the paired computer online over USB.':mode==='phone'||!connected?'Chat uses the model on this phone.':'Chat tries your private online service first. Offline actions remain available.'}</Text>
+  return <View style={{gap:12}}><Text style={{color:design.color.text,fontFamily:design.type.family}}>{!loaded?'Reading connection preferences…':mode===bothMode?'Automatic · Both free services allowed. One switch before playback.':mode===workersMode||mode===workersReview?'Cloudflare Workers AI · Gemma 4 · Free accounts only.':mode===automaticMode?'Automatic · Free online AI for public turns and local AI for private or offline work.':mode===freeMode?'Online first for approved public turns. Private work stays on your phone.':mode==='desktop'?'Ollama needs the paired computer online over USB.':mode==='phone'||!connected?'Chat uses the model on this phone.':'Chat tries your private online service first. Offline actions remain available.'}</Text>
     <Text style={{color:design.color.secondary,fontFamily:design.type.family}}>Public conversation, reasoning and planning can use a free model. You choose what to share. Tools, permissions and memory stay on this phone.</Text>
     <Action title={choice(automaticMode,'Automatic · Free online AI')} disabled={busy||!loaded} onPress={()=>setConfigure(!configure)}/>
     {mode===freeMode&&<Text style={{color:design.color.secondary}}>Review each turn · Selected</Text>}
-    {(mode===freeMode||mode===automaticMode)&&status&&<Text accessibilityLiveRegion="polite" style={{color:design.color.secondary}}>Last online request · {({
+    {mode===workersMode&&<Text style={{color:design.color.secondary}}>Cloudflare only · Selected</Text>}
+    {mode===workersReview&&<Text style={{color:design.color.secondary}}>Cloudflare review · Selected</Text>}
+    {mode===bothMode&&<Text style={{color:design.color.secondary}}>Automatic switching · Selected</Text>}
+    {onlineModes.includes(mode)&&status?.excluded&&Object.entries(status.excluded).map(([id,reason])=>
+      <Text key={id} style={{color:design.color.secondary}}>{titles[id as keyof typeof titles]} · {reason}</Text>)}
+    {onlineModes.includes(mode)&&status?.service&&<Text style={{color:design.color.secondary}}>{titles[status.service]} · {status.reason}</Text>}
+    {onlineModes.includes(mode)&&status&&<Text accessibilityLiveRegion="polite" style={{color:design.color.secondary}}>Last online request · {({
       cost:'Free access unverified · Using phone',quota:'Rate limited · Using phone',offline:'Offline · Using phone',
       credentials:'Check your key · Using phone',unavailable:'Service unavailable · Using phone',
       declined:'Kept on phone',rejected:'Reply unverified · Using phone',online:'Received',received:'Checking reply',
@@ -64,16 +101,62 @@ export function MobileEngine(){
       {status.usage?.cost===0?' · $0':''}
       {status.usage?.input!==undefined&&status.usage.output!==undefined?' · '+status.usage.input+' in / '+status.usage.output+' out tokens':''}</Text>}
     {configure&&<>
+      <Text style={{color:design.color.text}}>OpenRouter only</Text>
       <Text style={{color:design.color.secondary}}>Requires a free-tier OpenRouter account. Your key is stored securely on this phone. Arman checks account eligibility with OpenRouter before sharing text. Automatic sends eligible public typed or spoken text and language instructions to OpenRouter and a free provider it selects. It does this for each eligible turn until you change modes. No microphone audio, saved memories, files or tool results. Safety logs may be retained. Choose review for each turn if you prefer to check the text first. If the free route is unavailable, Arman uses the phone. No paid fallback.</Text>
       <TextInput style={input} accessibilityLabel="OpenRouter API key" placeholderTextColor={design.color.secondary}
         placeholder={hasKey?'Saved key · enter to replace':'OpenRouter API key'} secureTextEntry autoComplete="off" autoCorrect={false} autoCapitalize="none" maxLength={240} value={access} onChangeText={setAccess}/>
       <Action title="Allow public turns automatically" disabled={busy||(!hasKey&&!access.trim())} onPress={()=>void select(automaticMode)}/>
       <Action title={choice(freeMode,'Review each turn')} disabled={busy||(!hasKey&&!access.trim())} onPress={()=>void select(freeMode)}/>
+      <Text style={{color:design.color.text}}>Cloudflare Workers AI only · Gemma 4</Text>
+      <Text style={{color:design.color.secondary}}>Use a Workers Free account with no paid subscriptions. Grant Workers AI Read and Edit and Billing Read for that account only. Arman checks subscriptions and model access first. Only eligible public text and instructions go to Cloudflare. Standard inference is transient, subject to legal exceptions. Global processing may occur. No shared token, gateway credits or paid upgrade.</Text>
+      <TextInput style={input} accessibilityLabel="Cloudflare account ID" placeholder="Account ID" autoCapitalize="none" autoCorrect={false} autoComplete="off" value={account} onChangeText={setAccount} maxLength={32}/>
+      <TextInput style={input} accessibilityLabel="Cloudflare scoped token" placeholder={workers?'Token saved · enter both fields to replace':'Scoped token'} secureTextEntry autoCapitalize="none" autoComplete="off" autoCorrect={false} maxLength={190} value={secret} onChangeText={setSecret}/>
+      <Action title={choice(workersMode,'Allow Cloudflare for public turns')} disabled={busy} onPress={()=>void select(workersMode)}/>
+      <Action title={choice(workersReview,'Review every Cloudflare turn')} disabled={busy} onPress={()=>void select(workersReview)}/>
+      {workers&&hasKey&&<>
+        <Text style={{color:design.color.secondary}}>Allow both saved services for public requests. Arman may send the same question to the second service once if the first is busy or unavailable before answering. Follow-ups with context stay with one service. This replaces per-turn review.</Text>
+        <Action title={choice(bothMode,'Allow both and automatic switching')} disabled={busy||!!access||!!account||!!secret} onPress={()=>void select(bothMode)}/>
+      </>}
     </>}
+    {(mode===automaticMode||mode===bothMode)&&<>
+      <Text style={{color:design.color.secondary}}>Optional research planning sends a numbered list of public search terms to OpenRouter and its free provider when more questions are queued than can run at once. Only the order can change. Private tasks and results stay local.</Text>
+      <Action title={plan?'Disable online research planning':'Allow OpenRouter to prioritize public reads'} disabled={busy} onPress={()=>void (async()=>{
+        setBusy(true);revokeOnline();
+        try{
+          if(plan)await SecureStore.deleteItemAsync(planningKey);
+          else await SecureStore.setItemAsync(planningKey,mode);
+          setPlan(!plan);
+        }catch{setMessage('Could not update research planning.');}finally{setBusy(false);}
+      })()}/>
+    </>}
+    {onlineModes.includes(mode)&&<>
+      <Text style={{color:design.color.secondary}}>Optional follow-up context includes only the last approved public question, on the same service for three minutes. No assistant replies or private history.</Text>
+      <Action title={follow?'Clear and disable follow-ups':'Allow previous public question'} disabled={busy} onPress={()=>void (async()=>{
+        setBusy(true);revokeOnline();
+        try{
+          if(follow)await SecureStore.deleteItemAsync(contextKey);
+          else await SecureStore.setItemAsync(contextKey,mode);
+          setFollow(!follow);
+        }catch{setMessage('Could not change the sharing setting.');}finally{setBusy(false);}
+      })()}/>
+    </>}
+    {workers&&<Action title="Remove Cloudflare access" disabled={busy} onPress={()=>void (async()=>{
+      revokeOnline();setBusy(true);setSecret('');setAccount('');
+      try{
+        if([workersMode,workersReview,bothMode].includes(mode)){
+          await SecureStore.setItemAsync('inference.mode','phone');setMode('phone');
+          await SecureStore.deleteItemAsync(contextKey);setFollow(false);
+        }
+        await SecureStore.deleteItemAsync(workersKey);setWorkers(false);setMessage('Cloudflare access removed.');
+      }catch{setMessage('Removal incomplete. Check the saved settings.');}finally{setBusy(false);}
+    })()}/>}
     {hasKey&&<Action title="Remove OpenRouter key" disabled={busy} onPress={()=>void (async()=>{
       revokeOnline();setBusy(true);setAccess('');
       try{
-        if(mode===freeMode||mode===automaticMode){await SecureStore.setItemAsync('inference.mode','phone');setMode('phone');}
+        if(mode===freeMode||mode===automaticMode||mode===bothMode){
+          await SecureStore.setItemAsync('inference.mode','phone');setMode('phone');
+          await SecureStore.deleteItemAsync(contextKey);setFollow(false);
+        }
         await SecureStore.deleteItemAsync(keySlot);setHasKey(false);setConfigure(false);setMessage('Key removed.');
       }catch{setMessage('Removal incomplete. Check the saved settings.');}finally{setBusy(false);}
     })()}/>}

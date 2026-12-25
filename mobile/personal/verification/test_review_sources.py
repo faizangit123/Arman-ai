@@ -19,7 +19,7 @@ class ReviewSources(unittest.TestCase):
             return buf
 
         bridge = b'dex\nreserveChannel\0revokeChannel\0notificationReply\0communicate\0'
-        bridge += b'ArmanGenerationChunk\0freeGeneration\0cancelGeneration\0generationAvailable\0'
+        bridge += b'ArmanGenerationChunk\0generationEligibility\0workersGeneration\0freeGeneration\0cancelGeneration\0generationAvailable\0'
         bridge += b'questionTiming\0readQuestion\0stopQuestion\0completedVoicePath\0'
         bridge += b'Lai/arman/personal/SpeechSession;\0ArmanSpeechStarted\0ArmanSpeechRange\0'
         bridge += b'ArmanVoiceStopped\0offlineLanguage\0offlineVoiceStatus\0voicePath\0optionalModelPath\0'

@@ -2,6 +2,22 @@
 
 **[automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** Record each independent service, requested and returned models, date, region, verified free API access, retention, zero-spend controls, remaining allowance when known, language and task quality, speech latency and recovery. Count OpenRouter as one integration even when its returned model changes. The local scores below evaluate fallback engines.
 
+## Bundled model probe
+
+A direct, offline PC run with the bundled SmolLM2 360M Q4_K_M weights, temperature zero and short conversational prompts produced zero useful answers out of three. It attributed condensation to glass absorbing water. It repeated both Roman Hinglish questions about heat transfer and interview practice. This is a small raw-model diagnostic. It cannot establish full Android behavior, the quality of other models or live service performance.
+
+For ROUTE-09, compare the baseline with stronger candidates on the same unseen questions plus fresh corrections, explanations and practical advice. Report model identity, hardware, memory, cold start, time to audible speech, usefulness, echo rate and factual errors by language. Keep raw generation, app validation, actual playback and listener assessment distinct. Retain the baseline for resource-constrained recovery where useful. Never promote a candidate solely on size or a successful download.
+
+## Independent routes · local 146
+
+At revision 146 the production selector receives no reviewed grades. Language defaults, recent latency and eligibility can influence selection. Count the observed synthetic routing cases as transport checks only. Connect reviewed, expiring evidence through [ROUTE-08](INTELLIGENCE.md#quality-and-execution-after-revision-146) before claiming measured model preference.
+
+Cloudflare [lists Gemma 4 26B A4B on Workers Free](https://developers.cloudflare.com/changelog/post/2026-07-28-models-require-workers-paid/). Its [daily allocation](https://developers.cloudflare.com/workers-ai/platform/pricing/) requires a plan upgrade before paid overage. Android talks directly to the [account endpoint](https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/). It checks the [subscription inventory](https://developers.cloudflare.com/api/accounts/subscriptions/methods/get/) and [published model](https://developers.cloudflare.com/api/ai-gateway/models/workers-ai/methods/get/) before transfer. Missing, partial or unrecognized metadata can deny access. The stream must identify the requested model and provide usage. No live account, country availability, remaining allowance, actual response format, billing history or spoken quality was verified. Review [processing and retention](https://developers.cloudflare.com/workers-ai/platform/data-usage/) before granting access. Processing can be global.
+
+OpenRouter remains a distinct service with an opaque underlying choice. A successful free response must carry zero cost. It alone gets structured priority proposals when separately approved, since [Workers JSON mode](https://developers.cloudflare.com/workers-ai/features/json-mode/) does not guarantee streaming schema output. Workers prose is parsed and checked after streaming. Neither service can introduce tool arguments. A previous public question cannot cross services.
+
+The coordinator tracks recent response time and failure by service, route, language and task in memory. Matched quality grades are absent. A named multilingual model wins an otherwise unmeasured Hindi or Hinglish tie. This is a provisional selection rule. The new verification/route_review.py tool summarizes redacted matched observations from a listener, including misses and fallback. It cannot establish that device evidence exists, install grades, or authorize a service. No model was promoted.
+
 ## Local fallback and online adapter checks through 143
 
 Use the [online and local AI policy](INTELLIGENCE.md#online-and-local-ai). No live account or phone result has been established. The synthetic OpenRouter port tested consent, offline recovery, free-tier denial, rate limiting, usage, malformed streams, stale native chunks, interruptions and late revocation. It did not test a live model. Do not treat provider self-reports of zero cost as proof of an account's billing history.

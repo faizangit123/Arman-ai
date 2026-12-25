@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {runInNewContext} from 'node:vm';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
+import * as routes from '../intelligence/routes.ts';
 import * as free from '../intelligence/freeOnline.ts';
 import * as rules from '../semanticReply.ts';
 import * as checks from '../meaningCheck.ts';
@@ -26,7 +27,7 @@ export const session=(mode=free.automaticMode,storage=new Map())=>{
   const listeners=new Set(),requests=[],cancelled=[],seen=[],status=[];
   let lastDialog,confirmed=false;
   const native={
-    generationAvailable:async()=>true,
+    generationAvailable:async()=>true,generationEligibility:async()=>200,
     cancelGeneration:id=>cancelled.push(id),
     freeGeneration:async(id,key,body)=>{
       assert.equal(key,storage.get(free.keySlot));
@@ -36,7 +37,7 @@ export const session=(mode=free.automaticMode,storage=new Map())=>{
     },
   };
   const ports={
-    './freeOnline':free,'./conversationEvidence':conversation,'./meaningCheck':checks,
+    './routes':routes,'./freeOnline':free,'./conversationEvidence':conversation,'./meaningCheck':checks,
     './audioEvidence':audio,'./qualification':qualification,'./semanticReply':rules,'./understanding':meaning,
     './adaptive':policy,'./conversationPlan':contract,
     'expo-secure-store':{getItemAsync:async k=>storage.get(k)??null,setItemAsync:async(k,v)=>storage.set(k,v)},
@@ -55,15 +56,15 @@ export const session=(mode=free.automaticMode,storage=new Map())=>{
   }
   ports['../onDevice']=module(review);
   const bridge=module(delivery);
-  const ask=(text='Why does warm air rise?',language='en',signal=new AbortController().signal)=>
-    bridge.onlineConversation({text,language,signal,privateContext:false,current:()=>true,
+  const ask=(text='Why does warm air rise?',language='en',signal=new AbortController().signal,previous)=>
+    bridge.onlineConversation({text,language,signal,previous,privateContext:false,current:()=>true,
       progress:s=>status.push(s)}).then(v=>{if(v?.current())seen.push(v.answer);return v;});
   function write(id,data,index){for(const cb of listeners)cb({id,data,index});}
-  function reply(id,answer,delivery='normal'){
-    const content=JSON.stringify({answer,kind:'conversation'});
-    const frame=delta=>'data: '+JSON.stringify({model:'synthetic/unit',id:'turn',...delta})+'\n\n';
+  function reply(id,answer,delivery='normal',model='synthetic/unit'){
+    const content=JSON.stringify(typeof answer==='string'?{answer,kind:'conversation'}:answer);
+    const frame=delta=>'data: '+JSON.stringify({model,id:'turn',...delta})+'\n\n';
     const data=frame({choices:[{index:0,delta:{content},finish_reason:'stop'}]})+
-      frame({choices:[],usage:{cost:0,prompt_tokens:65,completion_tokens:23}})+'data: [DONE]\n\n';
+      frame({choices:[],usage:{cost:model===routes.gemma?undefined:0,prompt_tokens:65,completion_tokens:23}})+'data: [DONE]\n\n';
     write('stale-'+id,'unexpected');
     write(id,data.slice(0,50),0);
     const finish=()=>write(id,data.slice(50),delivery==='duplicate'?0:1);

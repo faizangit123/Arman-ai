@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Extend revision 143 through ROUTE-01–06. Connect both transports to the same Android handler and keep local recovery working throughout. Record evidence by route and continue production work during provider or device waits.
+Continue revision 146 through [ROUTE-07–11](INTELLIGENCE.md#quality-and-execution-after-revision-146). Reuse passing transport tests. Instrument actual playback and wire reviewed quality into the shared handler while improving the phone route and execution. Rebuild when production inputs change. Record evidence by route and continue production work during provider or device waits.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Use the [delivery plan](../PLAN.md#next-android-delivery). Start from the first missing production link. Do not repeat a benchmark without a changed implementation or a specific new question. While a job runs, implement the next independent task or V6 surface.
 

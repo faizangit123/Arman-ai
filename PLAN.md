@@ -8,14 +8,21 @@ Use the [product vision](GOAL.md#product-vision) as the acceptance target. Follo
 
 Follow [online and local AI](docs/INTELLIGENCE.md#online-and-local-ai). This replaces local-first sequencing. Work across phases when dependencies allow. Deliver [automatic provider and model selection](docs/INTELLIGENCE.md#automatic-provider-and-model-selection) through the ROUTE milestones below. Keep advancing the existing voice, memory and execution phases as the shared path becomes available. Carry unresolved role, constraint and correction issues through the new path. Keep the proven device boundary and fix the isolated replay imports before using disabled controls.
 
+**Current batch** Follow [quality and execution after revision 146](docs/INTELLIGENCE.md#quality-and-execution-after-revision-146). Build ROUTE-07 and ROUTE-08 together. Advance ROUTE-09–11 while hardware or accounts are unavailable. Keep unresolved acceptance checks for the earlier milestones.
+
 | Milestone | Implementation and acceptance |
 | --- | --- |
-| ROUTE-01 | Extract the existing provider from the JS coordinator and Android transport. Add a second independent adapter with its own secure access, capabilities, cost enforcement and revocation. Disable each in turn and verify the other can operate independently. |
+| ROUTE-01 | Keep the two revision 146 adapters independently usable with secure access, capabilities, cost enforcement and revocation. Disable each in turn and verify the other can operate independently. |
 | ROUTE-02 | Rank eligible provider and model pairs automatically. Show why a model won for different languages and tasks. Verify a missing grant, unknown spend or exhausted quota excludes it before any content leaves Android. |
 | ROUTE-03 | Carry a consented, expiring public follow-up through voice and floating mode. Keep private context local. Verify review, revocation, local-only upgrades and deletion for each destination. |
 | ROUTE-04 | Demonstrate one allowed switch before speech, one prohibited switch, and local recovery with both providers down. Cancel mid-stream and reconnect without stale captions, repeated speech or replayed actions. |
 | ROUTE-05 | Connect the same reasoning path to fresh everyday advice, correction, live research and a typed multi-task plan. Verify actual tool results and one effect after interruption. |
 | ROUTE-06 | Qualify each service with verified free access and a synthetic public request on a real phone with PC off. Compare actual spoken quality and latency with the phone model. Record any unavailable evidence separately. |
+| ROUTE-07 | Instrument both online services from account check through audible playback. Verify each independently with authorized free access on Android and keep billing evidence separate from estimated cost. |
+| ROUTE-08 | Connect reviewed language and task quality to the production selector. Prove that a valid grade affects selection and an expired, unsafe or mismatched entry cannot promote a model. |
+| ROUTE-09 | Qualify a stronger multilingual offline model on suitable phones. Check real answers, restart, low memory, rollback and supported local tools in airplane mode. |
+| ROUTE-10 | Resolve everyday advice and implied requests through the actual handler. Preserve natural Hinglish and corrected context with zero unauthorized transfers. |
+| ROUTE-11 | Expand research ordering into a typed multi-task plan. Prove independent live reads, one corrected reminder, partial failure and recovery without duplicate work. |
 
 | Phase | First observable result |
 | --- | --- |

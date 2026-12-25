@@ -91,3 +91,210 @@ test('late completion after revocation or interruption cannot speak or leave a s
     assert.equal(a.listeners.size,0);
   }
 });
+
+import {bothMode,workersMode,workersReview,workersKey,gemma,contextKey,planningKey,rankProviders,publicMemory} from '../intelligence/routes.ts';
+function dual(mode=bothMode){
+  const a=session(mode);
+  const identity={account:'a'.repeat(32),token:'b'.repeat(40)};
+  a.storage.set(workersKey,JSON.stringify(identity));
+  const probes=[],workers=[];
+  a.native.generationEligibility=async(id,name,account,key)=>{
+    probes.push(name);
+    assert.equal(key,name==='workers'?identity.token:a.storage.get(free.keySlot));
+    assert.equal(account,name==='workers'?identity.account:'');
+    return 200;
+  };
+  a.native.workersGeneration=async(id,account,key,body)=>{
+    assert.equal(key,identity.token);
+    assert.equal(account,identity.account);
+    const data=JSON.parse(body);
+    workers.push(data);
+    assert.equal(data.model,gemma);
+    assert.equal(data.provider,undefined);
+    assert.equal(data.response_format,undefined);
+    return a.reply(id,'Warmer air is less dense than cool air.','normal',gemma);
+  };
+  return {...a,workers,probes};
+}
+
+test('each single-provider grant is independent, including after upgrades',async()=>{
+  for(const [mode,name] of [[workersMode,'workers'],[free.automaticMode,'openrouter']]){
+    const a=dual(mode);
+    a.storage.delete(mode===workersMode?free.keySlot:workersKey);
+    const value=await a.ask();
+    assert.deepEqual(a.probes,[name]);
+    assert.equal(a.workers.length+a.requests.length,1);
+    assert.equal(value.model,name==='workers'?gemma:'synthetic/unit');
+    assert.equal(a.seen.length,1);
+  }
+  const b=dual('phone');
+  assert.equal(await b.ask(),undefined);
+  assert.deepEqual(b.probes,[]);
+});
+test('only a dual grant allows one alternative before content and never retries revoked or malformed replies',async()=>{
+  for(const code of [429,503,401,402,403]){
+    const a=dual();
+    a.respond(()=>({code}));
+    await a.ask();
+    assert.equal(a.requests.length,1);
+    assert.equal(a.workers.length,Number([429,503].includes(code)));
+    assert.equal(a.seen.length,a.workers.length);
+    if(a.workers.length)assert.deepEqual(a.requests[0].messages[1],a.workers[0].messages[1]);
+  }
+  const b=dual();
+  b.respond(id=>{b.reply(id,'A rejected partial.');return {code:503};});
+  await b.ask();
+  assert.equal(b.workers.length,0);
+  const c=dual();
+  c.respond(()=>{c.bridge.revokeOnline();return {code:503};});
+  await c.ask();
+  assert.equal(c.workers.length,0);
+  const d=dual(workersReview);
+  await d.ask();
+  assert.equal(d.requests.length+d.workers.length,0);
+  assert.match(d.dialog(),/Cloudflare/);
+});
+test('previous approved public question stays scoped and never includes an earlier answer',async()=>{
+  const a=dual();
+  a.storage.set(contextKey,bothMode);
+  const question='What makes a soap bubble round?';
+  const first=await a.ask(question);
+  first.accept();
+  const next='What changes in space?';
+  a.probes.length=0;
+  const second=await a.ask(next,'en',undefined,question);
+  assert.deepEqual(a.probes,['openrouter']);
+  assert.deepEqual(JSON.parse(a.requests[1].messages[1].content),{previousPublicQuestion:question,currentQuestion:next});
+  assert.ok(!JSON.stringify(a.requests[1]).includes(first.answer));
+  second.accept();
+  a.respond(()=>({code:429}));
+  await a.ask('And underwater?','en',undefined,next);
+  assert.equal(a.workers.length,0);
+  const mem=publicMemory();
+  mem.keep('turn','workers',2,100);
+  assert.equal(mem.read('turn',2,180100),undefined);
+  mem.keep('turn','workers',2,200);
+  assert.equal(mem.read('turn',3,220),undefined);
+  mem.keep('turn','workers',2,300);
+  mem.clear();
+  assert.equal(mem.read('turn',2,301),undefined);
+});
+test('unknown cost and quota exclude a destination before transfer and language evidence is task-specific',async()=>{
+  const a=dual();
+  a.native.generationEligibility=async(_,service)=>service==='openrouter'?402:200;
+  assert.equal((await a.ask()).model,gemma);
+  assert.equal(a.requests.length,0);
+  const proof={free:true,expires:1000,model:gemma};
+  const cf={service:'workers',approved:true,proof,cooldown:0};
+  const gateway={...cf,service:'openrouter',proof:{...proof,model:'openrouter/free'},latency:20};
+  const req={task:'reasoning',language:'mixed',characters:60,budget:6000,structured:false};
+  const sample={task:req.task,language:req.language,service:'workers',model:gemma,evaluated:8,useful:7,unsafe:0,speechMs:3000,expires:1000};
+  const chosen=(q,s)=>rankProviders([gateway,cf],q,100,[s])[0].service;
+  assert.equal(chosen(req,sample),'workers');
+  for(const q of [{...req,structured:true},{...req,language:'hi'},{...req,task:'conversation'},{...req,budget:2300}])
+    assert.equal(chosen(q,sample),'openrouter');
+  assert.equal(chosen(req,{...sample,unsafe:1}),'openrouter');
+  for(const patch of [{proof:null},{proof:{...proof,free:false}},{approved:false},{cooldown:150},{remaining:0}])
+    assert.equal(rankProviders([{...cf,...patch}],req,100).length,0);
+});
+
+test('only opted-in fresh public reads accept a complete permutation, never model text or new queries',async()=>{
+  const questions=['yearly solar output','solar panel construction','solar cell efficiency'];
+  const a=dual(),controller=new AbortController();
+  const plan=()=>a.bridge.researchOrder(questions,{language:'en',current:()=>true,privateContext:false,signal:controller.signal});
+  assert.equal(await plan(),undefined);
+  assert.equal(a.probes.length,0);
+  a.storage.set(planningKey,bothMode);
+  for(const raw of [{order:[2,1,3]},{order:[1,2]},{order:[1,1,3]},{order:[1,2,4]},{order:[2,1,3],query:'extra'},'untrusted prose']){
+    a.respond(id=>a.reply(id,raw));
+    const order=await plan();
+    if(raw.order?.[0]===2&&!raw.query)assert.deepEqual([...order],[1,0,2]);
+    else assert.equal(order,undefined);
+  }
+  assert.equal(a.requests.length,6);
+  assert.equal(a.workers.length,0);
+  assert.equal(a.seen.length,0);
+  assert.equal(a.requests[0].response_format.json_schema.name,'read_order');
+  assert.equal(a.requests[0].messages[1].content,questions.map((q,i)=>(i+1)+'. '+q).join(' | '));
+  controller.abort();
+  assert.equal(await plan(),undefined);
+  assert.equal(a.requests.length,6);
+});
+test('two outages stop before narration and a metadata cooldown excludes only the affected provider',async()=>{
+  const a=dual();
+  a.respond(()=>({code:503}));
+  a.native.workersGeneration=async()=>({code:429,retrySeconds:90});
+  assert.equal(await a.ask(),undefined);
+  assert.equal(a.seen.length,0);
+  assert.equal(a.listeners.size,0);
+  assert.deepEqual({...a.bridge.lastRoute().excluded},{openrouter:'unavailable',workers:'quota'});
+  a.probes.length=0;
+  assert.equal(await a.ask(),undefined);
+  assert.deepEqual(a.probes,[]);
+  const b=dual();
+  const until=Date.now()+170000;
+  b.native.generationEligibility=async(_,service)=>service==='openrouter'?{code:429,retrySeconds:180}:200;
+  assert.equal((await b.ask()).model,gemma);
+  assert.ok(Number(b.storage.get('inference.openrouter.retry.v1'))>=until);
+  assert.equal(b.requests.length,0);
+});
+test('pre-content timeout can switch once, malformed first frame cannot',async()=>{
+  const a=dual();
+  a.respond(()=>new Promise(()=>{}));
+  const result=await a.ask();
+  assert.equal(result?.model,gemma);
+  assert.equal(a.cancelled.length,1);
+  assert.equal(a.workers.length,1);
+  assert.equal(a.listeners.size,0);
+  const b=dual();
+  b.respond(id=>{b.reply(id,'Untrusted text','duplicate');return {code:503};});
+  assert.equal(await b.ask(),undefined);
+  assert.equal(b.workers.length,0);
+});
+test('matched language tie prefers a named model and cross-language continuation remains pinned',async()=>{
+  const a=dual();
+  const q='Chhat pe hawa tez kyun chalti hai?';
+  a.storage.set(contextKey,bothMode);
+  a.native.workersGeneration=async(id,account,key,body)=>{
+    a.workers.push(JSON.parse(body));
+    return a.reply(id,a.workers.length===1?'Upar hawa ko rokne ke liye kam deewarein hoti hain.':'Walls close to the ground slow the moving air.','normal',gemma);
+  };
+  const first=await a.ask(q,'mixed');
+  assert.equal(first?.model,gemma);
+  first.accept();
+  a.probes.length=0;
+  const second=await a.ask('How do walls affect airflow?','en',undefined,q);
+  assert.equal(second?.model,gemma);
+  assert.deepEqual(a.probes,['workers']);
+  assert.equal(JSON.parse(a.workers[1].messages[1].content).previousPublicQuestion,q);
+  assert.equal(a.requests.length,0);
+});
+
+test('a pending account probe cannot transfer after cancellation or late reactivation',async()=>{
+  const a=dual(),controller=new AbortController();
+  const ids=[],releases=[];
+  let start;
+  const ready=new Promise(resolve=>{start=resolve;});
+  a.native.generationEligibility=async id=>new Promise(resolve=>{
+    ids.push(id);
+    releases.push(resolve);
+    if(ids.length===2)start();
+  });
+  const attempt=a.ask('Why is the equator warm?','en',controller.signal);
+  await ready;
+  controller.abort();
+  for(const resolve of releases)resolve(200);
+  assert.equal(await attempt,undefined);
+  assert.deepEqual(a.cancelled.sort(),ids.sort());
+  assert.equal(a.workers.length+a.requests.length,0);
+  assert.deepEqual(a.seen,[]);
+});
+test('disabled follow-ups leave nothing for a subsequent grant to export',async()=>{
+  const a=dual();
+  const first='What causes tides?';
+  (await a.ask(first)).accept();
+  a.storage.set(contextKey,bothMode);
+  const second='What about the Moon?';
+  await a.ask(second,'en',undefined,first);
+  assert.equal(a.requests[1].messages.at(-1).content,second);
+});

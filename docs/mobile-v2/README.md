@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use online intelligence for eligible turns. Keep execution, continuity and private work on Android with the approved V6 interface. Apply the current two-service selection and offline rules to these earlier journeys.
+Use online intelligence for eligible turns. Keep execution, continuity and private work on Android with the approved V6 interface. Apply the current two-service selection and offline rules to these earlier journeys. Use the [revision 146 quality requirements](../INTELLIGENCE.md#quality-and-execution-after-revision-146) when evaluating the current Android implementation.
 
 Keep V6 as the approved Android experience. Carry the same voice-led conversation through supported device actions, evidence review and correction. Older route names do not authorize an older design.
 

@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Check motion with online and local audio, pauses, cancellation and interrupted sentences. Compare the same character timing across both independent online services and phone playback.
+Check motion with online and local audio, pauses, cancellation and interrupted sentences. Compare the same character timing across both independent online services and phone playback. Review timing with unfamiliar Hinglish audio and interrupted offline speech.
 
 Test the ribbon, idle movement, touch gaze, expressive speaking and floating transition with real generated audio. Keep animation reusable across unfamiliar phrases and task domains.
 

@@ -369,6 +369,7 @@ export function groupProgress(group:ResearchGroup){
 export async function runGroup(group:ResearchGroup,options:{
   signal:AbortSignal;
   workers?:number;
+  order?:readonly number[];
   measured?:(summary:ReadMetrics)=>void;
   only?:number;
   bind?:(control:(index:number,correction?:string)=>boolean)=>void;
@@ -387,6 +388,13 @@ export async function runGroup(group:ResearchGroup,options:{
   }
   const jobs=group.rows.map((row,index)=>({row,index})).filter(({row,index})=>
     !answered(row)&&(options.only===undefined?!row.paused:options.only===index));
+  const order=options.order;
+  // Priorities are advisory. Preserve row identity, dependency checks, correction
+  // indices and the original review order. Partial or invalid plans change nothing.
+  if(order&&order.length===jobs.length&&jobs.length===group.rows.length&&
+      new Set(order).size===jobs.length&&order.every(n=>Number.isInteger(n)&&n>=0&&n<jobs.length)&&
+      jobs.every(({row})=>row.after===undefined&&!row.paused&&!row.report))
+    jobs.sort((a,b)=>order.indexOf(a.index)-order.indexOf(b.index));
   const pending=new Map(jobs.map(({index})=>[index,new AbortController()]));
   let done=group.rows.filter(answered).length,offline=false;
   const cancelled=()=>options.signal.aborted;

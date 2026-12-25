@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep live search and online inference independently permissioned. When inference fails, use local synthesis of verified evidence or explain the limitation. A new inference provider needs its own authorization for any shared public excerpts. Keep private browsing context local.
+Keep live search and online inference independently permissioned. When inference fails, use local synthesis of verified evidence or explain the limitation. A new inference provider needs its own authorization for any shared public excerpts. Keep private browsing context local. An ordered query list proves prioritization only. Require actual concurrent retrieval, source comparison and spoken evidence before claiming successful research.
 
 Compare current offers, alternatives, costs and conditions across relevant sources. Speak the practical differences, preserve uncertainty and hand off the exact chosen page to the floating companion. Recheck availability before commitment.
 

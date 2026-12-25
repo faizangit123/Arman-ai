@@ -374,3 +374,17 @@ test('a parent expiring on browser return retires descendant pages without distu
   assert.equal(researchExpiry(after.group,now+2).group,after.group);
   assert.equal(groupProgress(after.group).ready,1);
 });
+
+test('public planning changes only dispatch order and keeps results bound to the original questions',async()=>{
+  for(const [order,expected] of [[[2,0,1],[2,0,1]],[[1,1,2],[0,1,2]],[[3,0,1],[0,1,2]],[[2,1],[0,1,2]]]){
+    const group=researchGroup(queries(3)),initial=group.rows.map(r=>r.query.terms);
+    const calls=[];
+    await runGroup(group,{...base(),workers:1,order,fetch:async(q,old,signal,index)=>{
+      calls.push(index);
+      assert.equal(q.terms,initial[index]);
+      return report(q);
+    }});
+    assert.deepEqual(calls,expected);
+    assert.deepEqual(group.rows.map(r=>r.report.query.terms),initial);
+  }
+});

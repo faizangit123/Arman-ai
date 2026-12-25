@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Check release packages for credentials. Verify real online delivery and offline cold start separately from signing. Verify each adapter independently and record any service that could only be tested with fixtures.
+Check release packages for credentials. Verify real online delivery and offline cold start separately from signing. Verify each adapter independently and record any service that could only be tested with fixtures. Keep package parity results separate from live model access, offline answer quality and physical speech.
 
 Exercise the shipped native assets, animation, voice engine and loaded model together. Record actual device playback and PC-off operation independently from emulator signing and package checks.
 

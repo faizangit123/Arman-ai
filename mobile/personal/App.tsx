@@ -124,7 +124,7 @@ import {canInterpret,type DeviceCall} from './deviceCall';
 import {checklistReply} from './listDialogue';
 import * as Notifications from 'expo-notifications';
 import {DesktopLink} from './DesktopLink';
-import {onlineConversation} from './intelligence/androidOnline';
+import {onlineConversation,forgetPublicContext,researchOrder} from './intelligence/androidOnline';
 import {MobileEngine} from './MobileEngine';
 import {reminderTime} from './reminderTime';
 import {turnTiming,describeTiming,type InputPath,type TurnSample} from './turnTiming';
@@ -236,6 +236,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
   const [setupPanel,showSetupPanel]=useState<'mail'|'alerts'|'phone'|null>(null);
   const [pickPhoto,choosePhoto]=useState(false);
   const [temporary,setTemporary]=useState(false),[photoUri,showPhoto]=useState('');
+  React.useEffect(()=>{if(temporary)forgetPublicContext();},[temporary]);
   const leaveTemporary=React.useCallback(()=>setTemporary(false),[]);
   const [takingName,showNameMic]=useState(false),[offerSettings,showMicSettings]=useState(false);
   const setupSpeechMode=useRef<'off'|'request'|'listening'>('off');
@@ -881,6 +882,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
           return retire();
         };
         const value=await onlineConversation({text:question,language:register,privateContext:false,
+          task:generalExplanation(question,focus)?'reasoning':'conversation',
+          previous:history.at(-1)?.role==='model'&&history.at(-1)?.engine&&
+            latest?.validUntil&&latest.validUntil>Date.now()?latest.body:undefined,
           signal:token.signal,current:same,progress:state=>{
             if(!same())return;
             if(state==='cancelled'){token.abort();return;}
@@ -896,7 +900,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
           await selectTurnVoice(register);
           if(!same()||!value.current())return cancelOnline();
           streamAnswer(value.answer);
-          event.current={task:'Online conversation',outcome:'No tool requested',engine:'OpenRouter · '+value.model};
+          value.accept();
+          event.current={task:'Online conversation',outcome:'No tool requested',engine:value.provider+' · '+value.model};
           return value.answer;
         }
       }
@@ -1339,7 +1344,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     const next=attachGroupReport(prior,index,report);
     if(next){rememberGroup(next);setGroupPage(Math.floor(index/4));}
   }
-  async function runResearchGroup(input:ResearchGroup,phone:ReturnType<typeof requestedReads>=[],only?:number){
+  async function runResearchGroup(input:ResearchGroup,phone:ReturnType<typeof requestedReads>=[],only?:number,publicRegister?:ReturnType<typeof resolveRegister>){
     if(only!==undefined){
       const blocked=waitingFor(input,only);
       if(blocked!==undefined){
@@ -1367,6 +1372,16 @@ function Assistant({desk}:{desk?:TripDesk}) {
     try{
       const capacity=await readCapacity(()=>NativeModules.ArmanNews.readCapacity());
       if(!current())return interruptedControl('Research');
+      let order:number[]|undefined;
+      if(publicRegister&&!phone.length&&only===undefined&&!temporary&&batch.rows.length>capacity.web&&
+          batch.rows.every(row=>!row.report&&!row.paused&&row.after===undefined&&publicTerms(row.query.terms))){
+        const before=batch.rows.slice();
+        const unchanged=()=>current()&&before.every((row,i)=>row===batch.rows[i]);
+        order=await researchOrder(before.map(row=>row.query.terms),{
+          signal:request.signal,current:unchanged,language:publicRegister,privateContext:false,
+        });
+        if(!unchanged())return interruptedControl('Research');
+      }
       let phoneScope:BriefingScope|undefined;
       const local=phone.length&&!pending?runPhoneReads('',phone,false,undefined,request.signal,scope=>{phoneScope=scope;})
         .catch(()=>{phoneScope=undefined;return '';}):Promise.resolve('');
@@ -1374,7 +1389,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       let measured:ReadMetrics|undefined;
       const versions=new Map<number,number>();
       await runGroup(batch,{
-        signal:request.signal,workers:capacity.web,
+        signal:request.signal,workers:capacity.web,order,
         measured:metrics=>{measured=metrics;},
         only,
         bind:stop=>{groupStop.current=(index,shown,correction)=>{
@@ -1821,7 +1836,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     try{
       ++handoffSequence.current;
       endSession(true);
-      endOnlineSession();
+      endOnlineSession();forgetPublicContext();
       const kept=withoutDialogue(snapshot);
       // Publish the post-deletion view only after durable replacement.
       // Never let a failed save present a successful deletion.
@@ -4784,7 +4799,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     const limits=outboundLimits(question)!;
     // Also invalidate pending completions from an opted-in remote
     // session. A late callback must not reattach its old history.
-    if(limits.sharing)endOnlineSession();
+    if(limits.sharing){endOnlineSession();forgetPublicContext();}
     channelRun.current?.abort();
     const revision=handoffSequence.current;
     const live=()=>revision===handoffSequence.current&&AppState.currentState==='active';
@@ -4957,7 +4972,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(groupRequest){
         if(previous?.rows.some(row=>!answered(row)))
           return observed({kind:'clarification',field:'whether to resume or clear unfinished research'});
-        return runResearchGroup(groupRequest);
+        const permitPlanning=!temporary&&!missionRef.current&&!searchRef.current&&!suggestedDevice.current&&
+          !localParticipant(conversationContext(recentChat.current).filter(r=>r.role==='user').map(r=>r.body),question);
+        return runResearchGroup(groupRequest,[],undefined,permitPlanning?resolveRegister(question):undefined);
       }
     }
     if(freeToPlan){
@@ -6272,6 +6289,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
         tag={failedVoice.current||spokenLocale(locale)}/></View>;
   const sessionCopy=captionTarget?(expiringReply?privateWords:speechCaption):privateWords||(
     captionBinding?step:phase==='Listening'?partial||micHint:step||status||pending||'');
+  const speakingEngine=captionTarget&&captionBinding?.message===savedReply.current&&
+    !temporary&&!pending&&AppState.currentState==='active'?savedReply.current?.engine:undefined;
   const plainListening=phase==='Listening'&&!micHint&&!hasActions&&voiceMode==='talk'&&!paused;
   const groupCard=group&&(!checkingWeb||groupStop.current)&&<View style={{gap:8}}>
     <Text style={d.section}>Research · {groupProgress(group).ready} of {group.rows.length} with sources</Text>
@@ -6497,6 +6516,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     {activeVoice&&!compact?<IvoryStage session interruptible={canInterrupt} hasCard={!plainListening} scene={voiceScene(phase)} label={plainListening?'Listening…':sessionTitle} phrase={sessionCopy}
       expression={phase==='Idle'?'Starting':phase==='Listening'&&micHint?'Recovery':phase==='Listening'&&!!(reviewCard||currentReminder||calendar)?'Review':undefined} busy={busy}
       meter={speaking?playbackMeter:phase==='Listening'?meter:undefined} voice={toggleVoice} photo={camera} write={()=>{endSession();typeInChat();}}>
+      {!!speakingEngine&&<Text style={iv.copy}>{speakingEngine}</Text>}
       {!!micHint&&micHint!==sessionCopy&&<Text style={iv.copy}>{micHint}</Text>}
       {!!partial&&!busy&&!accepted.current&&voiceMode==='talk'&&<Pressable accessibilityRole="button" style={iv.linkBox} onPress={()=>submitSpeech(partial,true)}><Text style={iv.link}>Use these words</Text></Pressable>}
       {speaking&&interruptMonitor.current&&<Text style={iv.copy}>Say “hold on” to pause, or “Arman” followed by your next request.</Text>}
@@ -6530,7 +6550,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       <VoiceStage progress={stages.length?finishedSteps/stages.length:0} meter={speaking?playbackMeter:meter} size={Math.min(width,height*(compact?.19:.34),360)} phase={phase} title={paused?'Microphone paused':voiceLabel==='Working'?'Planning…':phase==='Idle'?'Starting microphone…':voiceLabel}/>
       {busy&&currentGoal&&<GoalProgress goal={currentGoal} open={()=>showGoalPage(currentGoal.id)}/>}
       {!busy&&outcomeGoal&&<Pressable accessibilityRole="button" style={s.outcome} onPress={()=>showGoalPage(outcomeGoal.id)}><Text style={d.link}>{stateOf(outcomeGoal)} · Inspect steps</Text></Pressable>}
-      <View style={s.voiceReply}><Text selectable accessibilityLiveRegion="polite" style={s.voiceCopy}>{sessionCopy}</Text>{readControls}{selection}{reviewCard}</View>
+      <View style={s.voiceReply}>{!!speakingEngine&&<Text style={d.muted}>{speakingEngine}</Text>}<Text selectable accessibilityLiveRegion="polite" style={s.voiceCopy}>{sessionCopy}</Text>{readControls}{selection}{reviewCard}</View>
       {(turns.length>0||!!privateWords)&&<Pressable accessibilityRole="button" accessibilityLabel="Read conversation transcript" style={{minHeight:48,justifyContent:'center'}} onPress={()=>setLiveTranscript(true)}><Text style={d.link}>Transcript</Text></Pressable>}
       {voiceRecovery}{missionCard}{productCard}{groupCard}{webCard}{researchCard}{liveCard}{timingCard}
       {accessControls}{!!micHint && <Text style={s.voiceCopy}>{micHint}</Text>}

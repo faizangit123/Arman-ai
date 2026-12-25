@@ -2,6 +2,17 @@ import unittest
 
 
 class PublicEnginePanel(unittest.TestCase):
+    def test_measured_service_must_agree_with_grant(self):
+        label='Last online request · Received · @cf/google/gemma-4-26b-a4b-it · 1350 ms · $0 · 82 in / 23 out tokens'
+        for title in ('Cloudflare only','Cloudflare review','Automatic switching'):
+            selected=title+' · Selected'
+            result=online_panel([selected,label])
+            self.assertEqual(result['provider'],'workers')
+            self.assertEqual(result['delivery'],'unverified')
+            self.assertIsNone(online_panel([selected,label.replace('@cf/google','@cf/other')]))
+        self.assertIsNone(online_panel(['Review each turn · Selected',label]))
+        self.assertIsNone(online_panel(['Cloudflare only · Selected',label.replace('@cf/google','synthetic')]))
+
     def test_route_and_usage_visible_do_not_establish_delivery(self):
         selected='Automatic · Free online AI · Selected'
         label='Last online request · Received · synthetic/model:free · 1324 ms · $0 · 24 in / 15 out tokens'
