@@ -35,16 +35,28 @@ internal object FloatingControl {
     }
     private var label:android.widget.TextView?=null
     private val hideLabel=Runnable{caption(null)}
+    private var labelExpires=0L
+    // Relayout the already visible, approved prefix. Never queue or
+    // revive speech, read the transcript or renew its display window.
+    fun reflow(view:View){
+        if(companion.get()!==view)return
+        val bubble=label?:return
+        val remaining=labelExpires-android.os.SystemClock.uptimeMillis()
+        if(remaining<=0L){caption(null);return}
+        renderCaption(bubble.text.toString(),labelExpires)
+    }
     fun visible():Boolean {
         val v=companion.get()?:return false
         return running()&&v.isAttachedToWindow&&v.isShown&&v.windowVisibility==View.VISIBLE&&allowed(v.context)&&
             !v.context.getSystemService(KeyguardManager::class.java).isDeviceLocked
     }
-    fun caption(words:String?){
+    fun caption(words:String?):Unit=renderCaption(words,android.os.SystemClock.uptimeMillis()+2650L)
+    private fun renderCaption(words:String?,until:Long){
         val old=label
         if(words==null||!visible()){
             old?.removeCallbacks(hideLabel)
             if(old!=null)runCatching{old.context.getSystemService(WindowManager::class.java).removeView(old)}
+            labelExpires=0L
             label=null
             return
         }
@@ -53,15 +65,33 @@ internal object FloatingControl {
         val dm=ctx.resources.displayMetrics
         fun dp(v:Int)=(dm.density*v).roundToInt()
         val rect=IntArray(2);view.getLocationOnScreen(rect)
-        val right=rect[0]>dm.widthPixels/2
+        val right=rect[0]+view.width/2>dm.widthPixels/2
+        val wm=ctx.getSystemService(WindowManager::class.java)
+        val visibleBounds=android.graphics.Rect()
+        view.getWindowVisibleDisplayFrame(visibleBounds)
+        val top=visibleBounds.top.coerceAtLeast(0)
+        val visibleHeight=visibleBounds.height().takeIf{it>0}?:dm.heightPixels
+        val keyboard=if(Build.VERSION.SDK_INT>=30)
+            view.rootWindowInsets?.getInsets(WindowInsets.Type.ime())?.bottom?:0 else 0
+        val usableHeight=minOf(visibleHeight,(dm.heightPixels-keyboard).coerceAtLeast(1))
+        rect[1]-=top
+        // On a narrow window keep text above or below the orb. The
+        // secure caption window never covers its touch target.
+        val edge=if(right)dm.widthPixels-rect[0] else rect[0]+view.width
+        val available=dm.widthPixels-edge-dp(16)
+        val stacked=available<dp(126)
+        val maxWidth=if(stacked)dm.widthPixels-dp(16) else available
+        val above=(rect[1]-dp(6)).coerceIn(0,usableHeight)
+        val below=(usableHeight-rect[1]-view.height-dp(6)).coerceAtLeast(0)
+        val height=if(stacked)maxOf(above,below) else usableHeight
         val params=WindowManager.LayoutParams(
-            minOf((dm.widthPixels-dp(76)).coerceAtLeast(1),dp(246)),
+            minOf(maxWidth.coerceAtLeast(1),dp(246)),
             WindowManager.LayoutParams.WRAP_CONTENT,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_SECURE,PixelFormat.TRANSLUCENT
         ).apply{
             gravity=Gravity.TOP or (if(right)Gravity.RIGHT else Gravity.LEFT)
-            x=dp(63);y=(rect[1]-dp(27)).coerceIn(0,(dm.heightPixels-dp(125)).coerceAtLeast(0))
+            x=if(stacked)dp(8) else (edge+dp(6)).coerceAtLeast(0)
         }
         val bubble=old?:android.widget.TextView(ctx).apply{
             textSize=15f;setTextColor(0xff24211f.toInt());setPadding(dp(14),dp(10),dp(14),dp(10))
@@ -69,7 +99,11 @@ internal object FloatingControl {
         }
         // Keep the newest spoken words visible on narrow displays and at
         // large font scales. Measure before positioning at the bottom edge.
-        bubble.maxLines=((dm.heightPixels-dp(32))/bubble.lineHeight.coerceAtLeast(1)).coerceIn(1,4)
+        if(height<bubble.lineHeight+dp(20)||maxWidth<dp(48)){
+            caption(null)
+            return
+        }
+        bubble.maxLines=((height-dp(24))/bubble.lineHeight.coerceAtLeast(1)).coerceIn(1,4)
         bubble.ellipsize=android.text.TextUtils.TruncateAt.START
         var start=0
         val width=(params.width-bubble.paddingLeft-bubble.paddingRight).coerceAtLeast(1)
@@ -78,15 +112,19 @@ internal object FloatingControl {
         if(lines.lineCount>bubble.maxLines)start=lines.getLineStart(lines.lineCount-bubble.maxLines)
         bubble.text=words.substring(start)
         bubble.measure(View.MeasureSpec.makeMeasureSpec(params.width,View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(dm.heightPixels,View.MeasureSpec.AT_MOST))
-        params.y=(rect[1]+(view.height-bubble.measuredHeight)/2).coerceIn(0,(dm.heightPixels-bubble.measuredHeight).coerceAtLeast(0))
-        val wm=ctx.getSystemService(WindowManager::class.java)
+            View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.AT_MOST))
+        params.y=when{
+            stacked&&above>=below->above-bubble.measuredHeight
+            stacked->usableHeight-below
+            else->rect[1]+(view.height-bubble.measuredHeight)/2
+        }.coerceIn(0,(usableHeight-bubble.measuredHeight).coerceAtLeast(0))
         runCatching{
             if(old==null)wm.addView(bubble,params) else wm.updateViewLayout(bubble,params)
             label=bubble
             bubble.removeCallbacks(hideLabel)
-            bubble.postDelayed(hideLabel,2650)
-        }
+            labelExpires=until
+            bubble.postDelayed(hideLabel,(until-android.os.SystemClock.uptimeMillis()).coerceAtLeast(0L))
+        }.onFailure{caption(null)}
     }
 
     fun attach(view:ImageView?){if(view==null)caption(null);companion=java.lang.ref.WeakReference(view);phase(currentPhase)}
@@ -211,7 +249,10 @@ class FloatingAssistant : Service() {
             if(!view.isAttachedToWindow||view!==orb)return
             layout.x=layout.x.coerceIn(0,maxX())
             layout.y=layout.y.coerceIn(0,maxY())
-            try { windows.updateViewLayout(view,layout) }
+            try {
+                windows.updateViewLayout(view,layout)
+                if(!view.isPressed)view.postOnAnimation{FloatingControl.reflow(view)}
+            }
             catch(_:RuntimeException){dismiss("unavailable")}
         }
         fun savePosition(){
@@ -260,6 +301,7 @@ class FloatingAssistant : Service() {
                 val changed=keyboard!=inset
                 keyboard=inset
                 if(view.isPressed&&changed)insetsDuringDrag=true
+                if(changed&&!view.isPressed)view.postOnAnimation{FloatingControl.reflow(view)}
                 if(!view.isPressed){
                     val target=if(changed)preferredY() else layout.y.coerceIn(0,maxY())
                     if(layout.y!=target || layout.x>maxX()){

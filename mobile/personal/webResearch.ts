@@ -6,7 +6,8 @@ import {compareSchedule,scheduleIntent,scheduleLine} from './hoursEvidence.ts';
 
 export type WebQuery={terms:string;mixed:boolean;definition?:boolean};
 export type Evidence={site:string;url:string;title:string;passage:string;published?:string;checked:number};
-export type WebReport={query:WebQuery;items:Evidence[];selected:number;status:string[];cached?:boolean;focusUrl?:string};
+export type SourceDispatch={url:string;checked:number;accepted:number;companion:'requested'|'visible'|'in-app'};
+export type WebReport={dispatch?:SourceDispatch;query:WebQuery;items:Evidence[];selected:number;status:string[];cached?:boolean;focusUrl?:string};
 export type WebRead=(kind:'mwmbl'|'wiby'|'page',value:string)=>Promise<{
   checked:number;json?:string;title?:string;published?:string;lines?:string[];
 }>;
@@ -333,6 +334,18 @@ function sharedSubject(a:Evidence,b:Evidence,terms:string){
   const shared=common.filter(k=>words(b.passage).includes(k)).sort((x,y)=>y.length-x.length).find(k=>!/\d/.test(k)&&!/(?:ed|es|ing)$/.test(k));
   return shared;
 }
+// This is an Android intent receipt only. Do not infer that the target
+// app displayed a page, authenticated the user or completed an action.
+export function sourceDispatch(item:Evidence,value:unknown,now=Date.now()):SourceDispatch|undefined{
+  const receipt=value as Partial<SourceDispatch>|null;
+  const companion=receipt?.companion;
+  if(!receipt||receipt.url!==item.url||publicLink(item.url)?.site!==item.site||
+      receipt.checked!==item.checked||!Number.isSafeInteger(item.checked)||item.checked<=0||
+      typeof receipt.accepted!=='number'||!Number.isSafeInteger(receipt.accepted)||
+      receipt.accepted<item.checked||receipt.accepted>now||receipt.accepted-item.checked>=900000||
+      !(companion==='visible'||companion==='requested'||companion==='in-app'))return;
+  return {url:item.url,checked:item.checked,accepted:receipt.accepted,companion};
+}
 export function restoreWeb(value:any):WebReport|null{
   if(!value||typeof value.query?.terms!=='string'||!permitted(value.query.terms)||typeof value.query.mixed!=='boolean'||
     !Array.isArray(value.items)||value.items.length>4||!Number.isInteger(value.selected)||value.selected<0||
@@ -343,6 +356,11 @@ export function restoreWeb(value:any):WebReport|null{
     const link=publicLink(row?.url);
     if(!link||link.url!==row.url||link.site!==row.site||typeof row.title!=='string'||typeof row.passage!=='string'||
       unsafe.test(row.passage)||!Number.isFinite(row.checked)||row.checked<=0||row.published!=null&&typeof row.published!=='string')return null;
+  }
+  if(value.dispatch!==undefined){
+    const selected=value.items[value.selected];
+    const dispatch=selected&&value.focusUrl===selected.url?sourceDispatch(selected,value.dispatch):undefined;
+    return {...value,dispatch};
   }
   return value;
 }

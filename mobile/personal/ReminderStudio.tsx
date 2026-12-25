@@ -10,7 +10,7 @@ import {d} from './Dashboard';
 import type {ReminderSpec} from './phoneAccess';
 
 type Frequency='Once'|'Daily'|'Weekly';
-export function ReminderStudio(p:{items:NotificationRequest[];busy:boolean;close:()=>void;talk:()=>void;save:(spec:ReminderSpec)=>void;cancel:(id:string,label:string)=>void}){
+export function ReminderStudio(p:{items:NotificationRequest[];edit:(item:NotificationRequest)=>void;busy:boolean;close:()=>void;talk:()=>void;save:(spec:ReminderSpec)=>void;cancel:(id:string,label:string)=>void}){
   const [editing,edit]=useState(false),[body,setBody]=useState(''),[at,setAt]=useState<number>(),[frequency,repeat]=useState<Frequency>('Once');
   const [key,setKey]=useState(''),[query,search]=useState('');
   const date=at?new Date(at):undefined;
@@ -37,6 +37,6 @@ export function ReminderStudio(p:{items:NotificationRequest[];busy:boolean;close
       <Text style={d.section}>{p.items.length} upcoming</Text>
       {!!p.items.length&&<TextInput accessibilityLabel="Search reminders" value={query} onChangeText={search} placeholderTextColor={design.color.secondary} placeholder="Search reminders" style={field}/>}
       {!filtered.length&&<View style={{alignItems:'center',padding:24,gap:10}}><CalendarDays color={design.color.accent} size={30}/><Text style={d.subtitle}>{query?'No matching reminders.':'Your scheduled reminders will appear here.'}</Text></View>}
-      <ReminderList items={filtered} busy={p.busy} cancel={p.cancel}/></>}
+      <ReminderList edit={p.edit} items={filtered} busy={p.busy} cancel={p.cancel}/></>}
   </Sheet>;
 }

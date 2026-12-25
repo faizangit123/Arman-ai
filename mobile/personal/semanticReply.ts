@@ -20,7 +20,7 @@ export type Observation=
   |{kind:'greeting';period:string;reminders:number;name:string}
   |{kind:'setup';stage:string}
   |{kind:'clarification';field:string;known?:string[]}
-  |{kind:'reminderReview';body:string;when:string;changed?:boolean}
+  |{kind:'reminderReview';body:string;when:string;changed?:boolean;subjectChanged?:boolean}
   |{kind:'detail';field:'time';value:string;checked:number}
   |{kind:'detail';field:'meeting start'|'meeting location'|'meeting agenda';value:string}
   |{kind:'meetingBatch';stage:'review'|'verified';minutes:number;count:number}
@@ -240,11 +240,12 @@ export function replyPrompt(data:Observation,language:string,repair=false,
       task='Ask the user for one concrete value they can provide to continue the task. The user knows the answer. Keep the question time-neutral or prospective. Ask directly which value to use, with its purpose. Do not request a definition, explanation, confirmation or an already known field. End with one question mark.';break;
     }
     case 'reminderReview':
-      facts={proposedAlert:data.when,subject:data.body,changed:data.changed};
+      facts={proposedAlert:data.when,subject:data.body,changed:data.changed,subjectChanged:data.subjectChanged};
       task=hi?'इस एक रिमाइंडर के लिए अनुमति माँगें। विषय और समय ज्यों का त्यों रखें। कोई काम होने का दावा न करें। अंत में एक प्रश्न चिह्न लगाएँ।':
         'Request approval for one proposed reminder. Use a brief yes or no question with the reminder action, exact subject and exact timestamp. No first person declaration, alternative, recurrence or completion claim. End with one question mark.';
       if(hi)task+=' रिमाइंडर लगाने का स्पष्ट अनुमति प्रश्न ज़रूरी है। तारीख का मूल रूप रखें, महीने का अनुवाद न करें।';
-      if(data.changed)task+=hi?' बदले हुए समय का स्पष्ट उल्लेख करें।':' Mention that the proposed time has changed.';
+      if(data.subjectChanged)task+=hi?' बदले हुए विषय का उल्लेख करें।':' Ask about the revised reminder subject. Do not suggest that the time changed.';
+      else if(data.changed)task+=hi?' बदले हुए समय का स्पष्ट उल्लेख करें।':' Mention that the proposed time has changed.';
       break;
     case 'detail':
       if(data.field==='time'){
@@ -697,7 +698,8 @@ export function checkedReply(data:Observation,raw:string,now=Date.now(),language
     const quoted=['"'+lower(data.body)+'"','“'+lower(data.body)+'”'].find(x=>s.includes(x));
     const request=s.replace(quoted??lower(data.body),' ').replace(lower(data.when),' ');
     const changed=/\b(?:changed|revised|new time|badal\w*|naya samay)\b|बदल|नए समय|नया समय/iu.test(request);
-    if(changed!==!!data.changed)return;
+    if(changed!==!!(data.changed||data.subjectChanged))return;
+    if(data.subjectChanged&&/\b(?:new|changed|revised) time\b|(?:बदला|नया) समय/iu.test(request))return;
     // An explicit approval question can be the action itself. It must
     // still name the reminder outside its subject and match its time.
     if(/\b(?:and|also|or|plus|charge|payment|transfer|forward|message|email|purchase|share|order|book|open|grant)\b|और|भुगतान|भेज|खरीद|अनुमति दें/iu.test(request))return;

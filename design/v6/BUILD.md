@@ -1,5 +1,7 @@
 # Private Android review build
 
+**[Generation and memory](../../docs/NATURAL_CONVERSATION.md#generation-and-memory)** Verify the installed edition, loaded language model and active speech engine independently. A bundled model and a successful build cannot establish natural Hinglish delivery.
+
 **[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Match review builds to the active source and edition. Separate package integrity, rendered surface review and audible device proof. Rebuild after connected changes instead of every wording experiment.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Record the serving model and source revision. Keep packaging separate from cold latency comparisons. Verify the correct source, speech and research bridges in both review editions.

@@ -1,5 +1,7 @@
 # Android route and state map
 
+**[Generation and memory](../NATURAL_CONVERSATION.md#generation-and-memory)** Route an implicit edit through the active task context and normal review. Avoid requiring the speaker to repeat the task category. Use one delivery owner across native, floating and in-app returns.
+
 **[Voice-first execution](../NATURAL_CONVERSATION.md#voice-first-execution)** Keep conversation free of unnecessary tool planning. When a task needs an app, file or website, confirm the destination actually opened before transferring the active turn to an allowed floating surface.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Map goals and dependencies to stable task IDs. Keep each corrected fact and receipt tied to its revision. Restore only eligible work and reject delayed completions for an earlier target.

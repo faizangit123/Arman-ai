@@ -1,5 +1,37 @@
 # Android model catalogue and decision record
 
+## Revision 116 independent check
+
+This is a small workstation diagnostic on Qwen3 4B Q4_K_M with fixed seed 58391, synthetic histories, isolated effects and simulated captions. Three Hinglish probes revisited earlier cases and five were new. Both handlers used the same eight inputs. The comparison excludes initial model loading and includes failed turns. These results do not qualify a phone model.
+
+| Handler | Useful direct answers | Useful on five new turns | Model calls | Median handler time |
+| --- | ---: | ---: | ---: | ---: |
+| Frozen 108 at 847ffcd | 0/8 | 0/5 | 63 | 4.13 s |
+| Integrated 116 | 2/8 | 0/5 | 52 | 3.30 s |
+
+Only a colour and a weekday reached the listener correctly. Two compound requests lost requested details. Two other requests produced correct English drafts, including a revised weekday, but the app discarded them on language grounds. A causal question was misunderstood and advice ignored a negative constraint. With the planner disabled only one of two delivered replies was correct. Disabling inference delivered no direct answers. These results show both model and application failures. Do not pool this set with the earlier trials below.
+
+Use the [generation and memory priorities](NATURAL_CONVERSATION.md#generation-and-memory) to compare against this revision. Keep 108 as historical evidence. The inspected Full emulator APK bundled SmolLM2 360M. The first launch encountered a Google Play services warning and the retry timed out during boot. Actual Android inference, synchronized speech and independent phone performance remain unverified here.
+
+## Local handler changes after 847ffcd
+
+The verified Qwen3 4B Q4_K_M ran on the workstation against the frozen 108 source. These synthetic questions, isolated tool ports and simulated captions establish no phone timing, audible speech, real actions or automatic eligibility. Earlier 8B trials were preserved.
+
+| Separate fresh group | Handler | Correct direct replies | Model calls | Median handler time |
+| --- | --- | ---: | ---: | ---: |
+| delivery110 | 108 | 1/10 | 57 | 3584.5 ms |
+| delivery110 | 110 | 1/10 | 57 | 3821 ms |
+| confirm113 | 108 | 2/5 | 33 | 3875 ms |
+| confirm113 | 113 | 2/5 | 26 | 2490 ms |
+| confirm113 | 113 planner disabled | 2/5 | 24 | 2180 ms |
+| confirm113 | inference disabled | 0/5 | 0 | 7 ms |
+
+On delivery110 both enabled arms returned a complete English event, a Hindi day missing its requested object, and a limitation after rejecting reversed advice. Neither delivered useful mixed speech. A wrong note proposal was isolated. Engine ready took 54,984 ms.
+
+On confirm113 the changed handler recovered an attribute in 2033 ms and a weekday in 1664 ms. Both were single English words for mixed questions. The older handler and planner-disabled control retained the weekday and a corrected English event. The changed handler gave up that event when the first model decision narrowed a compound question to the object. Another mixed request lost its day on the first draft, then produced a fragment. The Hindi actor was mistaken for a destination. The port blocked the request. Three questions received no caption in each enabled handler. Engine ready took 100,781 ms. Raw output never entered delivery. No useful multiword mixed answer was observed.
+
+Local 115 protects candidate actors across scripts, permits compound coverage from the same evidence pass, and keeps the current question in review without appending it to a confirmed event for generation. The tests exercise those contracts and the prior bad dispatch with isolated ports. Fresh model delivery on this change remains open. Diagnostic files stay on D under AV7-build/tmp/int-engine/talk-decision-v3-outcome-raw58-{delivery110,confirm113}/direct-results.json.
+
 ## Revision 108 independent check
 
 Eight new synthetic turns compared frozen revision 92 (47f0601) with revision 108 on the workstation using Qwen3 4B Q4_K_M and seed 58391. The same synthetic histories were supplied to both handlers and external actions were isolated. Six questions were Hinglish, one English and one Hindi. No physical microphone, speaker, external provider or phone startup was tested.

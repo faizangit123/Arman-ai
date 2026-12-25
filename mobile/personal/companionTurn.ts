@@ -7,7 +7,7 @@ import {newFile,editDraft,webTarget,revision,type Creation} from './companionLog
 
 const api=NativeModules.ArmanApps;
 const scope='voice.workspace.v1';
-type State={uncertain?:Creation;saved?:{id:string;tree:string;name:string;checksum:string};last?:Creation;pending?:Creation;until?:number;folder?:string;busy?:boolean};
+type State={uncertainFolder?:string;uncertain?:Creation;saved?:{id:string;tree:string;name:string;checksum:string};last?:Creation;pending?:Creation;until?:number;folder?:string;busy?:boolean};
 type Result={fact:Observation;details?:string[]};
 const problem=(state:'unverified'|'permission required'|'interrupted'='unverified',task='Workspace'):Result=>({fact:{kind:'failure',task,state}});
 const missing=(field:string,details?:string[]):Result=>({fact:{kind:'clarification',field},details});
@@ -15,7 +15,7 @@ const status=(state:string,details?:string[]):Result=>({fact:{kind:'status',task
 export async function companionTurn(s:State,input:string|{workspace:'choose'|'forget'},hinglish:boolean,current:()=>boolean):Promise<Result|undefined>{
   const q=typeof input==='string'?input.trim():'',cmd=q.replace(/[.!?]+$/,'');
   if(s.busy||!current())return problem('interrupted');
-  if((s.until??0)<Date.now()){s.pending=undefined;s.last=undefined;s.folder=undefined;s.saved=undefined;s.uncertain=undefined}
+  if((s.until??0)<Date.now()){s.uncertainFolder=undefined;s.pending=undefined;s.last=undefined;s.folder=undefined;s.saved=undefined;s.uncertain=undefined}
 
   const rule=/^(?:when |next time )(.{1,60}?) (?:next )?(?:messages|texts)(?: me)?(?: on whatsapp)?[, ]+(?:auto[- ]?reply|reply automatically)(?: with)?[, ]+(.{1,500})$/i.exec(q);
   const act=rule?'review':/^enable this auto reply$/i.test(cmd)?'enable':/^(?:stop|cancel|disable) auto ?repl(?:y|ies)$/i.test(cmd)?'stop':/^auto ?reply status$/i.test(cmd)?'status':null;
@@ -38,7 +38,7 @@ export async function companionTurn(s:State,input:string|{workspace:'choose'|'fo
       if(forget){
         if(prior)await api.releaseWorkspace(prior);
         await SecureStore.deleteItemAsync(scope);
-        s.pending=s.last=undefined;s.folder=undefined;s.saved=undefined;
+        s.pending=s.last=undefined;s.folder=undefined;s.saved=undefined;s.uncertainFolder=undefined;
         if(await SecureStore.getItemAsync(scope))return problem();
         return status('disconnected');
       }
@@ -51,7 +51,7 @@ export async function companionTurn(s:State,input:string|{workspace:'choose'|'fo
       }
       if(await SecureStore.getItemAsync(scope)!==r.directoryUri)return problem();
       if(prior!==r.directoryUri){
-        s.saved=undefined;s.last=undefined;s.folder=undefined;
+        s.saved=undefined;s.last=undefined;s.folder=undefined;s.uncertainFolder=undefined;
         if(prior)await api.releaseWorkspace(prior).catch(()=>{});
         // A same-named source in another tree is a different document.
         if(prior&&s.pending?.source){
@@ -106,7 +106,8 @@ export async function companionTurn(s:State,input:string|{workspace:'choose'|'fo
       if(reopen&&s.saved){
         if(s.saved.tree!==tree)return problem('interrupted');
         try{
-          await api.voiceFile(tree,'reopen',s.saved.name,s.saved.checksum,s.saved.id);
+          const opened=await api.voiceFile(tree,'reopen',s.saved.name,s.saved.checksum,s.saved.id);
+          if(opened?.kind!=='reopen'||opened.name!==s.saved.name||opened.accepted!==true)return problem('unverified','Android viewer');
           return {fact:{kind:'handoff',destination:s.saved.name,state:'Android handoff'}};
         }catch(error:any){
           if(error?.code!=='OPEN'||s.last?.kind!=='travel')throw error;
@@ -122,13 +123,26 @@ export async function companionTurn(s:State,input:string|{workspace:'choose'|'fo
         const suffix=({pdf:'.pdf',workbook:'.xlsx',document:'.docx'} as Record<string,string>)[open?.[1].toLowerCase()??'']||'';
         const name=open[2]+(open[2].toLowerCase().endsWith(suffix)?'':suffix);
         const folder=!!open&&open[1].toLowerCase()==='folder';
-        await api.voiceFile(tree,folder?'folder':'file',name,'Workspace','');
-        return {fact:{kind:'handoff',destination:name,state:'Android handoff'}};
+        const kind=folder?'folder':'file';
+        const opened=await api.voiceFile(tree,kind,name,'Workspace','');
+        if(opened?.kind!==kind||typeof opened.name!=='string'||opened.name.toLowerCase()!==name.toLowerCase()||
+            opened.accepted!==true)return problem('unverified','Android viewer');
+        return {fact:{kind:'handoff',destination:opened.name,state:'Android handoff'}};
       }
       if(make&&!createFolder){
-        const name=await api.voiceFile(tree,'mkdir',make[1],'Workspace','');
-        s.folder=name;s.until=Date.now()+600000;
-        return status('folder created',[name]);
+        if(s.uncertainFolder)return problem('unverified','Folder creation');
+        s.uncertainFolder=make[1];s.until=Date.now()+600000;
+        const result=await api.voiceFile(tree,'mkdir',make[1],'Workspace','').catch((error:any)=>{
+          if(error?.code==='ACCESS')s.uncertainFolder=undefined;
+          throw error;
+        });
+        if(result?.kind!=='mkdir'||typeof result.id!=='string'||!result.id.trim()||
+           typeof result.name!=='string'||result.name.toLowerCase()!==make[1].toLowerCase())
+          return problem('unverified','Folder creation');
+        s.uncertainFolder=undefined;
+        if(!current())return problem('interrupted');
+        s.folder=result.name;
+        return status('folder created',[result.name]);
       }
       if((save||createFolder)&&s.pending){
         const d=s.pending,destination=createFolder||save?.[1]||save?.[2]||s.folder||'Workspace';

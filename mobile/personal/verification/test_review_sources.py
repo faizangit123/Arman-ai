@@ -24,14 +24,22 @@ class ReviewSources(unittest.TestCase):
         bridge += b'ArmanVoiceStopped\0offlineLanguage\0offlineVoiceStatus\0voicePath\0optionalModelPath\0'
         bridge += b'Lai/arman/personal/SpeechSession$Probe;\0ArmanModelProgress\0'
         bridge += b'outputLost\0recheckOutput\0onAudioDevicesRemoved\0lastFrame\0'
+        bridge += b'openPublicSource\0voiceFile\0releaseWorkspace\0'
+        bridge += b'Lai/arman/personal/VoiceFiles;\0Lai/arman/personal/ArmanStage;\0'
         pair = {'classes.dex': bridge, 'classes2.dex': b'dex\nother'}
+        orb = b'Lai/arman/personal/CompanionOrb;\0reflow\0setMood\0'
+        for edition, body in [('shared', bridge + orb), ('full', bridge), ('full', bridge + orb.replace(b'reflow', b'old'))]:
+            package = {'classes.dex': body}
+            with zipfile.ZipFile(apk(package)) as signed, self.assertRaises(AssertionError):
+                check_native(edition, signed, apk(package))
         with zipfile.ZipFile(apk(pair)) as signed:
             check_native('fixture', signed, apk(pair))
             for entries in [{}, {'classes.dex': bridge}, {**pair, 'classes2.dex': b'dex\nstale'},
                             {**pair, 'assets/alt.dex': bridge}]:
                 with self.assertRaises(AssertionError):
                     check_native('fixture', signed, apk(entries))
-        for bad in (b'dex\nother', bridge.replace(b'reserveChannel', b'old'), bridge[4:],
+        for bad in (bridge.replace(b'openPublicSource', b'openPublicSourceLater'),
+                    bridge.replace(b'voiceFile', b'oldFile'), b'dex\nother', bridge.replace(b'reserveChannel', b'old'), bridge[4:],
                     bridge.replace(b'stopQuestion', b'stopQuestionLater'),
                     bridge.replace(b'SpeechSession;', b'SpeechSessionLegacy;'),
                     bridge.replace(b'offlineVoiceStatus', b'offlineVoiceStatusOld'),

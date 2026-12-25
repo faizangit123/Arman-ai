@@ -182,7 +182,21 @@ private class StageThread(val context:Context,val surface:SurfaceTexture,val fai
             if(!visible){Thread.sleep(60);continue}
             val t=now()
             motion.select(take,t);motion.value(t,a)
-            val follows=android.os.SystemClock.uptimeMillis()<TouchGaze.until
+            val uptime=android.os.SystemClock.uptimeMillis()
+            // Accent the authored C02 movement only on a live speech beat.
+            // Keep the eye/head transform together and release on interruption.
+            if(take=="Speaking"){
+                val elapsed=uptime-SpeechPulse.last
+                if(elapsed in 0L..270L){
+                    val beat=sin(PI*elapsed/270.0).toFloat()
+                    a[0]+=1.6f*beat
+                    a[4]+=.009f*beat
+                    a[15]+=.017f*beat
+                    a[18]+=.011f*beat
+                    a[21]+=.014f*beat
+                }
+            }
+            val follows=uptime<TouchGaze.until
             val blend=1f-exp(-((t-lastFrame).coerceIn(0.0,70.0)/(if(follows)85.0 else 215.0)).toFloat())
             lastFrame=t
             lookX+=((if(follows)TouchGaze.x else 0f)-lookX)*blend

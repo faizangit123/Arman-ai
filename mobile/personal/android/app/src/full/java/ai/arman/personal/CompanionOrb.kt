@@ -61,6 +61,7 @@ internal class CompanionOrb(ctx:Context): ImageView(ctx){
         val t=if(animate)(now%12000)/1000f else 0f
         val busy=mood in listOf("Working","Executing","Writing","Searching","Comparing","Saving","Thinking")
         val speaking=mood=="Speaking"
+        val pulse=if(speaking&&animate) (1f-(now-SpeechPulse.last)/270f).coerceIn(0f,1f) else 0f
         val listening=mood=="Listening"
         val active=busy||speaking||listening
         val scale=d/1280f
@@ -69,8 +70,8 @@ internal class CompanionOrb(ctx:Context): ImageView(ctx){
         for(i in intArrayOf(6,4,0,1,2,3,5)){
             val eye=i==1||i==2
             val satellite=i in 3..5
-            val dx=if(eye)x*46f else if(satellite && active)sin(t*PI.toFloat()+i)*21 else 0f
-            val dy=if(eye)y*28f else if(satellite&&active)cos(t*PI.toFloat()+i)*28 else 0f
+            val dx=if(eye)x*46f else if(satellite && active && animate)sin(t*PI.toFloat()+i)*21 else 0f
+            val dy=if(eye)y*28f else if(satellite&&speaking)-32f*pulse else if(satellite&&active&&animate)cos(t*PI.toFloat()+i)*28 else 0f
             rect.set(-765f+dx,-1320f+dy,765f+dx,1400f+dy)
             canvas.drawBitmap(art[i],null,rect,paint)
         }
@@ -82,7 +83,7 @@ internal class CompanionOrb(ctx:Context): ImageView(ctx){
         if(busy||speaking||listening){
             paint.strokeWidth=d*.043f;paint.strokeCap=Paint.Cap.ROUND;paint.style=Paint.Style.STROKE
             val m=d*.05f;rect.set(m,m,d-m,d-m)
-            canvas.drawArc(rect,if(busy)t*180 else 48f,if(busy)106f else 82f+sin(t*PI.toFloat()*4)*23,false,paint)
+            canvas.drawArc(rect,if(busy)t*180 else 48f,if(busy)106f else if(speaking)82f+32f*pulse else 82f+sin(t*PI.toFloat()*4)*23,false,paint)
         }
         mark.glyph?.let{
             canvas.save();canvas.translate(d*.776f,d*.736f);canvas.scale(scale,scale)

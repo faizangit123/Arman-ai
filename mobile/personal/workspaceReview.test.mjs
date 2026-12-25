@@ -19,7 +19,7 @@ function fixture(receipt,active=()=>true){
   const api={};
   runInNewContext(code,{exports:api,require:id=>ports[id]??{}});
   const state={pending:{name:'Costs',type:'xlsx',body:'private rows'},until:Date.now()+60000};
-  return {calls,state,run:()=>api.companionTurn(state,'save here',false,active)};
+  return {calls,state,run:(input='save here')=>api.companionTurn(state,input,false,active)};
 }
 test('a copy must have a complete native receipt, hidden from local wording',async()=>{
   const proof={name:'Costs.xlsx',folder:'Cabinet',id:'document-4',checksum:'Q'.repeat(43)+'='};
@@ -46,4 +46,26 @@ test('leaving while Android looks up the workspace stops the pending file action
   const {run,calls}=fixture(null,()=>++count===1);
   assert.equal((await run()).fact.state,'interrupted');
   assert.equal(calls.length,0);
+});
+
+test('workspace launch requires acceptance for the same file and viewer operation',async()=>{
+  for(const receipt of [undefined,'Opened Plans.xlsx.',{kind:'folder',name:'Plans.xlsx',accepted:true},
+    {kind:'file',name:'Other.xlsx',accepted:true},{kind:'file',name:'Plans.xlsx',accepted:false}]){
+    const {run}=fixture(receipt);
+    assert.equal((await run('open workbook Plans')).fact.kind,'failure');
+  }
+  const {run}=fixture({kind:'file',name:'Plans.xlsx',accepted:true});
+  const result=await run('open workbook Plans');
+  assert.equal(result.fact.kind,'handoff');
+  assert.equal(result.fact.destination,'Plans.xlsx');
+});
+test('folder acknowledgement needs an independent provider id and a lost result blocks another write',async()=>{
+  const pending=fixture({kind:'mkdir',name:'June',id:''});
+  for(let i=0;i<2;i++)assert.equal((await pending.run('make folder June')).fact.kind,'failure');
+  assert.equal(pending.calls.length,1);
+  const created=fixture({kind:'mkdir',name:'June',id:'private-provider-handle'});
+  const receipt=await created.run('make folder June');
+  assert.equal(receipt.fact.state,'folder created');
+  assert.equal(created.state.folder,'June');
+  assert.doesNotMatch(JSON.stringify(receipt),/private-provider-handle/);
 });

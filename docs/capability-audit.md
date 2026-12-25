@@ -1,5 +1,7 @@
 # Arman capability summary
 
+**[Generation and memory](NATURAL_CONVERSATION.md#generation-and-memory)** For each journey record which details survived correction, whether a generated reply reached the listener and what the provider actually confirmed. Keep short recall, natural multiword generation and heard speech separate.
+
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Link each capability to the production entry point, V6 screen, verified effect and spoken outcome. Distinguish implementation, simulation, device observation and remaining gaps. Report losses and silent turns alongside successes.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Record each capability’s actual inference path, corrected memory, planned branches, observed effects and final delivery. Distinguish an unnecessary clarification, a lost clause and an unresolved provider from successful execution.

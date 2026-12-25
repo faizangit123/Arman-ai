@@ -1,5 +1,7 @@
 # Arman AI · V6 Voice
 
+**[Generation and memory](../../../docs/NATURAL_CONVERSATION.md#generation-and-memory)** Use generated Hinglish with names and corrected dates to check spoken ranges. Halt old captions and playback together on interruption. Keep the final phrase audible once.
+
 **[Voice-first execution](../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Begin speech with approved text and advance captions using actual playback. Check natural phrasing, genuine interruptions and follow-up continuity with the same voice across surfaces.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Listen for the right speaker, revised topic and preserved date after the user switches languages. Check pronunciation, brevity and natural code switching independently of text validation.

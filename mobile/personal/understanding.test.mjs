@@ -378,3 +378,36 @@ test('a matching topic is not an answer source and local ids expire during plann
     if(result)assert.deepEqual([result.goal,result.target],['chat','']);
   }
 });
+
+test('linked listener scope resolves the requested role and register in one phone call',async()=>{
+  const {resolveDecision}=await import('./understanding.ts');
+  for(const detail of ['day','event','relationship','object','attribute','participant']){
+    let calls=0;
+    const focus={conversationFirst:true,turn:8,localSubject:true,listener:['Geet will wear a green coat tomorrow.']};
+    const plan=await resolveDecision('Geet ka plan?',focus,async q=>{
+      calls++;
+      assert.ok(q.format.properties.goal.enum.includes('recall.'+detail));
+      assert.ok(!q.format.properties.need);
+      assert.ok(!q.format.properties.target);
+      return JSON.stringify({goal:'recall.'+detail,register:'mixed'});
+    },()=>true);
+    assert.equal(calls,1);
+    assert.equal(plan.purpose,'recall');
+    assert.equal(plan.need,detail);
+    assert.equal(plan.register,'mixed');
+    assert.equal(plan.target,'');
+  }
+});
+
+test('a speculative tool guess cannot export a cross-script participant to the registry',async()=>{
+  const {resolveDecision}=await import('./understanding.ts');
+  let calls=0;
+  const focus={conversationFirst:true,turn:9,localSubject:true,listener:['Suman will pick up a wooden bowl on Saturday.']};
+  const plan=await resolveDecision('सुमन कब आएगी?',focus,async()=>{
+    calls++;return JSON.stringify({goal:'tools',register:'hi'});
+  },()=>true);
+  assert.equal(calls,1);
+  assert.equal(plan.goal,'chat');
+  assert.equal(plan.purpose,'recall');
+  assert.equal(plan.target,'');
+});

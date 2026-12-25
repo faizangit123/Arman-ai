@@ -1,6 +1,8 @@
 # Windows storage for Arman V6
 
-**[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Preserve the 108 source snapshot, completed model diagnostics, dependencies, builds, SDK, emulator and caches on D. Reuse verified files and keep weights, local reports and signed artifacts outside the public repository.
+**[Generation and memory](NATURAL_CONVERSATION.md#generation-and-memory)** Keep the integrated 116 control, synthetic comparison inputs, temporary builds and model caches on D. Reuse verified weights. Keep device captures and raw conversation traces outside the public checkout.
+
+**[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Preserve the 108 and 116 source snapshots, completed model diagnostics, dependencies, builds, SDK, emulator and caches on D. Reuse verified files and keep weights, local reports and signed artifacts outside the public repository.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Use D for temporary model artifacts, benchmarks and build caches. Record contention explicitly. Keep raw transcripts, private identifiers and weights outside Git and avoid competing large model processes.
 

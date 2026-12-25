@@ -118,6 +118,60 @@ function subjectAnchor(text:string){
   return name&&!/^(?:he|she|it|this|that|who|what|when|where|which|now|there|today|tomorrow|[a-z]+day|उस|उन|इस|यह|वह)$/iu.test(name)?name:undefined;
 }
 
+// Render decoded speech or derive a private, local comparison key.
+// Never rewrite a command, tool argument, stored source or user identity.
+export function romanSpeech(text:string){
+  const consonants:Record<string,string>={
+    क:'k',ख:'kh',ग:'g',घ:'gh',ङ:'ng',च:'ch',छ:'chh',ज:'j',झ:'jh',ञ:'ny',
+    ट:'t',ठ:'th',ड:'d',ढ:'dh',ण:'n',त:'t',थ:'th',द:'d',ध:'dh',न:'n',
+    प:'p',फ:'ph',ब:'b',भ:'bh',म:'m',य:'y',र:'r',ल:'l',व:'v',श:'sh',
+    ष:'sh',स:'s',ह:'h',ळ:'l','क़':'q','ख़':'kh','ग़':'gh','ज़':'z','ड़':'d','ढ़':'dh','फ़':'f',
+  };
+  const vowels:Record<string,string>={अ:'a',आ:'aa',इ:'i',ई:'ee',उ:'u',ऊ:'oo',ऋ:'ri',
+    ए:'e',ऐ:'ai',ओ:'o',औ:'au',ऑ:'o','ा':'aa','ि':'i','ी':'ee','ु':'u','ू':'oo',
+    'ृ':'ri','े':'e','ै':'ai','ो':'o','ौ':'au','ॉ':'o','ॅ':'e'};
+  return text.normalize('NFC').replace(/[०-९]/gu,c=>String(c.charCodeAt(0)-2406))
+    .replace(/।/gu,'.').replace(/[\u0900-\u0963\u0970-\u097f]+/gu,word=>{
+      const syllables:{base:string;vowel:string;implicit:boolean}[]=[];
+      for(let i=0;i<word.length;i++){
+        let ch=word[i];
+        if(word[i+1]==='़')ch+=word[++i];
+        if(ch==='ं'||ch==='ँ'){
+          const last=syllables.at(-1);
+          if(!last)return word;
+          last.vowel+=/[पफबभम]/u.test(word[i+1]??'')?'m':'n';
+          last.implicit=false;
+        }else if(vowels[ch])syllables.push({base:'',vowel:vowels[ch],implicit:false});
+        else if(consonants[ch]){
+          const sign=word[i+1];
+          const implicit=!vowels[sign]&&sign!=='्';
+          if(!implicit)i++;
+          syllables.push({base:consonants[ch],vowel:implicit?'a':vowels[sign]??'',implicit});
+        }else return word;
+      }
+      // Hindi drops an inherent final schwa, then eligible medial
+      // schwas between sounded syllables, working right to left.
+      for(let i=syllables.length-1;i>0;i--){
+        const s=syllables[i];
+        if(s.implicit&&(i===syllables.length-1||syllables[i-1].vowel&&syllables[i+1].vowel))s.vowel='';
+      }
+      return syllables.map((s,i)=>s.base+(i===syllables.length-1&&s.vowel==='ee'?'i':s.vowel)).join('');
+    });
+}
+
+const deva=/\p{Script=Devanagari}/u;
+function mentionsParticipant(question:string,name:string){
+  if(contains(question,name))return true;
+  // Compare whole names across scripts only. This is a privacy fence
+  // and a candidate filter. Source validation still binds the actual
+  // actor and the evidence reviewer sees the original question.
+  const key=(word:string)=>romanSpeech(word).toLowerCase().replace(/ee/g,'i').replace(/oo/g,'u').replace(/aa/g,'a');
+  if(name==='listener'||!deva.test(name+question)||!(/^[\p{L}\p{M}]+$/u.test(name)))return false;
+  const target=key(name);
+  if(!/^[a-z]{3,}$/u.test(target))return false;
+  return (question.match(/[\p{L}\p{M}]+/gu)??[]).some(token=>deva.test(token)!==deva.test(name)&&key(token)===target);
+}
+
 // Protect named subjects from implicit network fallbacks. This check
 // cannot authorize a read or return any of the prior text to a provider.
 const personalReference=/(?:\b(?:they|them|woh?|voh?)\b|(?:^|\s)(?:वो|वह|उसने|उन्होंने)(?=\s|$))/iu;
@@ -133,9 +187,9 @@ export function localParticipant(statements:string[],question:string){
       // a query. Cover uncapitalised and non-Latin participants even
       // when the offline planner is unavailable.
       const first=wordsOnly(clause).split(' ')[0];
-      if(!actor&&(refersToSomeone(question)||first.length>1&&contains(question,first)))return true;
-      return !!actor&&actor!=='listener'&&(contains(question,actor)||refersToSomeone(question))||
-        heads.some(head=>contains(question,head)||refersToSomeone(question));
+      if(!actor&&(refersToSomeone(question)||first.length>1&&mentionsParticipant(question,first)))return true;
+      return !!actor&&actor!=='listener'&&(mentionsParticipant(question,actor)||refersToSomeone(question))||
+        heads.some(head=>mentionsParticipant(question,head)||refersToSomeone(question));
     });
   });
 }
@@ -255,7 +309,9 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
     return options;
   });
   const named=[...new Set(subjects.filter((s):s is string=>!!s&&s!=='listener'))];
-  const explicit=named.filter(name=>contains(question,name));
+  const explicit=named.filter(name=>mentionsParticipant(question,name));
+  // A shared transliteration cannot disambiguate different people.
+  const aliasCollision=explicit.length>1&&explicit.some(name=>!contains(question,name));
   const candidateHeads=[...new Set(heads.flat())];
   const self=speaker&&explicit.length===0&&!possibleHeads(question).length;
   const actorChoices=explicit.length?explicit:['listener',...named,...candidateHeads];
@@ -263,7 +319,7 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
   // punctuation is optional in voice transcripts. A personal statement
   // without interrogative force cannot request a historical assertion.
   const interrogative=/[?？]|\b(?:what|which|where|when|who|how|kya|kaun\w*|kis|kab|kaha[n]?)\b|क्या|किस|कब|कौन|कहाँ/iu.test(question);
-  const ambiguous=explicit.length===0&&!self&&!candidateHeads.some(h=>contains(question,h))&&refersToSomeone(question)&&
+  const ambiguous=aliasCollision||explicit.length===0&&!self&&!candidateHeads.some(h=>contains(question,h))&&refersToSomeone(question)&&
     (named.length>1||new Set(heads.map(h=>h[0]).filter(Boolean)).size>1);
   const modes=purpose==='recall'?['recall','unclear']:interrogative?['recall','dialogue','unclear']:['dialogue','update','recall','unclear'];
   const fields:Record<string,{type:string;enum:string[]}>={mode:{type:'string',enum:modes}};
@@ -846,7 +902,7 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
       .map(({key})=>Number(key.slice(1)))};
 }
 
-export type RecallDetail='activity'|'time'|'actor'|'whole event'|'relationship'|'property';
+export type RecallDetail='unspecified'|'activity'|'time'|'actor'|'whole event'|'relationship'|'property';
 export function recallIssue(answer:string,facts:Recalled,days:(text:string)=>number[],now=Date.now(),
     focus:RecallDetail='whole event',property?:string){
   const full=focus==='whole event';

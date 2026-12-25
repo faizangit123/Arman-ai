@@ -44,7 +44,7 @@ def current_modules(mapping, directory, required):
     return found
 
 
-def native_payload(archive):
+def native_payload(archive, edition):
     """Fingerprint actual compiled Android application code, independent of Metro."""
     entries = [item for item in archive.infolist() if item.filename.lower().endswith('.dex')]
     if not entries or len({item.filename for item in entries}) != len(entries):
@@ -55,6 +55,11 @@ def native_payload(archive):
                 b'ArmanVoiceStopped', b'offlineLanguage', b'offlineVoiceStatus', b'voicePath', b'optionalModelPath',
                 b'Lai/arman/personal/SpeechSession$Probe;', b'ArmanModelProgress',
                 b'outputLost', b'recheckOutput', b'onAudioDevicesRemoved', b'lastFrame'}
+    required.update({b'openPublicSource', b'voiceFile', b'releaseWorkspace',
+                     b'Lai/arman/personal/VoiceFiles;', b'Lai/arman/personal/ArmanStage;'})
+    orb = b'Lai/arman/personal/CompanionOrb;'
+    if edition == 'full':
+        required.update({orb, b'reflow', b'setMood'})
     signatures = {}
     for entry in entries:
         if not re.fullmatch(r'classes(?:[2-9]|[1-9][0-9]+)?\.dex', entry.filename):
@@ -62,6 +67,8 @@ def native_payload(archive):
         data = archive.read(entry)
         if not data.startswith(b'dex\n'):
             raise AssertionError('Invalid Android bytecode')
+        if edition == 'shared' and orb + b'\0' in data:
+            raise AssertionError('Shared contains the Full floating orb')
         signatures[entry.filename] = hashlib.sha256(data).digest()
         required = {key for key in required if key + b'\0' not in data}
     if required:
@@ -71,7 +78,7 @@ def native_payload(archive):
 
 def check_native(edition, archive, unsigned):
     with zipfile.ZipFile(unsigned) as reference:
-        if native_payload(reference) != native_payload(archive):
+        if native_payload(reference, edition) != native_payload(archive, edition):
             raise AssertionError('Signed Android bytecode differs from Gradle for ' + edition)
     print(edition, 'signed DEX matches Gradle and contains speech session, communication and research markers')
 
@@ -96,6 +103,8 @@ def check_bundle(edition, archive):
         GoalCenter.tsx meetingAlerts.ts meetingPrep.ts goalTools.ts nextAction.ts meaningCheck.ts
         replyDelivery.ts reminderDialogue.ts researchGroup.ts reviewRecovery.ts withdrawReview.ts
         spokenQuantity.ts voiceSession.ts Signature.tsx Ivory.tsx conversational.ts
+        scheduleRecovery.ts reminderEdit.ts revisedClock.ts ReminderList.tsx ReminderStudio.tsx
+        VoiceStage.tsx ivoryLogic.ts
     """.split())
     matched = current_modules(json.loads(path.read_bytes()), directory, required)
     print(edition, len(matched), "top-level production sources match the map and APK bundle matches Gradle")

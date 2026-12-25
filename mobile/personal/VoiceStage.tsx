@@ -24,9 +24,9 @@ export const VoiceStage=memo(function VoiceStage({meter,size,phase,title,progres
     <View importantForAccessibility="no-hide-descendants" style={s.wave}>{bars.map(({height,scale},i)=><Animated.View key={i}
       style={{height,width:3,borderRadius:2,backgroundColor:phase==='Working'?design.color.warning:design.color.interaction,transform:[{scaleY:reduced===false?scale:.65}]}}/>)}</View></View>;
 });
-export function VoiceControls({speaking,paused,busy,type,toggle,end}:{speaking:boolean;paused:boolean;busy:boolean;type:()=>void;toggle:()=>void;end:()=>void}){
+export function VoiceControls({speaking,paused,busy,type,toggle,end,interruptible}:{interruptible?:boolean;speaking:boolean;paused:boolean;busy:boolean;type:()=>void;toggle:()=>void;end:()=>void}){
   return <View style={s.controls}><Dial Icon={Keyboard} label="Switch to typing" onPress={type}/>
-    <Dial main size={64} Icon={paused?Mic:speaking?Square:Pause} label={speaking?'Stop speaking':paused?'Resume microphone':'Pause microphone'} onPress={toggle} disabled={!speaking&&busy}/>
+    <Dial main size={64} Icon={speaking||interruptible?Square:paused?Mic:Pause} label={speaking?'Stop speaking':interruptible?'Stop current response':paused?'Resume microphone':'Pause microphone'} onPress={toggle} disabled={!speaking&&!interruptible&&busy}/>
     <Dial Icon={X} label="End voice conversation" onPress={end}/></View>;
 }
 const s=StyleSheet.create({stage:{alignItems:'center',width:'100%'},title:{color:design.color.text,fontFamily:design.type.family,fontSize:20,fontWeight:'400',textAlign:'center'},

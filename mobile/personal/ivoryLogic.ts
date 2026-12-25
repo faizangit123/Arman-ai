@@ -51,7 +51,8 @@ export function voiceScene(phase:string):'Listening'|'Speaking'|'Executing'|'Pau
     default:return 'Ready';
   }
 }
-export function controlState(session:boolean,speaking:boolean,paused:boolean,busy:boolean) {
+export function controlState(session:boolean,speaking:boolean,paused:boolean,busy:boolean,interruptible=false) {
+  if(interruptible&&!speaking)return {label:'Stop current response',disabled:false,icon:'stop'};
   const label=speaking?'Stop speaking':!session?'Speak to Arman':paused?'Resume microphone':'Pause microphone';
   return {label,disabled:busy&&!speaking,icon:speaking?'stop':!session?'voice':paused?'resume':'pause'};
 }

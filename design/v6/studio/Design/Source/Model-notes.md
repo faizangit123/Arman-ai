@@ -1,5 +1,7 @@
 # Arman AI · Character studio
 
+**[Generation and memory](../../../../../docs/NATURAL_CONVERSATION.md#generation-and-memory)** Use playback timing for facial motion across short and long utterances. Keep gaze independent of caption length and never attach gestures to hardcoded conversational phrases.
+
 **[Voice-first execution](../../../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Keep the approved character rig independent of inference stages. Use actual audio progress for speaking and interaction coordinates for gaze within each supported app or floating surface.
 
 **[Reasoning, memory and dynamic tasks](../../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Cancel speech and caption cues associated with superseded turns. Completed gestures must never become evidence for task completion.

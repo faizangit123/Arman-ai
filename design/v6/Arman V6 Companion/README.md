@@ -1,5 +1,7 @@
 # Arman AI · V6 floating companion
 
+**[Generation and memory](../../../docs/NATURAL_CONVERSATION.md#generation-and-memory)** Keep the active person and task when the companion floats. Show only the current spoken segment after a correction. A late answer must never revive an interrupted bubble.
+
 **[Voice-first execution](../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Connect listening, working and speaking to real microphone, task and playback events. Respect reduced motion and avoid playing a second response after handoff.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep corrections scoped to the selected task when switching from the bubble to the app. An interrupted reply cannot restore an old subject or speak over a new one.

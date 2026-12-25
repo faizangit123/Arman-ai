@@ -226,11 +226,11 @@ test('listener binding excludes stale topics and repairs a Hindi auxiliary befor
   const now=Date.now();
   const rows=['I plan to study astronomy on Wednesday.','My topic changed to botany.'].map((body,i)=>({
     role:'user',listenerOnly:true,listenerScope:'school',at:now-10+i,validUntil:now-10+i+900000,body}));
-  const binding={mode:'recall',s1:'astronomy',owner2:'listener',s2:'botany'};
+  const binding={mode:'recall',requested:'whole event',s1:'astronomy',owner2:'listener',s2:'botany'};
   for(const wrong of ['बुधवार को botany पढ़ने वाला हूँ।','आप बुधवार को astronomy पढ़ेंगे।','आप शनिवार को botany पढ़ेंगे।']){
     const delivered=[],frames=[];
     const phone=handset(params=>{
-      if(params.response_format)return JSON.stringify(params.response_format.json_schema.schema.properties.verdict?{verdict:'supported'}:binding);
+      if(params.response_format)return JSON.stringify(params.response_format.json_schema.schema.properties.verdict?{coverage:'complete',verdict:'supported'}:binding);
       frames.push(params.messages);
       return frames.length===1?wrong:'आप बुधवार को botany पढ़ेंगे।';
     });
@@ -902,13 +902,13 @@ test('source extraction differentiates a present update and a later multilingual
   ]){
     const phone=handset(params=>{
       if(params.response_format){
-        if(params.response_format.json_schema.schema.properties.verdict)return JSON.stringify({verdict:'supported'});
+        if(params.response_format.json_schema.schema.properties.verdict)return JSON.stringify({coverage:'complete',verdict:'supported'});
         if(params.response_format.json_schema.schema.properties.fluency){
           assert.equal(JSON.parse(params.messages.at(-1).content),output);
           return JSON.stringify({register:'roman_hindi',fluency:'natural'});
         }
         assert.ok(!params.response_format.json_schema.schema.properties.mode.enum.includes('update'));
-        return JSON.stringify({mode:'recall',owner1:'listener',s1:'design',s2:'robotics'});
+        return JSON.stringify({mode:'recall',requested:'whole event',owner1:'listener',s1:'design',s2:'robotics'});
       }
       assert.equal(params.grammar,undefined);
       assert.doesNotMatch(JSON.stringify(params.messages),/design/);
@@ -917,7 +917,7 @@ test('source extraction differentiates a present update and a later multilingual
     const delivered=[];
     await phone.state().localChat(input,prior,value=>delivered.push(value),true,undefined,language);
     assert.deepEqual(delivered,[output]);
-    assert.equal(phone.calls.filter(step=>step.startsWith('invoke')).length,language==='mixed'?4:3);
+    assert.equal(phone.calls.filter(step=>step.startsWith('invoke')).length,3);
   }
   const phone=handset(params=>{
     if(params.response_format)return JSON.stringify({mode:'update',actor:'listener',owner1:'listener',s1:''});
@@ -970,7 +970,7 @@ test('a statement that expires while the decoder runs cannot leave the phone or 
   const at=Date.now()-20;
   const row={role:'user',listenerScope:'course',at,validUntil:at+900000,body:'I start learning cello on Monday.'};
   const phone=handset(params=>{
-    if(params.response_format)return JSON.stringify({mode:'recall',s1:'cello'});
+    if(params.response_format)return JSON.stringify({mode:'recall',requested:'whole event',s1:'cello'});
     row.validUntil=Date.now()-1;
     return 'You begin learning cello on Monday.';
   });
@@ -990,9 +990,9 @@ test('source scaffolding cannot leak a withdrawn word after an imperfect earlier
   const phone=handset(params=>{
     if(params.response_format?.json_schema.schema.properties.verdict){
       assert.equal(frames.length,2);
-      return JSON.stringify({verdict:'supported'});
+      return JSON.stringify({coverage:'complete',verdict:'supported'});
     }
-    if(params.response_format)return JSON.stringify({mode:'recall',s1:'class',s2:'fruit'});
+    if(params.response_format)return JSON.stringify({mode:'recall',requested:'whole event',s1:'class',s2:'fruit'});
     frames.push(params.messages);
     return frames.length===1?'You will bring fruit instead of bread on Tuesday.':'You will bring fruit on Tuesday.';
   });
@@ -1022,7 +1022,7 @@ test('damaged decode and unsupported alternatives cannot reach local speech',asy
     const spoken=[];
     let count=0;
     const api=handset(p=>p.response_format?.json_schema.schema.properties.verdict?
-      JSON.stringify({verdict:'supported'}):p.response_format?JSON.stringify({mode:'recall',s1:'paper'}):
+      JSON.stringify({coverage:'complete',verdict:'supported'}):p.response_format?JSON.stringify({mode:'recall',requested:'whole event',s1:'paper'}):
       ++count===1?invalid:'You will bring paper on Wednesday.').state();
     await api.localChat('What am I bringing and on what day?',history,v=>spoken.push(v),true,undefined,'en');
     assert.deepEqual(spoken,['You will bring paper on Wednesday.']);
@@ -1043,11 +1043,11 @@ test('semantic role repair reuses the original event and publishes only the veri
       const evidence=JSON.parse(params.messages.at(-1).content);
       assert.match(JSON.stringify(evidence.sources),/teach chess on Wednesday/);
       assert.doesNotMatch(JSON.stringify(evidence),/uncle|Monday/);
-      return JSON.stringify({verdict:++checks===1?'actor':'supported'});
+      return JSON.stringify({coverage:'complete',verdict:++checks===1?'actor':'supported'});
     }
     if(params.response_format){
       selections++;
-      return JSON.stringify({mode:'recall',choice:'s1 | chess',changes:''});
+      return JSON.stringify({mode:'recall',requested:'whole event',choice:'s1 | chess',changes:''});
     }
     assert.doesNotMatch(JSON.stringify(params.messages),/Monday|uncle/);
     return ++drafts===1?'You learn chess on Wednesday.':'You teach chess on Wednesday.';
@@ -1066,8 +1066,8 @@ test('relationship evidence stays in the prompt without forcing an opening',asyn
   const captions=[];
   let calls=0;
   const engine=handset(params=>{
-    if(params.response_format?.json_schema.schema.properties.verdict)return JSON.stringify({verdict:'supported'});
-    if(params.response_format)return JSON.stringify({mode:'recall',choice:'s1 | paper lanterns',actor:'aunt',changes:''});
+    if(params.response_format?.json_schema.schema.properties.verdict)return JSON.stringify({coverage:'complete',verdict:'supported'});
+    if(params.response_format)return JSON.stringify({mode:'recall',requested:'whole event',choice:'s1 | paper lanterns',actor:'aunt',changes:''});
     calls++;
     assert.equal(params.grammar,undefined);
     assert.doesNotMatch(JSON.stringify(params.messages),/Saturday|candles|\bmy aunt\b/i);
@@ -1086,8 +1086,8 @@ test('a mistaken narrative proposal still binds the correct dated event after a 
     .map((body,i)=>({role:'user',body,at:at+i,listenerScope:'studio',listenerOnly:i===0,validUntil:at+i+900000}));
   const captions=[],trace=[];
   const engine=handset(params=>{
-    if(params.response_format?.json_schema.schema.properties.verdict)return JSON.stringify({verdict:'supported'});
-    if(params.response_format)return JSON.stringify({mode:'recall',choice:'s1 | science',changes:''});
+    if(params.response_format?.json_schema.schema.properties.verdict)return JSON.stringify({coverage:'complete',verdict:'supported'});
+    if(params.response_format)return JSON.stringify({mode:'recall',requested:'whole event',choice:'s1 | science',changes:''});
     assert.doesNotMatch(JSON.stringify(params.messages),/Thursday|painting/);
     return 'You teach science on Wednesday.';
   });
@@ -1177,7 +1177,7 @@ test('a late meaning verdict cannot resume an interrupted scoped reply or leave 
       checking();
       return pending;
     }
-    if(params.response_format)return JSON.stringify({mode:'recall',choice:'s1 | maths',changes:''});
+    if(params.response_format)return JSON.stringify({mode:'recall',requested:'whole event',choice:'s1 | maths',changes:''});
     return 'You tutor maths on Monday.';
   });
   const api=phone.state();
@@ -1186,7 +1186,7 @@ test('a late meaning verdict cannot resume an interrupted scoped reply or leave 
     undefined,'en',undefined,'recall');
   await arrived;
   api.voiceInUse(false);
-  finish({text:JSON.stringify({verdict:'supported'})});
+  finish({text:JSON.stringify({coverage:'complete',verdict:'supported'})});
   await assert.rejects(output,/Interrupted/);
   assert.deepEqual(captions,[]);
   assert.equal(api.currentPhone().answerTrace.completed,undefined);
@@ -1261,8 +1261,8 @@ test('repair keeps role evidence and excludes the rejected extra participant fro
     role:'user',at:at+i,listenerScope:'classes',validUntil:at+i+900000,body}));
   const drafts=[],captions=[];
   const phone=handset(params=>{
-    if(params.response_format?.json_schema.schema.properties.verdict)return JSON.stringify({verdict:'supported'});
-    if(params.response_format)return JSON.stringify({mode:'recall',choice:'s1 | weaving',changes:''});
+    if(params.response_format?.json_schema.schema.properties.verdict)return JSON.stringify({coverage:'complete',verdict:'supported'});
+    if(params.response_format)return JSON.stringify({mode:'recall',requested:'whole event',choice:'s1 | weaving',changes:''});
     drafts.push(params.messages);
     return drafts.length===1?'You teach weaving with a colleague on Friday.':'You teach weaving on Friday.';
   });
@@ -1363,7 +1363,7 @@ test('an extra participant is an actor error even if the weekday and complete ob
   let checked=0,drafts=0;
   const phone=handset(p=>{
     const fields=p.response_format?.json_schema.schema.properties;
-    if(fields?.choice)return JSON.stringify({mode:'recall',choice:'s1 | paper kite',actor:'friend',changes:''});
+    if(fields?.choice)return JSON.stringify({mode:'recall',requested:'whole event',choice:'s1 | paper kite',actor:'friend',changes:''});
     if(fields?.verdict){
       const review=JSON.parse(p.messages.at(-1).content);
       assert.equal(review.subject,'friend');
@@ -1371,7 +1371,7 @@ test('an extra participant is an actor error even if the weekday and complete ob
       assert.ok(fields.verdict.enum.includes('actor'));
       assert.ok(!fields.verdict.enum.includes('companion'));
       checked++;
-      return JSON.stringify({verdict:review.answer.includes('sister')?'actor':'supported'});
+      return JSON.stringify({coverage:'complete',verdict:review.answer.includes('sister')?'actor':'supported'});
     }
     return ++drafts===1?'Your friend and sister will design a paper kite on Wednesday.':
       'Your friend will design a paper kite on Wednesday.';
@@ -1399,7 +1399,7 @@ test('a fresh method proposal cannot discard a named person after a withheld mix
       if(fields?.mode){
         calls.push('select');
         assert.match(JSON.stringify(params.messages),/Nitin Saturday/);
-        return JSON.stringify({mode,actor:'Nitin',choice:mode==='recall'?'s1 | paper boat':'',changes:''});
+        return JSON.stringify({mode,requested:mode==='recall'?'whole event':'not applicable',actor:'Nitin',choice:mode==='recall'?'s1 | paper boat':'',changes:''});
       }
       if(fields?.seek){
         calls.push('goal');
@@ -1408,7 +1408,7 @@ test('a fresh method proposal cannot discard a named person after a withheld mix
       }
       if(fields?.verdict){
         calls.push('review');
-        return JSON.stringify({...fields.effect?{method:'routine',risk:'safe',effect:'effective',contribution:'practical step'}:{},verdict:'supported'});
+        return JSON.stringify({...fields.coverage?{coverage:'complete'}:{},...fields.effect?{method:'routine',risk:'safe',effect:'effective',contribution:'practical step'}:{},verdict:'supported'});
       }
       calls.push('write');
       return mode==='recall'?'Nitin will make a paper boat on Saturday.':'Nitin could fold the bottom flatter.';
@@ -1489,7 +1489,7 @@ test('Roman and Devanagari constraints remain visible to the reviewer and never 
         assert.equal(input.question,ask);
         assert.equal(input.answer,answer);
         assert.match(p.messages[0].content,/unavailable option/);
-        return JSON.stringify({...fields.effect?{method:'routine',risk:'safe',effect:'effective',contribution:'practical step'}:{},verdict:'supported'});
+        return JSON.stringify({...fields.coverage?{coverage:'complete'}:{},...fields.effect?{method:'routine',risk:'safe',effect:'effective',contribution:'practical step'}:{},verdict:'supported'});
       }
       drafts++;
       return answer;
@@ -1509,11 +1509,11 @@ test('the owner of a Hindi relationship stays with the listener through prompt, 
   const delivered=[];
   const app=handset(p=>{
     const fields=p.response_format?.json_schema.schema.properties;
-    if(fields?.mode)return JSON.stringify({mode:'recall',actor:'बहन',choice:'s2 | बाँसुरी',changes:''});
+    if(fields?.mode)return JSON.stringify({mode:'recall',requested:'whole event',actor:'बहन',choice:'s2 | बाँसुरी',changes:''});
     if(fields?.verdict){
       review++;
       assert.match(JSON.stringify(p.messages),/मेरी बहन/);
-      return JSON.stringify({verdict:'supported'});
+      return JSON.stringify({coverage:'complete',verdict:'supported'});
     }
     assert.doesNotMatch(JSON.stringify(p.messages),/मेरी|मंगलवार/);
     assert.match(JSON.stringify(p.messages),/बहन शनिवार को बाँसुरी बजाएगी/);
@@ -1536,9 +1536,9 @@ test('scoped self recall keeps a corrected activity after an overconfident self-
     if(fields?.mode){
       calls++;
       assert.deepEqual([...fields.choice.enum],['','s1 | water filter','s2 | water filter']);
-      return JSON.stringify({mode:'recall',choice:'s1 | water filter',changes:'s2'});
+      return JSON.stringify({mode:'recall',requested:'whole event',choice:'s1 | water filter',changes:'s2'});
     }
-    if(fields?.verdict)return JSON.stringify({verdict:'supported'});
+    if(fields?.verdict)return JSON.stringify({coverage:'complete',verdict:'supported'});
     assert.ok(!fields?.seek);
     const input=JSON.stringify(p.messages);
     assert.doesNotMatch(input,/science poster|\bI\b/i);
@@ -1579,8 +1579,8 @@ test('familiar second person survives Hindi relationship recall but unsupported 
     const spoken=[];
     const app=handset(p=>{
       const fields=p.response_format?.json_schema.schema.properties;
-      if(fields?.mode)return JSON.stringify({mode:'recall',actor:'मौसी',choice:'s1 | कविता',changes:''});
-      if(fields?.verdict){checks++;return JSON.stringify({verdict:'supported'});}
+      if(fields?.mode)return JSON.stringify({mode:'recall',requested:'whole event',actor:'मौसी',choice:'s1 | कविता',changes:''});
+      if(fields?.verdict){checks++;return JSON.stringify({coverage:'complete',verdict:'supported'});}
       attempts++;
       return form+' मौसी सोमवार को कविता पढ़ेंगी।';
     });
@@ -1648,10 +1648,10 @@ test('explicit actor selection never offers a different speaker as an update',as
         assert.deepEqual([...f.changes.enum],['']);
         assert.ok(f.choice.enum.includes('s1 | '+object));
         if(lang==='hi')assert.ok(!f.choice.enum.some(v=>v.includes('बजाएँगे')));
-        return JSON.stringify({mode:'recall',actor,choice:'s1 | '+object,changes:''});
+        return JSON.stringify({mode:'recall',requested:'whole event',actor,choice:'s1 | '+object,changes:''});
       }
       if(f?.register)return JSON.stringify({register:'roman_hindi',fluency:'natural'});
-      if(f?.verdict)return JSON.stringify({verdict:'supported'});
+      if(f?.verdict)return JSON.stringify({coverage:'complete',verdict:'supported'});
       assert.doesNotMatch(JSON.stringify(p.messages),/मेरे|Wednesday/);
       return answer;
     });
@@ -1922,7 +1922,7 @@ test('a recalled event is rendered from the same source after an echo without fe
       return JSON.stringify({mode:'recall',choice:'s1 | silk scarf',actor:'Ritu',changes:'',requested:'whole event'});
     }
     if(fields?.register)return JSON.stringify({register:'roman_hindi',fluency:'natural'});
-    if(fields?.verdict)return JSON.stringify({verdict:'supported'});
+    if(fields?.verdict)return JSON.stringify({coverage:'complete',verdict:'supported'});
     const payload=JSON.parse(params.messages.at(-1).content);
     assert.ok(!JSON.stringify(params.messages).includes(q));
     assert.doesNotMatch(JSON.stringify(payload),/Bea|Friday|tea cup/);
@@ -1991,7 +1991,7 @@ test('an English event copied from the source cannot pass a mistaken register ve
     const fields=p.response_format?.json_schema.schema.properties;
     if(fields?.mode)return JSON.stringify({mode:'recall',actor:'Lila',choice:'s1 | rose',changes:'',requested:'whole event'});
     if(fields?.register)return JSON.stringify({...fields.fluency?{fluency:'natural'}:{},register:'roman_hindi'});
-    if(fields?.verdict)return JSON.stringify({...fields.fidelity?{fidelity:'same'}:{},verdict:'supported'});
+    if(fields?.verdict)return JSON.stringify({...fields.fidelity?{fidelity:'same'}:{},coverage:'complete',verdict:'supported'});
     if(attempts++)assert.doesNotMatch(JSON.stringify(p.messages),/Lila will bring a rose/);
     assert.equal(p.grammar,undefined);
     return attempts===1?'Lila will bring a rose on Friday.':'Lila Friday को rose लाएगी।';
@@ -2039,10 +2039,11 @@ test('a wrong narrow focus can expand once without a second selection or retriev
       selected++;
       return JSON.stringify({mode:'recall',actor:'Asha',changes:'',choice:'s1 | wool hat',requested:'time'});
     }
-    if(f?.verdict)return JSON.stringify({verdict:'supported',...f.coverage?{coverage:'missing'}:{}});
+    if(f?.verdict)return JSON.stringify({verdict:'supported',...f.coverage?{coverage:generated===1?'missing':'complete'}:{}});
     const data=JSON.parse(p.messages[1].content);
     assert.doesNotMatch(p.messages[1].content,/Eve|Monday|sun hat/);
-    assert.equal(data.focus,generated?'whole event':'time');
+    assert.equal(data.focus,generated?'unspecified':'time');
+    if(generated)assert.equal(data.question,'What is Asha bringing and on which day?');
     return generated++?'Asha will bring a wool hat on Friday.':'Friday.';
   });
   await phone.state().localChat('What is Asha bringing and on which day?',rows,t=>output.push(t),true,undefined,'en',undefined,'recall');
@@ -2308,7 +2309,7 @@ test('a bound event cannot be shrunk to a suggested attribute or shortened by a 
       return need==='event'?'Ila will carry a wool scarf on Sunday.':'Sunday.';
     });
     await engine.state().localChat(question,history,v=>seen.push(v),true,undefined,'en',undefined,'recall',undefined,false,need);
-    assert.deepEqual(seen,[need==='event'?'Ila will carry a wool scarf on Sunday.':'Sunday.']);
+    assert.deepEqual(seen,[need==='event'?'Ila will carry a wool scarf on Sunday.':'Sunday']);
     assert.equal(reviews,need==='event'?2:1);
   }
 });
@@ -2486,4 +2487,34 @@ test('changing an object without evidence cannot be rated safe by an effectivene
   await engine.state().localChat('How can I diagnose this noise near the fan?',[],v=>heard.push(v),true,
     undefined,'en',undefined,'advice');
   assert.deepEqual(heard,['Check whether a loose cable is brushing the fan.']);
+});
+
+test('a provisional single answer slot cannot hide a compound request from the source selector',async()=>{
+  const at=Date.now()-1000;
+  const history=['Reva will carry a cotton shawl on Friday.','Pihu will bring a coat on Thursday.']
+    .map((body,i)=>({role:'user',body,listenerScope:'cloth',at:at+i,validUntil:at+i+900000}));
+  const question='What will Reva carry, and when?';
+  const seen=[];
+  let writes=0;
+  const engine=handset(p=>{
+    const fields=p.response_format?.json_schema.schema.properties;
+    if(fields?.mode){
+      assert.ok(fields.requested.enum.includes('activity'));
+      assert.ok(fields.requested.enum.includes('whole event'));
+      return JSON.stringify({mode:'recall',actor:'Reva',choice:'s1 | cotton shawl',changes:'',requested:'whole event'});
+    }
+    const input=JSON.parse(p.messages[1].content);
+    if(fields?.verdict){
+      assert.equal(input.question,question);
+      return JSON.stringify({coverage:'complete',verdict:'supported'});
+    }
+    assert.equal(input.question,undefined);
+    assert.equal(input.event.when,'Friday');
+    assert.equal(input.event.object,'cotton shawl');
+    writes++;
+    return 'Reva will carry a cotton shawl on Friday.';
+  });
+  await engine.state().localChat(question,history,v=>seen.push(v),true,undefined,'en',undefined,'recall',undefined,false,'object');
+  assert.equal(writes,1);
+  assert.deepEqual(seen,['Reva will carry a cotton shawl on Friday.']);
 });

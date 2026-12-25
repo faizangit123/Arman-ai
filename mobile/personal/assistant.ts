@@ -72,7 +72,11 @@ export function scheduleReminder(spec:ReminderSpec,current:()=>boolean=()=>true)
 function sameSchedule(row:Notifications.NotificationRequest,spec:ReminderSpec){
   const data=row.content.data;
   if(!data||row.content.body!==spec.body||data.repeatKey!==spec.key)return false;
-  if('at' in spec&&spec.goalId&&spec.key&&row.identifier!==spec.key)return false;
+  if(spec.key&&row.identifier!==spec.key)return false;
+  if('at' in spec){
+    const trigger=row.trigger as {type?:string;value?:number;repeats?:boolean}|null;
+    if(trigger?.type!=='date'||trigger.value!==spec.at||trigger.repeats===true)return false;
+  }
   return 'at' in spec?data.at===spec.at&&data.goalId===spec.goalId:
     data.hour===spec.hour&&data.minute===spec.minute&&data.weekday===spec.weekday;
 }
@@ -81,8 +85,14 @@ async function commitReminder(spec:ReminderSpec,current:()=>boolean) {
   if('at' in spec && spec.at<=Date.now())throw Error('The original reminder time has passed. Please choose a new time.');
   await Notifications.setNotificationChannelAsync('reminders', {name:'Reminders', importance:Notifications.AndroidImportance.HIGH});
   let access=await Notifications.getPermissionsAsync();
+  if(!current())throw Error('Reminder request interrupted.');
   if(!access.granted&&access.canAskAgain)access=await Notifications.requestPermissionsAsync();
+  if(!current())throw Error('Reminder request interrupted.');
   if(!access.granted)throw new PhoneAccessNeeded({access:'Notifications',action:{kind:'reminder',reminder:spec}});
+  const priorReview='at' in spec?spec.replaces:undefined;
+  if(priorReview&&(!('at' in spec)||spec.meeting||spec.goalId||!spec.key||priorReview.key!==spec.key||
+      !/^(?:dialogue|studio|tool-reminder|note-reminder|list-reminder|note-dialogue)-\d+$/.test(spec.key)))
+    throw Error('Reminder owner conflict');
   const reviewed='at' in spec&&spec.meeting?reviewedTime(spec.meeting,spec.at):undefined;
   const existing=spec.key?await Notifications.getAllScheduledNotificationsAsync():[];
   if(reviewed){
@@ -92,7 +102,15 @@ async function commitReminder(spec:ReminderSpec,current:()=>boolean) {
     if(matchingAlert(existing,reviewed))return;
   }else if(spec.key){
     const prior=existing.filter(r=>r.identifier===spec.key||r.content.data?.repeatKey===spec.key);
-    if(prior.length){
+    if(priorReview){
+      // Reuse the Android identifier, so the pending intent replaces
+      // its own alarm. Never cancel first or recreate a missing record.
+      const row=prior[0],trigger=row?.trigger as {type?:string;value?:number}|null;
+      if(prior.length!==1||row.identifier!==spec.key||trigger?.type!=='date'||
+         trigger.value!==row.content.data?.at)throw Error('Reminder identity conflict');
+      if(sameSchedule(row,spec))return;
+      if(!sameSchedule(row,priorReview)||priorReview.at<=Date.now())throw Error('Reminder changed before approval');
+    }else if(prior.length){
       if(prior.length!==1||!sameSchedule(prior[0],spec))throw Error('Reminder identity conflict');
       return;
     }
@@ -107,7 +125,9 @@ async function commitReminder(spec:ReminderSpec,current:()=>boolean) {
   if(!current())throw Error('Reminder request interrupted.');
   const id = await Notifications.scheduleNotificationAsync({...(spec.key?{identifier:spec.key}:{}),content:{title:'Arman reminder',body:spec.body,data:{...timing,...(spec.key?{repeatKey:spec.key}:{}),...('goalId' in spec&&spec.goalId?{goalId:spec.goalId}:{})}},trigger});
   const result=await Notifications.getAllScheduledNotificationsAsync();
-  if (reviewed ? id!==reviewed.key||!matchingAlert(result,reviewed) : result.filter(item=>item.identifier===id&&sameSchedule(item,spec)).length!==1) {
+  const matching=result.filter(item=>item.identifier===id||!!spec.key&&item.content.data?.repeatKey===spec.key);
+  if((spec.key&&id!==spec.key)||matching.length!==1||matching[0].identifier!==id||
+    (reviewed?!matchingAlert(result,reviewed):!sameSchedule(matching[0],spec))){
     throw Error('Android did not confirm the reminder schedule.');
   }
 }

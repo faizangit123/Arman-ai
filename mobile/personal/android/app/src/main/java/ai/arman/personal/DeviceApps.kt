@@ -124,6 +124,46 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
         if(!ctx.getSharedPreferences("floating-assistant",android.content.Context.MODE_PRIVATE).getBoolean("follow",true))return
         if(ctx.currentActivity?.hasWindowFocus()==true)runCatching{FloatingControl.start(ctx)}
     }
+    @ReactMethod fun openPublicSource(url:String, checked:Double, result:Promise) {
+        UiThreadUtil.runOnUiThread {
+            val activity=ctx.currentActivity
+            val uri=Uri.parse(url)
+            val now=System.currentTimeMillis()
+            val stamp=checked.toLong()
+            if(activity==null||activity.isFinishing||activity.isDestroyed||!activity.hasWindowFocus()||
+                ctx.lifecycleState!=com.facebook.react.common.LifecycleState.RESUMED||
+                ctx.getSystemService(android.app.KeyguardManager::class.java).isDeviceLocked||
+                stamp<=0||stamp.toDouble()!=checked||now-stamp !in 0L until 900000L||
+                uri.scheme!="https"||uri.host.isNullOrEmpty()||uri.encodedAuthority!=uri.host||
+                uri.query!=null||uri.fragment!=null||url.length>1600||url.any{it.isWhitespace()||it.isISOControl()||it=='\\'}){
+                result.reject("HANDOFF","Source no longer available for handoff.")
+                return@runOnUiThread
+            }
+            val target=link(url)
+            // Capture eligibility before startActivity transfers focus. A
+            // user-hidden orb stays hidden and Shared never starts a service.
+            val follow=BuildConfig.FLAVOR=="full"&&FloatingControl.allowed(ctx)&&
+                ctx.getSharedPreferences("floating-assistant",android.content.Context.MODE_PRIVATE).getBoolean("follow",true)
+            if(target.dataString!=url||!launch(target,false)){
+                result.reject("HANDOFF","Android did not accept the source link.")
+                return@runOnUiThread
+            }
+            val state=runCatching {
+                when {
+                    !follow -> "in-app"
+                    FloatingControl.visible() -> "visible"
+                    FloatingControl.running() -> "in-app"
+                    else -> {FloatingControl.start(ctx);"requested"}
+                }
+            }.getOrDefault("in-app")
+            result.resolve(Arguments.createMap().apply{
+                putString("url",target.dataString)
+                putDouble("checked",checked)
+                putDouble("accepted",System.currentTimeMillis().toDouble())
+                putString("companion",state)
+            })
+        }
+    }
     @ReactMethod fun openWebsite(url:String, result:Promise) {
         UiThreadUtil.runOnUiThread {
             val uri = Uri.parse(url)
@@ -135,7 +175,7 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
             } else result.resolve(true)
         }
     }
-    private fun launch(intent:Intent?):Boolean {
+    private fun launch(intent:Intent?,autoFollow:Boolean=true):Boolean {
         if(intent==null) return false
         val activity = ctx.currentActivity ?: return false
         return try {
@@ -147,7 +187,7 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
                 intent.data?.scheme in setOf("https", "http")))
             // A failed or unavailable overlay must not turn an accepted
             // destination into a failed launch that might be repeated.
-            if (follow) runCatching { followHandoff() }
+            if (follow&&autoFollow) runCatching { followHandoff() }
             true
         }
         catch (_:android.content.ActivityNotFoundException){false}
@@ -528,7 +568,11 @@ class DeviceApps(private val ctx:ReactApplicationContext): ReactContextBaseJavaM
                     UiThreadUtil.runOnUiThread {
                         if (ctx.lifecycleState != com.facebook.react.common.LifecycleState.RESUMED)
                             result.reject("BACKGROUND","Return to Arman to open the item.")
-                        else if (launch(intent)) result.resolve("Opened $title.")
+                        else if (launch(intent)) result.resolve(Arguments.createMap().apply{
+                            putString("kind",action)
+                            putString("name",title)
+                            putBoolean("accepted",true)
+                        })
                         else result.reject("OPEN","Android could not open this item. Check access and installed viewers.")
                     }
                 } else {

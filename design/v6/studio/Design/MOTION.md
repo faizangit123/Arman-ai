@@ -1,5 +1,7 @@
 # Motion, rig and physical direction
 
+**[Generation and memory](../../../../docs/NATURAL_CONVERSATION.md#generation-and-memory)** Drive speaking cues with the actual audio range. A rewrite or cancelled turn must never start a second animation or replay an earlier phrase.
+
 **[Voice-first execution](../../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Preserve the opening ribbon and permitted gaze tracking. Align speech motion to real playback, stop cleanly and avoid animating hidden retries or stale turns.
 
 **[Reasoning, memory and dynamic tasks](../../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Tie speech motion to the active audio turn. A late branch can update its result without restarting an old speaking animation. Preserve reduced-motion behavior.

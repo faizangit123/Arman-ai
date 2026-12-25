@@ -4,6 +4,17 @@
 
 Use [REAL-91 through REAL-96](docs/NATURAL_CONVERSATION.md#voice-first-execution) as the current order. Previous plans remain scope and evidence. The next batch connects the production conversation path to real Android actions and the approved [V6 review matrix](design/v6/ANDROID_REVIEW.csv). Preserve valid work and implement the first missing link in each journey.
 
+### First batch after revision 116
+
+Use the [generation and memory priorities](docs/NATURAL_CONVERSATION.md#generation-and-memory) and [revision 116 review](docs/PHONE_MODEL_CATALOGUE.md#revision-116-independent-check). Carry these changes into the journeys below.
+
+1. **Recover meaning.** Trace the original turn through `App.tsx`, `understanding.ts`, `conversationEvidence.ts` and `onDevice.ts`. Preserve every requested part, current person, action, object, time and constraints across interruptions. An inferred reference can select a draft, never authorize it.
+2. **Generate and deliver.** Give the model the supported facts and conversational context together. Produce one natural answer. Remove repeated classifications and language-only vetoes. Preserve validated meaning through captions, audio, interruption and floating return.
+3. **Check generalization.** Compare changed and frozen 116 handlers with identical model settings and new inputs. Keep failures by stage. If the base model misses meaning, compare eligible multilingual alternatives on that failure class. If the handler discards good content, fix delivery first.
+4. **Continue product work.** Exercise actual Android correction and restart, live comparison, selected source handoff and parallel work. Check B01 against the compact reference and B05–B09 against speech. Keep unverified device work open while advancing independent paths.
+
+### Android journeys
+
 | Journey | Work to complete | Observable result |
 | --- | --- | --- |
 | Speak, correct and resume · PHONE-02, LIVE-07 | From B01 and B05–B09 accept a natural request for a reminder. Let the speaker change its time or subject after a digression. Resolve the intended record in E07–E08. | Read back the actual stored and scheduled state. Verify one corrected reminder survives restart and the old one cannot still fire. Hear one accurate response and see synchronized captions. |

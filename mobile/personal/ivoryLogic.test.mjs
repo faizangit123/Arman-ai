@@ -54,6 +54,7 @@ test('Voice state follows confirmed input, output and task phases',()=>{
 test('Output remains interruptible while processing',()=>{
   assert.deepEqual(controlState(true,true,false,true),{icon:'stop',label:'Stop speaking',disabled:false});
   assert.equal(controlState(true,false,false,true).disabled,true);
+  assert.deepEqual(controlState(true,false,false,true,true),{icon:'stop',disabled:false,label:'Stop current response'});
   assert.equal(controlState(true,false,true,false).icon,'resume');
   assert.equal(controlState(true,false,false,false).icon,'pause');
   assert.equal(controlState(false,false,false,false).label,'Speak to Arman');

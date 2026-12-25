@@ -1,5 +1,7 @@
 # Voice journeys and missing design states
 
+**[Generation and memory](../NATURAL_CONVERSATION.md#generation-and-memory)** Use two people with similar plans. Change one time after a digression, ask for the complete plan in Hinglish and interrupt the reply. Confirm only the correct task resumes and all unchanged details survive.
+
 **[Voice-first execution](../NATURAL_CONVERSATION.md#voice-first-execution)** Use unscripted English, Hindi and Hinglish. Correct a pending reminder after a digression, request a live comparison, interrupt the answer and continue from the floating companion. Verify actual speech separately from text.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Change one fact in a conversation, insert an unrelated Hinglish question and recall both the changed and unchanged facts. Test a multi-goal request with a dependency and a separately cancelled lookup.

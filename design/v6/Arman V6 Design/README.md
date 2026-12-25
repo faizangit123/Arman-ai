@@ -1,5 +1,7 @@
 # Arman AI · V6 design handoff
 
+**[Generation and memory](../../../docs/NATURAL_CONVERSATION.md#generation-and-memory)** Check native spacing using both short facts and longer generated Hinglish clauses. Preserve the single mascot, safe areas and approved voice dock across sizes.
+
 **[Voice-first execution](../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Adapt the approved native composition to insets, keyboard, safe areas and text scale. Maintain a single foreground mascot and allow short facts and full Hinglish answers to fit.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Verify the approved V6 layout with an unpunctuated multi-part request, a short Hinglish clarification and a corrected Hindi answer on small and large screens.

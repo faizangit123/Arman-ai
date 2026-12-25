@@ -1,5 +1,7 @@
 # Intelligence, natural voice and autonomous execution
 
+**[Generation and memory](NATURAL_CONVERSATION.md#generation-and-memory)** Keep one model-led interpretation of the original utterance, active person, requested details and constraints. Use current evidence for generation. A correction changes only the intended detail. Retain validated content if stylistic repair fails.
+
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Carry the original request and permitted evidence through understanding, action and response. Use one direct generation for ordinary conversation when possible. Preserve specific facts and natural Hinglish without scripted replies or repeated style judgments.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Use the on-device model to infer goals, actors, facts and dependencies even when a parser misses. Validate a typed proposal before execution. Remove scripted conversational shortcuts and preserve exact arithmetic, approval boundaries and truthful receipts.

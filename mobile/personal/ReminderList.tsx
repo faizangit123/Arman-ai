@@ -1,6 +1,7 @@
 import React from 'react';
 import {Text,View} from 'react-native';
 import type {NotificationRequest} from 'expo-notifications';
+import {editableReminder} from './reminderEdit';
 import {Action} from './AssistantUI';
 import {d} from './Dashboard';
 
@@ -19,13 +20,14 @@ function occurrence(item:NotificationRequest,now:Date){
   return {at:typeof date==='number'?date:Infinity,frequency:'One time'};
 }
 
-export function ReminderList({items,busy,cancel}:{items:NotificationRequest[];busy:boolean;cancel:(id:string,label:string)=>void}){
+export function ReminderList({items,busy,cancel,edit}:{edit?:(item:NotificationRequest)=>void;items:NotificationRequest[];busy:boolean;cancel:(id:string,label:string)=>void}){
   const now=new Date();
   const rows=items.map(item=>({item,...occurrence(item,now)})).sort((a,b)=>a.at-b.at);
   return <>{rows.map(({item,at,frequency})=>{
     const label=item.content.body||'Reminder';
     return <View key={item.identifier} style={{gap:5,paddingVertical:8}}>
       <Text style={d.label}>{label}</Text><Text style={d.muted}>{Number.isFinite(at)?frequency+' · '+new Date(at).toLocaleString():'Scheduled by Android'}</Text>
+      {!!edit&&!!editableReminder(item)&&<Action title={'Change time · '+label} disabled={busy} onPress={()=>edit(item)}/>}
       <Action title={'Cancel reminder · '+label} disabled={busy} onPress={()=>cancel(item.identifier,label)}/>
     </View>;
   })}</>;

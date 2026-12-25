@@ -65,8 +65,11 @@ test('approving a commitment consumes one review and leaves a separate reminder 
   await port.memoryDecision(review,true);
   assert.deepEqual(calls,['checkpoint','write']);
   await port.reminderControl(reminder,'approve');
-  assert.equal(calls.at(-1).at,review.fact.due);
-  assert.equal(calls.at(-1).body,review.fact.value);
+  assert.deepEqual(calls.map(x=>typeof x==='string'?x:'schedule'),
+    ['checkpoint','write','checkpoint','schedule','checkpoint']);
+  assert.equal(calls[3].at,review.fact.due);
+  assert.equal(calls[3].body,review.fact.value);
+  assert.equal(port.reminderDraft.current,null);
   assert.equal(facts.at(-1).kind,'reminder');
 });
 test('a lost memory receipt never reopens an approval or triggers an alert',async()=>{

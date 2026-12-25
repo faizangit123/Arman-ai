@@ -51,10 +51,12 @@ const Film=Platform.OS==='android'&&UIManager.getViewManagerConfig('ArmanRibbonF
   ?requireNativeComponent<ViewProps>('ArmanRibbonFilm'):null;
 export function ColdOpen({finish}:{finish:()=>void}){
   const {width,height}=useAssistantWindow();
-  const size=Math.min(width,height*.84,590);
+  const safe=useSafeAreaInsets();
+  const size=Math.max(1,Math.min(width-safe.left-safe.right,(height-safe.top-safe.bottom)*.84,590));
   const [fallback,setFallback]=useState(!Film);
   const [decoded,mark]=useState(false);
-  const done=useRef(finish);done.current=finish;
+  const done=useRef(finish),ended=useRef(false);
+  done.current=()=>{if(!ended.current){ended.current=true;finish();}};
   useEffect(()=>{
     const end=DeviceEventEmitter.addListener('ArmanRibbonEnd',(reason:string)=>{
       if(reason==='completed')done.current();else setFallback(true);
@@ -64,10 +66,10 @@ export function ColdOpen({finish}:{finish:()=>void}){
     return ()=>{clearTimeout(timer);listener.remove();end.remove();};
   },[decoded]);
   return <Pressable accessibilityRole="button" accessibilityLabel="Skip introduction" style={s.open}
-    onPress={finish}>
+    onPress={()=>done.current()}>
     {Film&&!fallback?<Film pointerEvents="none" style={{width:size,height:size}}/>:
       <Image accessible={false} source={art.Opening} resizeMode="contain" fadeDuration={0}
-        onLoad={()=>mark(true)} onError={finish} style={{width:size,height:size}}/>}
+        onLoad={()=>mark(true)} onError={()=>done.current()} style={{width:size,height:size}}/>}
   </Pressable>;
 }
 export const Character=memo(function Character({scene,size,tappable=false}:{scene:Cue;size:number;tappable?:boolean}){
@@ -170,16 +172,16 @@ const Wave=memo(function Wave({meter}:{meter:Animated.Value}){
 });
 type Props={
   scene:Cue;expression?:Cue;label:string;write:()=>void;photo:()=>void;voice:()=>void;busy:boolean;
-  session?:boolean;phrase?:string;meter?:Animated.Value;children?:React.ReactNode;hasCard?:boolean;
+  session?:boolean;interruptible?:boolean;phrase?:string;meter?:Animated.Value;children?:React.ReactNode;hasCard?:boolean;
 };
-type DockProps=Pick<Props,'write'|'photo'|'voice'|'busy'|'meter'|'session'>&{
+type DockProps=Pick<Props,'write'|'photo'|'voice'|'busy'|'meter'|'session'|'interruptible'>&{
   speaking:boolean;paused?:boolean;kind:'home'|'result'|'compact';draft?:boolean;
 };
 export function VoiceDock(p:DockProps){
   const {width}=useAssistantWindow();
   const insets=useSafeAreaInsets();
   const {dial,gap,content}=dockLayout(Math.min(480,width-insets.left-insets.right),p.kind);
-  const ctrl=controlState(!!p.session,p.speaking,!!p.paused,p.busy);
+  const ctrl=controlState(!!p.session,p.speaking,!!p.paused,p.busy,p.interruptible);
   return <View style={[s.dock,{width:content,gap}]}>
     <Key icon={Camera} label="Open camera" press={p.photo} disabled={p.busy}/>
     <View style={s.halo}>
@@ -199,6 +201,7 @@ export function IvoryStage(p:Props){
   const bottom=Math.max(5,height-measures.voiceY-insets.bottom-dockHeight/2);
   // Keep the Home footprint for a plain live phrase. Expanded controls scroll.
   const live=!!p.session&&!p.hasCard&&!tiny&&fontScale<=1.35;
+  const captionRows=p.scene==='Speaking'||p.scene==='Listening'&&!!p.phrase?2:1;
   const centered=!p.session||live;
   const home=!p.session&&!p.hasCard;
   const anchor=home||live;
@@ -225,14 +228,14 @@ export function IvoryStage(p:Props){
         </>}
       </ScrollView>
       <Arrival>
-      {live?<View style={{height:Math.ceil(32*fontScale),alignSelf:'stretch'}}>
+      {live?<View style={{height:Math.ceil((32+24*(captionRows-1))*fontScale),alignSelf:'stretch'}}>
         <View style={{position:'absolute',bottom:0,left:0,right:0,alignItems:'center'}}>
           {status}
-          <Text accessibilityLiveRegion="polite" numberOfLines={1} ellipsizeMode="head" style={s.phrase}>{p.phrase||' '}</Text>
+          <Text accessibilityLiveRegion="polite" numberOfLines={captionRows} ellipsizeMode="head" style={s.phrase}>{p.phrase||' '}</Text>
         </View>
       </View>:!p.session&&status}
       <View style={{height:dockHeight,justifyContent:'center',marginBottom:bottom,marginTop:tiny?3:short?9:height*.028}}>
-        <VoiceDock kind={p.session&&p.hasCard?'result':'home'} session={p.session} speaking={p.scene==='Speaking'} paused={p.scene==='Paused'}
+        <VoiceDock interruptible={p.interruptible} kind={p.session&&p.hasCard?'result':'home'} session={p.session} speaking={p.scene==='Speaking'} paused={p.scene==='Paused'}
           write={p.write} photo={p.photo} busy={p.busy} voice={p.voice} meter={p.meter}/>
       </View>
       </Arrival>

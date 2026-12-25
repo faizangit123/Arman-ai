@@ -1,5 +1,7 @@
 # Arman AI · V6 floating companion
 
+**[Generation and memory](../../docs/NATURAL_CONVERSATION.md#generation-and-memory)** Check a corrected multiword reply during floating handoff. Keep gaze reactive to touch and speech motion tied to playback. Clear the superseded phrase before resuming.
+
 **[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Keep one animated mascot with responsive gaze, listening and speaking states. Drive gestures from the active task and actual playback. Cancel speech motion immediately on interruption.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Allow the user to stop one task while other results continue. Keep one speech owner and discard delayed playback, captions and answers for the superseded revision.

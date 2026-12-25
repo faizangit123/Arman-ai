@@ -385,6 +385,7 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         if(output!=null&&session.current(turn.ticket)&&turn.rate in 0.6f..1.6f&&turn.started&&reason=="done"&&before!=null&&before==runCatching{path(turn.locale,turn.rate,true)}.getOrNull())
             completedPath=Completed(turn.ticket,turn.id,before,turn.locale,turn.rate,output)
         startPath=null
+        SpeechPulse.last=0L
         active=null;main.removeCallbacks(deadline)
         if(stop)runCatching{engine?.stop()}
         // If the only waiter cancels while the service is connecting,

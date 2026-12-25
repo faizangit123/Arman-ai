@@ -1,5 +1,7 @@
 # Real conversation and verified execution
 
+**[Generation and memory](NATURAL_CONVERSATION.md#generation-and-memory)** An implicit follow-up may identify the intended task. Recheck evidence, permission and the current version before acting. Generate the spoken result from the verified outcome, including partial failure.
+
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Prove an actual reminder correction survives restart and a selected result opens the intended source. Ground every spoken status in the corresponding adapter outcome. A language retry must never replay an action.
 
 These are open requirements for the approved V6 Android app. Use the existing TALK, LLM, INT, MULTI, MODEL, LIVE and WEB work. Keep the current code and earlier evidence. The [resume record](../ASTRA_CHECKLIST.md#resume-record) tracks each outcome separately.

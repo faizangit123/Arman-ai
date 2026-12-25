@@ -7,6 +7,7 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
 import {answerScope,conversationContext,localParticipant,resultPhase,withoutDialogue} from './conversationEvidence.ts';
+import * as edits from './reminderEdit.ts';
 import * as quantities from './allocation.ts';
 import * as meaning from './understanding.ts';
 import {discussionOnly,excludedLookup,quotedRequest} from './meaning.ts';
@@ -17,12 +18,12 @@ import {briefingField,readTools,briefingReads,requestedReads,explicitBriefing} f
 import {coordinate,missionExpired,restoreMission,reviseMission,missionCorrection} from './mission.ts';
 import {tripObservations} from './tripObservations.ts';
 import {planFacts,phoneClock,recentClock,checkedReply,replyPrompt} from './semanticReply.ts';
-import {webTurn,pageComparison,staleWeb} from './webResearch.ts';
+import {webTurn,pageComparison,staleWeb,publicLink,sourceDispatch,keywords,readEvidence,restoreWeb} from './webResearch.ts';
 import {speechExpiry,remainingReply} from './replyDelivery.ts';
 
 const source=readFileSync(new URL('./App.tsx',import.meta.url),'utf8');
 const syntax=ts.createSourceFile('App.tsx',source,ts.ScriptTarget.Latest,true);
-const names=new Set(['forgetDialogue','send','saveExchange','inspectCalendar','meetingDetail','respectLimits','resumeDraft','contactHandoff','submitReviewedAction','resumePhoneAction','runPhoneReads','checkpoint','calendarAccess','runResearchGroup','forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech','greet']);
+const names=new Set(['followWeb','reminderProposal','processReminder','forgetDialogue','send','saveExchange','inspectCalendar','meetingDetail','respectLimits','resumeDraft','contactHandoff','submitReviewedAction','resumePhoneAction','runPhoneReads','checkpoint','calendarAccess','runResearchGroup','forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech','greet']);
 const handlers=[];
 function collect(node){
   if(ts.isFunctionDeclaration(node)&&names.has(node.name?.text))handlers.push(node.getText(syntax));
@@ -37,7 +38,7 @@ function conversation(){
   const noop=()=>{};
   const initial=reviseMission('Weather in Kochi tomorrow',undefined,undefined,'fixture','Pune',Date.now());
   const port={
-    ...quantities,conversationContext,localParticipant,independentCount,endOnlineSession:noop,readTools,semanticReads,proposeReadSpans,mixedReads,compoundPrompt,briefingField,groupRef:ref(null),allocationRef:ref(),chooseReadPlan:async()=>undefined,setPreviewRows:noop,
+    ...edits,...quantities,conversationContext,localParticipant,independentCount,endOnlineSession:noop,readTools,semanticReads,proposeReadSpans,mixedReads,compoundPrompt,briefingField,groupRef:ref(null),allocationRef:ref(),chooseReadPlan:async()=>undefined,setPreviewRows:noop,
     ...meaning,discussionOnly,excludedLookup,quotedRequest,briefingReads,requestedReads,explicitBriefing,
     channelRun:ref(null),suggestedDevice:ref(null),proposedFact:ref(null),pendingReview:ref(null),eventReview:ref(null),eventDetails:ref(null),dictating:ref(false),
     reminderDraft:ref(null),blockedPhone:ref(null),awaitingContact:ref(null),checkingMessage:false,shownRoutine:ref(null),
@@ -1287,11 +1288,11 @@ test('send through actual dialogue repair, caption and restart with recovery '+r
   const engine={tokenize:async()=>({tokens:[1]}),stopCompletion:noop,completion:async params=>{
     if(params.response_format){
       const data=JSON.parse(params.messages[1].content);
-      if(params.response_format.json_schema.schema.properties.verdict)return {text:JSON.stringify({verdict:'supported'})};
+      if(params.response_format.json_schema.schema.properties.verdict)return {text:JSON.stringify({coverage:'complete',verdict:'supported'})};
       if(data.statements.length===1)return {text:JSON.stringify({mode:'dialogue',s1:''})};
       assert.equal(data.statements.length,2);
       assert.ok(data.statements[1][1].includes('drawing'));
-      return {text:JSON.stringify({mode:'recall',s1:'music',owner2:'listener',s2:'drawing'})};
+      return {text:JSON.stringify({mode:'recall',requested:'whole event',s1:'music',owner2:'listener',s2:'drawing'})};
     }
     frames.push(params.messages);
     if(frames.length===1)return {text:'You are taking a music class on Sunday.'};
@@ -1577,9 +1578,11 @@ test('an implicit named follow-up cannot leave the phone on fallback or a bad pu
       deliveries.push({q,history,phoneOnly});
       return 'local decoder result';
     };
-    const q='What topic will Meera present and when?';
-    assert.equal(await turn(q,recommendation),'local decoder result');
-    assert.deepEqual(deliveries,[{q,history:[prior],phoneOnly:true}]);
+    for(const q of ['What topic will Meera present and when?','मीरा क्या पेश करेगी और कब?']){
+      deliveries.length=0;
+      assert.equal(await turn(q,recommendation),'local decoder result');
+      assert.deepEqual(deliveries,[{q,history:[prior],phoneOnly:true}]);
+    }
   }
 });
 test('a context switch during a free answer cannot update the caption or finish a new request',async()=>{
@@ -2033,7 +2036,7 @@ test('interrupted named plan and correction survive compact restart and unrelate
   const answer='Ian Tuesday ko wooden drum laayega.';
   const engine={tokenize:async()=>({tokens:[1]}),stopCompletion:async()=>{},completion:async params=>{
     const fields=params.response_format?.json_schema.schema.properties;
-    if(fields?.verdict)return {text:JSON.stringify({verdict:'supported'})};
+    if(fields?.verdict)return {text:JSON.stringify({coverage:'complete',verdict:'supported'})};
     if(fields?.register){
       assert.equal(JSON.parse(params.messages.at(-1).content),answer);
       return {text:JSON.stringify({register:'roman_hindi',fluency:'natural'})};
@@ -2041,7 +2044,7 @@ test('interrupted named plan and correction survive compact restart and unrelate
     if(fields?.choice){
       assert.deepEqual([...fields.actor.enum],['Ian']);
       assert.ok(fields.choice.enum.includes('s1 | wooden drum'));
-      return {text:JSON.stringify({mode:'recall',actor:'Ian',choice:'s1 | wooden drum',changes:'s2'})};
+      return {text:JSON.stringify({mode:'recall',requested:'whole event',actor:'Ian',choice:'s1 | wooden drum',changes:'s2'})};
     }
     assert.equal(fields,undefined);
     drafts.push(JSON.stringify(params.messages));
@@ -2443,4 +2446,126 @@ test('a nearby negative resource may be classified locally while a direct refusa
   const q='Translate “see you”. Do not call my office.';
   assert.equal(meaning.outboundLimits(q)?.call,true);
   assert.equal(canInterpret(q),false);
+});
+
+test('H05 revalidates the exact selected URL, preserves it across return and refuses stale or altered pages',async()=>{
+  for(const scenario of ['ok','replaced','changed','late','wrong receipt']){
+    const {port,report}=replySession();
+    const now=Date.now(),sent=[],stored=[];
+    const item=report.items[1],noop=()=>{};
+    const read=async(kind,url)=>{
+      assert.equal(kind,'page');assert.equal(url,item.url);
+      if(scenario==='late')port.handoffSequence.current++;
+      if(scenario==='replaced')port.webRef.current=null;
+      return {title:item.title,lines:[scenario==='changed'?item.passage.replace('13','15'):item.passage],checked:now};
+    };
+    Object.assign(port,{setTimeout,clearTimeout,AbortController,webRef:ref(report),webRun:ref(null),
+      setStep:noop,setCheckingWeb:noop,setTaskPose:noop,stopWebMonitor:noop,publicLink,sourceDispatch,keywords,readEvidence,
+      journal:ref([]),persistConversation:async()=>stored.push(JSON.stringify(port.webRef.current)),
+      keepWeb:v=>{port.webRef.current=v;},NativeModules:{ArmanNews:{publicRead:read}},
+      phoneApps:{openPublicSource:async(url,checked)=>{
+        sent.push([url,checked]);return {url:scenario==='wrong receipt'?report.items[0].url:url,
+          accepted:Date.now(),checked,companion:'in-app'};
+      }}});
+    await port.followWeb(report,{kind:'open',index:1});
+    assert.deepEqual(sent,scenario==='ok'||scenario==='wrong receipt'?[[item.url,now]]:[],scenario);
+    if(scenario==='ok'){
+      const saved=restoreWeb(JSON.parse(stored.at(-1)));
+      assert.equal(saved.dispatch.url,item.url);
+      assert.equal(saved.items[saved.selected].url,saved.focusUrl);
+      assert.equal(saved.dispatch.companion,'in-app');
+      assert.equal(port.observation.current.kind,'handoff');
+      saved.dispatch.checked--;
+      assert.equal(restoreWeb(saved).dispatch,undefined);
+    }else assert.ok(!port.webRef.current?.dispatch);
+  }
+});
+test('correction replaces just one running transport even if its old page arrives last',async()=>{
+  const {port,batch}=combinedPorts();
+  const {report}=replySession();
+  batch.rows.push({query:{terms:'eclipse duration',mixed:false}});
+  const held={},cancelled=[],started=[];
+  port.groupRef=ref(null);
+  port.rememberGroup=state=>{port.groupRef.current=state;};
+  port.NativeModules.ArmanNews={
+    readQuestion:(id,_kind,terms)=>new Promise(resolve=>{started.push([id,terms]);held[id]=resolve;}),
+    stopQuestion:id=>cancelled.push(id),
+  };
+  port.discover=async(query,read)=>({...await read('mwmbl',query.terms),query});
+  const run=port.runResearchGroup(batch);
+  await new Promise(resolve=>setImmediate(resolve));
+  const shown=port.groupRef.current;
+  port.groupStop.current(0,shown,'Tell me about my notes');
+  assert.deepEqual(cancelled,[]);
+  port.groupStop.current(0,shown,'What is lunar libration?');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(cancelled,['1-0']);
+  assert.equal(started.length,3);
+  assert.equal(started[2][0],'1-0-1');
+  assert.match(started[2][1],/libration/);
+  held['1-0-1'](report);held['1-1'](report);
+  await run;held['1-0']({items:[],status:['offline']});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(groupProgress(port.groupRef.current).ready,2);
+  assert.equal(port.groupRef.current.rows[0].report.query.terms,started[2][1]);
+  assert.equal(port.groupRef.current.rows[1].report.query.terms,'eclipse duration');
+});
+test('a spoken reminder correction after another topic reaches only the currently reviewed notification',async()=>{
+  const {port,answers}=conversation();
+  const key='dialogue-'+Date.now(),body='rinse brushes',at=Date.now()+100000;
+  const row={identifier:key,content:{body,data:{repeatKey:key,at}},trigger:{type:'date',value:at}};
+  const writes=[];
+  Object.assign(port,{missionRef:ref(null),setScheduled:()=>{},journal:ref([{role:'model',receipt:{task:'Public research'}}]),
+    decideTurn:async()=>undefined,chooseReadPlan:async(_q,p)=>{
+      assert.ok(p.format.properties.operation);
+      assert.ok(!JSON.stringify(p).includes(body));
+      return JSON.stringify({operation:'edit',time:'in 30 minutes',subject:'brushes',replacement:''});
+    },
+    persistConversation:async()=>{},Notifications:{getAllScheduledNotificationsAsync:async()=>[row]},
+    scheduleReminder:async(spec,current)=>{assert.ok(current());writes.push(spec);}});
+  await port.resolveQuestion('Change the brushes reminder to go off in 30 minutes');
+  assert.equal(writes.length,0);
+  const draft=port.reminderDraft.current;
+  assert.equal(draft.replaces.key,key);
+  assert.equal(draft.body,body);
+  assert.equal(answers.at(-1).kind,'reminderReview');
+  assert.equal(answers.at(-1).changed,true);
+  const {sameReminder}=await import('./reminderDialogue.ts');
+  port.sameReminder=sameReminder;
+  await port.processReminder({kind:'approve',draft});
+  assert.equal(writes.length,1);
+  assert.equal(writes[0].key,key);
+  assert.equal(writes[0].replaces.at,at);
+  assert.equal(answers.at(-1).status,'verified');
+});
+test('the first classifier cannot promote a question about a known actor and day into a note read',async()=>{
+  const focus={conversationFirst:true,localSubject:true,turn:2,listener:['Jatin visits the library on Wednesday.']};
+  let calls=0;
+  const choice=await meaning.resolveDecision('Jatin library kis din jayega?',focus,async()=>{
+    calls++;
+    return JSON.stringify({goal:'tools',register:'mixed',target:'',need:'day',concern:''});
+  },()=>true);
+  assert.equal(choice?.purpose,'recall');
+  assert.equal(choice.need,'day');
+  assert.equal(calls,1);
+});
+
+test('a Hindi recall with a Latin actor never reaches forecast even on a conflicting travel suggestion',async()=>{
+  for(const proposal of [undefined,'journey','research']){
+    const {port,turn,calls}=conversation();
+    port.missionRef.current=undefined;
+    const at=Date.now()-100;
+    const prior={role:'user',body:'Kabir will carry a yellow folder on Friday.',listenerScope:'case',at,validUntil:at+900000};
+    port.recentChat.current=[prior];
+    const q='कबीर क्या लाएगा और कब?';
+    port.inferMission=port.checkWeb=port.forecastRain=()=>assert.fail('participant was sent to a tool');
+    port.localChat=async(text,history,_stream,phoneOnly)=>{
+      assert.equal(text,q);
+      assert.equal(phoneOnly,true);
+      assert.deepEqual(history,[prior]);
+      return 'isolated local response';
+    };
+    assert.equal(await turn(q,proposal),'isolated local response');
+    assert.deepEqual(calls,[]);
+  }
 });

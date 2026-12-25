@@ -1,5 +1,7 @@
 # Open-web research and automatic voice answers
 
+**[Generation and memory](NATURAL_CONVERSATION.md#generation-and-memory)** Resolve what the speaker wants compared before searching. Preserve prices, dates, qualifications and source disagreement in spoken Hinglish. Do not replace a verified comparison with a generic status or infer a booking.
+
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Follow a spoken comparison through current sources, evidence-backed synthesis, correction, opening the chosen URL and floating follow-up. Preserve the original question and source identity without narrating raw pages.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Build a minimal public query only after validating independence from private data. Confirm the requested subject is intact, request framing is removed and no private text enters any provider attempt.

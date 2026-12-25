@@ -221,8 +221,20 @@ internal class VoiceFiles(val ctx:Context,val tree:Uri){
         val action=if(verified)request.substringAfter(':') else request
         require(action in listOf("mkdir","save")||action.startsWith("revise:"))
         if(action=="mkdir"){
-            val created=Docs.createDocument(resolver,doc(find(folder,true).id),dir,safe(name))?:error("The folder could not be created.")
-            return display(created)
+            val parent=find(folder,true)
+            val requested=safe(name)
+            val before=children(parent)
+            require(before.none{it.name.equals(requested,true)}){"An item with this name already exists."}
+            val created=Docs.createDocument(resolver,doc(parent.id),dir,requested)?:error("The folder could not be created.")
+            val id=Docs.getDocumentId(created)
+            check(id.isNotBlank()&&before.none{it.id==id})
+            val added=children(parent).singleOrNull{it.name.equals(requested,true)}
+            check(added!=null&&added.type==dir&&added.id==id){"Folder identity could not be verified."}
+            return com.facebook.react.bridge.Arguments.createMap().apply {
+                putString("kind","mkdir")
+                putString("id",id)
+                putString("name",added.name)
+            }
         }
         require(text.length in 1..60000 && text.none{it.code<32 && it !in "\r\n\t"}){"The text is empty, too long or contains control characters."}
         val ext=name.substringAfterLast('.')

@@ -351,7 +351,7 @@ export async function runGroup(group:ResearchGroup,options:{
   workers?:number;
   measured?:(summary:ReadMetrics)=>void;
   only?:number;
-  bind?:(stop:(index:number)=>boolean)=>void;
+  bind?:(control:(index:number,correction?:string)=>boolean)=>void;
   fetch:(query:WebQuery,previous:WebReport|undefined,signal:AbortSignal,index:number)=>Promise<WebReport>;
   progress:(done:number,total:number,group:ResearchGroup)=>void;
   save:(group:ResearchGroup)=>Promise<void>;
@@ -380,11 +380,22 @@ export async function runGroup(group:ResearchGroup,options:{
   const stopAll=()=>pending.forEach(controller=>controller.abort());
   options.signal.addEventListener('abort',stopAll);
   try{
-  options.bind?.(index=>{
+  options.bind?.((index,correction)=>{
     const controller=pending.get(index);
     if(!controller||controller.signal.aborted||cancelled())return false;
-    pending.delete(index);
-    group.rows[index]={...group.rows[index],report:undefined,paused:true};
+    if(correction!==undefined){
+      // Replace only a live/queued question. The dependency graph is
+      // unchanged and no descendant may already be reading its result.
+      const revised=reviseQuestion(group,index,correction);
+      if(!revised||offline)return false;
+      const target=revised.rows[index];
+      if(!ready(target))return false;
+      group.rows[index]=target;
+      pending.set(index,new AbortController());
+    }else{
+      pending.delete(index);
+      group.rows[index]={...group.rows[index],report:undefined,paused:true};
+    }
     controller.abort();
     options.progress(done,group.rows.length,snapshot());
     void save().catch(()=>{}); // awaited again before completion
@@ -394,35 +405,45 @@ export async function runGroup(group:ResearchGroup,options:{
   await parallelReads(jobs,{
     workers:options.workers??3,measured:options.measured,stopped:()=>cancelled()||offline,
     ready:({row,index})=>pending.has(index)&&ready(row),
-    run:async({row,index})=>{
-      const controller=pending.get(index);
-      if(!controller||controller.signal.aborted||cancelled())return;
-      const {signal}=controller;
-      let release!:()=>void;
-      const abort=new Promise<null>(resolve=>{release=()=>resolve(null);});
-      signal.addEventListener('abort',release);
-      let report:WebReport;
-      try{
-        const result=await Promise.race([options.fetch(row.query,row.report,signal,index),abort]);
-        if(!result)return;
-        report=result;
+    run:async({index})=>{
+      // Reuse this worker slot. Superseded I/O can finish late, but it
+      // cannot commit a result, close the replacement, or wake a dependent.
+      while(!cancelled()){
+        const row=group.rows[index];
+        const controller=pending.get(index);
+        if(!controller||controller.signal.aborted||cancelled())return;
+        const {signal}=controller;
+        let release!:()=>void;
+        const abort=new Promise<null>(resolve=>{release=()=>resolve(null);});
+        signal.addEventListener('abort',release);
+        let report:WebReport;
+        try{
+          const result=await Promise.race([options.fetch(row.query,row.report,signal,index),abort]);
+          if(!result){
+            if(pending.has(index)&&pending.get(index)!==controller)continue;
+            return;
+          }
+          report=result;
+        }
+        catch{
+          report=row.report?{...row.report,cached:true}:
+            {query:row.query,items:[],selected:0,status:['unavailable']};
+        }finally{
+          signal.removeEventListener('abort',release);
+          if(pending.get(index)===controller)pending.delete(index);
+        }
+        if(pending.has(index)&&pending.get(index)!==controller)continue;
+        if(cancelled()||signal.aborted||group.rows[index]!==row||!ready(row))return;
+        // A mismatched target invalidates this branch alone. Do not save its content.
+        if(report.query.terms!==row.query.terms)
+          report={query:row.query,items:[],selected:0,status:['unavailable']};
+        if(report.status.includes('offline'))offline=true;
+        group.rows[index]={query:row.query,report,...row.after===undefined?{}:{after:row.after}};
+        done++;
+        options.progress(done,group.rows.length,snapshot());
+        if(done%5===0||group.rows.length<=5)await save();
+        return;
       }
-      catch{
-        report=row.report?{...row.report,cached:true}:
-          {query:row.query,items:[],selected:0,status:['unavailable']};
-      }finally{
-        signal.removeEventListener('abort',release);
-        pending.delete(index);
-      }
-      if(cancelled()||signal.aborted||group.rows[index]!==row||!ready(row))return;
-      // A mismatched target invalidates this branch alone. Do not save its content.
-      if(report.query.terms!==row.query.terms)
-        report={query:row.query,items:[],selected:0,status:['unavailable']};
-      if(report.status.includes('offline'))offline=true;
-      group.rows[index]={query:row.query,report,...row.after===undefined?{}:{after:row.after}};
-      done++;
-      options.progress(done,group.rows.length,snapshot());
-      if(done%5===0||group.rows.length<=5)await save();
     }
   });
   }finally{

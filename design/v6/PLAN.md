@@ -1,5 +1,7 @@
 # Android implementation plan
 
+**[Generation and memory](../../docs/NATURAL_CONVERSATION.md#generation-and-memory)** Start with B01 geometry and B05–B09 delivery of a corrected Hinglish answer. Continue to E07–E08 reminder recovery, H05 source selection and G02–G03 return without restarting the dialogue.
+
 **[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Prioritize the B01 and B05–B09 conversation states, E07–E08 reminders, H05 research and G02–G03 floating handoff. Continue the full Android review matrix after those journeys.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Exercise a request with three goals and one dependency. Show one unresolved branch, cancel a second and verify the remaining result through spoken delivery and restart.

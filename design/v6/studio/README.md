@@ -1,5 +1,7 @@
 # V6 character production files
 
+**[Generation and memory](../../../docs/NATURAL_CONVERSATION.md#generation-and-memory)** Validate motion with generated Hinglish, corrected names and pauses. Use existing studio assets and native rendering without baking dialogue into the art.
+
 **[Voice-first execution](../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Use approved studio references to inspect live states. Separate mock content from production outcomes and keep example dialogue out of prompts and reply logic.
 
 **[Reasoning, memory and dynamic tasks](../../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Exercise an interrupted multilingual sequence with out-of-order results. Compare studio cues with actual runtime playback before recording acceptance.

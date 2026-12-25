@@ -1,5 +1,7 @@
 # V6 Android implementation notes
 
+**[Generation and memory](../../docs/NATURAL_CONVERSATION.md#generation-and-memory)** Review the compact dock and a complete generated correction on the same build. Capture the active model, spoken range and interruption outcome separately. Keep physical speech verification open.
+
 **[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Carry the same task and approved response through app, floating assistant and return. Preserve interruption, voice preference and privacy. Use a supported in-app fallback when overlays are unavailable.
 
 **[Reasoning, memory and dynamic tasks](../../docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Pass the current goal, owner, fact revision and evidence status into the overlay. On return, reconcile superseded actions before displaying a completion state.

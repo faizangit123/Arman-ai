@@ -1,5 +1,7 @@
 # Existing Android entry points
 
+**[Generation and memory](../NATURAL_CONVERSATION.md#generation-and-memory)** Pass the same turn, speaker preference and scoped task version from the microphone, floating companion and keyboard. Reject stale callbacks after interruption or handoff.
+
 **[Voice-first execution](../NATURAL_CONVERSATION.md#voice-first-execution)** Use the shared conversation and task context from every voice entry point. Preserve original arguments and permissions through foreground changes, including during a spoken correction.
 
 **[Reasoning, memory and dynamic tasks](../REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Feed retained entry points into the same task-scoped memory and planning rules. An older fallback must preserve active constraints and cannot silently drop a requested branch.

@@ -472,3 +472,16 @@ test('restored privacy exclusions cannot expose private text or orphan model wor
     assert.deepEqual(restored,[next]);
   }
 });
+
+test('script changes protect private actors without joining similar people',()=>{
+  const subjects=['Kiran will bring a red bowl on Tuesday.','Veena will bring a tall vase on Friday.'];
+  assert.equal(localParticipant(subjects,'वीना क्या लाएगी?'),true);
+  assert.equal(localParticipant(subjects,'किरण क्या लाएगी?'),true);
+  assert.equal(localParticipant(subjects,'वीणावादक कौन है?'),false);
+  assert.equal(localParticipant(['मोहन ने टोकरी ली।'],'Mohan kya laya?'),true);
+  const now=Date.now();
+  const sources=[subjects[1],'Vina will bring a blue plate on Saturday.'].map((body,i)=>({
+    body,role:'user',listenerScope:'private',at:now-100+i,validUntil:now-100+i+900000}));
+  const selection=listenerRecall(sources,'वीना क्या लाएगी?',now,'recall');
+  assert.ok(selection.ambiguous);
+});

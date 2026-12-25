@@ -1,5 +1,7 @@
 # Install Arman
 
+**[Generation and memory](NATURAL_CONVERSATION.md#generation-and-memory)** Record the exact model loaded after cold start and restart. Test a corrected multi-part question and a spontaneous Hinglish explanation with the PC off. Separate emulator evidence from physical playback.
+
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Verify the installed edition, active model and actual voice. Exercise a corrected reminder after restart and an authorized handoff. Document unavailable device or audio evidence explicitly.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Try a harmless plan in one language, replace the activity in another and ask what you are doing and when. Check the subject and unchanged day. Then try two independent read-only requests together.

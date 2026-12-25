@@ -1,5 +1,7 @@
 # Automatic free model selection on Android
 
+Apply the [generation and memory priorities](NATURAL_CONVERSATION.md#generation-and-memory) to model selection. Compare fresh compound recall, spontaneous speech, explanations and constraint following on the same context. Separate missing evidence and dropped drafts from base model errors. Rank only eligible phone models using measured quality, memory, thermal load and time to useful speech. Identify bundled, installed, selected and actually loaded weights separately. Keep PC-off and restart qualification open until measured.
+
 ## Multilingual comparison
 
 Use the current pinned Qwen3 4B Q4_K_M as the baseline. The following are candidates for free local inference. Their relative Hinglish quality, Android compatibility and sustained performance remain unverified.

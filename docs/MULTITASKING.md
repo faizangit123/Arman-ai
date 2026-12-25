@@ -1,5 +1,7 @@
 # Many tasks in one voice conversation
 
+**[Generation and memory](NATURAL_CONVERSATION.md#generation-and-memory)** Bind a spoken correction to one task version even when its name is omitted. Check that an unrelated task still finishes and a late callback cannot speak obsolete facts or overwrite a newer result.
+
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Run independent lookups and authorized local work together. A follow-up changes only the referenced task. Keep separate receipts, cancel superseded work and summarize partial results once.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Validate a variable number of proposed tasks with explicit dependencies. Prevent duplicate or cyclic work, run unrelated reads together and retain sibling results when a user cancels, corrects or retries one branch.

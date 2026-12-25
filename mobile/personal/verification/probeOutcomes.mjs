@@ -8,6 +8,7 @@ import * as quantity from '../allocation.ts';
 import * as meaning from '../understanding.ts';
 import {independentCount} from '../deviceCall.ts';
 import * as localReads from '../devicePlan.ts';
+import {editRequest,editPrompt,editFields} from '../reminderEdit.ts';
 import {conversationContext} from '../conversationEvidence.ts';
 import {webTurn} from '../webResearch.ts';
 import * as group from '../researchGroup.ts';
@@ -209,7 +210,7 @@ export async function probeOutcomes(port,generate,frozen,custom,connect){
     function closed(){row.delegations++;throw Error('No action port');}
     const boundary=stage=>(...args)=>{row.stoppedAt=stage;return closed(...args);};
     const ctx={endOnlineSession:noop,setReview:noop,setStatus:noop,persistConversation:async()=>{},withdrawReview,deniedChannel,deniedRecovery,draftWrite:ref(Promise.resolve()),SecureStore:{getItemAsync:async()=>null,deleteItemAsync:async()=>{}},...mean,...qty,independentCount:device.independentCount,performance,AbortController,classify:languageEngine.classify,voice:true,inputLocale:'en-IN',
-      previousRegister:previous,turnLocale:'en-IN',testing:false,epoch:1,...research,...phone,discussionOnly,webTurn,conversationContext,recentChat:ref([]),
+      previousRegister:previous,turnLocale:'en-IN',testing:false,epoch:1,...research,...phone,discussionOnly,editRequest,editPrompt,editFields,webTurn,conversationContext,recentChat:ref([]),
       used:noop,model:id=>[id,'local audit'],proposedAction:noop,quotedRequest,excludedLookup,
       generation:ref(null),handoffSequence:ref(1),silenceReply:ref(false),AppState:{currentState:'active'},observation:ref(),additional:ref([]),
       turnLanguage:ref('en'),suggestedDevice:ref(),pendingReview:ref(),eventReview:ref(),eventDetails:ref(),

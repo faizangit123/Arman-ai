@@ -1,4 +1,6 @@
-export type ReminderDraft={body:string;at?:number;key:string;meeting?:import('./meetingReminder').MeetingLink};
+import {revisedClock} from './revisedClock.ts';
+
+export type ReminderDraft={body:string;at?:number;key:string;replaces?:{key:string;at:number;body:string};meeting?:import('./meetingReminder').MeetingLink};
 /** The note is written independently. The reminder still goes through time collection and confirmation. */
 export function noteWithReminder(text:string,now=Date.now()){
   const parts=text.trim().split(/\s*(?:,?\s+(?:and(?: then)?|and also|aur)|;)\s+(?=(?:please )?(?:also )?(?:remind me|set (?:a )?reminder|mujhe yaad))/i);
@@ -24,7 +26,8 @@ export function reviewedReminder(current:ReminderDraft|null,shown:ReminderDraft,
   return {kind,draft:shown};
 }
 export function sameReminder(a:ReminderDraft,b:ReminderDraft){
-  return a.key===b.key&&a.at===b.at&&a.body===b.body&&a.meeting?.id===b.meeting?.id&&
+  return a.key===b.key&&a.at===b.at&&a.body===b.body&&
+    a.replaces?.key===b.replaces?.key&&a.replaces?.at===b.replaces?.at&&a.replaces?.body===b.replaces?.body&&a.meeting?.id===b.meeting?.id&&
     a.meeting?.start===b.meeting?.start&&a.meeting?.source===b.meeting?.source;
 }
 function timeWords(phrase:string){
@@ -33,11 +36,13 @@ function timeWords(phrase:string){
     .replace(/^(?:aadhe|adhe|aadha) ghante? (?:mein|me|baad)$/i,'in 30 minutes')
     .replace(/^(\d+|ek)\s+(minute?s?|min|ghant[ae]|din)\s+(?:mein|me|baad)$/i,(_,n:string,unit:string)=>
       'in '+(n.toLowerCase()==='ek'?'1':n)+' '+(/^gh/i.test(unit)?'hours':/^din/i.test(unit)?'days':'minutes'))
-    .replace(/^(aaj|kal)\s+(subah|shaam|sham|raat)\s+(\d{1,2})(?::(\d{2}))?\s*(?:baje)?$/i,(_,day:string,period:string,h:string,m?:string)=>
-      (day.toLowerCase()==='kal'?'tomorrow':'today')+' at '+h+(m?':'+m:'')+(period.toLowerCase()==='subah'?' am':' pm'));
+    .replace(/^(?:(aaj|kal|आज|कल)\s+)?(subah|shaam|sham|raat|सुबह|शाम|रात)\s+(\d{1,2})(?::(\d{2}))?\s*(?:baje|बजे)?$/iu,
+      (_,day:string|undefined,period:string,h:string,m?:string)=>
+        (day?/^(?:kal|कल)$/iu.test(day)?'tomorrow ':'today ':'')+'at '+h+(m?':'+m:'')+
+        (/^(?:subah|सुबह)$/iu.test(period)?' am':' pm'));
 }
-function parseTime(phrase:string,now:number){
-  phrase=timeWords(phrase);
+export function parseTime(phrase:string,now:number,reviewedDay?:number){
+  phrase=timeWords(phrase.replace(/[०-९]/gu,n=>String(n.charCodeAt(0)-2406)));
   const relative=/^in (\d{1,4}) (minutes?|hours?|days?)$/i.exec(phrase);
   if(relative && +relative[1]>0)return now+(+relative[1])*(/^minute/i.test(relative[2])?60000:/^hour/i.test(relative[2])?3600000:86400000);
   const civil=/^(?:(today|tomorrow|tonight) )?(?:at )?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?: (today|tomorrow|tonight))?$/i.exec(phrase);
@@ -50,6 +55,7 @@ function parseTime(phrase:string,now:number){
   const date=new Date(now);
   if(day==='tomorrow')date.setDate(date.getDate()+1);
   const localHour=period?hour%12+(period==='pm'?12:0):hour;
+  if(!day&&reviewedDay!==undefined)return revisedClock(reviewedDay,localHour,minute,now);
   date.setHours(localHour,minute,0,0);
   if(date.getHours()!==localHour)return;
   if(+date<=now){if(day)return;date.setDate(date.getDate()+1);}
@@ -71,7 +77,8 @@ export function reminderTurn(raw:string,previous:ReminderDraft|null,now=Date.now
   const changedBody=/^(?:change (?:the )?(?:text|message) to|remind me instead to) (.+)$/i.exec(content);
   const timePattern=/(?:^|\s)((?:in \d{1,4} (?:minutes?|hours?|days?))|(?:(?:today|tomorrow|tonight)(?: at)? |at )\d{1,2}(?::\d{2})?\s*(?:am|pm)?(?: (?:today|tomorrow|tonight))?)(?=\s|$)/i;
   const match=timePattern.exec(content);
-  const due=parseTime(content,now)??(match?parseTime(match[1].trim(),now):undefined);
+  const day=draft.at??draft.replaces?.at;
+  const due=parseTime(content,now,day)??(match?parseTime(match[1].trim(),now,day):undefined);
   if(changedBody)draft.body=changedBody[1];
   else if(due){
     draft.at=due;

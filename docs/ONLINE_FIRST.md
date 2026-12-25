@@ -1,5 +1,7 @@
 # Online-first research and real-time conversation
 
+**[Generation and memory](NATURAL_CONVERSATION.md#generation-and-memory)** Resolve contextual references locally before retrieval. Send only the necessary public query. A switch to Hinglish must preserve the selected source, its time and the limits of what it confirms.
+
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Use live information for time-sensitive requests. Keep ordinary conversation local where possible. If retrieval fails, distinguish current verified facts from cached results and keep unrelated local work moving.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep the private conversation on the phone while a public lookup runs independently. Surface partial results accurately and refresh only branches whose evidence is missing or outdated.
