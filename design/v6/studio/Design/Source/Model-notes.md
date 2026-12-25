@@ -1,8 +1,8 @@
 # Arman AI · Character studio
 
-**[Product vision](../../../../../GOAL.md#product-vision)** · [Architecture](../../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../../../../../docs/INTELLIGENCE.md#online-and-local-ai)
+**[Product vision](../../../../../GOAL.md#product-vision)** · [Architecture](../../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use the same character rig across language models. Keep gaze and touch data local.
+Use the same character rig across language models. Keep gaze and touch data local. A change of inference provider must preserve the active rig and gaze target.
 
 Preserve the original character geometry, materials and expressions. Decouple gaze from response length and let playback timing drive speaking cues across languages and model changes.
 

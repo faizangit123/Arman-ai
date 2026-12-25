@@ -68,9 +68,51 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
     }
 
     @ReactMethod
+    fun generationAvailable(promise:Promise){
+        promise.resolve(runCatching {
+            val manager=context.getSystemService(android.net.ConnectivityManager::class.java)
+            val caps=manager.getNetworkCapabilities(manager.activeNetwork)
+            caps!=null && caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) &&
+                caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        }.getOrDefault(false))
+    }
+
+    @ReactMethod
     fun cancelGeneration(id:String){
         val conn=generationCalls.remove(id) ?: return
         Thread { runCatching { conn.disconnect() } }.start()
+    }
+
+    // Only account eligibility is read, on the approved origin. Never
+    // forward the response, key metadata or balance to JS or logging.
+    private fun freeAccount(id:String,key:String,ticket:Long,request:HttpsURLConnection):Int {
+        val check=URL("https://openrouter.ai/api/v1/key").openConnection() as HttpsURLConnection
+        if(!generationCalls.replace(id,request,check))return 0
+        try {
+            check.instanceFollowRedirects=false
+            check.useCaches=false
+            check.connectTimeout=2000
+            check.readTimeout=2500
+            check.setRequestProperty("Authorization","Bearer $key")
+            if(!preparing(ticket)||generationCalls[id]!==check)return 0
+            val code=check.responseCode
+            if(code!=200)return code
+            val text=StringBuilder()
+            check.inputStream.bufferedReader(Charsets.UTF_8).use { reader->
+                val buf=CharArray(1024)
+                while(true){
+                    val size=reader.read(buf)
+                    if(size<0)break
+                    require(text.length+size<=32768)
+                    text.append(buf,0,size)
+                }
+            }
+            val data=JSONObject(text.toString()).getJSONObject("data")
+            return if(data.opt("is_free_tier")==true)200 else 402
+        }finally{
+            generationCalls.replace(id,check,request)
+            check.disconnect()
+        }
     }
 
     // A dedicated, fixed-origin, foreground transport. Never reuse a
@@ -84,9 +126,9 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
             val provider=data.getJSONObject("provider")
             val cap=provider.getJSONObject("max_price")
             require(data.getString("model")=="openrouter/free" && data.getInt("max_tokens") in 1..384 &&
-                data.keys().asSequence().all { it in setOf("model","messages","provider","stream","response_format","max_tokens") } &&
+                data.keys().asSequence().all { it in setOf("model","messages","provider","stream","stream_options","response_format","max_tokens") } &&
                 provider.getBoolean("zdr") && provider.getString("data_collection")=="deny" &&
-                !provider.getBoolean("allow_fallbacks") && !data.getBoolean("stream") &&
+                !provider.getBoolean("allow_fallbacks") && data.getBoolean("stream") && data.getJSONObject("stream_options").getBoolean("include_usage") &&
                 listOf("prompt","completion","request").all { cap.getDouble(it)==0.0 })
             val messages=data.getJSONArray("messages")
             require(messages.length()==2 && messages.getJSONObject(0).getString("role")=="system" &&
@@ -99,6 +141,12 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
         Thread {
             fun live()=generationCalls[id]===conn && preparing(ticket)
             try {
+                val eligibility=freeAccount(id,key,ticket,conn)
+                check(live())
+                if(eligibility!=200){
+                    promise.resolve(com.facebook.react.bridge.Arguments.createMap().apply{putInt("code",eligibility)})
+                    return@Thread
+                }
                 conn.instanceFollowRedirects=false
                 conn.useCaches=false
                 conn.connectTimeout=2500
@@ -107,6 +155,7 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
                 conn.setRequestProperty("Content-Type","application/json")
                 conn.setRequestProperty("Authorization","Bearer $key")
                 conn.setRequestProperty("Cache-Control","no-store")
+                conn.setRequestProperty("Accept","text/event-stream")
                 conn.doOutput=true
                 val bytes=body.toByteArray(Charsets.UTF_8)
                 conn.setFixedLengthStreamingMode(bytes.size)
@@ -115,19 +164,38 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
                 val status=conn.responseCode
                 val response=com.facebook.react.bridge.Arguments.createMap()
                 response.putInt("code",status)
+                if(status==429||status==503){
+                    val delay=conn.getHeaderField("Retry-After")?.toLongOrNull()?.coerceIn(1,86400)
+                    val date=conn.getHeaderFieldDate("Retry-After",0L)
+                    val seconds=delay?:((date-System.currentTimeMillis())/1000).coerceIn(60,86400)
+                    response.putInt("retrySeconds",seconds.toInt())
+                }
                 if(status==200){
-                    val text=StringBuilder()
+                    require(conn.contentType?.substringBefore(';')?.trim()=="text/event-stream")
+                    var received=0
+                    var chunks=0
                     conn.inputStream.bufferedReader(Charsets.UTF_8).use { reader->
                         val buffer=CharArray(2048)
+                        var pending=""
                         while(true){
                             check(live())
                             val n=reader.read(buffer)
                             if(n<0)break
-                            require(text.length+n<=65536)
-                            text.append(buffer,0,n)
+                            received+=n
+                            require(received<=65536)
+                            // Do not tear a UTF-16 pair across the bridge.
+                            val block=pending+String(buffer,0,n)
+                            pending=if(block.last().isHighSurrogate())block.takeLast(1) else ""
+                            check(live())
+                            context.emitDeviceEvent("ArmanGenerationChunk",com.facebook.react.bridge.Arguments.createMap().apply {
+                                putString("id",id)
+                                putInt("index",chunks++)
+                                putString("data",block.dropLast(pending.length))
+                            })
                         }
+                        require(pending.isEmpty())
                     }
-                    response.putString("body",text.toString())
+                    response.putInt("chunks",chunks)
                 }
                 check(live())
                 promise.resolve(response)

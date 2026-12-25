@@ -1,8 +1,8 @@
 # Real conversation and verified execution
 
-**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](INTELLIGENCE.md#online-and-local-ai)
+**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Validate proposals from both engines on the phone. Reconcile uncertain outcomes before retries. Never stream a success claim before confirmation.
+Validate proposals from both engines on the phone. Reconcile uncertain outcomes before retries. Never stream a success claim before confirmation. Bind every provider proposal to the current task version and reject late plans from abandoned attempts.
 
 Match every effect to a requested outcome and current authority. Validate recipient and channel for delegated replies. Reopen saved documents, confirm schedules and check provider receipts. Retry safely after failure and preserve unrelated work.
 

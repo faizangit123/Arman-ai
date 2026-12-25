@@ -1,5 +1,20 @@
 import unittest
-from verification.engine_evidence import EnginePanel, ListeningPanel, inspect_panel, startup_samples
+
+
+class PublicEnginePanel(unittest.TestCase):
+    def test_route_and_usage_visible_do_not_establish_delivery(self):
+        selected='Automatic · Free online AI · Selected'
+        label='Last online request · Received · synthetic/model:free · 1324 ms · $0 · 24 in / 15 out tokens'
+        row=online_panel(['untrusted unrelated label',selected,label])
+        self.assertEqual(row['output_tokens'],15)
+        self.assertEqual(row['delivery'],'unverified')
+        for labels in [[label],[selected,label,label],[selected,label.replace('$0','$1')],
+                       [selected,label.replace('synthetic','sk-test')],[selected,label+' extra']]:
+            self.assertIsNone(online_panel(labels))
+        status='Last online request · Rate limited · Using phone · 111 ms'
+        self.assertEqual(online_panel([selected,status])['observed'],'throttled')
+        self.assertIsNone(online_panel([selected,'Last online request · Checking reply']))
+from verification.engine_evidence import online_panel, EnginePanel, ListeningPanel, inspect_panel, startup_samples
 from verification.test_plan_evidence import CARD
 from verification.plan_evidence import PlanCard
 

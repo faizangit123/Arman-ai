@@ -1,8 +1,8 @@
 # Arman AI · V6 design and implementation
 
-**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../../docs/INTELLIGENCE.md#online-and-local-ai)
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Share the approved mascot and voice dock across engines. Explain material limitations briefly.
+Share the approved mascot and voice dock across engines. Explain material limitations briefly. Keep automatic model selection out of the main voice interaction and expose its details in settings.
 
 Use the original approved art and native components. Render current personal context and task outcomes dynamically. Keep examples and demonstration text out of the production conversation.
 

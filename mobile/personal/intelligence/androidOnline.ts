@@ -1,11 +1,13 @@
-import {Alert,AppState,NativeModules} from 'react-native';
+import {Alert,AppState,DeviceEventEmitter,NativeModules} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import {automaticMode,freeMode,keySlot,proposeOnline,validProviderKey,type OnlineInput,type RouteState} from './freeOnline';
+import {automaticMode,freeMode,keySlot,proposeOnline,validProviderKey,type OnlineInput,type RouteState,type Usage} from './freeOnline';
 import {approvedPublicProse} from '../onDevice';
 
 let live:AbortController|undefined;
 let sequence=0,revision=0;
-let last:{state:RouteState;model?:string}|undefined;
+const pauseKey='inference.openrouter.retry.v1';
+let backoff=0;
+let last:{state:RouteState;model?:string;usage?:Usage;elapsed?:number}|undefined;
 export function lastRoute(){return last;}
 export function revokeOnline(){
   revision++;
@@ -44,35 +46,83 @@ export async function onlineConversation(input:OnlineInput):Promise<{answer:stri
   const lease=new AbortController();
   live?.abort();
   live=lease;
+  const invalidated=()=>{
+    if(!signal.aborted&&input.current())input.progress?.('cancelled');
+  };
+  lease.signal.addEventListener('abort',invalidated,{once:true});
   const cancel=()=>lease.abort();
   signal.addEventListener('abort',cancel,{once:true});
   const valid=()=>current()&&live===lease&&!lease.signal.aborted;
-  const report=(state:RouteState,model?:string)=>{if(valid())last={state,model};};
+  let started=0;
+  const report=(state:RouteState,model?:string,usage?:Usage)=>{
+    if(!valid())return;
+    if(state==='sending')started=performance.now();
+    last={state,model,usage,elapsed:started?Math.round(performance.now()-started):undefined};
+    input.progress?.(state);
+  };
   try{
     const mode=await SecureStore.getItemAsync('inference.mode');
     if((mode!==freeMode&&mode!==automaticMode)||!valid())return;
+    backoff=Math.max(backoff,Number(await SecureStore.getItemAsync(pauseKey))||0);
+    if(!valid())return;
+    if(backoff>Date.now()){report('quota');return;}
     const port=NativeModules.ArmanOnDevice;
     if(!port?.freeGeneration||!port?.cancelGeneration){report('unavailable');return;}
+    if(!await port.generationAvailable()){report('offline');return;}
+    if(!valid())return;
     const draft=await proposeOnline({...input,signal:lease.signal,current:valid},{
       status:report,
       consent:mode===automaticMode?async()=>valid():disclosure,
-      complete:async(body,child)=>{
+      complete:async(body,child,chunk)=>{
         if(!valid()||child.aborted)return {code:0};
         const key=await SecureStore.getItemAsync(keySlot);
         if(!key||!validProviderKey(key))return {code:401};
         if(await SecureStore.getItemAsync('inference.mode')!==mode||!valid()||child.aborted)return {code:0};
-        const stop=()=>port.cancelGeneration(id);
+        // Promise results and native events may reach JS on separate
+        // queues. A successful status does not prove the last chunk
+        // arrived. Wait only inside the original provider deadline.
+        let count=0,expectedChunks:number|undefined,failed=false;
+        let done!:()=>void;
+        const drained=new Promise<void>(resolve=>{done=resolve;});
+        const stop=()=>{done();listener.remove();port.cancelGeneration(id);};
+        const listener=DeviceEventEmitter.addListener('ArmanGenerationChunk',event=>{
+          if(event?.id!==id||!valid()||child.aborted||failed)return;
+          if(event.index!==count||count>=65536||expectedChunks!==undefined&&count>=expectedChunks){
+            failed=true;
+            stop();
+            return;
+          }
+          count++;
+          chunk(event.data);
+          if(count===expectedChunks)done();
+        });
         child.addEventListener('abort',stop,{once:true});
-        try{return await port.freeGeneration(id,key,body);}
-        finally{child.removeEventListener('abort',stop);}
+        try{
+          const response=await port.freeGeneration(id,key,body);
+          if(response.code===200){
+            const n=response.chunks;
+            if(!Number.isSafeInteger(n)||n<1||n>65536||count>n||failed)return {code:502};
+            expectedChunks=n;
+            if(count<n&&!child.aborted)await drained;
+            if(count!==n||failed||child.aborted||!valid())return {code:502};
+          }
+          if(response.code===429||response.code===503){
+            const delay=Number(response.retrySeconds)||60;
+            backoff=Math.max(backoff,Date.now()+1000*Math.max(1,Math.min(86400,delay)));
+            await SecureStore.setItemAsync(pauseKey,String(backoff));
+          }
+          return response;
+        }
+        finally{listener.remove();child.removeEventListener('abort',stop);}
       },
     });
     if(!valid()||!draft)return;
     if(!approvedPublicProse(draft.answer,language,text)){report('rejected');return;}
-    report('online',draft.model);
+    report('online',draft.model,draft.usage);
     return {answer:draft.answer,model:draft.model,current:()=>expected===revision&&sequence===Number(id)&&current()};
   }catch{report('unavailable');return;}
   finally{
+    lease.signal.removeEventListener('abort',invalidated);
     signal.removeEventListener('abort',cancel);
     if(live===lease)live=undefined;
   }

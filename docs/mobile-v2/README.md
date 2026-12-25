@@ -1,8 +1,8 @@
 # Android requirements and earlier V2 decisions
 
-**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../INTELLIGENCE.md#online-and-local-ai)
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use online intelligence for eligible turns. Keep execution, continuity and private work on Android with the approved V6 interface.
+Use online intelligence for eligible turns. Keep execution, continuity and private work on Android with the approved V6 interface. Apply the current two-service selection and offline rules to these earlier journeys.
 
 Keep V6 as the approved Android experience. Carry the same voice-led conversation through supported device actions, evidence review and correction. Older route names do not authorize an older design.
 

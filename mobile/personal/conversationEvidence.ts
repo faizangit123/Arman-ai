@@ -330,7 +330,11 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
   // independently questioned clauses in a recall cannot collapse into
   // one modifier. A coordinated noun alone adds no answer requirement.
   const questioned=tokens(question).flatMap((word,i)=>questionSlot.test(word)?[i]:[]);
-  const linkedQuestions=questioned.some((start,i)=>i>0&&start>questioned[i-1]+1);
+  const terms=tokens(question);
+  // Adjacent interrogatives can request different slots in a single
+  // clause. Repeating the same question word adds no coverage.
+  const linkedQuestions=questioned.some((start,i)=>i>0&&
+    (start>questioned[i-1]+1||wordsOnly(terms[start])!==wordsOnly(terms[questioned[i-1]])));
   const ambiguous=aliasCollision||explicit.length===0&&!self&&!candidateHeads.some(h=>contains(question,h))&&refersToSomeone(question)&&
     (named.length>1||new Set(heads.map(h=>h[0]).filter(Boolean)).size>1);
   const modes=purpose==='recall'?['recall','unclear']:interrogative?['recall','dialogue','unclear']:['dialogue','update','recall','unclear'];
@@ -471,7 +475,7 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
     singlePlan.length===1&&new Set(named).size<=1;
   const singleNamedObject=singlePlan.length===1&&explicit.length===1&&
     isolatedEvent&&roleSpans[singlePlan[0]].participant===explicit[0]&&
-    roleSpans[singlePlan[0]].groups.some(group=>tokens(group).some(word=>contains(question,word)));
+    (linkedQuestions||roleSpans[singlePlan[0]].groups.some(group=>tokens(group).some(word=>contains(question,word))));
   // A recurring object head can describe successive choices. Supply
   // full alternatives from one speaker, never a verb or a lone modifier.
   // Recency alone cannot establish that two decisions are related.

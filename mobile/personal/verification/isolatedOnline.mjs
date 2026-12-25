@@ -1,0 +1,77 @@
+// Full JS coordinator and prose validator. The transport, consent and
+// storage are isolated in memory. Nothing can initiate a network call.
+import assert from 'node:assert/strict';
+import {runInNewContext} from 'node:vm';
+import {readFileSync} from 'node:fs';
+import ts from 'typescript';
+import * as free from '../intelligence/freeOnline.ts';
+import * as rules from '../semanticReply.ts';
+import * as checks from '../meaningCheck.ts';
+import * as conversation from '../conversationEvidence.ts';
+import * as contract from '../conversationPlan.ts';
+import * as meaning from '../understanding.ts';
+import * as policy from '../adaptive.ts';
+import * as qualification from '../qualification.ts';
+import * as audio from '../audioEvidence.ts';
+
+function compile(name){
+  const source=readFileSync(new URL('../'+name+'.ts',import.meta.url),'utf8');
+  return ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+}
+const delivery=compile('intelligence/androidOnline'),review=compile('onDevice');
+export const session=(mode=free.automaticMode,storage=new Map())=>{
+  storage.set('inference.mode',mode);
+  storage.set(free.keySlot,['sk','or','x'.repeat(32)].join('-'));
+  const activity={currentState:'active',addEventListener:()=>({remove(){}})};
+  const listeners=new Set(),requests=[],cancelled=[],seen=[],status=[];
+  let lastDialog,confirmed=false;
+  const native={
+    generationAvailable:async()=>true,
+    cancelGeneration:id=>cancelled.push(id),
+    freeGeneration:async(id,key,body)=>{
+      assert.equal(key,storage.get(free.keySlot));
+      const payload=JSON.parse(body);
+      requests.push(payload);
+      return responder(id,payload);
+    },
+  };
+  const ports={
+    './freeOnline':free,'./conversationEvidence':conversation,'./meaningCheck':checks,
+    './audioEvidence':audio,'./qualification':qualification,'./semanticReply':rules,'./understanding':meaning,
+    './adaptive':policy,'./conversationPlan':contract,
+    'expo-secure-store':{getItemAsync:async k=>storage.get(k)??null,setItemAsync:async(k,v)=>storage.set(k,v)},
+    'react-native':{AppState:activity,NativeModules:{ArmanOnDevice:native},
+      Alert:{alert:(title,text,buttons)=>{lastDialog=text;buttons[Number(confirmed)].onPress();}},
+      DeviceEventEmitter:{addListener:(name,cb)=>{
+        assert.equal(name,'ArmanGenerationChunk');
+        listeners.add(cb);
+        return {remove:()=>listeners.delete(cb)};
+      }}},
+  };
+  function module(code){
+    const api={};
+    runInNewContext(code,{exports:api,require:name=>ports[name]??{},clearTimeout,setTimeout,AbortController,performance});
+    return api;
+  }
+  ports['../onDevice']=module(review);
+  const bridge=module(delivery);
+  const ask=(text='Why does warm air rise?',language='en',signal=new AbortController().signal)=>
+    bridge.onlineConversation({text,language,signal,privateContext:false,current:()=>true,
+      progress:s=>status.push(s)}).then(v=>{if(v?.current())seen.push(v.answer);return v;});
+  function write(id,data,index){for(const cb of listeners)cb({id,data,index});}
+  function reply(id,answer,delivery='normal'){
+    const content=JSON.stringify({answer,kind:'conversation'});
+    const frame=delta=>'data: '+JSON.stringify({model:'synthetic/unit',id:'turn',...delta})+'\n\n';
+    const data=frame({choices:[{index:0,delta:{content},finish_reason:'stop'}]})+
+      frame({choices:[],usage:{cost:0,prompt_tokens:65,completion_tokens:23}})+'data: [DONE]\n\n';
+    write('stale-'+id,'unexpected');
+    write(id,data.slice(0,50),0);
+    const finish=()=>write(id,data.slice(50),delivery==='duplicate'?0:1);
+    if(delivery==='delayed')setImmediate(finish);
+    else finish();
+    return {code:200,chunks:delivery==='mismatch'?1:2};
+  }
+  let responder=id=>reply(id,'Warm air expands and becomes less dense than cooler air.');
+  return {ask,requests,native,seen,listeners,cancelled,bridge,reply,storage,status,dialog:()=>lastDialog,
+    approve:()=>{confirmed=true;},respond:fn=>{responder=fn;}};
+};

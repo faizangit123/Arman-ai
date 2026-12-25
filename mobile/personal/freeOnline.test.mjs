@@ -1,8 +1,44 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {proposeOnline,shareable,validProviderKey} from './intelligence/freeOnline.ts';
+import {responseStream,proposeOnline,shareable,validProviderKey} from './intelligence/freeOnline.ts';
 import {publicConversation} from './understanding.ts';
 
+function frames(answer,cost=0){
+  const content=JSON.stringify({answer,kind:'advice'});
+  const emit=obj=>'data: '+JSON.stringify({id:'run-test',model:'mock/free',...obj})+'\r\n\r\n';
+  const piece=(value,finish_reason=null)=>emit({choices:[{index:0,delta:{content:value},finish_reason}]});
+  return ': keep-alive\n\n'+piece(content.slice(0,9))+piece(content.slice(9),'stop')+
+    emit({choices:[],usage:{cost,prompt_tokens:17,completion_tokens:20}})+'data: [DONE]\n\n';
+}
+test('structured SSE is assembled across arbitrary boundaries, including mixed scripts',()=>{
+  for(const answer of ['Let the dough rest before shaping it.','छाँव में बैठें।','Pages ko pehle sort kar lo.']){
+    const stream=responseStream();
+    const data=frames(answer);
+    for(const ch of data)stream.push(ch);
+    assert.deepEqual(stream.finish(),{answer,kind:'advice',model:'mock/free',usage:{cost:0,input:17,output:20}});
+    for(const bad of [data.replace('[DONE]',''),data.replace('stop','length'),data.replace('mock/free','other'),
+      data.replace('"cost":0','"unknown":0'),data.replace('"index":0','"index":1'),frames(answer,1),
+      data.replace('"delta":{','"delta":{"tool_calls":[{}],'),data+'data: [DONE]\n']){
+      let draft;
+      try{const broken=responseStream();broken.push(bad);draft=broken.finish();}catch{}
+      assert.equal(draft,undefined);
+    }
+  }
+});
+test('stream cancellation discards completed content waiting for the usage receipt',async()=>{
+  const {input,control,provider,states}=setup();
+  provider.complete=async(body,signal,write)=>{
+    assert.equal(JSON.parse(body).stream,true);
+    const [answer,usage]=frames('Turn down the brightness.').split('data: [DONE]');
+    write(answer);
+    control.abort();
+    assert.equal(signal.aborted,true);
+    write('data: [DONE]'+usage);
+    return {code:200};
+  };
+  assert.equal(await proposeOnline(input,provider),undefined);
+  assert.ok(!states.includes('received'));
+});
 const result=(patch={})=>({code:200,body:JSON.stringify({model:'provider/unit:free',usage:{cost:0},
   choices:[{finish_reason:'stop',message:{role:'assistant',content:JSON.stringify({
     kind:'plan',answer:'Start with a pencil sketch and fill in the shadows.'})}}],...patch})});

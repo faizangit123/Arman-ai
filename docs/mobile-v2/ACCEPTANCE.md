@@ -1,8 +1,8 @@
 # Android V2 acceptance checks
 
-**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../INTELLIGENCE.md#online-and-local-ai)
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Compare authorized free online speech with local recovery on the same phone. Exercise denied consent, quota loss, timeout, interruption and reconnect.
+Compare authorized free online speech with local recovery on the same phone. Exercise denied consent, quota loss, timeout, interruption and reconnect. Disable each service separately, then both. Verify no paid request, unauthorized upload or duplicated action.
 
 Follow a new multi-task request from microphone to evidence and spoken outcome. Change language and revise one part. Check person and object binding, negative constraints, actual tool effects and interruption. Count fluent speech separately from useful English fallbacks.
 

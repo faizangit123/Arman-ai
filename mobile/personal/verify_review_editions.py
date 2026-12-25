@@ -30,7 +30,7 @@ def current_modules(mapping, directory, required):
                 re.search(r'(?:^|/)verification/(?:.*/)?[^/]+\.(?:[cm]?[jt]sx?|json)$', path, re.I) or
                 re.search(r'(?:^|/)[^/]+\.test\.[cm]?[jt]sx?$', path, re.I)):
             raise AssertionError("Fixture or frozen comparator bundled")
-        if not re.fullmatch(r"/?[\w.-]+\.tsx?", path):
+        if not re.fullmatch(r"/?(?:intelligence/)?[\w.-]+\.tsx?", path):
             continue
         name = path.lstrip("/")
         if name in found or not isinstance(bundled, str):
@@ -49,7 +49,8 @@ def native_payload(archive, edition):
     entries = [item for item in archive.infolist() if item.filename.lower().endswith('.dex')]
     if not entries or len({item.filename for item in entries}) != len(entries):
         raise AssertionError('Missing or duplicate Android bytecode')
-    required = {b'reserveChannel', b'revokeChannel', b'notificationReply', b'communicate',
+    required = {b'ArmanGenerationChunk', b'freeGeneration', b'cancelGeneration', b'generationAvailable',
+                b'reserveChannel', b'revokeChannel', b'notificationReply', b'communicate',
                 b'questionTiming', b'readQuestion', b'stopQuestion', b'completedVoicePath',
                 b'Lai/arman/personal/SpeechSession;', b'ArmanSpeechStarted', b'ArmanSpeechRange',
                 b'ArmanVoiceStopped', b'offlineLanguage', b'offlineVoiceStatus', b'voicePath', b'optionalModelPath',
@@ -129,7 +130,7 @@ def check_bundle(edition, archive):
         raise AssertionError("APK differs from generated bundle in " + edition)
     path = generated / "sourcemaps/react" / (edition + "Release") / "index.android.bundle.map"
     required = set("""
-        App.tsx PrivatePanels.tsx privateSession.ts OfflineLanguagePanel.tsx offlineLanguage.ts calendarRequest.ts EventComposer.tsx dialogue.ts draftReview.ts communication.ts
+        App.tsx intelligence/androidOnline.ts intelligence/freeOnline.ts MobileEngine.tsx PrivatePanels.tsx privateSession.ts OfflineLanguagePanel.tsx offlineLanguage.ts calendarRequest.ts EventComposer.tsx dialogue.ts draftReview.ts communication.ts
         mission.ts channelProof.ts conversationEvidence.ts allocation.ts allocationChange.ts tripObservations.ts briefingFacts.ts readTask.ts spokenForm.ts understanding.ts semanticReply.ts adaptive.ts qualification.ts PhoneTrialPanel.tsx
         PhoneModelPanel.tsx onDevice.ts contextFacts.ts productReview.ts phoneTrial.ts presence.ts
         assistant.ts turnTiming.ts goalPlan.ts marketplace.ts conversationPlan.ts webResearch.ts
@@ -142,7 +143,7 @@ def check_bundle(edition, archive):
         VoiceStage.tsx ivoryLogic.ts
     """.split())
     matched = current_modules(json.loads(path.read_bytes()), directory, required)
-    print(edition, len(matched), "top-level production sources match the map and APK bundle matches Gradle")
+    print(edition, len(matched), "production sources match the map and APK bundle matches Gradle")
 
 
 def isolated_assets(names):

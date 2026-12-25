@@ -6,11 +6,20 @@ Use the [product vision](GOAL.md#product-vision) as the acceptance target. Follo
 
 ### Free-first delivery order
 
-Follow [online and local AI](docs/INTELLIGENCE.md#online-and-local-ai). This replaces local-first sequencing. Work across phases when dependencies allow. Start with a working online turn and local recovery. Carry unresolved role, constraint and correction issues through the new path. Keep the proven device boundary and fix the isolated replay imports before using disabled controls.
+Follow [online and local AI](docs/INTELLIGENCE.md#online-and-local-ai). This replaces local-first sequencing. Work across phases when dependencies allow. Deliver [automatic provider and model selection](docs/INTELLIGENCE.md#automatic-provider-and-model-selection) through the ROUTE milestones below. Keep advancing the existing voice, memory and execution phases as the shared path becomes available. Carry unresolved role, constraint and correction issues through the new path. Keep the proven device boundary and fix the isolated replay imports before using disabled controls.
+
+| Milestone | Implementation and acceptance |
+| --- | --- |
+| ROUTE-01 | Extract the existing provider from the JS coordinator and Android transport. Add a second independent adapter with its own secure access, capabilities, cost enforcement and revocation. Disable each in turn and verify the other can operate independently. |
+| ROUTE-02 | Rank eligible provider and model pairs automatically. Show why a model won for different languages and tasks. Verify a missing grant, unknown spend or exhausted quota excludes it before any content leaves Android. |
+| ROUTE-03 | Carry a consented, expiring public follow-up through voice and floating mode. Keep private context local. Verify review, revocation, local-only upgrades and deletion for each destination. |
+| ROUTE-04 | Demonstrate one allowed switch before speech, one prohibited switch, and local recovery with both providers down. Cancel mid-stream and reconnect without stale captions, repeated speech or replayed actions. |
+| ROUTE-05 | Connect the same reasoning path to fresh everyday advice, correction, live research and a typed multi-task plan. Verify actual tool results and one effect after interruption. |
+| ROUTE-06 | Qualify each service with verified free access and a synthetic public request on a real phone with PC off. Compare actual spoken quality and latency with the phone model. Record any unavailable evidence separately. |
 
 | Phase | First observable result |
 | --- | --- |
-| HYBRID-01 · Online intelligence | A consented free provider answers an unseen conversational, creative or reasoning request in the speaker’s language. Record actual route, latency, cost eligibility and delivered meaning. Demonstrate a quota failure with automatic local recovery in this first phase. |
+| HYBRID-01 · Online intelligence | An automatically selected, consented free provider answers an unseen conversational, creative or reasoning request in the speaker’s language. Record actual route, latency, cost eligibility and delivered meaning. Demonstrate a quota failure with automatic local recovery in this first phase. |
 | HYBRID-02 · Voice and V6 | On Android, interrupt an online response by voice. Captions, mascot and audio stop together. Resume the corrected request across the app and floating surface. |
 | HYBRID-03 · Personal memory | Recover the right person, preferences and corrected plan after a digression or permitted restart. Keep private work local. Prove deletion, scope and provider revocation. |
 | HYBRID-04 · Agent and tools | Convert an implied outcome into a typed plan, validate it on the phone and check real receipts. Pair a legitimate instruction with a nearby question that must cause no action. |

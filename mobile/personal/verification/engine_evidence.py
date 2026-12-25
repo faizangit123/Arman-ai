@@ -5,6 +5,30 @@ import re
 MODELS = {'SmolLM2 360M', 'SmolLM2 1.7B', 'Qwen2.5 0.5B', 'Qwen3 1.7B', 'Qwen3 4B', 'Qwen3 8B'}
 
 
+def online_panel(labels):
+    # No free text, identifiers, credentials, prompts or answers leave the
+    # device observer. Never infer spoken delivery from account metadata.
+    choices={'Automatic · Free online AI · Selected':'automatic',
+             'Review each turn · Selected':'review'}
+    modes=[choices[s] for s in labels if s in choices]
+    rows=[s for s in labels if s.startswith('Last online request · ')]
+    if len(rows)!=1 or len(modes)!=1:
+        return None
+    state=rows[0].removeprefix('Last online request · ')
+    answer=re.fullmatch(r'Received · ([a-zA-Z0-9_.-]+/[a-zA-Z0-9._:-]+) · (\d{1,6}) ms · \$0 · (\d{1,6}) in / (\d{1,6}) out tokens',state)
+    if answer and 'sk-' not in answer[1].lower() and all(int(v)>0 for v in answer.groups()[1:]):
+        return dict(mode=modes[0],model=answer[1],request_ms=int(answer[2]),
+                    input_tokens=int(answer[3]),output_tokens=int(answer[4]),
+                    observed='zero cost shown',delivery='unverified')
+    reasons={'Free access unverified':'cost','Rate limited':'throttled','Offline':'offline',
+             'Check your key':'credentials','Service unavailable':'unavailable','Reply unverified':'rejected'}
+    for label,reason in reasons.items():
+        if re.fullmatch(re.escape(label)+r' · Using phone(?: · \d{1,6} ms)?',state):
+            return dict(mode=modes[0],observed=reason,delivery='unverified')
+    if state=='Kept on phone':
+        return dict(mode=modes[0],observed='declined',delivery='unverified')
+
+
 @dataclass(frozen=True)
 class Completion:
     engine: str

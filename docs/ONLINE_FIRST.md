@@ -1,12 +1,12 @@
 # Online-first research and real-time conversation
 
-**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](INTELLIGENCE.md#online-and-local-ai)
+**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use online AI for reasoning and separate live tools for current facts. A model response alone cannot verify a changing fact.
+Use online AI for reasoning and separate live tools for current facts. A model response alone cannot verify a changing fact. Switch inference services only under their own grants. Preserve retrieval times and source identity when the model changes.
 
 The phone should reach public services directly with the PC off. Keep personal recall local. Treat live retrieval, hosted language inference and external actions as separate decisions. Preserve useful local work during outages and mark stale results clearly.
 
-**[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Use live information for time-sensitive requests. Keep ordinary conversation local where possible. If retrieval fails, distinguish current verified facts from cached results and keep unrelated local work moving.
+**[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Use live information for time-sensitive requests. Use the selected free online model for eligible conversation and the phone for offline or private work. If retrieval fails, distinguish current verified facts from cached results and keep unrelated local work moving.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Keep the private conversation on the phone while a public lookup runs independently. Surface partial results accurately and refresh only branches whose evidence is missing or outdated.
 

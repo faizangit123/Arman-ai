@@ -1,8 +1,8 @@
 # Motion, rig and physical direction
 
-**[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../../../../docs/INTELLIGENCE.md#online-and-local-ai)
+**[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use actual playback timing. Network stalls must never animate as speech or success.
+Use actual playback timing. Network stalls must never animate as speech or success. Keep one listening or waiting animation while the selected service changes.
 
 Let touch guide gaze and actual listening, reasoning, speech and task outcomes guide reactions. Cancel obsolete motion with its turn. Keep useful feedback when animation is reduced.
 

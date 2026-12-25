@@ -1,6 +1,24 @@
 # Install Arman
 
-**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](INTELLIGENCE.md#online-and-local-ai)
+**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
+
+## AI Engine in the current Android review builds
+
+Revision 143 has one online integration. Automatic permission currently applies to OpenRouter only. Independent provider selection is planned. Adding a second service will require its own setup and permission. Until then, loss of free access returns eligible work to the phone.
+
+Open **Settings → AI Engine**. **On this phone** works without an online model key. Public web retrieval has its own permission and connection requirements.
+
+**Automatic · Free online AI** offers two choices. **Review each turn** shows the eligible text and asks before sending it. **Allow public turns automatically** saves permission for future eligible public requests. Both use OpenRouter and require your own free-tier account. Enter the key only in the secure field on your phone. Keep credentials out of chats, issue reports and screenshots.
+
+- Arman sends the eligible current text and generation instructions. The request excludes raw audio, the journal, file contents, saved memories and tool receipts. Keep personal information out of public questions. Choose per-turn review if you need to inspect the exact text.
+- The [free model router](https://openrouter.ai/docs/guides/routing/routers/free-router) can select a different model for each request. Arman checks the [account](https://openrouter.ai/docs/api/reference/limits) and requests free-only pricing, restricted collection and zero data retention through [provider preferences](https://openrouter.ai/docs/guides/routing/provider-selection). Safety retention may still apply under the account settings. The combination can leave no matching route.
+- The app buffers streamed output until the answer and zero-cost usage have been checked. A missing receipt, unavailable service or exceeded quota leaves the original request on the phone for local processing. This can reduce answer quality. An interrupted turn is discarded. Reconnection does not resubmit it.
+- Check the answer’s model label and **Last online request** in AI Engine. Its time is request processing time. Only actual playback can establish audible speech. A selected setting does not prove provider access.
+- **On this phone** stops online model use. **Remove OpenRouter key** also deletes this saved credential. Revoke the key at the provider if it may have been exposed.
+
+The current packages are x86_64 emulator reviews. Physical phone operation, account eligibility and live spoken delivery still need direct verification.
+
+## Earlier installation guidance
 
 Target Automatic setup discloses the provider and offers a persistent local-only choice. Verify a connected answer and disconnected recovery on the phone. Earlier release and relay instructions below apply to their own builds.
 

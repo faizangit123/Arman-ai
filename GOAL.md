@@ -4,7 +4,7 @@
 
 Arman AI is a personal assistant for everyday life on Android. Speak naturally to one familiar companion, describe the outcome you want and stay in conversation while it does the work. It should remember what matters with permission, use current information, adapt when plans change and tell you what actually happened. The sections below describe the target experience. The [implementation checklist](ASTRA_CHECKLIST.md#resume-record) records what has evidence today.
 
-**Current strategy.** Follow [online and local AI](docs/INTELLIGENCE.md#online-and-local-ai). Make online intelligence primary, keep private and offline work on the device, and give Arman its own memory, identity and execution system. Prioritize useful outcomes and natural speech. Do not promise unlimited free compute, universal control of every app, identical performance on every phone or hundreds of simultaneous model generations.
+**Current strategy.** Follow [online and local AI](docs/INTELLIGENCE.md#online-and-local-ai). Use [automatic provider and model selection](docs/INTELLIGENCE.md#automatic-provider-and-model-selection) across at least two independent online services. A person can ask in English, Hindi or Hinglish and correct a request without choosing a model. Arman should use a suitable authorized free model, preserve its identity and remember permitted context on the phone. If a service is unavailable, switch only within consent or continue locally. Private and offline requests stay on the phone. No PC or paid fallback is required. Prioritize useful outcomes and natural speech. Do not promise unlimited free compute, universal control of every app, identical performance on every phone or hundreds of simultaneous model generations.
 
 ### A conversation that feels personal
 

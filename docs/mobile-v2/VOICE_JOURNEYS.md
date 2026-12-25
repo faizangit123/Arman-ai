@@ -1,8 +1,8 @@
 # Voice journeys and missing design states
 
-**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../INTELLIGENCE.md#online-and-local-ai)
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Interrupt an online Hinglish response, disconnect, continue privately and reconnect. Verify no repeated speech or transfer.
+Interrupt an online Hinglish response, disconnect, continue privately and reconnect. Verify no repeated speech or transfer. Repeat with a permitted provider change and a revoked destination. Check language, correct speaker and a single audible result.
 
 Start with an overwhelmed speaker, ask about unfinished work and use available calendar evidence. Follow with a corrected plan after a digression. Then support concurrent document and travel work without losing conversational context.
 

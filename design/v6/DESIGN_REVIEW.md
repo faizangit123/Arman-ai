@@ -1,8 +1,8 @@
 # Arman AI design review
 
-**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../../docs/INTELLIGENCE.md#online-and-local-ai)
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Check provider consent, privacy, quota and outage notices at compact and large sizes without covering stop or payment controls.
+Check provider consent, privacy, quota and outage notices at compact and large sizes without covering stop or payment controls. Check that each destination can be reviewed and revoked separately at large text sizes.
 
 Review the entire approved matrix. Compare opening, welcome, voice dock and floating return on real layouts. Inspect duplicate art, missing mascot, clipped controls, playback timing, visible recovery and the evidence behind completion.
 

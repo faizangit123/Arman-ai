@@ -1,8 +1,8 @@
 # V6 Android implementation notes
 
-**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../../docs/INTELLIGENCE.md#online-and-local-ai)
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Record provider, interruption, local continuation, heard speech and floating return separately.
+Record provider, interruption, local continuation, heard speech and floating return separately. Identify the selected model and any automatic change of service without logging conversation content.
 
 Use the opening, a natural conversation, a corrected task and an external checkout as a continuous review. Link each visible state to live task progress and each speaking cue to current audio.
 

@@ -1,6 +1,23 @@
 # Android model catalogue and decision record
 
-**[online and local AI](INTELLIGENCE.md#online-and-local-ai)** Track online candidates by verified free access, data terms, billing controls, latency, useful speech and recovery. The local scores below evaluate fallback engines.
+**[automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** Record each independent service, requested and returned models, date, region, verified free API access, retention, zero-spend controls, remaining allowance when known, language and task quality, speech latency and recovery. Count OpenRouter as one integration even when its returned model changes. The local scores below evaluate fallback engines.
+
+## Local fallback and online adapter checks through 143
+
+Use the [online and local AI policy](INTELLIGENCE.md#online-and-local-ai). No live account or phone result has been established. The synthetic OpenRouter port tested consent, offline recovery, free-tier denial, rate limiting, usage, malformed streams, stale native chunks, interruptions and late revocation. It did not test a live model. Do not treat provider self-reports of zero cost as proof of an account's billing history.
+
+The two disjoint host panels used the pinned Qwen3 4B Q4_K_M and frozen 439df29. Each question rotated through raw inference, the app, the frozen app, planner disabled and all inference disabled. No communication or payment port was available. Counts below require an approved direct generated answer that reached the handler caption. A correct extract has its own column. Recovery notices and raw answers do not count.
+
+| Panel | Handler | Generated | Extract | Calls | Median handler ms |
+| --- | --- | ---: | ---: | ---: | ---: |
+| vision137 | 137 | 3/10 | 0 | 54 | 4103 |
+| vision137 | 136 | 4/10 | 0 | 59 | 3851 |
+| hold138 | 141 | 2/5 | 1 | 25 | 3375 |
+| hold138 | 136 | 2/5 | 0 | 24 | 3144 |
+
+On vision137, two corrected or contrasted choices improved and the explanation stayed useful. Three English fallbacks disappeared when the writer changed names, nouns or dates in Hindi. The subsequent writer uses Roman Hinglish instructions for those records. On hold138, the actor, object and day were recovered in English. A revised choice reached the caption as a short extract. The other English answer passed after an invented time was removed. The Hindi question lost its object during source selection. The raw answer also invented the object. The advice was unusable. Both panels lacked useful multiword Hinglish. Planner-disabled runs tied the generated counts and all-disabled runs supplied no answer. There is no demonstrated planner gain. Server load alone took 53,047 and 89,250 ms respectively, separate from handler times. These are workstation results.
+
+The post-panel change for adjacent questions passed an isolated Hindi binding test. It has no new quality score. Review the separate local artifacts under D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-raw58-{vision137,hold138} with verification.direct_review. Keep both panels as regressions. Use new disjoint questions for live comparison.
 
 ## Revision 136 independent check
 

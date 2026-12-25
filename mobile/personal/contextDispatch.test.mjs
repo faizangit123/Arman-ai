@@ -74,6 +74,89 @@ function conversation(){
   return {port,turn,calls,saved,answers};
 }
 
+test('actual send path uses one vetted stream for journal, caption and return, preserving local-only state',async()=>{
+  const {session}=await import('./verification/isolatedOnline.mjs');
+  const blocks=[];
+  const select=node=>{
+    if(ts.isFunctionDeclaration(node)&&node.name?.text==='streamAnswer')blocks.push(node.getText(syntax));
+    ts.forEachChild(node,select);
+  };
+  select(syntax);
+  assert.equal(blocks.length,1);
+  for(const scenario of ['public','muted','offline','quota','revoked']){
+    const {port,calls}=conversation();
+    const remote=session(),stored=[],captions=[],noop=()=>{};
+    const q='Why does warm air rise?';
+    let local=0;
+    Object.assign(port,{
+      onlineConversation:remote.bridge.onlineConversation,selectedTurn:ref(),followTranscript:noop,journalingTurn:ref(true),
+      registerTurn:()=> 'en',locale:'en-IN',auditionActive:()=>false,missionRef:ref(null),mode:ref('talk'),
+      compact:false,setTab:noop,setResearch:noop,Keyboard:{dismiss:noop},setFocusComposer:noop,
+      setPending:noop,setDraftAnswer:noop,setStatus:noop,readingDraft:ref(false),timing:ref({}),recordPoint:noop,
+      savedReply:ref(),journal:ref([]),setChat:noop,setTurns:noop,mutedRef:ref(scenario==='muted'),speechExpiry,
+      currentSpeech:()=>true,partialSpeech:ref(''),early:ref(null),bindCaption:item=>captions.push(item.message.body),
+      persistConversation:async rows=>stored.push(JSON.parse(JSON.stringify(rows))),answerScope,
+      missingSpeech:noop,observation:ref(),decideTurn:()=>assert.fail('unexpected tool decision'),
+      localChat:async(request,history,publish,phoneOnly)=>{
+        assert.equal(request,q);
+        assert.equal(phoneOnly,true);
+        local++;
+        const value='The warmed air expands and its density drops.';
+        publish(value);
+        return value;
+      },
+    });
+    runInNewContext(ts.transpile(blocks[0],{target:ts.ScriptTarget.ES2022}),port);
+    if(scenario==='quota')remote.respond(()=>({code:429}));
+    if(scenario==='offline')remote.native.generationAvailable=async()=>false;
+    if(scenario==='revoked')port.selectTurnVoice=async()=>{
+      if(remote.requests.length)remote.bridge.revokeOnline();
+    };
+    const answer=await port.send(q);
+    assert.deepEqual(calls,[]);
+    if(scenario==='revoked'){
+      assert.equal(answer,'');
+      assert.equal(captions.length,0);
+      assert.ok(!stored.flat().some(m=>m.role==='model'));
+      continue;
+    }
+    const fallback=['offline','quota'].includes(scenario);
+    assert.equal(local,Number(fallback));
+    assert.equal(remote.requests.length,scenario==='offline'?0:1);
+    assert.equal(stored.length,1);
+    const [listener,reply]=stored[0];
+    assert.equal(listener.body,q);
+    assert.equal(reply.body,answer);
+    assert.equal(reply.interfaceOnly,false);
+    assert.equal(reply.receipt,undefined);
+    assert.match(reply.engine,fallback?/^On phone · /:/^OpenRouter · synthetic\/unit$/);
+    assert.deepEqual(captions,scenario==='muted'?[]:[answer]);
+  }
+});
+
+test('provider failures fall inward once using the original request with no second tool plan',async()=>{
+  const {proposeOnline}=await import('./intelligence/freeOnline.ts');
+  for(const code of [0,401,402,429,503]){
+    const {port,calls}=conversation();
+    port.missionRef.current=undefined;
+    const q='Why are some leaves waxy?',seen=[];
+    port.onlineConversation=input=>proposeOnline(input,{
+      consent:async()=>true,status:()=>{},
+      complete:async()=>{seen.push(code);return {code};}
+    });
+    port.localChat=async(input,history,approved)=>{
+      seen.push(input);
+      const text='A wax coating reduces water loss.';
+      approved(text);
+      return text;
+    };
+    const value=await port.resolveQuestion(q);
+    assert.equal(value,'A wax coating reduces water loss.');
+    assert.deepEqual(seen,[code,q]);
+    assert.deepEqual(calls,[]);
+  }
+});
+
 test('a public answer reaches the approved caption once, with no local planning or tool dispatch',async()=>{
   for(const stale of [false,true]){
     const {port,calls}=conversation();

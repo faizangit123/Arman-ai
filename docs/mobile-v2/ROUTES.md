@@ -1,8 +1,8 @@
 # Android route and state map
 
-**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../INTELLIGENCE.md#online-and-local-ai)
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Check privacy, access and cost before routing. Cancel obsolete streams and preserve the current turn on fallback.
+Check privacy, access and cost before routing. Cancel obsolete streams and preserve the current turn on fallback. Try one other approved free service only before publication and within the same deadline. Otherwise recover on the phone.
 
 Use one model-led interpretation for ordinary speech, memory, live research and work. Keep read-only personal context separate from external operations. Route a task change to its existing owner and preserve other active tasks.
 

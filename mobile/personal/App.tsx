@@ -816,6 +816,11 @@ function Assistant({desk}:{desk?:TripDesk}) {
     let concern:string|undefined,restriction:string|undefined;
     let need:import('./understanding').ListenerNeed|undefined;
     let deferred=false;
+    let fallbackReason:string|undefined;
+    const fallback=()=>{
+      if(fallbackReason&&event.current.task==='Local conversation')
+        event.current={...event.current,engine:'On phone · '+fallbackReason};
+    };
     // Freeze the private input once. A deferred explanation may resume
     // routing, but it must not acquire another turn's listener history.
     const listenerHistory=history;
@@ -823,8 +828,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(!same()||silenceReply.current||token.signal.aborted)return '';
       event.current={task:'Local conversation',outcome:'No tool requested'};
       const answer=await localChat(question,detached?[]:listenerHistory,
-        (text,until)=>{if(same()&&!silenceReply.current)streamAnswer(text,until);},
-        local||!!(trip||item||sheet||report||focus.listener?.length),
+        (text,until)=>{if(same()&&!silenceReply.current){streamAnswer(text,until);fallback();}},
+        !!fallbackReason||local||!!(trip||item||sheet||report||focus.listener?.length),
         {signal:token.signal,current:same,inferredRegister:true},register,undefined,detached?undefined:purpose,detached?undefined:concern,selectionOnly,need,detached?undefined:restriction);
       return same()&&!silenceReply.current?answer:'';
     };
@@ -868,13 +873,28 @@ function Assistant({desk}:{desk?:TripDesk}) {
           !suggestedDevice.current&&!reminderDraft.current&&!proposedFact.current&&!eventReview.current&&
           !dictating.current&&!temporary&&!book&&!localParticipant(listenerStatements,question)&&publicConversation(question,focus)){
         const register=resolveRegister(question);
+        // Keep an interrupted provider request distinct from a tool
+        // receipt or a failed local recall. Neither a draft nor a new
+        // execution attempt may survive revocation during voice setup.
+        const cancelOnline=()=>{
+          if(ownsTurn())event.current={task:'Online conversation',outcome:'Cancelled'};
+          return retire();
+        };
         const value=await onlineConversation({text:question,language:register,privateContext:false,
-          signal:token.signal,current:same});
-        if(!same())return retire();
+          signal:token.signal,current:same,progress:state=>{
+            if(!same())return;
+            if(state==='cancelled'){token.abort();return;}
+            if(state==='consent'||state==='received'||state==='online')return;
+            if(state==='sending'){setStep('Online AI · Checking free access');return;}
+            fallbackReason=({quota:'Rate limit',offline:'Offline',cost:'Free access unverified',credentials:'Key unavailable',
+              unavailable:'Service unavailable',rejected:'Unverified response',declined:'Kept private',
+              local:'Local processing'})[state];
+            setStep('On phone · '+fallbackReason);
+          }});
+        if(!same())return cancelOnline();
         if(value){
           await selectTurnVoice(register);
-          if(!same())return retire();
-          if(!value.current())return retire();
+          if(!same()||!value.current())return cancelOnline();
           streamAnswer(value.answer);
           event.current={task:'Online conversation',outcome:'No tool requested',engine:'OpenRouter · '+value.model};
           return value.answer;
@@ -5628,6 +5648,10 @@ function Assistant({desk}:{desk?:TripDesk}) {
       const detail=await resolveQuestion(question);
       if(turn!==handoffSequence.current)return '';
       if(readingDraft.current)return detail;
+      if(!detail&&!observation.current&&event.current.task==='Online conversation'&&event.current.outcome==='Cancelled'){
+        approvedText.current='';approvedUntil.current=0;savedReply.current=null;
+        return '';
+      }
       if(silenceReply.current&&(event.current.task==='Local conversation'||event.current.task==='Online conversation')&&!observation.current)
         throw Error('Interrupted');
       // Preserve the reviewed outcome before wording. A generation failure

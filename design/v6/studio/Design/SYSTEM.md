@@ -1,8 +1,8 @@
 # Screen and component specification
 
-**[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../../../../docs/INTELLIGENCE.md#online-and-local-ai)
+**[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Communicate privacy, provider and quota state without relying on color alone.
+Communicate privacy, provider and quota state without relying on color alone. Expose the active engine, free allowance status when known and a local-only choice to screen readers.
 
 Reserve one responsive mascot area and keep the central voice control accessible. Let generated captions wrap without hiding a critical control, payment boundary or pending correction.
 

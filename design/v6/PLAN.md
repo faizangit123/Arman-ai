@@ -1,8 +1,8 @@
 # Android implementation plan
 
-**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../../docs/INTELLIGENCE.md#online-and-local-ai)
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Start with online speech at B01 and B05–B09. Continue offline and private recovery, handoffs and the full V6 matrix.
+Start with online speech at B01 and B05–B09. Continue offline and private recovery, handoffs and the full V6 matrix. Exercise both independent services and the local path on the same journey.
 
 Start at the V6 ribbon and welcome, continue through B01 and B05–B09, then verify E07–E08 corrections, H05 sources and G02–G03 floating return. Continue across every pending board, including failures and accessible fallback states.
 

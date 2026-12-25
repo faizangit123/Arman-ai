@@ -53,9 +53,18 @@ export function MobileEngine(){
   return <View style={{gap:12}}><Text style={{color:design.color.text,fontFamily:design.type.family}}>{!loaded?'Reading connection preferences…':mode===automaticMode?'Automatic · Free online AI for public turns and local AI for private or offline work.':mode===freeMode?'Online first for approved public turns. Private work stays on your phone.':mode==='desktop'?'Ollama needs the paired computer online over USB.':mode==='phone'||!connected?'Chat uses the model on this phone.':'Chat tries your private online service first. Offline actions remain available.'}</Text>
     <Text style={{color:design.color.secondary,fontFamily:design.type.family}}>Public conversation, reasoning and planning can use a free model. You choose what to share. Tools, permissions and memory stay on this phone.</Text>
     <Action title={choice(automaticMode,'Automatic · Free online AI')} disabled={busy||!loaded} onPress={()=>setConfigure(!configure)}/>
-    {(mode===freeMode||mode===automaticMode)&&status&&<Text accessibilityLiveRegion="polite" style={{color:design.color.secondary}}>Last online request · {status.state}{status.model?' · '+status.model:''}</Text>}
+    {mode===freeMode&&<Text style={{color:design.color.secondary}}>Review each turn · Selected</Text>}
+    {(mode===freeMode||mode===automaticMode)&&status&&<Text accessibilityLiveRegion="polite" style={{color:design.color.secondary}}>Last online request · {({
+      cost:'Free access unverified · Using phone',quota:'Rate limited · Using phone',offline:'Offline · Using phone',
+      credentials:'Check your key · Using phone',unavailable:'Service unavailable · Using phone',
+      declined:'Kept on phone',rejected:'Reply unverified · Using phone',online:'Received',received:'Checking reply',
+      consent:'Awaiting permission',sending:'Request in progress',cancelled:'Cancelled',local:'On phone'
+    })[status.state]}{status.model?' · '+status.model:''}
+      {status.elapsed!==undefined?' · '+status.elapsed+' ms':''}
+      {status.usage?.cost===0?' · $0':''}
+      {status.usage?.input!==undefined&&status.usage.output!==undefined?' · '+status.usage.input+' in / '+status.usage.output+' out tokens':''}</Text>}
     {configure&&<>
-      <Text style={{color:design.color.secondary}}>Requires an OpenRouter key. The key is stored securely on this phone. Automatic sends eligible public typed or spoken text and language instructions to OpenRouter and a free provider it selects. It does this for each eligible turn until you change modes. No microphone audio, saved memories, files or tool results. Safety logs may be retained. Choose review for each turn if you prefer to check the text first. If the free route is unavailable, Arman uses the phone. No paid fallback.</Text>
+      <Text style={{color:design.color.secondary}}>Requires a free-tier OpenRouter account. Your key is stored securely on this phone. Arman checks account eligibility with OpenRouter before sharing text. Automatic sends eligible public typed or spoken text and language instructions to OpenRouter and a free provider it selects. It does this for each eligible turn until you change modes. No microphone audio, saved memories, files or tool results. Safety logs may be retained. Choose review for each turn if you prefer to check the text first. If the free route is unavailable, Arman uses the phone. No paid fallback.</Text>
       <TextInput style={input} accessibilityLabel="OpenRouter API key" placeholderTextColor={design.color.secondary}
         placeholder={hasKey?'Saved key · enter to replace':'OpenRouter API key'} secureTextEntry autoComplete="off" autoCorrect={false} autoCapitalize="none" maxLength={240} value={access} onChangeText={setAccess}/>
       <Action title="Allow public turns automatically" disabled={busy||(!hasKey&&!access.trim())} onPress={()=>void select(automaticMode)}/>

@@ -1,8 +1,8 @@
 # Existing Android entry points
 
-**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../INTELLIGENCE.md#online-and-local-ai)
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Share provider and privacy choices across microphone, typing, notification and overlay. A stored endpoint cannot establish a live connection.
+Share provider and privacy choices across microphone, typing, notification and overlay. A stored endpoint cannot establish a live connection. Resolve automatic model choice once per turn through the same coordinator at every entry point.
 
 Share one scoped turn and task state across microphone, keyboard, notification, app and floating return. Preserve the original meaning when Android changes focus. Recheck permission and recover a denied microphone or overlay gracefully.
 

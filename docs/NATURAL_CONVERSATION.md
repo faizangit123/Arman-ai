@@ -1,6 +1,6 @@
 # Natural conversation and implied requests
 
-**[online and local AI](INTELLIGENCE.md#online-and-local-ai)** Prioritize a strong free online multilingual model. Keep the same register, speaker roles and exclusions in private and offline conversation.
+**[automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** Select a qualified free model for the current language and task. Compare casual multi-sentence advice and corrected follow-ups across providers. Inspect the actual generated reply and its spoken delivery. A rule excluding a request from upload must still allow useful local handling. Keep the same register, speaker roles and exclusions in private and offline conversation.
 
 ## Voice-first execution
 

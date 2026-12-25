@@ -398,6 +398,14 @@ test('an adjacent pronoun revision must name the activity and be explicitly sele
   assert.equal(select('Rita is skating on Thursday.','s2'),undefined);
 });
 
+test('adjacent Hindi questions retain a single identified actor with both parts of the event',()=>{
+  const day=text=>text.includes('Sunday')?[0]:[];
+  const row={role:'user',body:'Rita will bring a paper lantern on Sunday.',listenerScope:'a',at:50,validUntil:900050};
+  const lookup=listenerRecall([row],'रीता कब क्या लाएगी?',100,'recall',day);
+  assert.equal(lookup.linkedQuestions,true);
+  assert.deepEqual(lookup.namedEvent(day,100).current.map(x=>x.value),['paper lantern','Sunday']);
+});
+
 test('a clock qualifier is part of the current choice and cannot be taken from another revision',()=>{
   const rows=['I chose the 7:30 am class.', 'I will take the 10:15 am class instead.'].map((body,i)=>
     ({body,role:'user',listenerScope:'a',at:50+i,validUntil:900050+i}));

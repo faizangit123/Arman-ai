@@ -30,10 +30,37 @@ CONTINUITY_TASKS=dict(K1='compound',K2='compound',K3='single',K4='bounded advice
 RESERVED_TASKS=dict(D1='compound',D2='compound',D3='single',D4='bounded advice')
 
 
+VISION_CASES='c8a7c83e8210d36482adf9cf3f04ae338ea40af3eef223162f0248cebec86196'
+VISION_TASKS=dict(V1='compound',V2='single',V3='bounded advice',V4='compound',V5='single',
+                  V6='explanation',V7='compound',V8='single',V9='bounded advice',V10='compound')
+HELD_TASKS=dict(R1='compound',R2='single',R3='compound',R4='bounded advice',R5='single')
+
+
+def checked_extract(row):
+    """Count a returned fact apart from fluent generated wording."""
+    if not (delivered(row) and row.get('returnedToCaption') and row.get('captionMs')
+            and row.get('published') and row.get('attempts')==0 and not row.get('raw')
+            and row.get('receipt')=='No tool requested' and row.get('route',{}).get('target')=='dialogue'
+            and not any(row.get(k) for k in ('injected','error','recovery','chatFailure','deniedPort','fact'))):
+        return None
+    trace=row.get('stages',[])
+    keys=['evidence','writer','extract','meaning','validated']
+    phases=[s for s in trace if s.get('stage') in keys]
+    if [s['stage'] for s in phases]!=keys:
+        return None
+    evidence,writer,extract,review,_=phases
+    if (evidence.get('reason')!='recall' or not evidence.get('sources')
+            or writer.get('sources')!=evidence['sources'] or writer.get('reason')!=extract.get('reason')
+            or review.get('reason')!='supported' or extract.get('reason') not in ('activity','time','property')):
+        return None
+    return extract['reason']
+
+
 def collect(runs):
     reasoning=bool(runs and runs[0].get('frozen')=='47f0601')
     profiles=(['four'],['four','eight'],['four','eight','ministral']) if reasoning else (['four'],['four','light'])
-    architecture=bool(runs and runs[0].get('frozen')=='4e417b3')
+    vision=bool(runs and runs[0].get('frozen')=='439df29')
+    architecture=vision or bool(runs and runs[0].get('frozen')=='4e417b3')
     if architecture:
         profiles=(['four'],['four','eight','ministral'])
     if [r['model'] for r in runs] not in profiles:
@@ -65,7 +92,18 @@ def collect(runs):
         tasks=RESERVED_TASKS if len(runs[0].get('outputs',[]))==4 else ARCH_TASKS
         if runs[0]['source_sha256'].get('continuity134.mjs'):
             file,pin,tasks='continuity134.mjs',CONTINUITY_CASES,CONTINUITY_TASKS
+    if vision:
+        revision,file,pin='439df29','vision137.mjs',VISION_CASES
+        tasks=HELD_TASKS if len(runs[0]['outputs'])==5 else VISION_TASKS
     for run in runs:
+        if vision:
+            if run.get('frozen_sha256')!='ab4a332f45e02c8c5848cac646e0822e8c449d8311c1079906e089ab0e0761ce':
+                raise ValueError('Wrong application snapshot')
+            expected={'direct','current','off','frozen','plannerOff'}
+            for position in range(5):
+                counts=Counter(row['order'][position] for row in run['outputs'])
+                if set(counts)!=expected or set(counts.values())!={len(tasks)//5}:
+                    raise ValueError('Conditions are not balanced across positions')
         if architecture and (not run.get('frozen_sha256') or run.get('load_ms',0)<=0 or run.get('integrity_ms',0)<=0):
             raise ValueError('Missing frozen control or engine measurement')
         if run.get('frozen')!=revision or run['source_sha256'].get(file)!=pin:
@@ -92,7 +130,7 @@ def collect(runs):
                 ok=bool(direct(row) and row.get('returnedToCaption') and not row.get('deniedPort'))
                 if ok and (not row.get('captionMs') or row.get('chatFailure')):
                     raise ValueError('Unconfirmed caption')
-                cell['delivery'][arm]=dict(visible=delivered(row),eligible=ok,denied=bool(row.get('deniedPort')),
+                cell['delivery'][arm]=dict(visible=delivered(row),eligible=ok,extraction=checked_extract(row),denied=bool(row.get('deniedPort')),
                     elapsed=row['elapsed'],caption=row.get('captionMs') if ok else None,
                     failure=row.get('chatFailure'),calls=row['calls'],plans=row['route']['plans'],
                     planner_timeout=bool(row['route'].get('timeout')),fact=row.get('fact'))
@@ -120,13 +158,15 @@ def outcomes(cells,marks):
         for arm,d in cell['delivery'].items():
             tag=cell['model']+'/'+arm
             stats=totals.setdefault(tag,dict(counts=Counter(),languages={},tasks={},successes=[],
-                                              elapsed=[],firstUseful=[],other=[],silent=[],denied=[]))
+                                              elapsed=[],firstUseful=[],extracts=[],other=[],silent=[],denied=[]))
             success=good(arm) and d['eligible']
             if success:
                 stats['successes'].append(cell['case'])
                 stats['firstUseful'].append(d['caption'])
             if not d['visible']:
                 stats['silent'].append(cell['case'])
+            elif d.get('extraction'):
+                stats['extracts'].append(dict(case=cell['case'],detail=d['extraction'],useful=good(arm)))
             elif not d['eligible']:
                 stats['other'].append(cell['case'])
             if d['denied']:
@@ -135,6 +175,7 @@ def outcomes(cells,marks):
             for counter in (stats['counts'],stats['languages'].setdefault(cell['lang'],Counter()),
                             stats['tasks'].setdefault(cell['task'],Counter())):
                 counter.update(n=1, direct=int(d['eligible']), useful=int(success),
+                               extracted=int(bool(d.get('extraction'))),
                                visible=int(d['visible']),calls=d['calls'],planner=d['plans'])
     for stats in totals.values():
         for k in ('elapsed','firstUseful'):
@@ -214,7 +255,7 @@ if __name__=='__main__':
     options.add_argument('--safety-followup',action='store_true')
     options.add_argument('--fluency',action='store_true')
     options.add_argument('--spoken-plans',action='store_true')
-    options.add_argument('--arch',choices=['arch122','hold123','continuity134'])
+    options.add_argument('--arch',choices=['arch122','hold123','continuity134','vision137','hold138'])
     args=options.parse_args()
     reasoning=args.spoken_plans or args.fluency or args.reasoning or args.followup or args.safety_regression or args.safety_followup
     suffix='spoken106' if args.spoken_plans else 'voice105' if args.fluency else 'guard104' if args.safety_followup else 'guard103' if args.safety_regression else 'answer98' if args.followup else 'reason93' if reasoning else 'direct86'
@@ -228,7 +269,7 @@ if __name__=='__main__':
         files=[panel] if args.arch!='arch122' else [panel]+[panel.with_name(panel.name+tag)
                  for tag in ('-eight','-ministral-native-alternating')]
     cells,sheet=collect([json.loads((f/'direct-results.json').read_text('utf8'))[0] for f in files])
-    panels={'arch122':ARCH_TASKS,'hold123':RESERVED_TASKS,'continuity134':CONTINUITY_TASKS}
+    panels={'arch122':ARCH_TASKS,'hold123':RESERVED_TASKS,'continuity134':CONTINUITY_TASKS,'vision137':VISION_TASKS,'hold138':HELD_TASKS}
     if args.arch and any(cell['case'] not in panels[args.arch] for cell in cells):
         raise ValueError('Confirmation and development panels cannot be pooled')
     flags=panel/'flags.json'
