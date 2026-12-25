@@ -1,6 +1,8 @@
 # Real conversation and verified execution
 
-**[Shared intelligence architecture](INTELLIGENCE.md#shared-intelligence-architecture)** Require a matching requested operation and grounded arguments before adapter invocation. A question about past activity grants no new authority. Distinguish a wrong proposal, an attempted dispatch and a verified outcome.
+**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture)
+
+Match every effect to a requested outcome and current authority. Validate recipient and channel for delegated replies. Reopen saved documents, confirm schedules and check provider receipts. Retry safely after failure and preserve unrelated work.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Prove an actual reminder correction survives restart and a selected result opens the intended source. Ground every spoken status in the corresponding adapter outcome. A language retry must never replay an action.
 

@@ -14,7 +14,7 @@ export function alternating(messages){
   return result;
 }
 
-if(process.env.ARMAN_CANDIDATE==='ministral'&&process.env.ARMAN_CONFIRMATION==='reason93'){
+if(process.env.ARMAN_CANDIDATE==='ministral'&&['reason93','arch122'].includes(process.env.ARMAN_CONFIRMATION)){
   const send=globalThis.fetch;
   const host='http://127.0.0.1:'+Number(process.argv[2]);
   globalThis.fetch=(url,options)=>{

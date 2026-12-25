@@ -1,8 +1,10 @@
 # Windows storage for Arman V6
 
-**[Shared intelligence architecture](INTELLIGENCE.md#shared-intelligence-architecture)** Keep the integrated 120 control, synthetic inputs, candidate weights and caches on D. Reuse verified files and keep device captures and raw conversations out of Git.
+**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture)
 
-**[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Preserve the 108, 116 and 120 source snapshots, completed model diagnostics, dependencies, builds, SDK, emulator and caches on D. Reuse verified files and keep weights, local reports and signed artifacts outside the public repository.
+Keep integrated 136, model trials, SDK, emulator data, dependencies, weights, logs and caches on D. Keep raw conversations, private captures and build products out of Git. Phone operation cannot depend on this workstation.
+
+**[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Preserve the 108, 116, 120 and 136 source snapshots, completed model diagnostics, dependencies, builds, SDK, emulator and caches on D. Reuse verified files and keep weights, local reports and signed artifacts outside the public repository.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Use D for temporary model artifacts, benchmarks and build caches. Record contention explicitly. Keep raw transcripts, private identifiers and weights outside Git and avoid competing large model processes.
 

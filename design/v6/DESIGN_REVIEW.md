@@ -1,6 +1,8 @@
 # Arman AI design review
 
-**[Shared intelligence architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Recheck the revised B01 dock against all seven boards, including the compact 48-unit orange circle, halo and tap area. Verify complete natural responses and no action state for recall.
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+
+Review the entire approved matrix. Compare opening, welcome, voice dock and floating return on real layouts. Inspect duplicate art, missing mascot, clipped controls, playback timing, visible recovery and the evidence behind completion.
 
 **[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Check ribbon, mascot, voice dock, captions and results against the approved references at compact, tall and large-text sizes. Record any duplicate art, clipping, overlap or incorrect action state.
 

@@ -5,7 +5,11 @@ export const catalogue=[["base","SmolLM2 360M","bartowski/SmolLM2-360M-Instruct-
 ["small","Qwen2.5 0.5B","Qwen/Qwen2.5-0.5B-Instruct-GGUF","9217f5db79a29953eb74d5343926648285ec7e67","qwen2.5-0.5b-instruct-q4_k_m.gguf",491400032,"74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",810],
 ["alt","SmolLM2 1.7B","bartowski/SmolLM2-1.7B-Instruct-GGUF","1f03464768bfcc0319fc50da8ff5fb20b6417ba2","SmolLM2-1.7B-Instruct-Q4_K_M.gguf",1055609824,"77665ea4815999596525c636fbeb56ba8b080b46ae85efef4f0d986a139834d7",1560],
 ["mid","Qwen3 1.7B","Qwen/Qwen3-1.7B-GGUF","90862c4b9d2787eaed51d12237eafdfe7c5f6077","Qwen3-1.7B-Q8_0.gguf",1834426016,"061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a",2350],
-["four","Qwen3 4B","Qwen/Qwen3-4B-GGUF","bc640142c66e1fdd12af0bd68f40445458f3869b","Qwen3-4B-Q4_K_M.gguf",2497280256,"7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",3340]] as const;
+["four","Qwen3 4B","Qwen/Qwen3-4B-GGUF","bc640142c66e1fdd12af0bd68f40445458f3869b","Qwen3-4B-Q4_K_M.gguf",2497280256,"7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",3340],
+["eight","Qwen3 8B","Qwen/Qwen3-8B-GGUF","7c41481f57cb95916b40956ab2f0b139b296d974","Qwen3-8B-Q4_K_M.gguf",5027783488,"d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",6400]] as const;
+// Experimental capacity is for local qualification only. Never infer
+// quality from the model size or make this a manual bypass.
+export const trialOnly=(id:Mode)=>id==='eight';
 export type ModelId=typeof catalogue[number][0];
 export type Mode='auto'|ModelId;
 export type Task='chat'|'short'|'plan'|'document';
@@ -98,7 +102,7 @@ export function measuredBoth(p:Profile){
     Number.isInteger(s.stages.playbackHeat)&&s.stages.playbackHeat!>=0&&s.stages.playbackHeat!<2&&
     s.stages.completion>=s.ms-s.stages.recognition);
 }
-export const identity=(d:Device,id:ModelId,ctx:number)=>['v4-matched-voice-120',model(id)[6],d.abi,d.sdk,d.classKey,d.cores,'llama.rn-0.8.0','cpu',ctx].join('/');
+export const identity=(d:Device,id:ModelId,ctx:number)=>['v4-matched-voice-123',model(id)[6],d.abi,d.sdk,d.classKey,d.cores,'llama.rn-0.8.0','cpu',ctx].join('/');
 export type Limits={ctx:number;batch:number;threads:number;tokens:number};
 export type Pick=Limits&{id:ModelId;reason:string;until:number;critical:boolean};
 export function headroom(d:Device){
@@ -108,6 +112,7 @@ export function stressed(d:Device){
   return d.low||d.saver||d.heat>=2||d.heat<0||d.battery<0||(!d.charging&&d.battery<=18)||headroom(d)<820;
 }
 export function admissible(id:ModelId,d:Device){
+  if(trialOnly(id)&&(d.abi!=='arm64-v8a'||d.cores<6||d.sdk<29))return false;
   return !stressed(d)&&['arm64-v8a','x86_64'].includes(d.abi)&&d.cores>=2&&
     d.free>256000000&&headroom(d)>=model(id)[7];
 }
@@ -116,7 +121,7 @@ export function upgrade(d:Device){
   if(stressed(d)||d.busy)return;
   // Prioritize 4B as an experiment when voice headroom exists, then
   // lower the download cost. Never fetch an entire model family.
-  const order:ModelId[]=d.cores>=6?['four','mid','small','alt']:['small','alt','mid'];
+  const order:ModelId[]=d.cores>=6?['four',...d.installed.includes('four')?['eight' as const]:[],'mid','small','alt']:['small','alt','mid'];
   const top=order.find(id=>admissible(id,d)&&!d.blocked.includes(id)&&!d.installed.includes(id)&&d.free>model(id)[5]+600000000);
   return top&&!d.installed.includes(top)?model(top):undefined;
 }

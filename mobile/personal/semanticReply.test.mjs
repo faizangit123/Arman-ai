@@ -3,6 +3,25 @@ import assert from 'node:assert/strict';
 import {checkedReply,replyPrompt,planFacts} from './semanticReply.ts';
 
 const now=1940000000000;
+test('spoken recovery stays about a missing answer and never turns labels into claims',()=>{
+  const blocked={kind:'answerGap',reason:'unverified'};
+  const late={...blocked,reason:'deadline'};
+  for(const [obs,lang,text] of [
+    [blocked,'en','I could not verify my answer.'],
+    [late,'en','I couldn’t answer in time.'],
+    [blocked,'mixed','Mujhe jawab pakka nahi pata.'],
+    [late,'hi','मैं समय पर जवाब नहीं दे पाया।'],
+  ])assert.equal(checkedReply(obs,text,now,lang),text);
+  for(const text of ['Operation Conversation mein unverified limitation hai.',
+      'I cannot guarantee any of my answers.','I could not answer in time.',
+      'I could not answer without network permission.','The reply was sent.'])
+    assert.equal(checkedReply(blocked,text,now),undefined);
+  assert.equal(checkedReply(late,'I cannot verify my reply.',now),undefined);
+  const payload=JSON.parse(replyPrompt(blocked,'mixed')[1].content);
+  assert.deepEqual(payload,{jawab:false,waqtKhatam:false});
+  const leak=replyPrompt(blocked,'hi')[0].content.split(' ').slice(0,7).join(' ');
+  assert.equal(checkedReply(blocked,leak+' जवाब नहीं मिला।',now,'hi'),undefined);
+});
 test('unit, time, city and source are bound to the current observation',()=>{
   const rain={mm:3.5,checked:now,source:'Open-Meteo'};
   const plan={kind:'plan',day:'2031-08-01',destination:'Pune',inventory:[],rain};

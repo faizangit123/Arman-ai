@@ -1,6 +1,8 @@
 # V6 character production files
 
-**[Shared intelligence architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Exercise the native mascot with generated responses of different lengths, pauses and interrupted corrections. Keep dialogue independent of the studio assets.
+**[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+
+Test the ribbon, idle movement, touch gaze, expressive speaking and floating transition with real generated audio. Keep animation reusable across unfamiliar phrases and task domains.
 
 **[Voice-first execution](../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Use approved studio references to inspect live states. Separate mock content from production outcomes and keep example dialogue out of prompts and reply logic.
 

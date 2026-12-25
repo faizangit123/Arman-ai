@@ -502,3 +502,31 @@ test('one dated actor retains the object and weekday when the speaker refers to 
   assert.ok(single.schema.properties.choice.enum.includes('s1 | cotton trousers'));
   assert.ok(single.attributes.includes('cotton'));
 });
+
+test('indirect actor binding survives an undated aside without making another person available',()=>{
+  const now=Date.now(),days=s=>s.includes('Friday')?[5]:[];
+  const load=(aside,ask)=>listenerRecall(['My uncle Keshav will bring a silver bowl on Friday.',aside]
+    .map((body,i)=>({role:'user',body,at:now-100+i,validUntil:now+899900+i,listenerScope:'team'})),ask,now,'recall',days);
+  for(const question of ['Unhone kis din kya lana hai?', 'What will he bring, and on which day?', 'उन्होंने क्या लाना है और कब?']){
+    const pick=JSON.stringify({mode:'recall',actor:'Keshav',choice:'s1 | silver bowl',changes:''});
+    const recall=load('I admired the view.',question);
+    assert.ok(recall.linkedQuestions,question);
+    const result=recall.select(pick,days,now);
+    assert.deepEqual(result?.current.map(f=>f.value),['silver bowl','Friday'],question);
+    assert.equal(load('My brother Kunal will bring a tin mug on Friday.',question).select(pick,days,now),undefined);
+  }
+});
+
+test('only a single complete named plan can skip redundant event selection',()=>{
+  const now=Date.now(),days=s=>['Sunday','Monday','Friday'].flatMap((v,i)=>s.includes(v)?[i]:[]);
+  const lookup=(history,question='What will Kara carry and when?',purpose='recall')=>listenerRecall(history.map((body,i)=>({
+    role:'user',body,listenerScope:'climb',at:now-100+i,validUntil:now+899900+i})),question,now,purpose,days);
+  const prior=['Kara will carry a white helmet on Monday.', 'Leon will take a map on Sunday.'];
+  const plan=lookup(prior);
+  assert.deepEqual(plan.namedEvent(days,now)?.current.map(s=>s.value),['white helmet','Monday']);
+  assert.equal(plan.namedEvent(days,now+900001),undefined);
+  assert.equal(lookup(prior,'Who packed the helmet?').namedEvent(days),undefined);
+  assert.equal(lookup(prior,undefined,'advice').namedEvent(days),undefined);
+  assert.equal(lookup([...prior,'Kara will pack a satchel on Friday.']).namedEvent(days),undefined);
+  assert.equal(lookup([...prior,'Actually I changed it.']).namedEvent(days),undefined);
+});

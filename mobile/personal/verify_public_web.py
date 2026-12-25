@@ -2,7 +2,8 @@
 
 Choose a fresh, non-sensitive non-news subject with ARMAN_TEST_SUBJECT.
 ARMAN_TEST_REFINEMENT can narrow the same topic with a public aspect
-before an optional refresh and correction. No microphone is exercised.
+before an optional refresh and correction. For an English mechanism question
+use ARMAN_TEST_MECHANISM=does or do. No microphone is exercised.
 """
 import os
 import re
@@ -49,9 +50,9 @@ def observe_timing():
     raise AssertionError("Typed timing panel not observed. Keep playback timing open.")
 
 
-def observe(subject, requested, previous=None, refinement=""):
+def observe(subject, requested, previous=None, refinement="", *, mechanism=False):
     deadline = time.monotonic() + 240
-    evidence = WebObservation(subject, previous or {}, requested=requested, refinement=refinement)
+    evidence = WebObservation(subject, previous or {}, requested=requested, refinement=refinement, mechanism=mechanism)
     earlier = True
     reversals = 0
     while time.monotonic() < deadline:
@@ -103,6 +104,9 @@ def check():
                 or set(refinement.split()).intersection(subject.split())
                 or re.search(r"\b(?:personal|private|mail|contact|address|home|our|your|account|password|phone|send|pay|open|buy|book|call|text|file|messages|bank|orders|delete|search|save|change|check)\b", refinement)):
             raise ValueError("Use a distinct public, non-personal aspect for the follow-up")
+    mechanism = os.getenv("ARMAN_TEST_MECHANISM", "")
+    if mechanism and (mechanism not in ("do", "does") or os.getenv("ARMAN_TEST_MIXED") or refinement):
+        raise ValueError("Choose one English process question before an optional refresh or correction")
     reconnect = os.getenv("ARMAN_TEST_RECONNECT") == "1"
     assert shell("settings", "get", "global", "airplane_mode_on") == ("1" if reconnect else "0")
     install_release()
@@ -121,10 +125,12 @@ def check():
             raise AssertionError("No validated network after launch")
         print("Network restored before typing", flush=True)
     phrase = subject.capitalize() + " kya hai" if os.getenv("ARMAN_TEST_MIXED") else "What is " + subject
+    if mechanism:
+        phrase = "How " + mechanism + " " + subject + " work"
     requested = datetime.now(timezone.utc)
     enter(phrase, chunk_size=1)
     print("Typed public question submitted", flush=True)
-    first = observe(subject, requested)
+    first = observe(subject, requested, mechanism=bool(mechanism))
     wait_foreground(package)
     if os.getenv("ARMAN_TEST_TIMING") == "1":
         observe_timing()
@@ -137,7 +143,7 @@ def check():
     if os.getenv("ARMAN_TEST_REFRESH") == "1":
         requested = datetime.now(timezone.utc)
         enter("Check again", chunk_size=1)
-        first = observe(subject, requested, first, refinement)
+        first = observe(subject, requested, first, refinement, mechanism=bool(mechanism))
         wait_foreground(package)
         print("New checks for both linked sources", flush=True)
     if correction:

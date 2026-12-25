@@ -22,9 +22,20 @@ REASONING = {**dict.fromkeys('abc','explanation'), **dict.fromkeys('dfi','compou
              **dict.fromkeys('ln','bounded advice'), **dict.fromkeys('mo','restriction')}
 
 
+ARCH_CASES='9cbeda3a2f25894a638387784d4ba5f6f4953d7829102a0e3ef486786b8b1291'
+ARCH_TASKS=dict(A1='compound',A2='compound',A3='compound',A4='single',A5='single',
+                A6='bounded advice',A7='explanation',A8='compound')
+CONTINUITY_CASES='ae799f8260635eb710409d17e4bd78782bebc260c27f7737699c5ea3b5d0e6ff'
+CONTINUITY_TASKS=dict(K1='compound',K2='compound',K3='single',K4='bounded advice',K5='compound')
+RESERVED_TASKS=dict(D1='compound',D2='compound',D3='single',D4='bounded advice')
+
+
 def collect(runs):
     reasoning=bool(runs and runs[0].get('frozen')=='47f0601')
     profiles=(['four'],['four','eight'],['four','eight','ministral']) if reasoning else (['four'],['four','light'])
+    architecture=bool(runs and runs[0].get('frozen')=='4e417b3')
+    if architecture:
+        profiles=(['four'],['four','eight','ministral'])
     if [r['model'] for r in runs] not in profiles:
         raise ValueError('Reference required')
     tasks=REASONING if reasoning else TASKS
@@ -49,9 +60,18 @@ def collect(runs):
                 if runs[0]['source_sha256']['fluencyHoldout.mjs']!='23b3d9f11d0cfc6ea040abed2d4dae04bc55c443e102dbdf8b8a57f49867d709':
                     raise ValueError('Changed fluency holdout')
                 tasks=dict(r='compound',m='restriction',p='compound',q='advice',A='compound',B='compound',C='advice',D='advice')
+    if architecture:
+        revision,file,pin='4e417b3','architecture122.mjs',ARCH_CASES
+        tasks=RESERVED_TASKS if len(runs[0].get('outputs',[]))==4 else ARCH_TASKS
+        if runs[0]['source_sha256'].get('continuity134.mjs'):
+            file,pin,tasks='continuity134.mjs',CONTINUITY_CASES,CONTINUITY_TASKS
     for run in runs:
+        if architecture and (not run.get('frozen_sha256') or run.get('load_ms',0)<=0 or run.get('integrity_ms',0)<=0):
+            raise ValueError('Missing frozen control or engine measurement')
         if run.get('frozen')!=revision or run['source_sha256'].get(file)!=pin:
             raise ValueError('Wrong handler or fixture')
+        if tasks is CONTINUITY_TASKS and {s['order'][0] for s in run['outputs']}!={'direct','current','frozen','off','plannerOff'}:
+            raise ValueError('Unbalanced conditions')
         signatures=[(s['id'],s['snapshot'],s['order']) for s in run['outputs']]
         signature=(signatures,run['source_sha256'],run['runtime_sha256'])
         if identity is not None and identity!=signature:
@@ -194,13 +214,23 @@ if __name__=='__main__':
     options.add_argument('--safety-followup',action='store_true')
     options.add_argument('--fluency',action='store_true')
     options.add_argument('--spoken-plans',action='store_true')
+    options.add_argument('--arch',choices=['arch122','hold123','continuity134'])
     args=options.parse_args()
     reasoning=args.spoken_plans or args.fluency or args.reasoning or args.followup or args.safety_regression or args.safety_followup
     suffix='spoken106' if args.spoken_plans else 'voice105' if args.fluency else 'guard104' if args.safety_followup else 'guard103' if args.safety_regression else 'answer98' if args.followup else 'reason93' if reasoning else 'direct86'
     panel=root/'int-engine'/('talk-decision-v3-outcome-raw58-'+suffix)
     files=[panel] if args.spoken_plans or args.fluency or args.followup or args.safety_regression or args.safety_followup else [panel]+[panel.with_name(panel.name+'-'+tag)
                    for tag in (('eight','ministral-native') if reasoning else ('light',))]
+    if args.arch:
+        if reasoning:
+            options.error('Select one panel')
+        panel=root/'int-engine'/('talk-decision-v3-outcome-raw58-'+args.arch)
+        files=[panel] if args.arch!='arch122' else [panel]+[panel.with_name(panel.name+tag)
+                 for tag in ('-eight','-ministral-native-alternating')]
     cells,sheet=collect([json.loads((f/'direct-results.json').read_text('utf8'))[0] for f in files])
+    panels={'arch122':ARCH_TASKS,'hold123':RESERVED_TASKS,'continuity134':CONTINUITY_TASKS}
+    if args.arch and any(cell['case'] not in panels[args.arch] for cell in cells):
+        raise ValueError('Confirmation and development panels cannot be pooled')
     flags=panel/'flags.json'
     if flags.exists():
         print(json.dumps((quality if reasoning else outcomes)(cells,json.loads(flags.read_text('utf8')))))

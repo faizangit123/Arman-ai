@@ -1,6 +1,8 @@
 # Arman AI · V6 floating companion
 
-**[Shared intelligence architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Preserve one turn and one active task version when the companion floats. A correction cancels superseded speech without changing other tasks.
+**[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+
+Keep the same personality, scoped memories and task in the full app and the floating companion. Preserve continuity through app changes and offer an accessible return when an overlay is unavailable.
 
 **[Voice-first execution](../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Connect listening, working and speaking to real microphone, task and playback events. Respect reduced motion and avoid playing a second response after handoff.
 

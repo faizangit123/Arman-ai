@@ -1,5 +1,61 @@
 # Arman AI | Voice-first Android assistant
 
+## Product vision
+
+Arman AI is a personal assistant for everyday life on Android. Speak naturally to one familiar companion, describe the outcome you want and stay in conversation while it does the work. It should remember what matters with permission, use current information, adapt when plans change and tell you what actually happened. The sections below describe the target experience. The [implementation checklist](ASTRA_CHECKLIST.md#resume-record) records what has evidence today.
+
+### A conversation that feels personal
+
+Speak in Hinglish, Hindi, English or another supported language. Switch mid-sentence, hesitate, interrupt, use a pronoun or change your mind. Arman should follow the meaning, notice uncertainty, ask only for the information it needs and offer a useful answer even when no tool applies. A warm, consistent personality can be brief, teach in depth, suggest alternatives or gently challenge a mistaken assumption. Respond sensitively to how the speaker sounds without pretending to know their emotions.
+
+If someone says tomorrow feels overwhelming, acknowledge that first. With access, check actual commitments and ask how much work remains on the unfinished assignment. Suggest a realistic schedule and reserve time when authorized. If the calendar is unavailable, say so and ask about the schedule. Use such stories as design expectations. Generate every reply from the real turn and its context.
+
+### A voice and a living presence
+
+Use the approved V6 opening ribbon, one animated 3D mascot, touch-following gaze, idle and emotional reactions, and the central voice control. Make listening, reasoning, working, waiting, speaking and interruption perceptible. Start expressive speech and captions together once the first safe phrase is ready. Advance captions and facial motion with playback. Stop immediately when interrupted and resume from the revised intent without replaying old words.
+
+Keep conversation available during supported app and browser handoffs through the floating companion. Remain usable when overlays or microphone access are unavailable. Support any practical Android screen size, rotation, large text, keyboard, system insets, reduced motion and accessible controls. Cover onboarding, permissions, normal work, failures, recovery and return across the entire [V6 matrix](design/v6/ANDROID_REVIEW.csv). Typing, attachments and touch are complementary ways to use the same conversation.
+
+### An assistant that knows what to remember
+
+With permission, remember the right people, relationships, projects, habits, preferences, goals, decisions, dates, commitments and unfinished work over weeks and months. Preserve who said what and when. Resolve an indirect follow-up after a digression, a language switch or a restart. Change only the intended fact. Distinguish a preference, a guess, a plan and a completed action. Make memory inspectable, correctable and deletable. Keep private sessions isolated, enforce expiry and never let another account inherit personal context.
+
+### A goal becomes verified work
+
+Understand the goal, identify constraints and dependencies, choose the necessary tools, execute authorized steps, check results and recover from failure. When a method fails, use another permitted method or explain the precise missing step. Ask for a decision only when it matters. Keep unrelated work going. Preserve a record of uncertain effects so a retry cannot duplicate a message, purchase or write. Report partial progress honestly. Learn preferences through authorized corrections and offer timely help under user-controlled rules, quiet hours and opt-out.
+
+Aim for hundreds of useful tasks by combining reusable capabilities. An unfamiliar request should benefit from the same reasoning, memory, evidence and permissions as a familiar one.
+
+| Need | Expected outcome |
+| --- | --- |
+| Live research and browsing | Search the public web across topics, compare independent sources, explain disagreements and freshness aloud and open the chosen page. |
+| Travel | Compare live flights, rail, hotels and routes by the user’s preferences. Prepare a supported booking, hand off secure payment and verify the provider result. |
+| Shopping | Compare offers across stores including Amazon and Flipkart, total cost, availability and trade-offs. Track a price or notify about a real change when enabled. |
+| Communication | Read permitted notifications, summarize, call, draft, send and reply through supported WhatsApp, messaging and email integrations. Respect recipient, channel and the exact scope of delegated replies. |
+| Files and documents | Find a folder, create one if authorized, open or edit Word, PDF, Excel and presentation files, preserve originals and formatting, verify the saved result and tell the user where it is. |
+| Apps and phone controls | Launch supported apps, navigate available actions, manage authorized settings and keep voice context across handoffs. Respect device protections and unavailable permissions. |
+| Productivity | Manage meetings, schedules, notes, reminders, projects, presentations and time blocks. Correct one detail without losing the rest. |
+| Learning and creativity | Explain unfamiliar ideas, tutor at the learner’s level, brainstorm, write, design and refine useful outputs through conversation. |
+| Daily assistance and automation | Coordinate routines, habits, recurring work, background checks, reminders and conditional workflows. Explain what is running and let the user pause or revoke it. |
+
+### One request with many outcomes
+
+A single spoken turn may ask for the cheapest flight to Mumbai, completion of a presentation, an update to Rahul and a headphone price comparison. Resolve missing travel details from allowed context or ask. Start independent reads and document work promptly. Use the intended file and recipient. Send only within the user’s authority. Keep talking while work proceeds. A later preference for afternoon flights changes only that search. Persist each outcome, recover interrupted work and summarize what finished, what failed and what still needs a decision.
+
+For a flight booking, compare current fares, schedule, baggage and provider terms. Fill permitted details and open the exact checkout with the companion available. Keep payment, authentication and sensitive confirmations with the user. A page opening or form submission does not prove a booking. Only a verified provider confirmation supports announcing success, saving a ticket and performing authorized follow-ups.
+
+### Independent on the phone
+
+The core assistant must work away from home with the PC off and no personal server. Select the strongest verified free local language and speech options the phone can sustain. Adapt to real memory pressure, storage, battery, temperature and response time. Preserve useful local conversation and permitted offline tasks without a connection. Use the internet directly for fresh information and connected actions. Disclose stale data and unavailable services.
+
+A separately enabled online model may extend reasoning on supported devices. Explain the destination, data, cost and fallback first. Keep remote inference and paid services off by default. Never silently upload private history or make a remote model essential. State capability limits honestly and test on actual hardware.
+
+### What counts as progress
+
+Judge the product by an unfamiliar spoken request reaching a useful answer or verified outcome. Score reasoning, natural speech, correct memory, task selection, interruption and final effects separately. A build, a scripted demo or an isolated correct fact cannot establish the whole experience. Follow the [delivery plan](PLAN.md#next-android-delivery) and [shared intelligence architecture](docs/INTELLIGENCE.md#shared-intelligence-architecture).
+
+## Existing requirements and evidence
+
 **[Shared intelligence architecture](docs/INTELLIGENCE.md#shared-intelligence-architecture)** Success means the assistant can recall a corrected plan after a digression, answer every requested detail in natural Hinglish and perform only the intended authorized work. Use the strongest eligible free multilingual model each phone can sustain independently.
 
 **[Voice-first execution](docs/NATURAL_CONVERSATION.md#voice-first-execution)** The end goal is the complete approved V6 personal assistant. Speak naturally, let Arman carry out authorized work across apps, correct one task while others continue and hear a truthful outcome. The [next Android delivery](PLAN.md#next-android-delivery) connects reasoning, real effects and the companion.

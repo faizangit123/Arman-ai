@@ -1,6 +1,8 @@
 # Online-first research and real-time conversation
 
-**[Shared intelligence architecture](INTELLIGENCE.md#shared-intelligence-architecture)** A personal recall question stays local even if it mentions travel, shopping or a website. Use live retrieval when the user needs current information. Exclude private context from public requests.
+**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture)
+
+The phone should reach public services directly with the PC off. Keep personal recall local. Treat live retrieval, hosted language inference and external actions as separate decisions. Preserve useful local work during outages and mark stale results clearly.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Use live information for time-sensitive requests. Keep ordinary conversation local where possible. If retrieval fails, distinguish current verified facts from cached results and keep unrelated local work moving.
 

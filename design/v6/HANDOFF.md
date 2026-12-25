@@ -1,6 +1,8 @@
 # V6 Android implementation notes
 
-**[Shared intelligence architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Verify the revised compact dock and a naturally generated multi-part response on the same build. Keep physical playback, actual loaded model and interruption evidence separate.
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+
+Use the opening, a natural conversation, a corrected task and an external checkout as a continuous review. Link each visible state to live task progress and each speaking cue to current audio.
 
 **[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Carry the same task and approved response through app, floating assistant and return. Preserve interruption, voice preference and privacy. Use a supported in-app fallback when overlays are unavailable.
 

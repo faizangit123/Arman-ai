@@ -23,6 +23,30 @@ def fixture():
 
 
 class Review(unittest.TestCase):
+    def test_architecture_review_separates_fallbacks_and_reserved_cases(self):
+        from verification.direct_review import collect, ARCH_CASES, RESERVED_TASKS
+        from verification.local_candidate import CONTROL_DIGESTS
+        result=fixture()
+        result.update(frozen='4e417b3',frozen_sha256=CONTROL_DIGESTS['4e417b3'],
+                      source_sha256={'architecture122.mjs':ARCH_CASES},load_ms=9,integrity_ms=6)
+        sample=result['outputs'][0]
+        sample['snapshot']='test'
+        sample['raw'][0]['truncated']=False
+        for arm, (row,) in sample['dialogue'].items():
+            row.update(calls=int(arm!='off'),captionMs=100 if arm!='off' else None)
+        result['outputs']=[dict(copy.deepcopy(sample),id=case) for case in RESERVED_TASKS]
+        notice=result['outputs'][0]['dialogue']['current'][0]
+        notice.update(recovery={'text':'fallback'},published='fallback')
+        cells,_=collect([result])
+        delivery=cells[0]['delivery']['current']
+        self.assertTrue(delivery['visible'])
+        self.assertFalse(delivery['eligible'])
+        self.assertIsNone(delivery['caption'])
+        self.assertTrue(cells[1]['delivery']['current']['eligible'])
+        result['outputs'][1]['id']='A1'
+        with self.assertRaisesRegex(ValueError,'Missing or duplicate'):
+            collect([result])
+
     def test_each_rendering_stays_with_the_right_draft(self):
         from verification.paired_review import wording_attempts
         row=dict(raw=['one','two'],rendered='second',stages=[

@@ -1,6 +1,8 @@
 # Arman AI · Character studio
 
-**[Shared intelligence architecture](../../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Keep facial motion driven by speech timing and gaze by touch. Changes to the language model or wording must not require phrase-specific animation branches.
+**[Product vision](../../../../../GOAL.md#product-vision)** · [Architecture](../../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+
+Preserve the original character geometry, materials and expressions. Decouple gaze from response length and let playback timing drive speaking cues across languages and model changes.
 
 **[Voice-first execution](../../../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Keep the approved character rig independent of inference stages. Use actual audio progress for speaking and interaction coordinates for gaze within each supported app or floating surface.
 

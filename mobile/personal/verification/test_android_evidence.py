@@ -26,6 +26,19 @@ def frame(site="second.example", checked=SECOND):
 
 
 class TestEvidence(unittest.TestCase):
+    def test_process_question_cannot_reuse_a_definition_screen(self):
+        observation = WebObservation('rain shadows', mechanism=True)
+        labels = frame()
+        self.assertEqual(observation.see(labels), 'different')
+        self.assertFalse(observation.ready())
+        labels[0] += ' work'
+        self.assertEqual(observation.see(labels), 'observed')
+        self.assertTrue(observation.ready())
+        self.assertTrue(observation.report()['mechanism_query'])
+        self.assertEqual(observation.report()['audible_speech'], 'unverified')
+        self.assertEqual(observation.see(frame()), 'different')
+        self.assertFalse(observation.ready())
+
     def test_matched_attribution_and_time(self):
         for checked in [FIRST, SECOND]:
             evidence = WebObservation("rain shadows")

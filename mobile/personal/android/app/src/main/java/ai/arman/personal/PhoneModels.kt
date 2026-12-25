@@ -32,7 +32,10 @@ internal class PhoneModels(private val context: Context) {
             1834426016L, "061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a"),
         "four" to Asset("Qwen3-4B-Q4_K_M.gguf",
             "https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf",
-            2497280256L, "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5")
+            2497280256L, "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"),
+        "eight" to Asset("Qwen3-8B-Q4_K_M.gguf",
+            "https://huggingface.co/Qwen/Qwen3-8B-GGUF/resolve/7c41481f57cb95916b40956ab2f0b139b296d974/Qwen3-8B-Q4_K_M.gguf",
+            5027783488L, "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785")
     )
     private fun asset(id:String)=requireNotNull(catalogue[id])
     private fun weight(id:String)=File(root,asset(id).name)
@@ -129,6 +132,10 @@ internal class PhoneModels(private val context: Context) {
             val memory=ActivityManager.MemoryInfo()
             (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(memory)
             val power=context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+            if(id=="eight" && (android.os.Build.VERSION.SDK_INT<29 ||
+                android.os.Build.SUPPORTED_ABIS.firstOrNull()!="arm64-v8a" ||
+                memory.availMem-memory.threshold < (6400L+384L)*1048576 ||
+                power.isPowerSaveMode || power.currentThermalStatus>=2))return false
             return Process.is64Bit() && !memory.lowMemory && memory.availMem>memory.threshold+160L*1048576 &&
                 (android.os.Build.VERSION.SDK_INT<29 || power.currentThermalStatus<4)
         }

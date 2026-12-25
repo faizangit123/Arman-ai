@@ -1,6 +1,8 @@
 # Arman AI · V6 Voice
 
-**[Shared intelligence architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Use actual playback ranges for captions and mascot speech. Verify complete Hinglish sentences after a correction and silence late callbacks from the old turn.
+**[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+
+Conversation should continue without typing. Start approved speech and captions together, track the spoken range, interrupt without overlapping voices and resume the updated thought only once.
 
 **[Voice-first execution](../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Begin speech with approved text and advance captions using actual playback. Check natural phrasing, genuine interruptions and follow-up continuity with the same voice across surfaces.
 

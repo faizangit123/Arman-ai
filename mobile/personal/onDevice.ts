@@ -3,7 +3,7 @@ import {AppState,NativeModules,type NativeEventSubscription} from 'react-native'
 import {audition,gradeAudio,restoreAudio,textOnly,type InferenceUse,type Audition} from './audioEvidence';
 import type {TurnSample} from './turnTiming';
 import {compareOnPhone,probeReview,segments,dialogueSystem,documentFixture,type Run} from './qualification';
-import {admissible,stressed,classify,decide,catalogue,model,identity,type ModelId,type Device,type Mode,type Need,type AnswerTask,type Profile,type Register,type Task,type Pick} from './adaptive';
+import {trialOnly,admissible,stressed,classify,decide,catalogue,model,identity,type ModelId,type Device,type Mode,type Need,type AnswerTask,type Profile,type Register,type Task,type Pick} from './adaptive';
 import type {LlamaContext} from 'llama.rn';
 import type {Message} from './assistant';
 import {romanSpeech,localParticipant,listenerRecall,recallIssue,predicateIssue,correctionScope,type Recalled} from './conversationEvidence';
@@ -37,7 +37,7 @@ export async function composeReply(data:Observation,language:string,signal:Abort
     mark('inference');
     let issue:RevisionIssue|undefined,previous='';
     let reviewMs=0;
-    const compact=['clarification','followup','summaryCount','progress','workbook','status','allocation','failure'].includes(data.kind);
+    const compact=['clarification','followup','summaryCount','progress','workbook','status','allocation','failure','answerGap'].includes(data.kind);
     for(let attempt=0;attempt<(quick?1:2)&&live()&&performance.now()<until;attempt++){
       // Never repeat an assessment on an identical attempt. Reserve
       // the last measured review duration before spending another decode.
@@ -277,7 +277,8 @@ async function timedDecision<T>(request:string,budget:number,work:(model:LlamaCo
     if(cancelled())return undefined;
     active=model;
     try{return await work(model);}finally{active=undefined;}
-  },{...route(request,task),dialogue,...(register?{task,lang:register}:{})},cancelled,receipt);
+  },{...route(request,task),dialogue,...(register?{task,lang:register}:{})},cancelled,receipt,
+    ()=>!signal?.aborted&&performance.now()>=until);
   try{
     const result=await Promise.race([inference,deadline]);
     // A delayed JS timer cannot give a slow native completion extra time.
@@ -554,7 +555,7 @@ export async function phoneState(){
   const [device,choice,policy,cooldown]=await Promise.all([
     native.modelStatus() as Promise<Device&{selected:boolean}>,SecureStore.getItemAsync(modeKey),
     SecureStore.getItemAsync(policyKey),SecureStore.getItemAsync(untilKey)]);
-  const mode:Mode=catalogue.some(r=>r[0]===choice)?choice as ModelId:choice===null&&device.selected?'small':'auto';
+  const mode:Mode=catalogue.some(r=>r[0]===choice&&!trialOnly(r[0]))?choice as ModelId:choice===null&&device.selected?'small':'auto';
   const d={...device,saver:device.saver||policy==='save'};
   until=Math.max(until,Math.min(Date.now()+90000,Number(cooldown)||0));
   return {d,mode,saver:policy==='save',...currentPhone()};
@@ -658,7 +659,9 @@ export async function qualifyNext(signal:AbortSignal,manual=false,progress?:(val
   try{
     const {mode,d}=await phoneState();
     if(!pending()||!manual&&(mode!=='auto'||!d.charging||!await qualificationEnabled())||d.busy||until>Date.now())return;
-    const installed=(['four','mid','small','alt'] as const).filter(id=>d.installed.includes(id)&&
+    // Keep the established 4B reference first. Trial order does not
+    // determine eligibility or the serving model.
+    const installed=(['four','eight','mid','small','alt'] as const).filter(id=>d.installed.includes(id)&&
       !d.blocked.includes(id)&&admissible(id,d));
     if(!installed.length){if(manual)report('No eligible installed candidate');return;}
     for(const segment of segments){
@@ -749,6 +752,10 @@ async function releaseCurrent(){
   if(old)await old.then(m=>m.release()).catch(()=>{});
 }
 class PreparationPaused extends Error {}
+async function deferOptionalStartup(){
+  until=Math.max(until,Date.now()+90000);
+  await SecureStore.setItemAsync(untilKey,String(until)).catch(()=>{});
+}
 async function startModel(pick:Pick,cancelled=()=>false,sample?:LoadSample){
   const id=pick.id;
   const before=performance.now();
@@ -831,6 +838,7 @@ async function ownContext(need:Need,manual?:Mode,cancelled=()=>false,receipt?:Co
   // A time-limited, listener-requested test can use only text-qualified
   // segments. No persistent setting changes and no model download.
   const trial=testing&&isolated&&need.voice&&!manual&&mode==='auto'&&candidate!==undefined;
+  if(manual==='eight'&&!qualification)throw Error('Qualification required');
   const eligible=trial?rows.filter(p=>p.key===identity(d,candidate!,2048)):rows;
   const choice=decide(d,trial?{...need,voice:false}:{...need,voicePath:path},manual??mode,eligible,Date.now(),context?loaded:undefined,manual?0:until);
   if(isolated&&(!trial||choice.id!==candidate))throw Error('Candidate no longer available');
@@ -863,6 +871,13 @@ async function ownContext(need:Need,manual?:Mode,cancelled=()=>false,receipt?:Co
       if(AppState.currentState!=='active')throw error;
       const state=await phoneState();
       check();
+      // An optional startup can exceed its budget without corrupting
+      // the file. Keep the next speech turn off that cold path even
+      // after a restart. Cancellation already exited through check().
+      if(error instanceof PreparationPaused){
+        await deferOptionalStartup();
+        check();
+      }
       const fallback=decide(state.d,need,'base',[],Date.now());
       if(fallback.critical)throw Error(fallback.reason);
       runtimeNote=error instanceof PreparationPaused?error.message+' · bundled fallback':
@@ -907,11 +922,13 @@ export async function choosePhoneModel(id:Mode,op:'select'|'remove'|'retry'='sel
       runtimeNote='Automatic selection at the next turn';
       return;
     }
+    if(trialOnly(id))throw Error('Use Automatic and complete the on-phone checks for this model.');
     await ownContext(classify('','plan'),id);
     await SecureStore.setItemAsync(modeKey,id);
   }finally{switching=false;evictWhenIdle();}
 }
-async function useModel<T>(work:(model:LlamaContext)=>Promise<T>,need:Need=classify('','plan',voice),cancelled=()=>false,receipt?:Completion){
+async function useModel<T>(work:(model:LlamaContext)=>Promise<T>,need:Need=classify('','plan',voice),
+    cancelled=()=>false,receipt?:Completion,deadlineMissed?:()=>boolean){
   qualification?.abort();
   if(switching)throw Error('The local model is switching. Try again in a moment.');
   const enqueued=performance.now();
@@ -929,7 +946,13 @@ async function useModel<T>(work:(model:LlamaContext)=>Promise<T>,need:Need=class
       duration(sample,'queue',enqueued);
       launches.push(sample);
       if(launches.length>6)launches.shift();
-      const instance=await ownContext(need,undefined,stale,receipt,sample).catch(error=>{
+      const instance=await ownContext(need,undefined,stale,receipt,sample).catch(async error=>{
+        // Do not run the fallback decoder past the voice deadline. A
+        // timeout during optional preparation should protect the next
+        // turn, independently of whether this caller is still waiting.
+        if(deadlineMissed?.()&&turn===epoch&&AppState.currentState==='active'&&
+           sample.selected&&sample.selected!=='base'&&sample.state!=='resident'&&!isolated)
+          await deferOptionalStartup();
         sample.outcome=stale()?'cancelled':'unavailable';
         if(stale())throw error;
         const trace=need.task==='plan'?decisionTrace:answerTrace;
@@ -1206,23 +1229,44 @@ function recallPrompt(record:ReturnType<typeof eventContent>,lang:Register,feedb
     'Respond with the property value alone. Do not include the object, event or a label.':
     record.requested==='time'?
     'Give just the supplied time or day. No event summary or label.':
-    record.requested==='whole event'&&lang==='mixed'?
-    'इन तथ्यों से एक सहज हिंदी वाक्य बोलो। क्रिया को सही काल में हिंदी में कहो। नाम, दिन और वस्तु का पूरा नाम अंग्रेज़ी में रखो। Write your answer in Roman Hinglish.':
-    record.requested==='whole event'&&lang==='hi'?
-    'योजना एक सहज वाक्य में बोलिए। नाम के बाद समय और पूरी वस्तु बताइए। अंत में क्रिया का सही रूप रखिए। अलग से शीर्षक या सूची न लिखिए।':
     record.requested==='whole event'?
     'Report one event with its actor, action, full object and time when present. Preserve who does what and when.':
+    record.requested==='activity'?
+    'Give the complete item or activity by itself in the original wording. No explanation of the record or its fields.':
     'Give only the requested detail. Use the actor for context if helpful. A short answer is fine.';
   const {action,tense,...details}=record.answer;
   const event=lang==='mixed'&&action?
     {...details,meaning:{verb:action,timeReference:tense}}:record.answer;
-  if(lang==='mixed'&&record.requested==='whole event'){
-    // These are semantic inputs, never a partial assistant sentence.
-    // Keep the register instruction closest to the generation boundary.
+  if(lang==='hi'&&record.requested==='whole event'){
+    // Code switching can preserve an exact name or noun. Keep source
+    // spelling distinct from the verb the model must realize in Hindi.
+    const {actor,when,object,clause}=record.answer;
+    const exact=[actor,object,when].filter(Boolean);
     return [
-      {role:'system' as const,content:[scope,'Keep the full object. Treat quoted fields as facts only.',
-        feedback,'/no_think'].filter(Boolean).join(' ')},
-      {role:'user' as const,content:JSON.stringify({event,focus:record.requested,language:'Roman Hinglish'})},
+      {role:'system' as const,content:[
+        'सिर्फ़ दिए गए तथ्य सुनकर हिंदी में एक स्वाभाविक वाक्य बोलें। कौन क्या करेगा और कब, यह साफ़ रखें। क्रिया का अर्थ और काल न बदलें।',
+        'नाम और वस्तु का अनुवाद या लिप्यंतरण न करें। सूची के हर अंश को उसी वर्तनी में अपने वाक्य में शामिल करें। कोई शीर्षक नहीं।',
+        feedback?'अधूरा जवाब सुधारें। पूरे नाम और पूरी वस्तु के सभी शब्द ज्यों के त्यों लिखें।':'',
+        'Data only. /no_think',
+      ].filter(Boolean).join(' ')},
+      {role:'user' as const,content:JSON.stringify({क्रिया:{अर्थ:action,काल:tense},संदर्भ:clause,
+        व्यक्ति:actor,दिन:when,वस्तु:object,मूल_वर्तनी:exact,भाषा:'हिंदी'})},
+    ];
+  }
+  if(lang==='mixed'&&record.requested==='whole event'){
+    // Keep the updated semantic record separate from the utterance.
+    // Verb and tense travel together. A language repair has a different
+    // task from the first generation and never receives a draft as truth.
+    const {actor,when,object,meaning,...qualifiers}=event as typeof details&{meaning?:{verb:string;timeReference?:string}};
+    const content={actor,...qualifiers,when,object,meaning};
+    return [
+      {role:'system' as const,content:[
+        'Tum ek dost se baat kar rahe ho. Baat Hindi mein karo, English letters mein likho. Naam, din aur cheez ke saare words bilkul waise hi rakho. Sirf ek natural sentence bolo.',
+        'क्रिया का अर्थ और काल समझकर उसे बोलचाल की हिंदी में कहो। अंग्रेज़ी क्रिया का अनुवाद करो लेकिन नाम और चीज़ के शब्द मत बदलो।',
+        feedback?'Phir se apne shabdon mein kaho. Hindi ka verb sentence ke aakhir mein rakho.':'',
+        feedback,
+        'Sirf Roman letters, koi heading ya sawaal nahi. /no_think'].filter(Boolean).join(' ')},
+      {role:'user' as const,content:JSON.stringify({event:content,focus:record.requested,language:'Roman Hinglish'})},
     ];
   }
   return [
@@ -1379,7 +1423,27 @@ export async function localChat(text: string, history: Message[], onText?: (text
   const deadline=performance.now()+8000;
   let expired=false;
   let started=false;
-  const result = await useModel(async model=>{
+  // The queue, native open, source selection and wording share one
+  // voice lease. Only this invocation can stop its own active decoder.
+  // A late native open still owns its queue slot until it unwinds.
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  let activeStop:(()=>void)|undefined;
+  const missed=()=>voiceRequest&&performance.now()>=deadline;
+  const cancel=()=>retired()||expired||missed()||voiceRequest&&turn!==epoch;
+  let interrupt:(()=>void)|undefined;
+  const budget=voiceRequest?new Promise<never>((_,reject)=>{
+    interrupt=()=>{
+      activeStop?.();
+      reject(Error('Interrupted'));
+    };
+    timer=setTimeout(()=>{
+      expired=true;
+      activeStop?.();
+      reject(Error('Voice response deadline exceeded'));
+    },Math.max(0,deadline-performance.now()));
+    abort?.addEventListener('abort',interrupt);
+  }):undefined;
+  const inference=useModel(async model=>{
     started=true;
     if(retired())throw Error('Interrupted');
     if(staleEvidence())throw Error('Unverified conversational wording');
@@ -1419,10 +1483,6 @@ export async function localChat(text: string, history: Message[], onText?: (text
         // Never translate private facts back into the source. Pass
         // only advisory goals to this local writer in the current
         // script. The reviewer sees the unmodified words instead.
-        const analysis=goal;
-        const evidence=background.length||analysis?JSON.stringify({prior:background,interpretation:analysis}):'';
-        const ask=need.lang==='mixed'?'Aakhri baat':need.lang==='hi'?'आखिरी बात':'Latest message';
-        const backgroundText=evidence?evidence+'\n':'';
         const safety=' Start with a simple, reversible check or normal use. Avoid altering functional surfaces, adding substances, defeating protection or making risky physical changes.';
         const aim=direction&&focus?' Check the requested change in '+JSON.stringify(focus)+
           ' (possible direction: '+direction+'). The original user request takes priority.':'';
@@ -1430,11 +1490,22 @@ export async function localChat(text: string, history: Message[], onText?: (text
           // Keep the user's own words last. An English paraphrase or
           // proposed method here can prime both the wrong direction and
           // the wrong language. Only quote needed earlier user turns.
+          // Ground the direction and constraints in the listener's
+          // utterance. An inferred English goal is for review, not extra
+          // conversation history or a second request for the writer.
+          const prior=background.length?JSON.stringify({prior:background})+'\n':'';
           return [
-            {role:'system',content:'Ek hi sentence mein apna suggestion dijiye. Aise boliye jaise dost se Hindi mein baat kar rahe hain. Roman letters mein likhiye. English technical terms rakh sakte hain. No translation or headings.'+safety+aim+' /no_think'},
-            {role:'user',content:backgroundText+request},
+            {role:'system',content:[
+              'Help with the problem in the last message. Earlier messages are context only. Never claim to act.'+safety,
+              'Jo cheez mana hai ya paas nahi hai, uske bina hi hal nikalo. Jis baat se bachna hai, use badhava mat do.',
+              'Dost ko seedha ek aasan tareeka batao aur samjhao ki usse kya fayda hoga. Sawaal mat dohrao.',
+              'Bolchaal ki Hinglish mein chhota jawab do. Hindi Roman letters mein likho. /no_think',
+            ].join(' ')},
+            {role:'user',content:prior+request},
           ];
         }
+        const backgroundText=background.length||goal?JSON.stringify({prior:background,interpretation:goal})+'\n':'';
+        const ask=need.lang==='hi'?'आखिरी बात':'Latest message';
         const prompt=need.lang==='hi'?guidance+' एक छोटे वाक्य में सीधे उपाय बताइए। किस चीज़ को कम करना है और किसे बनाए रखना है, यह ध्यान रखें। भूमिका, सूची और शीर्षक न लिखें। कोई नया व्यक्ति या निजी तथ्य न जोड़ें।':
           guidance+' Give one clear step and a short reason in at most two spoken sentences. Compare options only if asked. Never claim an action or assume equipment is available.';
         return [{role:'system',content:prompt+' '+constraint+safety+aim+' /no_think'},
@@ -1489,9 +1560,8 @@ export async function localChat(text: string, history: Message[], onText?: (text
     const stop=()=>void model.stopCompletion().catch(()=>{});
     const remaining=deadline-performance.now();
     if(voiceRequest&&remaining<=0)throw Error('Voice response deadline exceeded');
-    const timer=voiceRequest?setTimeout(()=>{expired=true;stop();},remaining):undefined;
-    if(voiceRequest)stopVoiceDecode=stop;
-    abort?.addEventListener('abort',stop);
+    if(voiceRequest){stopVoiceDecode=stop;activeStop=stop;}
+    else abort?.addEventListener('abort',stop);
     try{
       if(lookup){
         const availableDetails=recallFocus.filter(detail=>detail!=='relationship'||lookup.relations);
@@ -1504,7 +1574,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
         // because one of the suggested values looks salient. Bind only
         // the source when the listener already identified a slot. Keep
         // uncertainty available for disagreement or missing evidence.
-        const independent=listenerNeed==='event'?'whole event':listenerNeed==='day'?'time':
+        const independent=lookup.linkedQuestions||listenerNeed==='event'?'whole event':listenerNeed==='day'?'time':
           listenerNeed==='object'?'activity':listenerNeed==='relationship'?'relationship':
           listenerNeed==='participant'?'actor':undefined;
         const propertyOnly=listenerNeed==='attribute'&&lookup.attributes.length>0;
@@ -1530,15 +1600,16 @@ export async function localChat(text: string, history: Message[], onText?: (text
           independent?'Bind the actor and latest event. Read the entire last question. When two or more facts are requested select whole event even if one detail seems more important. A fact already in the question is context. For an unrelated topic use not applicable. /no_think':
           'Read the last question in its own language. When retrieving prior information select recall and bind the latest event. Choose only what was asked. The subject of a question is not another requested detail. Multiple requested details together need whole event. If the required detail is unclear select unspecified. Use activity for a complete item, time for a date alone and property only for a single characteristic. A property must come from the selected current object. Do not choose a modifier when the question also asks about time or activity. Outside recall leave event fields empty and use not applicable. /no_think',
         ].join(' ')});
-        const length=(await Promise.all(messages.map(m=>size(m.content)))).reduce((a,b)=>a+b,0);
+        const resolved=listenerNeed==='event'?lookup.namedEvent(weekdays):undefined;
+        const length=resolved?0:(await Promise.all(messages.map(m=>size(m.content)))).reduce((a,b)=>a+b,0);
         if(length+160>available||retired()||expired||turn!==epoch)throw Error('Unverified conversational wording');
         trace?.('candidates',lookup.ambiguous||lookup.ambiguousDay?'ambiguous':purpose,lookup.candidates);
-        const resolution=await model.completion({messages,n_predict:Math.min(196,available-length-8),temperature:0,
+        const resolution=resolved?undefined:await model.completion({messages,n_predict:Math.min(196,available-length-8),temperature:0,
           response_format:{type:'json_schema',json_schema:{strict:true,schema}},
           enable_thinking:false,stop:['<|im_end|>','<|im_start|>']});
-        if(turn!==epoch||expired||retired()||resolution.interrupted)throw Error('Interrupted');
-        let requestedDetail:RecallFocus=independent??'unspecified',property:string|undefined,selection=resolution.text;
-        if(!incompleteDecode(resolution)){
+        if(turn!==epoch||expired||retired()||resolution?.interrupted)throw Error('Interrupted');
+        let requestedDetail:RecallFocus=independent??'unspecified',property:string|undefined,selection=resolution?.text??'';
+        if(resolution&&!incompleteDecode(resolution)){
           const parsed=JSON.parse(selection);
           if(Object.hasOwn(parsed,'requested')){
             if(!requested.enum.includes(parsed.requested))throw Error('Unverified conversational wording');
@@ -1555,8 +1626,10 @@ export async function localChat(text: string, history: Message[], onText?: (text
             selection=JSON.stringify(parsed);
           }
         }
-        const bound=incompleteDecode(resolution)?undefined:lookup.select(selection,weekdays);
+        if(resolved)trace?.('binding','unique named event',resolved.current.map(s=>s.turn));
+        const bound=resolved??(resolution&&!incompleteDecode(resolution)?lookup.select(selection,weekdays):undefined);
         if(!bound){
+          if(!resolution)throw Error('Unverified conversational wording');
           trace?.('evidence',incompleteDecode(resolution)?'incomplete':'unresolved');
           if(!incompleteDecode(resolution)){
             let mode;
@@ -1572,7 +1645,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
           // Never transfer an attribute to another event. If the
           // preliminary analysis wanted a property, keep a full object
           // available for review rather than guessing the first value.
-          if(listenerNeed==='attribute'&&requestedDetail!=='property'&&requestedDetail!=='whole event'&&
+          if(!lookup.linkedQuestions&&listenerNeed==='attribute'&&requestedDetail!=='property'&&requestedDetail!=='whole event'&&
               bound.current.some(s=>s.subject==='activity'))requestedDetail='activity';
           eventRecord=eventContent(bound,need.lang,requestedDetail,property);
           trace?.('writer',requestedDetail,eventRecord.evidence.map(f=>f.id));
@@ -1867,7 +1940,10 @@ export async function localChat(text: string, history: Message[], onText?: (text
         }
         const currentObject=facts?.current.find(slot=>slot.subject==='activity')?.value;
         const reconsider=partial&&(!literal||eventRecord?.requested==='time'||listenerNeed==='attribute');
-        const availableProperties=reconsider&&!repair&&currentObject&&lookup?
+        const namedObject=currentObject?.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu)?.at(-1);
+        const groundedAttribute=listenerNeed==='attribute'||!listenerNeed&&namedObject&&
+          text.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu)?.includes(namedObject);
+        const availableProperties=reconsider&&!repair&&groundedAttribute&&currentObject&&lookup&&!lookup.linkedQuestions?
           lookup.attributes.filter(span=>(' '+currentObject.normalize('NFC').toLowerCase()+' ').includes(
             ' '+span.normalize('NFC').toLowerCase()+' ')).map(span=>'property | '+span):[];
         if(reconsider){
@@ -1923,7 +1999,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
             return 'Answer every requested part together from the same event. Never infer an absent fact.';
           }
           if(partial&&judgement.coverage!=='complete'){
-            if(!repair&&facts&&judgement.coverage==='time'&&eventRecord?.requested!=='time'&&
+            if(!repair&&facts&&listenerNeed!=='object'&&judgement.coverage==='time'&&eventRecord?.requested!=='time'&&
                 facts.current.some(s=>s.subject==='day')){
               eventRecord=eventContent(facts,need.lang,'time');
               trace?.('refocus','time',eventRecord.evidence.map(s=>s.id));
@@ -1943,7 +2019,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
             const completeEvent=listenerNeed==='event'||eventRecord?.requested==='whole event'||
               !!facts?.event&&!!facts.current.find(s=>s.subject==='day')&&
               !!facts.current.find(s=>s.subject==='activity')&&
-              (eventRecord?.requested==='time'||eventRecord?.requested==='activity');
+              (eventRecord?.requested==='time'||eventRecord?.requested==='activity'||eventRecord?.requested==='property');
             if(facts&&!repair&&completeEvent){
               // The single-slot hypothesis failed the original question.
               // Expand only to the rest of this already verified event.
@@ -2143,15 +2219,19 @@ export async function localChat(text: string, history: Message[], onText?: (text
       trace?.('rejected',issue);
       throw Error('Unverified conversational wording');
     }finally{
-    clearTimeout(timer);
+    activeStop=undefined;
     if(stopVoiceDecode===stop)stopVoiceDecode=undefined;
-    abort?.removeEventListener('abort',stop);
+    if(!voiceRequest)abort?.removeEventListener('abort',stop);
   }
-  },need,()=>retired()||expired||voiceRequest&&turn!==epoch,receipt).catch(error=>{
+  },need,cancel,receipt,()=>!retired()&&(expired||missed()));
+  const result=await (budget?Promise.race([inference,budget]):inference).finally(()=>{
+    clearTimeout(timer);
+    if(interrupt)abort?.removeEventListener('abort',interrupt);
+  }).catch(error=>{
     // A timed-out decoder is not a user interruption. Preserve the
     // statement through send's guarded recovery path, never a partial draft.
     if(retired())throw Error('Interrupted');
-    if(conversational&&turn===epoch&&(expired||error?.name==='TimeoutError'))
+    if(conversational&&turn===epoch&&(expired||missed()||error?.name==='TimeoutError'))
       throw Error('Voice response deadline exceeded');
     if(conversational&&!started&&turn===epoch&&error?.message!=='Interrupted'){
       trace?.('unavailable');

@@ -1,4 +1,4 @@
-import {outboundLimits} from './deviceCall.ts';
+import {outboundLimits} from './deviceLimits.ts';
 export type DeviceGoal = {kind:'youtube'|'web'|'maps'|'inbox'|'mail'|'calendar'|'app'|'store'|'scheduleWorkbook'|'news'|'unsupported'; value:string};
 
 /** Recognize requests to hand work to an Android app before generating chat text. */

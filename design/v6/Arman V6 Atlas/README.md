@@ -1,6 +1,8 @@
 # Arman AI V6 · React Native design handoff
 
-**[Shared intelligence architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Trace recall, clarification and authorized execution as distinct states across B01, B05–B09 and G02–G03. A question about the past must not display a new task as running.
+**[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+
+Map everyday speech to the actual states of each board. Capture interruptions, partial results, ambiguity, recovery and external handoffs as well as successful answers.
 
 **[Voice-first execution](../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Use the Atlas states to review real reminder correction, source selection, floating handoff and return. Preserve task identity as the companion changes size.
 

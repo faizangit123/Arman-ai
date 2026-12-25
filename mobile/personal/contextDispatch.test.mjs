@@ -18,12 +18,13 @@ import {briefingField,readTools,briefingReads,requestedReads,explicitBriefing} f
 import {coordinate,missionExpired,restoreMission,reviseMission,missionCorrection} from './mission.ts';
 import {tripObservations} from './tripObservations.ts';
 import {planFacts,phoneClock,recentClock,checkedReply,replyPrompt} from './semanticReply.ts';
-import {webTurn,pageComparison,staleWeb,publicLink,sourceDispatch,keywords,readEvidence,restoreWeb} from './webResearch.ts';
+import {webTurn,pageComparison,staleWeb,publicLink,sourceDispatch,keywords,readEvidence,restoreWeb,sameResearch} from './webResearch.ts';
 import {speechExpiry,remainingReply} from './replyDelivery.ts';
 
 const source=readFileSync(new URL('./App.tsx',import.meta.url),'utf8');
 const syntax=ts.createSourceFile('App.tsx',source,ts.ScriptTarget.Latest,true);
-const names=new Set(['followWeb','reminderProposal','processReminder','forgetDialogue','send','saveExchange','inspectCalendar','meetingDetail','respectLimits','resumeDraft','contactHandoff','submitReviewedAction','resumePhoneAction','runPhoneReads','checkpoint','calendarAccess','runResearchGroup','forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech','queueCorrection','drainSpokenRequest','greet']);
+import {reconcileSchedule} from './scheduleRecovery.ts';
+const names=new Set(['inspectRecoveredReminder','showLocalNotes','saveLocalNote','acceptDevice','followWeb','reminderProposal','processReminder','forgetDialogue','send','saveExchange','inspectCalendar','meetingDetail','respectLimits','resumeDraft','contactHandoff','submitReviewedAction','resumePhoneAction','runPhoneReads','checkpoint','calendarAccess','runResearchGroup','forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech','queueCorrection','drainSpokenRequest','greet']);
 const handlers=[];
 function collect(node){
   if(ts.isFunctionDeclaration(node)&&names.has(node.name?.text))handlers.push(node.getText(syntax));
@@ -44,7 +45,7 @@ function conversation(){
     reminderDraft:ref(null),blockedPhone:ref(null),awaitingContact:ref(null),checkingMessage:false,shownRoutine:ref(null),
     shownMeetings:ref(null),offerRef:ref(null),temporary:false,photoUri:null,pickPhoto:false,searchRef:ref(null),
     planning:false,speaking:false,generation:ref(null),approvedText:ref(''),approvedUntil:ref(Infinity),
-    missionExpired,missionCorrection,coordinate,tripObservations,planFacts,phoneClock,webTurn,clearTimeout,setTimeout,AbortController,
+    missionExpired,missionCorrection,coordinate,tripObservations,planFacts,phoneClock,webTurn,sameResearch,clearTimeout,setTimeout,AbortController,
     handoffSequence:ref(0),turnLanguage:ref('en'),missionRef:ref(initial),productRef:ref(),workspaceSession:{},
     webRef:ref(null),webRun:ref(null),event:ref({}),silenceReply:ref(false),AppState:{currentState:'active'},
     setPlanning:noop,setTaskPose:noop,setStep:noop,stopWebMonitor:noop,selectTurnVoice:noop,
@@ -253,7 +254,7 @@ test('Home only displays and speaks a generated greeting while its visit and eli
 
 function playback(){
   const noop=()=>{},labels=[],notices=[],events=new Map(),outputs=[],timing=turnTiming('Speech result');
-  const port={failedVoice:ref(''),captionPlayback,speechChunks,replyLocale,setWelcome:noop,savedReply:ref(null),approvedText:ref(''),setStatus:noop,setInterval,clearInterval,setTimeout,clearTimeout,speechRate:1,
+  const port={handoffSequence:ref(1),failedVoice:ref(''),captionPlayback,speechChunks,replyLocale,setWelcome:noop,savedReply:ref(null),approvedText:ref(''),setStatus:noop,setInterval,clearInterval,setTimeout,clearTimeout,speechRate:1,
     locale:'en-IN',mode:ref('talk'),playbackRegister:ref('hi'),turnLanguage:ref('hi'),
     timing:ref(timing),recordPoint:(turn,point)=>turn?.mark(point),speechWindow:ref(1),utterance:ref(0),
     mutedRef:ref(false),silenceReply:ref(false),approvedUntil:ref(Infinity),partialSpeech:ref(''),
@@ -1310,7 +1311,7 @@ test('send through actual dialogue repair, caption and restart with recovery '+r
     currentSpeech:()=>true,partialSpeech:ref(''),early:ref(null),bindCaption:item=>captions.push(item.message.body),
     persistConversation:async rows=>saved.push(JSON.parse(JSON.stringify(rows))),
     missingSpeech:noop,observation:ref(),generate:async data=>{
-      assert.deepEqual([data.kind,data.state],['failure','unverified']);
+      assert.deepEqual([data.kind,data.reason],['answerGap',recovery==='timeout'?'deadline':'unverified']);
       if(recovery==='interrupted')port.silenceReply.current=true;
       if(recovery==='superseded')port.handoffSequence.current++;
       if(recovery==='timeout')throw Error('Recovery unavailable');
@@ -1642,6 +1643,44 @@ test('implicit pronouns stay local when an active speaker has named other people
       return 'isolated local';
     };
     assert.equal(await turn(q),'isolated local');
+  }
+});
+
+test('unbound background and advice stay local without planning while explicit public requests remain usable',async()=>{
+  const {port,turn,calls}=conversation();
+  port.missionRef.current=null;
+  port.localChat=async(q,history,onText,local)=>{
+    assert.equal(local,true);
+    return 'local';
+  };
+  for(const q of ['Mez par papers pankhe se udte hain. Fan band kiye bina inhe kaise sambhalun?',
+    'The hinge rattles. How can that be prevented?']){
+    assert.equal(await turn(q),'local');
+    assert.deepEqual(calls,[]);
+  }
+  await turn('Search for liquid nitrogen', 'research');
+  assert.deepEqual(calls,['liquid nitrogen']);
+});
+
+test('an unresolved personal reference after a digression cannot leave the phone after planning times out',async()=>{
+  for(const query of ['Usne kis din kya laana hai?', 'उसने कब क्या लाना था?', 'When was he bringing it?']){
+    const {port,turn,calls}=conversation();
+    port.missionRef.current=undefined;
+    const at=Date.now()-100;
+    port.recentChat.current=['My cousin Mohit will bring a paper lantern on Wednesday.', 'I enjoyed the music.']
+      .map((body,i)=>({role:'user',body,at:at+i,listenerScope:'local',validUntil:at+i+900000}));
+    port.decideTurn=async()=>undefined;
+    const attempts=[];
+    for(const name of ['checkWeb','runMission','runPhoneReads','contactHandoff','launchIntent'])
+      port[name]=async()=>{attempts.push(name);return '';};
+    port.localChat=async(_q,history,_stream,local)=>{
+      assert.equal(history[0]?.body,port.recentChat.current[0]?.body);
+      assert.equal(local,true);
+      return 'local';
+    };
+    assert.equal(await turn(query),'local',query);
+    assert.deepEqual(attempts,[]);
+    assert.deepEqual(calls,[]);
   }
 });
 
@@ -2449,10 +2488,15 @@ test('a nearby negative resource may be classified locally while a direct refusa
 });
 
 test('H05 revalidates the exact selected URL, preserves it across return and refuses stale or altered pages',async()=>{
-  for(const scenario of ['ok','replaced','changed','late','wrong receipt']){
+  for(const scenario of ['ok','mechanism','replaced','changed','late','wrong receipt']){
     const {port,report}=replySession();
     const now=Date.now(),sent=[],stored=[];
     const item=report.items[1],noop=()=>{};
+    if(scenario==='mechanism'){
+      report.query=webTurn('How do pulleys work?').query;
+      item.title='Pulleys';
+      item.passage='Pulleys redirect force by moving a rope over a grooved wheel.';
+    }
     const read=async(kind,url)=>{
       assert.equal(kind,'page');assert.equal(url,item.url);
       if(scenario==='late')port.handoffSequence.current++;
@@ -2460,7 +2504,7 @@ test('H05 revalidates the exact selected URL, preserves it across return and ref
       return {title:item.title,lines:[scenario==='changed'?item.passage.replace('13','15'):item.passage],checked:now};
     };
     Object.assign(port,{setTimeout,clearTimeout,AbortController,webRef:ref(report),webRun:ref(null),
-      setStep:noop,setCheckingWeb:noop,setTaskPose:noop,stopWebMonitor:noop,publicLink,sourceDispatch,keywords,readEvidence,
+      setStep:noop,setCheckingWeb:noop,setTaskPose:noop,stopWebMonitor:noop,publicLink,sourceDispatch,keywords,readEvidence,sameResearch,
       journal:ref([]),persistConversation:async()=>stored.push(JSON.stringify(port.webRef.current)),
       keepWeb:v=>{port.webRef.current=v;},NativeModules:{ArmanNews:{publicRead:read}},
       phoneApps:{openPublicSource:async(url,checked)=>{
@@ -2468,8 +2512,8 @@ test('H05 revalidates the exact selected URL, preserves it across return and ref
           accepted:Date.now(),checked,companion:'in-app'};
       }}});
     await port.followWeb(report,{kind:'open',index:1});
-    assert.deepEqual(sent,scenario==='ok'||scenario==='wrong receipt'?[[item.url,now]]:[],scenario);
-    if(scenario==='ok'){
+    assert.deepEqual(sent,scenario==='ok'||scenario==='mechanism'||scenario==='wrong receipt'?[[item.url,now]]:[],scenario);
+    if(scenario==='ok'||scenario==='mechanism'){
       const saved=restoreWeb(JSON.parse(stored.at(-1)));
       assert.equal(saved.dispatch.url,item.url);
       assert.equal(saved.items[saved.selected].url,saved.focusUrl);
@@ -2610,5 +2654,159 @@ test('spoken replacement waits for stop and unlock once and never crosses a chan
     assert.equal(port.drainSpokenRequest(),false);
     assert.deepEqual(received,state==='live'?['user correction']:[]);
     if(state==='failed')assert.equal(port.mode.current,'off');
+  }
+});
+
+test('a proposed device capability cannot turn a recollection or quotation into review or dispatch',async()=>{
+  for(const [question,proposed] of [
+    ['Which train did I choose for my trip?','call'],
+    ['Did I ring Salma yesterday?','call'],
+    ['Kal maine kisko phone kiya tha?','call'],
+    ['मैंने किसे कॉल किया था?','call'],
+    ['Translate “call the concierge”','call'],
+    ['If I open Notes, what will I see?','app'],
+    ['What did I write in that email?','email'],
+    ['Which map was mentioned earlier?','maps'],
+    ['I changed my mind about the gallery.','app'],
+    ['Do not call Eli.','call'],
+  ]){
+    const {port,turn,calls}=conversation();
+    const adapters=[];
+    port.missionRef.current=null;
+    port.recentChat.current=[{role:'user',body:'I picked the evening service.',at:Date.now()-500,
+      validUntil:Date.now()+60000,listenerScope:'isolated'}];
+    for(const k of ['checkWeb','runMission','runPhoneReads','interpretDeviceCall','contactHandoff','launchIntent','remember'])
+      port[k]=async()=>{adapters.push(k);return '';};
+    const f={turn:1,language:'en'};
+    const key='device.'+proposed;
+    assert.ok(!meaning.modelQuestion(question,f).format.properties.goal.enum.includes(key),question);
+    assert.equal(meaning.interpret(question,f,{goal:key,revision:meaning.reference(f)}).operation,undefined);
+    await turn(question,key);
+    assert.deepEqual(adapters,[],question);
+    assert.equal(port.suggestedDevice.current,null,question);
+    assert.deepEqual(calls,[]);
+  }
+});
+test('one bound literal operation reaches an isolated review only once on acceptance',async()=>{
+  for(const [question,kind,target,body] of [
+    ['Could you call Louisa?','call','Louisa',''],
+    ['Nandita ko phone karo','call','Nandita',''],
+    ['अजय को कॉल करो।','call','अजय',''],
+    ['Text Elio: Meet at the gate','sms','Elio','Meet at the gate'],
+  ]){
+    const {port,turn}=conversation();
+    port.missionRef.current=null;
+    const reviews=[];
+    port.interpretDeviceCall=async()=>assert.fail('duplicate planning');
+    port.contactHandoff=async request=>{reviews.push(request);return '';};
+    port.run=fn=>fn();port.lock=ref(false);
+    assert.ok(meaning.modelQuestion(question,{turn:1}).format.properties.goal.enum.includes('device.'+kind),question);
+    await turn(question,'device.'+kind);
+    const call=port.suggestedDevice.current?.call;
+    assert.deepEqual(call,{kind,target,body},question);
+    assert.deepEqual(reviews,[]);
+    port.journal=ref([{receipt:{proposal:call}}]);
+    await port.acceptDevice(call);
+    await port.acceptDevice(call);
+    assert.equal(reviews.length,1);
+    assert.equal(reviews[0].recipient,target);
+    assert.equal(reviews[0].draftOnly,true);
+  }
+});
+test('a conflicting proposal cannot borrow a recipient from the body or shorten a name',async()=>{
+  const q='Text Tom Lee: Ask Jo to call me';
+  for(const [tool,target,body] of [['call','Jo',''],['sms','Jo','Ask Jo to call me'],['sms','Tom','Ask Jo to call me'],['sms','Tom Lee','call me']])
+    assert.equal(groundedCall(JSON.stringify({tool,target,body}),q),undefined);
+  const {port,turn}=conversation();
+  port.missionRef.current=null;
+  await turn(q,'device.sms');
+  const call=port.suggestedDevice.current.call;
+  port.journal=ref([{receipt:{proposal:call}}]);
+  port.lock=ref(false);
+  port.run=()=>assert.fail('tampered receipt');
+  call.target='Jo';
+  await port.acceptDevice(call);
+  assert.equal(port.suggestedDevice.current,null);
+});
+
+test('speech stops before replacement when the native acknowledgement fails or ownership changes',async()=>{
+  for(const mode of ['failure','same deadline','next turn']){
+    const {port,outputs,labels,events}=playback();
+    const reply={body:'Spoken answer'};
+    port.savedReply.current=reply;
+    port.approvedText.current=reply.body;
+    port.voiceOutput.stop=async()=>{
+      if(mode==='failure')throw Error('stop denied');
+      if(mode==='next turn')port.handoffSequence.current++;
+      else port.approvedText.current='Revised answer';
+    };
+    await port.speak(reply.body,'',reply,false,false,()=>assert.fail('superseded speech counted'));
+    assert.deepEqual(outputs,[]);
+    assert.equal(events.size,0);
+    assert.equal(labels.at(-1),'');
+  }
+});
+
+test('one scoped interpretation binds the operation from this turn and cannot switch channels',async()=>{
+  for(const [text,requested,lang] of [
+    ['Call Robin','device.call','en'],['यश को फोन लगाओ','device.call','hi'],
+    ['Zara Heena ko phone karo','device.call','mixed'],['Text Rory: Ready by noon','device.sms','en'],
+  ]){
+    for(const selected of [requested,'recall','device.store','clarify']){
+      const {port,calls}=conversation();
+      const models=[];
+      port.missionRef.current=null;
+      port.recentChat.current=[{role:'user',body:'Other private target',at:Date.now()-100,
+        validUntil:Date.now()+60000,listenerScope:'test'}];
+      port.decideTurn=(input,focus)=>meaning.resolveDecision(input,focus,async request=>{
+        models.push(request);
+        assert.ok(!JSON.stringify(request).includes('Other private target'));
+        assert.deepEqual(request.format.properties.goal.enum.filter(g=>g.startsWith('device.')),[requested]);
+        return JSON.stringify({goal:selected,register:lang,target:''});
+      },()=>true);
+      port.interpretDeviceCall=port.contactHandoff=port.checkWeb=()=>assert.fail('unreviewed adapter');
+      await port.resolveQuestion(text);
+      assert.equal(models.length,1);
+      assert.equal(!!port.suggestedDevice.current,selected===requested);
+      assert.deepEqual(calls,[]);
+    }
+  }
+});
+
+test('a note review carries a typed observation and cannot write in private or superseded turns',async()=>{
+  for(const state of ['active','private','replaced']){
+    const {port,answers}=conversation();
+    const stored=[];
+    port.temporary=state==='private';
+    port.remember=async(text,current)=>{
+      if(state==='replaced')port.handoffSequence.current++;
+      if(current())stored.push(text);
+    };
+    await port.saveLocalNote('Repair the binding');
+    assert.equal(stored.length,state==='active'?1:0);
+    assert.equal(answers.some(a=>a.state==='stored locally'),state==='active');
+  }
+});
+
+test('explicit Android recovery uses read-only evidence, never scheduling a second alarm',async()=>{
+  const prior={key:'studio-357',at:Date.now()+3600000,body:'Batteries'};
+  const pending={...prior,at:prior.at+1800000,replaces:prior};
+  const row=({key,body,at})=>({identifier:key,trigger:{type:'date',value:at},content:{body,data:{repeatKey:key,at}}});
+  for(const mode of ['unknown','before','after','stale','conflict']){
+    const {port,answers}=conversation();
+    let writes=0,saves=0;
+    Object.assign(port,{uncheckedSchedule:ref(pending),reconcileSchedule,setScheduled:()=>{},journal:ref([]),
+      persistConversation:async()=>{saves++;},scheduleReminder:()=>{writes++;},
+      Notifications:{getAllScheduledNotificationsAsync:async()=>{
+        if(mode==='unknown')throw Error();
+        if(mode==='stale')port.handoffSequence.current++;
+        return mode==='conflict'?[row(prior),row(pending)]:[row(mode==='before'?prior:pending)];
+      }}});
+    await port.inspectRecoveredReminder();
+    assert.equal(writes,0);
+    assert.equal(saves,mode==='unknown'||mode==='stale'?0:1);
+    assert.equal(port.reminderDraft.current===pending,mode==='before');
+    assert.equal(answers.some(item=>item.status==='verified'),mode==='after');
+    assert.equal(!!port.uncheckedSchedule.current,mode==='unknown'||mode==='stale');
   }
 });

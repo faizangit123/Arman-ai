@@ -1,6 +1,8 @@
 # Screen and component specification
 
-**[Shared intelligence architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Allow generated Hinglish to wrap without clipping meaningful details. Keep the approved voice controls accessible during longer speech and changes of intent.
+**[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+
+Reserve one responsive mascot area and keep the central voice control accessible. Let generated captions wrap without hiding a critical control, payment boundary or pending correction.
 
 **[Voice-first execution](../../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Bind microphone, companion, caption and task receipt to one active turn. Preserve responsive layout across scripts, large text, app transitions and floating return.
 

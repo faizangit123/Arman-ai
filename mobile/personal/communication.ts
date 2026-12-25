@@ -1,4 +1,4 @@
-import {outboundLimits} from './deviceCall.ts';
+import {outboundLimits} from './deviceLimits.ts';
 import {discussionOnly,quotedRequest} from './meaning.ts';
 import type {MailItem} from './mailProtocol';
 
@@ -7,6 +7,10 @@ export type Handoff = {kind:'dial'|'call'|'sms'|'whatsapp'|'email'; recipient:st
 export function communicationRequest(text:string):Handoff | undefined {
   if(outboundLimits(text)||quotedRequest(text)||discussionOnly(text))return;
   const goal=text.trim().replace(/^(?:(?:hey )?arman[, ]+|please |can you |could you )+/i,'');
+  // A verb-final imperative binds its dative argument. A phone noun
+  // alone, an embedded question or a past action is not a request.
+  const imperative=/^(?:zara |कृपया )?([\p{L}\p{M}\p{N}+'’-]+(?: [\p{L}\p{M}\p{N}'’-]+){0,3}) (?:ko|को) (?:call|phone|कॉल|फ़?ोन) (?:karo|kar do|lagao|laga do|करो|कर दो|कीजिए|लगाओ|लगा दो)[.!।]*$/iu.exec(goal);
+  if(imperative)return {kind:'call',recipient:imperative[1],body:''};
   const call=/^(call|dial)\s+(.+?)[?.!]*$/i.exec(goal);
   if(call)return {kind:call[1].toLowerCase()==='call'?'call':'dial',recipient:call[2].trim(),body:''};
   const contact=/^(?:give (.+?) a (?:phone )?call|(?:ring|phone) (.+?)|put me (?:in touch with|through to) (.+?))[?.!]*$/i.exec(goal);

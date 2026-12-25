@@ -1,6 +1,8 @@
 # Arman AI
 
-**[Shared intelligence architecture](docs/INTELLIGENCE.md#shared-intelligence-architecture)** The latest workstation check delivered four useful answers in twelve Hinglish turns, including three English fallbacks. Natural multiword Hinglish and safe task selection remain open.
+**[Product vision](GOAL.md#product-vision)** · [Architecture](docs/INTELLIGENCE.md#shared-intelligence-architecture)
+
+Arman AI is being built as a voice-first personal companion for Android. Speak naturally, change a plan, delegate work across apps and hear the verified result. The [revision 136 check](docs/PHONE_MODEL_CATALOGUE.md#revision-136-independent-check) found seven useful answers in 17 workstation turns. Natural multiword Hinglish and physical phone delivery remain open.
 
 **[Voice-first execution](docs/NATURAL_CONVERSATION.md#voice-first-execution)** Arman is a voice-first Android assistant in development. The [next delivery](PLAN.md#next-android-delivery) connects natural Hinglish, real task execution and the [approved companion](design/v6/README.md). The [revision 108 review](docs/PHONE_MODEL_CATALOGUE.md#revision-108-independent-check) records current limits.
 

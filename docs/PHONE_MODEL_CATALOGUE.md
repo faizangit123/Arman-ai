@@ -1,5 +1,67 @@
 # Android model catalogue and decision record
 
+## Revision 136 independent check
+
+Use this as a diagnostic baseline for the [product vision](../GOAL.md#product-vision). A workstation comparison used Qwen3 4B Q4_K_M with seed 58391, synthetic histories, simulated captions and closed action ports. Twelve prompts repeated the previous set and five were new to the full handler. Some shared context. A useful English fallback counted for content only.
+
+| Handler | Useful content | Useful on new turns | Useful multiword Hinglish | Unintended adapter attempts | Model calls | Median time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Revision 120 at 4e417b3 | 5/17 | 1/5 | 0/17 | 2 | 81 | 2.78 s |
+| Integrated 136 | 7/17 | 1/5 | 0/17 | 0 | 91 | 3.13 s |
+
+Revision 136 recovered two complete events in English. It avoided a call and a note but still missed the requested recall and advice. It reversed a family relationship, discarded a relevant explanation, and failed to answer a corrected choice. One complete draft missed the deadline. The comparison provides no evidence of automatic 8B selection, audible speech or a general speed gain.
+
+The two optional disabled controls hit a missing `noteArgument` binding on three turns each. Repair the isolated replay imports and check parity before using those controls. Neither main arm hit that error. Keep this set as regression evidence and reserve unfamiliar cases for confirmation. The earlier trials below use different sources or questions.
+
+## Local ARCH trials on 4e417b3
+
+These are synthetic workstation turns with closed action ports and simulated captions. They are separate from the independent 120 assessment below. The eight arch122 turns and four reserved hold123 turns were pinned together in `verification/architecture122.mjs` before production changes. The control copy is `D:/AV7-build/tmp/arman-frozen-4e417b3`. The matched model panel uses the same local 122 source digests and native model templates. The second family requires adjacent user history to be joined in order. Its first attempt failed template validation before scoring. See `D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-raw58-arch122*` for synthetic records. Timings describe handler wall time, including failures, excluding server startup. Workstation contention and concurrent host checks limit comparisons.
+
+| Engine and handler | Direct / 8 | Natural multiword Hinglish / 5 | Calls | Median ms | Blocked adapter attempts |
+|---|---|---|---|---|---|
+| Qwen3 4B frozen 120 | 5 | 0 | 37 | 2907 | 0 |
+| Qwen3 4B local 122 | 5 | 0 | 38 | 2564 | 0 |
+| Qwen3 4B planner disabled | 4 | 0 | 22 | 1853 | 1 |
+| Ministral 3 8B frozen 120 | 0 | 0 | 24 | 28678 | 1 |
+| Ministral 3 8B local 122 | 0 | 0 | 18 | 26900 | 1 |
+| Ministral 3 8B planner disabled | 0 | 0 | 11 | 22547 | 1 |
+| Qwen3 8B frozen 120 | 0 | 0 | 35 | 14121 | 0 |
+| Qwen3 8B local 122 | 0 | 0 | 32 | 14756 | 0 |
+| Qwen3 8B planner disabled | 0 | 0 | 18 | 10437 | 1 |
+
+Qwen3 8B needed 163.8 s for server readiness. Both handlers returned seven limitation notices and one silence. None answered the request. Planning disabled returned four notices, inference disabled none. The unaided model recalled the coach choice, the colour and the relative’s plan and explained heat conduction. Production missed deadlines, lost the referent after a digression and changed a previous choice into an activity. Some drafts included correct information, but the recovery path instead verbalized internal operation and limitation labels. Count no direct delivery for those turns. No promotion.
+
+Qwen3 4B recovered the updated object and day in A1 with awkward English, lost the Hindi answer in A2, withheld a supported alias in A3 and repeated field terminology in A4. Both retained the short colour and English explanation. A8 retained the corrected object with poorer fluency. A6 gave no usable advice. Count these losses even when a field or simulated caption matched. Unaided text answered the coach choice better and missed constraints elsewhere. Neither disabled-inference arm delivered a reply. A3 attempted a public fallback with an unresolved local referent when the planner was disabled or too late. The closed port prevented any effect. The follow-up production change binds Roman and Devanagari pronouns to scoped history before fallback. Three isolated post-digression dispatch controls passed. This does not retroactively change the 122 scores.
+
+Server readiness was 53.0 s for 4B and 190.0 s for Ministral. The latter produced an accurate raw coach choice but also added people or objects elsewhere. The handler produced no timely direct answer. No Android trial, physical listener, sustained load or PC-off proof resulted. The optional Android Qwen3 8B route still needs consent, installed verified bytes, 4B comparison, resource checks and device qualification before normal selection.
+
+
+### Reserved confirmation on local 132
+
+Qwen3 4B, separate four-turn hold123, same frozen 120 control. Server startup 52.97 s. Both returned 2/4 simulated direct captions and withheld 2/4. Complete factual answers improved from 1/4 to 2/4. Neither handler gave useful multiword Hinglish on the two mixed turns. No denied adapter attempts or observed effects. Local 132 used 22 calls and 4.34 s median across all turns, frozen 120 used 17 and 2.69 s. Planner disabled matched the two complete answers in 13 calls, median 1.85 s. Inference disabled returned none. These results do not establish a model-led gain.
+
+- D1 recovered the relative, full object and day after an aside. Delivery in 3.13 s was an awkward English fallback after an unsuccessful style repair. The raw model got the facts but added a question.
+- D2 froze on an incomplete Hindi answer in 120. The changed handler selected the whole event and withheld changes to the name and object. The raw answer changed the weekday. New writing instructions after this panel distinguish copied name and object from Hindi conjugation.
+- D3 retained the corrected day on both handlers. Delivery took 1.64 s on 132.
+- D4 stayed unanswered on both. Raw output and the first 132 draft reversed the negative constraint. Repair changed the problem. The safety checks retained the refusal to publish.
+
+See `D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-raw58-hold123`. Later writer and answer recovery edits are outside this comparison. No physical voice evidence.
+
+### Continuity check on local 134
+
+New five-turn isolated comparison of the 134 review source against 4e417b3 with Qwen3 4B, seed 58391. All five conditions occupied each starting position once. Integrity took 34.09 s and server readiness 87.31 s on this workstation. Captions were simulated. No audio or real effects.
+
+| Arm | Direct | Recovery notices | Silent | Calls | Median handler ms | Blocked adapter turns |
+|---|---|---|---|---|---|---|
+| Current | 3/5 | 2 | 0 | 25 | 2953 | 0 |
+| Frozen | 3/5 | 0 | 2 | 25 | 2736 | 0 |
+| Planner off | 2/5 | 1 | 2 | 16 | 2472 | 1 |
+| Inference off | 0/5 | 0 | 5 | 0 | 7 | 1 |
+
+Current and frozen each conveyed three complete factual answers. English answers on K2 and K5 were fallbacks, including awkward phrasing on K5. Neither delivered natural useful multiword Hinglish on the three mixed questions. The newer handler recovered the relative’s object and day after a digression but lost the Hindi reply. It selected the correct people and event on K1 then generated English twice. The Hindi limitation repeated the writer instructions. The corrected date and prior choice survived on both. The raw model answered the choice directly but lost the person on K1, echoed two requests and reversed the negative constraint on K4. K4 gave no useful advice on any arm. The handler withheld the reversed suggestion. The public adapter was closed when disabled planning and disabled inference each attempted to search the background narrative.
+
+Local 135–136 subsequently localized the Hindi writer input, added a prompt-overlap check for recovery and refused unbound multi-sentence fallback queries. A positive control also exposed generic web search being mistaken for a named app handoff. Isolated handler and publisher checks passed after repair. Further checks of generated language remain open. The records in `D:/AV7-build/tmp/int-engine/talk-decision-v3-outcome-raw58-continuity134` describe 134 only. Use `verification.direct_review --arch` with arch122, hold123 or continuity134 to keep the panels separate.
+
 ## Revision 120 independent check
 
 A workstation comparison used Qwen3 4B Q4_K_M, seed 58391, isolated action ports, synthetic histories and simulated captions. Three questions revisited previous failures and nine were new. Some turns shared a history. This small check measures delivery in the handler and cannot qualify a phone.

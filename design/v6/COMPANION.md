@@ -1,6 +1,8 @@
 # Arman AI · V6 floating companion
 
-**[Shared intelligence architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Retain the person and event through a floating follow-up. Keep gaze reactive to touch and align speaking motion to the current generated response.
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+
+Give the single mascot responsive gaze, idle motion and context-appropriate reactions. Preserve speech and interruption on authorized floating handoffs. Show a payment handoff distinctly from a confirmed purchase.
 
 **[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Keep one animated mascot with responsive gaze, listening and speaking states. Drive gestures from the active task and actual playback. Cancel speech motion immediately on interruption.
 

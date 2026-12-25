@@ -1,6 +1,8 @@
 # Many tasks in one voice conversation
 
-**[Shared intelligence architecture](INTELLIGENCE.md#shared-intelligence-architecture)** Give each goal its own version, evidence and authorized effect. Asking about one goal cannot start another. Retain unrelated results after a correction and ignore obsolete callbacks.
+**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture)
+
+Exercise a flight comparison, a presentation edit, an authorized message and a price lookup together. Change only the flight time by voice. Verify bounded concurrency, independent receipts, interruption, restart and an accurate spoken summary.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Run independent lookups and authorized local work together. A follow-up changes only the referenced task. Keep separate receipts, cancel superseded work and summarize partial results once.
 

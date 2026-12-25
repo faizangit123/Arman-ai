@@ -2,16 +2,28 @@
 
 ## Next Android delivery
 
-Use [REAL-91 through REAL-96](docs/NATURAL_CONVERSATION.md#voice-first-execution) as the current order. Previous plans remain scope and evidence. The next batch connects the production conversation path to real Android actions and the approved [V6 review matrix](design/v6/ANDROID_REVIEW.csv). Preserve valid work and implement the first missing link in each journey.
+Use the [product vision](GOAL.md#product-vision) as the acceptance target. Follow the [replacement architecture](docs/INTELLIGENCE.md#replacement-architecture) and [revision 136 review](docs/PHONE_MODEL_CATALOGUE.md#revision-136-independent-check). VISION-01 through VISION-10 organize existing REAL-91–96, ARCH-01–06 and the [full V6 matrix](design/v6/ANDROID_REVIEW.csv). Keep established requirements and use the latest verified checkpoint.
 
-### First batch after revision 120
+### First batch after revision 136
 
-Implement ARCH-01 through ARCH-06 from the [shared intelligence architecture](docs/INTELLIGENCE.md#shared-intelligence-architecture). Start with the [revision 120 review](docs/PHONE_MODEL_CATALOGUE.md#revision-120-independent-check). First separate personal recall from side effects in the shared production dispatcher. Require a valid requested operation before any adapter call. Pair negative routing checks with authorized positive controls. Then apply the [generation and memory priorities](docs/NATURAL_CONVERSATION.md#generation-and-memory) to the journeys below.
+Begin production work at the loss of roles and constraints across recall, generation and delivery. Let an unfamiliar question reach a useful answer without activating a device operation. Keep wrong-tool prevention and valid positive controls. Fix the missing import in the isolated replay before citing disabled controls. Retain the [generation and memory priorities](docs/NATURAL_CONVERSATION.md#generation-and-memory).
 
 1. **Recover meaning.** Trace the original turn through `App.tsx`, `understanding.ts`, `conversationEvidence.ts` and `onDevice.ts`. Preserve every requested part, current person, action, object, time and constraints across interruptions. An inferred reference can select a draft, never authorize it.
 2. **Generate and deliver.** Give the model the supported facts and conversational context together. Produce one natural answer. Remove repeated classifications and language-only vetoes. Preserve validated meaning through captions, audio, interruption and floating return.
-3. **Check generalization.** Compare changed and frozen 120 handlers with identical model settings and new inputs. Keep failures by stage. Compare stronger multilingual alternatives on the same path. Verify the selected model on Android and trace discarded good content to its first failing stage.
+3. **Check generalization.** Compare changed and frozen 136 handlers with identical model settings and new inputs. Keep failures by stage. Compare stronger multilingual alternatives on the same path. Verify the selected model on Android and trace discarded good content to its first failing stage.
 4. **Continue product work.** Exercise actual Android correction and restart, live comparison, selected source handoff and parallel work. Check B01 against the compact reference and B05–B09 against speech. Keep unverified device work open while advancing independent paths.
+
+### Delivery sequence across the product
+
+| Work | Implementation and observable result |
+| --- | --- |
+| VISION-01 and VISION-02 | Migrate the actual conversation and memory path. Verify natural replies to unfamiliar advice and corrected events with the right people, relationships and exclusions after a digression and restart. |
+| VISION-03 and VISION-04 | Connect microphone, interruption, audio, playback captions, ribbon, 3D mascot, dock and floating return. Demonstrate an interrupted task across two surfaces and verify accessible layouts and reduced motion. |
+| VISION-05 and VISION-06 | Plan dependent work and run independent jobs within resource limits. Correct one while others proceed. Reconcile uncertain effects and prove recovery without duplicate writes. |
+| VISION-07 and VISION-08 | Use real, supported adapters for live sources and device work. Finish journeys for travel, shopping, files, documents, communication, productivity, education, creativity and routines. Link capabilities to actual entry points and distinguish supported, permission-dependent and unavailable operations. |
+| VISION-09 and VISION-10 | Compare free multilingual models in the changed path, qualify the winner per device, verify PC-off and offline behavior, then review every outstanding journey and V6 surface with evidence. Keep remote inference optional. |
+
+Advance these areas together wherever dependencies allow. Reuse completed model runs when conditions match. Trace a failed result to its first loss and change production behavior before repeating an unchanged benchmark. Keep evaluation external effects isolated. If an Android or provider check is blocked, record what remains and proceed to the next independent path.
 
 ### Android journeys
 

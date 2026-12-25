@@ -149,3 +149,16 @@ test('a Hindi circumposition around an English noun phrase belongs to the curren
   for(const s of ['What does Bina like to read?', 'Show me a map of Bina.', 'Is Ke a family name?'])
     assert.equal(classify(s,'chat',true,{locale:'en-IN'}).lang,'en');
 });
+
+test('the large optional family needs real headroom and does not bypass task or voice evidence',()=>{
+  const room={...device,available:8300,total:12000,free:12e9,installed:['four']};
+  assert.equal(upgrade(room)[0],'eight');
+  for(const changed of [{available:6900},{abi:'x86_64'},{cores:4},{heat:2},{free:5200000000}])
+    assert.notEqual(upgrade({...room,...changed})?.[0],'eight');
+  const d={...room,installed:['four','eight']};
+  assert.equal(decide(d,plan,'auto',[],now).id,'base');
+  const qualified={...row('eight',{passed:10,peak:6500}),key:identity(d,'eight',2048)};
+  assert.equal(decide(d,plan,'auto',[qualified],now).id,'eight');
+  assert.equal(decide(d,{...plan,voice:true},'auto',[qualified],now).id,'base');
+  assert.equal(decide({...d,blocked:['eight']},plan,'auto',[qualified],now).id,'base');
+});

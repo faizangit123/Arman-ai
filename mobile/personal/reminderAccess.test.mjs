@@ -142,3 +142,33 @@ test('one-shot edit compares the old notification, replaces one identity and rec
   await assert.rejects(boot().scheduleReminder(change),/identity conflict/);
   assert.equal(writes,2);
 });
+
+test('queued reminder arguments stay fixed and a late Android write can only be reconciled',async()=>{
+  const js=ts.transpileModule(readFileSync(new URL('./assistant.ts',import.meta.url),'utf8'),{
+    compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
+  }).outputText;
+  const {reconcileSchedule}=await import('./scheduleRecovery.ts');
+  const rows=[],api={};
+  let active=true;
+  const store={
+    AndroidImportance:{HIGH:4},SchedulableTriggerInputTypes:{DATE:'date'},
+    setNotificationChannelAsync:async()=>{},getPermissionsAsync:async()=>({granted:true}),
+    getAllScheduledNotificationsAsync:async()=>rows,
+    scheduleNotificationAsync:async row=>{
+      rows.push({...row,trigger:{type:'date',value:+row.trigger.date}});
+      active=false;
+      return row.identifier;
+    },
+  };
+  runInNewContext(js,{exports:api,require:k=>k==='expo-notifications'?store:{}});
+  const approved={key:'dialogue-702',at:Date.now()+7200000,body:'Pack climbing shoes'};
+  const mutable={...approved};
+  const queued=api.scheduleReminder(mutable,()=>active);
+  mutable.body='A later unapproved subject';
+  await assert.rejects(queued,/interrupted/);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].content.body,approved.body);
+  assert.equal(reconcileSchedule(approved,JSON.parse(JSON.stringify(rows))).state,'confirmed');
+  assert.equal(reconcileSchedule(mutable,rows).state,'inspect');
+  assert.equal(rows.length,1);
+});

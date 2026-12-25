@@ -1,6 +1,8 @@
 # Android V2 acceptance checks
 
-**[Shared intelligence architecture](../INTELLIGENCE.md#shared-intelligence-architecture)** Verify zero unintended adapter calls during recall, complete corrected events after digressions, and useful multiword speech on unseen bilingual turns. Report English fallbacks separately.
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture)
+
+Follow a new multi-task request from microphone to evidence and spoken outcome. Change language and revise one part. Check person and object binding, negative constraints, actual tool effects and interruption. Count fluent speech separately from useful English fallbacks.
 
 **[Voice-first execution](../NATURAL_CONVERSATION.md#voice-first-execution)** Require one corrected reminder after restart, a live result with its exact source and an interruption that stops audio. Record actual observed app, floating and return states against the V6 matrix.
 

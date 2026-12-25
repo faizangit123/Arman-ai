@@ -1,6 +1,8 @@
 # Android implementation plan
 
-**[Shared intelligence architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Follow a corrected conversation through B01 and B05–B09. Verify E07–E08 reminder recovery and H05 source selection with G02–G03 return. Require the corresponding real outcome before showing completion.
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+
+Start at the V6 ribbon and welcome, continue through B01 and B05–B09, then verify E07–E08 corrections, H05 sources and G02–G03 floating return. Continue across every pending board, including failures and accessible fallback states.
 
 **[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Prioritize the B01 and B05–B09 conversation states, E07–E08 reminders, H05 research and G02–G03 floating handoff. Continue the full Android review matrix after those journeys.
 

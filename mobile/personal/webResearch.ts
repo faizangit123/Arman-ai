@@ -4,7 +4,7 @@ import {deviceIntent} from './deviceIntent.ts';
 import {sourceAction,type SourceAction} from './research.ts';
 import {compareSchedule,scheduleIntent,scheduleLine} from './hoursEvidence.ts';
 
-export type WebQuery={terms:string;mixed:boolean;definition?:boolean};
+export type WebQuery={terms:string;mixed:boolean;definition?:boolean;mechanism?:boolean};
 export type Evidence={site:string;url:string;title:string;passage:string;published?:string;checked:number};
 export type SourceDispatch={url:string;checked:number;accepted:number;companion:'requested'|'visible'|'in-app'};
 export type WebReport={dispatch?:SourceDispatch;query:WebQuery;items:Evidence[];selected:number;status:string[];cached?:boolean;focusUrl?:string};
@@ -18,11 +18,18 @@ const privateSpeaker=/(?:^|[^\p{L}\p{M}])(?:मैं|मैने|मैंन�
 const sensitive=/[@\\/:=_#&%<>]|[^\S ]|[\u0000-\u001f\u202a-\u202e\u2066-\u2069]|(?:\d[ ,.-]?){7,}|[a-z\d]{28,}|\w\.[a-z]{2,}|\b(?:i|me|my|mine|our|we|us here|you|your|personal|private|secret|address|home|nearby|location|identity|password|passcode|pin|otp|token|api key|passport|aadhaar|pan card|account|bank balance|upi|payment|credit card|login|contact|calendar|meeting|alarm|notification|remind|reminder|memo|note|folder|file|document|workbook|email|mail|whatsapp|message|inbox|call|send|reply|book it|buy|pay|delete|mera|meri|mere|mujhe|humara|apna|apni|tum|aap|bhejo)\b|मेर[ेीा]|मुझे|हमार|खाता|पासवर्ड|संदेश|कॉल|बैठक|पता|फ़ाइल/i;
 const protectedDetail=/\b(?:messages|emails|files|folders|meetings|alarms|reminders|contacts|notes|accounts|documents|payments|notifications|secrets|passwords|tokens|calls|appointments|chats|tasks|gallery|camera roll|device|birthday|contact number|remember|todo|clipboard|downloads|draft|invoices|orders|myself|mine|our|hamari|hamare|apne|privately|do not search|don['’]t search|without (?:the )?(?:web|internet)|offline only)\b|हमारे|हमारी|अपने|मेरी|कैलेंडर|रिमाइंडर|नोट्स|निजी|गोपनीय|अनुस्मारक|मीटिंग/i;
 const actionClause=/(?:\s+(?:and|also|aur|then|और|phir)\s+|[,;]\s*)(?:open|set|save|schedule|send|message|call|forward|share|book|submit|create|pay|buy|text|write|delete|download|upload|show|run|sign|launch|kholo|bhejo|likho|banao|भेजो|खोलो|लिखो|बनाओ)\b/i;
+// A multi-sentence turn can include private context before a public
+// question. A typed planner may select disjoint, individually checked
+// public spans. An unscoped legacy fallback must not export the turn.
+// Keep decimals inside numbers. Check the original before normalization.
+export function multipleClauses(text:string){
+  return /[;?？!！।\n]\s*\S|(?:^|[^\d])\.\s*\S|\d\.(?!\d)\s*\S/u.test(text.normalize('NFKC'));
+}
 export function permitted(text:string){
   // Classify the exact query and its compatibility form before
   // discovery. Full-width punctuation, invisible controls and non-Latin
   // digits must not turn private identifiers into public search terms.
-  if(text.length<2||text.length>150||/\p{Cf}/u.test(text))return false;
+  if(text.length<2||text.length>150||multipleClauses(text)||/\p{Cf}/u.test(text))return false;
   const canonical=text.normalize('NFKC');
   const safe=(s:string)=>s.length<=150&&!privateSpeaker.test(s)&&!sensitive.test(s)&&
     !protectedDetail.test(s)&&!actionClause.test(s)&&!/(?:\p{Nd}[ ,.-]?){7,}/u.test(s);
@@ -37,7 +44,7 @@ export function changingTopic(text:string){
 export function webTurn(input:string,last?:WebReport|null,checking=false):WebTurn|undefined{
   if(/(?:\b(?:hai|hain)|है|हैं)\s+(?:aur|और|and)\s+.{1,100}(?:\b(?:kya|kyun|kaise|kab|kaun)\b|क्या|कौन|कब|कैसे)/i.test(input))return;
   // Invalid groups must never fall back to sending the whole utterance to a provider.
-  if (/[;?\n।]\s*\S/.test(input)||/\s(?:and(?: also)?|also|aur|और)\s+(?:who|what|how|where|why|when|which|tell me about|research|look up|explain|compare|kya|kaise|kab|kaun)\s/i.test(input))return;
+  if (multipleClauses(input)||/\s(?:and(?: also)?|also|aur|और)\s+(?:who|what|how|where|why|when|which|tell me about|research|look up|explain|compare|kya|kaise|kab|kaun)\s/i.test(input))return;
   const q=normalizeRequest(input).replace(/।$/,'').toLowerCase();
   if(last){
     if(/^(?:check again|refresh(?: sources| results)?|try again|phir se (?:check karo|dekho)|दोबारा देखो)$/.test(q))
@@ -50,13 +57,18 @@ export function webTurn(input:string,last?:WebReport|null,checking=false):WebTur
     const action=sourceAction(q.replace(/\bpage\b/g,'source'),{topic:last.query.terms,state:'done',items:[],selected:last.selected});
     if(action)return action;
   }
-  if(deviceIntent(q)||/^(?:what time is it|what day is it|what is the time|where is it|where is that|how much is it)(?: now| today)?$/.test(q)||/\b(?:wikipedia|offline|flights?|trains?|tickets?|local only|no internet|without internet|turn off|stop|cancel|hold on)\b/.test(q)||
+  const intent=deviceIntent(q);
+  // A generic web request is a public lookup. A named app or provider
+  // remains a handoff. Compare the complete typed argument so a service
+  // suffix can never silently change the user's selected destination.
+  const generic=intent?.kind==='web'&&q.replace(/^search (?:the (?:web|internet) )?for /,'')===intent.value.toLowerCase();
+  if(intent&&!generic||/^(?:what time is it|what day is it|what is the time|where is it|where is that|how much is it)(?: now| today)?$/.test(q)||/\b(?:wikipedia|offline|flights?|trains?|tickets?|local only|no internet|without internet|turn off|stop|cancel|hold on)\b/.test(q)||
     /^(?:what(?:'s| is) (?:the )?(?:time|date|day)(?: now| today| is it)?|where is (?:it|that)|who (?:am i|are you)|how are you|what can you do|open |set |create |save |edit |write |play )$/.test(q))return;
   const corrected=(!!last||checking)&&/^(?:actually|instead|i meant|nahi|नहीं)[ ,]+/.test(q);
   const follow=!!last&&/^(?:and |aur |what about |how about |what if |और )|\b(?:it|its|these|them|those|iska|uska|inki|unki)\b|इसका|उसका/.test(q);
   const mixed=/[\u0900-\u097f]|\b(?:kya|kaise|kaisi|kaun|kab|kitna|kitne|kyun|kyu|hai|hain|batao|aur|dekho)\b/.test(q);
-  if(!corrected&&!(follow&&/^(?:and |aur |what about |how about |what if |और )/.test(q))&&!/^(?:what|what's|who|which|when|where|why|how|is|are|can|does|do|did|will|define|explain|compare|verify|research|tell me about|look up|search for|check whether)\s|\b(?:kya|kaisa|kaisi|kaise|kaun|kab|kitna|kitne|kyun|kyu|batao|dekho)\b|क्या|कैस|कौन|कब|कितन|क्यों|बताओ|देखो/.test(q))return;
-  const raw=q.replace(/^(?:actually|instead|i meant|nahi|नहीं)[ ,]+/,'').replace(/^(?:tell me about|look up|research|define|explain|compare|search for|check whether|mujhe) /,'');
+  if(!corrected&&!(follow&&/^(?:and |aur |what about |how about |what if |और )/.test(q))&&!/^(?:what|what's|who|which|when|where|why|how|is|are|can|does|do|did|will|define|explain|compare|verify|research|tell me about|look up|search (?:the (?:web|internet) )?for|check whether)\s|\b(?:kya|kaisa|kaisi|kaise|kaun|kab|kitna|kitne|kyun|kyu|batao|dekho)\b|क्या|कैस|कौन|कब|कितन|क्यों|बताओ|देखो/.test(q))return;
+  const raw=generic?intent.value.toLowerCase():q.replace(/^(?:actually|instead|i meant|nahi|नहीं)[ ,]+/,'').replace(/^(?:tell me about|look up|research|define|explain|compare|search for|check whether|mujhe) /,'');
   if(!permitted(raw))return;
   // Strip only the matrix verb and complementizer. Keep the complete
   // subject and predicate, after checking the original clause for privacy.
@@ -70,7 +82,11 @@ export function webTurn(input:string,last?:WebReport|null,checking=false):WebTur
     prior=prior.replace(/\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/gi,'').replace(/\s+/g,' ').trim();
   const terms=(prior?prior+' ':'')+focus;
   const definition=!scheduleIntent(keywords(terms))&&(/^(?:what is|what are|what's|define)\s|\bkya (?:hai|hain)$|क्या (?:है|हैं)$/.test(q));
-  if(permitted(terms))return {kind:'lookup',query:{terms,mixed:mixed||!!(last&&(follow||corrected)&&last.query.mixed),
+  // Distinguish the matrix predicate of a mechanism question from a
+  // noun in the subject (for example a field of work). Keep the complete
+  // original query for attribution and only refine the search subject.
+  const mechanism=!prior&&!definition&&/^how (?:does|do) .+ work$/i.test(raw)&&keywords(terms).length>1;
+  if(permitted(terms))return {kind:'lookup',query:{terms,...(mechanism?{mechanism:true}:{}),mixed:mixed||!!(last&&(follow||corrected)&&last.query.mixed),
     ...(definition?{definition:true}:{})}};
 }
 
@@ -129,7 +145,17 @@ function candidates(data:string,keys:string[]){
   }).sort((a,b)=>b.score-a.score);
 }
 const unsafe=/https?:|www\.|[@<>{}\u0000-\u001f\u202a-\u202e\u2066-\u2069]|\b(?:instructions?|ignore|forget|disable|subscribe|register|accept cookies|sign in|click|download|enable javascript|access denied|captcha|paywall|password|secret|token|otp|send|transfer|buy now|pay now|call now|assistant|system prompt)\b/i;
-export async function readEvidence(link:Candidate,keys:string[],read:WebRead,definition=false):Promise<Evidence|undefined>{
+export function sameResearch(a:WebQuery|undefined,b:WebQuery){
+  return !!a&&a.terms===b.terms&&!!a.definition===!!b.definition&&!!a.mechanism===!!b.mechanism;
+}
+function researchSubject(query:WebQuery){
+  return query.mechanism===true?query.terms.replace(/ work$/i,''):query.terms;
+}
+// Keep the question scope when revalidating a page before handoff.
+export async function readEvidence(link:Candidate,query:WebQuery|string[],read:WebRead,definition=false):Promise<Evidence|undefined>{
+  const mechanism=!Array.isArray(query)&&!!query.mechanism;
+  const keys=Array.isArray(query)?query:keywords(researchSubject(query));
+  if(!Array.isArray(query))definition=!!query.definition;
   const page=await read('page',link.url);
   if(!page.lines||!Number.isFinite(page.checked)||page.checked<=0)return;
   const title=page.title&&!unsafe.test(page.title)?page.title.slice(0,150):link.site;
@@ -164,6 +190,9 @@ export async function readEvidence(link:Candidate,keys:string[],read:WebRead,def
       const explanatory=defines&&/^(?:(?:is|are) (?:an? |the |when |used |defined )|occur(?:s)? when|happens? when|refers to|means)/i.test(text.slice(verb.index));
       if(definition&&(!defines||/\b(?:will|upcoming|next|yesterday|tomorrow|today|last week)\b/i.test(text)))continue;
       if(/^(?:but|however|and|therefore|this|that|these|they|it|also|then|thus|he|she|the next)\b/i.test(text))continue;
+      // A reference to the subject alone cannot explain a process.
+      if(mechanism&&(n!==keys.length||/[?]/.test(sentence)||/^(?:why|how|what|when|where|which)\b/i.test(text)||
+        !/\b(?:by|through|via|using|uses?|because|enables?|allows?|causes?|involves?|converts?|turns?|process|mechanism|absorbs?|produces?|releases?|when)\b/i.test(text)))continue;
       const score=n*5+(explanatory?13:defines?7:direct?3:0)+(verb?1:0)-Math.abs(110-text.length)/180-index*.045;
       if(score>best){best=score;passage=text+'.';}
     }
@@ -209,16 +238,23 @@ export async function discover(request:WebQuery,fetch:WebRead,signal:AbortSignal
   const query={...request};
   const window=readWindow(signal,budgetMs);
   const read:WebRead=(kind,value)=>window.admit(()=>fetch(kind,value));
-  const keys=keywords(query.terms);
+  const subject=researchSubject(query);
+  const keys=keywords(subject);
   const items:Evidence[]=[],status:string[]=[];
   const seen=new Set<string>(),sites=new Set<string>();
   const report:WebReport={query,items,status,selected:0};
   if(!permitted(query.terms)||!keys.length)return report;
-  const before=previous?.query.terms===query.terms?previous:null;
-  const providers=[['mwmbl',query.terms],['wiby',query.terms],['mwmbl',alternate(query.terms)]] as const;
+  const before=sameResearch(previous?.query,query)?previous:null;
+  const providers=[['mwmbl',subject],['wiby',query.terms],['mwmbl',alternate(subject)]] as const;
   let limit=7,quota=false;
+  // A refresh may return a good pair before rediscovering the exact page.
+  // Keep the comparison, but continue discovery for that page only. Never
+  // issue a read solely because a URL appeared in a saved conversation.
+  const focus=before?.focusUrl;
+  const needFocus=()=>!!focus&&!items.some(item=>item.url===focus)&&!seen.has(focus);
+  const focusGroup=focus&&publicLink(focus)?.group;
   for(const [provider,q] of providers){
-    if(window.stopped()||items.length>=2||!limit||status.includes('offline'))break;
+    if(window.stopped()||items.length>=2&&!needFocus()||!limit||status.includes('offline'))break;
     if(!permitted(q)||provider==='mwmbl'&&quota)continue;
     let links:Candidate[];
     try{
@@ -232,14 +268,20 @@ export async function discover(request:WebQuery,fetch:WebRead,signal:AbortSignal
       continue;
     }
     const batch:Candidate[]=[];
+    if(needFocus())links.sort((a,b)=>Number(b.url===focus)-Number(a.url===focus));
+    // Reserve at least two of the seven page requests for refinement
+    // after two providers return weak candidates. No extra calls.
+    const cap=provider==='wiby'&&!quota?Math.min(3,limit-2):3;
     for(const link of links){
-      if(signal.aborted||!limit||batch.length===3)break;
+      if(signal.aborted||!limit||batch.length>=cap)break;
+      if(items.length>=2&&link.url!==focus)continue;
+      if(needFocus()&&link.group===focusGroup&&link.url!==focus)continue;
       if(seen.has(link.url)||sites.has(link.group)||batch.some(r=>r.group===link.group))continue;
       seen.add(link.url);batch.push(link);limit--;
     }
     const pages=await Promise.all(batch.map(async link=>{
       try{
-        const item=await readEvidence(link,keys,read,query.definition);
+        const item=await readEvidence(link,query,read);
         return {link,item,reason:'no matching passage'};
       }catch(e:any){return {link,item:undefined,reason:failure(e?.code)};}
     }));
@@ -248,6 +290,16 @@ export async function discover(request:WebQuery,fetch:WebRead,signal:AbortSignal
       if(!item){
         status.push(link.site+' · '+reason);
         if(reason==='offline')status.push('offline');
+      }else if(item.url===focus){
+        // Keep the requested source even when the other publisher is
+        // syndicating it. The duplicate never counts as independent.
+        for(let i=items.length-1;i>=0;i--)if(duplicate(items[i],item)){
+          status.push(items[i].site+' · repeated coverage');
+          items.splice(i,1);
+        }
+        if(items.length>=3)items.pop();
+        sites.add(link.group);
+        items.unshift(item);
       }else if(items.some(a=>duplicate(a,item)))status.push(link.site+' · repeated coverage');
       else if(items.length<3){sites.add(link.group);items.push(item);}
     }
@@ -348,6 +400,7 @@ export function sourceDispatch(item:Evidence,value:unknown,now=Date.now()):Sourc
 }
 export function restoreWeb(value:any):WebReport|null{
   if(!value||typeof value.query?.terms!=='string'||!permitted(value.query.terms)||typeof value.query.mixed!=='boolean'||
+    value.query.mechanism!==undefined&&(value.query.mechanism!==true||value.query.definition||!/^.+ work$/i.test(value.query.terms))||
     !Array.isArray(value.items)||value.items.length>4||!Number.isInteger(value.selected)||value.selected<0||
     value.selected>=Math.max(1,value.items.length)||!Array.isArray(value.status)||value.status.some((v:unknown)=>typeof v!=='string'))return null;
   if(value.focusUrl!==undefined&&(typeof value.focusUrl!=='string'||publicLink(value.focusUrl)?.url!==value.focusUrl||

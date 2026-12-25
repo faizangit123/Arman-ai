@@ -1,6 +1,8 @@
 # Arman AI · V6 design and implementation
 
-**[Shared intelligence architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Use unseen spoken requests for visual acceptance. Keep board text illustrative and render responses from the current verified conversation.
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+
+Use the original approved art and native components. Render current personal context and task outcomes dynamically. Keep examples and demonstration text out of the production conversation.
 
 **[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Use the [Android review matrix](ANDROID_REVIEW.csv) with the [delivery plan](../../PLAN.md#next-android-delivery). Build the responsive native V6 surfaces from approved assets. Keep gallery examples out of the runtime.
 

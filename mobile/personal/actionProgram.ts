@@ -1,3 +1,4 @@
+import {noteArgument,groundedCall} from './deviceCall.ts';
 import type {DeviceCall} from './deviceCall';
 import type {Handoff} from './communication';
 import {communicationRequest} from './communication';
@@ -48,8 +49,8 @@ function instruction(text:string,index:number):Instruction|undefined{
     if((source==='contacts'&&!read[3])||(read[3]&&!['contacts','notes'].includes(source)))return;
     return {tool:'read',source,match:read[3]??'',tomorrow:/tomorrow/i.test(text)};
   }
-  const note=/^(?:remember|(?:make|write|save|take) a note (?:that|saying)|note down)\s+(.+)$/i.exec(text);
-  if(note)return {tool:'note',input:useText(note[1],index)};
+  const note=noteArgument(text);
+  if(note)return {tool:'note',input:useText(note,index)};
   const save=/^(?:save|keep|store|write down)\s+(.+?)(?: (?:as a note|in (?:my )?notes|to (?:my )?notes))?$/i.exec(text);
   if(index>0&&save&&reference.test(save[1]))return {tool:'note',input:{from:index-1}};
   const share=/^(email|text|sms|whatsapp)\s+(it|that|this|(?:that|this|the) (?:result|summary|note|schedule))\s+to\s+(.+)$/i.exec(text);
@@ -73,7 +74,10 @@ export async function compileProgram(parts:string[],interpret:(request:string)=>
   let model=false;
   for(const [index,text] of parts.entries()){
     let op=instruction(text,index);
-    if(!op){const call=await interpret(text);if(call){op=modelInstruction(call);model=true;}}
+    if(!op){const call=await interpret(text);if(call){
+      const verified=groundedCall(JSON.stringify({tool:call.kind,target:call.target,body:call.body}),text);
+      if(verified){op=modelInstruction(verified);model=true;}
+    }}
     if(!op)throw Error('I could not identify step '+(index+1)+' (“'+text+'”). No steps were started.');
     if((op.tool==='note'||op.tool==='review')&&'collect' in op.input&&steps.some(s=>s.instruction.tool!=='read'))
       throw Error('I can combine read results before saving or sharing. Which sources should I include?');

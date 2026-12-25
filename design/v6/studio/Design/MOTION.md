@@ -1,6 +1,8 @@
 # Motion, rig and physical direction
 
-**[Shared intelligence architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Animate actual listening, reasoning, authorized work and playback transitions. A rejected proposal or cancelled response cannot trigger a success cue.
+**[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+
+Let touch guide gaze and actual listening, reasoning, speech and task outcomes guide reactions. Cancel obsolete motion with its turn. Keep useful feedback when animation is reduced.
 
 **[Voice-first execution](../../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Preserve the opening ribbon and permitted gaze tracking. Align speech motion to real playback, stop cleanly and avoid animating hidden retries or stale turns.
 

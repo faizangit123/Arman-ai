@@ -112,6 +112,7 @@ def peak_mib(process):
 # Local archived controls, pinned separately from the model weights. Hash
 # the complete source set, including names, before and after an evaluation.
 CONTROL_DIGESTS = {
+    '4e417b3':'3b1dd5d921872067116648a37d88ab58ba4bbc3ceef98b2cba8abb8b83336c34',
     'af6a179':'dc4fffba31087e299fee875ea3aaed81614711d8858dd72ab547d4f6d126ae20',
     '847ffcd':'9c4212c744824470b007b9f3a531a53a5e0822f4a9a9f0e7c86e53919b7debaa',
     '47f0601':'beaa7d49a0fc4cc718b22516bab8a72f31a7936a7164ee6f3abd6be36c27e8dd',
@@ -149,10 +150,10 @@ def intervention_inputs(rows,tag):
 
 
 def run(tag,paired=False,confirm=None):
-    if confirm and (not paired or tag!='four' and confirm not in ('reason93','direct86','warm69','baseline80','language80')):
+    if confirm and (not paired or tag!='four' and confirm not in ('arch122','reason93','direct86','warm69','baseline80','language80')):
         raise ValueError('Use the pinned paired profile for confirmation')
     large = {'eight':21, 'ministral':16}
-    if tag in large and confirm!='reason93' or confirm=='reason93' and tag not in (*large,'four'):
+    if tag in large and confirm not in ('reason93','arch122') or confirm in ('reason93','arch122') and tag not in (*large,'four'):
         raise ValueError('Use only the pinned reasoning comparison')
     if tag=='light' and confirm!='direct86':
         raise ValueError('Only the fixed 86 paired profile is enabled for the additional model')
@@ -164,7 +165,7 @@ def run(tag,paired=False,confirm=None):
         raise RuntimeError('Isolated D profile required')
     root = Path('D:/AV7-build/cache/arman-candidates')
     artifact = root/name
-    prior_id = 'af6a179' if confirm in ('memory117','hold118') else '847ffcd' if confirm in ('delivery110','confirm113') else '47f0601' if confirm in ('reason93','answer98','guard103','guard104','voice105','spoken106','repair107') else 'c42dc9a' if confirm in ('direct86','direct86dev','focus90') else '80aa' if confirm in ('details83','recheck84') else '1ef7544' if confirm in ('baseline80','language80','detail82') else '2dd524a' if confirm in ('grounded76','followup77','repair78','bounded79') else '69aa' if confirm in ('listener70','listener71','listener72','regression73','anchor74') else 'c37b121' if confirm in ('transfer65','wording66','continuation67','spoken68','review69','warm69') else '61aa' if confirm in ('pilot62','pilot63') else '188f19c' if paired else '8bf5367'
+    prior_id = '4e417b3' if confirm in ('arch122','hold123','continuity134') else 'af6a179' if confirm in ('memory117','hold118') else '847ffcd' if confirm in ('delivery110','confirm113') else '47f0601' if confirm in ('reason93','answer98','guard103','guard104','voice105','spoken106','repair107') else 'c42dc9a' if confirm in ('direct86','direct86dev','focus90') else '80aa' if confirm in ('details83','recheck84') else '1ef7544' if confirm in ('baseline80','language80','detail82') else '2dd524a' if confirm in ('grounded76','followup77','repair78','bounded79') else '69aa' if confirm in ('listener70','listener71','listener72','regression73','anchor74') else 'c37b121' if confirm in ('transfer65','wording66','continuation67','spoken68','review69','warm69') else '61aa' if confirm in ('pilot62','pilot63') else '188f19c' if paired else '8bf5367'
     prior = scratch/('arman-frozen-'+prior_id)
     if paired and control_digest(prior)!=CONTROL_DIGESTS[prior_id]:
         raise RuntimeError('Unmatched frozen application sources')
@@ -177,8 +178,8 @@ def run(tag,paired=False,confirm=None):
     directory = panel if tag=='four' else panel.with_name(panel.name+'-'+tag)
     adapter=Path(__file__).with_name('ministralTransport.mjs')
     if tag=='ministral':
-        directory=directory.with_name(directory.name+'-native')
-        if hashlib.sha256(adapter.read_text(encoding='utf8').encode()).hexdigest()!='7232ba03e69656dc3384513e3d7a14b0b27479ea34e290f1ee85d904fd6dbff0':
+        directory=directory.with_name(directory.name+('-native-alternating' if confirm=='arch122' else '-native'))
+        if hashlib.sha256(adapter.read_text(encoding='utf8').encode()).hexdigest()!='af27fea97dc6eb298e80b9f40b07653a8e45cc4a3d2ca81a13dea8ef545bebe8':
             raise ValueError('Unexpected transport adapter')
     if directory.exists():
         raise FileExistsError('Existing comparison. Inspect the prior report or partial log before a new run.')
@@ -186,6 +187,14 @@ def run(tag,paired=False,confirm=None):
     if paired:
         for filename in ('spokenPlans.mjs','fluencyHoldout.mjs','safetyHoldout.mjs','reasoningCases.mjs','reasoningFollowup.mjs','pairedCases.mjs','confirmationCases.mjs','holdoutCases.mjs','mixedCases.mjs','registerCases.mjs','transferCases.mjs','wordingCases.mjs','continuationCases.mjs','spokenCases.mjs','listenerCases.mjs','confirmation71.mjs','listenerFollowup.mjs','groundedCases.mjs','groundedFollowup.mjs','languageCases.mjs','detailCases.mjs','directCases.mjs','pairedDialogue.mjs','dialogueAudit.mjs','meaningAudit.mjs','probeOutcomes.mjs'):
             sources[filename]=hashlib.sha256(Path(__file__).with_name(filename).read_bytes()).hexdigest()
+    if confirm=='continuity134':
+        sources['continuity134.mjs']=hashlib.sha256(Path(__file__).with_name('continuity134.mjs').read_bytes()).hexdigest()
+        if sources['continuity134.mjs']!='ae799f8260635eb710409d17e4bd78782bebc260c27f7737699c5ea3b5d0e6ff':
+            raise ValueError('Changed continuity sample')
+    if confirm in ('arch122','hold123'):
+        sources['architecture122.mjs']=hashlib.sha256(Path(__file__).with_name('architecture122.mjs').read_bytes()).hexdigest()
+        if sources['architecture122.mjs']!='9cbeda3a2f25894a638387784d4ba5f6f4953d7829102a0e3ef486786b8b1291':
+            raise ValueError('Changed architecture control')
     if confirm in ('memory117','hold118'):
         sources['memory117.mjs']=hashlib.sha256(Path(__file__).with_name('memory117.mjs').read_bytes()).hexdigest()
         if sources['memory117.mjs']!='518444375b6f23bbd477b2b25d07a836f4e132cdf007e87f6b567a6625c83347':
@@ -266,7 +275,7 @@ def run(tag,paired=False,confirm=None):
     result = dict(frozen=prior_id, frozen_sha256=CONTROL_DIGESTS.get(prior_id), model=tag, weights=pin, integrity_ms=integrity, source_sha256=sources,
                   format=info, runtime_sha256=hashlib.sha256(runner.read_bytes()).hexdigest(),
                   loader='default' if tag in large else 'buffered', gpu_layers=large.get(tag,99), android_audio='unverified')
-    if confirm in ('reason93','direct86','warm69','baseline80','language80') and control and control.get('runtime_sha256')!=result['runtime_sha256']:
+    if confirm in ('arch122','reason93','direct86','warm69','baseline80','language80') and control and control.get('runtime_sha256')!=result['runtime_sha256']:
         raise ValueError('Changed runtime')
     with (directory/'worker.log').open('x') as log:
         start = time.monotonic()
@@ -292,7 +301,7 @@ def run(tag,paired=False,confirm=None):
                 # The native runtime removes a single final LF following
                 # endfor. Require the original SHA after restoring only
                 # that byte. No broad whitespace or template rewrites.
-                result['transport_sha256']='7232ba03e69656dc3384513e3d7a14b0b27479ea34e290f1ee85d904fd6dbff0'
+                result['transport_sha256']='af27fea97dc6eb298e80b9f40b07653a8e45cc4a3d2ca81a13dea8ef545bebe8'
                 result['served_template_sha256']=hashlib.sha256(template.encode()).hexdigest()
                 result['history_format']='consecutive user texts joined with two newlines'
                 if result['served_template_sha256']=='54d75870b562f77f1cb0fc11164477fe1fd17628a4227b4e302335cfc3b2ef8b':
@@ -349,7 +358,7 @@ def run(tag,paired=False,confirm=None):
                 result['regression_only']=True
                 if any(row['order']!=['current'] or set(row['dialogue'])!={'current'} or 'raw' in row for row in sessions):
                     raise ValueError('Unexpected repair arms')
-            expected={'memory117':(8,8),'hold118':(5,5),'confirm113':(5,5),'delivery110':(10,10),'repair107':(5,5),'spoken106':(5,5),'voice105':(8,8),'guard104':(8,8),'guard103':(8,8),'answer98':(6,6),'reason93':(15,15),'focus90':(6,6),'direct86':(15,15),'direct86dev':(4,4),'recheck84':(6,6),'details83':(6,6),'detail82':(6,6),'baseline80':(6,6),'language80':(9,9),'bounded79':(4,4),'repair78':(6,6),'followup77':(8,8),'grounded76':(11,12),'anchor74':(3,4),'regression73':(4,4),'listener72':(5,5),'listener71':(5,5),'listener70':(6,7),'warm69':(0,0),'review69':(0,0),'spoken68':(5,5),'continuation67':(5,5),'wording66':(5,5),'transfer65':(9,10)}.get(confirm,(4,4) if confirm else (8,10))
+            expected={'continuity134':(5,5),'arch122':(8,8),'hold123':(4,4),'memory117':(8,8),'hold118':(5,5),'confirm113':(5,5),'delivery110':(10,10),'repair107':(5,5),'spoken106':(5,5),'voice105':(8,8),'guard104':(8,8),'guard103':(8,8),'answer98':(6,6),'reason93':(15,15),'focus90':(6,6),'direct86':(15,15),'direct86dev':(4,4),'recheck84':(6,6),'details83':(6,6),'detail82':(6,6),'baseline80':(6,6),'language80':(9,9),'bounded79':(4,4),'repair78':(6,6),'followup77':(8,8),'grounded76':(11,12),'anchor74':(3,4),'regression73':(4,4),'listener72':(5,5),'listener71':(5,5),'listener70':(6,7),'warm69':(0,0),'review69':(0,0),'spoken68':(5,5),'continuation67':(5,5),'wording66':(5,5),'transfer65':(9,10)}.get(confirm,(4,4) if confirm else (8,10))
             if paired and (len(sessions),sum(len(s['dialogue']['current'] if confirm in ('regression73','anchor74','repair78','bounded79','detail82','recheck84','focus90','repair107') else s['raw']) for s in sessions))!=expected:
                 raise RuntimeError('Incomplete paired trial')
             if control is not None and len(sessions)!=len(control['outputs']):
@@ -395,6 +404,9 @@ if __name__=='__main__':
     panel.add_argument('--focus-review', dest='confirm', action='store_const', const='focus90')
     panel.add_argument('--reasoning-followup', dest='confirm', action='store_const', const='answer98')
     panel.add_argument('--spoken-repair', dest='confirm', action='store_const', const='repair107')
+    panel.add_argument('--continuity134', dest='confirm', action='store_const', const='continuity134')
+    panel.add_argument('--arch122', dest='confirm', action='store_const', const='arch122')
+    panel.add_argument('--hold123', dest='confirm', action='store_const', const='hold123')
     panel.add_argument('--memory117', dest='confirm', action='store_const', const='memory117')
     panel.add_argument('--hold118', dest='confirm', action='store_const', const='hold118')
     panel.add_argument('--voice-confirmation', dest='confirm', action='store_const', const='confirm113')

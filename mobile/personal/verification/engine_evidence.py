@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import re
 
-MODELS = {'SmolLM2 360M', 'SmolLM2 1.7B', 'Qwen2.5 0.5B', 'Qwen3 1.7B', 'Qwen3 4B'}
+MODELS = {'SmolLM2 360M', 'SmolLM2 1.7B', 'Qwen2.5 0.5B', 'Qwen3 1.7B', 'Qwen3 4B', 'Qwen3 8B'}
 
 
 @dataclass(frozen=True)

@@ -4,7 +4,7 @@ import {Action} from './AssistantUI';
 import {d} from './Dashboard';
 import {PhoneTrial} from './PhoneTrialPanel';
 import {listeningHistory,requestAudition,discardAudition,reviewAudio,phoneState,choosePhoneModel,setSaver,allowQualification,qualificationEnabled,qualificationStatus} from './onDevice';
-import {catalogue,upgrade,model,admissible,headroom,type Mode} from './adaptive';
+import {trialOnly,catalogue,upgrade,model,admissible,headroom,type Mode} from './adaptive';
 
 const native=NativeModules.ArmanOnDevice;
 const mb=(v:number)=>Math.ceil(v/1000000)+' MB';
@@ -20,10 +20,14 @@ export function PhoneModelPanel(){
     return ()=>{current=false;};
   },[info,exercise]);
   const [trialActive,setTrialActive]=useState(false);
-  const [metered,allow]=useState(false),[remove,confirm]=useState<Mode>();
+  const [carrierConsent,allow]=useState<string>(),[remove,confirm]=useState<Mode>();
   const [sources,showSources]=useState(false);
   const mounted=useRef(true);
   const [calibrate,enable]=useState(true),[comparison,display]=useState('');
+  useEffect(()=>{
+    if(!carrierConsent)return;
+    if(!info?.d.metered||upgrade(info.d)?.[6]!==carrierConsent)allow(undefined);
+  },[info,carrierConsent]);
   async function refresh(){
     try{
       const [state,enabled,status]=await Promise.all([phoneState(),qualificationEnabled(),qualificationStatus()]);
@@ -36,7 +40,7 @@ export function PhoneModelPanel(){
     void refresh();
     const sub=AppState.addEventListener('change',state=>{
       if(state==='active')void refresh();
-      else if(state==='background'){native.pauseModelDownload();allow(false);}
+      else if(state==='background'){native.pauseModelDownload();allow(undefined);}
     });
     return ()=>{mounted.current=false;sub.remove();native.pauseModelDownload();};
   },[]);
@@ -50,13 +54,17 @@ export function PhoneModelPanel(){
     lock(true);tell('');confirm(undefined);
     try{await action();if(mounted.current)tell(report);}
     catch(e){if(mounted.current)tell(e instanceof Error?e.message:'Model change failed.');}
-    finally{if(mounted.current){lock(false);allow(false);void refresh();}}
+    finally{if(mounted.current){lock(false);allow(undefined);void refresh();}}
   }
   const choose=(id:Mode)=>void apply(()=>choosePhoneModel(id),'Local preference saved.');
   if(!info)return <Text style={d.muted}>{message||'Checking local models…'}</Text>;
   const {mode,loaded,limits,reason,d:device,saver}=info;
   const disabled=changing||trialActive||device.busy;
   const offer=upgrade(device);
+  // A change of candidate, network or app session cannot inherit
+  // permission to use mobile data from an earlier transfer.
+  const metered=!!offer&&device.metered&&carrierConsent===offer[6];
+  const remainingBytes=offer?Math.max(0,offer[5]-device.bytes):0;
   const mark=(id:Mode)=>mode===id?' · Selected':'';
   const selected=loaded?model(loaded)[1]:'Idle';
   return <View style={{gap:10}}>
@@ -100,7 +108,7 @@ export function PhoneModelPanel(){
       onPress={()=>void apply(()=>allowQualification(!calibrate),calibrate?'Paused':'Enabled')}/>
     <Text style={d.muted}>{reason}{'\n'}CPU · {device.cores} cores · {Math.floor(headroom(device))} MiB headroom
       {loaded&&limits?' · '+limits.threads+' threads · '+limits.ctx+' context':''}</Text>
-    <Text style={d.muted}>All five catalogue entries use Apache 2.0. Model details and notices are available from the publishers.</Text>
+    <Text style={d.muted}>All catalogue entries use Apache 2.0. Model details and notices are available from the publishers.</Text>
     <Action title="Model sources and licenses" onPress={()=>showSources(!sources)}/>
     {sources&&catalogue.map(([id,name,repo,revision])=><Action key={id} title={name+' · Hugging Face'}
       onPress={()=>void Linking.openURL('https://huggingface.co/'+repo+'/tree/'+revision).catch(()=>tell('Could not open the model source.'))}/>)}
@@ -116,6 +124,7 @@ export function PhoneModelPanel(){
       return <View key={id} style={{gap:6}}>
         {blocked?<Action title={'Clear failed check for '+name} disabled={disabled}
           onPress={()=>void apply(()=>choosePhoneModel(id,'retry'),'Ready for a manual retry.')}/>:
+        installed&&trialOnly(id)?<Text style={d.muted}>{name} · Installed for Automatic checks. Each task and language needs measured gains. Voice needs a listening review.</Text>:
         installed&&<Action title={name+mark(id)+(admissible(id,device)?'':' · limited by device conditions')}
           disabled={disabled||!admissible(id,device)} onPress={()=>choose(id)}/>}
         <Action title={remove===id?'Confirm removal of '+name:'Remove '+name} disabled={disabled}
@@ -125,12 +134,12 @@ export function PhoneModelPanel(){
     <Text style={d.muted}>Downloads require a tap. Automatic uses installed models with qualifying local checks. Chat and voice need their own evidence. Keep SmolLM2 available offline.</Text>
     {offer&&<View style={{gap:6}}>
       <Text style={d.label}>{offer[1]} · {offer[0]==='mid'?'Q8_0':'Q4_K_M'} · Apache 2.0</Text>
-      <Text style={d.muted}>Optional planning trial for more accurate answers. Benefit unverified. From Hugging Face · {mb(device.bytes)} of {mb(offer[5])}. Keep {mb(offer[5]+600000000)} free before starting. Leaving pauses the download.</Text>
+      <Text style={d.muted}>{trialOnly(offer[0])?'Experimental model for Automatic checks. Manual activation is unavailable.':'Optional local model trial.'} Benefit unverified. From Hugging Face · {mb(device.bytes)} of {mb(offer[5])}. Keep {mb(remainingBytes+600000000)} free for the remaining transfer and setup. Leaving pauses the download.</Text>
       {device.busy?<Action title="Pause transfer" onPress={()=>native.pauseModelDownload()}/>:
-        device.metered&&!metered?<Action title="Allow carrier data once · charges may apply" disabled={disabled} onPress={()=>allow(true)}/>:
+        device.metered&&!metered?<Action title="Allow carrier data once · charges may apply" disabled={disabled} onPress={()=>allow(offer[6])}/>:
         <Action title={(device.bytes?'Resume ':'Download ')+offer[1]+(metered?' · metered allowed':' · unmetered only')}
-          disabled={disabled||!admissible(offer[0],device)}
-          onPress={()=>void apply(()=>native.downloadModel(offer[0],metered),'File verified. Select it for an offline inference check.')}/>}
+          disabled={disabled||!admissible(offer[0],device)||device.free<=remainingBytes+600000000}
+          onPress={()=>void apply(()=>native.downloadModel(offer[0],metered),trialOnly(offer[0])?'File verified. Use Automatic and run the on-phone comparison.':'File verified. Select it for an offline inference check.')}/>}
     </View>}
     <PhoneTrial disabled={changing||device.busy} active={v=>{setTrialActive(v);if(!v)void refresh();}}/>
     <Action title="Check phone again" disabled={disabled} onPress={()=>void refresh()}/>

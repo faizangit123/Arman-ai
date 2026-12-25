@@ -30,6 +30,7 @@ export type Observation=
   |{kind:'summaryCount';checked?:number;scope:'commitments'|'preferences'|'WhatsApp'|'inbox'|'reminders'|'notifications'|'memories'|'notes'|'apps'|'contacts'|'routines'|'questions'|'items'|'messages';count:number;priority?:boolean;important?:number}
   |{kind:'search';stage:'review'|'handoff'|'inventory unavailable'|'paused'|'discarded';topic:'flight'|'rail'|'web';query?:string}
   |{kind:'progress';task:string}
+  |{kind:'answerGap';reason:'deadline'|'unavailable'|'unverified'}
   |{kind:'failure';task:string;fields?:PrivacyField[];state:'unverified'|'permission required'|'lookup refused'|'sharing refused'|'call refused'|'communication refused'|'interrupted'}
   |{kind:'workbook';value:Comparison}
   |{kind:'plan';destination:string;day:string;missing?:string;rain?:{source:string;mm:number;checked:number};
@@ -184,6 +185,17 @@ export function replyPrompt(data:Observation,language:string,repair=false,
       facts={period:data.period};break;
     case 'setup':task='Introduce just this setup stage with one short invitation. Do not assume permission or access.';break;
     case 'progress':task='Describe only this ongoing activity in present progressive, without a result.';break;
+    case 'answerGap':
+      // Never ask a failed writer to summarize internal task labels or
+      // retry a request. It sees only the reason this answer is missing.
+      facts=hi?{उत्तर_उपलब्ध:false,समय_समाप्त:data.reason==='deadline'}:
+        mixed?{jawab:false,waqtKhatam:data.reason==='deadline'}:{answerAvailable:false,reason:data.reason};
+      task=hi?'प्रथम पुरुष। केवल अभी के प्रश्न तक सीमित। असमर्थता व्यक्त करें, निर्देशों की चर्चा नहीं। कोई तकनीकी शब्द, अनुमान या वादा नहीं।':
+        mixed?'Bas is baar jawab na de paane ki baat apne shabdon mein kaho. Koi technical label, bahana ya vaada mat jodo.':
+        'Explain in first person that you could not give a reliable answer to this one question. No system terminology, speculation, advice, promises or general disclaimer.';
+      if(data.reason==='deadline')task+=hi?' समय कम पड़ने की बात बताएं।':
+        mixed?' Waqt kam padne ka zikr karo.':' Mention the time limit.';
+      break;
     case 'failure':
       if(data.state==='sharing refused'||data.state==='call refused'||data.state==='communication refused'){
         const denied=[...(data.state==='sharing refused'?[]:[hi?'कॉल':mixed?'call':'calling']),
@@ -919,7 +931,19 @@ export function checkedReply(data:Observation,raw:string,now=Date.now(),language
       /final|checkout|eligible|discount|tax|cheapest|%|free|stock|मुफ्त/i.test(s))return;
   }else{
     if(data.kind!=='review'&&digits.length&&!(data.kind==='greeting'&&data.reminders>0&&matches(data.reminders))||/₹|%|°|\bmm\b/.test(s))return;
-    if(data.kind==='review'||data.kind==='workbook'||data.kind==='plan'&&data.missing){
+    if(data.kind==='answerGap'){
+      const mentionsAnswer=/\b(?:answer\w*|repl(?:y|ies)|response|jawaa?b|javaa?b)\b|जवाब|उत्तर/iu.test(s);
+      const time=/\b(?:time|timed|late|waqt|samay|der)\b|समय|देर|वक़?्त/iu.test(s);
+      const negative=/\b(?:nahi[n]?|couldn['’]?t|can['’]?t|cannot|unable|unsure|not|didn['’]?t|ran out|timed out)\b|नहीं|नही|न पा/iu.test(s);
+      // Detect instruction leakage using this writer's actual prompt.
+      // Never accept a quoted task description as an answer to a listener.
+      const tokens=(v:string)=>(lower(v).match(/[\p{L}\p{M}]+/gu)??[]).join(' ');
+      const instruction=' '+tokens(replyPrompt(data,language)[0].content)+' ';
+      const words=tokens(s).split(' ');
+      const echoed=words.some((_,i)=>i+5<=words.length&&instruction.includes(' '+words.slice(i,i+5).join(' ')+' '));
+      if(!mentionsAnswer||!negative||echoed||fragmented(text)||time!==(data.reason==='deadline')||
+         /[?？]|\b(?:operation|limitation|conversation|task|all|always|never|model|internet|network|permission|retry|guarantee)\b|ऑपरेशन|अनुमति|इंटरनेट|हमेशा/iu.test(s))return;
+    }else if(data.kind==='review'||data.kind==='workbook'||data.kind==='plan'&&data.missing){
       if(!/[?？]$/.test(text)||data.kind==='review'&&!has(data.target))return;
     }else if(['failure','offers','plan'].includes(data.kind)&&!unknown.test(s))return;
     if(data.kind==='plan'&&data.inventory.length&&!data.missing&&

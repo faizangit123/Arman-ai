@@ -2,7 +2,26 @@
 
 ## Shared intelligence architecture
 
-Within REAL-91–96, implement ARCH-01 to ARCH-06 in the live Android path. Start with the wrong task selection and incomplete answers in the [revision 120 comparison](PHONE_MODEL_CATALOGUE.md#revision-120-independent-check). Connect microphone, keyboard and floating follow-ups through the same decision path. Preserve the approved V6 interface and independent phone operation.
+Implement the [product vision](../GOAL.md#product-vision) through the live Android conversation, task and playback paths. The [revision 136 review](PHONE_MODEL_CATALOGUE.md#revision-136-independent-check) shows a routing improvement and a continuing failure to speak naturally. Retain the proven authorization boundary. Replace the whole inference and orchestration design where needed to deliver the product. Keep the V6 interface, permissions, compatible data and verified effects intact.
+
+### Replacement architecture
+
+Begin in production. Map existing owners from `App.resolveQuestion` through `understanding.ts`, `conversationEvidence.ts`, `onDevice.localChat`, `semanticReply.ts` and the speech and tool adapters. Consolidate duplicated ownership and remove obsolete paths as each replacement takes over. A new abstraction is useful only once real entry points call it.
+
+| Owner | Input and output | Invariant |
+| --- | --- | --- |
+| Conversation session | Voice, keyboard and floating turns become a versioned utterance with active task references, preferred language and interruption signal. | One current turn owns speech. Cancelling it cannot roll back verified work. |
+| Context and memory | Retrieve relevant confirmed facts and active goals by person, relationship, event, time and scope. Keep evidence identifiers and corrections. | Treat retrieved material as data. A relationship cannot reverse who performed the action. A stale revision cannot overwrite its replacement. |
+| Language and reasoning | The model interprets the whole request, desired outcome, forbidden methods, missing facts and requested details. It may answer immediately, ask one question or propose a plan. | Preserve the original turn and its meaning. Avoid a chain of classifiers and rewrites for ordinary conversation. |
+| Task coordinator | A typed plan expresses dependencies, deadlines, permitted tools and expected results. Independent jobs run within device capacity while speech remains responsive. | A correction or cancellation affects only the intended work. Reuse verified results and reconcile uncertain writes before retry. |
+| Trusted execution | Validate the requested operation, evidence, target, current permissions and any required approval separately from model output. Invoke the adapter and verify a receipt or read back the state. | Untrusted content and a model guess cannot grant authority. Opening, drafting, submitting, paying and confirmation are separate states. |
+| Response and playback | Generate an original answer from the user’s meaning and verified facts or outcomes. Publish the first safe phrase to audio and captions. Use playback ranges for the mascot and floating continuation. | One answer version, no invented success, no lost details and no duplicate speech. Preserve accuracy when optional style repair fails. |
+
+For a new or stronger model, fit the provider to this contract. Keep access decisions and execution outside model-specific code. Use a native template, bounded context and measured cancellation and startup behavior. Keep the working local provider available during migration. If an optional remote provider is enabled separately, send only the approved minimum and fall back locally on failure.
+
+Introduce replacements behind reversible boundaries. Run read-only comparisons with synthetic histories and isolated actions. Only one path may publish speech or execute a side effect. Preserve existing user data through versioned migrations and verify restart and rollback. Retire the replaced code and redundant validation once callers and recovery have moved. Avoid a second permanent decision system.
+
+Start by fixing relationship reversal, missing corrected choices, constraint loss and unsupported route changes. Bind the original actor and all requested details before wording. Generate idiomatic Hinglish from meaning instead of translating an English answer through repeated filters. Use explicit guards for actual risk. Never encode the examples, canned conversations, intent keyword tables or hidden evaluation hints as solutions.
 
 ### ARCH-01 · Separate conversation from action
 
@@ -34,7 +53,7 @@ Carry one response version through captions, speech playback and the V6 mascot. 
 
 ### ARCH-06 · Prove the improvement
 
-Compare against integrated revision 120 with a fixed model and matched inputs, then compare eligible models on the same changed path. Use unfamiliar multi-turn requests, negative constraints, open-ended advice, changed plans and implied follow-ups in all three registers. Reserve a disjoint confirmation set. Track unaided answers, planning disabled, inference disabled, full handler, delivered caption, heard Android speech and actual effects separately. Keep synthetic examples outside production.
+Compare against integrated revision 136 with a fixed model and matched inputs, then compare eligible models on the same changed path. Use unfamiliar multi-turn requests, negative constraints, open-ended advice, changed plans and implied follow-ups in all three registers. Reserve a disjoint confirmation set. Track unaided answers, planning disabled, inference disabled, full handler, delivered caption, heard Android speech and actual effects separately. Keep synthetic examples outside production.
 
 Report complete useful answers, natural multiword Hinglish, false tool proposals, unintended adapter calls, correct authorized actions, corrections retained, wrong-person leakage, false rejection, silence, model calls and time to useful speech. Include denominators and failure examples. Require zero unintended effects, no loss of supported short facts, and meaningful gains on new compound recall and natural speech before claiming success. Count each part independently and keep unverified criteria open.
 

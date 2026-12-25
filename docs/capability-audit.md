@@ -1,6 +1,19 @@
 # Arman capability summary
 
-**[Shared intelligence architecture](INTELLIGENCE.md#shared-intelligence-architecture)** For each capability pair an intended request with a nearby conversational question. Record proposed tool, authorization, actual invocation and verified outcome. Track unanswered or incomplete questions separately.
+**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture)
+
+Track the breadth of the assistant through the evidence matrix below. Test each capability alongside a nearby conversational request that must have no external effect.
+
+## Evidence for VISION-08
+
+Open targets for implementation. For each, link the actual entry point, authorization, outcome evidence, spoken response, failure recovery and any unsupported variant. Retain the detailed capability records below.
+
+- [ ] Files and office work. Find a provider folder, create one with authority, edit a spreadsheet cell or formula, preserve other content, export a supported document and reopen the saved file. Track Word, Excel, PDF and presentation support separately.
+- [ ] Device and communication. Launch the correct supported app, retain voice context and handle denial. Verify a scoped WhatsApp, message or email reply with isolated recipients and provider evidence. Include opt-out and duplicate prevention.
+- [ ] Personal productivity. Reconcile a calendar conflict, a corrected reminder after restart, a project change and an authorized time block. Verify affected records independently.
+- [ ] Learning and creativity. Answer an unfamiliar question, adapt the explanation to the learner, refine a draft after feedback and save a usable artifact when requested.
+- [ ] Proactive help. Demonstrate an enabled monitoring rule, a meaningful change, quiet hours, deduplicated notification, pause, revocation and honest reporting of Android background limits.
+- [ ] Combined use. Preserve separate progress and evidence across a live comparison, a file task and a delegated reply while receiving a spoken correction.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Link each capability to the production entry point, V6 screen, verified effect and spoken outcome. Distinguish implementation, simulation, device observation and remaining gaps. Report losses and silent turns alongside successes.
 

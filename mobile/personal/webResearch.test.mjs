@@ -253,3 +253,81 @@ test('a question about the speaker stays local even without a model decision',()
   for(const turn of ['What is the main cause of tides?', 'रात में फूल क्यों खिलते हैं?', 'Gravity kaise kaam karti hai?'])
     assert.equal(webTurn(turn)?.kind,'lookup',turn);
 });
+
+test('a refreshed pair does not stop discovery of the original focused page on a later provider',async()=>{
+  const chosen={...await pair(),selected:1,focusUrl:two};
+  const other='https://independent.example/thermal';
+  const substitute='https://newsite.edu/different';
+  const fetched=[];
+  const again=await discover(query,async(kind,url)=>{
+    if(kind==='mwmbl')return links(substitute,one,other);
+    if(kind==='wiby')return links(other,two);
+    fetched.push(url);
+    return url===two?b:url===one?a:page('Thermal inertia describes how slowly a rock warms up in the sunlight.');
+  },signal(),chosen);
+  assert.deepEqual(fetched,[one,other,two]);
+  assert.equal(again.items[again.selected].url,two);
+  assert.equal(pageComparison(again).first.url,two);
+  assert.equal(again.dispatch,undefined);
+});
+test('refinement still has two independent page slots when the first two searches are noisy',async()=>{
+  let calls=0;
+  const report=await discover(query,async(kind,url)=>{
+    if(kind==='page'){calls++;return url===one?a:url===two?b:page('No matching result.');}
+    if(kind==='mwmbl'&&url!==query.terms)return links(one,two);
+    return links(...[1,2,3].map(i=>'https://'+kind+i+'.example/entry'));
+  },signal());
+  assert.equal(calls,7);
+  assert.ok(pageComparison(report));
+});
+
+test('ordinary web intent runs discovery and keeps named provider handoffs distinct',()=>{
+  for(const lead of ['Search for','Search the web for','Search the internet for']){
+    assert.equal(webTurn(lead+' volcanic glass')?.query.terms,'volcanic glass');
+    assert.equal(webTurn(lead+' my contact details'),undefined);
+  }
+  for(const q of ['Search for music on YouTube','Google volcanic glass','Search Google for volcanic glass',
+    'Search for a hotel on Google Maps','Search for geysers on Google'])
+    assert.equal(webTurn(q),undefined,q);
+});
+
+test('a background statement cannot hitch a ride on an inferred public question',async()=>{
+  for(const text of [
+    'Mez par papers pankhe se udte hain. Fan band kiye bina inhe kaise sambhalun?',
+    'Shift starts at 8. How can traffic be avoided?',
+    'शाम को निकलना है। मौसम कैसा रहेगा?',
+    'The door sticks！What can help?',
+  ]){
+    assert.equal(webTurn(text),undefined);
+    const requests=[];
+    await discover({terms:text,mixed:false},async(...args)=>{requests.push(args);return {};},signal());
+    assert.deepEqual(requests,[]);
+  }
+  assert.equal(webTurn('How does a 3.5 mm jack work?').kind,'lookup');
+});
+
+test('a mechanism question preserves its scope and needs a process involving the complete subject',async()=>{
+  const request=webTurn('How do heat pumps work?').query;
+  assert.equal(request.terms,'heat pumps work');
+  assert.equal(request.mechanism,true);
+  assert.equal(webTurn('What is social work?').query.mechanism,undefined);
+  const searches=[];
+  const result=await discover(request,async(kind,url)=>{
+    if(kind!=='page'){searches.push(url);return url==='heat pumps facts'?links(one,two):links();}
+    return {title:'Heat pumps',checked:Date.now(),lines:[
+      'Heat pumps won a design award last winter.',
+      'Pumps cool the room by moving cold water.',
+      'How do heat pumps work in cold weather?',
+      url===one?'Heat pumps heat homes by moving energy from the outside air.':
+        'A heat pump uses electricity to circulate a refrigerant across a compressor.'
+    ]};
+  },signal());
+  assert.deepEqual(searches,['heat pumps','heat pumps work','heat pumps facts']);
+  assert.equal(result.items.length,2);
+  assert.match(result.items[0].passage,/energy/);
+  assert.match(result.items[1].passage,/refrigerant/);
+  assert.equal(restoreWeb(result).query.mechanism,true);
+  assert.equal(restoreWeb({...result,query:{...request,definition:true}}),null);
+  const changed=await discover({...request,mechanism:undefined},async()=>links(),signal(),result);
+  assert.equal(changed.items.length,0);
+});

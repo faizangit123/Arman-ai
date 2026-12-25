@@ -92,6 +92,7 @@ class WebObservation:
     refinement: str = ""
     providers: set[str] = field(default_factory=set)
     provider_status: dict[str, list[str]] = field(default_factory=dict)
+    mechanism: bool = False
     marker: bool = False
     unavailable: bool = False
     citations: set[str] = field(default_factory=set)
@@ -163,7 +164,9 @@ class WebObservation:
 
     def _frame(self, labels):
         visible = "\n".join(labels)
-        current = "web sources · " + self.subject
+        # Match the entire normalized question in the route. The cited
+        # text must name the subject but need not repeat the question verb.
+        current = "web sources · " + self.subject + (" work" if self.mechanism else "")
         if self.refinement:
             current += ' ' + self.refinement
         if "Stop checking sources" in visible or "Finding public sources" in visible:
@@ -271,6 +274,7 @@ class WebObservation:
     def report(self, entry="typed Android"):
         return {"providers": sorted(self.providers), "source_cards": len(self.observed_order),
                 "discovery_status": {key: list(values) for key, values in self.provider_status.items()},
+                "mechanism_query": self.mechanism and self.marker,
                 "refined_topic": bool(self.refinement and self.marker),
                 "matched_checks": self.coverage(), "topic": self.marker,
                 "unavailable": self.unavailable, "entry": entry, "comparison_card": self.comparison(),

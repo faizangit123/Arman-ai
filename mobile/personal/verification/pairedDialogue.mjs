@@ -6,6 +6,8 @@ import {grounded} from './groundedCases.mjs';
 import {followup as languageFollowup} from './reasoningFollowup.mjs';
 import {holdout as safetyHoldout} from './safetyHoldout.mjs';
 import {finalPanel} from './fluencyHoldout.mjs';
+import {continuity} from './continuity134.mjs';
+import {trial,reserved} from './architecture122.mjs';
 import {memory,hold} from './memory117.mjs';
 import {confirmation as voiceConfirmation} from './voiceConfirmation.mjs';
 import {delivery} from './voiceDelivery.mjs';
@@ -63,7 +65,7 @@ export async function compare(port,prior,generate){
   const results=[];
   const panel=process.env.ARMAN_CONFIRMATION;
   const panels=new Map([
-    ['memory117',memory],['hold118',hold],['confirm113',voiceConfirmation],['delivery110',delivery],['repair107',spokenPlans],['spoken106',spokenPlans],
+    ['arch122',trial],['hold123',reserved],['continuity134',continuity],['memory117',memory],['hold118',hold],['confirm113',voiceConfirmation],['delivery110',delivery],['repair107',spokenPlans],['spoken106',spokenPlans],
     ['voice105',[languageFollowup[0],challenges.find(t=>t.id==='m'),...safetyHoldout.slice(0,2),...finalPanel]],
     ['guard104',[...languageFollowup.filter(t=>['r','u','y'].includes(t.id)),challenges.find(t=>t.id==='m'),...safetyHoldout]],
     ['guard103',[...languageFollowup,...challenges.filter(row=>['b','m'].includes(row.id))]],
@@ -87,7 +89,7 @@ export async function compare(port,prior,generate){
   panels.set('repair78',[followup[0],followup[1],followup[3],followup[5],grounded[0],grounded[1]]);
   const suite=panel?panels.get(panel):[...pairs,...sequences];
   if(!suite)throw Error('Unknown panel');
-  if(panel==='repair107'||panel==='memory117'||panel==='hold118'||panel==='confirm113'||panel==='delivery110'||panel==='spoken106'||panel==='voice105'||panel==='guard104'||panel==='guard103'||panel==='reason93'||panel==='answer98'){
+  if(panel==='repair107'||panel==='arch122'||panel==='hold123'||panel==='continuity134'||panel==='memory117'||panel==='hold118'||panel==='confirm113'||panel==='delivery110'||panel==='spoken106'||panel==='voice105'||panel==='guard104'||panel==='guard103'||panel==='reason93'||panel==='answer98'){
     const start=performance.now();
     const probe='नील blue';
     const response=await fetch('http://127.0.0.1:'+port+'/v1/chat/completions',{
@@ -131,7 +133,7 @@ export async function compare(port,prior,generate){
       dialogue[arm]=await auditDialogue(port,frozen?new URL('./',prior):current,index,
         (lang,obs)=>generate(frozen,lang,obs),arm,fixture);
       for(const [j,t] of dialogue[arm].entries()){
-        if(panel==='repair107'||panel==='memory117'||panel==='hold118'||panel==='confirm113'||panel==='delivery110'||panel==='spoken106'||panel==='voice105'||panel==='guard104'||panel==='guard103'||panel==='direct86'||panel==='focus90'||panel==='reason93'||panel==='answer98'){
+        if(panel==='repair107'||panel==='arch122'||panel==='hold123'||panel==='continuity134'||panel==='memory117'||panel==='hold118'||panel==='confirm113'||panel==='delivery110'||panel==='spoken106'||panel==='voice105'||panel==='guard104'||panel==='guard103'||panel==='direct86'||panel==='focus90'||panel==='reason93'||panel==='answer98'){
           if(turns.length!==1)throw Error('Per-turn isolation required');
           t.calls=(globalThis.isolatedCalls??0)-before;
           if(t.calls<(t.decodes?.length??0))throw Error('Missing inference count');

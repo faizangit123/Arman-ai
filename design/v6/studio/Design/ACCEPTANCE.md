@@ -1,6 +1,8 @@
 # Android comparison and acceptance
 
-**[Shared intelligence architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Verify the correction retains both requested details at compact size and large text. Keep the caption, stop control and mascot visible throughout the reply.
+**[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+
+Verify one 3D character from welcome to home, responsive gaze in both surfaces, speech-synchronized motion and interruption. Include small screens, large text and reduced motion.
 
 **[Voice-first execution](../../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Confirm a complete voice journey reaches a verified result, a correction updates the right task and an interruption prevents late speech. Record actual evidence separately from preview behavior.
 

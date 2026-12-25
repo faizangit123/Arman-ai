@@ -4,6 +4,11 @@ from datetime import datetime, timezone
 import re
 from urllib.parse import urlparse, parse_qs
 
+if __package__:
+    from .engine_evidence import MODELS
+else:
+    from engine_evidence import MODELS
+
 
 @dataclass(frozen=True)
 class PlanCard:
@@ -37,7 +42,7 @@ class PlanCard:
         except ValueError:
             return None
         engine, *tools = rows[1].split(" · ")
-        if engine == "Phone" and tools and tools[0] in {"SmolLM2 360M", "Qwen2.5 0.5B", "Qwen3 4B", "Qwen3 1.7B", "SmolLM2 1.7B"}:
+        if engine == "Phone" and tools and tools[0] in MODELS:
             engine = tools.pop(0)
         elif engine in {"Reviewed plan", "Local correction"}:
             pass

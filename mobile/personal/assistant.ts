@@ -29,13 +29,14 @@ export async function messages(): Promise<Message[]> {
   return db.getAllAsync('SELECT role,body FROM (SELECT * FROM chat ORDER BY id DESC LIMIT 60) ORDER BY id');
 }
 
-export async function remember(body: string) {
+export async function remember(body: string,current:()=>boolean=()=>true) {
   const text = body.trim();
   if (!text || text.length > 4000) throw Error('Enter a note of up to 4,000 characters.');
   const db = await openDatabase();
+  if(!current())throw Error('Note interrupted.');
   await db.runAsync('INSERT OR IGNORE INTO memory(body) VALUES (?)', text);
   if (!await db.getFirstAsync('SELECT id FROM memory WHERE body=?', text)) throw Error('Could not verify the saved note.');
-  return 'Saved in your phone memory.';
+  return {verified:true as const};
 }
 export async function readNoteCount(){
   const db=await openDatabase();
@@ -65,7 +66,12 @@ export async function remindBeforeMeeting(title:string,when:number,key:string){
 // Sequential check and write prevents two overlapping approvals creating two alerts.
 let scheduleQueue=Promise.resolve();
 export function scheduleReminder(spec:ReminderSpec,current:()=>boolean=()=>true):Promise<void>{
-  const result=scheduleQueue.then(()=>commitReminder(spec,current));
+  // A later edit must never mutate the reminder being committed behind
+  // another permission dialog. Freeze both the approved and prior versions.
+  const approved:ReminderSpec='at' in spec?{...spec,
+    ...spec.meeting?{meeting:{...spec.meeting}}:{},
+    ...spec.replaces?{replaces:{...spec.replaces}}:{}}:{...spec};
+  const result=scheduleQueue.then(()=>commitReminder(approved,current));
   scheduleQueue=result.catch(()=>{});
   return result;
 }
@@ -95,10 +101,12 @@ async function commitReminder(spec:ReminderSpec,current:()=>boolean) {
     throw Error('Reminder owner conflict');
   const reviewed='at' in spec&&spec.meeting?reviewedTime(spec.meeting,spec.at):undefined;
   const existing=spec.key?await Notifications.getAllScheduledNotificationsAsync():[];
+  if(!current())throw Error('Reminder request interrupted.');
   if(reviewed){
     if(spec.key!==reviewed.key||spec.body!==reviewed.body)
       throw Error('A different reminder was reviewed. Check your meeting again.');
     await validateAlert(reviewed.meeting,reviewed.at,readOccurrence);
+    if(!current())throw Error('Reminder request interrupted.');
     if(matchingAlert(existing,reviewed))return;
   }else if(spec.key){
     const prior=existing.filter(r=>r.identifier===spec.key||r.content.data?.repeatKey===spec.key);
@@ -125,6 +133,9 @@ async function commitReminder(spec:ReminderSpec,current:()=>boolean) {
   if(!current())throw Error('Reminder request interrupted.');
   const id = await Notifications.scheduleNotificationAsync({...(spec.key?{identifier:spec.key}:{}),content:{title:'Arman reminder',body:spec.body,data:{...timing,...(spec.key?{repeatKey:spec.key}:{}),...('goalId' in spec&&spec.goalId?{goalId:spec.goalId}:{})}},trigger});
   const result=await Notifications.getAllScheduledNotificationsAsync();
+  // A late write still belongs to Android. Reconciliation will inspect
+  // that identifier on return, never repeat it just to obtain a receipt.
+  if(!current())throw Error('Reminder request interrupted.');
   const matching=result.filter(item=>item.identifier===id||!!spec.key&&item.content.data?.repeatKey===spec.key);
   if((spec.key&&id!==spec.key)||matching.length!==1||matching[0].identifier!==id||
     (reviewed?!matchingAlert(result,reviewed):!sameSchedule(matching[0],spec))){

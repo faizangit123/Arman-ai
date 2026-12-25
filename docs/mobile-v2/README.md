@@ -1,6 +1,8 @@
 # Android requirements and earlier V2 decisions
 
-**[Shared intelligence architecture](../INTELLIGENCE.md#shared-intelligence-architecture)** Use one model-led conversation path for speech, floating and keyboard turns. Preserve the current task and requested facts through changes in language or surface.
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture)
+
+Keep V6 as the approved Android experience. Carry the same voice-led conversation through supported device actions, evidence review and correction. Older route names do not authorize an older design.
 
 **[Voice-first execution](../NATURAL_CONVERSATION.md#voice-first-execution)** Follow the [Android delivery plan](../../PLAN.md#next-android-delivery) and approved V6 references. Keep the microphone and companion primary and retain accessible typing. Advance the same verified task across surfaces.
 

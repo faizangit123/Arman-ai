@@ -10,7 +10,7 @@ import {d} from './Dashboard';
 import type {ReminderSpec} from './phoneAccess';
 
 type Frequency='Once'|'Daily'|'Weekly';
-export function ReminderStudio(p:{items:NotificationRequest[];edit:(item:NotificationRequest)=>void;busy:boolean;close:()=>void;talk:()=>void;save:(spec:ReminderSpec)=>void;cancel:(id:string,label:string)=>void}){
+export function ReminderStudio(p:{inspect?:()=>void;items:NotificationRequest[];edit:(item:NotificationRequest)=>void;busy:boolean;close:()=>void;talk:()=>void;save:(spec:ReminderSpec)=>void;cancel:(id:string,label:string)=>void}){
   const [editing,edit]=useState(false),[body,setBody]=useState(''),[at,setAt]=useState<number>(),[frequency,repeat]=useState<Frequency>('Once');
   const [key,setKey]=useState(''),[query,search]=useState('');
   const date=at?new Date(at):undefined;
@@ -32,7 +32,8 @@ export function ReminderStudio(p:{items:NotificationRequest[];edit:(item:Notific
           style={{minHeight:48,paddingHorizontal:16,borderRadius:18,justifyContent:'center',backgroundColor:value===frequency?design.color.tint:design.color.raised}}><Text style={d.label}>{value}</Text></Pressable>)}</View>
       {!!summary&&<Text accessibilityLiveRegion="polite" style={d.subtitle}>{summary}</Text>}
       <Action primary icon={Bell} title="Schedule reminder" disabled={p.busy||!date||!body.trim()} onPress={submit}/>
-    </>:<><Action primary icon={Bell} title="New reminder" onPress={()=>{if(!key)setKey('studio-'+Date.now());edit(true);}}/>
+    </>:<>{p.inspect&&<Action title="Check interrupted reminder against Android" disabled={p.busy} onPress={p.inspect}/>}
+      <Action primary icon={Bell} title="New reminder" onPress={()=>{if(!key)setKey('studio-'+Date.now());edit(true);}}/>
       <Action icon={MessageCircle} title="Add reminder in conversation" onPress={p.talk}/>
       <Text style={d.section}>{p.items.length} upcoming</Text>
       {!!p.items.length&&<TextInput accessibilityLabel="Search reminders" value={query} onChangeText={search} placeholderTextColor={design.color.secondary} placeholder="Search reminders" style={field}/>}

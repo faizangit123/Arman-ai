@@ -1,6 +1,8 @@
 # Private Android review build
 
-**[Shared intelligence architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Match source and installed edition, then record the selected and loaded models separately. Verify multilingual audio on the installed build.
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+
+Exercise the shipped native assets, animation, voice engine and loaded model together. Record actual device playback and PC-off operation independently from emulator signing and package checks.
 
 **[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Match review builds to the active source and edition. Separate package integrity, rendered surface review and audible device proof. Rebuild after connected changes instead of every wording experiment.
 

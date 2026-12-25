@@ -1,10 +1,12 @@
 // The model chooses a scoped interpretation. All executable arguments come
 // from the current turn or the versioned app context, never a generated URL.
 import {discussionOnly,excludedLookup,quotedRequest} from './meaning.ts';
+export {multipleClauses} from './webResearch.ts';
 import {changingTopic,permitted as publicTopic} from './webResearch.ts';
 import {privateTripClause} from './tripLanguage.ts';
 import {cityName} from './searchReview.ts';
-import {actions,outboundLimits} from './deviceCall.ts';
+export {requestedDevice} from './deviceCall.ts';
+import {actions,outboundLimits,requestedDevice,type DeviceCall} from './deviceCall.ts';
 export {outboundLimits};
 export {callContextCandidate} from './deviceCall.ts';
 import {labels,draftTarget,explicitSources,goalCandidate,permittedEffects} from './goalPlan.ts';
@@ -46,7 +48,7 @@ export type ConversationPurpose='chat'|'advice'|'adviceFollowup'|'story'|'recall
 // operation, source value or destination can be carried in this field.
 export type ListenerNeed='attribute'|'day'|'object'|'participant'|'relationship'|'event'|'increase'|'decrease'|'maintain'|'explain'|'other';
 export type Decision={need?:ListenerNeed;concern?:string;purpose?:ConversationPurpose;independent?:boolean;relation?:typeof relations[number];goal:Purpose;target:string;revision:string;register?:'en'|'hi'|'mixed'};
-export type Checked={goal:Purpose;reason:string;reference:string;original:string;target:string;
+export type Checked={operation?:DeviceCall;goal:Purpose;reason:string;reference:string;original:string;target:string;
   cost?:{budget?:number;askBudget:boolean};constraints:string[];missing?:string;reads:string[];comparison?:Comparison};
 export const version='local-choice-18';
 export function reference(f:Focus){
@@ -108,7 +110,7 @@ function clockScope(text:string){
 // ordinary semantic path. This is eligibility, never a tool classifier.
 export function generalExplanation(text:string,f:Focus){
   if(f.pending||f.listener?.length||f.publicResearch||f.trip||f.listing||f.sheet||
-      !publicTopic(text)||changingTopic(text)||outboundLimits(text)||excludedLookup(text)||quotedRequest(text)||
+      requestedDevice(text)||!publicTopic(text)||changingTopic(text)||outboundLimits(text)||excludedLookup(text)||quotedRequest(text)||
       protectedInstruction.test(text)||privateTripClause(text)||refused.test(text)||clockScope(text)||
       goalCandidate(text)||explicitSources(text).length)return false;
   // Eligibility only. The local writer must identify an explanation
@@ -121,12 +123,13 @@ export function orientation(text:string,f:Focus){
   if(!text.trim()||text.length>500||discussionOnly(text)&&!clockScope(text)&&!(f.listing&&deliveredQuestion(text))||excludedLookup(text)||refused.test(text))return 'excluded';
   if(listingQuestion(text,f))return 'listing';
   if(f.trip&&pauseTripRead(text)&&!privateTripClause(text))return 'context';
-  if(protectedInstruction.test(text)||privateTripClause(text))return 'direct';
+  if(requestedDevice(text)||protectedInstruction.test(text)||privateTripClause(text))return 'direct';
   return f.publicResearch||f.listing||f.sheet||travel(f)?'context':'open';
 }
 // The model can offer access to a private source only with evidence
 // that the turn addresses that domain. These gates never initiate a read.
-function offerInScope(key:string,text:string){
+function offerInScope(key:string,text:string,operation?:DeviceCall){
+  if(key.startsWith('device.'))return !!operation&&key==='device.'+operation.kind;
   // Personal operations are not possible general-purpose answers.
   // Use the same source and effect checks as the task executor. Even
   // a well-formed proposal must not authorize a new public fallback.
@@ -161,7 +164,8 @@ export function modelQuestion(text:string,f:Focus,prior=false){
   const listing=gate==='listing';
   const scoped=listing||!prior&&gate==='context';
   const blocked=outboundLimits(text);
-  const options=choices(f).filter(key=>offerInScope(key,text)).filter(key=>blocked?['chat','clarify'].includes(key):!scoped||['chat','clarify','rain','revise','delivered','max','min','parallel','allocate'].includes(key));
+  const operation=requestedDevice(text);
+  const options=choices(f).filter(key=>offerInScope(key,text,operation)).filter(key=>blocked?['chat','clarify'].includes(key):!scoped||['chat','clarify','rain','revise','delivered','max','min','parallel','allocate'].includes(key));
   const available:Record<string,string>=Object.fromEntries(options.map(k=>[k,registry[k]]));
   if(scoped){
     available.chat='general knowledge, creative requests, explanations and discussion unrelated to this object';
@@ -235,9 +239,37 @@ type LocalDecisionRequest=Omit<DecisionRequest,'format'>&{
   };
 };
 export async function resolveDecision(text:string,f:Focus,
-  infer:(request:DecisionRequest|LocalDecisionRequest)=>Promise<string>,live:()=>boolean){
+  infer:(request:DecisionRequest|LocalDecisionRequest)=>Promise<string>,live:()=>boolean):Promise<Decision|undefined>{
   if(outboundLimits(text)&&!clockIntent(text))return;
   const revision=reference(f);
+  // When an existing adapter can bind one literal operation, ask the
+  // same turn model whether that operation is actually being requested.
+  // No earlier utterance or generated argument enters the action lane.
+  const literal=f.conversationFirst&&!f.pending&&!clockIntent(text)?requestedDevice(text):undefined;
+  if(literal&&live()){
+    const operation='device.'+literal.kind;
+    const request={
+      messages:[{role:'system',content:[
+        'Identify the intent of this utterance. Choose '+operation+' only for a present request to '+actions[literal.kind]+'.',
+        'A past choice, question about a person, quotation or hypothetical is conversation. Select recall for prior facts, chat for discussion, clarify for unresolved intent.',
+        'Do not supply arguments. Keep target empty. Use mixed for Roman Hindi, hi for Hindi script, en for English. /no_think',
+      ].join(' ')},{role:'user',content:text}],
+      format:{type:'object',additionalProperties:false,required:['goal','register','target'],
+        properties:{goal:{type:'string',enum:['chat','recall','clarify',operation]},
+          register:{type:'string',enum:['en','hi','mixed']},target:{type:'string',enum:['']}}},
+    };
+    const raw=await infer(request);
+    if(!live()||revision!==reference(f))return;
+    const selected=boundedChoice(raw,request);
+    // A conflicting answer cannot authorize a different operation
+    // via legacy command fallback. Missing inference is handled by
+    // the ordinary offline path outside this decision.
+    if(!selected||selected.goal==='clarify')return {goal:'clarify',target:'',revision} as const;
+    const parsed=JSON.parse(raw);
+    if(selected.goal===operation)return decodeChoice(raw,f);
+    const purpose=selected.goal==='recall'?'recall' as const:'chat' as const;
+    return {goal:'chat',target:'',revision,purpose,relation:'general',register:parsed.register} as const;
+  }
   // Decide whether a tool is necessary before exposing the registry.
   // Only this local stage receives prior dialogue. Tool arguments are
   // always derived separately from the current, authorized request.
@@ -634,6 +666,12 @@ export function interpret(text:string,f:Focus,p?:Decision):Checked{
     return result('clarify','rejected action',[],'','time reference');
   }
   if(f.trip&&route!=='direct'&&pauseTripRead(text))return result('chat','trip paused');
+  if(p?.goal.startsWith('device.')){
+    const operation=requestedDevice(text);
+    if(route==='excluded'||p.relation==='general'||p.target||!operation||p.goal!=='device.'+operation.kind)
+      return result('chat','unbound device operation');
+    return {...result(p.goal,'review only'),operation};
+  }
   if(route==='excluded'||route==='direct')return result('chat',route);
   function delivered(listing:string,reason:string):Checked{
     const budget=deliveredBudget(text);

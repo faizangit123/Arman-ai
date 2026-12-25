@@ -1,6 +1,8 @@
 # Open-web research and automatic voice answers
 
-**[Shared intelligence architecture](INTELLIGENCE.md#shared-intelligence-architecture)** Distinguish a remembered choice from a request to refresh it. Resolve the selected item locally, send only the required public query and preserve source qualifications through spoken follow-ups.
+**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture)
+
+Compare current offers, alternatives, costs and conditions across relevant sources. Speak the practical differences, preserve uncertainty and hand off the exact chosen page to the floating companion. Recheck availability before commitment.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Follow a spoken comparison through current sources, evidence-backed synthesis, correction, opening the chosen URL and floating follow-up. Preserve the original question and source identity without narrating raw pages.
 

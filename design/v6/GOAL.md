@@ -1,6 +1,8 @@
 # Arman AI Android goal
 
-**[Shared intelligence architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture)** Support a full voice-led correction and a spoken follow-up after a digression. The companion must communicate whether it is recalling a fact, clarifying intent or carrying out an authorized task.
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+
+A speaker can move from an informal question to several verified outcomes while the same animated companion listens and responds. Preserve voice-first access, a responsive V6 composition and optional touch or typing.
 
 **[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Keep the approved ribbon, 3D mascot, gaze, motion and voice dock central. Let the user speak, revise a request and hear its verified result without mandatory typing or manual task navigation.
 

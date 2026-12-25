@@ -174,9 +174,15 @@ function mentionsParticipant(question:string,name:string){
 
 // Protect named subjects from implicit network fallbacks. This check
 // cannot authorize a read or return any of the prior text to a provider.
-const personalReference=/(?:\b(?:they|them|woh?|voh?)\b|(?:^|\s)(?:वो|वह|उसने|उन्होंने)(?=\s|$))/iu;
+const personalReference=/\b(?:they|them|woh?|voh?)\b/iu;
+// The same grammatical pronouns may arrive as Hindi script or as
+// Romanized speech. Scope private evidence equally for both scripts.
+const thirdPerson=['वो','वह','उसने','उन्होंने','उसके','उनके','उसे','उन्हें'];
+const romanPronouns=new Set(thirdPerson.map(romanSpeech).map(word=>word.replace(/nn/g,'n')).filter(word=>word!=='use'));
 function refersToSomeone(question:string){
-  return otherCue.test(question)||personalReference.test(question);
+  return otherCue.test(question)||personalReference.test(question)||
+    (question.match(/[\p{L}\p{M}]+/gu)??[]).some(word=>thirdPerson.includes(word)||
+      romanPronouns.has(word.toLowerCase().replace(/nn/g,'n')));
 }
 export function localParticipant(statements:string[],question:string){
   return statements.some(statement=>{
@@ -318,7 +324,13 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
   // Keep editing the plan distinct from asking about it. Question
   // punctuation is optional in voice transcripts. A personal statement
   // without interrogative force cannot request a historical assertion.
-  const interrogative=/[?？]|\b(?:what|which|where|when|who|how|kya|kaun\w*|kis|kab|kaha[n]?)\b|क्या|किस|कब|कौन|कहाँ/iu.test(question);
+  const questionSlot=/\b(?:what|which|where|when|who|how|kya|kaun\w*|kis|kab|kaha[n]?)\b|क्या|किस|कब|कौन|कहाँ/iu;
+  const interrogative=/[?？]/u.test(question)||questionSlot.test(question);
+  // A lower bound on coverage, never an intent classifier. Two
+  // independently questioned clauses in a recall cannot collapse into
+  // one modifier. A coordinated noun alone adds no answer requirement.
+  const questioned=tokens(question).flatMap((word,i)=>questionSlot.test(word)?[i]:[]);
+  const linkedQuestions=questioned.some((start,i)=>i>0&&start>questioned[i-1]+1);
   const ambiguous=aliasCollision||explicit.length===0&&!self&&!candidateHeads.some(h=>contains(question,h))&&refersToSomeone(question)&&
     (named.length>1||new Set(heads.map(h=>h[0]).filter(Boolean)).size>1);
   const modes=purpose==='recall'?['recall','unclear']:interrogative?['recall','dialogue','unclear']:['dialogue','update','recall','unclear'];
@@ -448,11 +460,18 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
   const singlePlan=roleSpans.flatMap((role,i)=>role.groups.length&&role.predicate&&
     calendar?.(entries[i].source.text).length===1&&role.participant&&
     role.participant!=='listener'?[i]:[]);
+  // Only allow an incidental turn to coexist with an alias if it
+  // supplies no alternative actor, dated claim, replacement or object.
+  const isolatedEvent=singlePlan.length===1&&entries.every((entry,i)=>i===singlePlan[0]||
+    (!calendar?.(entry.source.text).length&&!roleSpans[i].relative&&
+     !roleSpans[i].alias&&!entry.excluded.size&&
+     (!entry.subject||entry.subject==='listener')&&!heads[i].length&&
+     !roleSpans[singlePlan[0]].groups.some(g=>contains(entry.source.text,g))));
   const implicitPlan=!self&&!explicit.length&&(purpose==='recall'||interrogative)&&!ambiguous&&
     singlePlan.length===1&&new Set(named).size<=1;
   const singleNamedObject=singlePlan.length===1&&explicit.length===1&&
-    entries.length===1&&roleSpans[0].participant===explicit[0]&&
-    roleSpans[0].groups.some(group=>tokens(group).some(word=>contains(question,word)));
+    isolatedEvent&&roleSpans[singlePlan[0]].participant===explicit[0]&&
+    roleSpans[singlePlan[0]].groups.some(group=>tokens(group).some(word=>contains(question,word)));
   const links=singleNamedObject||implicitPlan||anchoredObject||competing||datedRevision||!!(purpose==='recall'&&self&&turns.length===1&&
     roleSpans[0].groups.length&&roleSpans[0].predicate&&calendar?.(turns[0].text).length===1);
   // A named relative can later be addressed by name alone. Resolve
@@ -712,7 +731,7 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
         // A pronoun may point to the named member of a relationship
         // even when the speaker requests the missing object itself.
         // Never infer this identity by recency between competing people.
-        const uniqueActor=implicitPlan&&singlePlan[0]===ids[0]&&entries.length===1&&
+        const uniqueActor=implicitPlan&&singlePlan[0]===ids[0]&&isolatedEvent&&
           !speaker&&refersToSomeone(question)&&!identified.length;
         if(role.alias!==owner||!role.relationship||!contains(origin.source.text,owner)||
           !(objectAnchor||uniqueActor))return;
@@ -914,8 +933,25 @@ export function listenerRecall(history:Message[],question:string,now=Date.now(),
       if(word.length>1&&!entry.excluded.has(wordsOnly(word))&&!calendar?.(word).length)properties.add(word);
   }
   const attributes=properties.size<=24?[...properties]:[];
+  // A model-confirmed multi-part recall with a unique named event
+  // needs no second model to choose among identical possibilities.
+  // Resolve using the same schema and revision validator. Any residual
+  // ambiguity or unbound revision keeps the ordinary selector in charge.
+  function namedEvent(days:(s:string)=>number[],at=Date.now()){
+    if(!linkedQuestions||purpose!=='recall'||ambiguous||ambiguousDay||validLinks.length!==1||
+       !askActor||fields.actor.enum.length!==1||!fields.changes?.enum.includes(''))return;
+    const actor=fields.actor.enum[0];
+    if(actor==='listener'||!mentionsParticipant(question,actor))return;
+    const value=select(JSON.stringify({mode:'recall',actor,choice:validLinks[0],changes:''}),days,at);
+    if(!value||value==='dialogue'||!value.event?.predicate||
+       !value.current.some(s=>s.subject==='day')||!value.current.some(s=>s.subject==='activity'))return;
+    const bound=value.event.clauses;
+    if(entries.some(({subject},i)=>!bound.includes(i+1)&&
+      (!subject||subject==='listener'||mentionsParticipant(entries[i].source.text,actor))))return;
+    return value;
+  }
   const relations=roleSpans.some(s=>s.relationship);
-  return {messages,schema,select,ambiguous,ambiguousDay,relations,propertyConflict:identified.length>1,listenerLink,attributes,
+  return {messages,schema,select,namedEvent,linkedQuestions,ambiguous,ambiguousDay,relations,propertyConflict:identified.length>1,listenerLink,attributes,
     candidates:entries.filter(({key})=>!links||fields.choice.enum.some(c=>c.startsWith(key+' | ')))
       .map(({key})=>Number(key.slice(1)))};
 }

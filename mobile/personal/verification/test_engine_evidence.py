@@ -5,6 +5,19 @@ from verification.plan_evidence import PlanCard
 
 
 class TestModelPanel(unittest.TestCase):
+    def test_native_loader_must_match_every_model_pin_before_package_review(self):
+        from verify_review_editions import optional_catalogue
+        from pathlib import Path
+        directory=Path(__file__).resolve().parents[1]
+        policy=(directory/'adaptive.ts').read_text(encoding='utf8')
+        native=(directory/'android/app/src/main/java/ai/arman/personal/PhoneModels.kt').read_text(encoding='utf8')
+        pins=optional_catalogue(policy,native)
+        self.assertIn('four',pins)
+        self.assertIn('eight',pins)
+        for value in pins['eight']:
+            with self.assertRaises(AssertionError):
+                optional_catalogue(policy,native.replace(value,'other'))
+
     def test_pending_listening_check_is_only_callback_evidence(self):
         labels = [
             "Mode · Automatic\nLast decision · Qwen3 4B · plan · mixed\nLast response · Qwen3 4B · chat · mixed · validated",
@@ -121,6 +134,20 @@ class TestAutomaticRestart(unittest.TestCase):
                 self.assertEqual(record.disposition, 'matching engine labels')
                 self.assertNotIn('sensitive', str(record))
                 self.assertIsNone(RestartObservation.compare(first, result, result, 'Qwen3 4B', lang))
+
+    def test_new_candidate_cannot_borrow_another_engines_listening_proof(self):
+        from verification.engine_evidence import RestartObservation
+        swap=('Qwen3 4B','Qwen3 8B')
+        for task in ('short','chat','document'):
+            first=self.panel(12,task,'mixed',change=swap)
+            fresh=self.panel(14,task,'mixed',change=swap)
+            result=self.panel(14,task,'mixed','Qwen3 8B',change=swap)
+            record=RestartObservation.compare(first,fresh,result,'Qwen3 8B','mixed')
+            self.assertEqual(record.disposition,'matching engine labels')
+            self.assertIsNone(RestartObservation.compare(self.panel(12,task,'mixed'),fresh,result,'Qwen3 8B','mixed'))
+            self.assertIsNone(RestartObservation.compare(first,fresh,result,'Qwen3 4B','mixed'))
+        labels=[CARD[0], CARD[1].replace('SmolLM2 360M','Qwen3 8B'), 'rail · unavailable', *CARD[2:]]
+        self.assertEqual(PlanCard.read(labels,'New Delhi',0,2100000000).engine,'Qwen3 8B')
 
     def test_late_callbacks_fallback_and_mismatches_cannot_be_promoted(self):
         from verification.engine_evidence import RestartObservation

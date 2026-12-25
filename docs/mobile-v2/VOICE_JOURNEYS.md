@@ -1,6 +1,8 @@
 # Voice journeys and missing design states
 
-**[Shared intelligence architecture](../INTELLIGENCE.md#shared-intelligence-architecture)** Change one plan, discuss an unrelated topic, then ask for the original person’s full plan in Hinglish. Confirm no external action occurs. Follow with an authorized change and verify one outcome.
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture)
+
+Start with an overwhelmed speaker, ask about unfinished work and use available calendar evidence. Follow with a corrected plan after a digression. Then support concurrent document and travel work without losing conversational context.
 
 **[Voice-first execution](../NATURAL_CONVERSATION.md#voice-first-execution)** Use unscripted English, Hindi and Hinglish. Correct a pending reminder after a digression, request a live comparison, interrupt the answer and continue from the floating companion. Verify actual speech separately from text.
 

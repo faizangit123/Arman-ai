@@ -1,6 +1,8 @@
 # Implementation batches and verification
 
-**[Shared intelligence architecture](INTELLIGENCE.md#shared-intelligence-architecture)** Start with the production decision boundary. Compare changed behavior with integrated 120, then vary the model on the same path. Keep raw errors, wrong proposals, incomplete replies, lost drafts and speech failures separate.
+**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture)
+
+Replace the production pipeline where it blocks end-to-end behavior. Measure against integrated 136, repair the isolated replay imports, separate simulation from device evidence and continue independent implementation during waits.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Use the [delivery plan](../PLAN.md#next-android-delivery). Start from the first missing production link. Do not repeat a benchmark without a changed implementation or a specific new question. While a job runs, implement the next independent task or V6 surface.
 

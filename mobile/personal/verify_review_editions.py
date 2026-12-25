@@ -83,11 +83,46 @@ def check_native(edition, archive, unsigned):
     print(edition, 'signed DEX matches Gradle and contains speech session, communication and research markers')
 
 
+def optional_catalogue(policy, native):
+    """Compare local policy to the exact allowlist in the Android loader."""
+    rows = json.loads(policy.split("export const catalogue=", 1)[1].split(" as const", 1)[0])
+    if not rows or rows[0][0] != "base":
+        raise AssertionError("Missing offline fallback")
+    expected = {}
+    for key, _, repo, revision, filename, size, digest, _ in rows[1:]:
+        if (key in expected or key == "base" or not re.fullmatch(r"[0-9a-f]{40}", revision)
+                or not re.fullmatch(r"[0-9a-f]{64}", digest) or type(size) is not int or size <= 0
+                or not re.fullmatch(r"[\w.-]+/[\w.-]+", repo)
+                or not re.fullmatch(r"[\w.-]+\.gguf", filename)):
+            raise AssertionError("Invalid optional model identity")
+        url = "https://huggingface.co/" + repo + "/resolve/" + revision + "/" + filename
+        expected[key] = (filename, url, str(size), digest)
+    assets = re.findall(r'"(\w+)"\s+to\s+Asset\("([^"]+)",\s*"([^"]+)",\s*(\d+)L,\s*"([^"]+)"\)', native)
+    if (not expected or len(assets) != len(expected) or
+            {key: (name, url, size, sha) for key, name, url, size, sha in assets} != expected):
+        raise AssertionError("Optional model allowlist differs between JS and Android")
+    return expected
+
+
+def check_optional_assets(directory, archive):
+    pins = optional_catalogue((directory / "adaptive.ts").read_text(encoding="utf8"),
+                              (directory / "android/app/src/main/java/ai/arman/personal/PhoneModels.kt").read_text(encoding="utf8"))
+    markers = {item.encode("ascii") + b"\0" for name, url, _, digest in pins.values() for item in (name, url, digest)}
+    for entry in archive.infolist():
+        if entry.filename.endswith(".dex"):
+            data = archive.read(entry)
+            markers = {m for m in markers if m not in data}
+    if markers:
+        raise AssertionError("Signed Android loader is missing optional catalogue markers")
+    print(len(pins), "optional model identities match JS and Kotlin with URL and digest markers in DEX")
+
+
 def check_bundle(edition, archive):
     directory = Path(__file__).resolve().parent
     generated = directory / "android/app/build/generated"
     unsigned = generated.parent / 'outputs/apk' / edition / 'release' / ('app-' + edition + '-release-unsigned.apk')
     check_native(edition, archive, unsigned)
+    check_optional_assets(directory, archive)
     variant = "createBundle" + edition.capitalize() + "ReleaseJsAndAssets"
     bundle = generated / "assets" / variant / "index.android.bundle"
     if archive.read("assets/index.android.bundle") != bundle.read_bytes():
@@ -98,7 +133,7 @@ def check_bundle(edition, archive):
         mission.ts channelProof.ts conversationEvidence.ts allocation.ts allocationChange.ts tripObservations.ts briefingFacts.ts readTask.ts spokenForm.ts understanding.ts semanticReply.ts adaptive.ts qualification.ts PhoneTrialPanel.tsx
         PhoneModelPanel.tsx onDevice.ts contextFacts.ts productReview.ts phoneTrial.ts presence.ts
         assistant.ts turnTiming.ts goalPlan.ts marketplace.ts conversationPlan.ts webResearch.ts
-        liveResearch.ts meaning.ts deviceCall.ts companionTurn.ts goalRunner.ts forecastRain.ts
+        liveResearch.ts meaning.ts deviceCall.ts deviceLimits.ts companionTurn.ts goalRunner.ts forecastRain.ts
         useAssistantWindow.ts audioEvidence.ts MemoryLibrary.tsx memoryReview.ts DayAgenda.tsx
         GoalCenter.tsx meetingAlerts.ts meetingPrep.ts goalTools.ts nextAction.ts meaningCheck.ts
         replyDelivery.ts reminderDialogue.ts researchGroup.ts reviewRecovery.ts withdrawReview.ts

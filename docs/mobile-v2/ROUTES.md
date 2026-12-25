@@ -1,6 +1,8 @@
 # Android route and state map
 
-**[Shared intelligence architecture](../INTELLIGENCE.md#shared-intelligence-architecture)** Keep memory questions on a read-only route. Validate an actual operation and target before dispatch. Missing or contradictory arguments trigger clarification, never a different tool.
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture)
+
+Use one model-led interpretation for ordinary speech, memory, live research and work. Keep read-only personal context separate from external operations. Route a task change to its existing owner and preserve other active tasks.
 
 **[Voice-first execution](../NATURAL_CONVERSATION.md#voice-first-execution)** Keep conversation free of unnecessary tool planning. When a task needs an app, file or website, confirm the destination actually opened before transferring the active turn to an allowed floating surface.
 

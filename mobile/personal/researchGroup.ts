@@ -3,7 +3,7 @@ import {discussionOnly,excludedLookup,quotedRequest} from './meaning.ts';
 import {briefingField,type ReadTool} from './devicePlan.ts';
 import {parallelReads,type ReadMetrics} from './parallelReads.ts';
 import {normalizeRequest} from './searchReview.ts';
-import {webTurn,restoreWeb,staleWeb,type WebQuery,type WebReport} from './webResearch.ts';
+import {webTurn,restoreWeb,staleWeb,sameResearch,type WebQuery,type WebReport} from './webResearch.ts';
 
 export type ResearchItem={query:WebQuery;report?:WebReport;paused?:true;after?:number};
 export type ReadGraph={phone:ReadTool[];group:ResearchGroup;unresolved?:number[]};
@@ -104,7 +104,7 @@ export function proposeReadSpans(input:string,mixed=false){
       const query={...read.query,mixed:mixed||read.query.mixed};
       const key=order+'-'+field;
       const previous=options.get(key);
-      if(previous&&previous.group.rows[0].query.terms!==query.terms)return;
+      if(previous&&!sameResearch(previous.group.rows[0].query,query))return;
       options.set(key,{phone:[field],group:{rows:[{query}],selected:0}});
     }
   }
@@ -301,7 +301,7 @@ export function restoreGroup(raw:unknown):ResearchGroup|null{
   for(const row of data.rows){
     if(!row?.query||!restoreWeb({query:row.query,items:[],selected:0,status:[]}))return null;
     const report=restoreWeb(row.report);
-    if(row.report&&(!report||report.query.terms!==row.query.terms))return null;
+    if(row.report&&(!report||!sameResearch(report.query,row.query)))return null;
     if(row.paused!==undefined&&row.paused!==true||row.paused&&row.report||
        rows.some(r=>r.query.terms.toLowerCase()===row.query.terms.toLowerCase()))return null;
     const after=row.after;
@@ -313,7 +313,7 @@ export function restoreGroup(raw:unknown):ResearchGroup|null{
   return {rows,selected:data.selected};
 }
 export function answered(row:ResearchItem){
-  return !row.paused&&!!row.report?.items.length&&(!row.report.focusUrl||row.report.items[row.report.selected]?.url===row.report.focusUrl)&&!row.report.cached&&row.report.query.terms===row.query.terms&&!staleWeb(row.report);
+  return !row.paused&&!!row.report?.items.length&&(!row.report.focusUrl||row.report.items[row.report.selected]?.url===row.report.focusUrl)&&!row.report.cached&&sameResearch(row.report.query,row.query)&&!staleWeb(row.report);
 }
 // A dependency is an ordering constraint, never permission to merge
 // a prerequisite's data into another public query. Check the whole chain
@@ -330,7 +330,7 @@ export function waitingFor(group:ResearchGroup,index:number){
 }
 export function attachGroupReport(prior:ResearchGroup,index:number,report:WebReport){
   const row=prior.rows[index];
-  if(!row||row.paused||row.query.terms!==report.query.terms||waitingFor(prior,index)!==undefined)return;
+  if(!row||row.paused||!sameResearch(row.query,report.query)||waitingFor(prior,index)!==undefined)return;
   const rows=prior.rows.slice();
   rows[index]={...row,report};
   for(let i=index+1;i<rows.length;i++){
@@ -459,7 +459,7 @@ export async function runGroup(group:ResearchGroup,options:{
         if(pending.has(index)&&pending.get(index)!==controller)continue;
         if(cancelled()||signal.aborted||group.rows[index]!==row||!ready(row))return;
         // A mismatched target invalidates this branch alone. Do not save its content.
-        if(report.query.terms!==row.query.terms)
+        if(!sameResearch(report.query,row.query))
           report={query:row.query,items:[],selected:0,status:['unavailable']};
         if(report.status.includes('offline'))offline=true;
         group.rows[index]={query:row.query,report,...row.after===undefined?{}:{after:row.after}};

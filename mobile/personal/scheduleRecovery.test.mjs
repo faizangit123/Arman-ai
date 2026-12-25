@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {revisedClock} from './revisedClock.ts';
-import {reconcileSchedule} from './scheduleRecovery.ts';
+import {pendingScheduleCheck,reconcileSchedule} from './scheduleRecovery.ts';
 const now=Date.now(),key='studio-'+now;
 const before={key,at:now+400000,body:'Water pots'};
 const edited={...before,at:now+900000,replaces:before};
@@ -52,4 +52,13 @@ test('pending voice corrections retain the same date and record after a topic ch
   assert.equal(reminderTurn('tomorrow at 7 pm',previous,base).draft.at,+new Date(2030,4,13,19));
   assert.equal(reminderTurn('in 40 minutes',previous,base).draft.at,base+2400000);
   assert.equal(previous.at,later);
+});
+
+test('a failed lookup retains only review data and an expired alert cannot reopen',()=>{
+  const pending=pendingScheduleCheck({...edited,approval:true,replaces:{...before,approval:true}});
+  assert.deepEqual(pending,edited);
+  assert.equal(pendingScheduleCheck({...edited,replaces:{...before,key:'other'}}),null);
+  assert.equal(pendingScheduleCheck({...before,meeting:{}}),null);
+  assert.equal(reconcileSchedule(before,[],before.at).state,'inspect');
+  assert.equal(reconcileSchedule(pending,[row(edited)],now).state,'confirmed');
 });

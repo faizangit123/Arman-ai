@@ -18,7 +18,7 @@ const compiled=ts.transpileModule(readFileSync(new URL('./onDevice.ts',import.me
   compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS},
 }).outputText;
 
-function handset(simulate,clock=performance){
+function handset(simulate,clock=performance,schedule=(fn,ms)=>setTimeout(fn,ms).unref()){
   const storage=new Map(),calls=[],device={
     available:6100,total:8192,low:false,threshold:400,heat:0,saver:false,free:8e9,battery:67,charging:false,
     cores:8,abi:'arm64-v8a',sdk:35,classKey:'test',installed:['four','small'],blocked:[],partial:'',busy:false,
@@ -68,7 +68,7 @@ function handset(simulate,clock=performance){
   const state=()=>{
     const api={};
     runInNewContext(compiled,{exports:api,require:name=>ports[name]??{},clearTimeout,AbortController,performance:clock,
-      setTimeout:(fn,ms)=>setTimeout(fn,ms).unref()});
+      setTimeout:schedule});
     return api;
   };
   return {accesses,native,creating:p=>{creating=p;},state,storage,calls,device,resetProcess:()=>{running=0;},setProbe:v=>{ready=v;},hold:p=>{hold=p;}};
@@ -2050,7 +2050,7 @@ test('a wrong narrow focus can expand once without a second selection or retriev
     }
     return generated++?'Asha will bring a wool hat on Friday.':'Friday.';
   });
-  await phone.state().localChat('What is Asha bringing and on which day?',rows,t=>output.push(t),true,undefined,'en',undefined,'recall');
+  await phone.state().localChat('Tell me the complete plan for Asha.',rows,t=>output.push(t),true,undefined,'en',undefined,'recall');
   assert.deepEqual(output,['Asha will bring a wool hat on Friday.']);
   assert.deepEqual([selected,generated],[1,2]);
 });
@@ -2503,7 +2503,8 @@ test('a provisional single answer slot cannot hide a compound request from the s
   const engine=handset(p=>{
     const fields=p.response_format?.json_schema.schema.properties;
     if(fields?.mode){
-      assert.ok(fields.requested.enum.includes('activity'));
+      assert.ok(!fields.requested.enum.includes('activity'));
+      assert.ok(!fields.requested.enum.some(k=>k.startsWith('property')));
       assert.ok(fields.requested.enum.includes('whole event'));
       return JSON.stringify({mode:'recall',actor:'Reva',choice:'s1 | cotton shawl',changes:'',requested:'whole event'});
     }
@@ -2576,4 +2577,59 @@ test('a supported full event survives an English style echo without a second reg
   assert.deepEqual(seen,[answer]);
   assert.deepEqual([votes,checks,writes],[1,1,2]);
   assert.ok(audit.includes('registerMiss'));
+});
+
+test('an over-budget optional probe backs off across restart without quarantining the file',async()=>{
+  let at=0;
+  const phone=handset(undefined,{now:()=>at});
+  phone.storage.set('engine.local.v1','four');
+  phone.setProbe(()=>{at+=19000;return {text:'{"ready":true}'};});
+  const api=phone.state();
+  await api.inferMission('Weather in Sofia?',[],new AbortController().signal);
+  assert.equal(api.currentPhone().launches.at(-1).outcome,'cancelled');
+  assert.ok(!phone.calls.some(c=>c.startsWith('invoke ')));
+  assert.deepEqual(phone.device.blocked,[]);
+  assert.ok(Number(phone.storage.get('engine.cooldown.v1'))>Date.now());
+  const next=phone.state();
+  await next.inferMission('Weather in Tallinn?',[],new AbortController().signal);
+  assert.equal(phone.calls.filter(s=>s==='load four').length,1);
+  assert.deepEqual(phone.calls.slice(-2),['load base','invoke base']);
+  assert.equal(phone.storage.get('engine.local.v1'),'four');
+});
+
+test('voice expires while opening and cannot decode after the next turn takes ownership',async()=>{
+  let timeout,release;
+  const phone=handset(undefined,{now:()=>100},(fn,ms)=>{
+    if(ms===8000){timeout=fn;return;}
+    return setTimeout(fn,ms).unref();
+  });
+  phone.storage.set('engine.local.v1','four');
+  phone.creating(new Promise(resolve=>{release=resolve;}));
+  const api=phone.state(),captions=[];
+  api.voiceInUse(true);
+  const job=api.localChat('What are rainbows?',[],v=>captions.push(v),true);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(phone.calls,['load four']);
+  timeout();
+  await assert.rejects(job,/deadline/);
+  release();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(!phone.calls.some(c=>c.startsWith('invoke')));
+  assert.ok(Number(phone.storage.get('engine.cooldown.v1'))>Date.now());
+  assert.deepEqual(captions,[]);
+  assert.deepEqual(phone.device.blocked,[]);
+  api.voiceInUse(false);
+  await api.inferMission('Weather in Tallinn?',[],new AbortController().signal);
+  assert.deepEqual(phone.calls.slice(-2),['load base','invoke base']);
+});
+
+test('a stored preference cannot force an experimental candidate onto an unqualified phone',async()=>{
+  const phone=handset(),api=phone.state();
+  phone.device.installed=['eight'];
+  phone.device.available=9300;
+  phone.storage.set('engine.local.v1','eight');
+  assert.equal((await api.phoneState()).mode,'auto');
+  await assert.rejects(api.choosePhoneModel('eight'),/Automatic/);
+  await api.inferMission('Forecast in Dublin?',[],new AbortController().signal);
+  assert.deepEqual(phone.calls,['load base','invoke base']);
 });
