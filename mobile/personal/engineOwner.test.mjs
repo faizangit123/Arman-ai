@@ -2633,3 +2633,28 @@ test('a stored preference cannot force an experimental candidate onto an unquali
   await api.inferMission('Forecast in Dublin?',[],new AbortController().signal);
   assert.deepEqual(phone.calls,['load base','invoke base']);
 });
+
+test('idle qualification prioritizes the current register and cannot commit after unplugging or removal',async()=>{
+  for(const interrupted of ['unplug','remove','normal']){
+    const phone=handset(syntheticChoice);
+    const api=phone.state();
+    phone.device.charging=true;
+    api.registerTurn('बारिश कैसे होती है?', 'hi-IN');
+    const seen=[];
+    const profile=await api.qualifyNext(new AbortController().signal,false,status=>{
+      seen.push(status);
+      if(seen.length===24){
+        if(interrupted==='unplug')phone.device.charging=false;
+        if(interrupted==='remove')phone.device.installed=[];
+      }
+    }).catch(e=>{assert.match(e.message,/Qualification paused/);});
+    assert.match(seen[0],/four · plan · hi/);
+    assert.equal(!!profile,interrupted==='normal');
+    assert.equal([...phone.storage.keys()].some(k=>k.endsWith('four.plan.hi')),interrupted==='normal');
+  }
+});
+test('a user question repeated with an appended name cannot pass a matched dialogue comparison',()=>{
+  const probe={question:'Who is holding the parcel?',answer:'Reva',alternative:'Kim',source:'Reva has the parcel.'};
+  assert.equal(qualification.probeReview(probe,'Who is holding the parcel. Reva.','en'),undefined);
+  assert.ok(qualification.probeReview(probe,'Reva is holding the parcel.','en'));
+});

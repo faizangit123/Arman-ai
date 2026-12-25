@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep caches, weights, SDK, emulator and redacted diagnostics on D. Keep provider credentials and raw private requests outside the repository. Use separate redacted evidence files on D for each online service and the phone model. Keep test keys out of fixtures and build outputs. Run matched speech evaluations and offline model comparisons from D. Record only redacted summaries in version control.
+Keep provider diagnostics, model comparisons, caches, weights, SDK and emulator files on D. Reuse verified local files before downloading candidates. Keep keys, private speech, raw personal conversations, test models and signed builds outside the repository. Publish only redacted, approved measurements.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Preserve the 108, 116, 120 and 136 source snapshots, completed model diagnostics, dependencies, builds, SDK, emulator and caches on D. Reuse verified files and keep weights, local reports and signed artifacts outside the public repository.
 

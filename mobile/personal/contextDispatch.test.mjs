@@ -24,7 +24,7 @@ import {speechExpiry,remainingReply} from './replyDelivery.ts';
 const source=readFileSync(new URL('./App.tsx',import.meta.url),'utf8');
 const syntax=ts.createSourceFile('App.tsx',source,ts.ScriptTarget.Latest,true);
 import {reconcileSchedule} from './scheduleRecovery.ts';
-const names=new Set(['inspectRecoveredReminder','showLocalNotes','saveLocalNote','acceptDevice','followWeb','reminderProposal','processReminder','forgetDialogue','send','saveExchange','inspectCalendar','meetingDetail','respectLimits','resumeDraft','contactHandoff','submitReviewedAction','resumePhoneAction','runPhoneReads','checkpoint','calendarAccess','runResearchGroup','forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech','queueCorrection','drainSpokenRequest','greet']);
+const names=new Set(['changeConcurrentReview','inspectRecoveredReminder','showLocalNotes','saveLocalNote','acceptDevice','followWeb','reminderProposal','processReminder','forgetDialogue','send','saveExchange','inspectCalendar','meetingDetail','respectLimits','resumeDraft','contactHandoff','submitReviewedAction','resumePhoneAction','runPhoneReads','checkpoint','calendarAccess','runResearchGroup','forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech','queueCorrection','drainSpokenRequest','greet']);
 const handlers=[];
 function collect(node){
   if(ts.isFunctionDeclaration(node)&&names.has(node.name?.text))handlers.push(node.getText(syntax));
@@ -39,7 +39,7 @@ function conversation(){
   const noop=()=>{};
   const initial=reviseMission('Weather in Kochi tomorrow',undefined,undefined,'fixture','Pune',Date.now());
   const port={
-    correctionLease:ref(null),nextSpokenRequest:ref(''),...edits,...quantities,conversationContext,localParticipant,independentCount,endOnlineSession:noop,readTools,semanticReads,proposeReadSpans,mixedReads,compoundPrompt,briefingField,groupRef:ref(null),allocationRef:ref(),chooseReadPlan:async()=>undefined,setPreviewRows:noop,
+    concurrentReview:ref(null),redrawReview:noop,timing:ref(null),correctionLease:ref(null),nextSpokenRequest:ref(''),...edits,...quantities,conversationContext,localParticipant,independentCount,endOnlineSession:noop,readTools,semanticReads,proposeReadSpans,mixedReads,compoundPrompt,briefingField,groupRef:ref(null),allocationRef:ref(),chooseReadPlan:async()=>undefined,setPreviewRows:noop,
     ...meaning,forgetPublicContext:noop,discussionOnly,excludedLookup,quotedRequest,briefingReads,requestedReads,explicitBriefing,
     channelRun:ref(null),suggestedDevice:ref(null),proposedFact:ref(null),pendingReview:ref(null),eventReview:ref(null),eventDetails:ref(null),dictating:ref(false),
     reminderDraft:ref(null),blockedPhone:ref(null),awaitingContact:ref(null),checkingMessage:false,shownRoutine:ref(null),
@@ -145,6 +145,26 @@ test('actual send path uses one vetted stream for journal, caption and return, p
     if(scenario==='switch')assert.equal(reply.engine,'Cloudflare Workers AI · '+gemma);
     else assert.match(reply.engine,fallback?/^On phone · /:/^OpenRouter · synthetic\/unit$/);
     assert.deepEqual(captions,scenario==='muted'?[]:[answer]);
+    if(!fallback){
+      // Use the actual ephemeral object created by saveExchange. Neither
+      // callback controls nor the provider timeline belong in the journal.
+      const approved=port.savedReply.current;
+      assert.ok(approved.routePlayback);
+      assert.equal('routePlayback' in reply,false);
+      assert.equal(JSON.stringify(stored).includes('preflightMs'),false);
+      const speech=playback();
+      speech.port.savedReply.current=approved;
+      speech.port.approvedText.current=approved.body;
+      speech.port.mutedRef.current=scenario==='muted';
+      speech.port.playbackRegister.current='en';
+      speech.port.compact=scenario==='follow';
+      await speech.port.speak(approved.body,'',approved);
+      const stages=remote.bridge.lastRoute().stages;
+      assert.equal(stages.completedMs!==undefined,scenario!=='muted');
+      assert.equal(speech.outputs.length,Number(scenario!=='muted'));
+      await speech.port.speak(approved.body,'',approved);
+      assert.equal(speech.outputs.length,Number(scenario!=='muted'));
+    }
     if(scenario==='follow'){
       const correction='Thandi hawa ka kya hota hai?';
       const next='Thandi hawa zyada dense hoti hai, isliye neeche aati hai.';
@@ -2977,4 +2997,156 @@ test('explicit Android recovery uses read-only evidence, never scheduling a seco
     assert.equal(answers.some(item=>item.status==='verified'),mode==='after');
     assert.equal(!!port.uncheckedSchedule.current,mode==='unknown'||mode==='stale');
   }
+});
+
+test('approved online playback measures real handler callbacks once and drops late compact captions on revoke',async()=>{
+  const {session}=await import('./verification/isolatedOnline.mjs');
+  for(const scenario of ['success','stopped','revoked','before','muted']){
+    const remote=session(),value=await remote.ask();
+    const {port,events,labels}=playback();
+    const reply={body:value.answer,routePlayback:value.playback};
+    port.savedReply.current=reply;
+    port.approvedText.current=value.answer;
+    port.playbackRegister.current='en';
+    port.mutedRef.current=scenario==='muted';
+    port.compact=true;
+    const {stages}=remote.bridge.lastRoute();
+    assert.equal(stages.attempts.length,1);
+    const attempt=stages.attempts[0];
+    assert.ok(attempt.requestMs<=attempt.contentMs&&attempt.contentMs<=attempt.acceptedMs);
+    assert.ok(stages.preflightMs>=0&&stages.consentMs===0);
+    assert.equal(stages.playbackMs,undefined);
+    if(scenario==='before')remote.bridge.revokeOnline();
+    let calls=0;
+    port.voiceOutput.play=async(id,chunk)=>{
+      calls++;
+      events.get('ArmanSpeechStarted')('other');
+      assert.equal(stages.playbackMs,undefined);
+      events.get('ArmanSpeechStarted')(id);
+      assert.ok(stages.playbackMs>=attempt.acceptedMs);
+      if(scenario==='revoked')remote.bridge.revokeOnline();
+      events.get('ArmanSpeechRange')({id,end:chunk.length});
+      return scenario==='stopped'?'stopped':'done';
+    };
+    await port.speak(value.answer,'',reply);
+    assert.equal(calls,Number(!['before','muted'].includes(scenario)));
+    assert.equal(stages.completedMs!==undefined,scenario==='success');
+    if(scenario==='revoked')assert.equal(labels.at(-1),'');
+    if(scenario==='success')assert.ok(stages.completedMs>=stages.playbackMs);
+    assert.equal(events.size,0);
+  }
+});
+
+test('multi-sentence advice reaches the same public prose path, with each sentence screened before transfer',async()=>{
+  const {session}=await import('./verification/isolatedOnline.mjs');
+  for(const [lang,question,answer] of [
+    ['en','Clay dries very quickly. How can cracking be reduced?','Cover the clay loosely with plastic. Slower drying reduces stress across the surface.'],
+    ['hi','गमले जल्दी सूखते हैं। नमी कैसे बचाएँ?','मिट्टी के ऊपर सूखी पत्तियाँ बिछाएँ। इससे पानी धीरे सूखता है।'],
+    ['mixed','Dough tight ho gaya. Texture soft kaise rakhein?','Thoda paani daal kar dough ko gently fold karo. Phir dhak kar kuch der rest karne do.']
+  ]){
+    const a=session(),{port,calls}=conversation();
+    port.missionRef.current=null;
+    port.resolveRegister=()=>lang;
+    port.onlineConversation=a.bridge.onlineConversation;
+    a.respond(id=>a.reply(id,answer));
+    port.localChat=port.decideTurn=()=>assert.fail('lost public advice');
+    assert.equal(await port.resolveQuestion(question),answer);
+    assert.equal(a.requests.length,1);
+    assert.equal(a.requests[0].messages[1].content,question);
+    assert.deepEqual(calls,[]);
+  }
+  for(const text of ['My folder is private. How can cracks be reduced?',
+    'Meri meeting hai. Practice kaise karein?', 'बैठक कल है। शुरुआत कैसे करें?',
+    'Set a reminder. Why does rain fall?', 'Hidden token. Why does fog form?',
+    'Why does fog form? Send a message.', 'Why does fog form? What is rain?'])
+    assert.equal(meaning.publicConversation(text,{turn:1}),false,text);
+});
+
+test('one private reminder draft survives a partial public round and correction without duplicate effects',async()=>{
+  const {port,answers}=conversation(),web=combinedPorts();
+  const {sameReminder,reminderTurn}=await import('./reminderDialogue.ts');
+  const text='What is mica; remind me in 25 minutes to rotate seedlings; what is feldspar';
+  const goals=[{source:'public',end:3,after:0},{source:'reminderReview',end:11,after:0},{source:'public',end:14,after:0}];
+  const plan=semanticReads(text);
+  for(const change of [{source:'public'},{end:10},{after:1},{body:'replacement'},{source:'reminders'}]){
+    assert.equal(plan.select(JSON.stringify({goals:[goals[0],{...goals[1],...change},goals[2]]})),undefined);
+  }
+  let inFlight=0,peak=0,stored,checkpoint;
+  const issued=[],scheduled=[];
+  Object.assign(port,{missionRef:ref(null),journal:ref([]),sameReminder,reminderTurn,rememberGroup:state=>{port.groupRef.current=state;},
+    persistConversation:async()=>{checkpoint=structuredClone(port.reminderDraft.current);},
+    onlineConversation:()=>assert.fail('private data reached a provider'),
+    chooseReadPlan:async(q,request)=>{
+      assert.equal(q,text);
+      assert.ok(request.format.properties.goals.items.properties.source.enum.includes('reminderReview'));
+      return JSON.stringify({goals});
+    },
+    runResearchGroup:async(group,phone)=>{
+      assert.equal(checkpoint.body,'rotate seedlings');
+      assert.ok(port.concurrentReview.current);
+      assert.equal(phone.length,0);
+      const result=await web.port.runResearchGroup(group,phone);
+      port.additional.current.push(...web.port.additional.current);
+      return result;
+    },setScheduled:()=>{},Notifications:{getAllScheduledNotificationsAsync:async()=>scheduled},
+    scheduleReminder:async(spec,current)=>{
+      assert.ok(current());
+      stored=structuredClone(spec);
+      scheduled.push({identifier:spec.key,trigger:{type:'date',value:spec.at},content:{body:spec.body,data:{repeatKey:spec.key,at:spec.at}}});
+      port.handoffSequence.current++;
+    }});
+  const fetch=web.port.discover;
+  web.port.discover=async query=>{
+    issued.push(query.terms);peak=Math.max(peak,++inFlight);
+    await new Promise(resolve=>setImmediate(resolve));
+    inFlight--;
+    if(query.terms==='feldspar')throw Error('offline');
+    const shown=port.reminderDraft.current;
+    const corrected=reminderTurn('Actually in 36 minutes',shown);
+    assert.equal(port.changeConcurrentReview(shown,corrected.draft.at),true);
+    assert.equal(port.changeConcurrentReview(shown,null),false);
+    assert.equal(checkpoint.at,corrected.draft.at);
+    assert.equal(scheduled.length,0);
+    return {...await fetch(query),query};
+  };
+  await port.resolveQuestion(text);
+  assert.deepEqual(issued,['mica','feldspar']);
+  assert.equal(peak,2);
+  assert.equal(scheduled.length,0);
+  const waiting=port.reminderDraft.current;
+  assert.equal(waiting.body,'rotate seedlings');
+  assert.ok(port.additional.current.some(o=>o.kind==='reminderReview'&&o.changed));
+  assert.equal(port.concurrentReview.current,null);
+  assert.equal(port.changeConcurrentReview(waiting,null),false);
+  assert.ok(port.additional.current.some(o=>o.kind==='failure'));
+  const edited=reminderTurn('Actually in 42 minutes',waiting);
+  await port.processReminder(edited);
+  assert.equal(edited.draft.key,waiting.key);
+  assert.ok(edited.draft.at>waiting.at);
+  await port.processReminder({kind:'approve',draft:edited.draft});
+  assert.equal(scheduled.length,1);
+  assert.equal(stored.at,edited.draft.at);
+  assert.equal(answers.some(x=>x.status==='verified'),false);
+  const reboot=conversation();
+  Object.assign(reboot.port,{uncheckedSchedule:ref(checkpoint),reconcileSchedule,setScheduled:()=>{},journal:ref([]),
+    persistConversation:async()=>{},Notifications:port.Notifications,scheduleReminder:()=>assert.fail('duplicate notification')});
+  await reboot.port.inspectRecoveredReminder();
+  assert.equal(reboot.answers.at(-1).status,'verified');
+  assert.equal(scheduled.length,1);
+  assert.equal(reboot.port.uncheckedSchedule.current,null);
+});
+
+test('an in-flight draft can be discarded without cancelling unrelated reads or accepting stale edits',async()=>{
+  const {port}=conversation();
+  const draft={key:'dialogue-local',body:'adjust easel',at:Date.now()+240000};
+  const checkpoints=[];
+  const controller=new AbortController();
+  Object.assign(port,{webRun:ref(controller),reminderDraft:ref(draft),journal:ref([]),
+    concurrentReview:ref({turn:0,draft,dirty:false}),scheduleReminder:()=>assert.fail('no permission'),
+    persistConversation:async()=>checkpoints.push(port.reminderDraft.current)});
+  assert.equal(port.changeConcurrentReview(draft,Date.now()-1),false);
+  assert.equal(port.changeConcurrentReview(draft,null),true);
+  assert.equal(port.changeConcurrentReview(draft,Date.now()+200000),false);
+  assert.deepEqual(checkpoints,[null]);
+  assert.equal(controller.signal.aborted,false);
 });

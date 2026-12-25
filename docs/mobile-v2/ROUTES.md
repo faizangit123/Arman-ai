@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Check privacy, access and cost before routing. Cancel obsolete streams and preserve the current turn on fallback. Try one other approved free service only before publication and within the same deadline. Otherwise recover on the phone. Distinguish a default selection from a measured quality preference. Preserve pending task identifiers across local recovery.
+Check consent and zero spend before dispatch. Show whether the model is rated. Switch once only under the existing authorization and timing rules. Preserve the turn, draft identities and verified effects during local recovery. A retry must never restore a cancelled task.
 
 Use one model-led interpretation for ordinary speech, memory, live research and work. Keep read-only personal context separate from external operations. Route a task change to its existing owner and preserve other active tasks.
 

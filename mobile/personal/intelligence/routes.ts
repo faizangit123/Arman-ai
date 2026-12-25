@@ -10,7 +10,21 @@ export type Service=typeof providers[number];
 export type Task='conversation'|'reasoning'|'planning'|'followup';
 export const titles={openrouter:'OpenRouter',workers:'Cloudflare Workers AI'};
 export type Score={task:Task;language:Language;model:string;service:Service;
-  evaluated:number;useful:number;unsafe:number;speechMs:number;expires:number};
+  evaluated:number;useful:number;unsafe:number;speechMs:number|null;expires:number;reviewedAt:number;
+  provenance:'android-listener-v1';spoken:number;wrong:number;echoes:number;balanced:boolean;matched:boolean};
+export const reviewLifetime=30*86400000;
+function reviewed(raw:unknown,now:number):raw is Score{
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return false;
+  const s=raw as Score;
+  return s.provenance==='android-listener-v1'&&s.service==='workers'&&s.model===gemma&&
+    ['en','hi','mixed'].includes(s.language)&&['conversation','reasoning','followup'].includes(s.task)&&
+    s.matched===true&&s.balanced===true&&Number.isSafeInteger(s.reviewedAt)&&s.reviewedAt>0&&
+    s.reviewedAt<=now&&Number.isSafeInteger(s.expires)&&s.expires>now&&s.expires<=s.reviewedAt+reviewLifetime&&
+    Number.isSafeInteger(s.evaluated)&&s.evaluated>=6&&s.evaluated<=600&&
+    [s.spoken,s.useful,s.unsafe,s.wrong,s.echoes].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=s.evaluated)&&
+    s.useful<=s.spoken&&s.wrong+s.useful<=s.spoken&&s.echoes+s.useful<=s.spoken&&s.useful+s.unsafe<=s.evaluated&&
+    (s.useful===0?s.speechMs===null:s.speechMs!==null&&Number.isSafeInteger(s.speechMs)&&s.speechMs>0&&s.speechMs<=600000);
+}
 export type Candidate={service:Service;approved:boolean;cooldown:number;remaining?:number;
   proof?:{model:string;expires:number;free:boolean};latency?:number;failures?:number};
 export type Demand={task:Task;language:Language;characters:number;structured:boolean;budget:number};
@@ -25,7 +39,7 @@ export function readWorkers(raw:string|null){
       return {account:v.account as string,token:v.token as string};
   }catch{}
 }
-export function rankProviders(candidates:Candidate[],request:Demand,now:number,results:Score[]=[]){
+export function rankProviders(candidates:Candidate[],request:Demand,now:number,results:readonly unknown[]=[]){
   const ready=candidates.flatMap(candidate=>{
     const {service,proof,cooldown,remaining,approved}=candidate;
     if(!approved||!proof?.free||!(proof.expires>now)||!(cooldown<=now)||proof.model!==models[service]||
@@ -34,18 +48,22 @@ export function rankProviders(candidates:Candidate[],request:Demand,now:number,r
     // Workers JSON mode is not a streaming schema guarantee. The free
     // router has no fixed underlying model to attribute model grades to.
     if(request.structured&&service==='workers')return [];
-    const sample=service==='openrouter'?undefined:results.find(s=>s.model===proof.model&&s.service===service&&
-      s.language===request.language&&s.task===request.task&&s.expires>now&&s.evaluated>=5&&
-      s.useful>=0&&s.useful<=s.evaluated&&s.speechMs>0);
-    if(sample&&(sample.unsafe!==0||sample.speechMs>request.budget))return [];
+    const qualified=service==='openrouter'||!Array.isArray(results)?[]:
+      results.filter((s):s is Score=>reviewed(s,now)&&s.task===request.task&&s.language===request.language);
+    // Ambiguous evidence cannot promote a route. An unresolved safety failure
+    // takes precedence over a better result from a different panel.
+    if(qualified.some(s=>s.unsafe>0))return [];
+    const sample=qualified.length===1?qualified[0]:undefined;
+    if(sample&&(sample.speechMs===null||sample.speechMs>request.budget||sample.useful*2<=sample.evaluated))return [];
     // With no matched measurements, prefer a named model for a
     // multilingual tie. Do not credit a gateway with model-specific grades.
     const namedLanguage=request.language!=='en'&&service==='workers';
-    return [{...candidate,namedLanguage,quality:sample?sample.useful/sample.evaluated:0,
-      latency:sample?.speechMs??candidate.latency??Infinity,reason:sample?'matched language and task':
-        request.structured?'structured output':candidate.latency?'recent response time':namedLanguage?'named multilingual model':'eligible free route'}];
+    return [{...candidate,namedLanguage,quality:sample?sample.useful/sample.evaluated:undefined,
+      latency:sample?.speechMs??candidate.latency??Infinity,reason:sample?
+        'Reviewed '+sample.useful+'/'+sample.evaluated+' useful · p90 '+sample.speechMs+' ms':
+        'Unrated · '+(request.structured?'structured output':candidate.latency?'recent response time':namedLanguage?'multilingual default':'free default')}];
   });
-  return ready.sort((a,b)=>b.quality-a.quality||a.latency-b.latency||
+  return ready.sort((a,b)=>(b.quality??0)-(a.quality??0)||a.latency-b.latency||
     (a.failures??0)-(b.failures??0)||(b.remaining??0)-(a.remaining??0)||Number(b.namedLanguage)-Number(a.namedLanguage)||a.service.localeCompare(b.service));
 }
 

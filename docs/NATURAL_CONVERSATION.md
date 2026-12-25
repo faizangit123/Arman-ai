@@ -1,6 +1,6 @@
 # Natural conversation and implied requests
 
-**[automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** Select a qualified free model for the current language and task. Compare casual multi-sentence advice and corrected follow-ups across providers. Inspect the actual generated reply and its spoken delivery. A rule excluding a request from upload must still allow useful local handling. Keep the same register, speaker roles and exclusions in private and offline conversation. Trace an informal multi-sentence request through both public eligibility and local generation. Score practical usefulness, corrected meaning and echoed prompts separately.
+**[automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** Follow [ROUTE-15](INTELLIGENCE.md#spoken-answers-and-task-execution). Trace ordinary multi-sentence speech through interpretation, consent, local or online generation, validation and playback. Test natural language switching and a corrected choice after another topic. Judge whether Arman answers the intended question in the requested register. Count a repeated prompt, an unrequested translation or advice that cannot be used as a failed answer. Preserve local privacy even for a difficult turn.
 
 ## Voice-first execution
 

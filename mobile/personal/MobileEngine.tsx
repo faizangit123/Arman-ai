@@ -98,8 +98,15 @@ export function MobileEngine(){
       consent:'Awaiting permission',sending:'Request in progress',cancelled:'Cancelled',local:'On phone'
     })[status.state]}{status.model?' · '+status.model:''}
       {status.elapsed!==undefined?' · '+status.elapsed+' ms':''}
-      {status.usage?.cost===0?' · $0':''}
+      {status.usage?.cost===0?' · Reported $0':status.usage?' · Free eligibility only':''}
       {status.usage?.input!==undefined&&status.usage.output!==undefined?' · '+status.usage.input+' in / '+status.usage.output+' out tokens':''}</Text>}
+    {onlineModes.includes(mode)&&status&&<>
+      <Text style={{color:design.color.secondary}}>Account checks · {status.stages.preflightMs??'—'} ms · Consent · {status.stages.consentMs??'—'} ms</Text>
+      {status.stages.attempts.map((attempt,i)=><Text key={i} style={{color:design.color.secondary}}>
+        {titles[attempt.service]} · Request +{attempt.requestMs??'—'} ms · First content +{attempt.contentMs??'—'} ms · Accepted +{attempt.acceptedMs??'—'} ms
+      </Text>)}
+      <Text style={{color:design.color.secondary}}>Android playback callbacks · Start +{status.stages.playbackMs??'—'} ms · {status.stages.interrupted?'Interrupted':'End +'+(status.stages.completedMs??'—')+' ms'}</Text>
+    </>}
     {configure&&<>
       <Text style={{color:design.color.text}}>OpenRouter only</Text>
       <Text style={{color:design.color.secondary}}>Requires a free-tier OpenRouter account. Your key is stored securely on this phone. Arman checks account eligibility with OpenRouter before sharing text. Automatic sends eligible public typed or spoken text and language instructions to OpenRouter and a free provider it selects. It does this for each eligible turn until you change modes. No microphone audio, saved memories, files or tool results. Safety logs may be retained. Choose review for each turn if you prefer to check the text first. If the free route is unavailable, Arman uses the phone. No paid fallback.</Text>

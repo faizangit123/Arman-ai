@@ -1,11 +1,12 @@
 // Only the current user-reviewed text and public generation settings cross
 // this boundary. There is no transcript, device state, tool or memory port.
 export type Language='en'|'hi'|'mixed';
-export type Usage={cost:0;input?:number;output?:number};
+export type Usage={cost?:0;input?:number;output?:number};
 export type Proposal={order?:number[];usage:Usage;kind:'conversation'|'advice'|'plan';answer:string;model:string};
 export type RouteState='consent'|'sending'|'received'|'declined'|'offline'|'quota'|'credentials'|'cost'|'unavailable'|'rejected'|'cancelled'|'local'|'online';
-export type OnlineInput={text:string;previous?:string;task?:import('./routes').Task;language:Language;privateContext:boolean;signal:AbortSignal;current:()=>boolean;progress?:(state:RouteState)=>void};
+export type OnlineInput={startedAt?:number;text:string;previous?:string;task?:import('./routes').Task;language:Language;privateContext:boolean;signal:AbortSignal;current:()=>boolean;progress?:(state:RouteState)=>void};
 export type Provider={
+  firstContent?:()=>void;
   planSize?:number;
   workersModel?:string;
   approvedContext?:string;
@@ -34,9 +35,9 @@ function payload(text:string,language:Language,workersModel?:string,previous?:st
     provider:{max_price:{prompt:0,completion:0,request:0},data_collection:'deny',zdr:true,require_parameters:true,allow_fallbacks:false},
     messages:[
       {role:'system',content:[
-        'Act as a conversational assistant. Answer the user directly. Understand the desired outcome and constraints. Give practical advice or an ordered plan when asked. Keep it concise enough to speak.',
+        'Act as a conversational assistant. Answer the user directly. Understand the whole situation and the direction of change. Respect all constraints. For advice, suggest a concrete first step and explain how it helps. Use as many short sentences as needed for a spoken answer.',
         'No tools, memory, live data or access to any device. For a request to perform work, personal recall, live facts, missing context or unsafe advice choose local with an empty answer. Never claim an action or cite a lookup. No markdown.',
-        previous?'Use the previous public question only to disambiguate this follow-up. Apply corrections from the current question.':'',
+        previous?'Treat the current question as primary. Only for the same topic, retain unchanged details from the earlier question and replace the corrected details. Never invent a previous answer.':'',
         workersModel?'Respond with a single JSON object. Exactly two string fields: kind (conversation, advice, plan or local) and answer. Do not include markdown or commentary outside the object.':'',
         style,
       ].join(' ')},
@@ -67,7 +68,7 @@ function parse(body?:string,workersModel?:string,planSize?:number):Proposal|unde
   const value=JSON.parse(body);
   if(value?.error||!Array.isArray(value?.choices)||value.choices.length!==1||
       typeof value.model!=='string'||(workersModel?value.model!==workersModel:!/^[A-Za-z0-9._:/-]{1,120}$/.test(value.model))||
-      value.usage?.cost!==0)return;
+      !value.usage||value.usage.cost!==0&&(!workersModel||value.usage.cost!==undefined))return;
   const choice=value.choices[0],m=choice?.message;
   if(choice?.finish_reason!=='stop'||m?.role!=='assistant'||m.refusal||m.tool_calls?.length||m.function_call||
       typeof m.content!=='string')return;
@@ -85,14 +86,14 @@ function parse(body?:string,workersModel?:string,planSize?:number):Proposal|unde
       typeof p.answer!=='string'||!p.answer.trim()||p.answer.length>1000||
       /[\p{Cc}\p{Cf}\p{Cs}<>\[\]{}]|:\/\/|\bwww\.|\bsk-or-/iu.test(p.answer))return;
   return {kind:p.kind,answer:p.answer.trim(),model:value.model,usage:{
-    cost:0,input:count(value.usage.prompt_tokens),output:count(value.usage.completion_tokens),
+    ...(value.usage.cost===0?{cost:0 as const}:{}),input:count(value.usage.prompt_tokens),output:count(value.usage.completion_tokens),
   }};
 }
 // An incomplete sentence, partial JSON, hidden reasoning, tool arguments
 // and unverified billing data never enter the speech or caption queues.
-export function responseStream(workersModel?:string,planSize?:number){
+export function responseStream(workersModel?:string,planSize?:number,firstContent?:()=>void){
   let tail='',model='',content='',id='',total=0,stopped=false,done=false;
-  let usage:{cost:number;prompt_tokens?:number;completion_tokens?:number}|undefined;
+  let usage:{cost?:number;prompt_tokens?:number;completion_tokens?:number}|undefined;
   function push(chunk:string){
     if(typeof chunk!=='string'||(total+=chunk.length)>65536)throw Error('Invalid stream');
     const lines=(tail+chunk).split('\n');
@@ -111,10 +112,11 @@ export function responseStream(workersModel?:string,planSize?:number){
       if(part.usage){
         // Workers Free eligibility is enforced by the native
         // subscription check before POST. Usage has no dollar field.
-        if(workersModel&&part.usage.cost===undefined&&Number.isSafeInteger(part.usage.prompt_tokens)&&
-            part.usage.prompt_tokens>0&&Number.isSafeInteger(part.usage.completion_tokens)&&part.usage.completion_tokens>0)
-          part.usage={...part.usage,cost:0};
-        if(part.usage.cost!==0)throw Error('Unverified cost');
+        if(workersModel&&(!Number.isSafeInteger(part.usage.prompt_tokens)||part.usage.prompt_tokens<1||
+            !Number.isSafeInteger(part.usage.completion_tokens)||part.usage.completion_tokens<1))
+          throw Error('Missing usage counters');
+        if(part.usage.cost!==0&&(!workersModel||part.usage.cost!==undefined))throw Error('Unverified cost');
+        if(usage)throw Error('Ambiguous usage');
         usage=part.usage;
       }
       if(!part.choices.length)continue;
@@ -124,6 +126,7 @@ export function responseStream(workersModel?:string,planSize?:number){
           stopped&&(delta.content||c.finish_reason))throw Error('Invalid generation');
       if(delta.content!=null){
         if(typeof delta.content!=='string')throw Error('Invalid text');
+        if(!content&&delta.content)firstContent?.();
         content+=delta.content;
       }
       if(c.finish_reason==='stop')stopped=true;
@@ -154,7 +157,7 @@ export async function proposeOnline(input:OnlineInput,provider:Provider,timeout=
     if(!allowed||child.signal.aborted){provider.status('declined');return;}
     provider.status('sending');
     timer=setTimeout(retire,timeout);
-    const stream=responseStream(provider.workersModel,provider.planSize);
+    const stream=responseStream(provider.workersModel,provider.planSize,provider.firstContent);
     let streaming=false;
     const consume=(chunk:string)=>{
       if(!active()||child.signal.aborted)return;

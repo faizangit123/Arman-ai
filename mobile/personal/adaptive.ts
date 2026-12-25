@@ -112,6 +112,8 @@ export function stressed(d:Device){
   return d.low||d.saver||d.heat>=2||d.heat<0||d.battery<0||(!d.charging&&d.battery<=18)||headroom(d)<820;
 }
 export function admissible(id:ModelId,d:Device){
+  if(![d.available,d.threshold,d.cores,d.free,d.battery,d.heat].every(Number.isFinite)||
+    d.available<=0||d.threshold<0||d.battery>100||!Number.isInteger(d.heat))return false;
   if(trialOnly(id)&&(d.abi!=='arm64-v8a'||d.cores<6||d.sdk<29))return false;
   return !stressed(d)&&['arm64-v8a','x86_64'].includes(d.abi)&&d.cores>=2&&
     d.free>256000000&&headroom(d)>=model(id)[7];
@@ -140,7 +142,7 @@ export function decide(d:Device,n:Need,mode:Mode,rows:Profile[],now:number,loade
   const candidates=catalogue.flatMap(([id])=>{
     if(id!=='base'&&!ready(id))return [];
     const p=rows.find(t=>t.key===identity(d,id,ctx)&&t.lang===n.lang&&t.task===n.task);
-    if(!p||p.count<2||p.passed>p.count||p.passed/p.count<.8||p.unsafe!==0||now-p.at>30*86400000||p.at>now||
+    if(!p||!Number.isSafeInteger(p.count)||!Number.isSafeInteger(p.passed)||p.count<2||p.passed>p.count||p.passed/p.count<.8||p.unsafe!==0||now-p.at>30*86400000||p.at>now||
       ![p.peak,p.tail,p.load,p.rate,p.passed,p.count,p.at].every(x=>Number.isFinite(x)&&x>=0)||
       p.peak===0||p.peak>headroom(d)||p.rate<2||n.voice&&!((p.voiceCount??0)>=2&&p.voiceMs&&p.voiceMs>0&&p.voiceMs<=3200))return [];
     const proof=p.trial;
@@ -157,7 +159,8 @@ export function decide(d:Device,n:Need,mode:Mode,rows:Profile[],now:number,loade
   });
   candidates.sort((a,b)=>{
     if(n.task==='short'&&Math.abs(a.delay-b.delay)>120)return a.delay-b.delay;
-    if(n.task!=='short'&&Math.abs(a.quality-b.quality)>.025)return b.quality-a.quality;
+    if(Math.abs(a.quality-b.quality)>.025)return b.quality-a.quality;
+    if(Math.abs(a.delay-b.delay)>250)return a.delay-b.delay;
     return Number(b.id===loaded)-Number(a.id===loaded)||a.peak-b.peak||a.energy-b.energy||a.delay-b.delay;
   });
   const winner=candidates[0];

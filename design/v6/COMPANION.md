@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep the same task authority while floating. Never send another app’s contents to an engine without authorization. Keep provider choice and active task version in the shared phone session during automatic recovery. Show separate completed and pending outcomes when a multi-step request returns from another app.
+Keep provider permissions and task versions on the phone during handoff. Never transfer another app’s content without permission. Distinguish a launched app, a verified edit and a pending confirmation when reporting partial completion.
 
 Give the single mascot responsive gaze, idle motion and context-appropriate reactions. Preserve speech and interruption on authorized floating handoffs. Show a payment handoff distinctly from a confirmed purchase.
 

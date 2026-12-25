@@ -8,6 +8,29 @@ A direct, offline PC run with the bundled SmolLM2 360M Q4_K_M weights, temperatu
 
 For ROUTE-09, compare the baseline with stronger candidates on the same unseen questions plus fresh corrections, explanations and practical advice. Report model identity, hardware, memory, cold start, time to audible speech, usefulness, echo rate and factual errors by language. Keep raw generation, app validation, actual playback and listener assessment distinct. Retain the baseline for resource-constrained recovery where useful. Never promote a candidate solely on size or a successful download.
 
+## Independent review of revision 149
+
+| Check | Observed result | What remains open |
+| --- | --- | --- |
+| Same four raw prompts on the PC | SmolLM2 360M and Qwen3 4B gave useful English heat-transfer explanations. SmolLM2 echoed all three Hinglish requests. Qwen3 returned unusable cooking advice, a vague response to a disagreement and a translation instead of resolving a changed destination. | Compare another suitable multilingual model, then evaluate the full Android handler, memory and heard reply. One prompt contained its own correction and did not exercise persistent recall. |
+| Seven identical public eligibility probes | The earlier filter admitted none. The new one admitted three everyday Hinglish questions while keeping a synthetic card number local. Interview anxiety and study advice still missed this path. | Check actual outcomes for excluded turns. Preserve private handling and avoid treating wider disclosure as a quality metric. |
+| Six isolated selection cases | A matching synthetic grade changed the selected service. Missing, expired, wrong-task, poor or unsafe evidence did not promote it. | Obtain independent, permissible measurements. No live grades entered the signed app. |
+| Parallel task handler with simulated services | Two searches overlapped. One failed. A corrected reminder survived simulated restart with one scheduled effect. An equivalent Hinglish request, a comma-separated request and two reminders lacked the combined option. | Prove multilingual planning and separate drafts through the actual Android scheduler, including cancellation and duplicate prevention. |
+
+The host review passed 356 focused JavaScript checks, six Python checks and TypeScript. Keep these results distinct from verified online answers and physical Android delivery. Use fresh cases for the [next evaluation](INTELLIGENCE.md#spoken-answers-and-task-execution).
+
+## Local 149 · evidence and routing
+
+**Current status** Both services remain unverified on physical Android. The [release catalogue](../mobile/personal/intelligence/reviewed.ts) is empty. Its contents are reviewed as source and packaged with the app. No account response, generated assessment, storage preference or test run can update the catalogue. No provider was promoted. The bundled probe above remains separate from physical qualification.
+
+The coordinator validates a scoped review after cost, capability and consent checks. Only a fixed named model can receive a model grade. An eligible panel needs at least six matched observations, a balanced order, the exact register and task, and a review no older than 30 days. A current unsafe panel excludes the route. A measured majority of useful replies and a first-useful-speech p90 within budget are required. Invalid, duplicated or expired evidence cannot confer a preference. OpenRouter remains a service-level control because its underlying model can change.
+
+**Read-only device checks** On an authorized foreground ARM64 test phone the online-stages view in [verify_listener_panel.py](../mobile/personal/verify_listener_panel.py) checks one visible route, ordered request stages and playback callbacks. It rejects ambiguous grants, multiple accepted attempts, context switches and impossible callback order. It cannot observe account charges, actual sound or PC-off operation. Never capture a credential entry screen or use a personal conversation.
+
+**Matched listener review** Use [route_review.py](../mobile/personal/verification/route_review.py) from mobile/personal with one redacted JSON array on standard input. Match each unseen case across phone, OpenRouter and Workers with rotating positions. Use the fields in summarize. Case numbers are panel-local integers. Use the installed model ID for phone, the returned model for a heard online answer, epoch milliseconds for reviewedAt, and elapsed milliseconds for firstSpeechMs. Missing answers require null timing and remain in the denominator. Record only genuine listener observations. A fallback cannot be scored as provider delivery. The pendingReview output requires independent verification of the original observations, model identity and safety before a release review. Test fixtures never belong in this file.
+
+The --offline-pairs view separately compares a candidate with base in airplane mode using the fields in offline_pairs. Match each pair on task, language, cold, resident or evicted state, and panel-local numeric runtime and voice references. Record observed memory, heat, load and first speech. An incorrect role, target, excluded method or fact fails meaning. The report cannot enable a model. Android must still qualify the installed weights against current memory, thermal, safety, speech-path and restart checks.
+
 ## Independent routes · local 146
 
 At revision 146 the production selector receives no reviewed grades. Language defaults, recent latency and eligibility can influence selection. Count the observed synthetic routing cases as transport checks only. Connect reviewed, expiring evidence through [ROUTE-08](INTELLIGENCE.md#quality-and-execution-after-revision-146) before claiming measured model preference.

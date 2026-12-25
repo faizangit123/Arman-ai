@@ -2,8 +2,13 @@ import {Alert,AppState,DeviceEventEmitter,NativeModules} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import {automaticMode,freeMode,keySlot,proposeOnline,validProviderKey,shareable,type OnlineInput,type RouteState,type Usage} from './freeOnline';
 import {bothMode,contextKey,planningKey,gemma,models,publicMemory,rankProviders,readWorkers,titles,workersKey,workersMode,workersReview,type Candidate,type Service} from './routes';
+import {listenerReviews} from './reviewed';
 import {approvedPublicProse} from '../onDevice';
 
+type Attempt={service:Service;requestMs?:number;contentMs?:number;acceptedMs?:number};
+type Stages={preflightMs?:number;consentMs?:number;attempts:Attempt[];playbackMs?:number;completedMs?:number;interrupted?:boolean};
+export type RoutePlayback={current:()=>boolean;started:()=>void;finish:(ok:boolean)=>void;watch:(stop:()=>void)=>()=>void};
+let playing:(()=>void)|undefined;
 let live:AbortController|undefined;
 let sequence=0,revision=0;
 const pauseKey='inference.openrouter.retry.v1';
@@ -11,8 +16,8 @@ const history=publicMemory();
 const backoffs:Record<Service,number>={openrouter:0,workers:0};
 const retrySlot=(service:Service)=>service==='workers'?'inference.workers.retry.v1':pauseKey;
 const recent=new Map<string,{latency?:number;failures:number}>();
-export function forgetPublicContext(){history.clear();live?.abort();revision++;}
-let last:{excluded?:Partial<Record<Service,RouteState>>;service?:Service;reason?:string;state:RouteState;model?:string;usage?:Usage;elapsed?:number}|undefined;
+export function forgetPublicContext(){history.clear();live?.abort();revision++;playing?.();playing=undefined;}
+let last:{stages:Stages;excluded?:Partial<Record<Service,RouteState>>;service?:Service;reason?:string;state:RouteState;model?:string;usage?:Usage;elapsed?:number}|undefined;
 export function lastRoute(){return last;}
 export function revokeOnline(){
   forgetPublicContext();
@@ -84,6 +89,12 @@ async function requestOnline(input:OnlineInput,planSize?:number){
   const current=()=>expected===revision&&!signal.aborted&&input.current()&&AppState.currentState==='active';
   if(!current()||input.privateContext||!shareable(text))return;
   const turn=++sequence;
+  playing?.();playing=undefined;
+  const entered=performance.now();
+  const origin=input.startedAt!==undefined&&Number.isFinite(input.startedAt)&&input.startedAt>=0&&input.startedAt<=entered?
+    input.startedAt:entered;
+  const elapsed=()=>Math.round(performance.now()-origin);
+  const stages:Stages={attempts:[]};
   const lease=new AbortController();
   live?.abort();
   live=lease;
@@ -99,7 +110,7 @@ async function requestOnline(input:OnlineInput,planSize?:number){
   const report=(state:RouteState,model?:string,usage?:Usage)=>{
     if(!valid())return;
     if(state==='sending'&&!started)started=performance.now();
-    last={state,model,usage,service,reason,excluded:Object.fromEntries(failures),elapsed:started?Math.round(performance.now()-started):undefined};
+    last={state,model,usage,service,reason,stages,excluded:Object.fromEntries(failures),elapsed:started?Math.round(performance.now()-started):undefined};
     input.progress?.(state);
   };
   try{
@@ -123,6 +134,7 @@ async function requestOnline(input:OnlineInput,planSize?:number){
     const reasonFor=(code:number):RouteState=>code===429?'quota':code===401||code===403?'credentials':code===402?'cost':'unavailable';
     const adapters=new Map<Service,Adapter>();
     const deadline=performance.now()+(planSize?3000:8500);
+    const probeStart=performance.now();
     const probes=await Promise.all(services.map(async(s):Promise<Candidate>=>{
       const candidate:Candidate={service:s,approved:true,cooldown:0,...recent.get(group(s))};
       if(planSize&&s!=='openrouter'||context&&context.service!==s)return candidate;
@@ -160,8 +172,9 @@ async function requestOnline(input:OnlineInput,planSize?:number){
       return candidate;
     }));
     if(!valid())return;
+    stages.preflightMs=Math.round(performance.now()-probeStart);
     const ranked=rankProviders(probes,{task,language,characters:text.length+(context?.text.length??0),
-      structured:task==='planning',budget:deadline-performance.now()},Date.now());
+      structured:task==='planning',budget:deadline-performance.now()},Date.now(),listenerReviews);
     if(!ranked.length){service=context?.service??services[0];report(failures.get(service)??'unavailable');return;}
     for(const [i,candidate] of ranked.entries()){
       const adapter=adapters.get(candidate.service)!;
@@ -173,15 +186,23 @@ async function requestOnline(input:OnlineInput,planSize?:number){
       const retry=mode===bothMode&&!context&&!i&&ranked.length>1;
       const budget=review?7500:Math.floor(deadline-performance.now());
       if(budget<900){report('unavailable');return;}
+      const attempt:Attempt={service};
+      stages.attempts.push(attempt);
       let temporary=false,begin=0;
       const draft=await proposeOnline({...input,signal:lease.signal,current:active},{
+        firstContent:()=>{if(active())attempt.contentMs??=elapsed();},
         planSize,workersModel:service==='workers'?gemma:undefined,approvedContext:context?.text,
         status:(state,model)=>{
           if(state==='sending')begin=performance.now();
           if(temporary)failures.set(adapter.service,state);
           if(!retry||!temporary||state!=='unavailable'&&state!=='quota')report(state,model);
         },
-        consent:review?(value,abort)=>disclosure(value,abort,adapter.service):async()=>active(),
+        consent:async(value,abort)=>{
+          if(!review){stages.consentMs=0;return active();}
+          const before=performance.now();
+          try{return await disclosure(value,abort,adapter.service);}
+          finally{stages.consentMs=Math.round(performance.now()-before);}
+        },
         complete:async(body,child,chunk)=>{
           if(!active()||child.aborted)return {code:0};
           if(await SecureStore.getItemAsync('inference.mode')!==mode||!active()||child.aborted)return {code:0};
@@ -210,6 +231,7 @@ async function requestOnline(input:OnlineInput,planSize?:number){
         });
         child.addEventListener('abort',stop,{once:true});
         try{
+          attempt.requestMs=elapsed();
           const response=await adapter.dispatch(id,body);
           if(child.aborted||!active())return {code:0};
           if(response.code===200){
@@ -239,10 +261,32 @@ async function requestOnline(input:OnlineInput,planSize?:number){
       if(planSize?!draft.order:!approvedPublicProse(draft.answer,language,text)){report('rejected');return;}
       if(!active()||!review&&performance.now()>=deadline)return;
       recent.set(group(service),{latency:Math.round(performance.now()-begin),failures:0});
+      attempt.acceptedMs=elapsed();
       report('online',draft.model,draft.usage);
       const provider=service;
       const publishable=()=>sequence===turn&&current()&&(!context||context.until>Date.now());
-      return {answer:draft.answer,order:draft.order,model:draft.model,provider:titles[provider],current:publishable,
+      // Journal publication changes the listener history. Bind subsequent
+      // callbacks to this approval and turn, never to the mutable journal.
+      let finished=false;
+      const deadlineMs=context?.until??Infinity;
+      const alive=()=>!finished&&turn===sequence&&expected===revision&&!signal.aborted&&
+        Date.now()<deadlineMs&&AppState.currentState==='active';
+      const playback:RoutePlayback={
+        current:alive,
+        started:()=>{if(alive())stages.playbackMs??=elapsed();},
+        finish:ok=>{
+          if(finished)return;
+          if(ok&&alive()&&stages.playbackMs!==undefined)stages.completedMs=elapsed();
+          else stages.interrupted=true;
+          finished=true;
+        },
+        watch:stop=>{
+          if(!alive()){stop();return ()=>{};}
+          playing=stop;
+          return ()=>{if(playing===stop)playing=undefined;};
+        },
+      };
+      return {playback,deadlineMs,answer:draft.answer,order:draft.order,model:draft.model,provider:titles[provider],current:publishable,
         accept:()=>{if(sharing&&publishable())history.keep(text,provider,expected);}};
     }
   }catch{report('unavailable');return;}

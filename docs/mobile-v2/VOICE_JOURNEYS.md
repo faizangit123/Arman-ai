@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Interrupt an online Hinglish response, disconnect, continue privately and reconnect. Verify no repeated speech or transfer. Repeat with a permitted provider change and a revoked destination. Check language, correct speaker and a single audible result. Ask for informal advice, change one detail in Hinglish and interrupt the reply. Check the first audible words, corrected meaning and whether any phrase repeats.
+Ask for two reminders and live research in casual Hinglish, then correct a time and cancel the other reminder. Interrupt narration, return through the floating companion and confirm only the intended task. Repeat offline. Check the final spoken meaning and the actual scheduled entry.
 
 Start with an overwhelmed speaker, ask about unfinished work and use available calendar evidence. Follow with a corrected plan after a digression. Then support concurrent document and travel work without losing conversational context.
 

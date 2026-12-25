@@ -1,3 +1,4 @@
+import {reminderTurn,type ReminderDraft} from './reminderDialogue.ts';
 import {outboundLimits} from './deviceCall.ts';
 import {discussionOnly,excludedLookup,quotedRequest} from './meaning.ts';
 import {briefingField,type ReadTool} from './devicePlan.ts';
@@ -6,7 +7,7 @@ import {normalizeRequest} from './searchReview.ts';
 import {webTurn,restoreWeb,staleWeb,sameResearch,type WebQuery,type WebReport} from './webResearch.ts';
 
 export type ResearchItem={query:WebQuery;report?:WebReport;paused?:true;after?:number};
-export type ReadGraph={phone:ReadTool[];group:ResearchGroup;unresolved?:number[]};
+export type ReadGraph={review?:ReminderDraft;phone:ReadTool[];group:ResearchGroup;unresolved?:number[]};
 export type ResearchGroup={rows:ResearchItem[];selected:number};
 export const maxQuestions=100;
 const unsafe=/\b(?:unless|if|never|except|don't|don’t|do not|only if|without|instead|nahi|mat|instead of|cancel|stop|forward|text|send|email|whatsapp|save|delete|buy|pay|order|open|schedule|remind|book|set|download|upload|call)\b/i;
@@ -119,10 +120,30 @@ export function proposeReadSpans(input:string,mixed=false){
 // The first decoder selects a compound goal. This second pass can choose
 // any boundary in the actual utterance, including speech without a pause.
 // Its output is an index and a typed operation, never a generated query.
+// Resolve the only writable scope on the phone. An inference can select a
+// review, never a notification write. Freeze its entire clause before the
+// decoder sees any boundaries so it cannot move private words into a query.
+function reviewClause(text:string){
+  if(text.length>500||outboundLimits(text)||excludedLookup(text)||quotedRequest(text))return;
+  const parts=text.split(/\s*(?:[;?।!]+|\.\s+)\s*|\s+(?=(?:and|aur|और|plus)\s+)/iu);
+  if(parts.length<2||parts.length>8)return;
+  const rows=parts.map(s=>s.replace(/^(?:(?:and|aur|और|plus|also)\s+)+/iu,'').trim());
+  const pending=rows.map(s=>reminderTurn(s,null));
+  const index=pending.findIndex(Boolean);
+  if(index<0||pending.filter(Boolean).length!==1)return;
+  const turn=pending[index]!;
+  const body=turn.draft.body;
+  if(turn.kind!=='collect'||!body||!turn.draft.at||body.length>180||dependent.test(body)||
+     unsafe.test(body)||discussionOnly(rows[index])||rows.some(s=>!s))return;
+  const other=rows.filter((_,i)=>i!==index);
+  if(other.some(s=>unsafe.test(s)||!briefingField(s)&&webTurn(s)?.kind!=='lookup'))return;
+  return {span:rows[index],draft:turn.draft,other,index};
+}
 export function semanticReads(input:string,mixed=false){
   const text=input.trim().replace(/[?!.।]+$/u,'');
   const words=text.split(/\s+/u);
-  if(words.length<4||words.length>64||text.length>500||unsafe.test(text)||excludedLookup(text)||outboundLimits(text)||quotedRequest(text)||
+  const review=reviewClause(text);
+  if(words.length<4||words.length>64||text.length>500||!review&&unsafe.test(text)||excludedLookup(text)||outboundLimits(text)||quotedRequest(text)||
      /["“”«»‘’@:/\\#=]|[0-9०-९]{4}|\b(?:using|based on|according to|after|before|unless|private only|from my|without|change|remove|write|share|publish|post|agar|pehle|bhej\w*)\b|अनुसार|से लेकर|के आधार|अगर|यदि|मत |नहीं|पहले|भेज|साझा|लिख|हटा/iu.test(text))return;
   const sources={
     clock:/\b(?:local time|current time|time is it)\b|कितने बजे|क्या समय/iu,
@@ -135,7 +156,8 @@ export function semanticReads(input:string,mixed=false){
   type Field=keyof typeof sources;
   const tools=Object.keys(sources) as Field[];
   const messages=[{role:'system' as const,content:[
-    'Partition the request into every requested read in spoken order. Return goals. Each end is the LAST included word number, starting at 1. Cover every word exactly once.',
+    review?'Include the explicit reminder as reminderReview. It can only create an independent draft awaiting confirmation. Do not treat it as a read or a completed action.':'',
+    'Partition the request into every requested goal in spoken order. Return goals. Each end is the LAST included word number, starting at 1. Cover every word exactly once.',
     'source is a local capability or public for a standalone general question. Use clarify for uncertainty, other operations, quoted requests or private references.',
     'after is 0 for independent work, otherwise the earlier goal number that must finish first. Never infer that adjacent requests need each other. A public topic may not use local data.',
     'Assign connectors to the following read. Do not invent words, results or actions. /no_think',
@@ -143,10 +165,10 @@ export function semanticReads(input:string,mixed=false){
   const format={type:'object',additionalProperties:false,required:['goals'],properties:{
     goals:{type:'array',minItems:2,maxItems:8,items:{type:'object',additionalProperties:false,
       required:['source','end','after'],properties:{
-        source:{type:'string',enum:[...tools,'public','clarify']},
+        source:{type:'string',enum:[...tools,'public','clarify',...review?['reminderReview']:[]]},
         end:{type:'integer',minimum:1,maximum:words.length},after:{type:'integer',minimum:0,maximum:7},
       }}}}};
-  const strip=(clause:string)=>clause.replace(/^[,;। ]+|[,;। ]+$/gu,'')
+  const strip=(clause:string)=>clause.replace(/^[,;।?!. ]+|[,;।?!. ]+$/gu,'')
     .replace(/^(?:(?:and|also|while|plus|alongside|please|aur|saath hi|और|साथ ही|ज़रा)\s+)+/iu,'');
   const ownedNoun=/(?:^|\s)(?:my|mere|meri|mera|apn[ie]|मेरी|मेरे|मेरा)(?:\s+(?:private|saved|personal|निजी))?$/iu;
   function localScope(field:Field,local:string){
@@ -193,7 +215,8 @@ export function semanticReads(input:string,mixed=false){
     if(Object.keys(plan).length!==1||!Array.isArray(plan.goals)||plan.goals.length<2||plan.goals.length>8)return;
     const phone:ReadTool[]=[],rows:ResearchItem[]=[],unresolved:number[]=[];
     const webIndex=new Map<number,number>();
-    let from=0;
+    if(review&&plan.goals.length!==review.other.length+1)return;
+    let from=0,reviewed=false;
     for(const [i,goal] of plan.goals.entries()){
       if(!goal||typeof goal!=='object'||Object.keys(goal).length!==3)return;
       const {source,end,after}=goal;
@@ -203,6 +226,12 @@ export function semanticReads(input:string,mixed=false){
       if(span!==clause&&(!i||after!==i)||/\b(?:then|phir)\b|फिर/iu.test(clause))return;
       from=end;
       if(!clause)return;
+      if(source==='reminderReview'){
+        if(!review||reviewed||after||i!==review.index||clause!==strip(review.span))return;
+        reviewed=true;
+        continue;
+      }
+      if(review&&(i===review.index||clause!==strip(review.other[i>review.index?i-1:i])||unsafe.test(clause)))return;
       // Never let an ambiguous local filter or a private-derived public
       // reference expand the scope of an adjacent authorized goal.
       if(source==='clarify'||after&&(!webIndex.has(after)||source!=='public')){
@@ -224,13 +253,13 @@ export function semanticReads(input:string,mixed=false){
       }
     }
     // Never execute a private-only prefix of a rejected mixed plan.
-    if(from!==words.length||!rows.length||!phone.length&&rows.length===1)return;
-    return {phone,group:{rows,selected:0},...unresolved.length?{unresolved}:{}};
+    if(from!==words.length||!rows.length||!phone.length&&rows.length===1&&!reviewed||!!review!==reviewed)return;
+    return {phone,group:{rows,selected:0},...review?{review:review.draft}:{},...unresolved.length?{unresolved}:{}};
 
   }
   // A mixed private and public scope is unsafe to delegate to a
   // single-result fallback, even when decoding timed out or chose chat.
-  const unresolved=tools.some(k=>sources[k].test(text))&&
+  const unresolved=!!review||tools.some(k=>sources[k].test(text))&&
     /(?:\b(?:my|mere|meri|mera|apn[ie])\b|मेरी|मेरे|मेरा)/iu.test(text)&&
     /(?:\b(?:how|why|explain|research|kaise|kyun|kyu)\b|क्यों|कैसे)/iu.test(text)&&
     !discussionOnly(text)&&!briefingField(text);
@@ -238,7 +267,7 @@ export function semanticReads(input:string,mixed=false){
   // different subject is not evidence of an instruction to read a file.
   // Permit a local interpretation only. An unsuccessful decision still
   // cannot fall through to a single read or external research.
-  const localDiscussion=unresolved&&!tools.some(k=>{
+  const localDiscussion=!review&&unresolved&&!tools.some(k=>{
     const re=new RegExp(sources[k].source,'giu');
     return [...text.matchAll(re)].some(m=>ownedNoun.test(text.slice(0,m.index).trim()));
   });

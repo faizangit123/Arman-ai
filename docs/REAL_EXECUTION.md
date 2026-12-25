@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Validate proposals from both engines on the phone. Reconcile uncertain outcomes before retries. Never stream a success claim before confirmation. Bind every provider proposal to the current task version and reject late plans from abandoned attempts. Require a verified result for each step of a mixed request. Record research ordering separately from planning, execution and receipt verification.
+Validate typed proposals on Android. During overlapping work confirm each target, approval and version separately. Reconcile an uncertain write before retry. Check reminders against scheduled entries, edits against reopened document contents and app handoffs against the destination actually reached. Speak only verified outcomes, including any remaining user step.
 
 Match every effect to a requested outcome and current authority. Validate recipient and channel for delegated replies. Reopen saved documents, confirm schedules and check provider receipts. Retry safely after failure and preserve unrelated work.
 

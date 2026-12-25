@@ -20,7 +20,7 @@ function compile(name){
   return ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
 }
 const delivery=compile('intelligence/androidOnline'),review=compile('onDevice');
-export const session=(mode=free.automaticMode,storage=new Map())=>{
+export const session=(mode=free.automaticMode,storage=new Map(),listenerReviews=[])=>{
   storage.set('inference.mode',mode);
   storage.set(free.keySlot,['sk','or','x'.repeat(32)].join('-'));
   const activity={currentState:'active',addEventListener:()=>({remove(){}})};
@@ -37,7 +37,7 @@ export const session=(mode=free.automaticMode,storage=new Map())=>{
     },
   };
   const ports={
-    './routes':routes,'./freeOnline':free,'./conversationEvidence':conversation,'./meaningCheck':checks,
+    './reviewed':{listenerReviews},'./routes':routes,'./freeOnline':free,'./conversationEvidence':conversation,'./meaningCheck':checks,
     './audioEvidence':audio,'./qualification':qualification,'./semanticReply':rules,'./understanding':meaning,
     './adaptive':policy,'./conversationPlan':contract,
     'expo-secure-store':{getItemAsync:async k=>storage.get(k)??null,setItemAsync:async(k,v)=>storage.set(k,v)},

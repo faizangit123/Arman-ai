@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Synchronize online and local speech, captions and motion. Discard obsolete segments after interruption. Test a late first provider after the second has answered. Only one voice may play. Measure first audible output from playback and confirm Hinglish corrections stop the prior voice.
+Drive motion and captions from active playback. Interrupt a Hinglish update halfway through a task list. Drop late segments and speak the corrected status once, without replaying finished steps.
 
 Conversation should continue without typing. Start approved speech and captions together, track the spoken range, interrupt without overlapping voices and resume the updated thought only once.
 

@@ -98,6 +98,9 @@ function request(test:Check,lang:Register,prior:boolean,task:Task):Request{
 // solution or the score to the generator or use this verdict as voice proof.
 function singleTarget(probe:RecallProbe,text:string){
   const tokens:string[]=text.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu)??[];
+  const question=probe.question.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu)??[];
+  // A reproduced prompt with an appended name is not an answer.
+  if(question.length>=3&&(' '+tokens.join(' ')+' ').includes(' '+question.join(' ')+' '))return false;
   return !/[?？]/u.test(text)&&tokens.length>1&&tokens.filter(t=>t===probe.answer.toLowerCase()).length===1&&
     !tokens.includes(probe.alternative.toLowerCase());
 }

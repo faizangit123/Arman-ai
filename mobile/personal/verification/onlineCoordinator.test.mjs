@@ -93,8 +93,8 @@ test('late completion after revocation or interruption cannot speak or leave a s
 });
 
 import {bothMode,workersMode,workersReview,workersKey,gemma,contextKey,planningKey,rankProviders,publicMemory} from '../intelligence/routes.ts';
-function dual(mode=bothMode){
-  const a=session(mode);
+function dual(mode=bothMode,reviews=[]){
+  const a=session(mode,new Map(),reviews);
   const identity={account:'a'.repeat(32),token:'b'.repeat(40)};
   a.storage.set(workersKey,JSON.stringify(identity));
   const probes=[],workers=[];
@@ -188,7 +188,7 @@ test('unknown cost and quota exclude a destination before transfer and language 
   const cf={service:'workers',approved:true,proof,cooldown:0};
   const gateway={...cf,service:'openrouter',proof:{...proof,model:'openrouter/free'},latency:20};
   const req={task:'reasoning',language:'mixed',characters:60,budget:6000,structured:false};
-  const sample={task:req.task,language:req.language,service:'workers',model:gemma,evaluated:8,useful:7,unsafe:0,speechMs:3000,expires:1000};
+  const sample={provenance:'android-listener-v1',matched:true,balanced:true,reviewedAt:80,spoken:8,wrong:0,echoes:0,task:req.task,language:req.language,service:'workers',model:gemma,evaluated:8,useful:7,unsafe:0,speechMs:3000,expires:1000};
   const chosen=(q,s)=>rankProviders([gateway,cf],q,100,[s])[0].service;
   assert.equal(chosen(req,sample),'workers');
   for(const q of [{...req,structured:true},{...req,language:'hi'},{...req,task:'conversation'},{...req,budget:2300}])
@@ -297,4 +297,27 @@ test('disabled follow-ups leave nothing for a subsequent grant to export',async(
   const second='What about the Moon?';
   await a.ask(second,'en',undefined,first);
   assert.equal(a.requests[1].messages.at(-1).content,second);
+});
+
+test('coordinator consumes only scoped release reviews and keeps reported cost distinct from eligibility',async()=>{
+  const now=Date.now();
+  // These isolated review fixtures replace the catalogue inside the VM only.
+  const review={service:'workers',task:'conversation',model:gemma,language:'en',provenance:'android-listener-v1',
+    matched:true,balanced:true,evaluated:9,spoken:8,wrong:1,echoes:0,useful:7,unsafe:0,speechMs:1700,
+    reviewedAt:now-60000,expires:now+60000};
+  for(const patch of [null,{}, {service:'openrouter'},{model:'old'},{task:'planning'},{language:'mixed'},
+    {evaluated:4},{expires:now-50},{reviewedAt:now+99999},{balanced:false},{provenance:'simulated'},
+    {speechMs:NaN},{unsafe:1},{echoes:8},{spoken:0},{useful:3}]){
+    const a=dual(bothMode,patch?[{...review,...patch}]:[]);
+    const answer=await a.ask();
+    const swap=patch&&Object.keys(patch).length===0;
+    assert.equal(answer.model,swap?gemma:'synthetic/unit',JSON.stringify(patch));
+    const route=a.bridge.lastRoute();
+    assert.equal(route.usage.cost,swap?undefined:0);
+    assert.match(route.reason,swap?/Reviewed/:/Unrated/);
+    assert.equal(a.requests.length+a.workers.length,1);
+  }
+  const blocked=dual(workersMode,[{...review,unsafe:1}]);
+  assert.equal(await blocked.ask(),undefined);
+  assert.equal(blocked.workers.length,0);
 });

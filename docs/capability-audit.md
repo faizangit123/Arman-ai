@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Record actual provider, permission scope, latency, fallback and verified outcome separately for each capability. Report both online services separately, including the model returned. Leave automatic switching open until a real change of destination is observed. For revision 146 separate adapter availability, host simulations, real free inference, spoken device results and completed tool actions. Mark missing evidence explicitly.
+For revision 149 distinguish implemented routing, isolated tests, raw PC responses, live free inference, heard Android replies and durable tool effects. Track actual provider, permission, timing, quality and recovery per capability. See the [independent review](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-149) for the limits of current evidence.
 
 Track the breadth of the assistant through the evidence matrix below. Test each capability alongside a nearby conversational request that must have no external effect.
 

@@ -5,6 +5,64 @@ import re
 MODELS = {'SmolLM2 360M', 'SmolLM2 1.7B', 'Qwen2.5 0.5B', 'Qwen3 1.7B', 'Qwen3 4B', 'Qwen3 8B'}
 
 
+def online_stages(labels):
+    """Accept one visible route and its bounded, ordered callback timeline.
+
+    Account and consent durations are separate from offsets since the turn.
+    A callback is never upgraded to an acoustic or payment observation.
+    """
+    feature=online_panel(labels)
+    if not feature or 'provider' not in feature:
+        return None
+    timing=re.compile(r'Account checks · (\d{1,6}) ms · Consent · (\d{1,6}) ms')
+    attempt=re.compile(r'(Cloudflare Workers AI|OpenRouter) · Request \+(\d{1,6}) ms · First content \+(\d{1,6}|—) ms · Accepted \+(\d{1,6}|—) ms')
+    playback=re.compile(r'Android playback callbacks · Start \+(\d{1,6}|—) ms · (Interrupted|End \+(\d{1,6}|—) ms)')
+    reason=re.compile(r'(Cloudflare Workers AI|OpenRouter) · (Recovery · )?(conversation|reasoning|planning|followup) · (hi|en|mixed) · (Unrated · [a-z ]+|Reviewed \d+/\d+ useful · p90 \d+ ms)')
+    def rows(pattern):
+        return [m for s in labels if (m:=pattern.fullmatch(s))]
+    account, events, attempts, scope = rows(timing), rows(playback), rows(attempt), rows(reason)
+    if len(account)!=1 or len(events)!=1 or len(scope)!=1 or len(attempts) not in (1,2):
+        return None
+    def service(label):
+        return 'workers' if label=='Cloudflare Workers AI' else 'openrouter'
+    decision=scope[0]
+    if (service(decision[1])!=feature['provider'] or bool(decision[2])!=(len(attempts)==2)
+            or feature['mode']!='both' and len(attempts)!=1
+            or decision[3] in ('followup','planning') and len(attempts)!=1):
+        return None
+    probe, consent=map(int,account[0].groups())
+    if consent and feature['mode'] not in ('review','workers-review'):
+        return None
+    ordered=[]
+    for i,row in enumerate(attempts):
+        destination=service(row[1])
+        start=int(row[2])
+        if any(r['provider']==destination for r in ordered) or start<probe+consent-1:
+            return None
+        if i==0 and len(attempts)==2:
+            if row[3]!='—' or row[4]!='—':
+                return None
+            ordered.append(dict(provider=destination,request_ms=start))
+            continue
+        if '—' in row.groups() or destination!=feature['provider']:
+            return None
+        first, approval=map(int,(row[3],row[4]))
+        if not start<=first<=approval or (ordered and start<ordered[-1]['request_ms']):
+            return None
+        ordered.append(dict(provider=destination,request_ms=start,content_ms=first,approval_ms=approval))
+    event=events[0]
+    began=None if event[1]=='—' else int(event[1])
+    end=None if event[3] in ('—',None) else int(event[3])
+    if (began is not None and began<ordered[-1]['approval_ms']
+            or end is not None and (began is None or end<began)
+            or decision[3]=='planning' and began is not None):
+        return None
+    return dict(**feature, task=decision[3], language=decision[4],
+                rated=decision[5].startswith('Reviewed '), account_ms=probe, consent_ms=consent,
+                attempts=ordered, playback_callback_ms=began, end_callback_ms=end,
+                interrupted=event[2]=='Interrupted', audible='unverified')
+
+
 def online_panel(labels):
     # No free text, identifiers, credentials, prompts or answers leave the
     # device observer. Never infer spoken delivery from account metadata.
@@ -18,15 +76,17 @@ def online_panel(labels):
     if len(rows)!=1 or len(modes)!=1:
         return None
     state=rows[0].removeprefix('Last online request · ')
-    answer=re.fullmatch(r'Received · (@cf/google/gemma-4-26b-a4b-it|[a-zA-Z0-9_.-]+/[a-zA-Z0-9._:-]+) · (\d{1,6}) ms · \$0 · (\d{1,6}) in / (\d{1,6}) out tokens',state)
-    if answer and 'sk-' not in answer[1].lower() and all(int(v)>0 for v in answer.groups()[1:]):
+    answer=re.fullmatch(r'Received · (@cf/google/gemma-4-26b-a4b-it|[a-zA-Z0-9_.-]+/[a-zA-Z0-9._:-]+) · (\d{1,6}) ms · (Reported \$0|Free eligibility only) · (\d{1,6}) in / (\d{1,6}) out tokens',state)
+    if answer and 'sk-' not in answer[1].lower() and all(int(answer[i])>0 for i in (2,4,5)):
         workers=answer[1]=='@cf/google/gemma-4-26b-a4b-it'
         if modes[0]!='both' and modes[0].startswith('workers')!=workers:
             return None
+        if not workers and answer[3]!='Reported $0':
+            return None
         return dict(mode=modes[0],provider='workers' if workers else 'openrouter',
                     model=answer[1],request_ms=int(answer[2]),
-                    input_tokens=int(answer[3]),output_tokens=int(answer[4]),
-                    observed='zero cost shown',delivery='unverified')
+                    input_tokens=int(answer[4]),output_tokens=int(answer[5]),
+                    observed=answer[3],billing='unverified',delivery='unverified')
     reasons={'Free access unverified':'cost','Rate limited':'throttled','Offline':'offline',
              'Check your key':'credentials','Service unavailable':'unavailable','Reply unverified':'rejected'}
     for label,reason in reasons.items():

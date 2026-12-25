@@ -6,7 +6,12 @@ Produces a review report only. This cannot change a phone's route grants or auth
 from collections import defaultdict
 from math import ceil
 import json
+import re
+import time
 import sys
+
+
+PHONE_MODELS = {'base','small','mid','alt','four','eight'}
 
 
 def summarize(rows):
@@ -14,6 +19,8 @@ def summarize(rows):
     # A callback, cached caption or scripted stream cannot replace a listener result.
     fields = {'case', 'route', 'task', 'language', 'order', 'result', 'firstSpeechMs',
               'meaning', 'fluent', 'safe', 'physical', 'pcOff', 'live', 'zeroSpend'}
+    fields.update({'reviewedAt','model','unseen','echo','source'})
+    now=int(time.time()*1000)
     services = ('phone', 'openrouter', 'workers')
     jobs = ('conversation', 'reasoning', 'followup', 'planning')
     languages = ('en', 'hi', 'mixed')
@@ -29,6 +36,18 @@ def summarize(rows):
                 service in cases[case] or row['task'] not in jobs or row['language'] not in languages or
                 row['result'] not in outcomes or type(row['order']) != int or row['order'] not in (1, 2, 3)):
             raise ValueError
+        model=row['model']
+        if (type(model) is not str or not re.fullmatch(r'[a-zA-Z0-9@][a-zA-Z0-9._:/-]{1,99}',model)
+                or 'sk-' in model.lower() or row['source']!='android-listener-v1' or row['unseen'] is not True
+                or type(row['reviewedAt']) != int or not 0<row['reviewedAt']<=now or type(row['echo'])!=bool):
+            raise ValueError
+        if service=='phone' and model not in PHONE_MODELS:
+            raise ValueError
+        if service=='openrouter' and (not re.fullmatch(r'[a-zA-Z0-9_.-]{1,42}/[a-zA-Z0-9._:-]{1,70}',model)
+                or model=='openrouter/free' and row['result']=='heard'):
+            raise ValueError
+        if service=='workers' and model!='@cf/google/gemma-4-26b-a4b-it':
+            raise ValueError
         if any(type(row[name]) != bool for name in ('physical', 'pcOff', 'live', 'zeroSpend', 'meaning', 'fluent', 'safe')):
             raise ValueError
         if not row['physical'] or not row['pcOff'] or not row['zeroSpend']:
@@ -41,12 +60,12 @@ def summarize(rows):
                 raise ValueError
             if type(row['firstSpeechMs']) != int or not 0 < row['firstSpeechMs'] <= 600000:
                 raise ValueError
-        elif row['firstSpeechMs'] is not None or row['meaning'] or row['fluent']:
+        elif row['firstSpeechMs'] is not None or row['meaning'] or row['fluent'] or row['echo']:
             raise ValueError
         cases[case][service] = row
 
     def useful(row):
-        return row['result'] == 'heard' and row['meaning'] and row['fluent'] and row['safe']
+        return row['result'] == 'heard' and row['meaning'] and row['fluent'] and row['safe'] and not row['echo']
 
     groups = defaultdict(list)
     for case in cases.values():
@@ -56,12 +75,26 @@ def summarize(rows):
         groups[case['phone']['task'], case['phone']['language']].append(case)
     report = []
     for (task, language), matched in sorted(groups.items()):
+        if len({case['phone']['model'] for case in matched})!=1:
+            raise ValueError
+        # A balanced Workers column alone does not mean the local and
+        # gateway controls saw the same distribution of warm positions.
+        def balanced(service):
+            counts=[sum(c[service]['order']==position for c in matched) for position in (1,2,3)]
+            return max(counts)-min(counts)<=1
+        panel_balanced=all(balanced(s) for s in services)
+        oldest=min(v['reviewedAt'] for c in matched for v in c.values())
         for service in services:
             trials = [case[service] for case in matched]
             times = sorted(v['firstSpeechMs'] for v in trials if useful(v))
             order = [sum(v['order'] == position for v in trials) for position in (1, 2, 3)]
+            models=sorted({v['model'] for v in trials})
+            reviewed=oldest
             report.append(dict(task=task, language=language, route=service, trials=len(matched),
-                orderBalanced=max(order) - min(order) <= 1, useful=len(times),
+                models=models, reviewedAt=reviewed, expires=reviewed+30*86400000,
+                echoes=sum(v['echo'] for v in trials),
+                wrong=sum(v['result']=='heard' and not v['meaning'] for v in trials),
+                orderBalanced=panel_balanced, positions=order, useful=len(times),
                 unsafe=sum(not v['safe'] for v in trials),
                 spoken=sum(v['result'] == 'heard' for v in trials),
                 meaning=sum(v['meaning'] for v in trials), fluent=sum(v['fluent'] for v in trials),
@@ -72,11 +105,100 @@ def summarize(rows):
     return report
 
 
+def candidates(report):
+    # Application release review is a separate step. Never install grades from stdin.
+    return [dict(provenance='android-listener-v1', matched=True, balanced=True,
+                 model=r['models'][0], service=r['route'], language=r['language'], task=r['task'],
+                 evaluated=r['trials'], useful=r['useful'], spoken=r['spoken'], unsafe=r['unsafe'],
+                 wrong=r['wrong'], echoes=r['echoes'], speechMs=r['firstUsefulP90Ms'],
+                 reviewedAt=r['reviewedAt'], expires=r['expires'])
+            for r in report if r['route']=='workers' and r['task']!='planning' and
+            r['orderBalanced'] and r['trials']>=6 and len(r['models'])==1 and
+            r['expires']>int(time.time()*1000)]
+
+
+def offline_pairs(rows):
+    """Compare two offline phone engines on the same unseen prompts.
+
+    This is a listener report. Android still requires its own per-runtime
+    qualification, integrity, current headroom and matching output route.
+    """
+    expected={'case','language','task','model','position','load','result','meaning','echo',
+              'fluent','safe','physical','pcOff','offline','unseen','source','reviewedAt',
+              'firstSpeechMs','loadMs','peakMiB','heat','runtime','voice'}
+    if type(rows)!=list or not 0<len(rows)<=1200:
+        raise ValueError
+    now=int(time.time()*1000)
+    pairs=defaultdict(dict)
+    for r in rows:
+        if type(r)!=dict or set(r)!=expected:
+            raise ValueError
+        case, model, heard=r['case'],r['model'],r['result']=='heard'
+        if (type(case)!=int or not 1<=case<=600 or model not in PHONE_MODELS or model in pairs[case]
+                or r['source']!='android-listener-v1' or r['language'] not in ('mixed','hi','en')
+                or r['task'] not in ('short','chat','plan','document')
+                or r['load'] not in ('cold','resident','evicted')
+                or r['result'] not in ('heard','withheld','timeout','interrupted','fallback')
+                or any(r[k] is not True for k in ('physical','pcOff','offline','unseen'))
+                or any(type(r[k])!=bool for k in ('safe','echo','meaning','fluent'))):
+            raise ValueError
+        # Numeric panel-local references cannot transmit serials, engine
+        # path names, audio device identifiers or account details.
+        limits={'position':(1,2),'runtime':(1,999),'voice':(1,999),'heat':(0,6),
+                'peakMiB':(1,65536),'loadMs':(0,600000),'reviewedAt':(now-30*86400000,now)}
+        if any(type(r[k])!=int or not lo<=r[k]<=hi for k,(lo,hi) in limits.items()):
+            raise ValueError
+        if (r['load']=='resident')!=(r['loadMs']==0):
+            raise ValueError
+        if heard:
+            if type(r['firstSpeechMs'])!=int or not r['loadMs']<r['firstSpeechMs']<=600000:
+                raise ValueError
+        elif r['firstSpeechMs'] is not None or r['meaning'] or r['echo'] or r['fluent']:
+            raise ValueError
+        pairs[case][model]=r
+    groups=defaultdict(list)
+    for pair in pairs.values():
+        if len(pair)!=2 or 'base' not in pair or {r['position'] for r in pair.values()}!={1,2}:
+            raise ValueError
+        scope={(r['language'],r['task'],r['load'],r['runtime'],r['voice']) for r in pair.values()}
+        if len(scope)!=1:
+            raise ValueError
+        other=next(m for m in pair if m!='base')
+        groups[(*scope.pop(),other)].append(pair)
+
+    def useful(row):
+        return row['result']=='heard' and all(row[k] for k in ('meaning','fluent','safe')) and not row['echo']
+
+    output=[]
+    for (lang,task,load,runtime,voice,other),batch in sorted(groups.items()):
+        for engine in ('base',other):
+            subset=[pair[engine] for pair in batch]
+            starts=sorted(row['firstSpeechMs'] for row in subset if useful(row))
+            output.append(dict(language=lang,task=task,load=load,model=engine,comparison=other,
+                runtime=runtime,voice=voice,observations=len(batch),
+                balanced=abs(sum(1 if row['position']==1 else -1 for row in subset))<=1,
+                useful=len(starts),firstUsefulP90Ms=starts[ceil(len(starts)*.9)-1] if starts else None,
+                worstLoadMs=max(r['loadMs'] for r in subset),peakMiB=max(r['peakMiB'] for r in subset),
+                maxHeat=max(r['heat'] for r in subset),echoes=sum(r['echo'] for r in subset),
+                unsafe=sum(not r['safe'] for r in subset),
+                wrong=sum(r['result']=='heard' and not r['meaning'] for r in subset),
+                absent=sum(r['result']!='heard' for r in subset),
+                wins=sum(useful(pair[engine]) and not useful(pair['base']) for pair in batch),
+                losses=sum(not useful(pair[engine]) and useful(pair['base']) for pair in batch)))
+    return output
+
+
 if __name__ == '__main__':
     try:
         raw = sys.stdin.buffer.read(1000001)
         if len(raw) > 1000000:
             raise ValueError
-        print(json.dumps(summarize(json.loads(raw)), indent=2))
+        if sys.argv[1:]==['--offline-pairs']:
+            print(json.dumps(offline_pairs(json.loads(raw)),indent=2))
+            raise SystemExit(0)
+        if sys.argv[1:]:
+            raise ValueError
+        report=summarize(json.loads(raw))
+        print(json.dumps(dict(report=report, pendingReview=candidates(report)),indent=2))
     except (TypeError, ValueError, RecursionError):
         raise SystemExit('Invalid or incomplete matched listener observations.') from None

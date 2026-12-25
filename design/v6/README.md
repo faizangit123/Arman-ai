@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Share the approved mascot and voice dock across engines. Explain material limitations briefly. Keep automatic model selection out of the main voice interaction and expose its details in settings. Use the approved activity and companion surfaces to distinguish finished work from steps still awaiting confirmation.
+Share one approved mascot and voice dock across models. Keep automatic selection details in settings. Use the activity and companion surfaces to show verified progress, independent drafts and failed steps without overwhelming the spoken exchange.
 
 Use the original approved art and native components. Render current personal context and task outcomes dynamically. Keep examples and demonstration text out of the production conversation.
 

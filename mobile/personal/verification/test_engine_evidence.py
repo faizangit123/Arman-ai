@@ -3,11 +3,13 @@ import unittest
 
 class PublicEnginePanel(unittest.TestCase):
     def test_measured_service_must_agree_with_grant(self):
-        label='Last online request · Received · @cf/google/gemma-4-26b-a4b-it · 1350 ms · $0 · 82 in / 23 out tokens'
+        label='Last online request · Received · @cf/google/gemma-4-26b-a4b-it · 1350 ms · Free eligibility only · 82 in / 23 out tokens'
         for title in ('Cloudflare only','Cloudflare review','Automatic switching'):
             selected=title+' · Selected'
             result=online_panel([selected,label])
             self.assertEqual(result['provider'],'workers')
+            self.assertEqual(result['billing'],'unverified')
+            self.assertEqual(result['observed'],'Free eligibility only')
             self.assertEqual(result['delivery'],'unverified')
             self.assertIsNone(online_panel([selected,label.replace('@cf/google','@cf/other')]))
         self.assertIsNone(online_panel(['Review each turn · Selected',label]))
@@ -15,7 +17,7 @@ class PublicEnginePanel(unittest.TestCase):
 
     def test_route_and_usage_visible_do_not_establish_delivery(self):
         selected='Automatic · Free online AI · Selected'
-        label='Last online request · Received · synthetic/model:free · 1324 ms · $0 · 24 in / 15 out tokens'
+        label='Last online request · Received · synthetic/model:free · 1324 ms · Reported $0 · 24 in / 15 out tokens'
         row=online_panel(['untrusted unrelated label',selected,label])
         self.assertEqual(row['output_tokens'],15)
         self.assertEqual(row['delivery'],'unverified')
@@ -25,7 +27,7 @@ class PublicEnginePanel(unittest.TestCase):
         status='Last online request · Rate limited · Using phone · 111 ms'
         self.assertEqual(online_panel([selected,status])['observed'],'throttled')
         self.assertIsNone(online_panel([selected,'Last online request · Checking reply']))
-from verification.engine_evidence import online_panel, EnginePanel, ListeningPanel, inspect_panel, startup_samples
+from verification.engine_evidence import online_stages, online_panel, EnginePanel, ListeningPanel, inspect_panel, startup_samples
 from verification.test_plan_evidence import CARD
 from verification.plan_evidence import PlanCard
 
@@ -315,3 +317,45 @@ class StartupEvidenceTest(unittest.TestCase):
         self.assertIsNone(panel.matched_routes(labels[:2]+labels[3:]))
         self.assertIsNone(panel.matched_routes(labels+['untrusted → extra']))
         self.assertIsNone(panel.matched_routes(labels[:4]+labels[5:]))
+
+
+class OnlineStages(unittest.TestCase):
+    def setUp(self):
+        self.panel=[
+            'Automatic switching · Selected',
+            'Cloudflare Workers AI · Recovery · reasoning · mixed · Unrated · multilingual default',
+            'Last online request · Received · @cf/google/gemma-4-26b-a4b-it · 1750 ms · Free eligibility only · 31 in / 17 out tokens',
+            'Account checks · 318 ms · Consent · 0 ms',
+            'OpenRouter · Request +410 ms · First content +— ms · Accepted +— ms',
+            'Cloudflare Workers AI · Request +650 ms · First content +1234 ms · Accepted +2160 ms',
+            'Android playback callbacks · Start +2522 ms · End +4110 ms',
+        ]
+
+    def test_two_attempts_do_not_count_as_two_answers(self):
+        row=online_stages(self.panel+['unrelated control'])
+        self.assertEqual(row['playback_callback_ms'],2522)
+        self.assertEqual(row['attempts'][1]['content_ms'],1234)
+        self.assertEqual(row['audible'],'unverified')
+        self.assertEqual(row['billing'],'unverified')
+        self.assertFalse(row['rated'])
+        self.assertEqual(row['language'],'mixed')
+
+    def test_invalid_order_duplicate_and_cross_scope_are_rejected(self):
+        changes=[(0,'Automatic switching','Cloudflare only'),(1,'reasoning','followup'),
+                 (1,'Recovery · ',''),(3,'318','899'),(4,'+—','+470'),
+                 (4,'OpenRouter','Cloudflare Workers AI'),(5,'1234','3000'),
+                 (6,'2522','2017'),(6,'4110','2400'),(6,'2522','—')]
+        for index,old,new in changes:
+            panel=self.panel.copy()
+            panel[index]=panel[index].replace(old,new)
+            self.assertIsNone(online_stages(panel),(index,old,new))
+        for label in self.panel:
+            self.assertIsNone(online_stages(self.panel+[label]))
+        self.assertIsNone(online_stages(self.panel[:-1]))
+
+    def test_interruption_cannot_be_relabelled_as_delivery(self):
+        self.panel[-1]='Android playback callbacks · Start +2500 ms · Interrupted'
+        row=online_stages(self.panel)
+        self.assertIsNone(row['end_callback_ms'])
+        self.assertTrue(row['interrupted'])
+        self.assertEqual(row['delivery'],'unverified')

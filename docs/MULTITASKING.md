@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Android schedules bounded work against resource and quota budgets. A provider change cannot authorize another write or interrupt unrelated work. Share quota across jobs for each provider. A slow model must leave stop, correction and unrelated local actions responsive. For ROUTE-11 extend priority ordering to typed dependencies, bounded reads, serial writes and cancellation scoped to one task. Prove that a corrected reminder survives an unrelated search failure.
+For [ROUTE-16–17](INTELLIGENCE.md#spoken-answers-and-task-execution), replace the single active reminder assumption with per-task identities, local source spans, revisions and receipts. Parse natural Hinglish connectors and pauses. Resolve the intended task before editing. Run independent reads concurrently within device and provider budgets. Pause only the ambiguous step. Keep unrelated research alive during a correction. Record confirmed, cancelled, blocked and pending tasks separately across restart.
 
 Exercise a flight comparison, a presentation edit, an authorized message and a price lookup together. Change only the flight time by voice. Verify bounded concurrency, independent receipts, interruption, restart and an accurate spoken summary.
 

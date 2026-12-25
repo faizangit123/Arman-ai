@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../../GOAL.md#product-vision)** · [Architecture](../../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use the same character rig across language models. Keep gaze and touch data local. A change of inference provider must preserve the active rig and gaze target. Retire any pending speech cue when the user corrects a turn, preserving gaze continuity.
+Use the same rig across language models. Preserve local touch and gaze continuity when pending speech is cancelled. A second task finishing in the background must not take mouth control from the active utterance.
 
 Preserve the original character geometry, materials and expressions. Decouple gaze from response length and let playback timing drive speaking cues across languages and model changes.
 

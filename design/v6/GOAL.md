@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Preserve identity and a continuous voice experience across network changes. A model change should preserve the spoken language, corrected task and current accessibility settings. A spoken correction should update the relevant task and leave unrelated work running.
+Preserve a single voice and identity through corrections and network changes. The user should hear which task changed, which completed and which still needs confirmation, even after returning from another app.
 
 A speaker can move from an informal question to several verified outcomes while the same animated companion listens and responds. Preserve voice-first access, a responsive V6 composition and optional touch or typing.
 

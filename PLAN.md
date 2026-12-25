@@ -8,7 +8,7 @@ Use the [product vision](GOAL.md#product-vision) as the acceptance target. Follo
 
 Follow [online and local AI](docs/INTELLIGENCE.md#online-and-local-ai). This replaces local-first sequencing. Work across phases when dependencies allow. Deliver [automatic provider and model selection](docs/INTELLIGENCE.md#automatic-provider-and-model-selection) through the ROUTE milestones below. Keep advancing the existing voice, memory and execution phases as the shared path becomes available. Carry unresolved role, constraint and correction issues through the new path. Keep the proven device boundary and fix the isolated replay imports before using disabled controls.
 
-**Current batch** Follow [quality and execution after revision 146](docs/INTELLIGENCE.md#quality-and-execution-after-revision-146). Build ROUTE-07 and ROUTE-08 together. Advance ROUTE-09–11 while hardware or accounts are unavailable. Keep unresolved acceptance checks for the earlier milestones.
+**Current batch** Follow [spoken answers and task execution](docs/INTELLIGENCE.md#spoken-answers-and-task-execution). Start with multilingual reminder interpretation, separate drafts and spoken corrections in ROUTE-15–16. Advance real provider evaluation and offline quality in parallel. Extend the same execution path to ROUTE-17. Reuse prior wiring and keep missing live acceptance checks open.
 
 | Milestone | Implementation and acceptance |
 | --- | --- |
@@ -23,6 +23,12 @@ Follow [online and local AI](docs/INTELLIGENCE.md#online-and-local-ai). This rep
 | ROUTE-09 | Qualify a stronger multilingual offline model on suitable phones. Check real answers, restart, low memory, rollback and supported local tools in airplane mode. |
 | ROUTE-10 | Resolve everyday advice and implied requests through the actual handler. Preserve natural Hinglish and corrected context with zero unauthorized transfers. |
 | ROUTE-11 | Expand research ordering into a typed multi-task plan. Prove independent live reads, one corrected reminder, partial failure and recovery without duplicate work. |
+| ROUTE-12 | Compare real, authorized free replies from each service with what passes validation and reaches the listener. Record errors and missing access separately. |
+| ROUTE-13 | Qualify reviewed model grades by task and language. Keep selection unrated until real evidence is accepted and verify expiry and safety exclusions. |
+| ROUTE-14 | Compare multilingual offline candidates with SmolLM2 and Qwen3 4B. Prove better answers on a suitable phone, including cold start, airplane mode and low-memory recovery. |
+| ROUTE-15 | Handle natural Hinglish advice and amended details across turns without echoing, translating the request or disclosing private facts. |
+| ROUTE-16 | Run independent research with two distinct reminder drafts in English, Hindi and Hinglish. Correct one, cancel another and verify the surviving effect once after restart. |
+| ROUTE-17 | Extend the shared planner to document changes and app handoffs. Verify each outcome and narrate partial completion through the floating assistant. |
 
 | Phase | First observable result |
 | --- | --- |

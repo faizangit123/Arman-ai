@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Record provider, interruption, local continuation, heard speech and floating return separately. Identify the selected model and any automatic change of service without logging conversation content. Record the first audible response, the final corrected meaning and the verified task outcome independently.
+Record the requested language, provider, first audible response, superseded draft, verified effects and floating return. Treat callback timing separately from the words a listener actually heard.
 
 Use the opening, a natural conversation, a corrected task and an external checkout as a continuous review. Link each visible state to live task progress and each speaking cue to current audio.
 

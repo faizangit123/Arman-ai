@@ -664,10 +664,15 @@ export async function qualifyNext(signal:AbortSignal,manual=false,progress?:(val
     const installed=(['four','eight','mid','small','alt'] as const).filter(id=>d.installed.includes(id)&&
       !d.blocked.includes(id)&&admissible(id,d));
     if(!installed.length){if(manual)report('No eligible installed candidate');return;}
-    for(const segment of segments){
+    // Prefer the active register and complete its planner + reply pair
+    // before spending another charging window on unrelated languages.
+    // This changes trial order only. It cannot activate the candidate.
+    const preferred=previousRegister;
+    const schedule=preferred?[...segments.filter(s=>s.lang===preferred),...segments.filter(s=>s.lang!==preferred)]:segments;
+    for(const segment of schedule){
       for(const id of installed){
         if(!pending())return;
-        const prior=await readProfile(d,id,segment.task,segment.lang);
+        const prior=await readScore(d,id,segment.task,segment.lang);
         if(prior?.trial&&(!manual||Date.now()-prior.at<60000))continue;
         const run:Run=async(engine,request)=>{
           const invocation=inferenceQueue.then(async()=>{
@@ -679,7 +684,8 @@ export async function qualifyNext(signal:AbortSignal,manual=false,progress?:(val
             const runtime=await ownContext(need,engine,()=>!pending(),undefined,undefined,state);
             if(!pending()||loaded!==engine||limits?.ctx!==2048)throw Error('Qualification paused');
             const before=await native.samplePhone();
-            if(!pending()||before.heat<0||before.heat>=2)throw Error('Qualification paused');
+            if(!pending()||!Number.isFinite(before.pssMiB)||before.pssMiB<=0||
+                !Number.isInteger(before.heat)||before.heat<0||before.heat>=2)throw Error('Qualification paused');
             let timeout=false;
             const stop=()=>{void runtime.stopCompletion().catch(()=>{});};
             const start=Date.now();
@@ -709,7 +715,8 @@ export async function qualifyNext(signal:AbortSignal,manual=false,progress?:(val
               }
               const ms=Date.now()-start;
               const after=await native.samplePhone();
-              if(!pending()||loaded!==engine||after.heat<0||after.heat>=2)throw Error('Qualification paused');
+              if(!pending()||loaded!==engine||!Number.isFinite(after.pssMiB)||after.pssMiB<=0||
+                  !Number.isInteger(after.heat)||after.heat<0||after.heat>=2)throw Error('Qualification paused');
               return {id:engine,text:output&&!incompleteDecode(output)?output.text:'',semantic,timeout,ms,rate:output?.timings?.predicted_per_second??0,
                 load:loadMs,peak:Math.max(before.pssMiB,after.pssMiB),
                 charge:before.charge&&after.charge&&before.charge>=after.charge?before.charge-after.charge:undefined};
@@ -721,7 +728,9 @@ export async function qualifyNext(signal:AbortSignal,manual=false,progress?:(val
         const profile=await compareOnPhone(d,id,segment,run,job.signal,executionClaim,report);
         if(!profile||!pending())return;
         const final=await phoneState();
-        if(!pending()||final.mode!==mode||!admissible(id,final.d)||identity(final.d,id,2048)!==profile.key)return;
+        if(!pending()||final.mode!==mode||!manual&&(!final.d.charging||!await qualificationEnabled())||
+            !pending()||final.d.busy||final.d.blocked.includes(id)||!final.d.installed.includes(id)||
+            !admissible(id,final.d)||identity(final.d,id,2048)!==profile.key)return;
         await storeScore(id,profile,job.signal);
         if(!pending())return;
         const result=decide(final.d,{...segment,length:0,voice:false},'auto',[profile],Date.now());
@@ -1307,7 +1316,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
   const focus=askingAdvice&&concern&&concern.length<=72&&text.includes(concern)?concern:undefined;
   const guidance=askingAdvice?(
     need.lang==='hi'?'जिस परेशानी का ज़िक्र हुआ है उसके लिए एक छोटा और व्यावहारिक तरीका बताइए। बातचीत की सहज हिंदी लिखिए।':
-    need.lang==='mixed'?'Give one practical suggestion in conversational Hinglish (Roman Hindi with familiar English terms).':
+    need.lang==='mixed'?'Answer in natural Roman Hinglish. Use Hindi sentence structure and familiar English terms. Give a specific step and, when helpful, a short reason it fits the situation.':
     'Give a practical tip that solves the user’s specific difficulty within the limits they describe. Avoid unsupported predictions.'):
     purpose==='story'?' Understand the whole turn. If the speaker asks for help with the situation, give one feasible step under their constraints. Otherwise acknowledge the change without claiming it happened.':'';
   const everyday=conversational&&!purpose&&!history.length;
@@ -1319,7 +1328,7 @@ export async function localChat(text: string, history: Message[], onText?: (text
       'Answer directly in clear, conversational English. Explain the main idea briefly.')+
       (tryExplanation?' Explain a stable general concept or cause only. If the user asks for practical help, a current fact, personal information, comparison, sources, calculation, action, or anything unclear choose defer and leave answer empty. Otherwise choose explanation and answer in the requested language.':'')+
       ' No invented personal facts, real-time data or actions. /no_think':askingAdvice?
-    [guidance,'Respect the latest constraint and the direction of the requested change. /no_think'].join(' '):
+    [guidance,'Preserve unchanged details. The latest correction replaces only its own detail. Respect the direction of change and every exclusion. Speak to the listener without restating their problem. /no_think'].join(' '):
     dialogueSystem(need.task,need.lang)+guidance+(brief?' Return one complete sentence of at most 24 words.':'')};
   // Only send messages from the same uninterrupted listener scope to
   // the decoder. Keep legacy history isolated from newly scoped chat.

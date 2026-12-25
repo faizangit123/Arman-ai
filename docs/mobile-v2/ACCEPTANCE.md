@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Compare authorized free online speech with local recovery on the same phone. Exercise denied consent, quota loss, timeout, interruption and reconnect. Disable each service separately, then both. Verify no paid request, unauthorized upload or duplicated action. Include a factual offline prompt, an unexpected Hinglish correction and a mixed task. Check meaning and completion independently from animation.
+Test unfamiliar English, Hindi and Hinglish on both authorized services and the phone. Exercise denied access, offline startup, quota, interruption and reconnection. Change one of two reminder drafts during research. Verify one surviving approved effect, no duplicate speech, no private transfer and no paid fallback.
 
 Follow a new multi-task request from microphone to evidence and spoken outcome. Change language and revise one part. Check person and object binding, negative constraints, actual tool effects and interruption. Count fluent speech separately from useful English fallbacks.
 

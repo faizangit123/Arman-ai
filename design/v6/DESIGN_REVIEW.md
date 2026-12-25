@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Check provider consent, privacy, quota and outage notices at compact and large sizes without covering stop or payment controls. Check that each destination can be reviewed and revoked separately at large text sizes. Check provider explanations and partial completion at large font sizes with stop still accessible.
+Check mixed Hindi and Latin text, long draft subjects and independent edit controls at compact widths and large font sizes. Keep stop and payment controls reachable during privacy, quota and outage notices.
 
 Review the entire approved matrix. Compare opening, welcome, voice dock and floating return on real layouts. Inspect duplicate art, missing mascot, clipped controls, playback timing, visible recovery and the evidence behind completion.
 

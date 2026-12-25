@@ -41,6 +41,8 @@ class ReviewSources(unittest.TestCase):
                     check_native('fixture', signed, apk(entries))
         for bad in (bridge.replace(b'openPublicSource', b'openPublicSourceLater'),
                     bridge.replace(b'voiceFile', b'oldFile'), b'dex\nother', bridge.replace(b'reserveChannel', b'old'), bridge[4:],
+                    bridge.replace(b'workersGeneration', b'workersGenerationDisabled'),
+                    bridge.replace(b'generationEligibility', b'otherEligibility'),
                     bridge.replace(b'stopQuestion', b'stopQuestionLater'),
                     bridge.replace(b'SpeechSession;', b'SpeechSessionLegacy;'),
                     bridge.replace(b'offlineVoiceStatus', b'offlineVoiceStatusOld'),
@@ -55,6 +57,20 @@ class ReviewSources(unittest.TestCase):
             with zipfile.ZipFile(apk({'classes.dex': bad})) as signed:
                 with self.assertRaises(AssertionError):
                     check_native('fixture', signed, apk({'classes.dex': bad}))
+
+    def test_release_catalogue_must_match_the_actual_source_and_cannot_use_a_fixture(self):
+        with tempfile.TemporaryDirectory() as work:
+            path=Path(work)
+            (path/'intelligence').mkdir()
+            source='intelligence/reviewed.ts'
+            (path/source).write_text('export const reviews=[];', encoding='utf8')
+            required={source}
+            data={'sources':['/'+source], 'sourcesContent':['export const reviews=[];']}
+            self.assertEqual(current_modules(data,path,required),required)
+            for change in ({'sources':['/verification/'+source]}, {'sourcesContent':['stale grade']},
+                           {'sources':['/intelligence/not-reviewed.ts']}):
+                with self.assertRaises(AssertionError):
+                    current_modules({**data,**change},path,required)
 
     def test_no_prompt_sheets_or_evaluation_data_in_android_runtime_assets(self):
         clean=['assets/index.android.bundle','lib/x86_64/libllama.so','assets/model.gguf']

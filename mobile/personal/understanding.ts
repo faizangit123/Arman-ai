@@ -110,10 +110,25 @@ function clockScope(text:string){
 // ordinary semantic path. This is eligibility, never a tool classifier.
 // This is an export boundary, independent of the model's intent. A
 // public answer needs no listener facts, active record or registry.
+// A conversational passage can contain a public situation and a request
+// for advice. Web lookup retains its stricter single-query contract.
+// Validate every original sentence locally. Do not extract a "safe" prefix.
+function publicPassage(text:string,f:Focus){
+  if(publicTopic(text))return true;
+  if(text.length>360||/[;@\r\n:/\\#=]|[.!?।]\S|[0-9०-९]{4}/u.test(text))return false;
+  const parts=text.trim().split(/(?<=[.!?।])\s+/u);
+  if(parts.length<2||parts.length>4||parts.slice(0,-1).some(s=>/[?？]/u.test(s)))return false;
+  return parts.every(s=>{
+    const clause=s.replace(/[.!?।]+$/u,'');
+    return publicTopic(clause)&&orientation(clause,f)==='open'&&!outboundLimits(clause)&&
+      !changingTopic(clause)&&!clockScope(clause)&&!excludedLookup(clause)&&!quotedRequest(clause)&&
+      !requestedDevice(clause)&&!goalCandidate(clause)&&!explicitSources(clause).length;
+  });
+}
 export function publicConversation(text:string,f:Focus){
   return (orientation(text,f)==='open'||generalExplanation(text,f))&&!f.pending&&!f.localSubject&&
     !f.sheet&&!f.listing&&!f.trip&&!f.publicResearch&&
-    publicTopic(text)&&!changingTopic(text)&&!outboundLimits(text)&&
+    publicPassage(text,f)&&!changingTopic(text)&&!outboundLimits(text)&&
     !excludedLookup(text)&&!quotedRequest(text)&&!clockScope(text)&&
     !goalCandidate(text)&&!explicitSources(text).length&&!requestedDevice(text);
 }
