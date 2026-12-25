@@ -1,6 +1,8 @@
 # Arman AI V6 · React Native design handoff
 
-**[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+**[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../../../docs/INTELLIGENCE.md#online-and-local-ai)
+
+Review the same boards during streaming, private use, quota exhaustion and offline recovery.
 
 Map everyday speech to the actual states of each board. Capture interruptions, partial results, ambiguity, recovery and external handoffs as well as successful answers.
 

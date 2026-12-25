@@ -1,6 +1,8 @@
 # Arman AI Android goal
 
-**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../../docs/INTELLIGENCE.md#online-and-local-ai)
+
+Preserve identity and a continuous voice experience across network changes.
 
 A speaker can move from an informal question to several verified outcomes while the same animated companion listens and responds. Preserve voice-first access, a responsive V6 composition and optional touch or typing.
 

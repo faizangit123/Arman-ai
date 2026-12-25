@@ -53,7 +53,7 @@ function conversation(){
     proposedAction:noop,currentPhone:()=>({}),departureRef:ref('Pune'),missionKey:'fixture',
     resolveRegister:()=> 'en',presentMission:value=>{port.missionRef.current=value;},
     observation:{set current(value){answers.push(value);}},recentChat:ref([]),streamAnswer:noop,
-    localChat:async()=>'',conversationWrites:{write:operation=>operation()},
+    onlineConversation:async()=>undefined,localChat:async()=>'',conversationWrites:{write:operation=>operation()},
     withdrawReview,deniedChannel,deniedRecovery,draftWrite:ref(Promise.resolve()),SecureStore:{getItemAsync:async()=>null,setItemAsync:async(_,raw)=>{saved.push(JSON.parse(raw));}},
     inferMission:()=>assert.fail('a validated correction must not be reinterpreted'),
     forecastRain:async(city,day)=>{
@@ -73,6 +73,27 @@ function conversation(){
   }
   return {port,turn,calls,saved,answers};
 }
+
+test('a public answer reaches the approved caption once, with no local planning or tool dispatch',async()=>{
+  for(const stale of [false,true]){
+    const {port,calls}=conversation();
+    port.missionRef.current=undefined;
+    const captions=[];
+    port.streamAnswer=text=>captions.push(text);
+    port.localChat=port.decideTurn=()=>assert.fail('replayed the request');
+    const answer='Drier air lets water evaporate more quickly.';
+    port.onlineConversation=async input=>{
+      assert.equal(input.text,'Why does laundry dry faster in dry air?');
+      assert.equal(input.current(),true);
+      if(stale)port.handoffSequence.current++;
+      return answer;
+    };
+    const value=await port.resolveQuestion('Why does laundry dry faster in dry air?');
+    assert.equal(value,stale?'':answer);
+    assert.deepEqual(captions,stale?[]:[answer]);
+    assert.deepEqual(calls,[]);
+  }
+});
 
 test('the app, durable state and forecast argument agree after a correction and a new topic',async()=>{
   const {port,turn,calls,saved,answers}=conversation();

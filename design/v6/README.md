@@ -1,6 +1,8 @@
 # Arman AI · V6 design and implementation
 
-**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../../docs/INTELLIGENCE.md#online-and-local-ai)
+
+Share the approved mascot and voice dock across engines. Explain material limitations briefly.
 
 Use the original approved art and native components. Render current personal context and task outcomes dynamically. Keep examples and demonstration text out of the production conversation.
 

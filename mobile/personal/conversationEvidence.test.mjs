@@ -398,6 +398,19 @@ test('an adjacent pronoun revision must name the activity and be explicitly sele
   assert.equal(select('Rita is skating on Thursday.','s2'),undefined);
 });
 
+test('a clock qualifier is part of the current choice and cannot be taken from another revision',()=>{
+  const rows=['I chose the 7:30 am class.', 'I will take the 10:15 am class instead.'].map((body,i)=>
+    ({body,role:'user',listenerScope:'a',at:50+i,validUntil:900050+i}));
+  const read=listenerRecall(rows,'Which class did I choose?',100,'recall',()=>[]);
+  const value=(choice,relation='supersedes',when=100)=>read.select(JSON.stringify({mode:'recall',relation,choice,changes:''}),()=>[],when);
+  const current='s2 | 10:15 am class';
+  assert.equal(value(current).current[0].value,'10:15 am class');
+  assert.equal(value(current).replaced[0].value,'7:30 am class');
+  assert.equal(value(current,'independent'),undefined);
+  assert.equal(value(current,'supersedes',900050),undefined);
+  assert.equal(value('s1 | 7:30 am class'),undefined);
+});
+
 test('relationship and name stay outside the event object after an unanswered statement',()=>{
   const day=t=>['Monday','Wednesday','Sunday'].flatMap((w,i)=>t.includes(w)?[i]:[]);
   const statement=(body,i)=>({body,role:'user',listenerOnly:true,listenerScope:'active',at:50+i,validUntil:900050+i});
@@ -411,6 +424,8 @@ test('relationship and name stay outside the event object after an unanswered st
     assert.equal(lookup.select(pick('Leena'),day,100),undefined);
     const result=lookup.select(pick('muffins'),day,100);
     assert.equal(result.event.relationship,'sister');
+    for(const answer of ["Leena's sister bakes muffins on Monday.",'Leena ki sister Monday ko muffins banati hai.'])
+      assert.match(recallIssue(answer,result,day,100),/named person/);
     assert.deepEqual(result.current.map(s=>[s.owner,s.value,s.turn]),[['Leena','muffins',1],['Leena','Monday',1]]);
     assert.equal(lookup.select(pick('muffins'),day,900050),undefined);
     assert.equal(listenerRecall(withoutDialogue(rows),q,105,'recall',day),undefined);

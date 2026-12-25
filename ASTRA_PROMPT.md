@@ -4,7 +4,7 @@
 
 **Product mandate** Read the complete [product vision](GOAL.md#product-vision) and [replacement architecture](docs/INTELLIGENCE.md#replacement-architecture). Build one personal companion that understands informal speech, remembers permitted context, plans work, executes authorized steps, verifies effects, recovers from interruptions and speaks the actual outcome. Follow VISION-01 through VISION-10 across the full V6 matrix. Replace the entire inference and orchestration architecture where needed. Retain user data, privacy, verified effects, working capabilities and reversible migrations. Start with integrated revision 136. The goals below apply to production Android behavior.
 
-Use free, qualified on-device multilingual models by default. Keep the phone useful without a PC or personal server. Treat an optional connected model as a distinct consent and cost decision. Preserve online access for fresh information and bounded offline behavior. Generate natural English, Hindi and Hinglish, support mid-turn changes and enable further languages when verified. No production examples, canned conversation, keyword-driven intent routing or evaluation shortcuts.
+Follow [online and local AI](docs/INTELLIGENCE.md#online-and-local-ai) and HYBRID-01 through HYBRID-08 across sections 0–8, handoffs and recovery. Online AI is the primary engine for authorized conversation, reasoning, creativity and task planning. Implement a real replaceable free-first provider with streaming, cancellation, consent, quota handling and a tested local fallback. Keep local AI for offline, private and fast device work. Preserve explicit local choices, Android execution, user-controlled memory and independent phone operation. Do not embed secrets, send private data for testing or enable automatic paid use. Generate natural English, Hindi and Hinglish, support mid-turn changes and enable further languages when verified. No production examples, canned conversation, keyword-driven intent routing or evaluation shortcuts. Earlier local-only model priorities are fallback qualifications.
 
 Work across real task domains. Carry independent work through spoken corrections, foreground and floating handoffs, verified file edits, live comparisons, reminders, communication and provider checkout. Keep authentication and payment with the user. Validate recipients, explicit authority and actual receipts. Voice, captions and mascot reactions must follow the same current response. Keep typing optional. Continue substantive implementation while builds run. Record what people can actually do, what failed, open dependencies and the exact next change.
 
@@ -106,22 +106,22 @@ capable of supporting:
 - Error recovery and alternative planning.
 - Proactive assistance within authorized boundaries.
 
-Evaluate suitable modern local inference models, reasoning
+Evaluate suitable online reasoning and local fallback
 models, multilingual speech recognition models, natural
 text-to-speech engines, embedding models, vision models
-and optional server-side inference providers.
+and replaceable online inference providers.
 
 Select suitable models based on actual device capability,
 quality, licensing, latency, memory, battery consumption,
 privacy and operating cost.
 
-Implement an intelligent model-routing architecture where
-appropriate, supporting:
+Implement shared model routing in the Android product.
+Support all six paths below.
 
-1. Automatic free local model selection for each phone and task.
-2. More capable local inference on supported hardware.
+1. Primary authorized free online inference for eligible turns.
+2. Adaptive local inference for offline, private and quick tasks.
 3. Optional paired desktop inference on explicit selection.
-4. Optional authorized online inference for complex tasks.
+4. Provider replacement with verified access and cost controls.
 5. Independent offline conversation, speech and local actions.
 6. Automatic recovery when an engine becomes unavailable.
 
@@ -366,7 +366,7 @@ Implement the first mixed-goal journey on the phone. Test real cold launch, spok
 
 ## Automatic free model selection
 
-Implement [automatic free model selection](docs/ADAPTIVE_MODELS.md) throughout sections 0–8, especially automatic model management, PHONE-05 and INT-02. MODEL-01 through MODEL-05 govern selection. On a fresh install automatically choose the most capable verified free local engine that delivers responsive voice and correct results for the task. Profile real headroom and sustained performance. Evaluate Qwen3 4B on capable phones alongside smaller, larger and alternative free models. The RAM table guides experiments only.
+Implement [automatic free model selection](docs/ADAPTIVE_MODELS.md) throughout sections 0–8, especially automatic model management, PHONE-05 and INT-02. MODEL-01 through MODEL-05 govern selection. For the fallback automatically choose the most capable verified free local engine that delivers responsive voice and correct results for the task. Profile real headroom and sustained performance. Evaluate Qwen3 4B on capable phones alongside smaller, larger and alternative free models. The RAM table guides experiments only.
 
 Preserve an immediate offline path, explain selection in AI Engine, respect user choices and download consent, adapt to memory, heat and battery, and recover safely after a failed upgrade. Preserve the current goal and verified actions through switches. Reuse existing loaders, speech and live tools. Keep connected inference separate and opt-in. Prove decisions on unseen multilingual tasks and physical Android devices.
 
@@ -374,17 +374,17 @@ Preserve an immediate offline path, explain selection in AI Engine, respect user
 
 Apply [natural conversation and implied requests](docs/NATURAL_CONVERSATION.md) across sections 0–8, INT-01 through INT-06, PHONE-01 through PHONE-05 and MODEL-01 through MODEL-05. Support open-ended English, Hindi and Hinglish dialogue, incomplete requests, indirect wording, corrections and follow-ups. Use model-backed interpretation with a typed tool registry and contextual validation. Fix both early routing and later plan filtering so relevant authorized reads can be inferred without tool keywords. Honor explicit refusals, preserve consequential action controls and never execute arbitrary generated text.
 
-Deliver a practical spoken answer using observed facts. Test the umbrella example and its negative controls, then show generalization across new domains and previously unseen wording. Reject solutions that only add synonyms, prompt examples or special cases. Record raw inference, validated plan, tool execution, receipts and audio separately. Keep the approved V6 experience, free local default, ongoing work and full checklist.
+Deliver a practical spoken answer using observed facts. Test the umbrella example and its negative controls, then show generalization across new domains and previously unseen wording. Reject solutions that only add synonyms, prompt examples or special cases. Record raw inference, validated plan, tool execution, receipts and audio separately. Keep the approved V6 experience, free-first automatic route, ongoing work and full checklist.
 
 ## Prove the LLM improves understanding
 
-Apply [LLM-01 through LLM-05](docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) throughout sections 0–8. Give the selected on-device LLM responsibility for interpreting unfamiliar phrasing, context, corrections and implied goals across the capability registry. Keep immediate controls, reliable typed execution and deterministic safety checks. Interpret every natural-language command through the shared model. Fix the shared decision path whenever a valid model decision is bypassed or overwritten. Do not patch evaluation examples into rules or prompts.
+Apply [LLM-01 through LLM-05](docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) throughout sections 0–8. Give the selected online or local LLM responsibility for interpreting unfamiliar phrasing, context, corrections and implied goals across the capability registry. Keep immediate controls, reliable typed execution and deterministic safety checks. Interpret every natural-language command through the shared model. Fix the shared decision path whenever a valid model decision is bypassed or overwritten. Do not patch evaluation examples into rules or prompts.
 
 Prioritize corrected destinations, delivered cost, workbook follow-ups and ordinary multilingual dialogue in one connected Android implementation batch. Continue through all V6 capabilities. Compare the same revision with model proposals enabled and disabled on fresh multilingual cases. Require repeatable gains across domains and languages, preserve explicit commands and safety, and verify real spoken Android outcomes separately. If results tie, keep the requirement open and improve the failing layer or evaluate a stronger compatible free phone model.
 
 ## Stronger local intelligence and unscripted conversation
 
-Apply [LLM-06 through LLM-10](docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies) across sections 0–8. This supersedes earlier conversational shortcuts. Make a substantially stronger free on-device model the automatic choice wherever it qualifies. Evaluate Qwen3 4B on capable phones alongside other eligible engines. Keep the phone independent and use real measurements to select a model for each task and language.
+Apply [LLM-06 through LLM-10](docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies) across sections 0–8. This supersedes earlier conversational shortcuts. Use the best qualified on-device model when routed locally. Evaluate Qwen3 4B on capable phones alongside other eligible engines. Keep the phone independent and use real measurements to select a model for each task and language.
 
 Consolidate all spoken, typed and floating turns behind one shared semantic decision system. Replace or remove keyword routers, hand-written intent branches, synthetic commands, canned replies and automatic answer replay. Generate every conversational turn from current context and verified observations. Preserve immediate interruption, typed validation, deterministic execution, permissions, payment controls and receipts. Prevent stale targets and unrelated private reads before dispatch.
 
@@ -440,7 +440,7 @@ Carry scoped outcomes through actual phone and web reads, failure, fresh partial
 
 ## Model understanding and natural multitasking
 
-Prioritize [REAL-13 through REAL-18](docs/REAL_EXECUTION.md#model-understanding-and-natural-multitasking) within the entire approved V6 implementation. Build a shared on-device model interpretation path for unfamiliar language, free conversation, implied goals and multi-part requests that the current parsers cannot handle. Keep deterministic permission checks, exact arithmetic and receipt validation. Prevent indirect privacy exclusions from being lost when another action is refused. Preserve existing independent work, partial outcomes and native approval controls.
+Prioritize [REAL-13 through REAL-18](docs/REAL_EXECUTION.md#model-understanding-and-natural-multitasking) within the entire approved V6 implementation. Build a shared provider-independent interpretation path for unfamiliar language, free conversation, implied goals and multi-part requests that the current parsers cannot handle. Keep deterministic permission checks, exact arithmetic and receipt validation. Prevent indirect privacy exclusions from being lost when another action is refused. Preserve existing independent work, partial outcomes and native approval controls.
 
 Carry spoken quantities and subject references across revisions, language switches and interruptions. Make natural Hinglish a primary quality requirement. Address embedded English labels in Hindi, role agreement, repair after rejection and unnecessary silence. Verify useful spoken output, synchronized captions and floating continuity separately. Plan concurrent reads from natural conversation, keep private content out of public queries and preserve ordering for dependent work. Never add benchmark-specific production branches.
 
@@ -456,7 +456,7 @@ Run unrelated authorized work concurrently, coordinate dependencies and keep pri
 
 ## Reasoning, memory and dynamic tasks
 
-Continue [REAL-25 through REAL-30](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks) across the full V6 implementation. Use the selected on-device LLM to interpret unfamiliar requests, resolve references, preserve user corrections and plan a variable number of goals with explicit dependencies. Move beyond fixed private/public pairs and phrase-based admission. Remove hardcoded conversation, answer templates and benchmark-specific routing in the affected paths. Keep deterministic validation for consent, scope, safe execution, exact arithmetic, receipts and resource limits.
+Continue [REAL-25 through REAL-30](docs/REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks) across the full V6 implementation. Use the selected online or local LLM to interpret unfamiliar requests, resolve references, preserve user corrections and plan a variable number of goals with explicit dependencies. Move beyond fixed private/public pairs and phrase-based admission. Remove hardcoded conversation, answer templates and benchmark-specific routing in the affected paths. Keep deterministic validation for consent, scope, safe execution, exact arithmetic, receipts and resource limits.
 
 Retain regression coverage for both unnecessary clarifications and the Hindi request routed to chat in the revision 28 alignment cohort. Resolve the latest user-confirmed subject, actor and unchanged details across small talk, interruption, restart and language changes. Reject wrong-person replies and superseded facts even when they are grammatically valid. Verify that a failed reply preserves the correction. Generate natural concise Hinglish, Hindi and English, repair rejected answers from current facts without repeating actions and verify actual speech separately.
 
@@ -474,7 +474,7 @@ Compare fresh conversations with matched prior and disabled controls. Count with
 
 Keep [REAL-37 through REAL-42](docs/NATURAL_CONVERSATION.md#person-specific-memory) open within the current generation work. Follow the latest checklist action. Deliver a substantial integrated production change across semantic understanding, person-specific memory and natural Hinglish. Trace revision 42's wrong-person date transfer and incomplete object recall. Identify whether the first error occurs in interpretation, evidence retrieval, generation, validation or delivery.
 
-Let the selected on-device LLM resolve the user's intent and the relevant participant, role and event using authorized evidence. Keep every claim linked to the same event and correct revision. Update only the affected facts even if a reply is withheld. Preserve all privacy boundaries and deterministic safety, calculation, execution and receipt checks. Generate useful language in context without hardcoded conversation, identity patterns, example-specific branches or stock answers. Repair an unsupported claim from evidence without replaying an action.
+Let the selected online or local LLM resolve the user's intent and the relevant participant, role and event using authorized evidence. Keep every claim linked to the same event and correct revision. Update only the affected facts even if a reply is withheld. Preserve all privacy boundaries and deterministic safety, calculation, execution and receipt checks. Generate useful language in context without hardcoded conversation, identity patterns, example-specific branches or stock answers. Repair an unsupported claim from evidence without replaying an action.
 
 Evaluate new multi-person conversations with matched controls, swapped roles and dates, unrelated advice and natural language switches. Measure useful Hinglish and complete final meaning separately from reply counts. Report wrong-person transfers, missing answers and latency. Verify actual Android voice and caption continuity independently. Continue the rest of the V6 implementation and keep the checkpoint current.
 
@@ -500,7 +500,7 @@ Trace the first missed stage and fix it in production in the same batch. Remove 
 
 ## Preserve meaning in Hinglish
 
-Keep [REAL-61 through REAL-66](docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish) active within the current generation work. Work from the latest checklist action. Implement both sides of the revision 64 failure. Trace valid memories lost before drafting and recover the correct authorized event without guessing. When a useful supported app answer is in English but the user wants Hinglish, preserve the idea and rephrase it naturally through the on-device model. Keep direct correct replies intact. Repair factual errors from evidence separately.
+Keep [REAL-61 through REAL-66](docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish) active within the current generation work. Work from the latest checklist action. Implement both sides of the revision 64 failure. Trace valid memories lost before drafting and recover the correct authorized event without guessing. When a useful supported app answer is in English but the user wants Hinglish, preserve the idea and rephrase it naturally through the selected model. Keep direct correct replies intact. Repair factual errors from evidence separately.
 
 Use the existing bounded repair budget. Preserve the speaker, action, object, date, negation, constraints, practical step and uncertainty. Avoid canned phrases, word substitutions, hardcoded replies or benchmark-specific rules. Validate meaning and naturalness independently. Never repeat an action, expose private history or use diagnostic raw output as a production fallback. Deliver the approved reply once.
 

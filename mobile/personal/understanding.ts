@@ -47,7 +47,7 @@ export type ConversationPurpose='chat'|'advice'|'adviceFollowup'|'story'|'recall
 // A hypothesis about the listener's need. No arguments, callable
 // operation, source value or destination can be carried in this field.
 export type ListenerNeed='attribute'|'day'|'object'|'participant'|'relationship'|'event'|'increase'|'decrease'|'maintain'|'explain'|'other';
-export type Decision={need?:ListenerNeed;concern?:string;purpose?:ConversationPurpose;independent?:boolean;relation?:typeof relations[number];goal:Purpose;target:string;revision:string;register?:'en'|'hi'|'mixed'};
+export type Decision={need?:ListenerNeed;concern?:string;restriction?:string;purpose?:ConversationPurpose;independent?:boolean;relation?:typeof relations[number];goal:Purpose;target:string;revision:string;register?:'en'|'hi'|'mixed'};
 export type Checked={operation?:DeviceCall;goal:Purpose;reason:string;reference:string;original:string;target:string;
   cost?:{budget?:number;askBudget:boolean};constraints:string[];missing?:string;reads:string[];comparison?:Comparison};
 export const version='local-choice-18';
@@ -108,6 +108,15 @@ function clockScope(text:string){
 // discovery. A local answer has no execution or retrieval authority.
 // Context, numbers, live topics, people and instructions stay on the
 // ordinary semantic path. This is eligibility, never a tool classifier.
+// This is an export boundary, independent of the model's intent. A
+// public answer needs no listener facts, active record or registry.
+export function publicConversation(text:string,f:Focus){
+  return (orientation(text,f)==='open'||generalExplanation(text,f))&&!f.pending&&!f.localSubject&&
+    !f.sheet&&!f.listing&&!f.trip&&!f.publicResearch&&
+    publicTopic(text)&&!changingTopic(text)&&!outboundLimits(text)&&
+    !excludedLookup(text)&&!quotedRequest(text)&&!clockScope(text)&&
+    !goalCandidate(text)&&!explicitSources(text).length&&!requestedDevice(text);
+}
 export function generalExplanation(text:string,f:Focus){
   if(f.pending||f.listener?.length||f.publicResearch||f.trip||f.listing||f.sheet||
       requestedDevice(text)||!publicTopic(text)||changingTopic(text)||outboundLimits(text)||excludedLookup(text)||quotedRequest(text)||
@@ -296,11 +305,11 @@ export async function resolveDecision(text:string,f:Focus,
     // never enters the registry, tool arguments or a saved decision.
     const needs:ListenerNeed[]=['other','day','attribute','object','participant','relationship','event','increase','decrease','maintain','explain'];
     const initial={...request,messages:[{...request.messages[0],content:
-      'First understand the desired answer from the latest question, independently of the facts in history. Count requested facts only. A person, item or date identifying the event is context, not another request. Use event for several requested facts or the full plan. If the focus is unclear choose other. For one detail choose day, object (the entire thing), attribute (one characteristic), participant or relationship. For advice choose the desired direction of change in the affected feature. For a causal question choose explain. Otherwise choose other. '+
+      'For advice copy the exact clause excluding a method or an unavailable resource, including its negation, into restriction. Leave it empty when absent. First understand the desired answer from the latest question, independently of the facts in history. Count requested facts only. A person, item or date identifying the event is context, not another request. Use event for several requested facts or the full plan. If the focus is unclear choose other. For one detail choose day, object (the entire thing), attribute (one characteristic), participant or relationship. For advice choose the desired direction of change in the affected feature. For a causal question choose explain. Otherwise choose other. '+
       request.messages[0].content},
       {...request.messages[1],content:f.listener?.length?
-        JSON.stringify({earlierStatements:f.listener})+'\nCurrent question:\n'+text:text}],format:{...request.format,required:[...request.format.required,'need','concern'],
-      properties:{...request.format.properties,need:{type:'string',enum:needs},concern:{type:'string',maxLength:72}}}};
+        JSON.stringify({earlierStatements:f.listener})+'\nCurrent question:\n'+text:text}],format:{...request.format,required:[...request.format.required,'need','concern','restriction'],
+      properties:{...request.format.properties,need:{type:'string',enum:needs},concern:{type:'string',maxLength:72},restriction:{type:'string',maxLength:96}}}};
     // A local subject has already been identified without exporting
     // history. Choose the *kind of answer* once, not a tool decision
     // followed by an independent and possibly conflicting focus label.
@@ -321,7 +330,7 @@ export async function resolveDecision(text:string,f:Focus,
     };
     const prediction=await infer(linked?localRequest:initial);
     if(!live()||revision!==reference(f))return;
-    let raw=prediction,concern:string|undefined,need:ListenerNeed|undefined;
+    let raw=prediction,concern:string|undefined,restriction:string|undefined,need:ListenerNeed|undefined;
     try{
       const parsed=JSON.parse(prediction);
       if(linked&&parsed&&Object.keys(parsed).length===2&&typeof parsed.goal==='string'&&
@@ -341,10 +350,12 @@ export async function resolveDecision(text:string,f:Focus,
         delete parsed.need;
         raw=JSON.stringify(parsed);
       }
-      if(Object.hasOwn(parsed,'concern')){
-        const {concern:span,...rest}=parsed;
-        if(typeof span!=='string'||span.length>72)return;
-        raw=JSON.stringify(rest);
+      for(const key of ['concern','restriction'] as const){
+        if(!Object.hasOwn(parsed,key))continue;
+        const span=parsed[key];
+        if(typeof span!=='string'||span.length>(key==='concern'?72:96))return;
+        delete parsed[key];
+        raw=JSON.stringify(parsed);
         const value=span.trim();
         if(value.length>=2&&/[\p{L}\p{N}]/u.test(value)&&!/[<>\r\n]/u.test(value)){
           // ASR may capitalize only the start of the request. Recover
@@ -356,7 +367,10 @@ export async function resolveDecision(text:string,f:Focus,
             if(candidate.toLowerCase()!==folded)continue;
             if(/[\p{L}\p{N}\p{M}]$/u.test(text.slice(0,start))||
                /^[\p{L}\p{N}\p{M}]/u.test(text.slice(start+value.length)))continue;
-            if(!outboundLimits(candidate))concern=candidate;
+            if(!outboundLimits(candidate)){
+              if(key==='concern')concern=candidate;
+              else restriction=candidate;
+            }
             break;
           }
         }
@@ -424,6 +438,7 @@ export async function resolveDecision(text:string,f:Focus,
         }
       }
       return {...decoded,relation:'general' as const,purpose,...need?{need}:{},
+        ...restriction&&(purpose==='advice'||purpose==='adviceFollowup')?{restriction}:{},
         ...concern&&(purpose==='advice'||purpose==='adviceFollowup')?{concern}:{}};
     }
   }

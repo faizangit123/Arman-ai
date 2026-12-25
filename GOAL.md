@@ -4,6 +4,8 @@
 
 Arman AI is a personal assistant for everyday life on Android. Speak naturally to one familiar companion, describe the outcome you want and stay in conversation while it does the work. It should remember what matters with permission, use current information, adapt when plans change and tell you what actually happened. The sections below describe the target experience. The [implementation checklist](ASTRA_CHECKLIST.md#resume-record) records what has evidence today.
 
+**Current strategy.** Follow [online and local AI](docs/INTELLIGENCE.md#online-and-local-ai). Make online intelligence primary, keep private and offline work on the device, and give Arman its own memory, identity and execution system. Prioritize useful outcomes and natural speech. Do not promise unlimited free compute, universal control of every app, identical performance on every phone or hundreds of simultaneous model generations.
+
 ### A conversation that feels personal
 
 Speak in Hinglish, Hindi, English or another supported language. Switch mid-sentence, hesitate, interrupt, use a pronoun or change your mind. Arman should follow the meaning, notice uncertainty, ask only for the information it needs and offer a useful answer even when no tool applies. A warm, consistent personality can be brief, teach in depth, suggest alternatives or gently challenge a mistaken assumption. Respond sensitively to how the speaker sounds without pretending to know their emotions.
@@ -46,9 +48,9 @@ For a flight booking, compare current fares, schedule, baggage and provider term
 
 ### Independent on the phone
 
-The core assistant must work away from home with the PC off and no personal server. Select the strongest verified free local language and speech options the phone can sustain. Adapt to real memory pressure, storage, battery, temperature and response time. Preserve useful local conversation and permitted offline tasks without a connection. Use the internet directly for fresh information and connected actions. Disclose stale data and unavailable services.
+Use a strong online multilingual model as the primary brain for everyday conversation, advanced reasoning, creative work and planning when the user has authorized a verified free service. Android runs Arman’s personality, personal memory, tool execution, voice and approved V6 interface. It must work away from home with the PC off and no personal server. Keep a qualified local model for offline conversation, private requests, quick controls and outages. Adapt quality and concurrency to the actual phone.
 
-A separately enabled online model may extend reasoning on supported devices. Explain the destination, data, cost and fallback first. Keep remote inference and paid services off by default. Never silently upload private history or make a remote model essential. State capability limits honestly and test on actual hardware.
+Free-first means no automatic inference charges. Explain the provider, data and cost before enabling online AI. Offer a persistent local-only choice. Use live sources for current information under separate permissions. Fall back locally on quota or connection failure, explain limits and recover without repeating work. Keep future paid upgrades optional and disabled. Replace models as better options qualify. Prefer memory and feedback to continuous retraining. Consider fine-tuning only with suitable consented data and independent evidence.
 
 ### What counts as progress
 
@@ -72,7 +74,7 @@ Success in [natural conversation and implied requests](docs/NATURAL_CONVERSATION
 
 The release goal for [LLM-01 through LLM-05](docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding) is a repeatable advantage from the local model on unfamiliar English, Hindi and Hinglish requests across domains. A corrected target must survive execution and speech, and an implied question must never create an unwanted commitment.
 
-Under [LLM-06 through LLM-10](docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), users can speak naturally throughout every task. A stronger free local model interprets each turn and composes each answer from context and real results. No conversational route depends on a fixed expression or prewritten answer.
+Under [LLM-06 through LLM-10](docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies), users can speak naturally throughout every task. The selected online or local model interprets each turn and composes each answer from context and real results. No conversational route depends on a fixed expression or prewritten answer.
 
 For [MODEL-06 through MODEL-09](docs/ADAPTIVE_MODELS.md#android-qualification-and-automatic-selection), a compatible phone automatically uses a qualified Qwen3 4B model when it wins the comparison, including after restart. Every conversational response is generated from the current context or result. The user never has to choose an engine to begin qualification.
 

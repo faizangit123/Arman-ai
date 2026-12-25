@@ -1,6 +1,8 @@
 # V6 character production files
 
-**[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+**[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../../../docs/INTELLIGENCE.md#online-and-local-ai)
+
+Check motion with online and local audio, pauses, cancellation and interrupted sentences.
 
 Test the ribbon, idle movement, touch gaze, expressive speaking and floating transition with real generated audio. Keep animation reusable across unfamiliar phrases and task domains.
 

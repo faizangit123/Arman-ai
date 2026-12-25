@@ -37,6 +37,13 @@ internal class SpeechSession {
     fun outputLost(prior:Pair<Int,Int>, current:Pair<Int,Int>?, removed:Set<Pair<Int,Int>>):Boolean =
         prior!=current || prior in removed
 
+    // Old releases expose attached devices but cannot identify the
+    // chosen assistant route. A topology change invalidates playback
+    // without treating the inventory as evidence of actual delivery.
+    fun uncertainRouteChanged(before:Set<Pair<Int,Int>>?, after:Set<Pair<Int,Int>>?,
+                              removed:Set<Pair<Int,Int>>):Boolean =
+        before!=after || removed.any { before==null || it in before }
+
     // Native engines report UTF-16 offsets. Never publish a torn
     // surrogate, repeated position or an out-of-range word boundary.
     fun advances(ticket: Long, text: String, previous: Int, start: Int, end: Int,

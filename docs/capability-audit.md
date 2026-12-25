@@ -1,6 +1,8 @@
 # Arman capability summary
 
-**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture)
+**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](INTELLIGENCE.md#online-and-local-ai)
+
+Record actual provider, permission scope, latency, fallback and verified outcome separately for each capability.
 
 Track the breadth of the assistant through the evidence matrix below. Test each capability alongside a nearby conversational request that must have no external effect.
 
@@ -31,7 +33,7 @@ For [MODEL-10 through MODEL-13](ADAPTIVE_MODELS.md#android-voice-qualification),
 
 For [automatic free model selection](ADAPTIVE_MODELS.md), compare correct tool outcomes across feasible local models on the same held-out goals. Record the actual model, device, language, peak memory, time to speech and reason for each override. Do not count model variants as extra capabilities.
 
-For [independent Android operation](INTELLIGENCE.md#independent-android-use), label evidence by environment. Distinguish phone offline, direct cellular or Wi-Fi, optional hosted inference and paired desktop. Only standalone physical runs can close the corresponding PHONE criteria.
+For [independent Android operation](INTELLIGENCE.md#independent-android-use), label evidence by environment. Distinguish phone offline, direct cellular or Wi-Fi, primary hosted inference and paired desktop. Only standalone physical runs can close the corresponding PHONE criteria.
 
 Track [intelligence, natural voice and autonomous execution](INTELLIGENCE.md) as a target. For each unfamiliar request record the actual engine, tool selection, observable effect, correction, language, audio evidence and limitations. Keep tests of phrase matching separate from successful reasoning and action.
 

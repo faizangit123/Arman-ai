@@ -1,6 +1,8 @@
 # Many tasks in one voice conversation
 
-**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture)
+**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](INTELLIGENCE.md#online-and-local-ai)
+
+Android schedules bounded work against resource and quota budgets. A provider change cannot authorize another write or interrupt unrelated work.
 
 Exercise a flight comparison, a presentation edit, an authorized message and a price lookup together. Change only the flight time by voice. Verify bounded concurrency, independent receipts, interruption, restart and an accurate spoken summary.
 

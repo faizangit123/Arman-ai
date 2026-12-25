@@ -1,5 +1,7 @@
 # Android model catalogue and decision record
 
+**[online and local AI](INTELLIGENCE.md#online-and-local-ai)** Track online candidates by verified free access, data terms, billing controls, latency, useful speech and recovery. The local scores below evaluate fallback engines.
+
 ## Revision 136 independent check
 
 Use this as a diagnostic baseline for the [product vision](../GOAL.md#product-vision). A workstation comparison used Qwen3 4B Q4_K_M with seed 58391, synthetic histories, simulated captions and closed action ports. Twelve prompts repeated the previous set and five were new to the full handler. Some shared context. A useful English fallback counted for content only.

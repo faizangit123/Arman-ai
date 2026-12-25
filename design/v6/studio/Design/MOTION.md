@@ -1,6 +1,8 @@
 # Motion, rig and physical direction
 
-**[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+**[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../../../../docs/INTELLIGENCE.md#online-and-local-ai)
+
+Use actual playback timing. Network stalls must never animate as speech or success.
 
 Let touch guide gaze and actual listening, reasoning, speech and task outcomes guide reactions. Cancel obsolete motion with its turn. Keep useful feedback when animation is reduced.
 

@@ -1,6 +1,8 @@
 # Arman AI · V6 design handoff
 
-**[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+**[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../../../docs/INTELLIGENCE.md#online-and-local-ai)
+
+Use the existing typography and controls for route selection and privacy. Keep the animated mascot visible.
 
 Keep the approved composition fluid from small phones to tablets and landscape. Test long bilingual replies, the keyboard, large type, permission sheets and reduced motion without obscuring the mascot or controls.
 

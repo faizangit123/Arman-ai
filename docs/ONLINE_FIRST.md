@@ -1,6 +1,8 @@
 # Online-first research and real-time conversation
 
-**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture)
+**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](INTELLIGENCE.md#online-and-local-ai)
+
+Use online AI for reasoning and separate live tools for current facts. A model response alone cannot verify a changing fact.
 
 The phone should reach public services directly with the PC off. Keep personal recall local. Treat live retrieval, hosted language inference and external actions as separate decisions. Preserve useful local work during outages and mark stale results clearly.
 
@@ -20,7 +22,7 @@ Verify [MODEL-10 through MODEL-13](ADAPTIVE_MODELS.md#android-voice-qualificatio
 
 Use [automatic free model selection](ADAPTIVE_MODELS.md) independently of connectivity. A phone can reason locally and retrieve fresh public facts over cellular. A network change or slow model never authorizes sending private context to another engine.
 
-Under [independent Android operation](INTELLIGENCE.md#independent-android-use), online-first means using the phone's own connection to check changing facts. Local reasoning and phone actions must stay available when all remote inference is disabled. Network loss leaves fresh results pending and preserves local progress.
+Under [independent Android operation](INTELLIGENCE.md#independent-android-use), online-first covers the primary language model and fresh retrieval. Each has its own permission and failure path. If remote inference is disabled, local reasoning may still use an authorized public search. When offline, preserve local progress and explain unavailable live facts.
 
 Apply [intelligence, natural voice and autonomous execution](INTELLIGENCE.md) to connected requests. Select model hosting and live data access separately. Retrieve current facts through authorized sources even when inference runs locally. Protect private context and identify stale results or degraded capability.
 
@@ -34,7 +36,7 @@ This is the owner's implementation and acceptance standard for approved V6. Appl
 
 For changing facts, start a permitted live lookup automatically once the request is clear. This includes current news, opening hours, availability, schedules, prices, offers and order status. Ask only for a detail that changes the answer. Use the user's locale, currency and time zone. Let the user interrupt, change the request or cancel while work is running.
 
-Use the current authoritative state for local requests such as opening an app, editing a granted file or reading an on-device calendar. Keep private data on the device unless sharing the specific data is authorized and necessary. Online-first describes how to get fresh facts. A local model can coordinate a network request. Keep zero-paid operation, device permissions and voice processing consent intact. Never silently turn on paid inference, send private audio to a new service or upload documents for a public search.
+Use the current authoritative state for local requests such as opening an app, editing a granted file or reading an on-device calendar. Keep private data on the device unless sharing the specific data is authorized and necessary. A connected model alone is never evidence of a live lookup. A local model can coordinate a network request. Keep zero-paid operation, device permissions and voice processing consent intact. Never silently turn on paid inference, send private audio to a new service or upload documents for a public search.
 
 ## LIVE-02 · Search, compare and speak
 

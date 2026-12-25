@@ -28,12 +28,17 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
     private val preparations = java.util.concurrent.atomic.AtomicLong()
     private val statusWorker = java.util.concurrent.Executors.newSingleThreadExecutor()
     init { context.addLifecycleEventListener(this) }
-    override fun onHostPause() { preparations.incrementAndGet() }
-    override fun onHostDestroy() { preparations.incrementAndGet() }
+    private val generationCalls=java.util.concurrent.ConcurrentHashMap<String,HttpsURLConnection>()
+    private fun retireGeneration(){
+        preparations.incrementAndGet()
+        generationCalls.keys.toList().forEach { cancelGeneration(it) }
+    }
+    override fun onHostPause() = retireGeneration()
+    override fun onHostDestroy() = retireGeneration()
     override fun onHostResume() = Unit
     override fun invalidate() {
         context.removeLifecycleEventListener(this)
-        preparations.incrementAndGet()
+        retireGeneration()
         statusWorker.shutdown()
         super.invalidate()
     }
@@ -60,6 +65,79 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
     @ReactMethod
     fun chatRequest(url: String, pin: String, token: String, body: String, promise: Promise) {
         request(url, pin, token, body, true, promise)
+    }
+
+    @ReactMethod
+    fun cancelGeneration(id:String){
+        val conn=generationCalls.remove(id) ?: return
+        Thread { runCatching { conn.disconnect() } }.start()
+    }
+
+    // A dedicated, fixed-origin, foreground transport. Never reuse a
+    // private service address, credentials or a desktop certificate.
+    @ReactMethod
+    fun freeGeneration(id:String,key:String,body:String,promise:Promise){
+        val ticket=preparations.get()
+        val conn=try {
+            require(preparing(ticket) && body.length<=8192 && key.matches(Regex("sk-or-[A-Za-z0-9_-]{24,240}")))
+            val data=JSONObject(body)
+            val provider=data.getJSONObject("provider")
+            val cap=provider.getJSONObject("max_price")
+            require(data.getString("model")=="openrouter/free" && data.getInt("max_tokens") in 1..384 &&
+                data.keys().asSequence().all { it in setOf("model","messages","provider","stream","response_format","max_tokens") } &&
+                provider.getBoolean("zdr") && provider.getString("data_collection")=="deny" &&
+                !provider.getBoolean("allow_fallbacks") && !data.getBoolean("stream") &&
+                listOf("prompt","completion","request").all { cap.getDouble(it)==0.0 })
+            val messages=data.getJSONArray("messages")
+            require(messages.length()==2 && messages.getJSONObject(0).getString("role")=="system" &&
+                messages.getJSONObject(1).getString("role")=="user" &&
+                messages.getJSONObject(1).getString("content").length in 1..600)
+            val connection=URL("https://openrouter.ai/api/v1/chat/completions").openConnection() as HttpsURLConnection
+            require(generationCalls.putIfAbsent(id,connection)==null)
+            connection
+        } catch(_:Exception){promise.reject("UNAVAILABLE","Online model unavailable");return}
+        Thread {
+            fun live()=generationCalls[id]===conn && preparing(ticket)
+            try {
+                conn.instanceFollowRedirects=false
+                conn.useCaches=false
+                conn.connectTimeout=2500
+                conn.readTimeout=6500
+                conn.requestMethod="POST"
+                conn.setRequestProperty("Content-Type","application/json")
+                conn.setRequestProperty("Authorization","Bearer $key")
+                conn.setRequestProperty("Cache-Control","no-store")
+                conn.doOutput=true
+                val bytes=body.toByteArray(Charsets.UTF_8)
+                conn.setFixedLengthStreamingMode(bytes.size)
+                check(live())
+                conn.outputStream.use { check(live());it.write(bytes) }
+                val status=conn.responseCode
+                val response=com.facebook.react.bridge.Arguments.createMap()
+                response.putInt("code",status)
+                if(status==200){
+                    val text=StringBuilder()
+                    conn.inputStream.bufferedReader(Charsets.UTF_8).use { reader->
+                        val buffer=CharArray(2048)
+                        while(true){
+                            check(live())
+                            val n=reader.read(buffer)
+                            if(n<0)break
+                            require(text.length+n<=65536)
+                            text.append(buffer,0,n)
+                        }
+                    }
+                    response.putString("body",text.toString())
+                }
+                check(live())
+                promise.resolve(response)
+            }catch(_:Exception){
+                promise.reject("UNAVAILABLE","Online model unavailable")
+            }finally{
+                generationCalls.remove(id,conn)
+                runCatching { conn.disconnect() }
+            }
+        }.start()
     }
 
     private fun request(url: String, pin: String, token: String, body: String, chat: Boolean, promise: Promise) {

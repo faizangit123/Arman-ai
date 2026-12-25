@@ -4,6 +4,16 @@
 
 ## Resume record
 
+- **Current delivery order** Follow [online and local AI](docs/INTELLIGENCE.md#online-and-local-ai) and the [eight phases](PLAN.md#free-first-delivery-order) before previous local-first priorities. Record actual route, outcome, evidence level and next action.
+  - [ ] HYBRID-01 Connect a replaceable authorized free online provider. Prove a real multilingual answer and zero paid fallback with the PC off. Exercise missing access, quota and outage.
+  - [ ] HYBRID-02 Stream through interruptible voice, captions and the V6 mascot. Verify cancellation and no repeated speech on handoff or local recovery.
+  - [ ] HYBRID-03 Keep memory on Android. Verify scoped sharing, local-only and private sessions, link revocation, deletion and corrected references across turns.
+  - [ ] HYBRID-04 Let the model propose a plan. Validate targets, permissions and approvals on Android. Verify action outcomes, failures and recovery once.
+  - [ ] HYBRID-05 Complete authorized research, travel, shopping, file, office and application journeys with live evidence where required.
+  - [ ] HYBRID-06 Verify bounded multitasking, per-task changes, background limits and user-controlled proactive help.
+  - [ ] HYBRID-07 Verify automatic local selection, pressure and battery handling, offline limits, reconnect and safe model rollback.
+  - [ ] HYBRID-08 Compare provider quality, language and costs on unseen turns. Document the decision on optional tuning, with consent and independent evidence before training.
+
 - **Product outcomes** The [product vision](GOAL.md#product-vision) and [replacement architecture](docs/INTELLIGENCE.md#replacement-architecture) govern implementation and recovery. Keep these open through actual verification.
   - [ ] VISION-01 Answer unfamiliar explanations, emotional cues, advice and implied follow-ups naturally in English, Hindi and Hinglish. Track further languages individually.
   - [ ] VISION-02 Recall people, relationships, projects, preferences and corrected decisions across interruptions and permitted restart. Prove inspection, correction, expiry, deletion and account isolation.
@@ -13,7 +23,7 @@
   - [ ] VISION-06 Run independent tasks concurrently while conversing. Revise one, preserve the others, respect dependencies and resume safely after restart.
   - [ ] VISION-07 Compare current public sources, travel and shopping offers. Verify exact handoff, payment boundary, provider confirmation and user-enabled tracking.
   - [ ] VISION-08 Track each domain in the capability audit. Verify file and office edits, device actions, delegated communication, productivity, creative and learning work, recurring tasks and proactive controls separately.
-  - [ ] VISION-09 Qualify free multilingual models on real phones with the PC off. Exercise offline limits, pressure recovery, model rollback and optional connected processing controls.
+  - [ ] VISION-09 Qualify free multilingual models on real phones with the PC off. Exercise offline limits, pressure recovery, model rollback and online provider consent and switching controls.
   - [ ] VISION-10 Prove real user outcomes against integrated 136 and fresh confirmation cases. Separate useful content, fluent speech, wrong effects, latency, device evidence and missing coverage.
 
 - **Current implementation order** [REAL-91 through REAL-96](docs/NATURAL_CONVERSATION.md#voice-first-execution) and the [delivery plan](PLAN.md#next-android-delivery) govern this batch. Preserve earlier requirements. Read the [revision 136 review](docs/PHONE_MODEL_CATALOGUE.md#revision-136-independent-check).
@@ -79,7 +89,7 @@
 - **Prior work** [REAL-61 through REAL-66](docs/NATURAL_CONVERSATION.md#preserve-meaning-in-hinglish) remain active.
   - [ ] REAL-61 Trace missing sources, content errors, language-only failures and interrupted delivery separately through the production handler.
   - [ ] REAL-62 Recover valid person-specific event memories without combining different plans or inventing details. Verify ambiguity, correction, expiry and deletion.
-  - [ ] REAL-63 Rephrase supported English answers in natural Hinglish using the on-device model. Keep direct correct answers and avoid hardcoded replies.
+  - [ ] REAL-63 Rephrase supported English answers in natural Hinglish using the selected engine. Keep direct correct answers and avoid hardcoded replies.
   - [ ] REAL-64 Verify semantic equivalence, constraints and register before one approved delivery. Preserve privacy, receipts and cancellation without repeating actions.
   - [ ] REAL-65 Compare new paired raw, first draft, rewrite and final outcomes against revision 64. Count false rejection, changed meaning and missing answers.
     - [x] Compare disjoint production handler inputs with c37b121, planner-off, inference-off and direct output. [First panel](docs/PHONE_MODEL_CATALOGUE.md#revision-65-paired-transfer) and [language transfer](docs/PHONE_MODEL_CATALOGUE.md#revision-67-constrained-advice). Four panels cover distinct code revisions, no pooled accuracy.
@@ -100,7 +110,7 @@
   - [ ] REAL-53 Compare eligible free multilingual models against Qwen3 4B with equivalent inputs and measured resource use. Record blockers and fallback.
   - [ ] REAL-54 Verify fresh multilingual gains, false rejections, unsupported claims, timing and PC-off phone behavior separately.
 - **Prior generation work** [REAL-43 through REAL-48](docs/NATURAL_CONVERSATION.md#contextual-reasoning-and-language-generation) remain open.
-  - [ ] REAL-43 Resolve implied and explicit needs across language changes through the shared on-device model path.
+  - [ ] REAL-43 Resolve implied and explicit needs across language changes through the shared provider-independent model path.
   - [ ] REAL-44 Bind complete role, action, object, time and status to current evidence. Preserve unrelated corrections and reject invented participants.
   - [ ] REAL-45 Generate specific useful advice and complete recall without canned language, phrase-based routing or benchmark fixes.
   - [ ] REAL-46 Verify natural spoken Hinglish, Hindi and English for perspective, agreement, tone, usefulness and code switching.
@@ -130,7 +140,7 @@
 - **Revision 28 baseline** [Alignment cohort](docs/PHONE_MODEL_CATALOGUE.md#alignment-cohort) on the changes since 0b24b08. Targets 12/15 current, 11/15 disabled, 5/15 frozen. All nine calculations matched. No compound read matched. One of three final recalls was fully correct. One of four mixed dialogue turns had matching accepted text, simulated caption and saved answer.
 
 - **Continuing implementation** [REAL-19 through REAL-24](docs/REAL_EXECUTION.md#reasoning-hinglish-and-parallel-work) extend the open REAL-01 through REAL-18 work.
-  - [ ] REAL-19 Interpret unfamiliar goals and dependencies with the on-device model when existing parsers produce no candidate. Trace actual inference, validation and fallback.
+  - [ ] REAL-19 Interpret unfamiliar goals and dependencies with the selected model when existing parsers produce no candidate. Trace actual inference, validation and fallback.
   - [ ] REAL-20 Protect indirect privacy boundaries across coordinated clauses, Roman Hindi, approval withdrawal, resume and native dispatch. Confirm every exclusion and zero unauthorized effects.
   - [ ] REAL-21 Verify generated free conversation, role consistency, recall, brevity, natural Hinglish and language switching. Reject malformed repetition before speech or history.
   - [ ] REAL-22 Recompute corrected quantities across number words, inherited units, task changes and interruptions. Verify the final subject, value and unit.
@@ -261,9 +271,9 @@
 
 - **Owner workstation** Apply the [D drive setup](docs/windows-storage.md) in every new shell before running tools. This is required for section 0 and all subsequent tasks.
 
-- **Prompt baseline** [Voice-first execution](ASTRA_PROMPT.md#voice-first-execution) · Git blob `e4b65f79847d815e65cad3c1970e75c05ff6301b` · [Previous revision](https://github.com/faizangit123/Arman-ai/blob/4e417b34e2f2383e68f1c5ede3e3a50fecf90adf/ASTRA_PROMPT.md)
+- **Prompt baseline** [Voice-first execution](ASTRA_PROMPT.md#voice-first-execution) · Git blob `6e09f196a7fe3d1d5f58dba6b5b11a8f3e51433b` · [Previous revision](https://github.com/faizangit123/Arman-ai/blob/439df29341efd5db34b09fc38fa2ff514303ea68/ASTRA_PROMPT.md)
 - **Scope** V6 implementation on codex/arman-v6-voice-companion, base 88a745b. Origin matched the requested repository, initial status clean and prompt hash unchanged.
-- **Active IDs** VISION-01 through VISION-10 across ARCH-01 through ARCH-06 within REAL-91–96 first, then TALK-13–18 and TALK-07–12 alongside MODEL-06–19 and LLM-06–10, then S0-017, S4-001–004, S4-006, S6-001–003, S6-008–018, S7-011–017, S7-019–022, S6-021–027, S6-030–035. Current batch evidence covers S3-012–020, S4-005, S4-007, S4-009, S4-011–016, S6-019–020, S5-009–012, S6-028, S7-018. See [execution map](docs/mobile-v2/ROUTES.md#meeting-reminder-execution-map).
+- **Active IDs** HYBRID-01 through HYBRID-08 first, then VISION-01 through VISION-10 across ARCH-01 through ARCH-06 within REAL-91–96 first, then TALK-13–18 and TALK-07–12 alongside MODEL-06–19 and LLM-06–10, then S0-017, S4-001–004, S4-006, S6-001–003, S6-008–018, S7-011–017, S7-019–022, S6-021–027, S6-030–035. Current batch evidence covers S3-012–020, S4-005, S4-007, S4-009, S4-011–016, S6-019–020, S5-009–012, S6-028, S7-018. See [execution map](docs/mobile-v2/ROUTES.md#meeting-reminder-execution-map).
 - **Last evidence** Typecheck, 137 host tests and both debug-signed x86_64 review APKs passed. verify_meeting_reminder.py passed via typed entry on read-only API 37 Full (1080×2400 at 420 dpi, AB2998628B3E) and Shared (824×1784 at 320 dpi, FA0DE6889A1D). Both checked IME dismissal, room, decline, movement and new review, 30-minute correction and one Android listing after restart. Shared used one-character ADB input after a dropped batch and a read-only UI dump retry. Physical speech and delivery remain open.
 - **Updated review APKs** Shared Home showed two docks at 412×892 dp with primary y=706. App.tsx now excludes Home from the compact footer. The TypeScript check and 6 motionDirector tests passed. design/v6/review-build.ps1 -Edition both rebuilt Full 99D8B8EDB25C and Shared A4A2A367D2AF with v2 and v3 debug signatures. The meeting runs above precede this footer-only fix.
 - **Home evidence** S7-012 on Shared A4A2A367D2AF at 412 × 892 dp, API 37, font 1.0. verify_voice_dock.py passed with a single 50/68/50 dp set at x=88/206/324, y=801. verify_home_frame.py (offline Pillow) measured the connected coral body in a private still frame at 210 × 233 dp centered at (206, 437). The automated check uses Ready because a still character has no gesture button. See [B01](design/v6/ANDROID_REVIEW.csv).
@@ -671,7 +681,10 @@
 - **ARCH-01–06 · Local 134 packages** Both x86_64 review editions built in 7m41s. Signature v2/v3, DEX, JS, 147 mapped production files, bundled SmolLM2 digest and edition boundaries passed. Logs D:/AV7-build/tmp/arman-134-review.log and arman-134-parity.log. Full SHA-256 9eef48243f2b7b75a6ebd7faf43255b1fc8a595beb7ddb8c5413b9f9b10f8f25, Shared 70b1b3c12238db5dfee050eba9e0a0a91987ee7da9a9a11c0f07a73820d9cb71. No deployment.
 - **ARCH-01–06 · Local 135–136** Continuity134 workstation comparison, 3/5 direct for current and frozen, 0/3 useful mixed speech in the requested register. Gained a relative’s complete plan in English but lost a Hindi answer. Subsequent fixes isolate unbound personal background from discovery, preserve requested search vs named provider, change Hindi writer input and protect recovery from instruction echo. 787 Node tests and TypeScript passed. No Android inference or speech proof.
 - **ARCH-01–06 · Local 136 review on 4e417b3** Final host checks passed 787 Node tests, 123 Python tests and TypeScript. Build 4m29s. Both x86_64 emulator APKs passed v2/v3 signatures, current 147 source map entries, DEX and JS parity, bundled offline model and five optional catalogue URL and digest checks. Shared excludes the Full receiver, listener, SMS send and overlay. D:/AV7-build/tmp/arman-136-review.log and arman-136-parity.log. Full SHA-256 d647e64177e4f18329e77b3f23c5abc422f1f5d8429ca27ba2dac71633d32eea, Shared bf78033817497ab121685faadbd2de70da159b601df7536b0ff4ce64734fcc98. No physical Android target, no model promotion or external actions. All changes local.
-- **Next action** Use integrated 136 as the next control. Change production code across App.resolveQuestion, understanding, conversationEvidence and onDevice.localChat to retain the actual actor, relationship, latest choice, intended outcome and forbidden method. Simplify or replace the current selector and writer pipeline. Keep wrong-tool prevention, registered positive controls and real generic search. Verify a complete natural spoken response, repair the isolated noteArgument replay binding and measure unseen cases. Advance PC-off ARM64 model qualification, interruptible audio, reminder recovery, real file work, parallel tasks and V6 handoff during waits.
+- **VISION-01/02 · Local 137** Froze 439df29 and fresh synthetic panels on D. Restored isolated note and call argument bindings. Started person-specific recall and explicit replacement links in conversationEvidence. No attached Android target.
+- **Next action** Implement HYBRID-01 and HYBRID-02 in the production Android coordinator first. Start with the working tree and active jobs. Verify a free online turn and consent, interruption, quota and offline paths. Keep the same speaker, actor, relationship, constraints and action receipts across changes. Fix failed delivery at its first loss and preserve valid local work. Advance other V6 journeys while external verification is blocked.
+
+- **Prior implementation checkpoint** Separate actor and relationship in the writer. Carry the intended outcome and excluded method from the shared decision, then verify isolated controls and compare with frozen 136.
 - **Related work** In onDevice.localChat separate the desired effect from the proposed method and verify interrupted object and time recall. Preserve earlier diagnostic folders. Verify actual cold load, microphone, TTS, captions and handoff on both surfaces with eligible ARM64 hardware.
 - **Related work** In `onDevice.ts` compare free bilingual event generation with the current constrained repair. Isolate bad connecting words at generation, retain the single authorized record and bound the one repair. Recheck provisional story versus advice and the event selector on a fresh mixed-language panel before any promotion. When a device is available verify voice inventory, interruptions and actual sound across surfaces.
 - **Related work** In onDevice.localChat measure whether the verified original concern reaches the writer and compare the proposed method’s effect against that concern independently of the writer’s verdict. Inspect day attachment and blind fluency after corrected-event realization. Freeze new opposite-goal mixed cases and compare to 69aa before claiming improvement. No tool replay. Verify private caption expiry, PC-off inference and audible handoff on authorized ARM64 hardware when attached.

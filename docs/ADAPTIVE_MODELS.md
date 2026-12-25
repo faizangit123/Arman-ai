@@ -2,7 +2,7 @@
 
 ## Model selection after revision 120
 
-For the [product vision](../GOAL.md#product-vision), measure how well each model serves the actual phone. Preserve a usable local option while comparing a stronger multilingual family or more capable quantization. Prioritize language quality, fidelity to constraints, time to first speech, steady performance, memory, power, temperature and safe routing. A higher parameter count or a passing download cannot substitute for a useful delivered answer. Keep optional remote processing off until separately selected. Explain consent, data scope, cost, failure and local fallback before using it.
+Apply [online and local AI](INTELLIGENCE.md#online-and-local-ai) for the [product vision](../GOAL.md#product-vision). Automatic mode prioritizes the authorized online provider for general intelligence. Select by demonstrated quality, streaming latency, privacy, availability and verified free access. Use the local selector below for offline, sensitive, quick and fallback work. Treat its historic scores as local evidence only. Preserve installed engines and explicit choices. If neither route is available, disclose the limit and continue supported device work.
 
 For ARCH-04 in the [shared intelligence architecture](INTELLIGENCE.md#shared-intelligence-architecture), use the integrated 136 handler and Qwen3 4B as controls. Compare a different multilingual instruction model family and a higher-capacity candidate from the catalogue where supported. Use native chat templates, verified official or authorized weights, documented quantization and matching test conditions. Verify licensing, free local use, integrity and runtime compatibility before adoption. Reuse completed diagnostics. An older failure under a different template or handler is evidence to investigate.
 
@@ -39,7 +39,7 @@ This is a V6 implementation and acceptance requirement. It extends [PHONE-05 and
 
 ## MODEL-01 · Define the eligible models
 
-Make **Automatic on this phone** the default for a fresh install. Select the best verified free local model and runtime settings for the phone, task and language. Quality includes correct outcomes, natural English, Hindi and Hinglish, accurate tool arguments, good corrections and honest uncertainty. A larger parameter count alone earns no preference.
+Within the local branch, use **Automatic on this phone** unless the user selected a compatible override. Select the best verified free local model and runtime settings for the phone, task and language. Quality includes correct outcomes, natural English, Hindi and Hinglish, accurate tool arguments, good corrections and honest uncertainty. A larger parameter count alone earns no preference.
 
 Use a versioned, reviewed catalogue with a bundled offline copy. Each entry needs an exact model and revision, quantization, source, license and notices, checksum, byte size, tokenizer and chat template, runtime and accelerator compatibility, supported tasks and languages, measured memory envelope, quality evidence and rollback version. Exclude incompatible, unverified, revoked or fee-dependent artifacts. Validate actual structured inference through the installed Android runtime.
 
@@ -74,7 +74,7 @@ Estimate safe headroom for the complete voice session. Use a small calibration w
 - Automatically select from already installed models without making the user choose a model name. Offer only the best suitable missing upgrade. Show expected benefit, download size, storage required and network choice. Respect the user's policy for automatic downloads and updates. Require permission for metered transfers and large downloads outside that policy. Declining must leave the bundled assistant usable. Never download the entire catalogue to run a comparison.
 - Download on the handset into app-private staging storage. Support progress, cancellation, resume and safe cleanup. Check space for both staging and recovery. Verify the pinned revision and SHA-256, load a harmless probe, then activate atomically. Retain a working fallback. Quarantine a corrupt, crashing or slower-than-acceptable release and avoid retry loops after restart.
 - In AI Engine show the actual active model, why it was selected, current limits and whether inference is local. Support Automatic, manual compatible selection, battery saver, download policy, retry, rollback and removal of optional weights. Preserve deliberate user choices and explain safety overrides. Keep model management accessible without disrupting normal voice use.
-- Keep live web tools independent of model hosting. Phone-only inference must work with direct permitted public retrieval. Respect an explicit offline request. Only use remote inference under a separate explicit choice with informed consent and zero-paid safeguards. A saved endpoint never grants permission to upload conversations, files or memory. Never silently switch to a paid API or require desktop pairing.
+- Keep live web tools independent of model hosting. Phone-only inference must work with direct permitted public retrieval. Respect an explicit offline request. Use online inference first for eligible turns after informed provider consent and verified free access. A saved endpoint never grants permission to upload conversations, files or memory. Never silently switch to a paid API or require desktop pairing.
 
 ## MODEL-05 · Establish that the choice works
 
@@ -87,7 +87,7 @@ Use the [implementation workflow](IMPLEMENTATION_WORKFLOW.md). Reuse existing ph
 | Short greeting followed by a complex spoken request and a Hinglish correction | Preserve meaning, language and approvals through any switch. Verify the corrected effect once. |
 | Hot phone, low battery, voice interruption or memory pressure | Respond safely, preserve cancellation and recover without rapid switching or duplicate speech |
 | Upgrade declined, interrupted, corrupt, out of space or unable to load | Last working engine remains usable offline after restart. No unapproved download or server fallback. |
-| Mobile web lookup, airplane mode, then reconnection | Keep local inference throughout. Distinguish current from cached facts. Reconcile pending actions once. |
+| Mobile web lookup, airplane mode, then reconnection | Check the authorized online path, switch to local inference and mark stale data. Return online for the next eligible turn. Reconcile pending effects once. Repeat with local-only inference. |
 
 Compare the selected engine against the bundled baseline and feasible alternatives on unseen examples. Include refusal, negation, changing cities, ambiguous dates, invalid tool output, repeated callbacks and permission denial. Never promote a candidate with unauthorized actions, false completion claims or new privacy regressions. Record device, OS, edition, model hash, context, acceleration, language, success counts, latency distribution, resource peaks, switching decisions and rollback results. Use redacted measurements. Keep untested devices and languages open in the [acceptance checklist](../ASTRA_CHECKLIST.md). Desktop, mocked or emulator results cannot establish physical phone quality.
 

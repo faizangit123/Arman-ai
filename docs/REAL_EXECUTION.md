@@ -1,6 +1,8 @@
 # Real conversation and verified execution
 
-**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture)
+**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](INTELLIGENCE.md#online-and-local-ai)
+
+Validate proposals from both engines on the phone. Reconcile uncertain outcomes before retries. Never stream a success claim before confirmation.
 
 Match every effect to a requested outcome and current authority. Validate recipient and channel for delegated replies. Reopen saved documents, confirm schedules and check provider receipts. Retry safely after failure and preserve unrelated work.
 
@@ -120,7 +122,7 @@ Independent checks found that the original Hindi refusal blocked both operations
 
 ### REAL-13 · Put the model before narrow phrase matching
 
-Trace App.resolveQuestion and resolveContext through understanding.ts, onDevice.ts, allocation.ts and researchGroup.ts. Keep hard prohibitions and explicit stop controls first. For permitted conversation, provide a shared typed interpretation path even when no existing splitter or arithmetic pattern recognizes the input. Give the on-device model the current turn, minimal authorized context and a bounded list of available capabilities. Capture intent, references, constraints, exclusions, proposed operations, operand roles, dependencies, language and what remains ambiguous. Bind every proposed argument to the utterance, an active fact or a permitted tool result.
+Trace App.resolveQuestion and resolveContext through understanding.ts, onDevice.ts, allocation.ts and researchGroup.ts. Keep hard prohibitions and explicit stop controls first. For permitted conversation, provide a shared typed interpretation path even when no existing splitter or arithmetic pattern recognizes the input. Give the selected engine the current turn, minimal authorized context and a bounded list of available capabilities. Capture intent, references, constraints, exclusions, proposed operations, operand roles, dependencies, language and what remains ambiguous. Bind every proposed argument to the utterance, an active fact or a permitted tool result.
 
 Validate before dispatch. A model cannot supply authority, invent recipients or URLs, override a denial, compute a receipt or declare success. Use deterministic code for permission checks, exact arithmetic, tool execution, cancellation and evidence. Replace brittle trigger lists and scripted conversation in touched paths. Keep existing verified fast paths for explicit controls. Distinguish model use, rejected proposal, skipped inference, timeout and safe fallback. If ambiguity affects only one branch, ask a focused question about that branch.
 

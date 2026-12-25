@@ -24,7 +24,7 @@ if(process.env.ARMAN_CANDIDATE){
     if(url==='http://127.0.0.1:'+port+'/tokenize')return send(url,options);
     if(url!==chat)throw Error('Not the isolated inference endpoint');
     const request=JSON.parse(options.body);
-    if(['direct86','focus90','reason93','answer98','guard103','guard104','voice105','spoken106','repair107','delivery110','confirm113','memory117','hold118','arch122','hold123','continuity134'].includes(process.env.ARMAN_CONFIRMATION))globalThis.isolatedCalls=(globalThis.isolatedCalls??0)+1;
+    if(['direct86','focus90','reason93','answer98','guard103','guard104','voice105','spoken106','repair107','delivery110','confirm113','memory117','hold118','arch122','hold123','continuity134','vision137','hold138'].includes(process.env.ARMAN_CONFIRMATION))globalThis.isolatedCalls=(globalThis.isolatedCalls??0)+1;
     if(paired)request.seed=58391;
     if(!['four','light','eight'].includes(alias))for(const row of request.messages)row.content=row.content.replace(/\s*\/no_think\s*$/gu,'');
     if(!['four','light','eight'].includes(alias))delete request.enable_thinking;

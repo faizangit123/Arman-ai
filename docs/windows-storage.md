@@ -1,8 +1,8 @@
 # Windows storage for Arman V6
 
-**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture)
+**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](INTELLIGENCE.md#online-and-local-ai)
 
-Keep integrated 136, model trials, SDK, emulator data, dependencies, weights, logs and caches on D. Keep raw conversations, private captures and build products out of Git. Phone operation cannot depend on this workstation.
+Keep caches, weights, SDK, emulator and redacted diagnostics on D. Keep provider credentials and raw private requests outside the repository.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Preserve the 108, 116, 120 and 136 source snapshots, completed model diagnostics, dependencies, builds, SDK, emulator and caches on D. Reuse verified files and keep weights, local reports and signed artifacts outside the public repository.
 

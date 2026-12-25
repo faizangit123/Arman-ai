@@ -1,6 +1,8 @@
 # Android V2 acceptance checks
 
-**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture)
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../INTELLIGENCE.md#online-and-local-ai)
+
+Compare authorized free online speech with local recovery on the same phone. Exercise denied consent, quota loss, timeout, interruption and reconnect.
 
 Follow a new multi-task request from microphone to evidence and spoken outcome. Change language and revise one part. Check person and object binding, negative constraints, actual tool effects and interruption. Count fluent speech separately from useful English fallbacks.
 

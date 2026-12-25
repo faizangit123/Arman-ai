@@ -1,6 +1,8 @@
 # Arman AI · V6 Voice
 
-**[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+**[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../../../docs/INTELLIGENCE.md#online-and-local-ai)
+
+Synchronize online and local speech, captions and motion. Discard obsolete segments after interruption.
 
 Conversation should continue without typing. Start approved speech and captions together, track the spoken range, interrupt without overlapping voices and resume the updated thought only once.
 

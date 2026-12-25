@@ -1,6 +1,8 @@
 # Existing Android entry points
 
-**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture)
+**[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../INTELLIGENCE.md#online-and-local-ai)
+
+Share provider and privacy choices across microphone, typing, notification and overlay. A stored endpoint cannot establish a live connection.
 
 Share one scoped turn and task state across microphone, keyboard, notification, app and floating return. Preserve the original meaning when Android changes focus. Recheck permission and recover a denied microphone or overlay gracefully.
 
@@ -61,7 +63,7 @@ Personal overview is available from Home and the Your day menu. Upcoming events,
 | 25 · Shared text | Android Share → Arman | Edit or clear the incoming text, check it for scam indicators or summarize locally. |
 | 26 · Settings | Home menu | Opens personal, voice, Android permission, display and accessibility settings. About reads the installed edition and version. |
 | 27 · Voice and language | Settings → Voice and language | Shows languages Arman supports; marks recognition models Android reports as installed. Includes speed, preview, spoken replies and speech consent. |
-| 28 · AI mode | Settings → AI Engine | Default to Automatic on this phone. Offer a compatible local override and separate opt-in desktop or private service modes. A saved configuration is distinguished from a successful live connection. |
+| 28 · AI mode | Settings → AI Engine | Recommend Automatic with an authorized free online engine. Offer local-only, provider controls and separate optional desktop pairing. Display configured, reachable and actually active states distinctly. |
 | 29 · Desktop link | Menu → Link a desktop | Pair, check battery, exchange supported requests or forget pairing. Requires the existing USB connection and desktop service. |
 | 30 · Floating assistant | Full edition → Connections → floating assistant | Opens compact conversation; expand, minimize, hide, show, quit or drag to an edge. Android accessibility actions also move it between edges or heights. |
 

@@ -1,8 +1,8 @@
 # Implementation batches and verification
 
-**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture)
+**[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](INTELLIGENCE.md#online-and-local-ai)
 
-Replace the production pipeline where it blocks end-to-end behavior. Measure against integrated 136, repair the isolated replay imports, separate simulation from device evidence and continue independent implementation during waits.
+Implement a real online voice turn and automatic local recovery first. Record evidence by route and continue production work during provider or device waits.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Use the [delivery plan](../PLAN.md#next-android-delivery). Start from the first missing production link. Do not repeat a benchmark without a changed implementation or a specific new question. While a job runs, implement the next independent task or V6 surface.
 

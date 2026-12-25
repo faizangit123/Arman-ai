@@ -1,5 +1,7 @@
 # Natural conversation and implied requests
 
+**[online and local AI](INTELLIGENCE.md#online-and-local-ai)** Prioritize a strong free online multilingual model. Keep the same register, speaker roles and exclusions in private and offline conversation.
+
 ## Voice-first execution
 
 Follow the [product vision](../GOAL.md#product-vision) and [delivery plan](../PLAN.md#next-android-delivery) through REAL-91–96. When a speaker sounds overwhelmed, respond naturally and ask only what is needed. Use permitted context to suggest useful help. Never invent a commitment or interpret a feeling as permission to act. Keep the speaker’s role, chosen language and task intact when they interrupt or change their mind. Measure microphone to speech delivery.
@@ -183,7 +185,7 @@ Distinguish an unresolved event, missing evidence in the writer input, a questio
 
 ### REAL-68 · Separate what to say from how to say it
 
-Build a shared representation of the answer for generation and repair. Use the selected on-device model to understand intent and references. Keep trusted evidence distinct from the user's request and from model guesses. For recall, carry the relevant person, action, complete object, time, status and any supported correction, with source identifiers. Identify which details the user actually asked for. For advice, carry the original concern, desired effect, outcome to avoid, practical constraints and a feasible step.
+Build a shared representation of the answer for generation and repair. Use the selected model to understand intent and references. Keep trusted evidence distinct from the user's request and from model guesses. For recall, carry the relevant person, action, complete object, time, status and any supported correction, with source identifiers. Identify which details the user actually asked for. For advice, carry the original concern, desired effect, outcome to avoid, practical constraints and a feasible step.
 
 Give the writer the minimum authorized context to express that answer freely. Make it clear which text is the question and which evidence supplies the answer. Compare the new generation path with revision 75 on identical snapshots. Avoid fixed sentence skeletons, example names in prompts, hardcoded conversational routes, phrase-to-answer tables and benchmark-specific exceptions. Keep deterministic safety, action authority, arithmetic, receipts and privacy independent of generated prose.
 
@@ -232,7 +234,7 @@ Fix the relative and baking-day regression in the shared logic. Check unseen nam
 
 ### REAL-63 · Rephrase useful English naturally
 
-Keep direct Hinglish generation when it works. When a valid English draft fails only the language check, let the on-device LLM rephrase the supported idea in conversational Hinglish. Use the existing bounded repair opportunity and deadline. Give the model the original need, the supported answer, the latest constraint and the preferred script. Supply only context authorized for this turn. The task is to express the same idea naturally for the listener. Avoid starting a new plan, proposing a different technique or repeating the English original.
+Keep direct Hinglish generation when it works. When a valid English draft fails only the language check, let the selected LLM rephrase the supported idea in conversational Hinglish. Use the existing bounded repair opportunity and deadline. Give the model the original need, the supported answer, the latest constraint and the preferred script. Supply only context authorized for this turn. The task is to express the same idea naturally for the listener. Avoid starting a new plan, proposing a different technique or repeating the English original.
 
 Follow the user's register, including Roman Hindi with ordinary English terms. Preserve perspective, politeness, negation, conditions, units, dates, names and uncertainty. Keep recognizable interface labels intact when needed. Avoid literal word substitution, canned translations, fixed openings, language quotas, hardcoded intent paths and example-specific exceptions. Respect explicit requests for English or Hindi. Keep diagnostic raw output isolated from production.
 
@@ -336,7 +338,7 @@ REAL-43 through REAL-48 remain open within the multilingual model and conversati
 
 ### REAL-43 · Understand the meaning of the turn
 
-Follow App.resolveQuestion through understanding, conversationEvidence.listenerRecall and onDevice.localChat. Let the selected on-device LLM infer the user's immediate need from the current utterance, authorized prior turns and relevant observations. Distinguish recalling a fact, asking for help, expressing a concern, changing a plan and authorizing an action. An implied request may combine several of these. Resolve what the person wants answered now, including omitted subjects, reported speech, negation and changed constraints. Clarify only if unresolved ambiguity materially affects the answer or action.
+Follow App.resolveQuestion through understanding, conversationEvidence.listenerRecall and onDevice.localChat. Let the selected LLM infer the user's immediate need from the current utterance, authorized prior turns and relevant observations. Distinguish recalling a fact, asking for help, expressing a concern, changing a plan and authorizing an action. An implied request may combine several of these. Resolve what the person wants answered now, including omitted subjects, reported speech, negation and changed constraints. Clarify only if unresolved ambiguity materially affects the answer or action.
 
 ### REAL-44 · Reason across the right context
 
@@ -370,7 +372,7 @@ REAL-37 through REAL-42 remain open within the language generation work above. U
 
 ### REAL-37 · Understand the request in context
 
-Use one on-device model decision across App.resolveQuestion, context selection and onDevice.localChat. Distinguish a request for advice, a factual question, a correction, a quoted statement and an instruction to act. Resolve who is speaking, who the question concerns, what event is in scope and what information the answer requires. A person mentioned in passing need not be the person asking or receiving advice. Resolve implied subjects across code switches, ellipsis and topic returns. Ask one focused question only when competing interpretations materially change the answer.
+Use one shared model decision across App.resolveQuestion, context selection and onDevice.localChat. Distinguish a request for advice, a factual question, a correction, a quoted statement and an instruction to act. Resolve who is speaking, who the question concerns, what event is in scope and what information the answer requires. A person mentioned in passing need not be the person asking or receiving advice. Resolve implied subjects across code switches, ellipsis and topic returns. Ask one focused question only when competing interpretations materially change the answer.
 
 ### REAL-38 · Bind facts to the same person and event
 
@@ -410,7 +412,7 @@ REAL-31 through REAL-36 remain open across V6. Apply them within the person-spec
 
 Trace a fresh turn from App.resolveQuestion and context resolution into onDevice.localChat, conversationEvidence, the final reply checks and delivery. Include the paths that skip generation, use a fallback or drop a turn. With synthetic inputs record which model ran, whether it proposed a decision, the source turn IDs it used, any override or rejection reason, the selected action and the observed result. Use short, redacted decision records. Do not log private reasoning, real transcripts or credentials.
 
-Give the selected on-device model the relevant conversation, current evidence, user constraints and available tools. Let it infer intent, references, missing information and dependencies. Accept well-founded interpretations across unfamiliar phrasing. Keep execution code responsible for validating scope, evidence, permissions, arithmetic and receipts. Remove phrase lists that decide meaning, canned replies and answer keys from production. Keep evaluation examples out of prompts and routing. Preserve explicit controls and deterministic privacy protections.
+Give the selected model the relevant conversation, current evidence, user constraints and available tools. Let it infer intent, references, missing information and dependencies. Accept well-founded interpretations across unfamiliar phrasing. Keep execution code responsible for validating scope, evidence, permissions, arithmetic and receipts. Remove phrase lists that decide meaning, canned replies and answer keys from production. Keep evaluation examples out of prompts and routing. Preserve explicit controls and deterministic privacy protections.
 
 ### REAL-32 · Remember the right person and change
 
@@ -499,7 +501,7 @@ These requirements apply to TALK-01 through TALK-06 and the full capability regi
 
 ### LLM-01 · Give the model a real decision
 
-Use the selected free on-device LLM to interpret open-ended speech, text and companion turns. Include the final transcript, a small permitted summary of active goals, recent choices and corrections, and relevant typed capability descriptions. Keep a general interpretation route available across the registry when retrieval misses. Let the model choose conversation, clarification, a read, a proposed action or a revision. Support multi-step plans and natural replies without requiring the user to name the tool. Include ordinary dialogue with no tools.
+Use the selected free LLM to interpret open-ended speech, text and companion turns. Include the final transcript, a small permitted summary of active goals, recent choices and corrections, and relevant typed capability descriptions. Keep a general interpretation route available across the registry when retrieval misses. Let the model choose conversation, clarification, a read, a proposed action or a revision. Support multi-step plans and natural replies without requiring the user to name the tool. Include ordinary dialogue with no tools.
 
 Trace App.tsx, meaning.ts, conversationPlan.ts, onDevice.ts, mission.ts and domain handlers or their successors. Check where an early return skips inference and where a later handler overrides a valid decision. Use semantic capability selection for all language input. A missing keyword cannot veto a relevant, authorized read. Avoid adding phrases, city lists, translated templates, per-example branches or examples copied from evaluation into production prompts to raise a score. Keep deterministic controls for interruption, explicit commands, precise parsing, permissions, safety, arithmetic and execution. Give uncertain commands the same language understanding as other turns.
 

@@ -1,6 +1,8 @@
 # Screen and component specification
 
-**[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+**[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../../../../docs/INTELLIGENCE.md#online-and-local-ai)
+
+Communicate privacy, provider and quota state without relying on color alone.
 
 Reserve one responsive mascot area and keep the central voice control accessible. Let generated captions wrap without hiding a critical control, payment boundary or pending correction.
 

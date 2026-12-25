@@ -4,9 +4,22 @@
 
 Use the [product vision](GOAL.md#product-vision) as the acceptance target. Follow the [replacement architecture](docs/INTELLIGENCE.md#replacement-architecture) and [revision 136 review](docs/PHONE_MODEL_CATALOGUE.md#revision-136-independent-check). VISION-01 through VISION-10 organize existing REAL-91–96, ARCH-01–06 and the [full V6 matrix](design/v6/ANDROID_REVIEW.csv). Keep established requirements and use the latest verified checkpoint.
 
-### First batch after revision 136
+### Free-first delivery order
 
-Begin production work at the loss of roles and constraints across recall, generation and delivery. Let an unfamiliar question reach a useful answer without activating a device operation. Keep wrong-tool prevention and valid positive controls. Fix the missing import in the isolated replay before citing disabled controls. Retain the [generation and memory priorities](docs/NATURAL_CONVERSATION.md#generation-and-memory).
+Follow [online and local AI](docs/INTELLIGENCE.md#online-and-local-ai). This replaces local-first sequencing. Work across phases when dependencies allow. Start with a working online turn and local recovery. Carry unresolved role, constraint and correction issues through the new path. Keep the proven device boundary and fix the isolated replay imports before using disabled controls.
+
+| Phase | First observable result |
+| --- | --- |
+| HYBRID-01 · Online intelligence | A consented free provider answers an unseen conversational, creative or reasoning request in the speaker’s language. Record actual route, latency, cost eligibility and delivered meaning. Demonstrate a quota failure with automatic local recovery in this first phase. |
+| HYBRID-02 · Voice and V6 | On Android, interrupt an online response by voice. Captions, mascot and audio stop together. Resume the corrected request across the app and floating surface. |
+| HYBRID-03 · Personal memory | Recover the right person, preferences and corrected plan after a digression or permitted restart. Keep private work local. Prove deletion, scope and provider revocation. |
+| HYBRID-04 · Agent and tools | Convert an implied outcome into a typed plan, validate it on the phone and check real receipts. Pair a legitimate instruction with a nearby question that must cause no action. |
+| HYBRID-05 · Integrations | Complete current multi-source research, travel and shopping comparisons, a document edit and a supported app handoff. Preserve sensitive checkout and confirmation boundaries. |
+| HYBRID-06 · Autonomy | Run independent jobs with bounded concurrency while talking. Revise one, recover an interrupted effect once and honor user-defined monitoring, quiet hours and opt-out. |
+| HYBRID-07 · Offline optimization | Calibrate the fallback on varied phones, verify private and airplane-mode tasks, return online for a new eligible turn and confirm no duplicate delivery or write. |
+| HYBRID-08 · Continuous improvement | Evaluate replaceable providers against fresh held-out tasks. Use consented feedback and user-managed memory first. Consider fine-tuning only if a measured gap, suitable rights, resources and evaluation support it. Training from scratch is unnecessary. |
+
+### Continuing quality work
 
 1. **Recover meaning.** Trace the original turn through `App.tsx`, `understanding.ts`, `conversationEvidence.ts` and `onDevice.ts`. Preserve every requested part, current person, action, object, time and constraints across interruptions. An inferred reference can select a draft, never authorize it.
 2. **Generate and deliver.** Give the model the supported facts and conversational context together. Produce one natural answer. Remove repeated classifications and language-only vetoes. Preserve validated meaning through captions, audio, interruption and floating return.
@@ -21,7 +34,7 @@ Begin production work at the loss of roles and constraints across recall, genera
 | VISION-03 and VISION-04 | Connect microphone, interruption, audio, playback captions, ribbon, 3D mascot, dock and floating return. Demonstrate an interrupted task across two surfaces and verify accessible layouts and reduced motion. |
 | VISION-05 and VISION-06 | Plan dependent work and run independent jobs within resource limits. Correct one while others proceed. Reconcile uncertain effects and prove recovery without duplicate writes. |
 | VISION-07 and VISION-08 | Use real, supported adapters for live sources and device work. Finish journeys for travel, shopping, files, documents, communication, productivity, education, creativity and routines. Link capabilities to actual entry points and distinguish supported, permission-dependent and unavailable operations. |
-| VISION-09 and VISION-10 | Compare free multilingual models in the changed path, qualify the winner per device, verify PC-off and offline behavior, then review every outstanding journey and V6 surface with evidence. Keep remote inference optional. |
+| VISION-09 and VISION-10 | Compare free multilingual models in the changed path, qualify the winner per device, verify PC-off and offline behavior, then review every outstanding journey and V6 surface with evidence. Verify the authorized primary route and local-only alternative. |
 
 Advance these areas together wherever dependencies allow. Reuse completed model runs when conditions match. Trace a failed result to its first loss and change production behavior before repeating an unchanged benchmark. Keep evaluation external effects isolated. If an Android or provider check is blocked, record what remains and proceed to the next independent path.
 
@@ -51,7 +64,7 @@ Continue from those shared paths into documents, spreadsheets, folders, messagin
 
 Integrate [natural conversation and implied requests](docs/NATURAL_CONVERSATION.md) with the phone model selector. Trace an indirect request from voice to validated plan, actual retrieval and spoken answer. Carry the same interpretation across follow-ups and other domains. Compare fresh paraphrases, negatives and corrections before declaring success.
 
-For [LLM-01 through LLM-05](docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), first connect the local model, task history and capability registry across travel, shopping and workbook requests. Next reconcile proposed and executed targets through corrections and spoken results. Compare stronger local engines against the identical rules-only path, fix the earliest failing layer, and extend coverage to every remaining capability family.
+For [LLM-01 through LLM-05](docs/NATURAL_CONVERSATION.md#proving-the-model-improves-understanding), first connect the selected engine, task history and capability registry across travel, shopping and workbook requests. Next reconcile proposed and executed targets through corrections and spoken results. Compare stronger local engines against the identical rules-only path, fix the earliest failing layer, and extend coverage to every remaining capability family.
 
 Implement [LLM-06 through LLM-10](docs/NATURAL_CONVERSATION.md#shared-semantic-decisions-and-generated-replies) with the active phone work. Qualify stronger local candidates while consolidating the shared semantic coordinator. Migrate domain handlers to typed inputs and structured results. Remove superseded phrase routes, generate speech from verified observations, then audit all entry points and continue the remaining V6 journeys.
 
@@ -65,7 +78,7 @@ Use [automatic free model selection](docs/ADAPTIVE_MODELS.md) to extend the exis
 
 ## Standalone delivery order
 
-Apply [independent Android operation](docs/INTELLIGENCE.md#independent-android-use) to the first conversation milestone. Start with handset setup and local inference, connect speech and tools, then demonstrate direct cellular research, airplane-mode operation and safe recovery. Evaluate model upgrades on phone hardware. Keep all desktop and relay work optional.
+Apply [independent Android operation](docs/INTELLIGENCE.md#independent-android-use) to the first conversation milestone. Start with handset setup and authorized online inference plus local fallback, connect speech and tools, then demonstrate direct cellular research, airplane-mode operation and safe recovery. Evaluate model upgrades on phone hardware. Keep all desktop and relay work optional.
 
 ## First delivery milestone
 

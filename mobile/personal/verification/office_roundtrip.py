@@ -29,8 +29,13 @@ import java.io.File
 fun main(){
     val value=OfficeArchive.create(File("body.txt").readText(),true)
     File("Supplies.xlsx").writeBytes(value)
+    val cells="0.123456789012345678\\t=1+2\\t_x0041_\\t00056\\tहिंदी 😀"
+    File("Exact.xlsx").writeBytes(OfficeArchive.create(cells,true))
+    File("Report.docx").writeBytes(OfficeArchive.create("पहला 😀\\nA & B",false))
+    check(runCatching { OfficeArchive.create("a".repeat(32768),true) }.isFailure)
+    check(runCatching { OfficeArchive.create(0xD800.toChar().toString(),false) }.isFailure)
 }
-''')
+''',encoding='utf-8')
     writer=mobile/"android/app/src/main/java/ai/arman/personal/OfficeArchive.kt"
     cmd=[java,"-Xmx320m","-Djava.io.tmpdir="+str(workspace)]
     subprocess.run(cmd+["-cp",str(lib/"*"),"org.jetbrains.kotlin.cli.jvm.K2JVMCompiler",
@@ -38,6 +43,15 @@ fun main(){
         cwd=workspace,check=True,timeout=180)
     subprocess.run(cmd+["-cp","office.jar"+os.pathsep+str(stdlib),"ai.arman.personal.RoundTripKt"],
         cwd=workspace,check=True,timeout=40)
+    with zipfile.ZipFile(workspace/"Exact.xlsx") as package:
+        sheet=ET.fromstring(package.read("xl/worksheets/sheet1.xml"))
+        cells=sheet.findall(".//{*}c")
+        assert all(cell.get("t")=="inlineStr" for cell in cells)
+        assert ["".join(c.itertext()) for c in cells]==["0.123456789012345678","=1+2","_x005F_x0041_","00056","हिंदी 😀"]
+        assert not sheet.findall(".//{*}f")
+    with zipfile.ZipFile(workspace/"Report.docx") as package:
+        document=ET.fromstring(package.read("word/document.xml"))
+        assert [t.text for t in document.findall(".//{*}t")]==["पहला 😀","A & B"]
     with zipfile.ZipFile(workspace/"Supplies.xlsx") as package:
         assert package.testzip() is None
         for member in package.namelist():

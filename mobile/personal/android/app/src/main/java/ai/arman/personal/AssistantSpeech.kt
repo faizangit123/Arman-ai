@@ -40,6 +40,7 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
         val nativeId = java.util.UUID.randomUUID().toString()
         var lastFrame:Int=0
         var output:Pair<Int,Int>?=null
+        var attached:Set<Pair<Int,Int>>?=null
         var voiceName:String?=null
         var voiceLocale:Locale?=null
     }
@@ -82,13 +83,19 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
             audio.getAudioDevicesForAttributes(attrs).singleOrNull()?.let { it.type to it.id }
         }.getOrNull()
     }
+    private fun attachedOutputs()=runCatching {
+        audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { it.type to it.id }.toSet()
+    }.getOrNull()
+    private fun routeLost(turn:Turn, current:Pair<Int,Int>?, removed:Set<Pair<Int,Int>> = emptySet()) =
+        turn.output?.let { session.outputLost(it,current,removed) }
+            ?: session.uncertainRouteChanged(turn.attached,attachedOutputs(),removed)
     private fun recheckOutput(removed:Array<out AudioDeviceInfo>){
-        if(active?.output==null&&completedPath==null)return
+        if(active==null&&completedPath==null)return
         val current=outputKey()
         val sinks=removed.filter{it.isSink}.map{it.type to it.id}.toSet()
         fun lost(prior:Pair<Int,Int>)=session.outputLost(prior,current,sinks)
         if(completedPath?.let{lost(it.output)}==true)completedPath=null
-        if(active?.output?.let{lost(it)}==true)interruption("route")
+        if(active?.let{routeLost(it,current,sinks)}==true)interruption("route")
     }
     private val outputs=object:AudioDeviceCallback(){
         override fun onAudioDevicesRemoved(devices:Array<out AudioDeviceInfo>){recheckOutput(devices)}
@@ -96,7 +103,7 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
             if(devices.any{it.isSink})recheckOutput(emptyArray())
         }
     }
-    private val observingOutputs=Build.VERSION.SDK_INT>=33&&runCatching{
+    private val observingOutputs=runCatching{
         audio.registerAudioDeviceCallback(outputs,main)
     }.isSuccess
     init {
@@ -146,7 +153,12 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
             if((ctx.lifecycleState!=com.facebook.react.common.LifecycleState.RESUMED || ctx.currentActivity==null)){
                 result.resolve("background");return@post
             }
-            active=Turn(ticket,id,text,language,rate.toFloat(),result)
+            // Bind before starting the service. A cold TTS connection
+            // may outlast the headset the user had on when they asked.
+            active=Turn(ticket,id,text,language,rate.toFloat(),result).also {
+                it.output=outputKey()
+                if(it.output==null)it.attached=attachedOutputs()
+            }
             main.postDelayed(deadline,6500L)
             try{
                 if(ready)synthesize() else initializeSpeechEngine()
@@ -311,7 +323,9 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
                 finish("engineError",false);return
             }
             if(!foreground()){finish("background",true);return}
-            turn.output=outputKey()
+            val sink=outputKey()
+            if(routeLost(turn,sink)){interruption("route");return}
+            if(turn.output==null)turn.output=sink
             turn.voiceName=selected.name
             turn.voiceLocale=selected.locale
             if(!session.current(turn.ticket)){finish("stopped",true);return}
@@ -336,7 +350,7 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
             // or the completion receipt for the requested offline voice.
             if(!sameVoice(turn)){finish("languageUnavailable",true);return@post}
             val sink=outputKey()
-            if(turn.output!=null&&turn.output!=sink){interruption("route");return@post}
+            if(routeLost(turn,sink)){interruption("route");return@post}
             startPath=runCatching { path(turn.locale,turn.rate,true,sink) }.getOrNull()
             completedPath=null
             turn.started=true;SpeechPulse.last=android.os.SystemClock.uptimeMillis()
@@ -371,7 +385,7 @@ class AssistantSpeech(private val ctx: ReactApplicationContext) : ReactContextBa
                 !session.current(turn.ticket) -> "stopped"
                 !turn.started -> "engineError"
                 !foreground() -> "background"
-                !sameVoice(turn)||turn.output!=null&&turn.output!=outputKey() -> "interrupted"
+                !sameVoice(turn)||routeLost(turn,outputKey()) -> "interrupted"
                 else -> "done"
             },false)
         }}

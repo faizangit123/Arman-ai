@@ -103,7 +103,7 @@ import {taskCommand,taskSnapshot,type TaskCommand} from './taskControl';
 import {controlTask,resumePendingGoals,goalHistory,subscribeGoals,createGoal,createMeetingReview,executeGoal,approveGoal,cancelGoal,retryGoal,timeGoal,goalReport,askAboutGoal,searchGoalContact} from './goalRunner';
 import {verifyGoalPerson} from './goalTools';
 import {liveMeetingOccurrences} from './goalTools';
-import {requestedDevice,clockIntent,outboundLimits,callContextCandidate,contextTrip,waitingDestination,explicitRevision,pauseTripRead,interpret,modelQuestion,orientation,generalExplanation,multipleClauses,type Focus} from './understanding';
+import {requestedDevice,clockIntent,outboundLimits,callContextCandidate,contextTrip,waitingDestination,explicitRevision,pauseTripRead,interpret,modelQuestion,orientation,generalExplanation,publicConversation,multipleClauses,type Focus} from './understanding';
 
 import {placeLabel} from './placeChoice';
 import {considerMeaning,discussionOnly,excludedLookup,interpretNeed,quotedRequest} from './meaning';
@@ -124,6 +124,7 @@ import {canInterpret,type DeviceCall} from './deviceCall';
 import {checklistReply} from './listDialogue';
 import * as Notifications from 'expo-notifications';
 import {DesktopLink} from './DesktopLink';
+import {onlineConversation} from './intelligence/androidOnline';
 import {MobileEngine} from './MobileEngine';
 import {reminderTime} from './reminderTime';
 import {turnTiming,describeTiming,type InputPath,type TurnSample} from './turnTiming';
@@ -812,7 +813,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       return '';
     };
     let purpose:import('./understanding').ConversationPurpose|undefined;
-    let concern:string|undefined;
+    let concern:string|undefined,restriction:string|undefined;
     let need:import('./understanding').ListenerNeed|undefined;
     let deferred=false;
     // Freeze the private input once. A deferred explanation may resume
@@ -824,7 +825,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       const answer=await localChat(question,detached?[]:listenerHistory,
         (text,until)=>{if(same()&&!silenceReply.current)streamAnswer(text,until);},
         local||!!(trip||item||sheet||report||focus.listener?.length),
-        {signal:token.signal,current:same,inferredRegister:true},register,undefined,detached?undefined:purpose,detached?undefined:concern,selectionOnly,need);
+        {signal:token.signal,current:same,inferredRegister:true},register,undefined,detached?undefined:purpose,detached?undefined:concern,selectionOnly,need,detached?undefined:restriction);
       return same()&&!silenceReply.current?answer:'';
     };
     webRun.current=token;setPlanning(true);setTaskPose('Planning');setStep('Understanding your request…');
@@ -859,6 +860,25 @@ function Assistant({desk}:{desk?:TripDesk}) {
       const prior=allocationRef.current;
       let quantities=combined||lookup||candidate?undefined:allocationPlan(question,prior);
       const flexible=!combined&&!candidate&&!lookup&&!quantities?semanticReads(question,mixed):undefined;
+      // Offer only a self-contained public utterance before starting
+      // the local decoder. The provider gets neither the listener journal
+      // nor a tool callback. Recheck ownership before and after TTS setup.
+      if(!combined&&!candidate&&!lookup&&!prior&&!quantities&&!flexible?.unresolved&&
+          !searchRef.current&&!pendingReview.current&&!blockedPhone.current&&!awaitingContact.current&&
+          !suggestedDevice.current&&!reminderDraft.current&&!proposedFact.current&&!eventReview.current&&
+          !dictating.current&&!temporary&&!book&&publicConversation(question,focus)){
+        const register=resolveRegister(question);
+        const value=await onlineConversation({text:question,language:register,privateContext:false,
+          signal:token.signal,current:same});
+        if(!same())return retire();
+        if(value){
+          await selectTurnVoice(register);
+          if(!same())return retire();
+          streamAnswer(value);
+          event.current={task:'Online conversation',outcome:'No tool requested'};
+          return value;
+        }
+      }
       // No registry prompt for a standalone explanation. Wording stays
       // on the phone and returns directly, including on interruption.
       if(!combined&&!candidate&&!lookup&&!prior&&!quantities&&!flexible?.unresolved&&
@@ -905,6 +925,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(proposal?.goal==='chat'){
         purpose=proposal.purpose;
         concern=proposal.concern;
+        restriction=proposal.restriction;
         need=proposal.need;
       }
       // If a personal task reaches its specialist handler below, it
@@ -5606,7 +5627,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       const detail=await resolveQuestion(question);
       if(turn!==handoffSequence.current)return '';
       if(readingDraft.current)return detail;
-      if(silenceReply.current&&event.current.task==='Local conversation'&&!observation.current)
+      if(silenceReply.current&&(event.current.task==='Local conversation'||event.current.task==='Online conversation')&&!observation.current)
         throw Error('Interrupted');
       // Preserve the reviewed outcome before wording. A generation failure
       // must not turn a completed effect into another submittable draft.
@@ -5617,18 +5638,18 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(turn!==handoffSequence.current)return '';
       recordPoint(timing.current,'result');
       await saveExchange(question,answer);
-      if(revision!==handoffSequence.current||event.current.task==='Local conversation'&&
+      if(revision!==handoffSequence.current||(event.current.task==='Local conversation'||event.current.task==='Online conversation')&&
           (silenceReply.current||AppState.currentState!=='active'||answer!==approvedText.current))return '';
       return answer;
     } catch(error) {
       // Late errors may not update a newer turn's status or journal.
       if(revision!==handoffSequence.current)return '';
-      if(silenceReply.current&&event.current.task==='Local conversation'&&!observation.current&&
+      if(silenceReply.current&&(event.current.task==='Local conversation'||event.current.task==='Online conversation')&&!observation.current&&
           error instanceof Error&&['Interrupted','Unverified conversational wording','Voice response deadline exceeded'].includes(error.message))
         return listenerAfterStop();
       if(error instanceof Error&&(error.name==='ConversationUnavailable'||['Unverified conversational wording','Unsupported execution claim','Voice response deadline exceeded','Empty local model response','Conversation model unavailable','Unresolved participant','Conflicting listener evidence'].includes(error.message))){
         if(revision!==handoffSequence.current||silenceReply.current||AppState.currentState!=='active')return '';
-        const localTurn=event.current.task==='Local conversation'&&!observation.current;
+        const localTurn=(event.current.task==='Local conversation'||event.current.task==='Online conversation')&&!observation.current;
         event.current={task:'Conversation',outcome:'Wording unverified'};
         const detail=error.message==='Unresolved participant'?
           observed({kind:'clarification',field:'person in the conversation'}):
@@ -5722,7 +5743,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     // A confidentiality instruction can contain the value it protects.
     // Journal only the typed outcome, never that raw instruction.
     const listenerOnly=event.current.task==='Conversation'&&event.current.outcome==='Wording unverified';
-    const dialogue=event.current.task==='Local conversation'&&event.current.outcome==='No tool requested';
+    const dialogue=(event.current.task==='Local conversation'||event.current.task==='Online conversation')&&event.current.outcome==='No tool requested';
     // Excluded questions never enter the journal. Do not save an
     // orphan answer or attach its caption to a previous exchange.
     if(dialogue&&answer&&(!(at<approvedUntil.current)||answer!==approvedText.current||

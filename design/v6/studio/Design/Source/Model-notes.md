@@ -1,6 +1,8 @@
 # Arman AI · Character studio
 
-**[Product vision](../../../../../GOAL.md#product-vision)** · [Architecture](../../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+**[Product vision](../../../../../GOAL.md#product-vision)** · [Architecture](../../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../../../../../docs/INTELLIGENCE.md#online-and-local-ai)
+
+Use the same character rig across language models. Keep gaze and touch data local.
 
 Preserve the original character geometry, materials and expressions. Decouple gaze from response length and let playback timing drive speaking cues across languages and model changes.
 

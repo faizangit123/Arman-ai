@@ -14,6 +14,14 @@ internal object OfficeArchive {
         val main=if(excel)"xl/workbook.xml" else "word/document.xml"
         fun escape(s:String):String{
             require(s.none { it.code<32 && it!='\n' && it!='\t' && it!='\r' }){"Remove unsupported control characters."}
+            // UTF-8 encoding silently substitutes lone surrogates.
+            // Reject unrepresentable edits before any file is written.
+            var i=0
+            while(i<s.length){
+                val cp=Character.codePointAt(s,i)
+                require(cp !in 0xD800..0xDFFF && cp!=0xFFFE && cp!=0xFFFF){"Invalid document character."}
+                i+=Character.charCount(cp)
+            }
             return s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")
                 .replace("\"","&quot;").replace("'","&apos;")
         }
@@ -30,13 +38,22 @@ internal object OfficeArchive {
             if(excel){
                 put(main,"<workbook xmlns='$sheet' xmlns:r='$rel'><sheets><sheet name='Data' sheetId='1' r:id='rId1'/></sheets></workbook>")
                 put("xl/_rels/workbook.xml.rels","<Relationships xmlns='$packageRel'><Relationship Id='rId1' Type='$rel/worksheet' Target='worksheets/sheet1.xml'/></Relationships>")
+                val numeric=Regex("-?(0|[1-9][0-9]{0,11})(\\.[0-9]+)?")
+                val escapedCode=Regex("_(?=[xX][a-fA-F0-9]{4}_)")
                 val rows=text.lines().mapIndexed{r,line->
                     val values=line.split('\t')
                     require(values.size<=26 && r<500){"Use at most 26 columns and 500 rows."}
                     val cells=values.mapIndexed{col,raw->
                         val ref=('A'+col).toString()+(r+1)
-                        if(raw.matches(Regex("-?(0|[1-9][0-9]{0,11})(\\.[0-9]+)?")))"<c r='$ref'><v>$raw</v></c>"
-                        else "<c r='$ref' t='inlineStr'><is><t xml:space='preserve'>"+escape(raw)+"</t></is></c>"
+                        require(raw.length<=32767){"Cell text exceeds the workbook limit."}
+                        // Keep high precision identifiers and decimals
+                        // literal. A spreadsheet would round them silently.
+                        val digits=raw.filter { it.isDigit() }
+                        if(numeric.matches(raw)&&digits.length<=15)"<c r='$ref'><v>$raw</v></c>"
+                        else {
+                            val literal=escapedCode.replace(raw,"_x005F_")
+                            "<c r='$ref' t='inlineStr'><is><t xml:space='preserve'>"+escape(literal)+"</t></is></c>"
+                        }
                     }.joinToString("")
                     "<row r='${r+1}'>$cells</row>"
                 }.joinToString("")

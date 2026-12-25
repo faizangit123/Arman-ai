@@ -1,6 +1,8 @@
 # Android comparison and acceptance
 
-**[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture)
+**[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](../../../../docs/INTELLIGENCE.md#online-and-local-ai)
+
+Verify obsolete captions and reactions stop before local recovery at every supported scale.
 
 Verify one 3D character from welcome to home, responsive gaze in both surfaces, speech-synchronized motion and interruption. Include small screens, large text and reduced motion.
 

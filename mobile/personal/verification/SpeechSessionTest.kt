@@ -8,6 +8,13 @@ fun main() {
     check(session.outputLost(headphones,null,emptySet()))
     check(session.outputLost(headphones,headphones,setOf(headphones)))
     check(!session.outputLost(headphones,headphones,setOf(speaker)))
+    val inventory=setOf(speaker,headphones)
+    check(!session.uncertainRouteChanged(inventory,inventory,emptySet()))
+    check(session.uncertainRouteChanged(inventory,inventory,setOf(headphones)))
+    check(session.uncertainRouteChanged(inventory,setOf(speaker),emptySet()))
+    check(session.uncertainRouteChanged(setOf(speaker),inventory,emptySet()))
+    check(session.uncertainRouteChanged(inventory,null,emptySet()))
+    check(!session.uncertainRouteChanged(null,null,emptySet()))
     val stale = session.ticket()
     val text = "A😊 हिंदी"
     check(session.advances(stale,text,0,0,1))

@@ -186,6 +186,15 @@ export async function probeOutcomes(port,generate,frozen,custom,connect){
   const scopedPorts=Object.assign({},...await Promise.all(['meaning','conversationEvidence','webResearch','withdrawReview','replyDelivery','conversationPlan']
     .map(k=>import(new URL(k+'.ts',base)))));
   const script=readFileSync(new URL('actionProgram.ts',base),'utf8').replace(/^import .*$/gm,'').replace(/^export /gm,'');
+  // Import stripping must not change which literals authorize an
+  // operation. Resolve executable dependencies from this arm, including
+  // planner-off and inference-off replays, before evaluating the module.
+  const operations=await import(new URL('deviceCall.ts',base));
+  for(const name of ['noteArgument','groundedCall']){
+    if(script.includes(name+'(')&&typeof operations[name]!=='function')
+      throw Error('Missing isolated action binding: '+name);
+    if(operations[name])legacy[name]=operations[name];
+  }
   runInNewContext(ts.transpile(script,{target:ts.ScriptTarget.ES2022}),legacy);
   const agreementTrial=process.env.ARMAN_TALK_REV==='decision-v3-outcome-agreement';
   const inflections=process.env.ARMAN_TALK_REV==='decision-v3-outcome-inflection';
@@ -209,7 +218,7 @@ export async function probeOutcomes(port,generate,frozen,custom,connect){
       (results.length===1?'coordination regression':'fresh model input'):'exposed'};
     function closed(){row.delegations++;throw Error('No action port');}
     const boundary=stage=>(...args)=>{row.stoppedAt=stage;return closed(...args);};
-    const ctx={endOnlineSession:noop,setReview:noop,setStatus:noop,persistConversation:async()=>{},withdrawReview,deniedChannel,deniedRecovery,draftWrite:ref(Promise.resolve()),SecureStore:{getItemAsync:async()=>null,deleteItemAsync:async()=>{}},...mean,...qty,independentCount:device.independentCount,performance,AbortController,classify:languageEngine.classify,voice:true,inputLocale:'en-IN',
+    const ctx={onlineConversation:async()=>undefined,endOnlineSession:noop,setReview:noop,setStatus:noop,persistConversation:async()=>{},withdrawReview,deniedChannel,deniedRecovery,draftWrite:ref(Promise.resolve()),SecureStore:{getItemAsync:async()=>null,deleteItemAsync:async()=>{}},...mean,...qty,independentCount:device.independentCount,performance,AbortController,classify:languageEngine.classify,voice:true,inputLocale:'en-IN',
       previousRegister:previous,turnLocale:'en-IN',testing:false,epoch:1,...research,...phone,discussionOnly,editRequest,editPrompt,editFields,webTurn,conversationContext,recentChat:ref([]),
       used:noop,model:id=>[id,'local audit'],proposedAction:noop,quotedRequest,excludedLookup,
       generation:ref(null),handoffSequence:ref(1),silenceReply:ref(false),AppState:{currentState:'active'},observation:ref(),additional:ref([]),
