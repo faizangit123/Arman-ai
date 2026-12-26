@@ -1,4 +1,5 @@
 import type {Language} from './freeOnline';
+import {automaticMode,freeMode} from './freeOnline.ts';
 export const gemma='@cf/google/gemma-4-26b-a4b-it';
 export const workersKey='inference.workers.auth.v1';
 export const workersMode='workers-public-v1',workersReview='workers-review-v1';
@@ -7,6 +8,24 @@ export const planningKey='inference.public-order.v1';
 export const contextKey='inference.followup.v1';
 export const providers=['openrouter','workers'] as const;
 export type Service=typeof providers[number];
+export function permittedService(mode:string|null,service:Service){
+  return mode===bothMode|| (service==='workers'?(mode===workersMode||mode===workersReview):
+    (mode===automaticMode||mode===freeMode));
+}
+// Immutable, non-personal disclosures for the explicit AI Engine check.
+// Never use chat, clipboard, files or voice transcripts as test input.
+export const publicChecks={
+  openrouter:{
+    en:'Why does a metal spoon feel colder than a wooden one at the same temperature?',
+    hi:'धातु का चम्मच लकड़ी के चम्मच से ठंडा क्यों लगता है जबकि दोनों का तापमान एक है?',
+    mixed:'Same temperature par metal ka spoon wooden spoon se thanda kyun lagta hai?',
+  },
+  workers:{
+    en:'Why does a soap bubble show several colours in sunlight?',
+    hi:'धूप में साबुन के बुलबुले पर कई रंग क्यों दिखते हैं?',
+    mixed:'Dhoop mein soap bubble par alag alag colours kyun dikhte hain?',
+  },
+} as const;
 export type Task='conversation'|'reasoning'|'planning'|'followup';
 export const titles={openrouter:'OpenRouter',workers:'Cloudflare Workers AI'};
 export type Score={task:Task;language:Language;model:string;service:Service;

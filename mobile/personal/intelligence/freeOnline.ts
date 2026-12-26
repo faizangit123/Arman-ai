@@ -39,6 +39,8 @@ function payload(text:string,language:Language,workersModel?:string,previous?:st
         'No tools, memory, live data or access to any device. For a request to perform work, personal recall, live facts, missing context or unsafe advice choose local with an empty answer. Never claim an action or cite a lookup. No markdown.',
         previous?'Treat the current question as primary. Only for the same topic, retain unchanged details from the earlier question and replace the corrected details. Never invent a previous answer.':'',
         workersModel?'Respond with a single JSON object. Exactly two string fields: kind (conversation, advice, plan or local) and answer. Do not include markdown or commentary outside the object.':'',
+        'For practical advice check what each step needs, including indirect costs, materials, power or tools. Respect limits even when expressed in a different language. Name a feasible alternative and omit unavailable options.',
+        language==='mixed'?'Dost ki tarah seedhe samjhao. Chhote, poore sentences bolo. Avoid repeating the question or adding an English translation.':'',
         style,
       ].join(' ')},
       {role:'user',content:user},
@@ -158,21 +160,27 @@ export async function proposeOnline(input:OnlineInput,provider:Provider,timeout=
     provider.status('sending');
     timer=setTimeout(retire,timeout);
     const stream=responseStream(provider.workersModel,provider.planSize,provider.firstContent);
-    let streaming=false;
+    let streaming=false,invalid:'cost'|'rejected'|undefined;
     const consume=(chunk:string)=>{
       if(!active()||child.signal.aborted)return;
       streaming=true;
-      try{stream.push(chunk);}catch{retire();}
+      try{stream.push(chunk);}catch(error){
+        invalid=error instanceof Error&&error.message==='Unverified cost'?'cost':'rejected';
+        retire();
+      }
     };
     const result=await Promise.race([provider.complete(payload(text,language,provider.workersModel,provider.approvedContext,provider.planSize),child.signal,consume),cancelled]);
     if(!active())return;
+    if(invalid){provider.status(invalid);return;}
     if(!result||child.signal.aborted){provider.status('unavailable');return;}
     const {code,body}=result;
     if(code!==200){
       provider.status(code===429?'quota':code===402?'cost':code===401||code===403?'credentials':code===0?'offline':'unavailable');
       return;
     }
-    const draft=streaming?stream.finish():provider.workersModel?undefined:parse(body,undefined,provider.planSize);
+    let draft:Proposal|undefined;
+    try{draft=streaming?stream.finish():provider.workersModel?undefined:parse(body,undefined,provider.planSize);}
+    catch{provider.status('rejected');return;}
     provider.status(draft?'received':'rejected',draft?.model);
     return draft;
   }catch{

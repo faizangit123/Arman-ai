@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-First trace an authorized live question through the actual Android voice handler. Verify provider identity, a useful Hinglish reply, synchronized captions and interruption. Repeat on the second approved service with a different public question. Check revocation, quota and offline recovery. Prove actual device effects separately from simulation.
+First trace an authorized live question through the actual Android voice handler. Verify provider identity, a useful Hinglish reply, synchronized captions and interruption. Repeat on the second approved service with a different public question. Check revocation, quota and offline recovery. Prove actual device effects separately from simulation. Pair natural on-topic answers with fluent wrong-topic ones. Listen for the corrected meaning after a follow-up. Keep simulated cases separate from real voice evidence.
 
 Follow a new multi-task request from microphone to evidence and spoken outcome. Change language and revise one part. Check person and object binding, negative constraints, actual tool effects and interruption. Count fluent speech separately from useful English fallbacks.
 

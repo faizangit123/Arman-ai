@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Retain one active response across a provider wait, app handoff and floating return. Keep stop responsive. Explain a material switch to the phone without repeating delivered speech. Preserve pending approvals and completed effects separately.
+Retain one active response across a provider wait, app handoff and floating return. Keep stop responsive. Explain a material switch to the phone without repeating delivered speech. Preserve pending approvals and completed effects separately. Do not replay an answer being corrected when the floating window expands.
 
 Give the single mascot responsive gaze, idle motion and context-appropriate reactions. Preserve speech and interruption on authorized floating handoffs. Show a payment handoff distinctly from a confirmed purchase.
 

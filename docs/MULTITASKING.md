@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep online conversation responsive while local planning starts. Give each task its own state, cancellation and receipt. Separate cold load and first plan from warm performance. On timeout retain validated drafts for review. An ambiguous plan cannot authorize public queries or writes. Verify corrections, partial failures and restart recovery without replaying a confirmed action. Keep independent read concurrency within device and provider budgets.
+Keep online conversation responsive while local planning starts. Give each task its own state, cancellation and receipt. Separate cold load and first plan from warm performance. On timeout retain validated drafts for review. An ambiguous plan cannot authorize public queries or writes. Verify corrections, partial failures and restart recovery without replaying a confirmed action. Keep independent read concurrency within device and provider budgets. Discard a stale model answer when its task changes. A correction to one request must leave unrelated pending drafts intact.
 
 Exercise a flight comparison, a presentation edit, an authorized message and a price lookup together. Change only the flight time by voice. Verify bounded concurrency, independent receipts, interruption, restart and an accurate spoken summary.
 

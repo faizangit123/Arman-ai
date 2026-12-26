@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Check provider readiness, consent, quota, timeout and local recovery at small widths and enlarged text. Review actual Hinglish advice on both voice surfaces. Keep secrets masked, the test prompt visible before sending and the stop action accessible.
+Check provider readiness, consent, quota, timeout and local recovery at small widths and enlarged text. Review actual Hinglish advice on both voice surfaces. Keep secrets masked, the test prompt visible before sending and the stop action accessible. Compare a clear short answer, a withheld mismatch and a corrected response at large text sizes.
 
 Review the entire approved matrix. Compare opening, welcome, voice dock and floating return on real layouts. Inspect duplicate art, missing mascot, clipped controls, playback timing, visible recovery and the evidence behind completion.
 

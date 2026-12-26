@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-In AI Engine use the existing controls for provider-specific access, a disclosed test and clear recovery choices. Distinguish configured, verified live and unavailable states. Never expose secrets. Preserve the voice dock, approved mascot and accessible multilingual layout.
+In AI Engine use the existing controls for provider-specific access, a disclosed test and clear recovery choices. Distinguish configured, verified live and unavailable states. Never expose secrets. Preserve the voice dock, approved mascot and accessible multilingual layout. Keep the approved sample and the follow-up preview distinct. Make it easy to clear both.
 
 Keep the approved composition fluid from small phones to tablets and landscape. Test long bilingual replies, the keyboard, large type, permission sheets and reduced motion without obscuring the mascot or controls.
 

@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Carry the active turn into the floating companion without resending the request. Keep the same voice and correction scope through an app change. Stop obsolete audio on revocation. Preserve private details on the phone.
+Carry the active turn into the floating companion without resending the request. Keep the same voice and correction scope through an app change. Stop obsolete audio on revocation. Preserve private details on the phone. When a correction arrives mid-sentence, retire the old subtitle and narration together.
 
 Keep the same personality, scoped memories and task in the full app and the floating companion. Preserve continuity through app changes and offer an accessible return when an overlay is unavailable.
 

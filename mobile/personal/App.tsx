@@ -2409,14 +2409,15 @@ function Assistant({desk}:{desk?:TripDesk}) {
     void speak(text,'',message?.body===text&&!message.interfaceOnly?message:null,false,false,undefined,true);
   }
   const early=useRef<(Lead&{done:Promise<void>})|null>(null);
-  async function speak(text:string,prefix="",reply?:LiveReply|null,progress=false,streaming=false,delivered?:()=>void,replay=false):Promise<void>{
+  async function speak(text:string,prefix="",reply?:LiveReply|null,progress=false,streaming=false,delivered?:()=>void,replay=false,
+      sample?:import('./ServiceCheck').SpokenSample):Promise<void>{
     if(!text.trim()||mutedRef.current||AppState.currentState!=='active')return;
     const bound=replay||!!reply||streaming;
     const until=bound?approvedUntil.current:Infinity;
     const turn=handoffSequence.current;
     const approved=approvedText.current;
     const source=savedReply.current;
-    const route=!replay&&!progress?reply?.routePlayback:undefined;
+    const route=sample?.route??(!replay&&!progress?reply?.routePlayback:undefined);
     const stillBound=()=>turn===handoffSequence.current&&(!route||route.current())&&
       (!bound||approved===approvedText.current&&source===savedReply.current)&&
       (!reply?.transient||(savedReply.current===reply&&
@@ -2424,7 +2425,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       prefix+text===reply.body&&!silenceReply.current));
     // A stale replay must not even stop audio belonging to a new turn.
     if(!stillBound())return;
-    const register=bound?playbackRegister.current:lock.current?turnLanguage.current:locale;
+    const register=sample?.language??(bound?playbackRegister.current:lock.current?turnLanguage.current:locale);
     if(!currentSpeech(until))return;
     const measured=!replay&&(progress||reply||streaming)?timing.current:null;
     let finished=false;
@@ -2461,7 +2462,11 @@ function Assistant({desk}:{desk?:TripDesk}) {
           let started=false,settled=false;
           const active=()=>!settled&&ownsSpeech();
           const show=(words:string)=>{
-            if(started&&active())setSpeechCaption((previousWords+words).trim());
+            if(started&&active()){
+              const caption=(previousWords+words).trim();
+              setSpeechCaption(caption);
+              sample?.caption(caption,captions.sawSpokenRange());
+            }
           };
           // A live source may expire after synthesis starts. Retire only
           // this chunk, without stopping a newer turn or refreshing a tool.
@@ -2484,7 +2489,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
             started=true;
             route?.started();
             recordPoint(measured,progress?'progress':'reply');
-            if(!progress&&!replay&&auditionActive())samplePlaybackStart();
+            if(!sample&&!progress&&!replay&&auditionActive())samplePlaybackStart();
             setSpeaking(true);playback.current=chunk;wordPulse();
             show(captions.start());
             if(mode.current==='talk' && !interruptMonitor.current && AppState.currentState==='active'){
@@ -2501,7 +2506,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
               const synchronized=captions.sawSpokenRange();
               show(captions.finish());
               settled=true;
-              if(!replay&&auditionActive()&&!progress){
+              if(!sample&&!replay&&auditionActive()&&!progress){
                 const path=await NativeModules.ArmanSpeech.completedVoicePath(key).catch(()=>null);
                 if(!ownsSpeech()||!auditionActive())return 'interrupted';
                 checkPlayback(path,synchronized);
@@ -2538,7 +2543,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(id!==utterance.current)route?.finish(false);
       if(id===utterance.current){
       setCaptionTarget('');setSpeaking(false);playback.current='';
-      if(reply?.transient||!stillBound())setSpeechCaption('');
+      if(sample||reply?.transient||!stillBound())setSpeechCaption('');
       finished=finished&&ownsSpeech();
       route?.finish(finished);
       if(finished)delivered?.();
@@ -7116,7 +7121,14 @@ function Assistant({desk}:{desk?:TripDesk}) {
       });}} save={spec=>{showTools(false);setTab('Chat');void run(()=>saveStudioReminder(spec));}} cancel={cancelScheduled}/>}
     {toolsOpen && tool==='Scam checker' && <MessageCheck initial={input} spoken={!muted} speak={text=>void speak(text)} close={()=>showTools(false)}/>}
     {toolsOpen && !['Saved notes','Reminders','Scam checker'].includes(tool) && !approval && <Sheet fullHeight title={tool} close={()=>showTools(false)}>
-    {tool==='AI Engine' && <MobileEngine/>}
+    {tool==='AI Engine' && <MobileEngine audio={{
+      blocked:busy||temporary||listening||voiceMode!=='off'||speaking||!!approval||auditionActive(),
+      muted,
+      play:async(sample)=>{
+        if(lock.current||isVoiceActive()||mutedRef.current||auditionActive()||!sample.route.current())return;
+        await speak(sample.text,'',undefined,false,false,undefined,false,sample);
+      },
+    }}/> }
     {tool==='Personal memory' && <><VoiceArt size={124} phase="Welcome"/><MemoryLibrary city={departure} remember={storeCity} act={action=>{showTools(false);setTab("Chat");void run(()=>reviewMemoryAction(action));}}/></>}
     {tool==='Meeting briefs' && <Button title="Prepare my next meeting" disabled={busy} onPress={()=>{showTools(false);void run(()=>executeSuggestion('meeting'));}}/>}
     {!['AI Engine','Personal memory','Meeting briefs'].includes(tool) && <TextInput accessibilityLabel="Tool text" placeholder={tool==='Reminders'?'What should I remind you about?':'Text, note or contact name'} placeholderTextColor={design.color.secondary} style={s.input} value={input} onChangeText={setInput} maxLength={4000}/>}

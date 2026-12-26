@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../../GOAL.md#product-vision)** · [Architecture](../../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Preserve the approved geometry and local gaze tracking through provider setup, network delay and offline fallback. Keep speech cues bound to one accepted turn. No facial or touch data is required for online inference.
+Preserve the approved geometry and local gaze tracking through provider setup, network delay and offline fallback. Keep speech cues bound to one accepted turn. No facial or touch data is required for online inference. Discard the previous turn’s mouth cues when the person corrects a detail. Keep gaze tracking active.
 
 Preserve the original character geometry, materials and expressions. Decouple gaze from response length and let playback timing drive speaking cues across languages and model changes.
 

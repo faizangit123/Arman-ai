@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Prioritize [live online intelligence](../INTELLIGENCE.md#live-online-intelligence) across the current V6 voice surfaces. Verify each service with authorized public input, preserve private memory on the phone and test interruptions, corrections and offline continuity without a PC.
+Prioritize [live online intelligence](../INTELLIGENCE.md#live-online-intelligence) across the current V6 voice surfaces. Verify each service with authorized public input, preserve private memory on the phone and test interruptions, corrections and offline continuity without a PC. Verify that an accepted explanation answers the specific question and that a corrected follow-up preserves the chosen language.
 
 Keep V6 as the approved Android experience. Carry the same voice-led conversation through supported device actions, evidence review and correction. Older route names do not authorize an older design.
 

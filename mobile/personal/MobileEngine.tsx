@@ -8,9 +8,10 @@ import {bothMode,workersMode,workersReview,workersKey,readWorkers,workerCredenti
 import {lastRoute,revokeOnline} from './intelligence/androidOnline';
 import {endOnlineSession} from './onlineSession';
 import {desktopPair} from './desktopPair';
+import {ServiceCheck,type SampleAudio} from './ServiceCheck';
 import {PhoneModelPanel} from './PhoneModelPanel';
 
-export function MobileEngine(){
+export function MobileEngine({audio}:{audio:SampleAudio}){
   const [mode,setMode]=useState('phone'),[url,setUrl]=useState(''),[token,setToken]=useState(''),[message,setMessage]=useState('');
   const [connected,setConnected]=useState(false),[paired,setPaired]=useState(false),[loaded,setLoaded]=useState(false);
   const [access,setAccess]=useState(''),[configure,setConfigure]=useState(false);
@@ -19,7 +20,8 @@ export function MobileEngine(){
   const [plan,setPlan]=useState(false);
   const onlineModes=[automaticMode,freeMode,workersMode,workersReview,bothMode];
   const [hasKey,setHasKey]=useState(false);
-  const status=lastRoute();
+  const recent=lastRoute();
+  const status=recent?.stages.test?undefined:recent;
   const [busy,setBusy]=useState(false),[setup,setSetup]=useState(false);
   useEffect(()=>{
     let active=true;
@@ -88,6 +90,7 @@ export function MobileEngine(){
     {mode===workersMode&&<Text style={{color:design.color.secondary}}>Cloudflare only · Selected</Text>}
     {mode===workersReview&&<Text style={{color:design.color.secondary}}>Cloudflare review · Selected</Text>}
     {mode===bothMode&&<Text style={{color:design.color.secondary}}>Automatic switching · Selected</Text>}
+    {loaded&&!busy&&<ServiceCheck key={mode} audio={audio} mode={mode} saved={{openrouter:hasKey,workers}}/>}
     {onlineModes.includes(mode)&&status?.excluded&&Object.entries(status.excluded).map(([id,reason])=>
       <Text key={id} style={{color:design.color.secondary}}>{titles[id as keyof typeof titles]} · {reason}</Text>)}
     {onlineModes.includes(mode)&&status?.service&&<Text style={{color:design.color.secondary}}>{titles[status.service]} · {status.reason}</Text>}

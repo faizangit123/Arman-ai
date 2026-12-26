@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-The highest priority is [live online intelligence](INTELLIGENCE.md#live-online-intelligence). Test one consented free provider end to end before waiting for the second. Follow a real response through the production parser, shared review, speech and a corrected follow-up. Expose actionable failures and distinguish fallback from online success. Verify the second service independently and preserve the selected destination. Changing facts still require live retrieval and dated evidence.
+The highest priority is [live online intelligence](INTELLIGENCE.md#live-online-intelligence). Test one consented free provider end to end before waiting for the second. Follow a real response through the production parser, shared review, speech and a corrected follow-up. Expose actionable failures and distinguish fallback from online success. Verify the second service independently and preserve the selected destination. Changing facts still require live retrieval and dated evidence. The dedicated settings sample stays with one service. Compare its reviewed meaning with the same checks used for ordinary voice turns.
 
 The phone should reach public services directly with the PC off. Keep personal recall local. Treat live retrieval, hosted language inference and external actions as separate decisions. Preserve useful local work during outages and mark stale results clearly.
 

@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Compare heard words and captions during online advice, negation and a revised answer. Confirm that revocation or interruption stops sound and mouth cues together. Keep gaze responsive through network waits and floating return.
+Compare heard words and captions during online advice, negation and a revised answer. Confirm that revocation or interruption stops sound and mouth cues together. Keep gaze responsive through network waits and floating return. Verify that a discarded response produces no spoken words or caption fragments after a correction.
 
 Verify one 3D character from welcome to home, responsive gaze in both surfaces, speech-synchronized motion and interruption. Include small screens, large text and reduced motion.
 

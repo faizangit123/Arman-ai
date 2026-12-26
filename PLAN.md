@@ -8,12 +8,12 @@ Use the [product vision](GOAL.md#product-vision) as the acceptance target. Follo
 
 Follow [online and local AI](docs/INTELLIGENCE.md#online-and-local-ai). This replaces local-first sequencing. Work across phases when dependencies allow. Deliver [automatic provider and model selection](docs/INTELLIGENCE.md#automatic-provider-and-model-selection) through the ROUTE milestones below. Keep advancing the existing voice, memory and execution phases as the shared path becomes available. Carry unresolved role, constraint and correction issues through the new path. Keep the proven device boundary and fix the isolated replay imports before using disabled controls.
 
-**Highest priority** Deliver ROUTE-24, [live online intelligence](docs/INTELLIGENCE.md#live-online-intelligence), before another round of standalone offline model tuning. Follow the [revision 179 findings](docs/PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-179). Keep the entire V6 scope and the existing milestone IDs.
+**Highest priority** Deliver ROUTE-24, [live online intelligence](docs/INTELLIGENCE.md#live-online-intelligence), before another round of standalone offline model tuning. Follow the [revision 181 findings](docs/PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-181). Keep the entire V6 scope and the existing milestone IDs.
 
 | Order | Work to implement | Evidence to retain |
 | --- | --- | --- |
-| First | Make AI Engine show readiness, support a disclosed public test turn and identify the first failure for each free service. | A real provider response with eligible access and model attribution, or a precise access blocker. |
-| Next | Deliver that response through the normal voice and floating surfaces, including a natural correction and stop. Verify the second provider independently. | Useful heard words, synchronized captions, first-speech latency and safe fallback. Track each service separately. |
+| First | Fix ordinary answer relevance in reviewPublicProse. Pair fluent mismatches with useful short and paraphrased controls. Check both settings and normal speech. | Count wrong answers delivered and good answers lost. Compare delay through review. |
+| Next | Extend ServiceCheck with a scoped correction. Rebuild both editions. Use the first authorized free service as soon as available and verify the other independently. | Track returned model, useful response, correction, heard Hinglish, caption timing, floating interruption and recovery per service. |
 | Alongside delivery | Simplify repeated review, test implied dependencies, improve natural Hinglish and indirect person-specific recall. | Record useful answers lost and prohibited steps admitted. Keep private data local. |
 | During access or build waits | Reduce cold planning delays. Recover independent tasks, verify approved writes once and test PC-off operation. | Distinguish retained drafts, live research, actual schedules, saved copies and completed handoffs. |
 
@@ -44,7 +44,7 @@ The following numbers identify scope. The order above governs implementation. Pr
 | ROUTE-21 | Recover person, object and revised time across a digression and permitted restart. Ensure deletion, ambiguous cases and private sessions do not leak information. |
 | ROUTE-22 | Improve cold planning and partial recovery for concurrent research, reminders, document copies and viewer handoffs. Verify each effect once. |
 | ROUTE-23 | Rebuild both Android editions and verify the current source, physical speech, cancellation, captions, notification recovery and viewer results separately. |
-| ROUTE-24 | Highest priority. Establish real free inference through each authorized provider, qualify strong multilingual answers and prove the entire phone voice journey. Track the delivery steps in the [resume record](ASTRA_CHECKLIST.md#resume-record). |
+| ROUTE-24 | Highest priority. Stop unrelated replies before delivery without suppressing useful ones. Establish real free inference through each authorized provider, qualify strong multilingual answers and prove the entire phone voice journey. Track the delivery steps in the [resume record](ASTRA_CHECKLIST.md#resume-record). |
 | ROUTE-25 | Interpret exclusions and negation across languages. Reject a prohibited recommendation expressed differently and keep a useful alternative that mentions the restriction. |
 | ROUTE-26 | Produce practical, natural Roman Hinglish after ambiguous routing. Check meaning, fluency, constraints and delivery separately from caption count. |
 | ROUTE-27 | Recover the intended person, object and corrected date after indirect references and digressions. Verify ambiguity, deletion and permitted restart. |

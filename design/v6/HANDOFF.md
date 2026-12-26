@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use the verified revision 178 emulator packages matching revision 179 production sources. Record actual provider, accepted answer, first useful speech, correction and floating return. Keep live service evidence and physical listener observations distinct from host checks.
+Use new packages for the service panel. Mark revision 178 captures as historical. Verify that dismissing a sample clears its caption before normal conversation resumes. Record actual provider, accepted answer, first useful speech, correction and floating return. Keep live service evidence and physical listener observations distinct from host checks.
 
 Use the opening, a natural conversation, a corrected task and an external checkout as a continuous review. Link each visible state to live task progress and each speaking cue to current audio.
 

@@ -102,7 +102,7 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
         return delay.coerceIn(1L,Int.MAX_VALUE.toLong()).toInt()
     }
     private fun metadata(id:String,key:String,ticket:Long,request:HttpsURLConnection,
-                         endpoint:String,throttle:(Int)->Unit,accept:(JSONObject)->Boolean):Int {
+                         endpoint:String,throttle:(Int)->Unit,invalid:Int=402,accept:(JSONObject)->Boolean):Int {
         val check=URL(endpoint).openConnection() as HttpsURLConnection
         if(!generationCalls.replace(id,request,check))return 0
         try {
@@ -125,7 +125,11 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
                     text.append(buf,0,size)
                 }
             }
-            return if(accept(JSONObject(text.toString())))200 else 402
+            return try {
+                if(accept(JSONObject(text.toString())))200 else invalid
+            } catch(_:org.json.JSONException){invalid}
+        }catch(_:java.net.SocketTimeoutException){
+            return 408
         }finally{
             generationCalls.replace(id,check,request)
             check.disconnect()
@@ -134,8 +138,20 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
 
     private fun eligibility(id:String,key:String,ticket:Long,request:HttpsURLConnection,
                             service:String,base:String,throttle:(Int)->Unit):Int {
-        if(service=="openrouter")return metadata(id,key,ticket,request,"$base/key",throttle){
-            it.getJSONObject("data").opt("is_free_tier")==true
+        if(service=="openrouter"){
+            // Some /key responses omit counters. Never synthesize a quota
+            // from a tier or expose account data to the JS event stream.
+            var exhausted=false
+            val status=metadata(id,key,ticket,request,"$base/key",throttle){
+                val data=it.getJSONObject("data")
+                val quota=data.optJSONObject("free_model_daily_requests")
+                val remaining=quota?.opt("remaining")
+                exhausted=remaining is Number && remaining.toDouble()==0.0
+                data.opt("is_free_tier")==true &&
+                    (data.isNull("free_model_daily_requests") ||
+                    remaining is Number && remaining.toDouble().isFinite() && remaining.toDouble()>=0)
+            }
+            return if(status==200 && exhausted)429 else status
         }
         // No gateway or BYOK. Accept only a complete subscription
         // inventory with no paid, trial or unidentifiable products.
@@ -152,7 +168,7 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
                 }
         }
         if(status!=200)return status
-        return metadata(id,key,ticket,request,"$base/ai/models/$gemma",throttle){envelope->
+        return metadata(id,key,ticket,request,"$base/ai/models/$gemma",throttle,424){envelope->
             val model=envelope.getJSONObject("result")
             envelope.opt("success")==true && envelope.getJSONArray("errors").length()==0 &&
                 model.getString("model_id")==gemma && model.getString("modality")=="text-generation" &&
@@ -262,7 +278,12 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
                     response.putInt("retrySeconds",retrySeconds(conn))
                 }
                 if(status==200){
-                    require(conn.contentType?.substringBefore(';')?.trim()=="text/event-stream")
+                    if(!conn.contentType?.substringBefore(';')?.trim().equals("text/event-stream",true)){
+                        // Do not copy a JSON or HTML error page into a speech event.
+                        response.putInt("code",415)
+                        promise.resolve(response)
+                        return@Thread
+                    }
                     var received=0
                     var chunks=0
                     conn.inputStream.bufferedReader(Charsets.UTF_8).use { reader->
@@ -290,6 +311,8 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
                 }
                 check(live())
                 promise.resolve(response)
+            }catch(_:java.net.SocketTimeoutException){
+                promise.resolve(com.facebook.react.bridge.Arguments.createMap().apply{putInt("code",408)})
             }catch(_:Exception){
                 promise.reject("UNAVAILABLE","Online model unavailable")
             }finally{

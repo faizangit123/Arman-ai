@@ -2,6 +2,18 @@
 
 **[automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** Record each independent service, requested and returned models, date, region, verified free API access, retention, zero-spend controls, remaining allowance when known, language and task quality, speech latency and recovery. Count OpenRouter as one integration even when its returned model changes. The local scores below evaluate fallback engines.
 
+## Independent review of revision 181
+
+The new Android settings check sends a disclosed sample through one selected service. The implementation includes consent, free-access diagnostics, cancellation, review and playback tracking. The existing emulator packages predate this change. No authorized live provider response, heard phone answer or measured model ranking was established in this review.
+
+| Evidence | Observed outcome | Limit |
+| --- | --- | --- |
+| Nine isolated coordinator cases with simulated provider output | Both matching replies passed. Both unrelated Hinglish replies also passed. The other five covered an English reply, an echo, missing access, refusal and quota. | The bubble question accepted cooking advice and the spoon question accepted a rainbow explanation. These demonstrate review errors. They cannot assess provider intelligence. |
+| Six new host conversations with local Qwen3 4B | Three captions, two useful answers, one useful answer in the requested Hinglish register. Recall of a corrected trip worked. A separate recall switched to English. Incoherent bread advice reached captions. | About 74.6 seconds cold load on the test host. No Android speed, online generation or audible delivery measurement. |
+| Focused checks | 187 checks and TypeScript passed. | The additional wrong-topic cases still expose an open defect. |
+
+Recheck [relevance and delivery](INTELLIGENCE.md#relevance-and-delivery-evidence) before promoting a service. Track each provider separately, including actual model when disclosed, free eligibility and any access blocker. Keep the catalogue unrated until real qualification.
+
 ## Independent review of revision 179
 
 **Priority evidence still missing.** No live provider inference, audible physical Android answer or PC-off acceptance was established. The production grade catalogue is empty. The verified revision 178 review builds match the revision 179 production sources. Use [live online intelligence](INTELLIGENCE.md#live-online-intelligence) as the next deliverable.

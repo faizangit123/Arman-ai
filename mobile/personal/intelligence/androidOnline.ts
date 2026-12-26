@@ -1,13 +1,14 @@
 import {Alert,AppState,DeviceEventEmitter,NativeModules} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import {automaticMode,freeMode,keySlot,proposeOnline,validProviderKey,shareable,type OnlineInput,type RouteState,type Usage} from './freeOnline';
-import {bothMode,contextKey,planningKey,gemma,models,publicMemory,rankProviders,readWorkers,titles,workersKey,workersMode,workersReview,type Candidate,type Service} from './routes';
+import {permittedService,publicChecks,bothMode,contextKey,planningKey,gemma,models,publicMemory,rankProviders,readWorkers,titles,workersKey,workersMode,workersReview,type Candidate,type Service} from './routes';
 import {listenerReviews} from './reviewed';
 import {reviewPublicProse,type ProseCheck} from '../onDevice';
 
-type Attempt={service:Service;requestMs?:number;contentMs?:number;parsedMs?:number;reviewedMs?:number;review?:ProseCheck;acceptedMs?:number;
-  failure?:'permission'|'transport'|'deadline'|'rate limit'|'incomplete stream'|'response format'|'answer review'|'access'|'cost'};
-type Stages={preflightMs?:number;consentMs?:number;attempts:Attempt[];playbackMs?:number;completedMs?:number;interrupted?:boolean};
+type Attempt={service:Service;http?:number;requestMs?:number;contentMs?:number;parsedMs?:number;reviewedMs?:number;review?:ProseCheck;acceptedMs?:number;
+  failure?:'permission'|'transport'|'deadline'|'rate limit'|'incomplete stream'|'response format'|'answer review'|'access'|'parameters'|'model'|'cost'};
+export type Readiness='missing access'|'permission required'|'account denied'|'free tier unverified'|'model unavailable'|'unsupported parameters'|'rate limited'|'timed out'|'offline'|'transport unavailable'|'eligible';
+type Stages={checks?:Partial<Record<Service,Readiness>>;test?:Service;preflightMs?:number;consentMs?:number;attempts:Attempt[];playbackMs?:number;completedMs?:number;interrupted?:boolean};
 export type RoutePlayback={current:()=>boolean;started:()=>void;finish:(ok:boolean)=>void;watch:(stop:()=>void)=>()=>void};
 let playing:(()=>void)|undefined;
 let live:AbortController|undefined;
@@ -20,10 +21,26 @@ const recent=new Map<string,{latency?:number;failures:number}>();
 export function forgetPublicContext(){history.clear();live?.abort();revision++;playing?.();playing=undefined;}
 let last:{stages:Stages;excluded?:Partial<Record<Service,RouteState>>;service?:Service;reason?:string;state:RouteState;model?:string;usage?:Usage;elapsed?:number}|undefined;
 export function lastRoute(){return last;}
+const readiness=new Map<Service,{state:Readiness;at:number}>();
+export function lastCheck(service:Service){return readiness.get(service);}
+function readinessFor(code:number):Readiness{
+  switch(code){
+    case 200:return 'eligible';
+    case 401:return 'missing access';
+    case 403:return 'account denied';
+    case 402:return 'free tier unverified';
+    case 404:case 424:return 'model unavailable';
+    case 400:case 422:return 'unsupported parameters';
+    case 429:return 'rate limited';
+    case 408:case 504:return 'timed out';
+    default:return 'transport unavailable';
+  }
+}
 export function revokeOnline(){
   forgetPublicContext();
   live=undefined;
   last=undefined;
+  readiness.clear();
 }
 
 function disclosure(text:string,signal:AbortSignal,service:Service){
@@ -84,7 +101,18 @@ export async function researchOrder(questions:string[],input:Pick<OnlineInput,'s
   if(result?.current())return result.order;
 }
 
-async function requestOnline(input:OnlineInput,planSize?:number){
+// Explicit one-service diagnostic. There is deliberately no text,
+// history, retry provider or action parameter. Run only from the
+// foreground, with an active grant and a separate disclosure per test.
+export async function checkService(service:Service,language:OnlineInput['language'],signal:AbortSignal,
+    current:()=>boolean,progress:(state:RouteState)=>void){
+  if((service!=='openrouter'&&service!=='workers')||!['en','hi','mixed'].includes(language)||
+     live||playing||signal.aborted||!current()||AppState.currentState!=='active')return;
+  const text=publicChecks[service][language];
+  return requestOnline({text,language,privateContext:false,task:'reasoning',signal,current,progress},undefined,service);
+}
+
+async function requestOnline(input:OnlineInput,planSize?:number,test?:Service){
   const {signal,text,language}=input;
   const expected=revision;
   const current=()=>expected===revision&&!signal.aborted&&input.current()&&AppState.currentState==='active';
@@ -95,7 +123,12 @@ async function requestOnline(input:OnlineInput,planSize?:number){
   const origin=input.startedAt!==undefined&&Number.isFinite(input.startedAt)&&input.startedAt>=0&&input.startedAt<=entered?
     input.startedAt:entered;
   const elapsed=()=>Math.round(performance.now()-origin);
-  const stages:Stages={attempts:[]};
+  const stages:Stages={attempts:[],checks:{},...test?{test}:{}};
+  const check=(s:Service,state:Readiness)=>{
+    if(!current()||turn!==sequence)return;
+    readiness.set(s,{state,at:Date.now()});
+    stages.checks![s]=state;
+  };
   const lease=new AbortController();
   live?.abort();
   live=lease;
@@ -107,7 +140,7 @@ async function requestOnline(input:OnlineInput,planSize?:number){
   signal.addEventListener('abort',cancel,{once:true});
   const valid=()=>current()&&live===lease&&!lease.signal.aborted;
   const failures=new Map<Service,RouteState>();
-  let started=0,service:Service|undefined,reason:string|undefined;
+  let started=0,service:Service|undefined=test,reason:string|undefined;
   const report=(state:RouteState,model?:string,usage?:Usage)=>{
     if(!valid())return;
     if(state==='sending'&&!started)started=performance.now();
@@ -116,19 +149,28 @@ async function requestOnline(input:OnlineInput,planSize?:number){
   };
   try{
     const mode=await SecureStore.getItemAsync('inference.mode');
+    if(test&&valid()&&!permittedService(mode,test)){
+      check(test,'permission required');report('declined');return;
+    }
     if(!mode||![freeMode,automaticMode,workersMode,workersReview,bothMode].includes(mode)||!valid())return;
-    const review=mode===freeMode||mode===workersReview;
+    const review=!!test||mode===freeMode||mode===workersReview;
     if(planSize&&(review||mode===workersMode||await SecureStore.getItemAsync(planningKey)!==mode||!valid()))return;
     const port=NativeModules.ArmanOnDevice;
-    if(!port?.generationEligibility||!port.cancelGeneration){report('unavailable');return;}
-    if(!await port.generationAvailable()){report('offline');history.clear();return;}
+    if(!port?.generationEligibility||!port.cancelGeneration||!port.generationAvailable){
+      if(test)check(test,'transport unavailable');
+      report('unavailable');return;
+    }
+    if(!await port.generationAvailable()){
+      if(test)check(test,'offline');
+      report('offline');if(!test)history.clear();return;
+    }
     if(!valid())return;
-    const prior=history.read(input.previous,expected);
-    const sharing=!planSize&&await SecureStore.getItemAsync(contextKey)===mode;
+    const prior=test?undefined:history.read(input.previous,expected);
+    const sharing=!test&&!planSize&&await SecureStore.getItemAsync(contextKey)===mode;
     const context=sharing?prior:undefined;
-    if(!sharing)history.clear();
+    if(!test&&!sharing)history.clear();
     if(!valid())return;
-    const services:Service[]=mode===bothMode?['openrouter','workers']:
+    const services:Service[]=test?[test]:mode===bothMode?['openrouter','workers']:
       [mode===workersMode||mode===workersReview?'workers':'openrouter'];
     const task=context?'followup':input.task??'conversation';
     const group=(s:Service)=>[s,models[s],task,language].join('/');
@@ -145,18 +187,19 @@ async function requestOnline(input:OnlineInput,planSize?:number){
       try{
         const cooldown=Math.max(backoffs[s],Number(await SecureStore.getItemAsync(retrySlot(s)))||0);
         candidate.cooldown=cooldown;
-        if(cooldown>Date.now()){failures.set(s,'quota');return candidate;}
+        if(cooldown>Date.now()){check(s,'rate limited');failures.set(s,'quota');return candidate;}
         const adapter=await adapterFor(s,port,probe);
-        if(!adapter){failures.set(s,'credentials');return candidate;}
+        if(!adapter){check(s,'missing access');failures.set(s,'credentials');return candidate;}
         if(!valid()||performance.now()>=deadline)return candidate;
         const retired=new Promise<number>(resolve=>{
           stop=()=>{port.cancelGeneration(probe);resolve(0);};
-          timer=setTimeout(stop,planSize?1300:3200);
+          timer=setTimeout(()=>{check(s,'timed out');stop?.();},planSize?1300:3200);
           lease.signal.addEventListener('abort',stop,{once:true});
         });
         const result=await Promise.race([adapter.available(),retired]);
         const status=typeof result==='number'?result:result.code;
         if(!valid())return candidate;
+        if(status!==0||!stages.checks?.[s])check(s,readinessFor(status));
         if(status!==200){
           failures.set(s,reasonFor(status));
           if(status===429||status===503)await pause(s,typeof result==='number'?undefined:result.retrySeconds);
@@ -165,7 +208,7 @@ async function requestOnline(input:OnlineInput,planSize?:number){
         if(!valid())return candidate;
         candidate.proof={model:models[s],free:true,expires:Date.now()+45000};
         adapters.set(s,adapter);
-      }catch{failures.set(s,'unavailable');}
+      }catch{check(s,'transport unavailable');failures.set(s,'unavailable');}
       finally{
         clearTimeout(timer);
         if(stop)lease.signal.removeEventListener('abort',stop);
@@ -184,7 +227,7 @@ async function requestOnline(input:OnlineInput,planSize?:number){
       const active=()=>valid()&&candidate.proof!.expires>Date.now()&&(!context||context.until>Date.now());
       if(!active())return;
       reason=(i?'Recovery · ':'')+task+' · '+language+' · '+candidate.reason;
-      const retry=mode===bothMode&&!context&&!i&&ranked.length>1;
+      const retry=!test&&mode===bothMode&&!context&&!i&&ranked.length>1;
       const budget=review?7500:Math.floor(deadline-performance.now());
       if(budget<900){report('unavailable');return;}
       const attempt:Attempt={service};
@@ -244,6 +287,13 @@ async function requestOnline(input:OnlineInput,planSize?:number){
           attempt.requestMs=elapsed();
           const response=await adapter.dispatch(id,body);
           if(child.aborted||!active())return {code:0};
+          attempt.http=response.code;
+          if(response.code===415)attempt.failure='response format';
+          if([400,422].includes(response.code))attempt.failure='parameters';
+          if([404,424].includes(response.code))attempt.failure='model';
+          if([408,504].includes(response.code))attempt.failure='deadline';
+          if([400,401,402,403,404,408,422,424,429,504].includes(response.code))
+            check(adapter.service,readinessFor(response.code));
           if(response.code===200){
             const n=response.chunks??0;
             if(!Number.isSafeInteger(n)||n<1||n>65536||count>n||failed){
@@ -265,7 +315,7 @@ async function requestOnline(input:OnlineInput,planSize?:number){
       if(!active())return;
       if(!draft){
         if(temporary&&!failures.has(service))failures.set(service,'unavailable');
-        if(temporary)recent.set(group(service),{failures:(candidate.failures??0)+1});
+        if(!test&&temporary)recent.set(group(service),{failures:(candidate.failures??0)+1});
         if(retry&&temporary&&deadline-performance.now()>900)continue;
         if(retry&&temporary)report('unavailable');
         return;
@@ -283,7 +333,7 @@ async function requestOnline(input:OnlineInput,planSize?:number){
       if(!review&&performance.now()>=deadline){
         attempt.failure='deadline';report('unavailable',draft.model,draft.usage);return;
       }
-      recent.set(group(service),{latency:Math.round(performance.now()-begin),failures:0});
+      if(!test)recent.set(group(service),{latency:Math.round(performance.now()-begin),failures:0});
       attempt.acceptedMs=elapsed();
       report('online',draft.model,draft.usage);
       const provider=service;
@@ -306,7 +356,8 @@ async function requestOnline(input:OnlineInput,planSize?:number){
         watch:stop=>{
           if(!alive()){stop();return ()=>{};}
           playing=stop;
-          return ()=>{if(playing===stop)playing=undefined;};
+          signal.addEventListener('abort',stop,{once:true});
+          return ()=>{signal.removeEventListener('abort',stop);if(playing===stop)playing=undefined;};
         },
       };
       return {playback,deadlineMs,answer:answer!,order:draft.order,model:draft.model,provider:titles[provider],current:publishable,

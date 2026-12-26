@@ -92,7 +92,7 @@ test('late completion after revocation or interruption cannot speak or leave a s
   }
 });
 
-import {bothMode,workersMode,workersReview,workersKey,gemma,contextKey,planningKey,rankProviders,publicMemory} from '../intelligence/routes.ts';
+import {publicChecks,bothMode,workersMode,workersReview,workersKey,gemma,contextKey,planningKey,rankProviders,publicMemory} from '../intelligence/routes.ts';
 function dual(mode=bothMode,reviews=[]){
   const a=session(mode,new Map(),reviews);
   const identity={account:'a'.repeat(32),token:'b'.repeat(40)};
@@ -338,4 +338,118 @@ test('diagnostics distinguish transport gaps from invalid claims and never retai
     assert.equal(attempt.acceptedMs!==undefined,!failure);
     assert.equal(JSON.stringify(status).includes(answer),false);
   }
+});
+
+function trial(a,service,language='en',controller=new AbortController()){
+  return a.bridge.checkService(service,language,controller.signal,()=>true,s=>a.status.push(s));
+}
+
+test('public test sends only the displayed question to the single chosen service after confirmation',async()=>{
+  for(const service of ['workers','openrouter']){
+    const a=dual();
+    a.storage.set(contextKey,bothMode);
+    const saved=new Map(a.storage);
+    assert.equal(await trial(a,service),undefined);
+    assert.equal(a.requests.length+a.workers.length,0);
+    assert.equal(a.bridge.lastCheck(service).state,'eligible');
+    assert.equal(a.bridge.lastRoute().state,'declined');
+    a.approve();
+    const answer=await trial(a,service);
+    assert.ok(answer?.current());
+    assert.ok(a.dialog().startsWith(publicChecks[service].en));
+    assert.deepEqual(a.probes,[service,service]);
+    assert.equal(a.requests.length,Number(service==='openrouter'));
+    assert.equal(a.workers.length,Number(service==='workers'));
+    assert.equal((a.requests[0]??a.workers[0]).messages[1].content,publicChecks[service].en);
+    const report=a.bridge.lastRoute();
+    assert.equal(report.stages.test,service);
+    assert.equal(report.stages.attempts.length,1);
+    assert.equal(report.stages.attempts[0].http,200);
+    assert.equal(report.stages.playbackMs,undefined);
+    assert.equal(report.stages.attempts[0].review,'accepted');
+    assert.equal(JSON.stringify(report).includes(answer.answer),false);
+    answer.accept();
+    assert.deepEqual(a.storage,saved);
+    answer.playback.started();
+    answer.playback.finish(true);
+    assert.ok(report.stages.completedMs>=report.stages.playbackMs);
+    assert.equal(report.heard,undefined);
+    a.bridge.revokeOnline();
+    assert.equal(a.bridge.lastCheck(service),undefined);
+  }
+});
+test('public test cannot borrow another grant, retry a second provider, or recover revoked access',async()=>{
+  const off=dual('phone');
+  assert.equal(await trial(off,'openrouter'),undefined);
+  assert.equal(off.bridge.lastCheck('openrouter').state,'permission required');
+  assert.equal(off.probes.length,0);
+  const a=dual(workersReview);
+  a.approve();
+  assert.equal(await trial(a,'openrouter'),undefined);
+  assert.equal(a.probes.length,0);
+  a.storage.delete(workersKey);
+  assert.equal(await trial(a,'workers'),undefined);
+  assert.equal(a.bridge.lastCheck('workers').state,'missing access');
+  const b=dual();
+  b.approve();
+  b.respond(()=>({code:429}));
+  assert.equal(await trial(b,'openrouter','mixed'),undefined);
+  assert.equal(b.requests[0].messages[1].content,publicChecks.openrouter.mixed);
+  assert.equal(b.workers.length,0);
+  assert.equal(b.bridge.lastCheck('openrouter').state,'rate limited');
+  assert.equal(await trial(b,'openrouter'),undefined);
+  assert.equal(b.requests.length,1);
+});
+test('preflight failures remain distinct and never send prompt or turn a saved key into proof',async()=>{
+  for(const [code,expected] of [[401,'missing access'],[403,'account denied'],[402,'free tier unverified'],
+      [408,'timed out'],[424,'model unavailable'],[429,'rate limited'],[503,'transport unavailable']]){
+    const a=dual();
+    a.approve();
+    a.native.generationEligibility=async()=>code;
+    assert.equal(await trial(a,'workers','hi'),undefined);
+    assert.equal(a.bridge.lastCheck('workers').state,expected);
+    assert.equal(a.bridge.lastRoute().stages.attempts.length,0);
+    assert.equal(a.requests.length+a.workers.length,0);
+  }
+});
+test('approved samples cannot switch services on incompatible parameters, cost, timeout or malformed output',async()=>{
+  for(const [code,failure] of [[400,'parameters'],[422,'parameters'],[408,'deadline'],[415,'response format'],
+      [404,'model'],[429,'rate limit'],[402,'cost']]){
+    const a=dual();
+    a.approve();a.respond(()=>({code}));
+    assert.equal(await trial(a,'openrouter'),undefined);
+    assert.equal(a.bridge.lastRoute().stages.attempts[0].failure,failure);
+    assert.equal(a.workers.length,0);
+    assert.equal(a.listeners.size,0);
+  }
+});
+test('a check cannot consume, replace or export the last approved public follow-up',async()=>{
+  const a=dual();
+  a.storage.set(contextKey,bothMode);
+  const text='What causes waves in the sea?';
+  const prior=await a.ask(text);
+  prior.accept();
+  a.approve();
+  const check=await trial(a,'workers');
+  check.accept();
+  assert.ok(!JSON.stringify(a.workers[0]).includes(text));
+  const next=await a.ask('What about lakes?','en',undefined,text);
+  assert.ok(next);
+  const sent=JSON.parse(a.requests.at(-1).messages[1].content);
+  assert.equal(sent.previousPublicQuestion,text);
+});
+test('cancelling a public test interrupts playback without claiming completion',async()=>{
+  const a=dual(),c=new AbortController();
+  a.approve();
+  const sample=await trial(a,'workers','en',c);
+  let stopped=0;
+  const detach=sample.playback.watch(()=>stopped++);
+  sample.playback.started();
+  c.abort();
+  sample.playback.finish(true);
+  detach();
+  assert.equal(stopped,1);
+  assert.equal(sample.current(),false);
+  assert.equal(a.bridge.lastRoute().stages.completedMs,undefined);
+  assert.ok(a.bridge.lastRoute().stages.interrupted);
 });
