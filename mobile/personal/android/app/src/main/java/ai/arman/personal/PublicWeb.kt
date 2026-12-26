@@ -143,7 +143,8 @@ internal class PublicWeb {
     private class HttpFailure(val code:Int):Exception()
     private val hidden=Regex("""(?is)<(script|style|nav|footer|form|aside|noscript|svg)\b[^>]*>.*?</\1\s*>""")
     private val shortHours=Regex("""(?i)\b(?:mon|tue|wed|thu|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?\b""")
-    private val paragraphs=Regex("""(?is)<(p|li|dd|h1|title|tr)\b[^>]*>(.{1,5000}?)</\1\s*>""")
+    private val sectionBreak=Regex("""(?i)</?(?:section|article|header|main|h[1-6]|p|dd|li|tr)\b""")
+    private val paragraphs=Regex("""(?is)<(p|li|dd|h[1-6]|title|tr)\b[^>]*>(.{0,5000}?)</\1\s*>""")
     private val date=Regex("""(?i)["']?datePublished["']?\s*:\s*["']([0-9T:+.Z-]{10,35})""")
     private val tag=Regex("""<[^>]{0,500}>""")
     private fun plain(html:String)=Html.fromHtml(tag.replace(html," "),Html.FROM_HTML_MODE_COMPACT)
@@ -203,21 +204,42 @@ internal class PublicWeb {
                 else{
                     val clean=hidden.replace(body," ")
                     val lines=Arguments.createArray()
+                    val headings=Arguments.createArray()
+                    var heading=""
+                    var boundary=0
                     var title=""
                     var n=0
                     for(m in paragraphs.findAll(clean)){
                         check(ticket.active())
+                        // Only the adjacent paragraph can inherit an explicit
+                        // heading. Never import the page title or a former section.
+                        val gap=clean.substring(boundary,m.range.first)
+                        boundary=m.range.last+1
+                        if(gap.length>512||sectionBreak.containsMatchIn(gap)||plain(gap).isNotBlank())heading=""
                         val text=plain(m.groupValues[2])
-                        if(m.groupValues[1].lowercase() in setOf("title","h1")){
-                            if(title.isEmpty())title=text.take(160)
-                        }else if(text.length>=30||text.length>=8&&shortHours.containsMatchIn(text)){
-                            lines.pushString(text.take(1000))
+                        val kind=m.groupValues[1].lowercase()
+                        if(kind=="title"||kind.startsWith("h")){
+                            if((kind=="title"||kind=="h1")&&title.isEmpty())title=text.take(160)
+                            heading=if(kind!="title"&&text.length in 2..140)text else ""
+                            continue
+                        }
+                        val subject=if(kind=="p"||kind=="dd")heading else ""
+                        heading=""
+                        if(text.length>=30||subject.isNotEmpty()&&text.length>=16||text.length>=8&&shortHours.containsMatchIn(text)){
+                            val clipped=if(text.length<=1000)text else text.take(1000).let {
+                                val end=it.lastIndexOfAny(charArrayOf('.','!','?','।'))
+                                if(end<30)"" else it.take(end+1)
+                            }
+                            if(clipped.isEmpty())continue
+                            headings.pushString(subject)
+                            lines.pushString(clipped)
                             if(++n>=55)break
                         }
                     }
                     result.putString("title",title)
                     result.putString("published",date.find(body)?.groupValues?.get(1))
                     result.putArray("lines",lines)
+                    result.putArray("headings",headings)
                 }
                 ticket.finish { p.resolve(result) }
             }catch(e:Exception){

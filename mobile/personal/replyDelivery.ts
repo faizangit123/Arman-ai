@@ -30,7 +30,7 @@ export function speechExpiry(facts:Observation[],now=Date.now()){
     if((fact.kind==='summaryCount'||fact.kind==='status')&&fact.checked!==undefined)checked(fact.checked);
     if(fact.kind==='allocation')checked(fact.record.checked);
     if(fact.kind==='source'||fact.kind==='comparison')checked(fact.checked);
-    if(fact.kind==='source'&&fact.corroboration)until=Math.min(until,fact.checked+300000);
+    if(fact.kind==='source'&&(fact.corroboration||fact.definition))until=Math.min(until,fact.checked+300000);
     if(fact.kind==='plan'&&fact.rain)checked(fact.rain.checked);
     if(fact.kind==='offers'&&fact.state==='refreshed'){
       const seen=fact.offers.filter(r=>r.subtotalINR!==undefined);

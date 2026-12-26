@@ -3,7 +3,9 @@
 Choose a fresh, non-sensitive non-news subject with ARMAN_TEST_SUBJECT.
 ARMAN_TEST_REFINEMENT can narrow the same topic with a public aspect
 before an optional refresh and correction. For an English mechanism question
-use ARMAN_TEST_MECHANISM=does or do. No microphone is exercised.
+use ARMAN_TEST_MECHANISM=does or do. ARMAN_TEST_DEFINITION_LINKS=1 checks
+only fresh links on an attributed or paired definition card. It cannot
+qualify an answer, an online model, or speech. No microphone is exercised.
 """
 import os
 import re
@@ -51,6 +53,7 @@ def observe_timing():
 
 
 def observe(subject, requested, previous=None, refinement="", *, mechanism=False):
+    links_only = os.getenv('ARMAN_TEST_DEFINITION_LINKS') == '1'
     deadline = time.monotonic() + 240
     evidence = WebObservation(subject, previous or {}, requested=requested, refinement=refinement, mechanism=mechanism)
     earlier = True
@@ -66,7 +69,11 @@ def observe(subject, requested, previous=None, refinement="", *, mechanism=False
             time.sleep(1.5)
             continue
         # Only the redacted provider and timestamp summary may leave the capture.
-        if (evidence.ready() and (os.getenv('ARMAN_TEST_COMPARISON') != '1' or evidence.comparison())
+        if links_only and evidence.definition_links():
+            print(evidence.report(), flush=True)
+            print('Definition links visible. Wording and speech not evaluated.', flush=True)
+            return dict(evidence.definition_cards)
+        if (not links_only and evidence.ready() and (os.getenv('ARMAN_TEST_COMPARISON') != '1' or evidence.comparison())
                 and (os.getenv('ARMAN_TEST_TIMED_ANSWER') != '1' or evidence.timed_comparison())):
             print(evidence.report(), flush=True)
             print("Two independently linked attributions. Check passage relevance separately.", flush=True)
@@ -75,7 +82,7 @@ def observe(subject, requested, previous=None, refinement="", *, mechanism=False
             raise AssertionError(f"Fresh results unavailable. {evidence.report()}")
         if "Refresh web sources" in labels:
             earlier = True
-        elif evidence.marker and evidence.citations and not evidence.providers:
+        elif evidence.marker and (evidence.citations or links_only) and not evidence.providers:
             earlier = False
         if evidence.repeated >= 1:
             earlier = not earlier
@@ -107,6 +114,10 @@ def check():
     mechanism = os.getenv("ARMAN_TEST_MECHANISM", "")
     if mechanism and (mechanism not in ("do", "does") or os.getenv("ARMAN_TEST_MIXED") or refinement):
         raise ValueError("Choose one English process question before an optional refresh or correction")
+    links_only = os.getenv('ARMAN_TEST_DEFINITION_LINKS') == '1'
+    if links_only and (mechanism or refinement or any(os.getenv(k) == '1' for k in
+            ('ARMAN_TEST_COMPARISON', 'ARMAN_TEST_TIMED_ANSWER'))):
+        raise ValueError('Definition card inspection cannot establish an attributed or timed answer')
     reconnect = os.getenv("ARMAN_TEST_RECONNECT") == "1"
     assert shell("settings", "get", "global", "airplane_mode_on") == ("1" if reconnect else "0")
     install_release()
@@ -145,13 +156,17 @@ def check():
         enter("Check again", chunk_size=1)
         first = observe(subject, requested, first, refinement, mechanism=bool(mechanism))
         wait_foreground(package)
-        print("New checks for both linked sources", flush=True)
+        print("New definition links checked" if links_only else "New checks for both linked sources", flush=True)
     if correction:
         requested = datetime.now(timezone.utc)
         enter("Actually " + correction, chunk_size=1)
         observe(correction, requested, first)
         wait_foreground(package)
-        print("Typed correction reached a new public topic and attributed sources", flush=True)
+        print("New topic and definition links visible" if links_only else
+              "Typed correction reached a new public topic and attributed sources", flush=True)
+    if links_only:
+        print("Definition card inspection only. No answer, provider inference or audio assertion.", flush=True)
+        return
     print("Typed Android discovery and attributed page results observed. No audio assertion.", flush=True)
 
 

@@ -38,7 +38,7 @@ const reader=phase=>async(kind,value)=>{
   if(response.code)throw Object.assign(Error('Unavailable'),{code:response.code});
   return response;
 };
-const topics=['What is continental drift?','How does photosynthesis work?','Photosynthesis kya hai?','What is a sundial?','What is geothermal energy?','Solar eclipse kya hai?','What is wind energy?','What is origami?'];
+const topics=['What is continental drift?','How does photosynthesis work?','Photosynthesis kya hai?','What is a sundial?','What is geothermal energy?','Solar eclipse kya hai?','What is wind energy?','What is origami?','What is a glacier?','What is a rainbow?','What is a microscope?','Tsunami kya hai?','What is a seismometer?','What is a coral reef?','What is an ecosystem?','What is a telescope?','What is a geyser?','What is a peninsula?','What is a black hole?','What is a galaxy?','What is a tide?','What is an earthquake?','What is a volcano?','What is plate tectonics?'];
 const topic=topics[Number(process.argv[3]??0)];
 const turn=topic&&webTurn(topic);
 if(turn?.kind!=='lookup')throw Error('No authorized public lookup');
@@ -54,8 +54,19 @@ const output={context:'workstation only',attempts,status:first.status,sites:firs
 if(automatic){
   const evidence=corroborate(first);
   output.verification=evidence.state;
+  // No page text leaves the process. Track exactly which step failed.
+  const {conceptWords,referencePublisher,effect}=await import('../intelligence/publicEvidence.ts');
+  const topic=conceptWords(query.terms);
+  output.scope=first.items.map(item=>{
+    const tokens=conceptWords(item.passage).filter(t=>!topic.includes(t));
+    return {host:item.site,reference:!!referencePublisher(item.site,item.url),heading:!!item.heading,
+      definingVerb:/\b(is|are|means|refers to|consists of)\b/i.test(item.passage),
+      number:/\d/.test(item.passage),direction:effect(item.passage),
+      shared:first.items.filter(b=>b!==item).map(b=>tokens.filter(t=>conceptWords(b.passage).includes(t)).length)};
+  });
   output.queryClass=query.verification;
-  if(evidence.state==='supported'&&(!bound(evidence.first,'first')||!bound(evidence.second,'first')))
+  if('first' in evidence&&!bound(evidence.first,'first')||
+     'second' in evidence&&!bound(evidence.second,'first'))
     throw Error('Unbound pages');
 }
 if(!automatic&&output.relation&&pair){

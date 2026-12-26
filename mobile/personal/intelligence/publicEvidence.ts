@@ -396,12 +396,71 @@ export function causalOrder(text:string,subject:readonly string[]){
   if(!bindings[0].length&&!bindings[1].length)return;
   return bindings.map(row=>row.join(' ')).join('>');
 }
+// Normalize grammatical variation in content anchors, never model
+// assertions. Keep relations, direction, quantities and source identity
+// separate from this comparison.
+export function conceptWords(value:string){
+  const tokens=value.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}]+/gu)??[];
+  return [...new Set(tokens.filter(t=>t.length>2&&!/^(?:the|and|its|are|for|that|this|can|which|when|from|with|into|also|known|called|where|because|often|some|other|have|has|was|being|means|type|form|thing|very|ke|mein|hai|hain|hota|hoti|hote|ek|aur|liye|ka|ki|par|से|में|यह|हैं|एक|और|जिसे|होता|होती)$/u.test(t))
+    .map(t=>/^[a-z]{5,}$/u.test(t)?t.replace(/ies$/,'y').replace(/(?<!s)s$/,'').replace(/(?:ing|ed)$/,'').replace(/(.)\1$/,'$1'):t))];
+}
+// Keep roles when the definition describes a change of state. Use
+// only anchors jointly supported by the passages, in clause order.
+export function transformation(value:string,anchors:readonly string[]){
+  const forward=/\b(?:into|becomes?|turns? to|converted to|transformed to)\b/iu.exec(value);
+  const reverse=!forward&&/\b(?:obtained|formed|produced|made) from\b/iu.exec(value);
+  const pivot=forward||reverse;
+  if(!pivot)return;
+  const before=conceptWords(value.slice(0,pivot.index)).filter(t=>anchors.includes(t)).at(-1);
+  const after=conceptWords(value.slice(pivot.index+pivot[0].length)).find(t=>anchors.includes(t));
+  if(before&&after&&before!==after)return reverse?[after,before]:[before,after];
+}
+export function reversedTransform(a:string,b:string,anchors:readonly string[]){
+  const left=transformation(a,anchors),right=transformation(b,anchors);
+  return !!left&&!!right&&left[0]===right[1]&&left[1]===right[0];
+}
+// The evidence classification is made from a canonical HTTPS URL, not
+// from a page title, an asserted publisher name or arbitrary .org sites.
+export function referencePublisher(site:string,url:string){
+  if(!url.startsWith('https://'+site+'/')&&!url.startsWith('https://www.'+site+'/'))return;
+  if(/\/(?:~|users?\/|profiles?\/|forums?\/|blog[s]?\/|opinion\/|community\/|comments?\/|wiki\/)/iu.test(url))return;
+  if(site==='britannica.com'&&/^https:\/\/(?:www\.)?britannica\.com\/(?:science|technology|topic|animal|plant|art|place|biography)\//iu.test(url))return 'Britannica';
+  if(site==='science.nasa.gov'||site==='spaceplace.nasa.gov'||site==='nasa.gov')return 'NASA';
+  if(site==='usgs.gov')return 'USGS';
+  if(site==='oceanservice.noaa.gov'||site==='noaa.gov')return 'NOAA';
+  if(site==='education.nationalgeographic.org')return 'National Geographic';
+  if(site==='physicsclassroom.com'&&url.includes('/class/'))return 'The Physics Classroom';
+  if(site==='openstax.org'&&url.includes('/books/'))return 'OpenStax';
+  if(site==='nist.gov')return 'NIST';
+}
 export function effect(text:string){
   const up=/\b(?:increas\w*|rais\w*|ris(?:e[sd]?|ing)|longer|higher|grows?|faster|badh\w*)\b|बढ़|बढ़|अधिक/iu.test(text);
   const down=/\b(?:decreas\w*|reduc\w*|fall(?:s|ing)?|lower\w*|shorter|slower|shrinks?|ghat\w*|kam)\b|घट|कम(?:\s|$)/iu.test(text);
   return up&&down?'multiple':up?'up':down?'down':'unknown';
 }
+// A request for an explanation binds two roles, not just a bag of
+// nouns. An apparent reversal needs evidence: the premise could be
+// wrong, so do not generate its opposite or claim the user is right.
+function reversedExplanation(question:string,answer:string){
+  if(!/\b(?:why|how|kyun|kyu|kaise)\b|क्यों|कैसे/iu.test(question))return false;
+  const roles=(text:string)=>{
+    const connectors=[...text.matchAll(/\b(?:causes?|leads? to|results? in|because(?: of)?|caused by|due to|results? from|ki wajah se|kyunki|isliye)\b|के कारण|की वजह से|क्योंकि|इसलिए/giu)];
+    if(connectors.length!==1)return;
+    const cut=connectors[0],side=[text.slice(0,cut.index),text.slice(cut.index!+cut[0].length)];
+    if(/because|due|caused by|from|kyunki|क्योंकि/iu.test(cut[0]))side.reverse();
+    return side.map(part=>conceptWords(part).filter(w=>
+      !/^(?:why|how|does|did|ki|kyun|kyu|kaise|kya|से|है|क्यों|कैसे|होती|होता|हैं)$/u.test(w)));
+  };
+  const asked=roles(question),said=roles(answer);
+  if(!asked||!said)return false;
+  // A shared term on both sides has no identifying power. Require
+  // evidence for *both* swapped arguments and no aligned binding.
+  const binds=(i:number,j:number)=>asked[i].some(t=>
+    !asked[1-i].includes(t)&&said[j].includes(t)&&!said[1-j].includes(t));
+  return binds(0,1)&&binds(1,0)&&!binds(0,0)&&!binds(1,1);
+}
 export function conflict(question:string,draft:string,prior?:string):'uncertain'|'contradicted'|'wording'|undefined{
+  if(reversedExplanation(question,draft))return 'uncertain';
   const claim=draft.replace(/[.!।]+$/u,'');
   for(const relation of [claim,question.replace(/[?？]+$/u,'')+' = '+claim]){
     const pair=relation.split(/\s*(?:=|\bequals\b|\bis equal to\b)\s*/iu);

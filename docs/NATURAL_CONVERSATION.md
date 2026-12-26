@@ -1,10 +1,14 @@
 # Natural conversation and implied requests
 
-Use [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection) to prove [live Llama 3.3 70B](INTELLIGENCE.md#live-online-intelligence). For unfamiliar or changing facts, [check public sources automatically](WEB_RESEARCH.md#automatic-public-research) under existing permission before speaking. Preserve verified meaning in everyday Roman Hinglish. Judge causal accuracy, register, corrections and actual pronunciation separately. Reject invented explanations and unrequested English switches without suppressing good short answers. Keep expected responses out of production prompts.
+Use [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection) to establish [live multilingual inference](INTELLIGENCE.md#live-online-intelligence). Judge meaning against the user’s purpose, speaker, context, cause and constraints. Accept natural Hindi grammar with everyday English words. Keep verified details stable across [public research](WEB_RESEARCH.md#claim-level-verification), follow-ups and corrections.
 
 ## Live Hinglish conversations
 
-Start in [the ordinary Llama trial](PHONE_MODEL_CATALOGUE.md#local-200-ordinary-llama-trial) after authorized setup. Use public, invented situations and unfamiliar topics. Ask the next question in response to what Arman actually said. Vary wording each run and leave the expected reply out of the prompt. A transcript replay can measure filtering only.
+Start in [the ordinary Llama trial](PHONE_MODEL_CATALOGUE.md#local-200-ordinary-llama-trial) or use [an independently approved free service](ONLINE_FIRST.md#provider-recovery) when blocked. Use newly invented public situations. Let the speaker decide what to ask next based on the actual answer. Never supply expected replies to the model.
+
+**Continuous acceptance run.** On a phone with the PC off and suitable existing permissions, speak four connected turns in one conversation. Ask for advice with two constraints, question a detail from the reply, change just one constraint and refer back indirectly to the revised recommendation. Expect four relevant, audible responses with matching captions, no restart, retyping, second Play tap, repeated setup or silent loss of context. Keep the same authorized service and record model changes. Use only permitted context. If the app cannot carry the needed context, mark the gap and implement scoped state on the device. Never expand a grant to make the trial pass.
+
+Review the entire exchange with a fluent listener. Record first useful speech per turn, context retained, correction applied, exclusions preserved and silence or retries. Report the count of complete exchanges alongside the individual turns. A turn cut off by the user belongs in a separate interruption trial.
 
 1. Start with an everyday decision in Roman Hinglish that needs no web access. Give two constraints, ask why, correct one constraint and refer back indirectly. Check what changed and what stayed fixed.
 2. Ask for a short explanation in natural mixed speech. Switch between English and Hindi mid-thought. Ask for simpler wording and interrupt an answer. Check the cause, effect, units, names and exclusions. Listen for a concise, conversational reply without forced translation or a repeated greeting.

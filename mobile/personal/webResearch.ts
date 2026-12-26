@@ -1,4 +1,4 @@
-import {causalOrder,conversionRequest,effect} from './intelligence/publicEvidence.ts';
+import {causalOrder,conceptWords,conversionRequest,effect,referencePublisher,reversedTransform,riskBoundary,transformation} from './intelligence/publicEvidence.ts';
 import {shareable} from './intelligence/freeOnline.ts';
 import {readWindow} from './readWindow.ts';
 import {normalizeRequest} from './searchReview.ts';
@@ -6,12 +6,12 @@ import {deviceIntent} from './deviceIntent.ts';
 import {sourceAction,type SourceAction} from './research.ts';
 import {compareSchedule,scheduleIntent,scheduleLine} from './hoursEvidence.ts';
 
-export type WebQuery={terms:string;verification?:'current'|'explanation'|'fact';mixed:boolean;definition?:boolean;mechanism?:boolean};
-export type Evidence={site:string;url:string;title:string;passage:string;published?:string;checked:number};
+export type WebQuery={terms:string;verification?:'current'|'explanation'|'fact';disputed?:true;mixed:boolean;definition?:boolean;mechanism?:boolean};
+export type Evidence={heading?:string;site:string;url:string;title:string;passage:string;published?:string;checked:number};
 export type SourceDispatch={url:string;checked:number;accepted:number;companion:'requested'|'visible'|'in-app'};
 export type WebReport={dispatch?:SourceDispatch;query:WebQuery;items:Evidence[];selected:number;status:string[];cached?:boolean;focusUrl?:string};
 export type WebRead=(kind:'mwmbl'|'wiby'|'page',value:string)=>Promise<{
-  checked:number;json?:string;title?:string;published?:string;lines?:string[];
+  checked:number;json?:string;title?:string;published?:string;lines?:string[];headings?:string[];
 }>;
 type WebTurn={kind:'lookup';query:WebQuery}|SourceAction;
 // Check personal grammar before removing question words. A local
@@ -57,11 +57,25 @@ export function publicSourceQuery(question:string|undefined){
 export function explicitlyRequestedSearch(text:string){
   return /^(?:please\s+)?(?:verify|search|research|look up|check online|browse|find sources|web search)\b|\b(?:online|web|internet)\s+(?:search|check|dekho|khojo)\b|ऑनलाइन खोज|वेब पर/iu.test(text);
 }
+// Retain only the public question across barge-in. There is deliberately
+// no page, evidence, grant or previous dispatch in this single-use scope.
+// An object restored from disk cannot acquire the WeakMap entry.
+const interruptedQuestions=new WeakMap<WebReport,number>();
+export function interruptedResearch(query:WebQuery,remainingMs:number,now=Date.now()){
+  if(!query.verification||!permitted(query.terms)||!Number.isFinite(remainingMs)||remainingMs<=0)return;
+  const report:WebReport={query:{...query},selected:0,items:[],status:['Stopped']};
+  interruptedQuestions.set(report,now+Math.min(8000,remainingMs));
+  return report;
+}
 export function automaticQuery(text:string,last?:WebReport|null,disputed=false,now=Date.now()):WebQuery|undefined{
   const clean=text.normalize('NFKC').trim();
   if(!permitted(clean)||!shareable(clean)||/["“”‘’«»]|(?:^|\s)'[^']+'|\b(?:translate|translation|paraphrase|rewrite|offline|privately|without (?:a )?search|do not (?:look|check|browse)|no (?:search|internet|web)|mat (?:dekh|khoj)\w*)\b|अनुवाद|ऑफलाइन|मत खोज/iu.test(clean))return;
-  const prior=last?.query.verification&&last.items.length&&!staleWeb(last,now)&&
-    last.items.every(item=>now-item.checked<180000)?last:undefined;
+  const expires=last?interruptedQuestions.get(last):undefined;
+  if(last&&expires!==undefined)interruptedQuestions.delete(last);
+  const changing=expires!==undefined&&expires>now&&expires-now<=8000&&
+    /^(?:actually|instead|i meant|nahi|नहीं)[ ,]+/iu.test(clean);
+  const prior=last?.query.verification&&!staleWeb(last,now)&&
+    (last.items.length?last.items.every(item=>now-item.checked<180000):changing)?last:undefined;
   if(!prior&&/^(?:actually|instead|i meant|nahi|नहीं)[ ,]+/iu.test(clean))return;
   if(!prior&&/\b(?:it|its|them|that one|the same|there|uska|iska)\b|इसका|उसका/iu.test(clean))return;
   let turn=webTurn(clean,prior);
@@ -77,7 +91,14 @@ export function automaticQuery(text:string,last?:WebReport|null,disputed=false,n
     const place=/^(.+\s(?:in|at|near)\s)([\p{L}\p{M} -]+?)(\s(?:today|now|tomorrow))?$/iu.exec(before);
     const next=replacement.replace(/^(?:in|at|near)\s+/iu,'');
     if(!next||/\b(?:and|or|for|with|aur)\b/iu.test(next))return;
-    if(place&&!/\b(?:in|at|near|for|and|or|with)\b/iu.test(place[2])&&
+    if(prior.query.definition&&prior.query.verification==='fact'&&!prior.query.disputed&&
+       !changingTopic(next)&&turn?.kind==='lookup'&&turn.query.terms===replacement&&
+       keywords(replacement).length<=4&&!deviceIntent(replacement)&&
+       !/\b(?:and|or|aur|then|use|my|me|your|our|mine|where|which|why|how|when|who|kahan|kab|kis|meri|mera|kaise|kyun)\b|और|मेरा|कहाँ|कैसे/iu.test(replacement)){
+      // A self-contained replacement inherits the question type alone.
+      // The new subject still goes through the public export and lease checks.
+      turn={kind:'lookup',query:{...turn.query,definition:true}};
+    }else if(place&&!/\b(?:in|at|near|for|and|or|with)\b/iu.test(place[2])&&
         !changingTopic(place[2])&&!changingTopic(next)){
       turn={kind:'lookup',query:{terms:place[1]+next+(place[3]??''),mixed:prior.query.mixed}};
     }else{
@@ -97,7 +118,7 @@ export function automaticQuery(text:string,last?:WebReport|null,disputed=false,n
   if(!current&&!explicit&&!disputed&&!explanation&&!turn.query.definition&&
      !/^(?:which|who|when|where|how many|how much|what)\s|\b(?:kitn\w*|kaun|kab)\b|कितन|कौन|कब/iu.test(clean))return;
   if(!explicit&&!current&&!disputed&&/^(?:how (?:can|should|to)|what should|can |could |should )/iu.test(clean))return;
-  return {...turn.query,terms,definition:current?undefined:turn.query.definition,
+  return {...turn.query,terms,...disputed?{disputed:true as const}:{},definition:current?undefined:turn.query.definition,
     verification:current?'current':explanation?'explanation':'fact'};
 }
 
@@ -184,11 +205,20 @@ export function publicLink(value:unknown){
 type Candidate=NonNullable<ReturnType<typeof publicLink>>;
 const words=(s:string)=>s.toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/g,' ').trim().split(' ').filter(w=>w.length>1);
 export const keywords=(s:string)=>[...new Set(words(s).filter(w=>! /^(?:for|in|to|and|or|by|with|from|at|on|has|under|best|today|latest|current|ka|ki|ke|aur|ko|se|mein)$/.test(w)))];
+function topicLabel(label:string,keys:string[]){
+  // Only explicit names or bilingual labels, never a title's keyword hit.
+  return label.trim().replace(/^(?:what (?:is|are)|definition of|an?|the)\s+/iu,'')
+    .replace(/\?$/,'').split(/\s*[(（/]|[)）]|\s+[–—]\s+/u).some(name=>{
+      const tokens=words(name);
+      return tokens.length===keys.length&&tokens.every((t,i)=>t===keys[i]||
+        t.length>=4&&t.replace(/s$/,'')===keys[i].replace(/s$/,''));
+    });
+}
 function hits(text:string,keys:string[]){
   const tokens=words(text);
   return keys.filter(k=>tokens.some(t=>k===t||k.length>3&&t.replace(/s$/,'')===k.replace(/s$/,''))).length;
 }
-function candidates(data:string,keys:string[]){
+function candidates(data:string,keys:string[],definition=false){
   const raw=JSON.parse(data);
   const rows=Array.isArray(raw)?raw:raw?.results;
   if(!Array.isArray(rows))throw Error();
@@ -199,7 +229,12 @@ function candidates(data:string,keys:string[]){
     const exact=words(title).join(' ')===keys.join(' ');
     const index=/\/(?:tag|topics?|tags|series|category|ncid|video|watch|multimedia|search|grapher)\//i.test(link.url);
     const guide=/\b(?:what is|how does|explained|overview|introduction|facts|guide|definition)\b/i.test(title);
-    const score=hits(title+' '+link.url,keys)*4+(exact?4:0)+(guide?3:0)-(index?7:0)+
+    // Prefer a matching document over a home page, homonymous brand,
+    // feed or issue tracker. A rank is never evidence of the claim.
+    const path=link.url.split('/').slice(3).filter(Boolean);
+    const leaf=(path.at(-1)??'').replace(/\.(?:s?html?|aspx?|php)$/i,'');
+    const article=definition&&keys.length>0&&hits(leaf,keys)===keys.length&&words(leaf).length<=keys.length+3;
+    const score=(article?5:definition&&!path.length?-4:0)+(referencePublisher(link.site,link.url)?6:0)+hits(title+' '+link.url,keys)*4+(exact?4:0)+(guide?3:0)-(index?7:0)+
       (/\.(?:edu|gov|ac|nic)(?:\.[a-z]+)?$/.test(link.site)?3:0);
     return [{...link,score}];
   }).sort((a,b)=>b.score-a.score);
@@ -220,11 +255,14 @@ export async function readEvidence(link:Candidate,query:WebQuery|string[],read:W
   if(!page.lines||!Number.isFinite(page.checked)||page.checked<=0)return;
   const title=page.title&&!unsafe.test(page.title)?page.title.slice(0,150):link.site;
   const schedule=scheduleIntent(keys);
-  let passage='',best=-Infinity;
+  let passage='',heading:string|undefined,best=-Infinity;
   for(const [index,line] of page.lines.slice(0,55).entries()){
     // Citation numbers and inline markup must not glue separate claims together.
     const cleaned=line.replace(/\[\s*(?:\d+|citation needed|note \d+)\s*\]/gi,' ')
       .replace(/\s+([.,!?:;])/g,'$1').replace(/\s+/g,' ').trim();
+    const label=page.headings?.length===page.lines.length?page.headings[index]:'';
+    const section=label&&label.length<=140&&!unsafe.test(label)&&
+      topicLabel(label,keys)?label:undefined;
     if(schedule){
       const row=scheduleLine(cleaned);
       if(!row||row.day!==schedule.day||cleaned.length>280||unsafe.test(cleaned)||
@@ -237,9 +275,11 @@ export async function readEvidence(link:Candidate,query:WebQuery|string[],read:W
     }
     for(const sentence of cleaned.split(/[.!?।]\s+(?=[A-Z0-9\u0900-\u097f])/)){
       const text=sentence.trim().replace(/[.!?।]+$/,'');
-      if(unsafe.test(text)||text.length<30||text.length>320||words(text).length>52)continue;
+      const scoped=definition&&section&&cleaned.startsWith(sentence)&&
+        /^(?:(?:it|this|these|they)\s+(?:is|are|means|refer)|(?:an?|the)\s+[\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){2,}|(?:यह|ये)\s)/iu.test(text);
+      if(unsafe.test(text)||text.length<(scoped?16:30)||text.length>320||words(text).length>52)continue;
       const n=hits(text,keys);
-      if(!n||hits(title+' '+text,keys)<Math.max(1,Math.ceil(keys.length*.6)))continue;
+      if(!scoped&&(!n||hits(title+' '+text,keys)<Math.max(1,Math.ceil(keys.length*.6))))continue;
       const prefix=words(text).slice(0,keys.length+3).join(' ');
       const direct=hits(prefix,keys)===keys.length;
       const verb=/\b(?:is|are|means|refers to|describes|determines|occur(?:s)?|happens?|takes? place|forms?|involves?|consists? of|causes?)\b|है/i.exec(text);
@@ -255,21 +295,26 @@ export async function readEvidence(link:Candidate,query:WebQuery|string[],read:W
       const inverse=/^(.{18,220}?)\s+(?:is|are)\s+(?:known as|called|termed|defined as)\s+(.{2,85})$/iu.exec(text);
       const acronym=verb&&/\s+\([A-Z]{2,9}\)$/u.test(subject)&&exactTopic(subject);
       const named=!!inverse&&exactTopic(inverse[2])&&!/[?]|(?:^|\s)(?:never|not|sometimes|incorrectly|wrongly)\s/iu.test(inverse[1]);
-      const defines=named||acronym||verb&&verb.index<90&&hits(subject,keys)===keys.length&&
+      const joined=verb&&topicLabel(subject,keys);
+      const defines=scoped||joined||named||acronym||verb&&verb.index<90&&hits(subject,keys)===keys.length&&
         base.length===keys.length&&!/[?:]|['’]s\b/.test(subject)&&!/\b(?:what|why|how|which)\b/i.test(subject);
       const explanatory=named||defines&&verb&&/^(?:(?:is|are) (?:an? |the |when |used |defined )|occur(?:s)? when|happens? when|refers to|means)/i.test(text.slice(verb.index));
       if(definition&&(!defines||/\b(?:will|upcoming|next|yesterday|tomorrow|today|last week)\b/i.test(text)))continue;
-      if(/^(?:but|however|and|therefore|this|that|these|they|it|also|then|thus|he|she|the next)\b/i.test(text))continue;
+      if(!scoped&&/^(?:but|however|and|therefore|this|that|these|they|it|also|then|thus|he|she|the next)\b/i.test(text))continue;
       // A reference to the subject alone cannot explain a process.
       if(mechanism&&(n!==keys.length||/[?]/.test(sentence)||/^(?:why|how|what|when|where|which)\b/i.test(text)||
         !/\b(?:by|through|via|using|uses?|because|enables?|allows?|causes?|involves?|converts?|turns?|process|mechanism|absorbs?|produces?|releases?|when)\b/i.test(text)))continue;
-      const score=n*5+(explanatory?13:defines?7:direct?3:0)+(verb?1:0)-Math.abs(110-text.length)/180-index*.045;
-      if(score>best){best=score;passage=text+'.';}
+      // Prefer the opening definition over an incidental use of the
+      // topic in a later section. Keep the full statement for audit.
+      const score=n*5+(explanatory?13:defines?7:direct?3:0)+(verb?1:0)+
+        (definition&&/^(?:(?:an?|the)\s+)?[\p{L}\p{M} -]+ (?:is|are|means|refers to) /iu.test(text)?5:0)-
+        Math.abs(110-text.length)/180-index*(definition?0.45:.045);
+      if(score>best){best=score;passage=text+'.';heading=scoped?section:undefined;}
     }
   }
   if(!passage)return;
   const published=page.published&&/^\d{4}-\d\d-\d\d[T0-9Z:+.-]*$/.test(page.published)?page.published:undefined;
-  return {site:link.site,url:link.url,title,passage,published,checked:page.checked};
+  return {site:link.site,url:link.url,title,passage,published,checked:page.checked,...heading?{heading}:{}};
 }
 
 export function failure(code?:string){
@@ -327,13 +372,17 @@ export async function discover(request:WebQuery,fetch:WebRead,signal:AbortSignal
   const focus=before?.focusUrl;
   const needFocus=()=>!!focus&&!items.some(item=>item.url===focus)&&!seen.has(focus);
   const focusGroup=focus&&publicLink(focus)?.group;
+  // Two pages can be two mentions without an answer. Spend only the
+  // existing refinement budget, and preserve any requested page.
+  const needDefinition=()=>!focus&&query.definition&&query.verification==='fact'&&
+    items.length>=2&&corroborate(report).state==='insufficient';
   for(const [provider,q] of providers){
-    if(window.stopped()||items.length>=2&&!needFocus()||!limit||status.includes('offline'))break;
+    if(window.stopped()||items.length>=2&&!needFocus()&&!needDefinition()||!limit||status.includes('offline'))break;
     if(!permitted(q)||provider==='mwmbl'&&quota)continue;
     let links:Candidate[];
     try{
       const result=await read(provider,q);
-      links=candidates(result.json||'',keys);
+      links=candidates(result.json||'',keys,query.definition);
       status.push(provider+' · '+links.length+' eligible links');
     }catch(e:any){
       if(e?.code==='HTTP_429'&&provider==='mwmbl')quota=true;
@@ -345,13 +394,14 @@ export async function discover(request:WebQuery,fetch:WebRead,signal:AbortSignal
     // Give new publishers first use of the remaining read budget.
     // Retain the ranking within each group and the exact refresh target.
     links.sort((a,b)=>Number(visited.has(a.group))-Number(visited.has(b.group)));
+    if(query.definition)links.sort((a,b)=>Number(!!referencePublisher(b.site,b.url)&&!visited.has(b.group))-Number(!!referencePublisher(a.site,a.url)&&!visited.has(a.group)));
     if(needFocus())links.sort((a,b)=>Number(b.url===focus)-Number(a.url===focus));
     // Reserve at least two of the seven page requests for refinement
     // after two providers return weak candidates. No extra calls.
     const cap=provider==='wiby'&&!quota?Math.min(3,limit-2):3;
     for(const link of links){
       if(signal.aborted||!limit||batch.length>=cap)break;
-      if(items.length>=2&&link.url!==focus)continue;
+      if(items.length>=2&&link.url!==focus&&!needDefinition())continue;
       if(needFocus()&&link.group===focusGroup&&link.url!==focus)continue;
       if(denied.has(link.group)||seen.has(link.url)||sites.has(link.group)||batch.some(r=>r.group===link.group))continue;
       seen.add(link.url);visited.add(link.group);batch.push(link);limit--;
@@ -381,6 +431,15 @@ export async function discover(request:WebQuery,fetch:WebRead,signal:AbortSignal
         items.unshift(item);
       }else if(items.some(a=>duplicate(a,item)))status.push(link.site+' · repeated coverage');
       else if(items.length<3){sites.add(link.group);items.push(item);}
+      else if(needDefinition()){
+        // Rank against all retrieved evidence before pruning the display.
+        const choice=corroborate({...report,items:[...items,item]});
+        if(choice.state==='definition'||choice.state==='attributed'){
+          const keep=choice.state==='definition'?[choice.first,choice.second]:[choice.first];
+          const ranked=[...new Set([...keep,...items])].slice(0,3);
+          sites.add(link.group);items.splice(0,3,...ranked);
+        }
+      }
     }
   }
   if(window.expired()&&!signal.aborted)status.push('Source deadline reached');
@@ -449,7 +508,78 @@ export function pageComparison(report:WebReport,index=report.selected,now=Date.n
 }
 // A title or equal number alone never corroborates an answer. Keep
 // the precise page sentence as the evidence boundary for one response.
+function stableDefinition(report:WebReport,now:number){
+  const {query,items}=report;
+  if(query.verification!=='fact'||!query.definition)return;
+  if(report.cached||query.disputed||report.focusUrl||
+     !permitted(query.terms)||changingTopic(query.terms)||riskBoundary(query.terms,'')||
+     /\b(?:treatments?|medicine|medication|symptoms?|investment|loans?|tax|legal|law|regulations?|insurance|safety|elections?|official|political|controvers\w*|disease|cure)\b|इलाज|बीमारी|कानून|दवा/iu.test(query.terms))return {state:'insufficient'} as const;
+  const subject=keywords(query.terms);
+  if(!subject.length)return;
+  // Child editions and reprints of the same encyclopedia are not
+  // additional editorial sources, even after simplifying the language.
+  const origin=(item:Evidence)=>{
+    const group=publicLink(item.url)?.group;
+    return group==='kiddle.co'||group==='wikipedia.org'?'wikipedia.org':group;
+  };
+  const topic=conceptWords(query.terms);
+  const candidates=items.flatMap(item=>{
+    const {passage,site,url,heading,checked}=item;
+    const link=publicLink(url);
+    if(!link||link.site!==site||link.url!==url||unsafe.test(passage)||riskBoundary(query.terms,passage)||
+       !Number.isSafeInteger(checked)||checked>now||now-checked>=300000||
+       /[?;]|(?:^|\s)(?:reportedly|supposedly|might|arguably|should|must|could|opinion|believed|claims?|today|currently|former|once|only|except|unless|without|before|after)\b/iu.test(passage))return [];
+    // Require an actual definition, not a mention in an example,
+    // a listing, or a search result with a matching page title.
+    // Preserve the original page text and URL, but separate an
+    // unambiguous noun gloss from its parenthetical pronunciation.
+    const normalized=passage.replace(/\s*\((?:[^()]{1,85})\)(?=\s+(?:is|are|means|refers? to)\b)/iu,'');
+    const direct=/^(.{1,100}?)\s+(?:is|are|means|refers? to|consists? of|describes?|occurs? when|forms? when)\s+(.{8,})/iu.exec(normalized);
+    const inverse=/^(.{12,}?)\s+(?:is|are)\s+(?:known as|called|termed|defined as)\s+(.+?)[.।]?$/iu.exec(passage);
+    const headingBound=heading&&!unsafe.test(heading)&&topicLabel(heading,subject);
+    const hindi=/^(.{1,60}?)\s+(एक\s+.{5,})\s+है(?:ं)?[।.]?$/u.exec(passage);
+    const content=direct&&topicLabel(direct[1].replace(/,.+,$/,''),subject)?direct[2]:
+      inverse&&topicLabel(inverse[2],subject)?inverse[1]:
+      hindi&&topicLabel(hindi[1],subject)?hindi[2]:
+      headingBound&&/^(?:(?:it|this|these|they) (?:is|are|means|refer)|(?:यह|ये) )/iu.test(passage)?passage:'';
+    if(!content)return [];
+    const concepts=conceptWords(content).filter(t=>!topic.includes(t));
+    if(concepts.length<2)return [];
+    return [{item,concepts,publisher:referencePublisher(site,url),negative:negation(passage),direction:effect(passage)}];
+  });
+  const alternativesDispute=(item:Evidence)=>items.some(other=>other!==item&&
+    Number.isSafeInteger(other.checked)&&other.checked<=now&&now-other.checked<300000&&
+    hits(other.passage,subject)===subject.length&&
+    (negation(other.passage)!==negation(item.passage)||
+     effect(other.passage)!=='unknown'&&effect(item.passage)!=='unknown'&&effect(other.passage)!==effect(item.passage)));
+  for(const a of candidates){
+    const alternatives=candidates.filter(b=>b!==a&&origin(a.item)!==origin(b.item)&&!duplicate(a.item,b.item));
+    const peers=alternatives.map(b=>({b,shared:a.concepts.filter(t=>b.concepts.includes(t))}));
+    if(peers.some(({b,shared})=>shared.length>=1&&(a.negative!==b.negative||
+       reversedTransform(a.item.passage,b.item.passage,shared)||
+       a.direction!==b.direction&&a.direction!=='unknown'&&b.direction!=='unknown')))return {state:'conflict'} as const;
+  }
+  for(const a of candidates.sort((x,y)=>Number(!!y.publisher)-Number(!!x.publisher))){
+    if(a.negative||a.direction==='multiple'||quantityTokens(a.item.passage))continue;
+    for(const b of candidates){
+      if(b===a||a.direction!==b.direction||b.negative||quantityTokens(b.item.passage)||
+         origin(a.item)===origin(b.item)||duplicate(a.item,b.item))continue;
+      const shared=a.concepts.filter(t=>b.concepts.includes(t));
+      if(shared.length<2||causalOrder(a.item.passage,subject)!==causalOrder(b.item.passage,subject))continue;
+      const roleA=transformation(a.item.passage,shared);
+      const roleB=transformation(b.item.passage,shared);
+      if((roleA||roleB)&&(!roleA||!roleB||roleA[0]!==roleB[0]||roleA[1]!==roleB[1]))continue;
+      return {state:'definition',first:a.item,second:b.item,subject,concepts:shared,
+        publisher:a.publisher,checked:Math.min(a.item.checked,b.item.checked)} as const;
+    }
+    if(a.publisher&&!alternativesDispute(a.item))return {state:'attributed',first:a.item,subject,concepts:a.concepts,
+      publisher:a.publisher,checked:a.item.checked} as const;
+  }
+  return {state:'insufficient'} as const;
+}
 export function corroborate(report:WebReport,now=Date.now()){
+  const stable=stableDefinition(report,now);
+  if(stable)return stable;
   const pair=pageComparison(report,report.selected,now);
   if(!pair||!report.query.verification)return {state:'insufficient'} as const;
   const {first:a,second:b}=pair;
@@ -523,6 +653,9 @@ export function sourceDispatch(item:Evidence,value:unknown,now=Date.now()):Sourc
 }
 export function restoreWeb(value:any):WebReport|null{
   if(!value||typeof value.query?.terms!=='string'||!permitted(value.query.terms)||typeof value.query.mixed!=='boolean'||
+    value.query.definition!==undefined&&typeof value.query.definition!=='boolean'||
+    value.query.verification!==undefined&&!['current','fact','explanation'].includes(value.query.verification)||
+    value.query.disputed!==undefined&&value.query.disputed!==true||
     value.query.mechanism!==undefined&&(value.query.mechanism!==true||value.query.definition||!/^.+ work$/i.test(value.query.terms))||
     !Array.isArray(value.items)||value.items.length>4||!Number.isInteger(value.selected)||value.selected<0||
     value.selected>=Math.max(1,value.items.length)||!Array.isArray(value.status)||value.status.some((v:unknown)=>typeof v!=='string'))return null;
@@ -531,6 +664,7 @@ export function restoreWeb(value:any):WebReport|null{
   for(const row of value.items){
     const link=publicLink(row?.url);
     if(!link||link.url!==row.url||link.site!==row.site||typeof row.title!=='string'||typeof row.passage!=='string'||
+      row.heading!==undefined&&(typeof row.heading!=='string'||row.heading.length>140||unsafe.test(row.heading))||
       unsafe.test(row.passage)||!Number.isFinite(row.checked)||row.checked<=0||row.published!=null&&typeof row.published!=='string')return null;
   }
   if(value.dispatch!==undefined){

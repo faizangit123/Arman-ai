@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {webInterruption,webTurn,discover,publicLink,restoreWeb,staleWeb} from './webResearch.ts';
+import {automaticQuery,corroborate,webInterruption,webTurn,discover,publicLink,restoreWeb,staleWeb} from './webResearch.ts';
 
 const query=webTurn('What is thermal inertia?').query;
 const page=(passage)=>({title:'Thermal inertia',lines:[passage],checked:Date.now(),published:'2025-03-01'});
@@ -418,4 +418,32 @@ test('a longer named object or negated naming clause does not establish a defini
       async()=>({title:'Wave motion',lines:[line],checked:Date.now()}));
     assert.equal(item,undefined);
   }
+});
+
+test('a public definition correction inherits the question type but never an old source or lease',()=>{
+  const now=Date.now(),q=automaticQuery('What is a sundial?');
+  const previous={query:q,items:[{checked:now,url:one}],focusUrl:one,status:[],selected:0};
+  const replace=automaticQuery('Nahi, hourglass',previous,false,now);
+  assert.equal(replace?.terms,'hourglass');
+  assert.equal(replace?.definition,true);
+  assert.equal(automaticQuery('Actually my password',previous,false,now),undefined);
+  assert.equal(automaticQuery('Nahi, hourglass',previous,false,now+180000),undefined);
+});
+test('definition discovery refines weak overlap and binds a later independent reference',async()=>{
+  const q=automaticQuery('What is a prism?');
+  const first='https://one.example/prism',second='https://two.example/prism',third='https://science.nasa.gov/articles/prism';
+  const pages=new Map([[first,'A prism is an object used in laboratory demonstrations.'],
+    [second,'A prism is a shape with two parallel surfaces and flat sides.'],
+    [third,'A prism is an optical element that separates light into different colors.']]);
+  const read=[];
+  const report=await discover(q,async(kind,value)=>{
+    if(kind==='page'){
+      read.push(value);
+      return {checked:Date.now(),title:'Prism',lines:[pages.get(value)]};
+    }
+    return kind==='wiby'?links(third):links(first,second);
+  },signal());
+  assert.deepEqual(read,[first,second,third]);
+  assert.equal(corroborate(report).state,'attributed');
+  assert.equal(corroborate(report).first.url,third);
 });

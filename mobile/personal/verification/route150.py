@@ -39,7 +39,7 @@ def run():
             shutil.copyfile(file, snapshot / "intelligence" / file.name)
         shutil.copyfile(runner.with_name("isolatedOnline.mjs"), snapshot / "isolatedOnline.mjs")
         if os.environ.get("ARMAN_RETENTION") == "1":
-            runner=runner.with_name("retention.mjs")
+            runner=runner.with_name("publicConversation.mjs" if os.environ.get("ARMAN_PUBLIC_DIALOGUE")=="1" else "retention.mjs")
             shutil.copyfile(runner,snapshot/runner.name)
     runtime=Path(shutil.which('ollama')).parent/'lib/ollama'
     cuda=runtime/'cuda_v13'

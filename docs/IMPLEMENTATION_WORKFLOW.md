@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Start with [revision 201 evidence](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-201) and the ordinary Llama trial. If live access is missing, implement [claim-level verification](WEB_RESEARCH.md#claim-level-verification) and [real Hinglish conversation checks](NATURAL_CONVERSATION.md#live-hinglish-conversations) in one production batch. Keep working through slow builds. Separate generated, replayed and heard results.
+Begin with the [206 results](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-206). Prove live multilingual inference or try [authorized provider recovery](ONLINE_FIRST.md#provider-recovery). If account or hardware is missing, log the exact blocker once and keep coding. Integrate semantic reasoning, evidence delivery and uninterrupted Hinglish in one production batch. Advance V6 during builds and separate model, simulation, search and listener results.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Use the [delivery plan](../PLAN.md#next-android-delivery). Start from the first missing production link. Do not repeat a benchmark without a changed implementation or a specific new question. While a job runs, implement the next independent task or V6 surface.
 

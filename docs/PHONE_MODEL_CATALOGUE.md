@@ -2,6 +2,20 @@
 
 **[automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** Record each independent service, requested and returned models, date, region, verified free API access, retention, zero-spend controls, remaining allowance when known, language and task quality, speech latency and recovery. Count OpenRouter as one integration even when its returned model changes. The local scores below evaluate fallback engines.
 
+## Independent review of revision 206
+
+The [next delivery](INTELLIGENCE.md#live-online-intelligence) needs actual online inference. No Android device or authorized live account was available for this review. [Provider recovery](ONLINE_FIRST.md#provider-recovery) covers both services. An unavailable provider remains ungraded.
+
+| Independent test | Observation | What it measures |
+| --- | --- | --- |
+| New controlled passages and supplied replies through page extraction, App.cite and checkedReply | Correct answers retained rose from 1/9 in 201 to 6/9 in 206. Wrong answers accepted fell from 1/4 to 0/4. | Filtering improved. Two natural Hinglish paraphrases still failed. Spelling out two passed where the equivalent digit failed. |
+| Four new pairs through the per-turn Workers route with simulated responses | All eight requests selected Llama. Four correct answers passed. Two false ones passed, including a reversed braking effect and an unrelated answer about a keyboard. | Selection and rejection behavior only. No live model call. |
+| Real workstation discovery for hurricane, aurora and comet | Zero, two and three eligible pages respectively. No verified answers. The aurora pair shared a publisher family. A NASA result appeared for comet. | Inspect passage selection and the exact rejection stage. Eligibility alone cannot establish support. |
+| Fresh Qwen3 4B workstation generation with a simulated online connection | 0/3 openings delivered. Debate practice took 19.64 seconds, the tea explanation repeated nonsense and the headphone comparison came back in English. No follow-up could begin. | Local language generation and delivery only. No online, phone or multi-turn grade. |
+| Focused engineering checks | 231 passed. | Preserve regressions without using a test count as voice evidence. |
+
+Keep the original failure sets separate. Use unseen topics, genuine responses and [listener evidence](NATURAL_CONVERSATION.md#live-hinglish-conversations) for the next comparison.
+
 ## Independent review of revision 201
 
 The [ordinary Llama trial](#local-200-ordinary-llama-trial) and separate automatic search control are in the Android code. The release listener list is empty. No device or authorized Workers account was available for live inference or spoken evaluation. Gemma remains the default Workers choice.

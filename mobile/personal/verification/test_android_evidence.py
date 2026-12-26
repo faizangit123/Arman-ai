@@ -26,6 +26,31 @@ def frame(site="second.example", checked=SECOND):
 
 
 class TestEvidence(unittest.TestCase):
+    def test_definition_requires_an_identified_source_on_the_same_visible_card(self):
+        labels = frame()
+        labels[1] = 'One reference · attributed definition'
+        labels.insert(3, 'Used in the definition')
+        record = WebObservation('rain shadows')
+        record.see(labels)
+        self.assertEqual(record.report()['definition_links'], 1)
+        self.assertFalse(record.compared_pages())
+        self.assertFalse(record.ready())
+        self.assertEqual(record.report()['audible_speech'], 'unverified')
+        record.see(['Finding public sources'])
+        self.assertEqual(record.definition_links(), 0)
+        labels[1] = 'Two independent definitions'
+        labels.insert(labels.index('Checked '+SECOND), 'Used in the definition')
+        record.see(labels)
+        self.assertEqual(record.definition_links(), 2)
+        self.assertNotIn('/one', str(record.report()))
+        for variant in [labels[:3]+labels[4:],
+                        [s.replace('second.example','other.first.example') for s in labels],
+                        [s.replace('https://first.example', 'https://elsewhere.example') for s in labels],
+                        [s.replace(FIRST, (NOW-timedelta(minutes=6)).strftime('%Y-%m-%d %H:%M:%S UTC')) for s in labels]]:
+            other = WebObservation('rain shadows')
+            other.see(variant)
+            self.assertEqual(other.definition_links(), 0)
+
     def test_paired_cards_are_not_automatic_speech_or_proof_of_an_answer(self):
         report = WebObservation('rain shadows')
         labels = frame()

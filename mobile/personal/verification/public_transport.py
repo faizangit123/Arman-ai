@@ -69,13 +69,26 @@ def read(kind, value):
         raise ValueError("POLICY")
     html = get(value, "text/html,application/xhtml+xml", 1600000)
     html = re.sub(r"(?is)<(script|style|nav|footer|form|aside|noscript|svg)\b[^>]*>.*?</\1\s*>", " ", html)
-    result = {"lines": []}
-    for tag, body in re.findall(r"(?is)<(p|li|dd|h1|title|tr)\b[^>]*>(.{1,5000}?)</\1\s*>", html):
+    result = {"lines": [], "headings": []}
+    heading, boundary = "", 0
+    for block in re.finditer(r"(?is)<(p|li|dd|h[1-6]|title|tr)\b[^>]*>(.{0,5000}?)</\1\s*>", html):
+        tag, body = block[1].lower(), block[2]
+        gap = html[boundary:block.start()]
+        boundary = block.end()
+        if len(gap)>512 or re.search(r"(?i)</?(section|article|header|main|h[1-6]|p|dd|li|tr)\b",gap) or unescape(re.sub("<[^>]{0,500}>"," ",gap)).strip():
+            heading = ""
         plain = " ".join(unescape(re.sub("<[^>]{0,500}>", " ", body)).split())
-        if tag.lower() == "title":
-            result["title"] = plain[:150]
-        elif 30 <= len(plain) <= 5000:
+        if tag.startswith("h") or tag=="title":
+            if tag in ("title","h1") and not result.get("title"):
+                result["title"] = plain[:160]
+            heading = plain if tag!="title" and 2<=len(plain)<=140 else ""
+            continue
+        subject, heading = heading if tag in ("p","dd") else "", ""
+        if len(plain)>1000:
+            plain=plain[:1+max(plain.rfind(mark,0,1000) for mark in '.!?।')]
+        if len(plain)>=30 or subject and len(plain)>=16:
             result["lines"].append(plain)
+            result["headings"].append(subject)
         if len(result["lines"]) == 55:
             break
     return result

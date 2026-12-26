@@ -832,3 +832,28 @@ test('reviewing an ordinary Workers turn can pin a model without changing automa
   a.storage.set(webGrantKey,'phone');
   assert.equal(await a.bridge.researchLease(),undefined);
 });
+
+test('a per-turn Workers answer with reversed roles is disputed before publication, with no tool or second model call',async()=>{
+  const {llama70,reviewedLlamaKey}=await import('../intelligence/routes.ts');
+  for(const reversed of [true,false]){
+    const a=cold(workersReview),chosen=[],visible=[];
+    a.storage.set(workersKey,JSON.stringify({account:'a'.repeat(32),token:'b'.repeat(40)}));
+    a.storage.set(reviewedLlamaKey,workersReview);
+    a.native.workersModelEligibility=async(id,account,key,model)=>model===llama70?200:424;
+    a.native.workersGeneration=async(id,account,key,body)=>{
+      const {model}=JSON.parse(body);
+      chosen.push(model);
+      return a.reply(id,{kind:'conversation',answer:reversed?'Vibration causes friction.':'Friction causes vibration when surfaces slip and stick.'},'normal',model);
+    };
+    a.approve();
+    const value=await a.bridge.onlineConversation({
+      text:'How does friction cause vibration?',language:'en',privateContext:false,current:()=>true,
+      signal:new AbortController().signal,disputed:()=>visible.push('check'),progress:()=>{}});
+    assert.deepEqual(chosen,[llama70]);
+    assert.equal(a.requests.length,0);
+    assert.equal(a.bridge.lastRoute().stages.attempts[0].review,reversed?'uncertain':'accepted');
+    assert.deepEqual(visible,reversed?['check']:[]);
+    assert.equal(value?.model,reversed?undefined:llama70);
+    assert.equal(a.bridge.lastRoute().stages.playbackMs,undefined);
+  }
+});

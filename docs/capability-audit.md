@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use [revision 201 controls](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-201). Count candidate pages, supported claims and delivered answers separately. Report actual Llama model identity and unscripted Hinglish exchanges apart from supplied replies, local inference and simulated services.
+Compare the [206 evidence](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-206) with fresh results by actual model. Count live replies, useful answers lost, incorrect answers admitted, verified public answers and complete four-turn Hinglish sessions. Separate supplied replies, local generation, live provider access and heard Android results.
 
 Track the breadth of the assistant through the evidence matrix below. Test each capability alongside a nearby conversational request that must have no external effect.
 

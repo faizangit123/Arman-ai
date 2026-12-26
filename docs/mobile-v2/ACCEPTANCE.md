@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Prove a live Llama 3.3 70B sample, same-model correction and ordinary Android voice question. Verify an eligible public lookup starts without a tap. Compare actual pages with the spoken claim. Include a false fact, disputed sources, natural Hinglish, interruption, revocation and offline recovery. Keep permission and payment checks separate. Test a natural Hinglish correction, an attributed single-source definition and a conflicting live comparison. Score heard speech separately from source cards.
+Verify a live multilingual response and [four connected Hinglish turns](../NATURAL_CONVERSATION.md#live-hinglish-conversations) with the PC off. Check fallback separately. Test translated evidence and a reversed claim. Keep source cards distinct from heard speech.
 
 Follow a new multi-task request from microphone to evidence and spoken outcome. Change language and revise one part. Check person and object binding, negative constraints, actual tool effects and interruption. Count fluent speech separately from useful English fallbacks.
 

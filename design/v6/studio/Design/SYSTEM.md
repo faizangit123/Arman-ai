@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Make automatic web access and one-time search distinct from model access. Keep sources, freshness and conflict indicators legible without obscuring the voice control. Preserve payment handoff, privacy and permission states. Do not expose raw prompts or provider metadata in speech. Keep source count, freshness, partial support and disagreement readable without requiring a second tap to hear the answer.
+Distinguish live, unavailable and local model states. Keep search permission separate. Use the existing source surface for a single attribution, multiple independent sources or unresolved claims. Leave voice controls available.
 
 Reserve one responsive mascot area and keep the central voice control accessible. Let generated captions wrap without hiding a critical control, payment boundary or pending correction.
 

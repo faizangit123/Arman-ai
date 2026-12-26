@@ -19,7 +19,7 @@ import {briefingField,readTools,briefingReads,requestedReads,explicitBriefing} f
 import {coordinate,missionExpired,restoreMission,reviseMission,missionCorrection} from './mission.ts';
 import {tripObservations} from './tripObservations.ts';
 import {planFacts,phoneClock,recentClock,checkedReply,replyPrompt} from './semanticReply.ts';
-import {explicitlyRequestedSearch,automaticQuery,corroborate,permitted as publicTerms,webTurn,pageComparison,staleWeb,publicLink,sourceDispatch,keywords,readEvidence,restoreWeb,sameResearch} from './webResearch.ts';
+import {explicitlyRequestedSearch,automaticQuery,interruptedResearch,corroborate,permitted as publicTerms,webTurn,pageComparison,staleWeb,publicLink,sourceDispatch,keywords,readEvidence,restoreWeb,sameResearch} from './webResearch.ts';
 import {speechExpiry,remainingReply} from './replyDelivery.ts';
 
 const source=readFileSync(new URL('./App.tsx',import.meta.url),'utf8');
@@ -393,7 +393,7 @@ test('a changed research thread invalidates pending inference before it can read
 });
 
 function replySession(){
-  const port={channelRun:ref(null),speechExpiry,pageComparison,staleWeb,observation:ref(),additional:ref([]),
+  const port={channelRun:ref(null),speechExpiry,pageComparison,corroborate,staleWeb,observation:ref(),additional:ref([]),
     mode:ref('talk'),mutedRef:ref(false),handoffSequence:ref(1),AppState:{currentState:'active'},
     approvedText:ref(''),approvedUntil:ref(Infinity),early:ref(null),partialSpeech:ref(''),
     event:ref({task:'Public research',outcome:'Observed'}),pendingReview:ref(null),silenceReply:ref(false),
@@ -3850,5 +3850,101 @@ test('scoped research through send, correction and caption never publishes a sta
     assert.ok(asked[1].includes('utrecht')&&!asked[1].includes('delft'));
     assert.equal(stored.at(-1).at(-1).body,second);
     assert.ok(!JSON.stringify(stored).includes('researchCurrent'));
+  }
+});
+
+test('cite binds an institutional definition to its own heading and one visible source',async()=>{
+  const q={terms:'thermocouple',mixed:true,definition:true,verification:'fact'};
+  const url='https://www.nist.gov/physics/thermocouple';
+  const read=async()=>({title:'Instrumentation',checked:Date.now(),
+    headings:['Thermocouple','Unrelated heading'],lines:[
+      'It is a sensor that measures temperature using two different metals.',
+      'It is a flexible electrical cable used to connect two buildings.']});
+  const item=await readEvidence(publicLink(url),q,read);
+  assert.equal(item.heading,'Thermocouple');
+  const report={selected:0,query:q,status:[],items:[item]};
+  const {port,answers}=conversation();
+  Object.assign(port,{pageComparison,corroborate,staleWeb});
+  port.cite(report);
+  const fact=answers.at(-1);
+  assert.equal(fact.kind,'source');
+  assert.equal(fact.definition.publisher,'NIST');
+  assert.equal(fact.definition.second,undefined);
+  assert.equal(fact.url,url);
+  for(const [lang,text] of [
+    ['mixed','NIST ke mutabik thermocouple ek temperature sensor hai.'],
+    ['en','According to NIST, a thermocouple is a temperature sensor.'],
+  ])assert.equal(checkedReply(fact,text,Date.now(),lang),text);
+  for(const wrong of ['Thermocouple ek temperature sensor hai.',
+    'NIST ke mutabik thermocouple ek pressure sensor hai.',
+    'NIST ke mutabik thermocouple ek temperature sensor hai aur radiation detect karta hai.',
+    'NIST ke mutabik temperature sensor ek thermocouple nahi hai.'])
+    assert.equal(checkedReply(fact,wrong,Date.now(),'mixed'),undefined,wrong);
+  assert.equal(checkedReply(fact,'According to NIST, a temperature sensor is a thermocouple.',Date.now(),'en'),undefined);
+  port.cite({...report,items:[{...item,checked:Date.now()-1000000,site:'older.example',url:'https://older.example/intro'},item]});
+  assert.equal(answers.at(-1).definition.publisher,'NIST');
+  assert.equal(corroborate({...report,cached:true}).state,'insufficient');
+  assert.equal(corroborate({...report,query:{...q,disputed:true}}).state,'insufficient');
+  for(const other of ['https://science.example/ref','https://nist.gov.example/ref','https://www.nist.gov/users/notes']){
+    const weak={...item,site:publicLink(other).site,url:other};
+    assert.equal(corroborate({...report,items:[weak]}).state,'insufficient');
+  }
+  const detached=await readEvidence(publicLink(url),q,async()=>({...await read(),headings:['Other','Wrong']}));
+  assert.equal(detached,undefined);
+});
+
+test('a stable paraphrase can use two independent definitions but one shared term cannot prove agreement',async()=>{
+  const query={terms:'condenser',verification:'fact',definition:true,mixed:true};
+  const build=(site,passage)=>({site,url:'https://'+site+'/intro',checked:Date.now(),title:'Condenser',passage});
+  const first=build('engineering.example','A condenser is a device that changes vapour into liquid through cooling.');
+  const second=build('manual.example','Condensers are components in which vapour becomes liquid as heat escapes.');
+  const report={query,items:[first,second],selected:0,status:[]};
+  const {port,answers}=conversation();
+  Object.assign(port,{pageComparison,corroborate,staleWeb});
+  port.cite(report);
+  const fact=answers.at(-1);
+  assert.equal(fact.kind,'source');
+  assert.equal(fact.definition.second.url,second.url);
+  const good='Condenser mein vapour liquid mein badalta hai.';
+  assert.equal(checkedReply(fact,good,Date.now(),'mixed'),good);
+  assert.equal(checkedReply(fact,'Condenser mein liquid vapour mein badalta hai.',Date.now(),'mixed'),undefined);
+  second.passage='A condenser is a machine in which liquid becomes vapour during an industrial process.';
+  assert.equal(corroborate(report).state,'conflict');
+  second.passage='A condenser is a device that stores electrical energy.';
+  assert.equal(corroborate(report).state,'insufficient');
+  second.passage=first.passage;
+  assert.equal(corroborate(report).state,'insufficient');
+});
+
+test('a correction before the first page retains only the question after a confirmed stop',async()=>{
+  for(const state of ['valid','failed','revoked','late']){
+    const {port}=conversation(),sent=[],noop=()=>{};
+    let stop,finish;
+    Object.assign(port,{mode:ref('talk'),lock:ref(true),mutedRef:ref(false),restart:ref(),heard:ref(false),accepted:ref(false),
+      webRun:ref(null),webRef:ref(null),newsRef:ref(null),performance:{now:()=>0},AppState:{currentState:'active'},
+      interruptSpeech:()=>new Promise(done=>{stop=done;port.webRun.current.abort();}),
+      endSession:noop,setPaused:noop,resumeSession:noop,allowFollowUp:noop,
+      interruptedControl:()=>undefined,run:async fn=>fn(),send:q=>sent.push(automaticQuery(q,port.webRef.current)?.terms),
+      setTimeout,clearTimeout,AbortController,setStep:noop,setTaskPose:noop,setCheckingWeb:noop,stopWebMonitor:noop,
+      keepWeb:report=>{port.webRef.current=report;},NativeModules:{ArmanNews:{}},interruptedResearch,
+      discover:()=>new Promise(done=>{finish=done;})});
+    const approval={current:()=>state!=='revoked',confirm:async()=>true};
+    const job=port.applicationCheckWeb(automaticQuery('What is a lantern?'),undefined,approval);
+    const edit=port.queueCorrection('Nahi, periscope');
+    await job;
+    assert.equal(port.webRef.current,null);
+    assert.deepEqual(sent,[]);
+    port.lock.current=false;
+    if(state==='late')port.performance.now=()=>9000;
+    stop(state!=='failed');
+    await edit;
+    finish({items:[{passage:'Late draft'}]});
+    assert.deepEqual(sent,state==='valid'?['periscope']:[]);
+    if(state==='valid'){
+      const saved=port.webRef.current;
+      assert.deepEqual([...saved.items],[]);
+      assert.equal(automaticQuery('Actually mirror',saved),undefined);
+      assert.equal(automaticQuery('Actually mirror',restoreWeb(JSON.parse(JSON.stringify(saved)))),undefined);
+    }else assert.equal(port.webRef.current,null);
   }
 });

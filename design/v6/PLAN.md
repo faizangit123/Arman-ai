@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Start B01 and B05–B09 with a live Llama question and Hinglish correction. Connect H05 research before speech and G02–G03 floating return. Continue E07–E08 draft recovery and remaining boards while waiting for provider access. Keep all permission and payment boundaries. Review a generated Hinglish response, a correction and a supported partial answer on both surfaces before marking the voice journey complete.
+Use B01 and B05–B09 for live conversation, a changed constraint and contextual recall. Carry H05 evidence into the floating handoff. Review unavailable-provider recovery, partial support and corrections separately.
 
 Start at the V6 ribbon and welcome, continue through B01 and B05–B09, then verify E07–E08 corrections, H05 sources and G02–G03 floating return. Continue across every pending board, including failures and accessible fallback states.
 

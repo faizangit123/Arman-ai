@@ -12,7 +12,7 @@ import {readCapacity,type ReadMetrics} from './parallelReads';
 import {mixedReads,researchGroup,runGroup,groupAction,reviseQuestion,restoreGroup,groupProgress,researchExpiry,attachGroupReport,waitingFor,answered,type ResearchGroup} from './researchGroup';
 import {priceRows,priceDetail,sellerFindings,type PriceRows} from './offerPresentation';
 import {shoppingIntent,reviewTurn,listingDetail,type ProductReview} from './productReview';
-import {permitted as publicTerms,publicSourceQuery,explicitlyRequestedSearch,automaticQuery,corroborate,webInterruption,webTurn,discover,readEvidence,publicLink,sourceDispatch,sameResearch,restoreWeb,staleWeb,pageComparison,type WebQuery,type WebRead,type Evidence,type WebReport} from './webResearch';
+import {permitted as publicTerms,publicSourceQuery,explicitlyRequestedSearch,automaticQuery,interruptedResearch,corroborate,webInterruption,webTurn,discover,readEvidence,publicLink,sourceDispatch,sameResearch,restoreWeb,staleWeb,pageComparison,type WebQuery,type WebRead,type Evidence,type WebReport} from './webResearch';
 import {buildReport,briefing,checkedTime,liveQuery,recent,restoreReport,type NewsQuery,type NewsReport,type Article} from './liveResearch';
 import {publicLookup,topicFromSpeech,sourceAction,sourceResponse,refreshedSource,type LookupResult,type SourceAction} from './research';
 import {searchTurn,searchQuery,missingSearchField,validDraft,reviewIssue,emptyTrip,withDeparture,cityName,type SearchDraft} from './searchReview';
@@ -415,7 +415,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
   const interruptMonitor=useRef(false),playback=useRef('');
   const nextSpokenRequest=useRef('');
   const correctionLease=useRef<{turn:number;until:number;stopped:boolean;draft:ReminderDraft|null;
-    peers:readonly ReminderDraft[];research:number|null;web:WebReport|null;news:NewsReport|null}|null>(null);
+    peers:readonly ReminderDraft[];research:number|null;web:WebReport|null;request:AbortController|null;scope?:WebReport;researchCurrent?:()=>boolean;news:NewsReport|null}|null>(null);
   const heardDuringPlayback=useRef('');
   const heardAt=useRef(0),segmentsSupported=useRef(true),inSegmentSession=useRef(false);
   const voiceOutput=NativeModules.ArmanSpeech as {captureStatus:()=>Promise<CaptureStatus>;stop:()=>Promise<void>;isSpeaking:()=>Promise<boolean>;play:(id:string,text:string,language:string,rate:number)=>Promise<string>};
@@ -1845,7 +1845,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
         keepWeb(refreshed);
         await persistConversation(journal.current,true);
         if(!current()||webRef.current!==refreshed)return interruptedControl('Public source');
-        if(updated.passage!==open.passage||updated.title!==open.title||updated.published!==open.published){
+        if(updated.passage!==open.passage||updated.heading!==open.heading||updated.title!==open.title||updated.published!==open.published){
           event.current.outcome='Source changed · review before opening';
           return observed({kind:'failure',task:'Source changed · review updated page',state:'unverified'});
         }
@@ -1877,6 +1877,19 @@ function Assistant({desk}:{desk?:TripDesk}) {
           setStep('Reconnected. Checking public sources again…');
           report=await lookup();
         }
+      }
+      // An in-flight correction can settle before the native stop promise.
+      // Move only this lookup's public question to its existing correction
+      // lease. An ordinary stop, expiry or revoked grant carries nothing.
+      const pending=lease&&request.signal.aborted?correctionLease.current:null;
+      if(lease&&pending&&pending.request===request)pending.researchCurrent=lease.current;
+      if(!open&&lease&&request.signal.aborted&&!expired&&lease.current()&&
+         pending&&pending.request===request&&webRun.current===request&&pending.web===last&&
+         pending.turn===revision&&revision===handoffSequence.current&&webRef.current===last&&
+         AppState.currentState==='active'&&!mutedRef.current){
+        const scope=interruptedResearch(query,pending.until-performance.now());
+        if(scope)pending.scope=scope;
+        return interruptedControl('Public research');
       }
       if(lease&&(!await authorized()||!current()))return interruptedControl('Public research');
       if(!current()||!report)return cancelled();
@@ -2289,10 +2302,17 @@ function Assistant({desk}:{desk?:TripDesk}) {
   }
   function cite(report:WebReport,index=report.selected,single=false){
     const first=report.items[index];
-    if(!first||report.focusUrl&&first.url!==report.focusUrl||report.cached||staleWeb(report))return observed({kind:'failure',task:'public source verification',state:'unverified'});
+    if(!first||report.focusUrl&&first.url!==report.focusUrl||report.cached||((single||!report.query.definition||!report.query.verification)&&staleWeb(report)))return observed({kind:'failure',task:'public source verification',state:'unverified'});
     if(!single&&report.query.verification){
       const matched=corroborate(report);
       additional.current=[];
+      if(matched.state==='definition'||matched.state==='attributed'){
+        const {first,subject,concepts,publisher,checked}=matched;
+        const second=matched.state==='definition'?matched.second:undefined;
+        event.current.outcome=second?'Definition · two independent pages':'Definition · one reference';
+        return observed({kind:'source',site:first.site,url:first.url,passage:first.passage,checked,
+          definition:{subject,concepts,publisher,heading:first.heading,second}});
+      }
       if(matched.state!=='supported'){
         event.current.outcome=matched.state==='conflict'?'Sources disagree':'Evidence incomplete';
         return observed({kind:'answerGap',reason:'unverified'});
@@ -3120,7 +3140,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
   async function queueCorrection(request:string){
     const lease={turn:handoffSequence.current,until:performance.now()+8000,stopped:false,draft:reminderDraft.current,
       peers:reminderPeers.current.slice(),research:groupRef.current?groupRunId.current:null,
-      web:webRef.current,news:newsRef.current};
+      web:webRef.current,request:webRun.current,news:newsRef.current};
     correctionLease.current=lease;
     nextSpokenRequest.current=request;
     const stopped=await interruptSpeech();
@@ -3144,6 +3164,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     if(!lease||!nextSpokenRequest.current)return false;
     if(mode.current!=='talk'||AppState.currentState!=='active'||mutedRef.current||
        lease.turn!==handoffSequence.current||lease.draft!==reminderDraft.current||performance.now()>=lease.until||
+       lease.researchCurrent&&!lease.researchCurrent()||
        lease.peers.length!==reminderPeers.current.length||lease.peers.some((draft,i)=>draft!==reminderPeers.current[i])||
        lease.research!==(groupRef.current?groupRunId.current:null)||lease.web!==webRef.current||lease.news!==newsRef.current){
       correctionLease.current=null;nextSpokenRequest.current='';
@@ -3153,6 +3174,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     // Keep the microphone parked until both sides have released it.
     if(!lease.stopped||lock.current)return true;
     correctionLease.current=null;
+    if(lease.scope)keepWeb(lease.scope);
     const request=nextSpokenRequest.current;
     nextSpokenRequest.current='';clearTimeout(restart.current);
     accepted.current=true;heard.current=true;
@@ -6821,6 +6843,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
   </View>:web&&<View style={{gap:10}}>
     <Text style={d.section}>Web sources · {web.query.terms}</Text>
     {webCheck&&<Text accessibilityLiveRegion="polite" style={d.muted}>{({
+      attributed:'One reference · attributed definition',definition:'Two independent definitions',
       supported:'Compared two independent pages',scope:'Subject or property not confirmed',
       conflict:'Sources differ · check both passages',date:'A current publication date could not be verified',
       insufficient:'Independent evidence incomplete',
@@ -6845,6 +6868,10 @@ function Assistant({desk}:{desk?:TripDesk}) {
     {web.items.map((item,i)=><View key={item.url} style={{gap:5,width:pairedSources?Math.floor((cardWidth-12)/2):'100%',maxWidth:'100%'}}>
       <Button title={'Read source '+(i+1)+' · '+item.site} detail={item.title} disabled={busy}
         onPress={()=>void run(()=>followWeb(web,{kind:'read',index:i}))}/>
+      {webCheck&&(webCheck.state==='definition'||webCheck.state==='attributed')&&
+        (item===webCheck.first||webCheck.state==='definition'&&item===webCheck.second)&&
+        <Text style={d.label}>Used in the definition</Text>}
+      {!!item.heading&&<Text style={d.label}>{item.heading}</Text>}
       <Text selectable style={s.message}>{item.passage}</Text>
       <Text style={d.muted}>Checked {checkedTime(item.checked)} · {item.published?'Published '+item.published:'Publication date unknown'}</Text>
       <Text style={d.muted} selectable>{item.url}</Text>

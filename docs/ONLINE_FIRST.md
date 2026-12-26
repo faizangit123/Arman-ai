@@ -2,7 +2,18 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Start with [live Llama 3.3 70B](INTELLIGENCE.md#live-online-intelligence). Trace free account eligibility through a real spoken response and correction. Verify automatic model selection separately. [Search automatically](WEB_RESEARCH.md#automatic-public-research) for changing or uncertain public facts when authorized. Keep offline recovery distinct and never imply a live result from cached data. Prove the ordinary per-turn Llama path with a public non-search question first. Record search-only delivery separately and follow [claim-level verification](WEB_RESEARCH.md#claim-level-verification) for researched answers.
+Start with [live multilingual AI](INTELLIGENCE.md#live-online-intelligence) on the actual phone. The [revision 206 findings](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-206) leave live inference and heard replies open. Evaluate the model on an ordinary spoken question first. Verify [automatic research](WEB_RESEARCH.md#automatic-public-research) separately.
+
+## Provider recovery
+
+| Condition | Next step | Evidence |
+| --- | --- | --- |
+| Authorized Workers Free is available | Check the exact Llama 3.3 70B route, then run an ordinary per-turn question and correction. | Compare requested and returned identities. Separate authorization, inference, app delivery and listener evidence. |
+| Llama cannot serve a trial | Record the precise blocker. Use the existing independently approved OpenRouter free route with a different, non-sensitive public question. Verify zero-cost eligibility, response and speech through the same app. | Record the returned underlying model when available. A router name alone identifies no specific model. Keep the failed trial open. |
+| An ordinary request fails before content | Switch only under existing automatic switching permission, eligible public scope and remaining free allowance. Recheck current turn, cancellation, privacy and cost immediately before dispatch. | One audible response. No request to another service after refusal, cancellation, partial output or a pinned selection. Never forward a prior answer or private history. |
+| No approved free provider or no connected phone | Mark the exact missing resource once. Continue semantic reasoning, source handling, UI and local recovery work. | Label platform, actual generator and transport separately. No simulated success or unapproved billing. |
+
+Use existing secure setup and account checks in MobileEngine, ServiceCheck and the native adapters. Never put keys in chat, Git, screenshots, logs or prompts. Preserve mode and account choices. Repeat the [continuous Hinglish trial](NATURAL_CONVERSATION.md#live-hinglish-conversations) on each available candidate with separate public topics. Compare quality, latency, free eligibility and failure recovery before changing model ranking.
 
 The phone should reach public services directly with the PC off. Keep personal recall local. Treat live retrieval, hosted language inference and external actions as separate decisions. Preserve useful local work during outages and mark stale results clearly.
 

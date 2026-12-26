@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use revision 201 as the reference for the ordinary Llama trial and automatic search choice. Preserve approved V6 layouts and show the actual evidence state on both surfaces. Keep Android listener proof open.
+Use revision 206 as the baseline for attributed definitions and corrections. Keep the approved V6 layouts. Verify the actual online model, the authorized alternative, truthful source states and uninterrupted speech on both surfaces.
 
 Use the opening, a natural conversation, a corrected task and an external checkout as a continuous review. Link each visible state to live task progress and each speaking cue to current audio.
 

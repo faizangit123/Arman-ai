@@ -106,6 +106,29 @@ class WebObservation:
 
     evidence_state: str | None = None
 
+    # Definition links are attached to explicit card labels. Preserve only
+    # publisher and UTC check time; never retain a passage or the URL.
+    definition_cards: dict[str, str] = field(default_factory=dict)
+
+    def definition_links(self):
+        count = {'attributed': 1, 'definition': 2}.get(self.evidence_state)
+        if (not count or len(self.definition_cards) != count or not self.marker or
+                not self.providers or self.unavailable):
+            return 0
+        now = datetime.now(timezone.utc)
+        prior = max(self.previous.values(), default='')
+        groups = set()
+        for site, stamp in self.definition_cards.items():
+            if (self.checked.get(site) != stamp or site not in self.linked or
+                    site not in self.observed_order.values() or stamp <= prior):
+                return 0
+            at = datetime.strptime(stamp, '%Y-%m-%d %H:%M:%S UTC').replace(tzinfo=timezone.utc)
+            if not 0 <= (now-at).total_seconds() < 300:
+                return 0
+            group = publisher(site)
+            groups.add('wikipedia.org' if group == 'kiddle.co' else group)
+        return count if len(groups) == count else 0
+
     def compared_pages(self):
         # A paired research card is inspectable even when a concise
         # answer omits names and times. It cannot establish what was said.
@@ -198,6 +221,8 @@ class WebObservation:
             self.discard()
             return "different"
         states = {'Compared two independent pages':'paired',
+                  'One reference · attributed definition':'attributed',
+                  'Two independent definitions':'definition',
                   'Subject or property not confirmed':'scope',
                   'Sources differ · check both passages':'disagreement',
                   'A current publication date could not be verified':'stale',
@@ -226,6 +251,7 @@ class WebObservation:
         # A clipped heading might be absent. A checked label immediately above
         # a validated URL still binds to that URL, never to another scroll page.
         stamp = host = None
+        definition = False
         for label in labels:
             heading = SOURCE.match(label)
             if heading:
@@ -236,6 +262,9 @@ class WebObservation:
                     return "different"
                 self.observed_order[index] = host
                 stamp = None
+                definition = False
+            if host and not stamp and label == 'Used in the definition':
+                definition = self.evidence_state in ('attributed', 'definition')
             time = re.match(r"Checked (" + STAMP + r")", label)
             if time:
                 try:
@@ -255,6 +284,8 @@ class WebObservation:
                             self.discard()
                             return "different"
                         self.checked[site] = stamp
+                        if definition and site == host:
+                            self.definition_cards[site] = stamp
                 host = stamp = None
             if label.startswith("Open source "):
                 host = stamp = None
@@ -288,7 +319,7 @@ class WebObservation:
         self.last_page = ()
         self.repeated = 0
         for group in (self.citations, self.answer_minutes, self.providers, self.checked,
-                      self.linked, self.observed_order):
+                      self.linked, self.observed_order, self.definition_cards):
             group.clear()
 
     def coverage(self):
@@ -313,6 +344,7 @@ class WebObservation:
                 "matched_checks": self.coverage(), "topic": self.marker,
                 "unavailable": self.unavailable, "entry": entry, "comparison_card": self.comparison(),
                 "matched_answer_times": bool(self.timed_comparison()),
+                "definition_links": self.definition_links(),
                 "research_card": self.evidence_state, "paired_links": self.compared_pages(),
                 "automatic_playback": "unverified", "audible_speech": "unverified"}
 

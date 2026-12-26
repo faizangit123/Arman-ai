@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Revision 201 includes manual Llama selection for ordinary turns and a separate automatic search grant. Rebuild both editions after changes to claim verification. Verify signatures, source attribution, permissions, bundle parity, offline assets and absence of secrets. Record live model and voice proof separately.
+Revision 206 includes attributed definitions, revised source handling and interrupted corrections. Verify both review editions for source parity, permissions, signatures, offline assets and absence of secrets. Record live online access and heard speech independently of packaging.
 
 Exercise the shipped native assets, animation, voice engine and loaded model together. Record actual device playback and PC-off operation independently from emulator signing and package checks.
 

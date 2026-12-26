@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Allow the user to interrupt research or change one detail on the floating companion. Preserve source identity and task version, retire late speech and avoid duplicate lookup on return. A page opened for payment never counts as a completed purchase. Test a spontaneous Hinglish correction and a single attributed result in the floating state. Retire the superseded caption and speech together.
+Keep the corrected topic through a floating handoff. Test natural Hinglish recall, inspectable attribution and a late lookup. Retire obsolete captions and audio together and preserve action approval.
 
 Give the single mascot responsive gaze, idle motion and context-appropriate reactions. Preserve speech and interruption on authorized floating handoffs. Show a payment handoff distinctly from a confirmed purchase.
 

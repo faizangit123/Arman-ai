@@ -43,7 +43,6 @@ export function shareable(text:string){
 }
 function payload(text:string,language:Language,workersModel?:string,previous?:string,planSize?:number){
   const style=language==='hi'?'सहज बोलचाल की हिन्दी में सीधे जवाब दें। वजह पूछी गई हो तो उसका कारण स्पष्ट करें।':
-    language==='mixed'?'Roman Hinglish mein naturally samjhao, seedhe mudde se shuru karo. Hindi sentence structure mein roz ke English words use karo. Latin script only. No literal translation or extra preamble.':
     'Speak natural conversational English.';
   const user=previous?JSON.stringify({previousPublicQuestion:previous,currentQuestion:text}):text;
   const base={
@@ -52,12 +51,18 @@ function payload(text:string,language:Language,workersModel?:string,previous?:st
     model:'openrouter/free',stream:true,stream_options:{include_usage:true},max_tokens:language==='mixed'?176:384,
     provider:{max_price:{prompt:0,completion:0,request:0},data_collection:'deny',zdr:true,require_parameters:true,allow_fallbacks:false},
     messages:[
-      {role:'system',content:[
+      {role:'system',content:language==='mixed'?[
+        'Sirf Roman Hinglish mein jawab do. Hindi bolne ka andaaz rakho, English technical terms ke saath. Latin letters only.',
+        'JSON only: kind, answer. Facts ya baat-cheet ke liye kind conversation, practical suggestion ke liye advice.',
+        'Private, high-stakes, unsafe, live data ya kisi action ke liye kind local aur answer khaali. Kisi kaam ka daava mat karo.',
+        previous?'Pichhle sawaal ka context rakho. Sirf jo badla hai use sudhaaro. Baaki shartein wahi hain.':'',
+        'Answer mein ek ya do chhote sentences. Jo poochha hai uska seedha jawab, wajah ya kaam ka agla step do. Saari sharton, roles aur units ka dhyan rakho. English-only ya Devanagari mat likho.',
+      ].join(' '):[
         style,
         'Return only JSON with kind and answer. Use conversation for facts, explanations, comparisons and dialogue. Use advice only when recommending an action. Use local and an empty answer for unsafe, high-stakes, private or changing facts and requests requiring live data, memory, tools or actions.',
         'One short fact needs only the name or value with units. For why, give one accurate cause. For advice, give a practical step within the restrictions and say why it helps. Never claim a completed action. Avoid restating the question or adding statistics. Stop when answered.',
         previous?'Update only the changed part of the previous question. Resolve pronouns. Keep all unaffected details and exclusions.':'',
-        language==='mixed'?'Pehle result, phir uski wajah apne shabdon mein batao. Kis cheez ka kya asar hai, uska direction, numbers aur units bilkul sahi rakho. Ek ya do chhote sentences.':'Use at most two spoken sentences.',
+        'Use at most two spoken sentences.',
       ].join(' ')},
       {role:'user',content:user},
     ],

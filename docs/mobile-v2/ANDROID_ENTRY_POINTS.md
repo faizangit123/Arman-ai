@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use the same public research decision for speech, typing, chat and the floating companion. Keep settings samples isolated from ordinary web requests. Respect the active turn, grant and mode at dispatch and delivery. Clear stale captions on correction. Recheck every real action after a handoff. From AI Engine verify ordinary per-turn Llama selection, then exercise the distinct automatic public search choice. Neither control implies the other.
+Use AI Engine to check the ordinary Llama path or an independently approved free provider. Test speech, chat and floating entry through the same semantic decision. Keep search and model grants distinct and revocable.
 
 Share one scoped turn and task state across microphone, keyboard, notification, app and floating return. Preserve the original meaning when Android changes focus. Recheck permission and recover a denied microphone or overlay gracefully.
 

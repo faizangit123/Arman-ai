@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Review the approved rig during live Llama inference, automatic retrieval and a corrected Hinglish answer. Check first words, interruption and floating return. Separate simulated event timing from listener observations and actual effects. Check natural pauses in a real Hinglish conversation and reset the speaking pose immediately when the listener interrupts.
+Review the approved rig through live generation, listening, corrected speech and a separate interruption. A silent fallback or generated caption cannot count as an audible conversation.
 
 Test the ribbon, idle movement, touch gaze, expressive speaking and floating transition with real generated audio. Keep animation reusable across unfamiliar phrases and task domains.
 
