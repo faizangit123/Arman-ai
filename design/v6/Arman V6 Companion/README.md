@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Carry the current verified source and spoken answer across a floating handoff. Do not reissue the query on app switch. Retire old results and captions when the person corrects the request. Leave payment in the destination under user control.
+Carry the current verified source and spoken answer across a floating handoff. Do not reissue the query on app switch. Retire old results and captions when the person corrects the request. Leave payment in the destination under user control. Keep source count and confidence consistent with the full app when the user corrects a fact in Hinglish.
 
 Keep the same personality, scoped memories and task in the full app and the floating companion. Preserve continuity through app changes and offer an accessible return when an overlay is unavailable.
 

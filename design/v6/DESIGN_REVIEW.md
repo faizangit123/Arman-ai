@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Review automatic search, a manual recheck, source conflict and offline recovery at narrow widths and large text sizes. Confirm a natural Hinglish reply starts without a Play tap. Check cancellation, permission withdrawal and payment handoff without exposing private information.
+Review automatic search, a manual recheck, source conflict and offline recovery at narrow widths and large text sizes. Confirm a natural Hinglish reply starts without a Play tap. Check cancellation, permission withdrawal and payment handoff without exposing private information. A single cited fact must look different from independent agreement. Review each state with long Hinglish captions on a small display.
 
 Review the entire approved matrix. Compare opening, welcome, voice dock and floating return on real layouts. Inspect duplicate art, missing mascot, clipped controls, playback timing, visible recovery and the evidence behind completion.
 

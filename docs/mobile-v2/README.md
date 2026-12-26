@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Trace [Llama 3.3 70B](../INTELLIGENCE.md#live-online-intelligence) and [automatic public research](../WEB_RESEARCH.md#automatic-public-research) through ordinary Android speech. Assess the actual returned model, evidence and words heard with the PC off. Preserve private tasks, offline recovery and all V6 journeys.
+Trace [Llama 3.3 70B](../INTELLIGENCE.md#live-online-intelligence) and [automatic public research](../WEB_RESEARCH.md#automatic-public-research) through ordinary Android speech. Assess the actual returned model, evidence and words heard with the PC off. Preserve private tasks, offline recovery and all V6 journeys. Compare an ordinary generated Hinglish turn and a researched reply on the same device. Verify the actual producer of each answer.
 
 Keep V6 as the approved Android experience. Carry the same voice-led conversation through supported device actions, evidence review and correction. Older route names do not authorize an older design.
 

@@ -8,16 +8,16 @@ Use the [product vision](GOAL.md#product-vision) as the acceptance target. Follo
 
 Follow [online and local AI](docs/INTELLIGENCE.md#online-and-local-ai). This replaces local-first sequencing. Work across phases when dependencies allow. Deliver [automatic provider and model selection](docs/INTELLIGENCE.md#automatic-provider-and-model-selection) through the ROUTE milestones below. Keep advancing the existing voice, memory and execution phases as the shared path becomes available. Carry unresolved role, constraint and correction issues through the new path. Keep the proven device boundary and fix the isolated replay imports before using disabled controls.
 
-**Highest priority** Deliver ROUTE-24, [live online intelligence](docs/INTELLIGENCE.md#live-online-intelligence), before another round of standalone offline model tuning. Follow the [revision 198 findings](docs/PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-198). Keep the entire V6 scope and the existing milestone IDs.
+**Highest priority** Deliver ROUTE-24, [live online intelligence](docs/INTELLIGENCE.md#live-online-intelligence), before another round of standalone offline model tuning. Follow the [revision 201 findings](docs/PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-201). Keep the entire V6 scope and the existing milestone IDs.
 
 | Order | Work to implement | Evidence to retain |
 | --- | --- | --- |
-| 1. Live Llama 3.3 70B | Use the exact Workers model in an authorized Android sample and model-pinned correction. | Actual returned model, free eligibility, quota, first useful speech, heard correction or precise blocker. |
-| 2. Normal voice | Compare with Gemma through [multilingual trials](docs/INTELLIGENCE.md#multilingual-model-trials). Connect eligible selection to an ordinary spoken turn. | Qualified results and actual selected model with the PC off. Keep other models separately identified. |
-| 3. Factual accuracy | Compare the proposed answer with the active question and independent evidence before delivery. | Count false approvals, lost correct answers, unsupported details, unrelated responses and silence. |
-| 4. Automatic web search | Implement [automatic public research](docs/WEB_RESEARCH.md#automatic-public-research) across the main app and companion. | A fresh question triggers retrieval without a tap. Citation, conflict, refusal, offline and cancellation checks pass. |
-| 5. Natural Hinglish | Generate a grounded spoken explanation, practical advice and a corrected follow-up. | Listener assessment, original meaning, first words, timing and interruption per language. |
-| 6. Complete V6 | Continue remaining features during access waits. Keep actions, permissions and payments independent of prose. | Verify actual receipts, recovery and handoff. Preserve the full board matrix and outstanding requirements. |
+| 1. Live Llama 3.3 70B | Trace the existing [ordinary trial](docs/PHONE_MODEL_CATALOGUE.md#local-200-ordinary-llama-trial) from free eligibility to response and audio. | Exact service and model on sample, ordinary question and correction. Record first speech, cost and blockers. |
+| 2. Real conversation | Run [fresh multi-turn Hinglish](docs/NATURAL_CONVERSATION.md#live-hinglish-conversations) with a changed constraint, implied reference and interruption. | Compare real generated reply, retained meaning, caption, listener comprehension and correction with the PC off. |
+| 3. Useful source verification | Implement [claim-level verification](docs/WEB_RESEARCH.md#claim-level-verification) across extraction, comparison and spoken output. | Accept well-supported stable facts with attribution. Preserve useful partial answers. Test translated paraphrases, opposite directions, conflicting figures and stale dates. |
+| 4. Automatic web research | Verify the separate grant on voice, chat and floating surfaces. | Current queries search without another tap. Check source links and recency, correction, revocation and private or offline turns. |
+| 5. Reliability | Compare fresh true and false pairs against 201 and compare generated answers independently. | Report lost correct replies, admitted errors, no-answer rate, latency and actual fallback. Keep [matched trials](docs/INTELLIGENCE.md#multilingual-model-trials) for automatic ranking. |
+| 6. Complete V6 | Continue independent implementation during live access waits. | Keep safe execution, verified effects, user-controlled payment, approved visuals and the full remaining checklist. |
 
 The following numbers identify scope. The order above governs implementation. Preserve open requirements until each has its own evidence.
 
@@ -46,7 +46,7 @@ The following numbers identify scope. The order above governs implementation. Pr
 | ROUTE-21 | Recover person, object and revised time across a digression and permitted restart. Ensure deletion, ambiguous cases and private sessions do not leak information. |
 | ROUTE-22 | Improve cold planning and partial recovery for concurrent research, reminders, document copies and viewer handoffs. Verify each effect once. |
 | ROUTE-23 | Rebuild both Android editions and verify the current source, physical speech, cancellation, captions, notification recovery and viewer results separately. |
-| ROUTE-24 | Highest priority. Prove [live Llama 3.3 70B](docs/INTELLIGENCE.md#live-online-intelligence), prevent false answers, search automatically and deliver natural Hinglish. Preserve strict execution and follow the [resume record](ASTRA_CHECKLIST.md#resume-record). |
+| ROUTE-24 | Highest priority. Verify [live Llama 3.3 70B](docs/INTELLIGENCE.md#live-online-intelligence), remove excessive source rejection and demonstrate unscripted Hinglish follow-ups on Android. Follow the [resume record](ASTRA_CHECKLIST.md#resume-record). |
 | ROUTE-25 | Interpret exclusions and negation across languages. Reject a prohibited recommendation expressed differently and keep a useful alternative that mentions the restriction. |
 | ROUTE-26 | Produce practical, natural Roman Hinglish after ambiguous routing. Check meaning, fluency, constraints and delivery separately from caption count. |
 | ROUTE-27 | Recover the intended person, object and corrected date after indirect references and digressions. Verify ambiguity, deletion and permitted restart. |

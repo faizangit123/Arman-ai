@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Listen for a concise answer grounded in current evidence. Keep names, units and negation intact when changing language. Check first useful words, caption timing, interruption and natural Roman Hinglish. Do not read URLs or internal assessment text aloud.
+Listen for a concise answer grounded in current evidence. Keep names, units and negation intact when changing language. Check first useful words, caption timing, interruption and natural Roman Hinglish. Do not read URLs or internal assessment text aloud. Assess a real unscripted Hinglish exchange by ear. Listen for natural word order when the cited source is in English.
 
 Conversation should continue without typing. Start approved speech and captions together, track the spoken range, interrupt without overlapping voices and resume the updated thought only once.
 

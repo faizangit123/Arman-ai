@@ -6,6 +6,8 @@ export const workerModels=[gemma,llama70] as const;
 export type WorkerModel=typeof workerModels[number];
 export const workerModelGrant='inference.workers.multilingual.v1';
 export const modelTitle=(model:WorkerModel)=>model===llama70?'Llama 3.3 70B':'Gemma 4';
+export const reviewedLlamaKey='inference.workers.manualReview.v1';
+export const webGrantKey='research.public.automatic.v1';
 export const workersKey='inference.workers.auth.v1';
 export const workersMode='workers-public-v1',workersReview='workers-review-v1';
 export const bothMode='free-both-switch-v1';

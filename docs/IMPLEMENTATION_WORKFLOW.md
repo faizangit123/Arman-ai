@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Begin with the [revision 198 evidence](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-198). Trace real Llama access on Android. While access or builds are pending, implement [automatic research](WEB_RESEARCH.md#automatic-public-research), factual checks and natural Hinglish delivery together. Test once per material change with fresh cases. Keep live, local and simulated results separate and advance the full V6 backlog.
+Start with [revision 201 evidence](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-201) and the ordinary Llama trial. If live access is missing, implement [claim-level verification](WEB_RESEARCH.md#claim-level-verification) and [real Hinglish conversation checks](NATURAL_CONVERSATION.md#live-hinglish-conversations) in one production batch. Keep working through slow builds. Separate generated, replayed and heard results.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Use the [delivery plan](../PLAN.md#next-android-delivery). Start from the first missing production link. Do not repeat a benchmark without a changed implementation or a specific new question. While a job runs, implement the next independent task or V6 surface.
 

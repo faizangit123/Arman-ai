@@ -800,3 +800,35 @@ test('App transcript source confirmation rechecks ownership after voice setup be
     assert.equal(server.requests.length,1);
   }
 });
+
+test('reviewing an ordinary Workers turn can pin a model without changing automatic ranking',async()=>{
+  const {llama70,reviewedLlamaKey,webGrantKey}=await import('../intelligence/routes.ts');
+  const a=dual(workersReview);
+  a.storage.set(reviewedLlamaKey,workersReview);
+  assert.equal(await a.bridge.researchLease(),undefined);
+  a.native.workersModelEligibility=async(id,account,key,m)=>m===llama70?200:424;
+  a.native.workersGeneration=async(id,account,key,body)=>{
+    const data=JSON.parse(body);
+    a.workers.push(data.model);
+    return a.reply(id,'Warm air is less dense than its surroundings.','normal',data.model);
+  };
+  assert.equal(await a.ask(),undefined);
+  assert.deepEqual(a.workers,[]);
+  a.approve();
+  const turn=await a.ask();
+  assert.equal(turn?.model,llama70);
+  assert.deepEqual(a.workers,[llama70]);
+  a.storage.set(webGrantKey,workersReview);
+  const grant=await a.bridge.researchLease();
+  assert.ok(await grant.confirm());
+  a.storage.delete(webGrantKey);
+  assert.equal(await grant.confirm(),false);
+  a.bridge.revokeOnline();
+  assert.equal(grant.current(),false);
+  a.storage.set('inference.mode',workersMode);
+  assert.equal((await a.ask())?.model,gemma);
+  assert.equal(a.requests.length,0);
+  a.storage.set('inference.mode','phone');
+  a.storage.set(webGrantKey,'phone');
+  assert.equal(await a.bridge.researchLease(),undefined);
+});

@@ -85,6 +85,7 @@ export const session=(mode=free.automaticMode,storage=new Map(),listenerReviews=
   }
   if(frozen)ports['./freeOnline']=module(compile('intelligence/freeOnline'));
   if(control)ports['./freeOnline']=module(control.free);
+  if(control?.evidence)ports['./intelligence/publicEvidence']=module(control.evidence);
   ports['../onDevice']=module(control?.review??review);
   const bridge=module(control?.bridge??delivery);
   const ask=(text='Why does warm air rise?',language='en',signal=new AbortController().signal,previous)=>

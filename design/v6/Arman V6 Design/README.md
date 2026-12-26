@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Show the exact Llama 3.3 70B trial separately from qualified automatic selection. Keep public web permission distinct. Make sources accessible without forcing a tap to get a spoken answer. Preserve responsive bilingual layouts and the approved V6 mascot.
+Show the exact Llama 3.3 70B trial separately from qualified automatic selection. Keep public web permission distinct. Make sources accessible without forcing a tap to get a spoken answer. Preserve responsive bilingual layouts and the approved V6 mascot. Identify manual Llama selection and automatic search as independent choices. Keep the source link inspectable without blocking spoken follow-ups.
 
 Keep the approved composition fluid from small phones to tablets and landscape. Test long bilingual replies, the keyboard, large type, permission sheets and reduced motion without obscuring the mascot or controls.
 

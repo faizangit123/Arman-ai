@@ -1,10 +1,12 @@
+import {causalOrder,conversionRequest,effect} from './intelligence/publicEvidence.ts';
+import {shareable} from './intelligence/freeOnline.ts';
 import {readWindow} from './readWindow.ts';
 import {normalizeRequest} from './searchReview.ts';
 import {deviceIntent} from './deviceIntent.ts';
 import {sourceAction,type SourceAction} from './research.ts';
 import {compareSchedule,scheduleIntent,scheduleLine} from './hoursEvidence.ts';
 
-export type WebQuery={terms:string;mixed:boolean;definition?:boolean;mechanism?:boolean};
+export type WebQuery={terms:string;verification?:'current'|'explanation'|'fact';mixed:boolean;definition?:boolean;mechanism?:boolean};
 export type Evidence={site:string;url:string;title:string;passage:string;published?:string;checked:number};
 export type SourceDispatch={url:string;checked:number;accepted:number;companion:'requested'|'visible'|'in-app'};
 export type WebReport={dispatch?:SourceDispatch;query:WebQuery;items:Evidence[];selected:number;status:string[];cached?:boolean;focusUrl?:string};
@@ -48,6 +50,55 @@ export function publicSourceQuery(question:string|undefined){
   const turn=webTurn(question);
   if(turn?.kind!=='lookup'||!permitted(turn.query.terms))return;
   return turn.query;
+}
+
+// Only compress the current user question. A proposal, model answer,
+// private listener history or page text is never a discovery argument.
+export function explicitlyRequestedSearch(text:string){
+  return /^(?:please\s+)?(?:verify|search|research|look up|check online|browse|find sources|web search)\b|\b(?:online|web|internet)\s+(?:search|check|dekho|khojo)\b|ऑनलाइन खोज|वेब पर/iu.test(text);
+}
+export function automaticQuery(text:string,last?:WebReport|null,disputed=false,now=Date.now()):WebQuery|undefined{
+  const clean=text.normalize('NFKC').trim();
+  if(!permitted(clean)||!shareable(clean)||/["“”‘’«»]|(?:^|\s)'[^']+'|\b(?:translate|translation|paraphrase|rewrite|offline|privately|without (?:a )?search|do not (?:look|check|browse)|no (?:search|internet|web)|mat (?:dekh|khoj)\w*)\b|अनुवाद|ऑफलाइन|मत खोज/iu.test(clean))return;
+  const prior=last?.query.verification&&last.items.length&&!staleWeb(last,now)&&
+    last.items.every(item=>now-item.checked<180000)?last:undefined;
+  if(!prior&&/^(?:actually|instead|i meant|nahi|नहीं)[ ,]+/iu.test(clean))return;
+  if(!prior&&/\b(?:it|its|them|that one|the same|there|uska|iska)\b|इसका|उसका/iu.test(clean))return;
+  let turn=webTurn(clean,prior);
+  const revision=prior&&/^(?:actually|instead|i meant|nahi|नहीं)[ ,]+(.{2,60})[?।.]?$/iu.exec(clean);
+  if(revision&&(!turn||turn.kind==='lookup'&&!changingTopic(turn.query.terms)&&!turn.query.definition)){
+    // A location-only replacement needs one unambiguous original
+    // property. Drop the old place, never append both locations.
+    const properties=keywords(prior.query.terms).filter(t=>changingTopic(t)&&
+      !/^(?:today|latest|current|now|live|aaj|abhi|आज|अभी)$/iu.test(t));
+    const replacement=revision[1].replace(/[?।.]$/u,'').trim().toLowerCase();
+    if(!permitted(replacement)||!/^[\p{L}\p{M} -]+$/u.test(replacement))return;
+    const before=prior.query.terms;
+    const place=/^(.+\s(?:in|at|near)\s)([\p{L}\p{M} -]+?)(\s(?:today|now|tomorrow))?$/iu.exec(before);
+    const next=replacement.replace(/^(?:in|at|near)\s+/iu,'');
+    if(!next||/\b(?:and|or|for|with|aur)\b/iu.test(next))return;
+    if(place&&!/\b(?:in|at|near|for|and|or|with)\b/iu.test(place[2])&&
+        !changingTopic(place[2])&&!changingTopic(next)){
+      turn={kind:'lookup',query:{terms:place[1]+next+(place[3]??''),mixed:prior.query.mixed}};
+    }else{
+      if(properties.length!==1||keywords(before).length!==2||changingTopic(next))return;
+      turn={kind:'lookup',query:{terms:next+' '+properties[0],mixed:prior.query.mixed}};
+    }
+  }
+  if(turn?.kind!=='lookup'||conversionRequest(clean))return;
+  const terms=turn.query.terms.replace(/^(?:verify|check|compare)\s+/iu,'').replace(/\s+/g,' ').trim();
+  if(!permitted(terms)||!shareable(terms)||terms===clean.toLowerCase()||!keywords(terms).length)return;
+  const current=changingTopic(terms)||changingTopic(clean);
+  const explicit=/^(?:compare|verify|research|look up|check whether|search)\s/iu.test(clean);
+  const explanation=/^(?:why|how (?:does|do|is|are|did))\s|\b(?:kyun|kyu|kaise)\b|क्यों|कैसे/iu.test(clean);
+  // Simple local reference lookups are checked against the offline
+  // reference first. Only a dispute needs a second source.
+  if(!current&&!disputed&&!explicit&&/\b(?:capital|currency code|iso 4217|rajdhani)\b|राजधानी/iu.test(clean))return;
+  if(!current&&!explicit&&!disputed&&!explanation&&!turn.query.definition&&
+     !/^(?:which|who|when|where|how many|how much|what)\s|\b(?:kitn\w*|kaun|kab)\b|कितन|कौन|कब/iu.test(clean))return;
+  if(!explicit&&!current&&!disputed&&/^(?:how (?:can|should|to)|what should|can |could |should )/iu.test(clean))return;
+  return {...turn.query,terms,definition:current?undefined:turn.query.definition,
+    verification:current?'current':explanation?'explanation':'fact'};
 }
 
 export function webTurn(input:string,last?:WebReport|null,checking=false):WebTurn|undefined{
@@ -194,9 +245,19 @@ export async function readEvidence(link:Candidate,query:WebQuery|string[],read:W
       const verb=/\b(?:is|are|means|refers to|describes|determines|occur(?:s)?|happens?|takes? place|forms?|involves?|consists? of|causes?)\b|है/i.exec(text);
       const subject=verb?text.slice(0,verb.index).trim():'';
       const base=words(subject.replace(/^(?:in [^,]{1,30},\s*)?(?:the |an? )?/i,'').replace(/,.*$/, ''));
-      const defines=verb&&verb.index<90&&hits(subject,keys)===keys.length&&
+      // Keep the noun phrase exact. An acronym in parentheses is
+      // not a new subject. Only admit inverse definitions when the
+      // complement after the naming predicate is the entire topic.
+      const exactTopic=(candidate:string)=>{
+        const noun=words(candidate.trim().replace(/^(?:the|an|a)\s+/iu,'').replace(/\s+\([A-Z]{2,9}\)$/u,''));
+        return noun.length===keys.length&&noun.every((token,i)=>token===keys[i]);
+      };
+      const inverse=/^(.{18,220}?)\s+(?:is|are)\s+(?:known as|called|termed|defined as)\s+(.{2,85})$/iu.exec(text);
+      const acronym=verb&&/\s+\([A-Z]{2,9}\)$/u.test(subject)&&exactTopic(subject);
+      const named=!!inverse&&exactTopic(inverse[2])&&!/[?]|(?:^|\s)(?:never|not|sometimes|incorrectly|wrongly)\s/iu.test(inverse[1]);
+      const defines=named||acronym||verb&&verb.index<90&&hits(subject,keys)===keys.length&&
         base.length===keys.length&&!/[?:]|['’]s\b/.test(subject)&&!/\b(?:what|why|how|which)\b/i.test(subject);
-      const explanatory=defines&&/^(?:(?:is|are) (?:an? |the |when |used |defined )|occur(?:s)? when|happens? when|refers to|means)/i.test(text.slice(verb.index));
+      const explanatory=named||defines&&verb&&/^(?:(?:is|are) (?:an? |the |when |used |defined )|occur(?:s)? when|happens? when|refers to|means)/i.test(text.slice(verb.index));
       if(definition&&(!defines||/\b(?:will|upcoming|next|yesterday|tomorrow|today|last week)\b/i.test(text)))continue;
       if(/^(?:but|however|and|therefore|this|that|these|they|it|also|then|thus|he|she|the next)\b/i.test(text))continue;
       // A reference to the subject alone cannot explain a process.
@@ -213,6 +274,7 @@ export async function readEvidence(link:Candidate,query:WebQuery|string[],read:W
 
 export function failure(code?:string){
   switch(code){
+    case 'POLICY':return 'site policy';
     case 'HTTP_429':return 'quota reached';
     case 'HTTP_401':return 'sign-in required';
     case 'HTTP_403':case 'HTTP_451':return 'access denied';
@@ -251,6 +313,9 @@ export async function discover(request:WebQuery,fetch:WebRead,signal:AbortSignal
   const keys=keywords(subject);
   const items:Evidence[]=[],status:string[]=[];
   const seen=new Set<string>(),sites=new Set<string>();
+  // A refinement must not retry another URL at a publisher that
+  // declined access. Scope this exclusion to this discovery window.
+  const denied=new Set<string>(),visited=new Set<string>();
   const report:WebReport={query,items,status,selected:0};
   if(!permitted(query.terms)||!keys.length)return report;
   const before=sameResearch(previous?.query,query)?previous:null;
@@ -277,6 +342,9 @@ export async function discover(request:WebQuery,fetch:WebRead,signal:AbortSignal
       continue;
     }
     const batch:Candidate[]=[];
+    // Give new publishers first use of the remaining read budget.
+    // Retain the ranking within each group and the exact refresh target.
+    links.sort((a,b)=>Number(visited.has(a.group))-Number(visited.has(b.group)));
     if(needFocus())links.sort((a,b)=>Number(b.url===focus)-Number(a.url===focus));
     // Reserve at least two of the seven page requests for refinement
     // after two providers return weak candidates. No extra calls.
@@ -285,8 +353,8 @@ export async function discover(request:WebQuery,fetch:WebRead,signal:AbortSignal
       if(signal.aborted||!limit||batch.length>=cap)break;
       if(items.length>=2&&link.url!==focus)continue;
       if(needFocus()&&link.group===focusGroup&&link.url!==focus)continue;
-      if(seen.has(link.url)||sites.has(link.group)||batch.some(r=>r.group===link.group))continue;
-      seen.add(link.url);batch.push(link);limit--;
+      if(denied.has(link.group)||seen.has(link.url)||sites.has(link.group)||batch.some(r=>r.group===link.group))continue;
+      seen.add(link.url);visited.add(link.group);batch.push(link);limit--;
     }
     const pages=await Promise.all(batch.map(async link=>{
       try{
@@ -297,6 +365,8 @@ export async function discover(request:WebQuery,fetch:WebRead,signal:AbortSignal
     if(signal.aborted)break;
     for(const {item,reason,link} of pages){
       if(!item){
+        if(['site policy','access denied','sign-in required','payment required','quota reached'].includes(reason))
+          denied.add(link.group);
         status.push(link.site+' · '+reason);
         if(reason==='offline')status.push('offline');
       }else if(item.url===focus){
@@ -377,6 +447,50 @@ export function pageComparison(report:WebReport,index=report.selected,now=Date.n
     left.unit!==right.unit?'units differ':left.value===right.value?'same figure':'figures differ';
   return {relation,first:a,second:b,left:left?.raw,right:right?.raw,shared,schedule,currentUnverified} as const;
 }
+// A title or equal number alone never corroborates an answer. Keep
+// the precise page sentence as the evidence boundary for one response.
+export function corroborate(report:WebReport,now=Date.now()){
+  const pair=pageComparison(report,report.selected,now);
+  if(!pair||!report.query.verification)return {state:'insufficient'} as const;
+  const {first:a,second:b}=pair;
+  const terms=keywords(report.query.terms).filter(t=>!/^(?:many|much|work|works|effect|affect|par|mein|kaisa|kya|hai|hain|karta|hota|hoti|raha|hote|kis|liye|पर|में|का|की|से|को|के)$/iu.test(t));
+  if(!terms.length||!permitted(report.query.terms))return {state:'scope'} as const;
+  const rows=[a,b];
+  if(rows.some(r=>unsafe.test(r.passage)||!r.passage||hits(r.passage,terms)!==terms.length||
+      !publicLink(r.url)||publicLink(r.url)?.url!==r.url))return {state:'scope'} as const;
+  if(report.query.verification==='current'&&rows.some(r=>{
+    const at=r.published&&Date.parse(r.published);
+    return !at||at>now||now-at>=86400000||now-r.checked>=300000;
+  }))return {state:'date'} as const;
+  const [left,right]=rows.map(r=>effect(r.passage));
+  if(left!==right||left==='multiple'||pair.relation!=='scope unverified'&&pair.relation!=='same figure'&&pair.relation!=='same posted hours')
+    return {state:'conflict'} as const;
+  if(pair.relation==='scope unverified'&&(!pair.shared||quantityTokens(a.passage)!==quantityTokens(b.passage)))
+    return {state:'insufficient'} as const;
+  // Never infer present availability, final prices or permissions
+  // from the fact that two pages contain an identical figure.
+  if(report.query.verification==='current'&&pair.relation!=='same figure'&&pair.relation!=='same posted hours')
+    return {state:'insufficient'} as const;
+  const shared=pair.shared;
+  if(!pair.left&&!shared)return {state:'insufficient'} as const;
+  const roles=causalOrder(a.passage,terms);
+  if(roles!==causalOrder(b.passage,terms))return {state:'conflict'} as const;
+  if(report.query.verification==='explanation'&&!roles&&!pair.left&&shared&&!shared.includes(' ')&&left==='unknown')
+    return {state:'insufficient'} as const;
+  // Do not silently ignore a third independent disagreement.
+  if(report.items.length>2){
+    for(const extra of report.items){
+      if(extra===a||extra===b||hits(extra.passage,terms)!==terms.length)continue;
+      if(effect(extra.passage)!==left||negation(extra.passage)!==negation(a.passage)||
+        causalOrder(extra.passage,terms)!==roles||
+        measurement(extra.passage)?.unit!==measurement(a.passage)?.unit||
+        measurement(extra.passage)?.value!==measurement(a.passage)?.value)return {state:'conflict'} as const;
+    }
+  }
+  return {state:'supported',first:a,second:b,subject:terms,anchor:pair.left??shared!,
+    direction:left,roles,negative:negation(a.passage),checked:Math.min(a.checked,b.checked)} as const;
+}
+
 function sharedSubject(a:Evidence,b:Evidence,terms:string){
   const common=keywords(a.passage).filter(k=>k.length>=4&&!hits(terms,[k])&&hits(b.passage,[k])&&
     !/^(?:that|this|which|these|have|their|they|also|when|than|into|more|most|been|some|other|such|where|only|both|there|were|about|occur|occurs|happen|happens|means|refers|takes|place|called|often|sometimes|usually|through|during|between|because|across|defined|known|including|around|over|many|while)$/.test(k));

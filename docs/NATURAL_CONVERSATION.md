@@ -2,6 +2,18 @@
 
 Use [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection) to prove [live Llama 3.3 70B](INTELLIGENCE.md#live-online-intelligence). For unfamiliar or changing facts, [check public sources automatically](WEB_RESEARCH.md#automatic-public-research) under existing permission before speaking. Preserve verified meaning in everyday Roman Hinglish. Judge causal accuracy, register, corrections and actual pronunciation separately. Reject invented explanations and unrequested English switches without suppressing good short answers. Keep expected responses out of production prompts.
 
+## Live Hinglish conversations
+
+Start in [the ordinary Llama trial](PHONE_MODEL_CATALOGUE.md#local-200-ordinary-llama-trial) after authorized setup. Use public, invented situations and unfamiliar topics. Ask the next question in response to what Arman actually said. Vary wording each run and leave the expected reply out of the prompt. A transcript replay can measure filtering only.
+
+1. Start with an everyday decision in Roman Hinglish that needs no web access. Give two constraints, ask why, correct one constraint and refer back indirectly. Check what changed and what stayed fixed.
+2. Ask for a short explanation in natural mixed speech. Switch between English and Hindi mid-thought. Ask for simpler wording and interrupt an answer. Check the cause, effect, units, names and exclusions. Listen for a concise, conversational reply without forced translation or a repeated greeting.
+3. In a separate authorized session ask a current public question without saying “search”. Change the location or date during lookup. Check the latest answer, visible citations, source confidence and the floating companion. Identify whether research, a local engine or the actual online model produced each part.
+
+Compare fresh model output, accepted text, caption and audible delivery per turn. Keep privacy-safe aggregate results on D. Record the actual service and model, first useful speech latency, relevance, fluency, context retention, correction, interruption, pronunciation and any filter loss. Have a fluent listener judge the heard exchange. Count silence and fallbacks. Never substitute an automated pass for a listener score.
+
+When phone or account access is unavailable, keep that trial open. Run a fresh permitted local model conversation if available, label it separately and continue fixing actual generation, retrieval and delivery defects. Preserve permission boundaries and do not retain private speech.
+
 ## Voice-first execution
 
 Follow the [product vision](../GOAL.md#product-vision) and [delivery plan](../PLAN.md#next-android-delivery) through REAL-91–96. When a speaker sounds overwhelmed, respond naturally and ask only what is needed. Use permitted context to suggest useful help. Never invent a commitment or interpret a feeling as permission to act. Keep the speaker’s role, chosen language and task intact when they interrupt or change their mind. Measure microphone to speech delivery.

@@ -1,7 +1,7 @@
 import {Alert,AppState,DeviceEventEmitter,NativeModules} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import {automaticMode,freeMode,keySlot,proposeOnline,checkOnline,reviewGrantKey,type Provider,type ReviewPort,type CheckStop,validProviderKey,shareable,type OnlineInput,type RouteState,type Usage} from './freeOnline';
-import {workersChoice,workerModels,workerModelGrant,modelTitle,type WorkerModel,permittedService,publicChecks,publicCorrections,bothMode,contextKey,planningKey,gemma,models,publicMemory,rankProviders,readWorkers,titles,workersKey,workersMode,workersReview,type Candidate,type Service} from './routes';
+import {llama70,reviewedLlamaKey,webGrantKey,workersChoice,workerModels,workerModelGrant,modelTitle,type WorkerModel,permittedService,publicChecks,publicCorrections,bothMode,contextKey,planningKey,gemma,models,publicMemory,rankProviders,readWorkers,titles,workersKey,workersMode,workersReview,type Candidate,type Service} from './routes';
 import {listenerReviews} from './reviewed';
 import {reviewPublicProse,type ProseCheck} from '../onDevice';
 
@@ -93,6 +93,24 @@ function pause(service:Service,seconds=60){
 // One logical owner across metadata probes and both transport attempts.
 // Probes carry no utterance. A second request can only use the original
 // authorized user input, never a first provider's answer or history.
+// A distinct, revocable Android search grant. Never inferred from
+// model consent, a service sample or a previous Search once action.
+export type ResearchLease={current:()=>boolean;confirm:()=>Promise<boolean>};
+export async function researchLease():Promise<ResearchLease|undefined>{
+  const owner=revision,start=performance.now();
+  const current=()=>owner===revision&&AppState.currentState==='active'&&performance.now()-start<45000;
+  try{
+    const mode=await SecureStore.getItemAsync('inference.mode');
+    if(!mode||!current()||!permittedService(mode,'workers')&&!permittedService(mode,'openrouter'))return;
+    const confirm=async()=>{
+      try{return current()&&await SecureStore.getItemAsync(webGrantKey)===mode&&current()&&
+        await SecureStore.getItemAsync('inference.mode')===mode&&current();}
+      catch{return false;}
+    };
+    if(await confirm()&&current())return {current,confirm};
+  }catch{/* Missing or unreadable permission keeps the request on the phone. */}
+}
+
 export async function onlineConversation(input:OnlineInput){
   return requestOnline(input);
 }
@@ -206,7 +224,11 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
     const task=context?'followup':input.task??'conversation';
     const enabled=!test&&services.includes('workers')&&await SecureStore.getItemAsync(workerModelGrant)===mode;
     if(!valid())return;
-    const worker=requested??(enabled?workersChoice(task,language,Date.now(),listenerReviews,8500):gemma);
+    // Explicit model selection only in the per-turn review mode.
+    // The sample and the automatic release ranking remain independent.
+    const manual=!test&&!planSize&&mode===workersReview&&await SecureStore.getItemAsync(reviewedLlamaKey)===mode;
+    if(!valid())return;
+    const worker=requested??(manual?llama70:enabled?workersChoice(task,language,Date.now(),listenerReviews,8500):gemma);
     requestedWorker=worker;
     const identity=(s:Service)=>s==='workers'?worker:models.openrouter;
     const group=(s:Service)=>[s,identity(s),task,language].join('/');
@@ -301,7 +323,7 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
           if(checking&&(!allowCheck||attempt.reviewRequestMs!==undefined||
              !review&&await SecureStore.getItemAsync(reviewGrantKey)!==mode))return {code:0};
           if(!active()||child.aborted)return {code:0};
-          if(!test&&service==='workers'&&worker!==gemma&&await SecureStore.getItemAsync(workerModelGrant)!==mode)return {code:0};
+          if(!test&&service==='workers'&&worker!==gemma&&await SecureStore.getItemAsync(manual?reviewedLlamaKey:workerModelGrant)!==mode)return {code:0};
           if(await SecureStore.getItemAsync('inference.mode')!==mode||!active()||child.aborted)return {code:0};
         // Promise results and native events may reach JS on separate
         // queues. A successful status does not prove the last chunk

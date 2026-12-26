@@ -26,6 +26,26 @@ def frame(site="second.example", checked=SECOND):
 
 
 class TestEvidence(unittest.TestCase):
+    def test_paired_cards_are_not_automatic_speech_or_proof_of_an_answer(self):
+        report = WebObservation('rain shadows')
+        labels = frame()
+        labels[1:2] = ['Compared two independent pages','scope unverified',
+                       'first.example · '+FIRST,'second.example · '+SECOND]
+        report.see(labels)
+        self.assertTrue(report.compared_pages())
+        self.assertFalse(report.ready())
+        self.assertFalse(report.report()['matched_answer_times'])
+        self.assertEqual(report.report()['automatic_playback'],'unverified')
+        report.see(['Stop checking sources'])
+        self.assertFalse(report.compared_pages())
+        self.assertIsNone(report.report()['research_card'])
+        for variant in [labels[:-1],labels[:5]+labels[8:],
+                        labels[:1]+['Sources differ · check both passages']+labels[2:],
+                        [s.replace('second.example','also.first.example') for s in labels]]:
+            current = WebObservation('rain shadows')
+            current.see(variant)
+            self.assertFalse(current.compared_pages())
+
     def test_process_question_cannot_reuse_a_definition_screen(self):
         observation = WebObservation('rain shadows', mechanism=True)
         labels = frame()

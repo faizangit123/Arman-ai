@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Run permitted public lookups concurrently with independent private tasks. Bind each query, result and spoken correction to its task and version. Cancel superseded work and never let a late result overwrite a correction. Preserve independent drafts and receipts. Prevent duplicate action, lookup and speech during restart or floating return.
+Run permitted public lookups concurrently with independent private tasks. Bind each query, result and spoken correction to its task and version. Cancel superseded work and never let a late result overwrite a correction. Preserve independent drafts and receipts. Prevent duplicate action, lookup and speech during restart or floating return. A location correction should replace the affected lookup while an independent reminder draft keeps its subject and time. Check that late research cannot interrupt a newer reply.
 
 Exercise a flight comparison, a presentation edit, an authorized message and a price lookup together. Change only the flight time by voice. Verify bounded concurrency, independent receipts, interruption, restart and an accurate spoken summary.
 

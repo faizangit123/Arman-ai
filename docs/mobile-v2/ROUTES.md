@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Separate provider access from public search permission. Route eligible claims to automatic research before speech. Track returned model, current query, source identity, correction and cancellation. Keep manual checks available. Never replay a tool or broaden consent when a source fails.
+Separate provider access from public search permission. Route eligible claims to automatic research before speech. Track returned model, current query, source identity, correction and cancellation. Keep manual checks available. Never replay a tool or broaden consent when a source fails. Keep one attributed source, independent agreement, partial support and conflict distinct across route changes.
 
 Use one model-led interpretation for ordinary speech, memory, live research and work. Keep read-only personal context separate from external operations. Route a task change to its existing owner and preserve other active tasks.
 

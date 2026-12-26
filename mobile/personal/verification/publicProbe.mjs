@@ -2,7 +2,7 @@
 import {createHash} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {webTurn,discover,publicLink,pageComparison,staleWeb} from '../webResearch.ts';
+import {automaticQuery,corroborate,readEvidence,webTurn,discover,publicLink,pageComparison,staleWeb} from '../webResearch.ts';
 if(process.argv[2]!=='--public-only')throw Error('Explicit public-only probe required');
 const transport=fileURLToPath(new URL('./public_transport.py',import.meta.url));
 const attempts=[];
@@ -21,24 +21,44 @@ const reader=phase=>async(kind,value)=>{
     job.on('error',reject);
     job.once('close',()=>{try{resolve(JSON.parse(out));}catch{reject(Error('No usable response'));}});
   });
-  attempts.push({phase,provider:kind==='page'?publicLink(value).site:kind,
+  // Reuse an already-permitted response in memory. A looser diagnostic
+  // is never passed to discover(), published or counted as a bound page.
+  let scope;
+  if(automatic&&kind==='page'&&response.lines?.length){
+    const link=publicLink(value);
+    const read=async()=>response;
+    const exact=await readEvidence(link,query,read);
+    const loose=!exact&&(query.definition||query.mechanism)&&
+      await readEvidence(link,{terms:query.terms,mixed:query.mixed},read);
+    scope=exact?'eligible':loose?'missing requested relation':'insufficient topic or safe passage';
+  }
+  attempts.push({phase,scope,provider:kind==='page'?publicLink(value).site:kind,
     ...(kind==='page'?{urlHash:digest(value),lines:response.lines?.length}:{terms:value}),
     elapsedMs:Math.round(performance.now()-started),checked:response.checked,code:response.code});
   if(response.code)throw Object.assign(Error('Unavailable'),{code:response.code});
   return response;
 };
-const topics=['What is continental drift?','How does photosynthesis work?','Photosynthesis kya hai?','What is a sundial?'];
+const topics=['What is continental drift?','How does photosynthesis work?','Photosynthesis kya hai?','What is a sundial?','What is geothermal energy?','Solar eclipse kya hai?','What is wind energy?','What is origami?'];
 const topic=topics[Number(process.argv[3]??0)];
 const turn=topic&&webTurn(topic);
 if(turn?.kind!=='lookup')throw Error('No authorized public lookup');
-const query=turn.query;
+const automatic=process.argv[4]==='--automatic';
+const query=automatic?automaticQuery(topic):turn.query;
+if(!query||!query.terms||automatic&&query.terms===topic)throw Error('No scoped search terms');
 const first=await discover(query,reader('first'),new AbortController().signal);
 const pair=pageComparison(first);
 const output={context:'workstation only',attempts,status:first.status,sites:first.items.map(item=>item.site),
   boundPages:first.items.filter(item=>bound(item,'first')).length,
   relation:pair&&bound(pair.first,'first')&&bound(pair.second,'first')&&!staleWeb(first)?pair.relation:undefined,
   speech:'unverified',android:'unverified'};
-if(output.relation&&pair){
+if(automatic){
+  const evidence=corroborate(first);
+  output.verification=evidence.state;
+  output.queryClass=query.verification;
+  if(evidence.state==='supported'&&(!bound(evidence.first,'first')||!bound(evidence.second,'first')))
+    throw Error('Unbound pages');
+}
+if(!automatic&&output.relation&&pair){
   first.selected=first.items.indexOf(pair.second);
   first.focusUrl=pair.second.url;
   await new Promise(resolve=>setTimeout(resolve,3500));

@@ -19,7 +19,7 @@ import {briefingField,readTools,briefingReads,requestedReads,explicitBriefing} f
 import {coordinate,missionExpired,restoreMission,reviseMission,missionCorrection} from './mission.ts';
 import {tripObservations} from './tripObservations.ts';
 import {planFacts,phoneClock,recentClock,checkedReply,replyPrompt} from './semanticReply.ts';
-import {permitted as publicTerms,webTurn,pageComparison,staleWeb,publicLink,sourceDispatch,keywords,readEvidence,restoreWeb,sameResearch} from './webResearch.ts';
+import {explicitlyRequestedSearch,automaticQuery,corroborate,permitted as publicTerms,webTurn,pageComparison,staleWeb,publicLink,sourceDispatch,keywords,readEvidence,restoreWeb,sameResearch} from './webResearch.ts';
 import {speechExpiry,remainingReply} from './replyDelivery.ts';
 
 const source=readFileSync(new URL('./App.tsx',import.meta.url),'utf8');
@@ -46,7 +46,7 @@ function conversation(){
     reminderDraft:ref(null),blockedPhone:ref(null),awaitingContact:ref(null),checkingMessage:false,shownRoutine:ref(null),
     shownMeetings:ref(null),offerRef:ref(null),temporary:false,photoUri:null,pickPhoto:false,searchRef:ref(null),
     planning:false,speaking:false,generation:ref(null),approvedText:ref(''),approvedUntil:ref(Infinity),
-    missionExpired,missionCorrection,coordinate,tripObservations,planFacts,phoneClock,webTurn,sameResearch,clearTimeout,setTimeout,AbortController,
+    missionExpired,missionCorrection,coordinate,tripObservations,planFacts,phoneClock,webTurn,sameResearch,explicitlyRequestedSearch,automaticQuery,corroborate,researchLease:async()=>undefined,clearTimeout,setTimeout,AbortController,
     handoffSequence:ref(0),turnLanguage:ref('en'),missionRef:ref(initial),productRef:ref(),workspaceSession:{},
     webRef:ref(null),webRun:ref(null),event:ref({}),silenceReply:ref(false),AppState:{currentState:'active'},
     setPlanning:noop,setTaskPose:noop,setStep:noop,stopWebMonitor:noop,selectTurnVoice:noop,
@@ -66,6 +66,7 @@ function conversation(){
   };
   Object.defineProperty(port,'reviewStore',{get:()=>port.SecureStore});
   runInNewContext(compiled,port);
+  port.applicationCheckWeb=port.checkWeb;
   port.checkWeb=async query=>{calls.push(query.terms);return '';};
   async function turn(text,goal,target=''){
     ++port.handoffSequence.current;
@@ -3751,4 +3752,103 @@ test('the last remaining draft keeps its number for voice changes during indepen
   const cancel=reminders.reminderEditTurn('cancel second reminder',[checkpoint]);
   assert.equal(port.changeConcurrentReview(cancel.draft,cancel.at),true);
   assert.equal(checkpoint,null);
+});
+
+test('ordinary public research runs before speech and binds the read to the active grant',async()=>{
+  const {discover}=await import('./webResearch.ts');
+  for(const scenario of ['agree','different','date','mid-read','offline','switch']){
+    const {port,answers}=conversation(),requests=[];
+    let enabled=true;
+    const current=()=>enabled;
+    const lease={current,confirm:async()=>enabled};
+    const q='What is the latest Kaveri bridge toll?';
+    const pages=[
+      'The Kaveri bridge toll is ₹80 for cars crossing on the eastern approach.',
+      'Cars travelling across the Kaveri bridge pay a toll of ₹'+(scenario==='different'?95:80)+' each trip.'
+    ];
+    Object.assign(port,{missionRef:ref(null),researchLease:async()=>lease,discover,pageComparison,staleWeb,checkWeb:port.applicationCheckWeb,
+      setCheckingWeb:()=>{},progressReply:async()=>{},NativeModules:{ArmanNews:{
+        publicRead:async(kind,terms)=>{
+          requests.push([kind,terms]);
+          if(scenario==='mid-read')enabled=false;
+          if(scenario==='switch')port.handoffSequence.current++;
+          if(scenario==='offline')throw Object.assign(Error(),{code:'OFFLINE'});
+          if(kind==='page')return {title:'Kaveri bridge toll',lines:[pages[terms.includes('north')?0:1]],
+            checked:Date.now(),published:new Date(Date.now()-(scenario==='date'?172800000:2000)).toISOString()};
+          return {json:JSON.stringify(['north','south'].map(k=>({title:'Kaveri bridge toll',url:'https://'+k+'.org/fares'}))),checked:Date.now()};
+        },waitForConnection:async()=>false}},
+      decideTurn:()=>assert.fail('automatic lookup lost'),onlineConversation:()=>assert.fail('unverified answer'),
+      streamAnswer:()=>assert.fail('speech before sources')});
+    await port.resolveQuestion(q);
+    assert.ok(requests.length,scenario);
+    assert.ok(!requests[0][1].includes('What is'));
+    if(['mid-read','switch'].includes(scenario)){
+      assert.equal(requests.length,1);
+      assert.ok(!answers.some(v=>v?.kind==='source'));
+      continue;
+    }
+    const data=answers.at(-1);
+    if(scenario==='agree'){
+      assert.equal(data?.kind,'source',JSON.stringify(port.webRef.current));
+      assert.equal(data.corroboration.anchor,'₹80');
+      assert.equal(data.corroboration.site,'south.org');
+      assert.equal(port.additional.current.length,0);
+      assert.equal(checkedReply(data,'The Kaveri bridge toll is ₹95.',Date.now(),'en'),undefined);
+      assert.ok(checkedReply(data,'The Kaveri bridge toll is ₹80.',Date.now(),'en'));
+      assert.ok(checkedReply(data,'Kaveri bridge ka toll ₹80 hai.',Date.now(),'mixed'));
+    }else assert.ok(['failure','answerGap'].includes(data?.kind),scenario);
+  }
+});
+
+test('scoped research through send, correction and caption never publishes a stale page or a model draft',async()=>{
+  const {discover}=await import('./webResearch.ts');
+  for(const scenario of ['correction','revoke']){
+    const {port}=conversation(),captions=[],asked=[],stored=[],no=()=>{};
+    let valid=true,place='Delft',amount='18 km';
+    const lease={current:()=>valid,confirm:async()=>valid};
+    Object.assign(port,{selectedTurn:ref(),followTranscript:no,journalingTurn:ref(true),
+      registerTurn:()=> 'mixed',resolveRegister:()=> 'mixed',locale:'en-IN-x-hinglish',
+      auditionActive:()=>false,missionRef:ref(null),mode:ref('talk'),
+      compact:false,setTab:no,setResearch:no,Keyboard:{dismiss:no},setFocusComposer:no,
+      setPending:no,setDraftAnswer:no,setStatus:no,readingDraft:ref(false),timing:ref({}),recordPoint:no,
+      savedReply:ref(),journal:ref([]),setChat:no,setTurns:no,mutedRef:ref(false),speechExpiry,
+      currentSpeech:()=>true,partialSpeech:ref(''),early:ref(null),bindCaption:item=>captions.push(item.message.body),
+      persistConversation:async rows=>stored.push(JSON.parse(JSON.stringify(rows))),answerScope,
+      missingSpeech:no,observation:ref(),researchLease:async()=>lease,discover,pageComparison,staleWeb,
+      checkWeb:port.applicationCheckWeb,setCheckingWeb:no,progressReply:async()=>{},
+      decideTurn:()=>assert.fail('unexpected planning'),onlineConversation:()=>assert.fail('unverified'),
+      generate:async data=>{
+        assert.equal(data.kind,'source');
+        if(scenario==='revoke')valid=false;
+        return checkedReply(data,place+' mein canal ki length '+amount+' hai.',Date.now(),'mixed');
+      },
+      NativeModules:{ArmanNews:{publicRead:async(kind,value)=>{
+        if(kind!=='page'){
+          asked.push(value);
+          return {checked:Date.now(),json:JSON.stringify(['gazette','regional'].map(k=>({
+            url:'https://'+k+'.org/length',title:place+' canal length'})))};
+        }
+        return {checked:Date.now(),published:new Date(Date.now()-1000).toISOString(),title:place+' canal length',
+          lines:[value.includes('gazette')?place+' canal has a surveyed length of '+amount+' from bank to bank.':
+            'The latest map shows a canal length of '+amount+' near '+place+' city centre.']};
+      }}}});
+    const first=await port.send('What is the current canal length in Delft?');
+    if(scenario==='revoke'){
+      assert.equal(first,'');
+      assert.deepEqual(captions,[]);
+      assert.ok(!JSON.stringify(stored).includes('18 km'));
+      continue;
+    }
+    assert.equal(first,'Delft mein canal ki length 18 km hai.');
+    port.handoffSequence.current++;
+    port.observation.current=undefined;
+    place='Utrecht';amount='24 km';
+    const second=await port.send('Actually Utrecht');
+    assert.equal(second,'Utrecht mein canal ki length 24 km hai.');
+    assert.deepEqual(captions,[first,second]);
+    assert.equal(asked.length,2);
+    assert.ok(asked[1].includes('utrecht')&&!asked[1].includes('delft'));
+    assert.equal(stored.at(-1).at(-1).body,second);
+    assert.ok(!JSON.stringify(stored).includes('researchCurrent'));
+  }
 });

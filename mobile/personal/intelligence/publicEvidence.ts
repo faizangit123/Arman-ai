@@ -333,6 +333,74 @@ function measure(s:string){
   const n=Number(match[1].replace('−','-'))*scale;
   if(Number.isFinite(n)&&Math.abs(n)<Number.MAX_SAFE_INTEGER)return {dimension,n};
 }
+// Interpret only an explicit conversion between two unambiguous
+// dimensions. Do not equate a date, model identifier or range to a value.
+const unitNames:Record<string,string>={
+  millimeter:'mm',millimetre:'mm',centimeter:'cm',centimetre:'cm',meter:'m',metre:'m',
+  kilometer:'km',kilometre:'km',milligram:'mg',gram:'g',kilogram:'kg',milliliter:'ml',millilitre:'ml',
+  liter:'l',litre:'l',second:'s',minute:'min',hour:'h',millisecond:'ms',
+  मिलीमीटर:'mm',सेंटीमीटर:'cm',मीटर:'m',किलोमीटर:'km',ग्राम:'g',किलोग्राम:'kg',लीटर:'l',मिनट:'min',घंटे:'h',सेकंड:'s',
+};
+function decimalText(s:string){return s.replace(/[०-९]/gu,c=>String(c.charCodeAt(0)-2406));}
+function unitToken(s:string){
+  if(Object.hasOwn(measures,s))return s;
+  const word=s.toLowerCase().replace(/s$/,'');
+  return Object.hasOwn(unitNames,word)?unitNames[word]:undefined;
+}
+function quantities(s:string){
+  const raw=decimalText(s);
+  if(/\d\s*[,/:–—-]\s*\d|(?:^|\s)\.\d|\d+\.?\d*\s*(?:square|cubic)|[²³]/iu.test(raw))return [];
+  return [...raw.matchAll(/(?<![\p{L}\p{M}\d.])([+−-]?\d+(?:\.\d+)?)\s*([\p{L}\p{M}]+)(?![\p{L}\p{M}\d])/gu)].flatMap(m=>{
+    const unit=unitToken(m[2]),q=unit&&measure(m[1]+unit);
+    return q?[{...q,unit}]:[];
+  });
+}
+export function conversionRequest(question:string){
+  const raw=decimalText(question);
+  if((raw.match(/\d+(?:\.\d+)?/g)??[]).length!==1)return;
+  const [source]=quantities(raw);
+  if(!source)return;
+  const targets=(raw.match(/[\p{L}\p{M}]+/gu)??[]).map(unitToken)
+    .filter((u):u is string=>!!u&&u!==source.unit&&measures[u][0]===source.dimension);
+  if(targets.length===1)return {source,target:targets[0]};
+}
+function conversionConflict(question:string,answer:string){
+  const request=conversionRequest(question);
+  if(!request)return;
+  const amounts=quantities(answer);
+  const expected=measures[request.target];
+  if(!amounts.length){
+    const literal=decimalText(answer.trim()).match(/^([+−-]?\d+(?:\.\d+)?)[.!।]?$/);
+    const q=literal&&measure(literal[1]+request.target);
+    if(q)amounts.push({...q,unit:request.target});
+  }
+  for(const q of amounts){
+    if(q.dimension!==expected[0])return 'contradicted';
+    const n=request.source.n;
+    if(Math.abs(q.n-n)>Number.EPSILON*Math.max(Math.abs(n),Math.abs(q.n))*4)return 'contradicted';
+  }
+  if(!amounts.some(q=>q.unit===request.target))return 'uncertain';
+  if((decimalText(answer).match(/\d+(?:\.\d+)?/g)??[]).length!==amounts.length)return 'uncertain';
+  if(/\b(?:not|never|nahi[n]?)\b|नहीं/iu.test(answer))return 'uncertain';
+}
+
+// Compare the two argument slots of an explicit causal statement.
+// A shared bag of words cannot tell the cause from its consequence.
+export function causalOrder(text:string,subject:readonly string[]){
+  const cut=/\b(causes?|leads? to|results? in|produces?|because(?: of)?|caused by|due to|results? from|kyunki|isliye|ki wajah se)\b|क्योंकि|इसलिए|के कारण/iu.exec(text);
+  if(!cut)return;
+  const sides=[text.slice(0,cut.index),text.slice(cut.index+cut[0].length)];
+  if(/because|due|caused by|from|kyunki|क्योंकि/iu.test(cut[0]))sides.reverse();
+  const bindings=sides.map(s=>subject.filter(term=>
+    (s.toLowerCase().match(/[\p{L}\p{M}\d]+/gu)??[]).some(word=>word===term||term.length>3&&word.replace(/s$/,'')===term.replace(/s$/,''))));
+  if(!bindings[0].length&&!bindings[1].length)return;
+  return bindings.map(row=>row.join(' ')).join('>');
+}
+export function effect(text:string){
+  const up=/\b(?:increas\w*|rais\w*|ris(?:e[sd]?|ing)|longer|higher|grows?|faster|badh\w*)\b|बढ़|बढ़|अधिक/iu.test(text);
+  const down=/\b(?:decreas\w*|reduc\w*|fall(?:s|ing)?|lower\w*|shorter|slower|shrinks?|ghat\w*|kam)\b|घट|कम(?:\s|$)/iu.test(text);
+  return up&&down?'multiple':up?'up':down?'down':'unknown';
+}
 export function conflict(question:string,draft:string,prior?:string):'uncertain'|'contradicted'|'wording'|undefined{
   const claim=draft.replace(/[.!।]+$/u,'');
   for(const relation of [claim,question.replace(/[?？]+$/u,'')+' = '+claim]){
@@ -342,7 +410,7 @@ export function conflict(question:string,draft:string,prior?:string):'uncertain'
     if(a&&b&&a.dimension===b.dimension&&
         Math.abs(a.n-b.n)>Number.EPSILON*Math.max(Math.abs(a.n),Math.abs(b.n))*4)return 'contradicted';
   }
-  return geographicConflict(question,draft,prior);
+  return conversionConflict(question,draft)??geographicConflict(question,draft,prior);
 }
 
 // Privacy and safety are independent of how the generator tagged its

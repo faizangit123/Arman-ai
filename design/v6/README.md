@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep the approved responsive voice dock and mascot central. An authorized current public question should trigger search and a spoken answer automatically. Present supporting sources, corrections and uncertainty without requiring the person to manage models mid-conversation.
+Keep the approved responsive voice dock and mascot central. An authorized current public question should trigger search and a spoken answer automatically. Present supporting sources, corrections and uncertainty without requiring the person to manage models mid-conversation. Use the existing source surface for a single citation or several. Preserve the user’s language across speech, captions and handoff.
 
 Use the original approved art and native components. Render current personal context and task outcomes dynamically. Keep examples and demonstration text out of the production conversation.
 

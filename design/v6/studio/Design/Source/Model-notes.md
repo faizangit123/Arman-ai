@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../../GOAL.md#product-vision)** · [Architecture](../../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Preserve approved mascot geometry and local gaze during online inference and automatic research. Bind mouth cues to actual playback for the current turn. Never animate success from a retrieved claim alone. Keep facial and touch data local.
+Preserve approved mascot geometry and local gaze during online inference and automatic research. Bind mouth cues to actual playback for the current turn. Never animate success from a retrieved claim alone. Keep facial and touch data local. Use actual speech timing during Hinglish corrections. An evidence update alone must not trigger the speaking pose.
 
 Preserve the original character geometry, materials and expressions. Decouple gaze from response length and let playback timing drive speaking cues across languages and model changes.
 

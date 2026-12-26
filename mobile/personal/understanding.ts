@@ -127,6 +127,13 @@ function publicPassage(text:string,f:Focus){
       !requestedDevice(clause)&&!goalCandidate(clause)&&!explicitSources(clause).length;
   });
 }
+// Some information questions are excluded from action planning by
+// design. They can still qualify for a strictly public, read-only lookup.
+export function researchQuestion(text:string){
+  return discussionOnly(text)&&!excludedLookup(text)&&!refused.test(text)&&!quotedRequest(text)&&
+    !outboundLimits(text)&&!protectedInstruction.test(text)&&!privateTripClause(text)&&
+    !clockScope(text)&&!requestedDevice(text)&&!goalCandidate(text);
+}
 export function publicConversation(text:string,f:Focus){
   return (orientation(text,f)==='open'||generalExplanation(text,f))&&!f.pending&&!f.localSubject&&
     !f.sheet&&!f.listing&&!f.trip&&!f.publicResearch&&

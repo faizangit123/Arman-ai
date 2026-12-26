@@ -2,6 +2,24 @@
 
 **[automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** Record each independent service, requested and returned models, date, region, verified free API access, retention, zero-spend controls, remaining allowance when known, language and task quality, speech latency and recovery. Count OpenRouter as one integration even when its returned model changes. The local scores below evaluate fallback engines.
 
+## Independent review of revision 201
+
+The [ordinary Llama trial](#local-200-ordinary-llama-trial) and separate automatic search control are in the Android code. The release listener list is empty. No device or authorized Workers account was available for live inference or spoken evaluation. Gemma remains the default Workers choice.
+
+| Independent check | Result | Follow-up |
+| --- | --- | --- |
+| Twelve new English, Hindi and Roman Hinglish pairs with supplied answers, no web or model | 198 and 201 both retained 11/12 correct answers. Wrong answers admitted fell from 10/12 to 7/12. The gains were conversions. | Investigate reversed causes, unrelated explanations, informal quantities and the rejected correct pressure reply. Keep supplied answers out of generation grades. |
+| Five Hinglish pairs within those twelve | 201 kept 4/5 correct replies and admitted 3/5 false ones. | Test [actual generated conversations](NATURAL_CONVERSATION.md#live-hinglish-conversations) with new topics. |
+| Two fresh live workstation searches through automatic discovery | Glacier returned two eligible pages and rainbow three. Both ended with insufficient evidence. | Trace passage selection, claim agreement and final wording separately using [claim-level verification](WEB_RESEARCH.md#claim-level-verification). Page counts alone establish no answer. |
+
+Keep this set separate from the earlier eleven pairs below. Neither set measures the reasoning quality of Llama 3.3 70B. [Live Android proof](INTELLIGENCE.md#live-online-intelligence) is still required.
+
+## Local 200 ordinary Llama trial
+
+The AI Engine choice **Review each turn with Llama 3.3 70B** appears for a configured Workers account in **Review every Cloudflare turn** mode. It pins the ordinary public prompt to the same Workers model as the explicit sample when selected. Each turn still requires the sharing decision. It cannot change automatic ranking. The approved account must pass native free eligibility and exact model checks. **End manual Llama trial** removes the selection. A permission change invalidates the active request. Automatic public search has a separate opt-in and can handle a question without any model transfer. Record that as research, never as proof of Llama. Workers Free credentials, eligibility, live voice, listener and PC-off checks are still open.
+
+The isolated ordinary-turn test selected Llama after per-turn approval, sent nothing on a declined turn, and reverted to Gemma on a mode change. A separate paired replay in `verification/claimControls.mjs` held the supplied wording fixed and compared the 198 coordinator, generator protocol, on-device review and conflict checker with working code. Both kept 11/11 good answers. Wrong answers admitted fell from 11/11 to 5/11. All six improvements were conversions. Two English, one Hindi and two mixed replies remained wrong. This negative probe exits 1 until resolved. It has no actual model, web grant or speech. Keep these inputs separate from the independent 198 findings.
+
 ## Independent review of revision 198
 
 **Llama 3.3 70B still needs live proof.** The simulated explicit request selected the exact Workers model. Automatic selection with no listener grades chose Gemma. No authorized provider access or attached Android device was available. Do not promote the model from these results.

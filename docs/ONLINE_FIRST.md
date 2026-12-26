@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Start with [live Llama 3.3 70B](INTELLIGENCE.md#live-online-intelligence). Trace free account eligibility through a real spoken response and correction. Verify automatic model selection separately. [Search automatically](WEB_RESEARCH.md#automatic-public-research) for changing or uncertain public facts when authorized. Keep offline recovery distinct and never imply a live result from cached data.
+Start with [live Llama 3.3 70B](INTELLIGENCE.md#live-online-intelligence). Trace free account eligibility through a real spoken response and correction. Verify automatic model selection separately. [Search automatically](WEB_RESEARCH.md#automatic-public-research) for changing or uncertain public facts when authorized. Keep offline recovery distinct and never imply a live result from cached data. Prove the ordinary per-turn Llama path with a public non-search question first. Record search-only delivery separately and follow [claim-level verification](WEB_RESEARCH.md#claim-level-verification) for researched answers.
 
 The phone should reach public services directly with the PC off. Keep personal recall local. Treat live retrieval, hosted language inference and external actions as separate decisions. Preserve useful local work during outages and mark stale results clearly.
 

@@ -12,7 +12,7 @@ import {readCapacity,type ReadMetrics} from './parallelReads';
 import {mixedReads,researchGroup,runGroup,groupAction,reviseQuestion,restoreGroup,groupProgress,researchExpiry,attachGroupReport,waitingFor,answered,type ResearchGroup} from './researchGroup';
 import {priceRows,priceDetail,sellerFindings,type PriceRows} from './offerPresentation';
 import {shoppingIntent,reviewTurn,listingDetail,type ProductReview} from './productReview';
-import {permitted as publicTerms,publicSourceQuery,webInterruption,webTurn,discover,readEvidence,publicLink,sourceDispatch,sameResearch,restoreWeb,staleWeb,pageComparison,type WebQuery,type WebRead,type Evidence,type WebReport} from './webResearch';
+import {permitted as publicTerms,publicSourceQuery,explicitlyRequestedSearch,automaticQuery,corroborate,webInterruption,webTurn,discover,readEvidence,publicLink,sourceDispatch,sameResearch,restoreWeb,staleWeb,pageComparison,type WebQuery,type WebRead,type Evidence,type WebReport} from './webResearch';
 import {buildReport,briefing,checkedTime,liveQuery,recent,restoreReport,type NewsQuery,type NewsReport,type Article} from './liveResearch';
 import {publicLookup,topicFromSpeech,sourceAction,sourceResponse,refreshedSource,type LookupResult,type SourceAction} from './research';
 import {searchTurn,searchQuery,missingSearchField,validDraft,reviewIssue,emptyTrip,withDeparture,cityName,type SearchDraft} from './searchReview';
@@ -103,7 +103,7 @@ import {taskCommand,taskSnapshot,type TaskCommand} from './taskControl';
 import {controlTask,resumePendingGoals,goalHistory,subscribeGoals,createGoal,createMeetingReview,executeGoal,approveGoal,cancelGoal,retryGoal,timeGoal,goalReport,askAboutGoal,searchGoalContact} from './goalRunner';
 import {verifyGoalPerson} from './goalTools';
 import {liveMeetingOccurrences} from './goalTools';
-import {requestedDevice,clockIntent,outboundLimits,callContextCandidate,contextTrip,waitingDestination,explicitRevision,pauseTripRead,interpret,modelQuestion,orientation,generalExplanation,publicConversation,multipleClauses,type Focus} from './understanding';
+import {requestedDevice,clockIntent,outboundLimits,callContextCandidate,contextTrip,waitingDestination,explicitRevision,pauseTripRead,interpret,modelQuestion,orientation,generalExplanation,researchQuestion,publicConversation,multipleClauses,type Focus} from './understanding';
 
 import {placeLabel} from './placeChoice';
 import {considerMeaning,discussionOnly,excludedLookup,interpretNeed,quotedRequest} from './meaning';
@@ -124,7 +124,7 @@ import {canInterpret,type DeviceCall} from './deviceCall';
 import {checklistReply} from './listDialogue';
 import * as Notifications from 'expo-notifications';
 import {DesktopLink} from './DesktopLink';
-import {onlineConversation,forgetPublicContext,researchOrder} from './intelligence/androidOnline';
+import {researchLease,type ResearchLease,onlineConversation,forgetPublicContext,researchOrder} from './intelligence/androidOnline';
 import {MobileEngine} from './MobileEngine';
 import {reminderTime} from './reminderTime';
 import {turnTiming,describeTiming,type InputPath,type TurnSample} from './turnTiming';
@@ -905,6 +905,29 @@ function Assistant({desk}:{desk?:TripDesk}) {
       const graph=!combined&&!candidate&&!lookup?semanticReads(question,mixed):undefined;
       let quantities=combined||lookup||candidate||graph?.boundReview?undefined:allocationPlan(question,prior);
       const flexible=quantities?undefined:graph;
+      // Only an independently authorized public question may leave
+      // this device. Keep the model grant and Search once out of this.
+      const canResearch=!photoUri&&!pickPhoto&&!combined&&!candidate&&!lookup&&!quantities&&!flexible?.unresolved&&!trip&&!item&&!book&&
+        !focus.localSubject&&!temporary&&!searchRef.current&&!pendingReview.current&&!eventReview.current&&
+        !blockedPhone.current&&!awaitingContact.current&&!suggestedDevice.current&&!reminderDraft.current&&
+        !dictating.current&&!proposedFact.current&&!localParticipant(listenerStatements,question)&&
+        (scope==='open'||scope==='excluded'&&researchQuestion(question)||scope==='context'&&!!report?.query.verification);
+      const verifyPublic=async(disputed=false)=>{
+        if(!canResearch)return;
+        const query=automaticQuery(question,report,disputed);
+        if(!query)return;
+        const lease=await researchLease();
+        if(!same())return retire('Public research');
+        if(!lease)return;
+        const register=resolveRegister(question);
+        await selectTurnVoice(register);
+        if(!same()||!lease.current())return retire('Public research');
+        setPlanning(false);
+        return checkWeb({...query,mixed:register==='mixed'||query.mixed},undefined,lease);
+      };
+      const researched=await verifyPublic();
+      if(researched!==undefined)return researched;
+      if(!same())return retire('Public research');
       const supplied=scope==='open'&&!trip&&!sheet&&!item&&!report&&!focus.listener?.length&&
         !combined&&!candidate&&!lookup&&!quantities&&!flexible?.unresolved&&turnEvidence(question);
       // Public advice still requires the whole passage to pass export checks.
@@ -943,6 +966,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
           }});
         if(!same())return cancelOnline();
         if(disputed){
+          const checked=await verifyPublic(true);
+          if(checked!==undefined)return checked;
+          if(!same())return cancelOnline();
           // The original question stays with this turn. Do not route a
           // disputed correction into a second answer or a tool proposal.
           await selectTurnVoice(register);
@@ -1299,7 +1325,13 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(plan.goal==='research'){
         const read=webTurn(question,proposal?.independent?undefined:report);
         if(!same())return retire('Public research');
-        if(read?.kind==='lookup')return checkWeb(read.query);
+        if(read?.kind==='lookup'){
+          // A failed or missing automatic grant must not fall through
+          // to the legacy search adapter via a planner suggestion.
+          if(!explicitlyRequestedSearch(question)&&(!report||report.query.verification))
+            return observed({kind:'answerGap',reason:'unverified'});
+          return checkWeb(read.query);
+        }
         if(read&&!proposal?.independent&&report)return followWeb(report,read);
         // Never fall through to a search on an old topic when the current
         // query fails scope or privacy checks.
@@ -1758,11 +1790,17 @@ function Assistant({desk}:{desk?:TripDesk}) {
       }
     }
   }
-  async function checkWeb(query:WebQuery,open?:Evidence){
+  async function checkWeb(query:WebQuery,open?:Evidence,lease?:ResearchLease){
     const request=new AbortController(),bridge=NativeModules.ArmanNews;
     const last=webRef.current;
     const revision=handoffSequence.current;
-    const current=()=>!request.signal.aborted&&revision===handoffSequence.current&&webRun.current===request&&AppState.currentState==='active';
+    const current=()=>!request.signal.aborted&&revision===handoffSequence.current&&webRun.current===request&&
+      AppState.currentState==='active'&&(!lease||lease.current());
+    const authorized=async()=>{
+      if(!current())return false;
+      if(lease&&!await lease.confirm()){request.abort();return false;}
+      return current();
+    };
     webRun.current=request;
     setCheckingWeb(true);setTaskPose('Searching');
     setStep(open?'Checking the selected page…':'Finding public sources…');
@@ -1774,9 +1812,11 @@ function Assistant({desk}:{desk?:TripDesk}) {
     },1100);
     const stopped=new Promise<null>(resolve=>request.signal.addEventListener('abort',()=>resolve(null)));
     const read:WebRead=async(kind,value)=>{
-      if(!current())throw Error();
+      if(!await authorized()||!current())throw Error();
       if(kind==='page'&&!open)setStep('Reading the source pages…');
-      return bridge.publicRead(kind,value);
+      const result=await bridge.publicRead(kind,value);
+      if(!current())throw Error();
+      return result;
     };
     const cancelled=()=>{
       if(webRun.current!==request||revision!==handoffSequence.current||webRef.current!==last)
@@ -1828,7 +1868,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
           return observed({kind:'failure',task:'Android browser',state:'unverified'});
         }
       }
-      const lookup=()=>Promise.race([discover(query,read,request.signal,last),stopped]);
+      const lookup=()=>Promise.race([discover(query,read,request.signal,lease?null:last),stopped]);
       let report=await lookup();
       if(report?.status.includes('offline')&&current()){
         setStep('Offline. Waiting up to 20 seconds for a connection…');
@@ -1838,7 +1878,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
           report=await lookup();
         }
       }
+      if(lease&&(!await authorized()||!current()))return interruptedControl('Public research');
       if(!current()||!report)return cancelled();
+      if(lease)Object.defineProperty(event.current,'researchCurrent',{value:()=>lease.current()&&webRef.current===report,enumerable:false});
       keepWeb(report);
       event.current.outcome=report.cached?'Refresh unavailable':report.items.length?report.items.length+' source pages read':'No verified pages';
       return cite(report);
@@ -2020,7 +2062,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
   const [activityFilter,setActivityFilter]=useState<'All'|'Needs review'|'Problems'>('All');
   const [receipt,setReceipt]=useState<ActivityRow|null>(null);
   const [activityIssue,setActivityIssue]=useState('');
-  const event=useRef<NonNullable<Message['receipt']>&{playback?:import('./intelligence/androidOnline').RoutePlayback}>({task:'Assistant request',outcome:'Answered'});
+  const event=useRef<NonNullable<Message['receipt']>&{researchCurrent?:()=>boolean;playback?:import('./intelligence/androidOnline').RoutePlayback}>({task:'Assistant request',outcome:'Answered'});
   async function recordActivity(task:string,outcome:string){
     const db=await openDatabase();
     await db.withExclusiveTransactionAsync(async tx=>{
@@ -2248,6 +2290,18 @@ function Assistant({desk}:{desk?:TripDesk}) {
   function cite(report:WebReport,index=report.selected,single=false){
     const first=report.items[index];
     if(!first||report.focusUrl&&first.url!==report.focusUrl||report.cached||staleWeb(report))return observed({kind:'failure',task:'public source verification',state:'unverified'});
+    if(!single&&report.query.verification){
+      const matched=corroborate(report);
+      additional.current=[];
+      if(matched.state!=='supported'){
+        event.current.outcome=matched.state==='conflict'?'Sources disagree':'Evidence incomplete';
+        return observed({kind:'answerGap',reason:'unverified'});
+      }
+      event.current.outcome='Checked two independent pages';
+      const {first,second,anchor,subject,direction,roles,negative,checked}=matched;
+      return observed({kind:'source',site:first.site,url:first.url,passage:first.passage,checked,
+        corroboration:{site:second.site,url:second.url,passage:second.passage,subject,anchor,direction,roles,negative}});
+    }
     const pair=single?undefined:pageComparison(report,index);
     const result=evidence([first,pair?.second]);
     if(pair&&pair.relation!=='scope unverified'){
@@ -2329,7 +2383,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
       partialSpeech.current='Partial spoken result · Check the remaining task details';
       missingSpeech(partialSpeech.current);
     };
-    const active=()=>sequence===handoffSequence.current&&!silenceReply.current&&AppState.currentState==='active';
+    const researchCurrent=event.current.researchCurrent;
+    const active=()=>sequence===handoffSequence.current&&!silenceReply.current&&AppState.currentState==='active'&&
+      (!researchCurrent||researchCurrent());
     const supported=(fact:Observation)=>{
       if(fact.kind!=='comparison')return true;
       // Only the two source slots immediately preceding this comparison
@@ -5289,7 +5345,11 @@ function Assistant({desk}:{desk?:TripDesk}) {
           if(result!==undefined)return result;
         }
         const turn=webTurn(question,previous);
-        if(turn?.kind==='lookup')return checkWeb({...turn.query,mixed:turn.query.mixed||locale==='en-IN-x-hinglish'});
+        if(turn?.kind==='lookup'){
+          if(!explicitlyRequestedSearch(question)&&(!previous||previous.query.verification))
+            return observed({kind:'answerGap',reason:'unverified'});
+          return checkWeb({...turn.query,mixed:turn.query.mixed||locale==='en-IN-x-hinglish'});
+        }
         if(previous&&turn)return followWeb(previous,turn);
         if(previous)keepWeb(null);
       }
@@ -6754,11 +6814,17 @@ function Assistant({desk}:{desk?:TripDesk}) {
   </View>;
   const pairedSources=sourceColumns(cardWidth,fontScale,web?.items.length??0)===2;
   const webPair=web&&pageComparison(web);
+  const webCheck=web?.query.verification?corroborate(web):undefined;
   const webCard=checkingWeb?<View style={{gap:8}}>
     <Text style={d.muted} accessibilityLiveRegion="polite">{step}</Text>
     <Button title="Stop checking sources" icon={Square} onPress={()=>void interruptSpeech()}/>
   </View>:web&&<View style={{gap:10}}>
     <Text style={d.section}>Web sources · {web.query.terms}</Text>
+    {webCheck&&<Text accessibilityLiveRegion="polite" style={d.muted}>{({
+      supported:'Compared two independent pages',scope:'Subject or property not confirmed',
+      conflict:'Sources differ · check both passages',date:'A current publication date could not be verified',
+      insufficient:'Independent evidence incomplete',
+    })[webCheck.state]}</Text>}
     {!!web.dispatch&&web.dispatch.url===web.items[web.selected]?.url&&<View style={{gap:4}}>
       <Text accessibilityLiveRegion="polite" style={d.label}>Android accepted source {web.selected+1} · {checkedTime(web.dispatch.accepted)}</Text>
       <Text style={d.muted}>{web.dispatch.companion==='visible'?'Floating companion was visible':web.dispatch.companion==='requested'?'Floating companion requested':'Continue here'} · Page display unverified</Text>

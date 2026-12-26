@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use public sources to verify the proposed fact and Android receipts to verify an action. Search and model access do not grant device permissions. Check the operation, target, version, required approval and outcome independently. Hand payment to the user and reconcile uncertain writes before retrying.
+Use public sources to verify the proposed fact and Android receipts to verify an action. Search and model access do not grant device permissions. Check the operation, target, version, required approval and outcome independently. Hand payment to the user and reconcile uncertain writes before retrying. An attributed answer from a single authoritative source can explain a stable fact. It cannot establish a transaction, availability or completion.
 
 Match every effect to a requested outcome and current authority. Validate recipient and channel for delegated replies. Reopen saved documents, confirm schedules and check provider receipts. Retry safely after failure and preserve unrelated work.
 

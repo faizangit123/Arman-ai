@@ -104,6 +104,27 @@ class WebObservation:
     repeated: int = 0
     pair: tuple[str, tuple[tuple[str,str], ...]] | None = None
 
+    evidence_state: str | None = None
+
+    def compared_pages(self):
+        # A paired research card is inspectable even when a concise
+        # answer omits names and times. It cannot establish what was said.
+        if (self.evidence_state!='paired' or not self.marker or not self.providers
+                or self.unavailable or not self.pair):
+            return False
+        now = datetime.now(timezone.utc)
+        prior = max(self.previous.values(),default='')
+        seen = set()
+        for host, checked in self.pair[1]:
+            if (self.checked.get(host)!=checked or host not in self.linked or
+                    host not in self.observed_order.values() or checked<=prior):
+                return False
+            at = datetime.strptime(checked,'%Y-%m-%d %H:%M:%S UTC').replace(tzinfo=timezone.utc)
+            if not 0 <= (now-at).total_seconds() < 300:
+                return False
+            seen.add(publisher(host))
+        return len(seen)==2
+
     def prior_offline(self, labels, prior):
         # An offline mention in the transcript and a single surviving
         # source are insufficient. Bind both prior publishers to their
@@ -176,6 +197,18 @@ class WebObservation:
         if headings and headings != {current}:
             self.discard()
             return "different"
+        states = {'Compared two independent pages':'paired',
+                  'Subject or property not confirmed':'scope',
+                  'Sources differ · check both passages':'disagreement',
+                  'A current publication date could not be verified':'stale',
+                  'Independent evidence incomplete':'insufficient'}
+        if headings:
+            visible_states = [states[label] for label in labels if label in states]
+            if len(visible_states)>1 or visible_states and self.evidence_state not in (None,visible_states[0]):
+                self.discard()
+                return 'different'
+            if visible_states:
+                self.evidence_state = visible_states[0]
         self.marker |= current in headings
         self.link_comparison(labels)
         self.unavailable |= any(word in visible for word in (
@@ -248,6 +281,7 @@ class WebObservation:
 
     def discard(self):
         # Never pool visible fragments across interrupted requests.
+        self.evidence_state = None
         self.marker = self.unavailable = False
         self.pair = None
         self.provider_status.clear()
@@ -279,6 +313,7 @@ class WebObservation:
                 "matched_checks": self.coverage(), "topic": self.marker,
                 "unavailable": self.unavailable, "entry": entry, "comparison_card": self.comparison(),
                 "matched_answer_times": bool(self.timed_comparison()),
+                "research_card": self.evidence_state, "paired_links": self.compared_pages(),
                 "automatic_playback": "unverified", "audible_speech": "unverified"}
 
 

@@ -4,7 +4,11 @@
 
 ## Automatic public research
 
-Revision 198 offers **Check public sources** followed by **Search once**. Retain that manual choice. Implement automatic lookup in normal voice, chat and floating turns before a factual answer is spoken. A user who has enabled public web access should be able to ask naturally without selecting a tool or confirming each eligible search. Preserve existing one-time choices and ask only for genuinely missing authorization or essential context.
+**Development status at local 200** AI Engine offers **Allow automatic public searches** separately from model and sample consent. It is off by default, scoped to the chosen online mode, and can be withdrawn. The original **Search once** path stays separate. A manual model trial does not authorize search. Public corrections use a fresh scoped report. The research result shows the pages and checked times. Conflicting figures, opposite directions, old observations and insufficient scope leave the claim unverified.
+
+Two read-only workstation probes used `verification/publicProbe.mjs --public-only 4 --automatic` and `--public-only 5 --automatic` with the TypeScript-capable Node runtime. Mwmbl and Wiby returned links. Only one page supplied a usable passage for each question. Both results remained insufficient. The probes do not establish connected Android research, successful synthesis or audible delivery. Redacted statuses are on D in arman200-public.log and arman200-mixed.log. Next inspect sentence and topic scope on otherwise accessible pages, without accepting search snippets or relaxing site policies.
+
+Revision 201 supports manual **Check public sources** and **Search once** alongside revocable automatic research. Keep the normal voice, chat and floating journeys consistent. Never infer a standing grant from one search. [Independent workstation probes](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-201) found usable pages but delivered no verified result. Identify the exact rejection stage before increasing the page budget.
 
 1. **Choose when to search.** Use the meaning of the current question and authorized context. Search for changing facts, news, prices, schedules, comparisons, unfamiliar claims, conflicting evidence or explicit requests to verify. Resolve an implied correction to the right subject. Answer simple stable questions directly when reliable. Skip private device requests, casual chat, translations and explicit requests to stay offline. Record both missed and unnecessary lookups.
 2. **Limit disclosure.** In webResearch.ts build the smallest public query from the intended subject and constraints. Never send the draft answer, raw transcript, personal history, contacts, files, credentials or private location. Keep web and model permissions separate. Respect local-only mode, cancellation, expiry and revocation before every dispatch and after each await. Do not convert a one-time grant into persistent permission.
@@ -12,6 +16,21 @@ Revision 198 offers **Check public sources** followed by **Search once**. Retain
 4. **Verify the answer before delivery.** Connect webResearch.ts, intelligence/publicEvidence.ts and App.cite. Associate each material claim with the active subject, property, direction, time, unit, source URL and supporting passage. Correct a contradiction from stronger evidence. If evidence is missing or conflicting, state the gap without repeating an unsupported claim as settled. Keep useful supported parts. Do not reintroduce a blanket reviewer.
 5. **Speak once.** Give a concise, grounded answer in natural English, Hindi or Roman Hinglish. Preserve the numbers, names and exclusions. Show inspectable sources and checked time without reading raw URLs aloud. A correction invalidates obsolete results, captions and narration. Keep manual source inspection available. No extra Play tap should be necessary when speech is enabled.
 6. **Prove the journey.** Test a new time-sensitive comparison, an unfamiliar non-news question, a changed location, a wrong unit, two disagreeing pages and an offline follow-up. Verify search begins before unsupported speech and the correct sources support the final claim. Test private mode, withdrawal, repeated taps and late results. Record actual requests and heard words separately from simulations. None of these checks authorizes a purchase, message or payment.
+
+### Claim-level verification
+
+Apply this decision to each material claim. It supersedes older rules requiring two near-identical passages for every answer. Keep site policies, secure transport, source links, time checks, permission checks and action verification intact.
+
+| Situation | What Arman can say |
+| --- | --- |
+| One authoritative page directly defines an ordinary stable fact | Give the supported explanation with clear attribution and a visible link. Label it as one source. A lone low-quality page or a snippet is insufficient. |
+| Independent sources express the same meaning differently | Synthesize the overlap in the listener’s language. Compare subject, property, roles, polarity, units and scope. Preserve precision without matching every word. Count syndicated copies once. |
+| Current availability, changing rates, disputed facts or consequential decisions | Seek independent confirmation and current primary evidence. Report the source, time and limits of any partial observation. Keep unconfirmed claims unresolved. Never imply a booking or payment from a page. |
+| Conflict, stale material or missing evidence | Preserve supported parts, identify the specific uncertainty and avoid a confident guess. A second page must not erase good evidence on an unrelated point. |
+
+Trace the first failing stage on each fresh case. In PublicWeb.kt and webResearch.readEvidence keep a heading with its own paragraphs and source URL, including translated or inflected subjects. In corroborate and intelligence/publicEvidence.ts compare the specific relation, including who caused what. In App.cite and semanticReply.checkedReply carry the source count and supported facts to the final answer. Permit idiomatic Roman Hinglish when the evidence is in English. A shared keyword cannot establish meaning. Preserve numbers, names, negation, dates and exceptions. Reject new facts inserted during paraphrase.
+
+Measure usable pages, correct claims delivered, correct claims lost, false claims admitted, time to speech and actual source cards separately. Include previously unseen definitions, a single strong source, two equivalent paraphrases, an inverted explanation, a copied page, a stale price, and a mid-search correction. Compare with revision 201. Keep old failure cases as regression tests without adding special-case answers.
 
 Compare current offers, alternatives, costs and conditions across relevant sources. Speak the practical differences, preserve uncertainty and hand off the exact chosen page to the floating companion. Recheck availability before commitment.
 

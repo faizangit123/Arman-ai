@@ -331,3 +331,91 @@ test('a mechanism question preserves its scope and needs a process involving the
   const changed=await discover({...request,mechanism:undefined},async()=>links(),signal(),result);
   assert.equal(changed.items.length,0);
 });
+
+test('automatic queries replace only the requested location within a fresh public turn',async()=>{
+  const {automaticQuery}=await import('./webResearch.ts');
+  const query=automaticQuery('What is the current price of barley in Lisbon today?');
+  assert.equal(query.verification,'current');
+  const now=Date.now(),report={query,items:[{checked:now}],selected:0,status:[]};
+  assert.equal(automaticQuery('Actually Porto',report,false,now)?.terms,'current price barley in porto today');
+  assert.equal(automaticQuery('Actually Porto',report,false,now+180000),undefined);
+  for(const text of ['How to fold a scarf?', 'Where are my medical records?', 'What is the price near my home?',
+    'What is its price?', 'Translate why cotton shrinks', 'How does it work?', 'Why do metals rust offline?',
+    'Why are stars bright? My password is private.', 'Kisi ko message mat bhejo', 'मेरा पता क्या है?',
+    'What is the capital of Nigeria?', 'What is 6 hours in minutes?']){
+    assert.equal(automaticQuery(text),undefined,text);
+  }
+  assert.equal(automaticQuery('Why does cork float?')?.terms,'cork float');
+  assert.equal(automaticQuery('काँच क्यों टूटता है?')?.verification,'explanation');
+  assert.equal(automaticQuery('Ice hawa mein jaldi kyun pighalti hai?')?.verification,'explanation');
+});
+
+test('sources need compatible causal roles, property, units, chronology and independent claims',async()=>{
+  const {corroborate}=await import('./webResearch.ts');
+  const now=Date.now();
+  const page=(host,passage)=>({checked:now,site:host,url:'https://'+host+'/science',title:'Study',passage});
+  const report={query:{terms:'erosion flooding',mixed:false,verification:'explanation'},selected:0,status:[],items:[
+    page('delta.org','Flooding causes erosion when fast water removes sediment from banks.'),
+    page('valley.edu','Erosion results from flooding as moving water dislodges sediment on the banks.') ]};
+  assert.equal(corroborate(report).state,'supported');
+  report.items[1].passage='Erosion causes flooding when sediment blocks rivers.';
+  assert.equal(corroborate(report).state,'conflict');
+  report.items[1].passage='Flooding causes erosion when fast water removes sediment from banks.';
+  assert.equal(corroborate(report).state,'insufficient');
+  report.query.terms='canal length';
+  report.items=[page('city.org','The canal length is 42 km across the valley.'),
+    page('survey.gov','Engineers calculated a length of 42 km for this canal from end to end.')];
+  assert.equal(corroborate(report).state,'supported');
+  report.items.push(page('independent.org','The final length of the canal measured 65 km on the survey.'));
+  assert.equal(corroborate(report).state,'conflict');
+  report.items.pop();
+  report.items[1].passage='Maps for a different canal show a width of 42 km.';
+  assert.equal(corroborate(report).state,'scope');
+  report.items[1].passage='The length of this canal was measured as 42 miles.';
+  assert.equal(corroborate(report).state,'conflict');
+});
+
+test('natural conversions compare target dimensions, units, numbers and spoken scripts',async()=>{
+  const {conflict}=await import('./intelligence/publicEvidence.ts');
+  for(const [q,good,bad] of [
+    ['How many milligrams are in 2.5 grams?','There are 2500 milligrams.','There are 250 milligrams.'],
+    ['सात नहीं, ३ किलोमीटर में कितने मीटर हैं?','३००० मीटर','३०० मीटर'],
+    ['12 minutes mein kitne seconds hote hain?','720 seconds hote hain.','720 grams hote hain.'],
+    ['Convert 2.5 litres to ml','2.5 litres = 2500 ml','2500 kg'],
+    ['What is 7.2 km in metres?','7200','72'],
+  ]){
+    assert.equal(conflict(q,good),undefined,q);
+    assert.equal(conflict(q,bad),'contradicted',q);
+  }
+});
+
+test('denials survive refinement without spending the remaining budget on another URL of that publisher',async()=>{
+  const {discover}=await import('./webResearch.ts');
+  const seen=[];
+  const report=await discover({terms:'wave motion',mixed:false,definition:true},async(kind,value)=>{
+    if(kind!=='page'){
+      const hosts=seen.length?['other.press.org','lab.edu','journal.net']:['press.org'];
+      return {json:JSON.stringify(hosts.map(site=>({url:'https://'+site+'/physics',title:'Wave motion'}))),checked:Date.now()};
+    }
+    seen.push(value);
+    if(value.includes('press.org'))throw Object.assign(Error(),{code:'POLICY'});
+    return {title:'Wave motion',checked:Date.now(),lines:[value.includes('lab.edu')?
+      'Wave motion (WM) is a disturbance spreading through a medium.':
+      'The travel of oscillations through space is called wave motion.']};
+  },new AbortController().signal);
+  assert.equal(seen.filter(v=>v.includes('press.org')).length,1);
+  assert.equal(report.items.length,2);
+  assert.ok(report.status.includes('press.org · site policy'));
+});
+
+test('a longer named object or negated naming clause does not establish a definition',async()=>{
+  const {readEvidence,publicLink}=await import('./webResearch.ts');
+  const entry=publicLink('https://science.edu/topic');
+  for(const line of ['The study of light is called wave motion theory.',
+    'The displacement of particles is not called wave motion.',
+    'Wave motion research (WM) is a new subject at the university.']){
+    const item=await readEvidence(entry,{terms:'wave motion',definition:true,mixed:false},
+      async()=>({title:'Wave motion',lines:[line],checked:Date.now()}));
+    assert.equal(item,undefined);
+  }
+});
