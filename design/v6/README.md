@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep the approved mascot and voice dock central. Use AI Engine for the disclosed provider check. In regular conversation, verify the meaning of a brief answer and a corrected Hinglish explanation. Keep interruption and local recovery available without duplicate speech.
+Keep the approved mascot and voice dock central to normal conversation. Use AI Engine for optional review and account details. Check natural Hinglish corrections and local recovery without duplicate speech or exposing model assessments.
 
 Use the original approved art and native components. Render current personal context and task outcomes dynamically. Keep examples and demonstration text out of the production conversation.
 

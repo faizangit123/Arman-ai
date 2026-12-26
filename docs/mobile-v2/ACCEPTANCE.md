@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Follow one authorized public voice turn and correction per service on Android. Pair a short fact, a paraphrased cause and an unrelated answer bearing confident labels in isolated tests. Verify natural Hinglish, audible correction, captions, interruption, revocation, quota and offline recovery. Keep real provider and physical device evidence separate from simulation.
+Test both authorized free providers separately. Include correct paraphrases, reversed claims, missing review output, interrupted speech and a Hinglish follow-up. Compare phone review with a separately approved service check. Confirm revocation, zero spend, quota recovery and actual heard speech on Android. Keep technical tests separate from listener evidence.
 
 Follow a new multi-task request from microphone to evidence and spoken outcome. Change language and revise one part. Check person and object binding, negative constraints, actual tool effects and interruption. Count fluent speech separately from useful English fallbacks.
 

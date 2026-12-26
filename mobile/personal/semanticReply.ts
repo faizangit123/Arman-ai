@@ -105,6 +105,11 @@ const fieldNames:Record<PrivacyField,[string,string]>={
   location:['location','लोकेशन'],identity:['name','नाम'],
 };
 export function fragmented(text:string){
+  return damagedWords(text,true);
+}
+// Speech review can separately check repeated phrases across sentence
+// boundaries. Character corruption and stuttering always remain fatal.
+export function damagedWords(text:string,includePhrases=false){
   // U+FFFD and unpaired UTF-16 surrogates indicate a damaged decode.
   // In Unicode mode a valid supplementary character is not a surrogate.
   if(/[\uFFFD\p{Cs}]/u.test(text))return true;
@@ -112,7 +117,7 @@ export function fragmented(text:string){
   const chunks=new Set<string>();
   return words.some((word,i)=>{
     if(word.length>42||word===words[i-1]||/(\p{L}{3,})\1\1/iu.test(word))return true;
-    if(i<2)return false;
+    if(!includePhrases||i<2)return false;
     const triple=words.slice(i-2,i+1).join(' ');
     if(chunks.has(triple))return true;
     chunks.add(triple);return false;

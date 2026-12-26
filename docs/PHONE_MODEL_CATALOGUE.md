@@ -2,6 +2,19 @@
 
 **[automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** Record each independent service, requested and returned models, date, region, verified free API access, retention, zero-spend controls, remaining allowance when known, language and task quality, speech latency and recovery. Count OpenRouter as one integration even when its returned model changes. The local scores below evaluate fallback engines.
 
+## Independent review of revision 190
+
+The Android builds contain the simpler answer format and a separate review. Neither OpenRouter nor Cloudflare Workers AI had authorized live test access in this review. No phone was connected. These results cannot qualify an online model or prove audible speech.
+
+| Evidence | Result | What to fix or preserve |
+| --- | --- | --- |
+| Local Qwen3 4B with simulated provider transport | Five of five English turns returned useful answers, including two follow-ups. Zero of five Roman Hinglish turns and zero of one Hindi turn returned a usable answer. | Preserve short facts, the planet follow-up, drying explanation and country correction. Address echoes, invented explanations and English-only replies in mixed conversation. These are small samples. |
+| Twelve supplied answers reviewed by the local model | One of three correct controls survived. Eight of nine wrong answers were withheld. A valid Hinglish explanation was judged partial. The Hindi control had an incomplete review. The reviewer accepted a reversed pressure claim despite explaining the correct direction. | Check the relationship between the verdict and the actual claim. Separate incomplete reviews from semantic rejections. |
+| Simulated service and playback | With a deliberately inconsistent reference and verdict the app accepted the wrong capital. Four approved Hinglish turns reached the playback handler once with matching captions. | Keep the reference out of speech. Check meaning, pronunciation and timing on a physical phone. |
+| Engineering checks | 334 focused tests and TypeScript passed independently. Both signed emulator editions built successfully. | Keep technical verification separate from listener scores and live access. |
+
+Use the [multilingual model trials](INTELLIGENCE.md#multilingual-model-trials) to compare eligible routes. Record actual generation and review identities separately where disclosed. Retain the revision 186 measurements below as history.
+
 ## Independent review of revision 186
 
 The two Android emulator packages include the free service check and a separately approved correction. Live inference and audible phone speech remain unverified. No eligible test account or attached Android device was available during this review. Model rankings remain open.

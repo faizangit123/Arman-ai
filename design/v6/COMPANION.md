@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep one response active across provider delay, handoff and floating return. Do not replay a corrected explanation. Allow a brief reply to finish without padding. Keep stop responsive and distinguish pending approvals, confirmed effects and a switch to local speech.
+Keep one interruptible reply across service delay, optional review and overlay return. Never play the reviewer’s explanation or previous correction. Preserve pending approvals and distinguish local recovery from a verified task outcome.
 
 Give the single mascot responsive gaze, idle motion and context-appropriate reactions. Preserve speech and interruption on authorized floating handoffs. Show a payment handoff distinctly from a confirmed purchase.
 

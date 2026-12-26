@@ -76,7 +76,9 @@ function conversation(){
 }
 
 test('actual send path uses one vetted stream for journal, caption and return, preserving local-only state',async()=>{
-  const {session,bound}=await import('./verification/isolatedOnline.mjs');
+  const {transportSession:session,bound}=await import('./verification/isolatedOnline.mjs');
+  const {session:cold}=await import('./verification/isolatedOnline.mjs');
+  const {reviewGrantKey,automaticMode}=await import('./intelligence/freeOnline.ts');
   const blocks=[];
   const select=node=>{
     if(ts.isFunctionDeclaration(node)&&node.name?.text==='streamAnswer')blocks.push(node.getText(syntax));
@@ -85,9 +87,10 @@ test('actual send path uses one vetted stream for journal, caption and return, p
   select(syntax);
   assert.equal(blocks.length,1);
   const {contextKey,bothMode,workersKey,gemma}=await import('./intelligence/routes.ts');
-  for(const scenario of ['public','muted','offline','quota','revoked','follow','switch','exhausted']){
+  for(const scenario of ['public','muted','offline','quota','revoked','follow','switch','exhausted','check-follow','check-stop','check-reject']){
     const {port,calls}=conversation();
-    const remote=session(),stored=[],captions=[],noop=()=>{};
+    const separate=scenario.startsWith('check-');
+    const remote=separate?cold():session(),stored=[],captions=[],noop=()=>{};
     const q='Why does warm air rise?';
     const backup=[];
     if(['switch','follow','exhausted'].includes(scenario)){
@@ -125,18 +128,31 @@ test('actual send path uses one vetted stream for journal, caption and return, p
     if(scenario==='revoked')port.selectTurnVoice=async()=>{
       if(remote.requests.length)remote.bridge.revokeOnline();
     };
+    if(separate){
+      remote.storage.set(reviewGrantKey,automaticMode);
+      remote.storage.set(contextKey,automaticMode);
+      remote.respond((id,payload)=>{
+        if(!id.endsWith('-check'))return remote.reply(id,bound(q,'Its density decreases as it expands.','air'));
+        const entered=JSON.parse(payload.messages[1].content);
+        assert.deepEqual(entered,{question:q,reply:'Its density decreases as it expands.',language:'en'});
+        if(scenario==='check-stop')remote.bridge.revokeOnline();
+        return remote.reply(id,{reference:'less dense than surroundings',
+          verdict:scenario==='check-reject'?'uncertain':'accepted'});
+      });
+    }
     const answer=await port.send(q);
     assert.deepEqual(calls,[]);
-    if(scenario==='revoked'){
+    assert.ok(!JSON.stringify(stored).includes('less dense than surroundings'));
+    if(scenario==='revoked'||scenario==='check-stop'){
       assert.equal(answer,'');
       assert.equal(captions.length,0);
       assert.ok(!stored.flat().some(m=>m.role==='model'));
       continue;
     }
     assert.equal(backup.length,Number(scenario==='switch'||scenario==='exhausted'));
-    const fallback=['offline','quota','exhausted'].includes(scenario);
+    const fallback=['offline','quota','exhausted','check-reject'].includes(scenario);
     assert.equal(local,Number(fallback));
-    assert.equal(remote.requests.length,scenario==='offline'?0:1);
+    assert.equal(remote.requests.length,scenario==='offline'?0:separate?2:1);
     assert.equal(stored.length,1);
     const [listener,reply]=stored[0];
     assert.equal(listener.body,q);
@@ -166,18 +182,34 @@ test('actual send path uses one vetted stream for journal, caption and return, p
       await speech.port.speak(approved.body,'',approved);
       assert.equal(speech.outputs.length,Number(scenario!=='muted'));
     }
-    if(scenario==='follow'){
+    if(scenario==='follow'||scenario==='check-follow'){
       const correction='Thandi hawa ka kya hota hai?';
       const next='Thandi hawa zyada dense hoti hai, isliye neeche aati hai.';
       port.resolveRegister=port.registerTurn=()=> 'mixed';
       port.compact=true;
-      remote.respond(id=>remote.reply(id,bound(correction,next,'cold air density','mixed')));
+      remote.respond((id,payload)=>{
+        if(!id.endsWith('-check'))return remote.reply(id,bound(correction,next,'cold air density','mixed'));
+        assert.deepEqual(JSON.parse(payload.messages[1].content),{question:correction,reply:next,language:'Roman Hinglish',prior:q});
+        return remote.reply(id,{reference:'cool air is denser',verdict:'accepted'});
+      });
       const result=await port.send(correction);
       assert.equal(result,next);
       assert.equal(backup.length,0);
-      assert.deepEqual(JSON.parse(remote.requests[1].messages[1].content),{previousPublicQuestion:q,currentQuestion:correction});
+      assert.deepEqual(JSON.parse(remote.requests[separate?2:1].messages[1].content),{previousPublicQuestion:q,currentQuestion:correction});
       assert.deepEqual(captions,[answer,next]);
       assert.equal(stored.at(-1).at(-1).body,next);
+      const voice=playback(),approved=port.savedReply.current;
+      voice.port.savedReply.current=approved;
+      voice.port.approvedText.current=approved.body;
+      voice.port.playbackRegister.current='mixed';
+      voice.port.compact=true;
+      await voice.port.speak(approved.body,'',approved);
+      const measured=remote.bridge.lastRoute().stages;
+      assert.equal(voice.outputs.length,1);
+      assert.ok(measured.captionMs>=measured.playbackMs);
+      assert.ok(measured.completedMs>=measured.captionMs);
+      assert.equal(remote.requests.length,separate?4:2);
+      assert.ok(!JSON.stringify(stored).includes('cool air is denser'));
     }
   }
 });
@@ -3004,7 +3036,7 @@ test('explicit Android recovery uses read-only evidence, never scheduling a seco
 });
 
 test('approved online playback measures real handler callbacks once and drops late compact captions on revoke',async()=>{
-  const {session}=await import('./verification/isolatedOnline.mjs');
+  const {transportSession:session}=await import('./verification/isolatedOnline.mjs');
   for(const scenario of ['success','stopped','revoked','before','muted']){
     const remote=session(),value=await remote.ask();
     const {port,events,labels}=playback();
@@ -3042,7 +3074,7 @@ test('approved online playback measures real handler callbacks once and drops la
 });
 
 test('multi-sentence advice reaches the same public prose path, with each sentence screened before transfer',async()=>{
-  const {session,bound}=await import('./verification/isolatedOnline.mjs');
+  const {transportSession:session,bound}=await import('./verification/isolatedOnline.mjs');
   for(const [lang,question,answer] of [
     ['en','Clay dries very quickly. How can cracking be reduced?','Cover the clay loosely with plastic. Slower drying reduces stress across the surface.'],
     ['hi','गमले जल्दी सूखते हैं। नमी कैसे बचाएँ?','मिट्टी के ऊपर सूखी पत्तियाँ बिछाएँ। इससे पानी धीरे सूखता है।'],

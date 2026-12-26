@@ -84,11 +84,48 @@ def binding_summary(rows):
         if elapsed is not None:
             bucket["timed"] += 1
             bucket["slowestGenerationMs"] = max(bucket["slowestGenerationMs"], elapsed)
+        if row.get('reviewMs') is not None:
+            review = row['reviewMs']
+            if type(review) is not int or review < 0:
+                raise ValueError('Invalid review duration')
+            bucket['classificationCalls'] += 1
+            bucket['slowestClassificationMs'] = max(review, bucket['slowestClassificationMs'])
         if not ok:
             bucket["stop_" + (stage if stage in stops else "unknown")] += 1
     if not counts:
         raise ValueError("No isolated attempts")
     return counts
+
+
+def supplied_summary(rows):
+    """A fixed four-way probe of classification, never a generation grade."""
+    seen, results = set(), {}
+    for row in rows:
+        language, index = row.get("lang"), row.get("index")
+        key = language, index
+        if (language not in ("hi", "en", "mixed") or type(index) is not int or
+                not 0 <= index < 4 or key in seen or type(row.get("returned")) is not bool):
+            raise ValueError("Invalid classifier observation")
+        seen.add(key)
+        stage, accepted = row.get("review"), row["returned"]
+        if (stage == "accepted") != accepted:
+            raise ValueError("Inconsistent return evidence")
+        group = results.setdefault(language, Counter())
+        group["attempts"] += 1
+        if index == 0:
+            group["kept" if accepted else "lost"] += 1
+        else:
+            group["falseAccept" if accepted else "withheld"] += 1
+        if type(row.get("ms")) is int and row["ms"] >= 0:
+            group["classificationCalls"] += 1
+            group["slowestClassificationMs"] = max(group["slowestClassificationMs"], row["ms"])
+        if not accepted:
+            # Do not count a timeout or a failed decode as a valid judgement.
+            group["negativeVerdicts"] += stage in {"partial", "off-topic", "contradicted", "wrong-language", "incoherent"}
+            group["incomplete"] += stage in {"deadline", "incomplete", "unavailable"}
+    if len(seen) != 12:
+        raise ValueError("Incomplete classifier panel")
+    return results
 
 
 def report(folder, model):
@@ -103,6 +140,10 @@ def report(folder, model):
     if model == "four" and binding.is_file():
         out["syntheticTransport"] = binding_summary(
             json.loads(line) for line in binding.read_text(encoding="utf8").splitlines())
+    provided = folder / "supplied-review.jsonl"
+    if model == "four" and provided.is_file():
+        out["suppliedAnswers"] = supplied_summary(
+            json.loads(line) for line in provided.read_text(encoding="utf8").splitlines())
     methods = list(rows("-methods"))
     if methods:
         if all("before" not in row for row in methods):

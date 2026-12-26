@@ -2465,6 +2465,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
             if(started&&active()){
               const caption=(previousWords+words).trim();
               setSpeechCaption(caption);
+              if(caption)route?.caption?.(captions.sawSpokenRange());
               sample?.caption(caption,captions.sawSpokenRange());
             }
           };

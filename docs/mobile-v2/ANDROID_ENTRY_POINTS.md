@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use shared review across voice, typing, settings checks and floating requests. Preserve local-only choices, grants and draft identities. Keep the test correction on its original service for at most three minutes. Clear stale captions and audio on dismissal. Never carry sample content into a private turn or expose private previews in an overlay.
+Apply the same answer checks across voice, typing, settings and floating requests. Respect phone-only review. A test correction keeps its provider and language, expires after three minutes and never imports chat history. Clear the previous caption and ignore late checks when the user interrupts.
 
 Share one scoped turn and task state across microphone, keyboard, notification, app and floating return. Preserve the original meaning when Android changes focus. Recheck permission and recover a denied microphone or overlay gracefully.
 

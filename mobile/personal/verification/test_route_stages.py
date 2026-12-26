@@ -1,6 +1,6 @@
 import unittest
 from verification.route_review import service_stages
-from verification.route_report import comparison, binding_summary
+from verification.route_report import comparison, binding_summary, supplied_summary
 
 
 class Stages(unittest.TestCase):
@@ -70,6 +70,22 @@ class Stages(unittest.TestCase):
                      [initial, dict(next_turn, delivered="example")]):
             with self.assertRaises(ValueError):
                 binding_summary(rows)
+
+    def test_supplied_controls_do_not_count_missing_verdicts_as_correct(self):
+        rows = [dict(lang=lang, index=i, ms=625, reference="private",
+                     returned=i in (0, 2), review=("accepted" if i in (0, 2) else
+                                                  "incomplete" if i == 3 else "off-topic"))
+                for lang in ("hi", "mixed", "en") for i in range(4)]
+        report = supplied_summary(rows)
+        self.assertNotIn("private", str(report))
+        self.assertEqual(report["hi"]["kept"], 1)
+        self.assertEqual(report["mixed"]["falseAccept"], 1)
+        self.assertEqual(report["en"]["withheld"], 2)
+        self.assertEqual(report["en"]["negativeVerdicts"], 1)
+        self.assertEqual(report["en"]["incomplete"], 1)
+        for invalid in (rows[:-1], rows + rows[:1], [dict(rows[0], returned=False), *rows[1:]]):
+            with self.assertRaises(ValueError):
+                supplied_summary(invalid)
 
     def test_host_comparison_requires_pairs_and_tracks_regressions(self):
         good = dict(index=1, language='mixed', expected=True, before=True, accepted=False, stage='deadline')

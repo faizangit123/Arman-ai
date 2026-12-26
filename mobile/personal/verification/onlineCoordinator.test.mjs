@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as free from '../intelligence/freeOnline.ts';
-import {bound,session} from './isolatedOnline.mjs';
+import {bound,session as cold,transportSession as session} from './isolatedOnline.mjs';
 
 test('Android coordinator discloses exactly one reviewed turn and attributes the checked reply',async()=>{
   const a=session(free.freeMode);
@@ -471,8 +471,8 @@ test('cancelling a public test interrupts playback without claiming completion',
   assert.ok(a.bridge.lastRoute().stages.interrupted);
 });
 
-// These are simulated remote fields, including the errors. They check
-// publication invariants, not whether a provider can infer those fields.
+// Inject a separate verdict through the local model port. The two
+// metadata variants for each answer must never reach its input.
 test('fresh paired statements resolve the requested property before publication across both transports',async()=>{
   for(const service of ['openrouter','workers']){
     for(const [lang,q,subject,property,good,wrong,other] of [
@@ -491,20 +491,23 @@ test('fresh paired statements resolve the requested property before publication 
         return a.ask(q,lang);
       };
       const payload=(line,patch={})=>bound(q,line,subject,lang,{property,resolved:property,...patch});
-      assert.equal((await answer(payload(good)))?.answer,good);
-      for(const [record,reason] of [
-        [payload(wrong,{resolved:other}),'partial'],[payload(wrong,{about:other}),'off-topic'],
-        [payload(wrong,{support:good}),'uncertain'],[payload(wrong,{focus:wrong}),'uncertain'],
-        [payload(wrong,{addressed:'method'}),'partial'],[payload(wrong,{verdict:'contradicted'}),'contradicted'],
-        [payload(wrong,{verdict:'incoherent'}),'incoherent'],[payload(wrong,{register:lang==='en'?'hi':'en'}),'wrong-language'],
-      ]){
-        assert.equal(await answer(record),undefined);
+      for(const candidate of [payload(good),payload(good,{verdict:'contradicted',support:wrong,resolved:other}),
+          {answer:good,kind:'conversation'}]){
+        assert.equal((await answer(candidate))?.answer,good);
+      }
+      for(const reason of ['off-topic','partial','contradicted','incoherent','wrong-language','uncertain']){
+        a.assess(({question,reply})=>{
+          assert.equal(question,q);
+          assert.equal(reply,wrong);
+          return reason;
+        });
+        assert.equal(await answer(payload(wrong)),undefined);
         const report=a.bridge.lastRoute();
         assert.equal(report.stages.attempts[0].review,reason);
         assert.equal(report.stages.playbackMs,undefined);
         assert.ok(!JSON.stringify(report).includes(wrong));
       }
-      assert.deepEqual(a.seen,[good]);
+      assert.deepEqual(a.seen,[good,good,good]);
     }
   }
 });
@@ -565,7 +568,7 @@ test('revoked, copied, interrupted, stale and cross-provider sample tickets cann
   }
 });
 test('an unbound valid-looking reply cannot enter an isolated caption without a reviewer',async()=>{
-  const a=dual();
+  const a=cold();
   a.approve();
   a.respond(id=>a.reply(id,'Chawal ko paani mein dheere se paka lo.'));
   assert.equal(await trial(a,'openrouter','mixed'),undefined);
@@ -584,14 +587,17 @@ test('a reviewed diagnostic never publishes a stale property, off-topic claim or
     };
     const q=publicChecks[service].mixed;
     const unrelated='Lenses light ko bend karte hain.';
+    a.assess(()=> 'off-topic');
     respond(bound(q,unrelated,'material properties','mixed',{about:'refraction'}));
     assert.equal(await trial(a,service,'mixed'),undefined);
     assert.equal(a.bridge.lastRoute().stages.attempts[0].review,'off-topic');
     assert.equal(a.bridge.lastRoute().stages.playbackMs,undefined);
+    a.assess(()=> 'accepted');
     sampleTransport(a,service);
     const initial=await trial(a,service);
     const controller=new AbortController();
     const correction=publicCorrections[service].en;
+    a.assess(()=> 'contradicted');
     respond(bound(correction,initial.answer,'updated comparison','en',{verdict:'contradicted'}));
     const reply=await a.bridge.checkService(service,'en',controller.signal,()=>true,()=>{},initial.ticket);
     assert.equal(reply,undefined);

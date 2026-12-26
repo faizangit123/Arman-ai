@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Check the actual words heard against captions for a short fact, a changed constraint and natural multilingual advice. No obsolete speech or mouth cues should survive interruption or revocation. Keep gaze responsive while waiting and returning from the overlay.
+Compare the accepted reply, actual spoken phrase and caption timing for a name, a causal explanation and a corrected constraint. Keep review text invisible. Stop obsolete audio and mouth cues on interruption while local gaze remains responsive.
 
 Verify one 3D character from welcome to home, responsive gaze in both surfaces, speech-synchronized motion and interruption. Include small screens, large text and reduced motion.
 

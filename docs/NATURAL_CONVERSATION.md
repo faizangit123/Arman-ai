@@ -1,6 +1,6 @@
 # Natural conversation and implied requests
 
-**[Automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** should support [live conversation](INTELLIGENCE.md#live-online-intelligence) in the register the person uses. Listen for a direct answer, natural Roman Hinglish, correct speaker and preserved intent. Compare a name, a cause, a feasible method with an excluded resource and a correction that uses a pronoun. A correct name can stand alone. A why question needs the actual cause. Compare raw public replies, accepted wording and audible speech using [paired cases](INTELLIGENCE.md#relevance-and-delivery-evidence). Record unrequested language changes, incoherence and good answers lost to review separately.
+Use [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection) to improve [live conversation](INTELLIGENCE.md#live-online-intelligence). Compare [multilingual candidates](INTELLIGENCE.md#multilingual-model-trials) on a short fact, a cause, constrained advice and a changed detail. Generate familiar Roman Hinglish directly. Check whether a fluent listener would say it that way. Keep the correct meaning when switching languages. Judge echoes, false claims, English-only replies, lost good answers and incomplete reviews separately.
 
 ## Voice-first execution
 

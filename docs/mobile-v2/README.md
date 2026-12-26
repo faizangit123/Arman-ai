@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Verify [live online intelligence](../INTELLIGENCE.md#live-online-intelligence) through the normal V6 voice surface after the settings check. A useful short reply should survive review and sound natural. Try a correction in Roman Hinglish, interrupt it and repeat offline with the PC off. Keep personal memory on the device.
+Verify [live online intelligence](../INTELLIGENCE.md#live-online-intelligence) from the normal voice surface after the provider sample. Try short English facts, Hindi explanations and a natural Roman Hinglish correction. Judge the actual words heard. Preserve offline recovery and the existing V6 voice controls.
 
 Keep V6 as the approved Android experience. Carry the same voice-led conversation through supported device actions, evidence review and correction. Older route names do not authorize an older design.
 

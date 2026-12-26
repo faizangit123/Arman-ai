@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use revision 186 or newer for the provider panel and correction. Record the actual service, first useful words, listener feedback, correction and floating return. Identify whether lost meaning came from generation, review or playback. Separate host checks and emulator evidence from what a person heard on a phone.
+Use revision 190 or newer to review the optional check and correction. Record actual generation, review, first visible caption, first spoken range and what the listener heard. Identify the point where meaning was lost. Label emulator and physical phone evidence separately.
 
 Use the opening, a natural conversation, a corrected task and an external checkout as a continuous review. Link each visible state to live task progress and each speaking cue to current audio.
 

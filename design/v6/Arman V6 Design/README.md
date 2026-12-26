@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use the AI Engine panel for provider access and the separate correction preview. Distinguish saved access, eligibility, useful speech and failures. Keep credentials masked. Preserve the approved mascot, voice dock and multilingual layout at large text sizes.
+In AI Engine distinguish one-time sharing, optional same-service review and phone-only operation. Show the public preview and additional free quota use before consent. Keep both choices accessible at large text sizes. Preserve the mascot and voice dock.
 
 Keep the approved composition fluid from small phones to tablets and landscape. Test long bilingual replies, the keyboard, large type, permission sheets and reduced motion without obscuring the mascot or controls.
 

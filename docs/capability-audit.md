@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use the [revision 186 comparison](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-186). For each service separate free eligibility, inference, accepted meaning, heard words and verified actions. Count lost good answers, confident mismatches, silence, wrong language and deadlines. Vary labels independently of content. Keep simulations and host model trials out of release rankings.
+Use the [revision 190 comparison](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-190). Record access, actual writer, review route and verdict, useful speech and actions independently. Count a cutoff separately from a semantic rejection. Measure how often a correct control survives and a false reply passes in each language. Keep fixtures out of rankings.
 
 Track the breadth of the assistant through the evidence matrix below. Test each capability alongside a nearby conversational request that must have no external effect.
 

@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Review the approved boards for online waiting, a short fact, a longer Hinglish explanation, an interrupted correction and local recovery. Check small screens and enlarged text. Keep diagnostics in settings and the voice control within reach.
+Review the approved boards for provider choices, a short fact, a multilingual explanation and a correction during playback. Keep the voice control reachable at narrow widths. Leave the reviewer’s private assessment off conversational surfaces.
 
 Map everyday speech to the actual states of each board. Capture interruptions, partial results, ambiguity, recovery and external handoffs as well as successful answers.
 

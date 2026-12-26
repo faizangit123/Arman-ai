@@ -20,13 +20,12 @@ function compile(name){
   return ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
 }
 const delivery=compile('intelligence/androidOnline'),review=compile('onDevice');
-// Explicit simulated provider fields for transport cases only. Plain
-// string replies stay unbound and must never bypass the real reviewer.
+// Legacy metadata deliberately retained to test that it is ignored.
 export function bound(focus,answer,subject,register='en',override={}){
   return {kind:'conversation',answer,binding:{focus,subject,property:'cause',resolved:'cause',asked:'cause',support:answer,
     about:subject,addressed:'cause',register,verdict:'complete',...override}};
 }
-export const session=(mode=free.automaticMode,storage=new Map(),listenerReviews=[])=>{
+export const session=(mode=free.automaticMode,storage=new Map(),listenerReviews=[],simulate)=>{
   storage.set('inference.mode',mode);
   storage.set(free.keySlot,['sk','or','x'.repeat(32)].join('-'));
   const activity={currentState:'active',addEventListener:()=>({remove(){}})};
@@ -55,9 +54,25 @@ export const session=(mode=free.automaticMode,storage=new Map(),listenerReviews=
         return {remove:()=>listeners.delete(cb)};
       }}},
   };
+  if(simulate){
+    // A reviewer is available ONLY in explicit synthetic transport tests.
+    Object.assign(native,{modelPath:async()=>'base',modelStatus:async()=>({
+      available:5000,total:8192,low:false,threshold:400,heat:0,saver:false,free:8e9,battery:67,charging:false,
+      cores:8,abi:'arm64-v8a',sdk:35,classKey:'fixture',installed:[],blocked:[],partial:'',busy:false,
+    })});
+    ports['llama.rn']={initLlama:async()=>({
+      completion:async p=>{
+        if(p.n_predict===26)return {text:JSON.stringify({ready:true})};
+        const input=JSON.parse(p.messages[1].content);
+        assert.ok(!('binding' in input));
+        return {text:JSON.stringify({reference:"isolated control",verdict:simulate(input)})};
+      },
+      stopCompletion:async()=>{},release:async()=>{},tokenize:async()=>({tokens:[1]}),
+    })};
+  }
   function module(code){
     const api={};
-    runInNewContext(code,{exports:api,require:name=>ports[name]??{},clearTimeout,setTimeout,AbortController,performance,Date});
+    runInNewContext(code,{exports:api,require:name=>ports[name]??{},clearTimeout,setTimeout:(fn,ms)=>setTimeout(fn,ms).unref(),AbortController,performance,Date});
     return api;
   }
   ports['../onDevice']=module(review);
@@ -80,5 +95,11 @@ export const session=(mode=free.automaticMode,storage=new Map(),listenerReviews=
   }
   let responder=id=>reply(id,bound('warm air','Warm air expands and becomes less dense than cooler air.','warm air buoyancy'));
   return {ask,requests,native,seen,listeners,cancelled,bridge,reply,storage,status,dialog:()=>lastDialog,
-    approve:()=>{confirmed=true;},respond:fn=>{responder=fn;}};
+    approve:(check=false)=>{confirmed=check?2:1;},respond:fn=>{responder=fn;}};
 };
+
+export function transportSession(mode,storage,reviews){
+  let verdict=()=> 'accepted';
+  const isolated=session(mode,storage,reviews,input=>verdict(input));
+  return {...isolated,assess:fn=>{verdict=fn;}};
+}

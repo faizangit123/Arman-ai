@@ -2878,7 +2878,7 @@ test('a negative observation is distinct from a method veto and still requires a
   const reply='हवा में छोटी बूँदें रोशनी को बिखेर देती हैं।';
   const binding={focus:question,asked:'cause',addressed:'cause',subject:'fog',about:'fog',property:'visibility',
     resolved:'visibility',support:reply,register:'hi',verdict:'complete'};
-  const observation={englishRequest:'Why are distant objects not visible in fog?',excluded:'none',requires:'none',
+  const observation={verdict:'accepted',englishRequest:'Why are distant objects not visible in fog?',excluded:'none',requires:'none',
     polarity:'descriptive',methods:'compatible',answer:'factual',risk:'safe'};
   let result=observation,checks=0;
   const phone=handset(p=>{
@@ -2899,9 +2899,9 @@ test('an ordinary legacy answer needs a classification, never a second generatio
   let verdict='off-topic',calls=0;
   const api=handset(p=>{
     calls++;
-    assert.deepEqual(Object.keys(p.response_format.json_schema.schema.properties),['verdict']);
-    assert.ok(p.n_predict<=24);
-    return JSON.stringify({verdict});
+    assert.deepEqual(Object.keys(p.response_format.json_schema.schema.properties),['reference','verdict']);
+    assert.ok(p.n_predict<=64);
+    return JSON.stringify({reference:"isolated control",verdict});
   }).state();
   const ask=(text)=>api.reviewPublicProse(text,'mixed','Silk ki shine kahan se aati hai?',new AbortController().signal,3200);
   assert.equal(await ask('Cotton zyada paani absorb karta hai.'),undefined);
@@ -2911,43 +2911,66 @@ test('an ordinary legacy answer needs a classification, never a second generatio
   assert.equal(calls,2);
 });
 
-test('a single new fact may complete the sentence, but neither an echo nor a misquoted fact is publishable',async()=>{
+test('the independent checker sees speech, never a provider assessment, even for one name',async()=>{
   const q='Which instrument measures atmospheric pressure at sea level?';
   const text='A barometer measures atmospheric pressure at sea level.';
-  const b={focus:'atmospheric pressure',subject:'pressure',about:'pressure',property:'instrument',resolved:'instrument',
-    asked:'fact',addressed:'fact',support:'Barometer',register:'en',verdict:'complete'};
-  const api=handset(()=>assert.fail('second model pass')).state();
-  const run=(answer,binding)=>api.reviewPublicProse(answer,'en',q,new AbortController().signal,3000,false,undefined,undefined,binding);
-  assert.equal(await run(text,b),text);
-  assert.equal(await run(q,{...b,support:'instrument'}),undefined);
-  assert.equal(await run(text,{...b,support:'altimeter'}),undefined);
-  assert.equal(await run(text,{...b,about:'air temperature'}),undefined);
-});
-test('only a matching resident classifier can recover a quote error and it cannot override a veto',async()=>{
-  let verdict='accepted',count=0;
+  let verdict='accepted',calls=0;
   const phone=handset(p=>{
-    count++;
-    assert.equal(p.n_predict,24);
-    assert.deepEqual(Object.keys(JSON.parse(p.messages[1].content)),['question','reply','language']);
-    return JSON.stringify({verdict});
+    calls++;
+    const input=JSON.parse(p.messages[1].content);
+    assert.deepEqual(Object.keys(input),['question','reply','language']);
+    assert.equal(input.question,q);
+    assert.equal(p.n_predict,64);
+    return JSON.stringify({reference:"isolated control",verdict});
   });
-  const api=phone.state(),question='Which planet has the shortest day by rotation time?';
-  const b={focus:'shortest day',subject:'day',property:'rotation time',asked:'fact',support:'by rotation time',
-    about:'Jupiter',resolved:'shortest day by rotation time',addressed:'fact',register:'en',verdict:'complete'};
-  const run=(binding,text='Jupiter')=>api.reviewPublicProse(text,'en',question,new AbortController().signal,3000,false,undefined,undefined,binding);
-  assert.equal(await run(b),undefined);
-  assert.deepEqual(phone.calls,[]);
-  assert.equal(await run(undefined),'Jupiter');
-  assert.equal(await run(b),'Jupiter');
-  verdict='off-topic';
-  assert.equal(await run({...b,about:'Sodium'},'Sodium'),undefined);
-  assert.equal(await run({...b,verdict:'uncertain'}),undefined);
-  assert.equal(await run({...b,property:'orbit'}),undefined);
-  assert.equal(await run({...b,register:'hi'}),undefined);
-  assert.equal(await run({...b,addressed:'choice'}),undefined);
-  assert.equal(count,3);
+  const api=phone.state();
+  const run=(answer,metadata)=>api.reviewPublicProse(answer,'en',q,new AbortController().signal,3000,false,undefined,undefined,metadata);
+  assert.equal(await run(text,{verdict:'contradicted'}),text);
+  assert.equal(await run('Barometer'), 'Barometer');
+  verdict='partial';
+  assert.equal(await run('A thermometer.',{verdict:'accepted'}),undefined);
+  assert.equal(await run(q,{verdict:'complete'}),undefined);
+  assert.equal(calls,3);
+  const check=()=>assert.fail('resident review must not disclose a second time');
+  assert.equal(await run(text,check),undefined);
   phone.storage.set('engine.local.v1','four');
-  assert.equal(await run(b),undefined);
-  assert.equal(count,3);
+  assert.equal(await run(text,check),undefined);
+  assert.equal(calls,4);
   assert.deepEqual(phone.calls.filter(s=>/load |release /.test(s)),['load base']);
+});
+
+test('a technical term may recur without accepting a repeated explanation or a language switch',async()=>{
+  let calls=0;
+  const api=handset(p=>{
+    calls++;
+    const {language}=JSON.parse(p.messages[1].content);
+    return JSON.stringify({reference:'scientific fact',verdict:language==='Roman Hinglish'?'wrong-language':'accepted'});
+  }).state();
+  const ask=(text,lang='en')=>api.reviewPublicProse(text,lang,'How does a sundial work?',new AbortController().signal,3200);
+  const text='The shadow moves across the dial. The angle of sunlight shifts, and the angle of sunlight determines where the shadow falls.';
+  assert.equal(await ask(text),text);
+  assert.equal(await ask('The shadow moves across the dial. The shadow moves across the dial.'),undefined);
+  assert.equal(await ask('The shadow moves across the dial.','mixed'),undefined);
+  assert.equal(calls,2);
+});
+
+test('independent assessment verifies correction context without gaining tool authority',async()=>{
+  const phone=handset(()=>assert.fail('no cold model'));
+  const api=phone.state(),ctl=new AbortController();
+  let calls=0;
+  const check=async task=>{
+    calls++;
+    assert.equal(task.n_predict,64);
+    const input=JSON.parse(task.messages[1].content);
+    assert.equal(input.prior,'Which star is closest to Earth?');
+    assert.equal(input.question,'And after that one?');
+    return JSON.stringify({reference:"isolated control",verdict:'accepted'});
+  };
+  const ask=text=>api.reviewPublicProse(text,'en','And after that one?',ctl.signal,3000,false,'Which star is closest to Earth?',undefined,check);
+  assert.equal(await ask('Proxima Centauri.'),'Proxima Centauri.');
+  assert.equal(await ask('I have already sent the email.'),undefined);
+  ctl.abort();
+  assert.equal(await ask('Proxima Centauri.'),undefined);
+  assert.equal(calls,1);
+  assert.deepEqual(phone.calls,[]);
 });

@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Store SDKs, models, emulator state, builds and redacted diagnostics on D. Use revision 186 as the emulator baseline and record a fresh source identity after changes. Keep timing for cold load, review and first useful speech separate. Exclude credentials, transcripts, signed builds, caches and weights from Git.
+Keep SDKs, emulator state, model weights, temporary files, builds and redacted measurements on D. Separate revision 190 baseline runs from new candidates. Record model load, first useful words and review latency independently. Never commit credentials, personal data, caches, weights or signed builds.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Preserve the 108, 116, 120 and 136 source snapshots, completed model diagnostics, dependencies, builds, SDK, emulator and caches on D. Reuse verified files and keep weights, local reports and signed artifacts outside the public repository.
 

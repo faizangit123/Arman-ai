@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Let ordinary replies proceed independently of cold planning and pending actions. Keep each task’s cancellation, approval, draft version and receipt separate. Only the corrected task changes. On timeout retain validated drafts and completed effects, reject stale responses and avoid replay after restart. Keep public reads within device and service limits. Model labels cannot authorize a write.
+Do not block independent tasks on an answer review. Tie each result to its task, approval and version. A correction cancels obsolete speech for that task alone. Preserve private drafts and completed effects through timeout or restart. Neither a model verdict nor a repeated phrase can authorize a write.
 
 Exercise a flight comparison, a presentation edit, an authorized message and a price lookup together. Change only the flight time by voice. Verify bounded concurrency, independent receipts, interruption, restart and an accurate spoken summary.
 

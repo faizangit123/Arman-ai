@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Compare a spoken short fact and corrected Roman Hinglish explanation with their accepted text. Listen for names, numbers, negation and natural pauses. Match caption and mouth movement to playback. A locale code cannot verify pronunciation. Retire stale cues when the user speaks.
+Listen to short facts, longer Roman Hinglish explanations and mid-turn corrections. Keep names, numbers and negation clear. Compare the accepted reply with actual words heard. Track caption onset, first spoken range and interruption separately. Hide internal assessment text.
 
 Conversation should continue without typing. Start approved speech and captions together, track the spoken range, interrupt without overlapping voices and resume the updated thought only once.
 

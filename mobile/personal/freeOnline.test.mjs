@@ -41,7 +41,7 @@ test('stream cancellation discards completed content waiting for the usage recei
 });
 const result=(patch={})=>({code:200,body:JSON.stringify({model:'provider/unit:free',usage:{cost:0},
   choices:[{finish_reason:'stop',message:{role:'assistant',content:JSON.stringify({
-    kind:'plan',answer:'Start with a pencil sketch and fill in the shadows.'})}}],...patch})});
+    kind:'advice',answer:'Start with a pencil sketch and fill in the shadows.'})}}],...patch})});
 function setup(){
   const states=[],sent=[],consent=[];
   const control=new AbortController();
@@ -54,7 +54,8 @@ function setup(){
 test('one explicit grant covers the reviewed turn only with a strict free route',async()=>{
   const {provider,input,states,sent,consent}=setup();
   const draft=await proposeOnline(input,provider);
-  assert.equal(draft.kind,'plan');
+  assert.equal(draft.kind,'advice');
+  assert.deepEqual(sent[0].response_format.json_schema.schema.required,['kind','answer']);
   assert.deepEqual(states,['consent','sending','received']);
   assert.deepEqual(consent,[input.text]);
   assert.equal(sent.length,1);
@@ -64,6 +65,12 @@ test('one explicit grant covers the reviewed turn only with a strict free route'
   assert.deepEqual(sent[0].messages[1],{role:'user',content:input.text});
   assert.ok(!JSON.stringify(sent).includes(input.history));
   assert.ok(!('tools' in sent[0]));
+});
+test('ordinary prose cannot turn a planning payload into an answer',async()=>{
+  const {provider,input}=setup();
+  provider.complete=async()=>result({choices:[{finish_reason:'stop',message:{role:'assistant',
+    content:JSON.stringify({kind:'plan',answer:'A plan was executed.'})}}]});
+  assert.equal(await proposeOnline(input,provider),undefined);
 });
 test('sensitive, cancelled, declined and scoped requests never reach a provider',async()=>{
   for(const q of ['123 456 78','abc@host','１２３４５','a\u202eb','sk-or-test','abc\nx','x'.repeat(601)])assert.equal(shareable(q),false);

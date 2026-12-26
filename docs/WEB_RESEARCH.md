@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use permitted public terms and actual pages for research. Check dates, source conflicts and the specific fact or comparison requested. Revisit the evidence when a correction changes the location, date or unit. A confident model summary alone cannot verify current information. Keep private context local, resolve ambiguous references before searching and retain verified results during source failures.
+Use current public sources to check changing claims. Two calls to one provider do not provide independent sources. Compare relevant facts, dates, units and locations before speaking. Carry corrections into the next lookup, retain verified evidence during partial failure and keep private context out of searches.
 
 Compare current offers, alternatives, costs and conditions across relevant sources. Speak the practical differences, preserve uncertainty and hand off the exact chosen page to the floating companion. Recheck availability before commitment.
 

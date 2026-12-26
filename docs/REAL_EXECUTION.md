@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep the ordinary speech format small. Use separate, structured plans for actions. Android checks permission, current target, version and required approval. Keep private details local. A reassuring model verdict cannot establish an effect. Report partial outcomes, reconcile uncertain effects before retrying and keep payment under user control.
+Keep language review separate from Android action checks. A model may propose a plan but cannot declare a task complete without its receipt. Check current target, permission, version and approval. Preserve payment handoff and reconcile uncertain effects before retrying, even when the spoken verdict sounds confident.
 
 Match every effect to a requested outcome and current authority. Validate recipient and channel for delegated replies. Reopen saved documents, confirm schedules and check provider receipts. Retry safely after failure and preserve unrelated work.
 

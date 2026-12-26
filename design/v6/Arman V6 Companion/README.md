@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Resume the same turn on the floating companion without sending another request. Keep voice, context and correction scope through app switches. On interruption, stop obsolete speech and clear the prior caption. Private details stay local.
+Across an app switch, keep the active voice and corrected meaning. Cancel stale audio and captions on interruption. Do not repeat an online check on floating return. Keep account details and review text private.
 
 Keep the same personality, scoped memories and task in the full app and the floating companion. Preserve continuity through app changes and offer an accessible return when an overlay is unavailable.
 

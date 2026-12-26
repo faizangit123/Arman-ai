@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-The user can ask a real question, hear a useful reply in their preferred mix of Hindi and English and correct a detail naturally. Keep the approved mascot present and interruptible. Surface privacy changes, material failures and pending approvals without showing internal model labels.
+Make real online answers feel like a conversation in the person’s preferred language. Keep the mascot available for corrections while the phone handles model choice. Show additional sharing choices clearly. Preserve voice control and private offline use.
 
 A speaker can move from an informal question to several verified outcomes while the same animated companion listens and responds. Preserve voice-first access, a responsive V6 composition and optional touch or typing.
 

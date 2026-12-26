@@ -1,15 +1,15 @@
 import {Alert,AppState,DeviceEventEmitter,NativeModules} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import {automaticMode,freeMode,keySlot,proposeOnline,validProviderKey,shareable,type OnlineInput,type RouteState,type Usage} from './freeOnline';
+import {automaticMode,freeMode,keySlot,proposeOnline,checkOnline,reviewGrantKey,type Provider,type ReviewPort,validProviderKey,shareable,type OnlineInput,type RouteState,type Usage} from './freeOnline';
 import {permittedService,publicChecks,publicCorrections,bothMode,contextKey,planningKey,gemma,models,publicMemory,rankProviders,readWorkers,titles,workersKey,workersMode,workersReview,type Candidate,type Service} from './routes';
 import {listenerReviews} from './reviewed';
 import {reviewPublicProse,type ProseCheck} from '../onDevice';
 
-type Attempt={service:Service;http?:number;requestMs?:number;contentMs?:number;parsedMs?:number;reviewedMs?:number;review?:ProseCheck;acceptedMs?:number;
+type Attempt={service:Service;reviewHttp?:number;reviewModel?:string;reviewCost?:0;reviewRequestMs?:number;http?:number;requestMs?:number;contentMs?:number;parsedMs?:number;reviewedMs?:number;review?:ProseCheck;acceptedMs?:number;
   failure?:'permission'|'transport'|'deadline'|'rate limit'|'incomplete stream'|'response format'|'answer review'|'access'|'parameters'|'model'|'cost'};
 export type Readiness='missing access'|'permission required'|'account denied'|'free tier unverified'|'model unavailable'|'unsupported parameters'|'rate limited'|'timed out'|'offline'|'transport unavailable'|'eligible';
-type Stages={checks?:Partial<Record<Service,Readiness>>;test?:Service;preflightMs?:number;consentMs?:number;attempts:Attempt[];playbackMs?:number;completedMs?:number;interrupted?:boolean};
-export type RoutePlayback={current:()=>boolean;started:()=>void;finish:(ok:boolean)=>void;watch:(stop:()=>void)=>()=>void};
+type Stages={checks?:Partial<Record<Service,Readiness>>;test?:Service;preflightMs?:number;consentMs?:number;attempts:Attempt[];captionMs?:number;rangeMs?:number;playbackMs?:number;completedMs?:number;interrupted?:boolean};
+export type RoutePlayback={current:()=>boolean;caption?:(range:boolean)=>void;started:()=>void;finish:(ok:boolean)=>void;watch:(stop:()=>void)=>()=>void};
 let playing:(()=>void)|undefined;
 let live:AbortController|undefined;
 let sequence=0,revision=0;
@@ -43,7 +43,7 @@ export function revokeOnline(){
   readiness.clear();
 }
 
-function disclosure(text:string,signal:AbortSignal,service:Service){
+function disclosure(text:string,signal:AbortSignal,service:Service,allowCheck:boolean,permit:()=>void){
   return new Promise<boolean>(resolve=>{
     let settled=false;
     const finish=(yes:boolean)=>{
@@ -55,10 +55,12 @@ function disclosure(text:string,signal:AbortSignal,service:Service){
     const stop=()=>finish(false);
     if(signal.aborted)return stop();
     signal.addEventListener('abort',stop,{once:true});
-    Alert.alert('Share this turn with '+titles[service]+'?',text+(service==='workers'?
+    Alert.alert('Share this turn with '+titles[service]+'?',text+(allowCheck?
+      '\n\nShare once uses phone review. Share and check also lets this same service classify the public question and its reply once if needed. This uses more free quota and may use a different model.':'')+(service==='workers'?
       '\n\nOnly this text and answer instructions go to Cloudflare Workers AI. Standard inference is transient, subject to legal exceptions. Keep private details on your phone.':
       '\n\nOnly the text above and answer instructions go to OpenRouter and its selected free model provider. They may keep safety logs. No chat history, tools or files. Keep private details on this phone.'),
-      [{text:'Use phone',style:'cancel',onPress:stop},{text:'Share once',onPress:()=>finish(true)}],
+      [{text:'Use phone',style:'cancel',onPress:stop},{text:'Share once',onPress:()=>finish(true)},
+        ...allowCheck?[{text:'Share and check',onPress:()=>{if(!settled&&!signal.aborted)permit();finish(true);}}]:[]],
       {cancelable:true,onDismiss:stop});
   });
 }
@@ -240,7 +242,7 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
     if(!ranked.length){service=context?.service??services[0];report(failures.get(service)??'unavailable');return;}
     for(const [i,candidate] of ranked.entries()){
       const adapter=adapters.get(candidate.service)!;
-      const id=turn+'-'+i;
+      const requestId=turn+'-'+i;
       service=adapter.service;
       const active=()=>valid()&&candidate.proof!.expires>Date.now()&&(!context||context.until>Date.now());
       if(!active())return;
@@ -251,7 +253,9 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
       const attempt:Attempt={service};
       stages.attempts.push(attempt);
       let temporary=false,begin=0;
-      const draft=await proposeOnline({...input,signal:lease.signal,current:active},{
+      let allowCheck=!planSize&&!review&&await SecureStore.getItemAsync(reviewGrantKey)===mode;
+      if(!active())return;
+      const channel:Provider={
         firstContent:()=>{if(active())attempt.contentMs??=elapsed();},
         planSize,workersModel:service==='workers'?gemma:undefined,approvedContext:context?.text,
         status:(state,model)=>{
@@ -270,10 +274,14 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
         consent:async(value,abort)=>{
           if(!review){stages.consentMs=0;return active();}
           const before=performance.now();
-          try{return await disclosure(value,abort,adapter.service);}
+          try{return await disclosure(value,abort,adapter.service,!planSize,()=>{allowCheck=true;});}
           finally{stages.consentMs=Math.round(performance.now()-before);}
         },
         complete:async(body,child,chunk)=>{
+          const checking=attempt.parsedMs!==undefined;
+          const id=checking?requestId+'-check':requestId;
+          if(checking&&(!allowCheck||attempt.reviewRequestMs!==undefined||
+             !review&&await SecureStore.getItemAsync(reviewGrantKey)!==mode))return {code:0};
           if(!active()||child.aborted)return {code:0};
           if(await SecureStore.getItemAsync('inference.mode')!==mode||!active()||child.aborted)return {code:0};
         // Promise results and native events may reach JS on separate
@@ -302,10 +310,16 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
         });
         child.addEventListener('abort',stop,{once:true});
         try{
-          attempt.requestMs=elapsed();
+          if(checking)attempt.reviewRequestMs=elapsed();
+          else attempt.requestMs=elapsed();
           const response=await adapter.dispatch(id,body);
           if(child.aborted||!active())return {code:0};
-          attempt.http=response.code;
+          if(checking)attempt.reviewHttp=response.code;else attempt.http=response.code;
+          if(checking){
+            if(response.code===429)attempt.failure='rate limit';
+            if(response.code===402)attempt.failure='cost';
+            if(response.code===401||response.code===403)attempt.failure='access';
+          }
           if(response.code===415)attempt.failure='response format';
           if([400,422].includes(response.code))attempt.failure='parameters';
           if([404,424].includes(response.code))attempt.failure='model';
@@ -329,7 +343,8 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
           return {code:503};
         }finally{listener.remove();child.removeEventListener('abort',stop);}
         },
-      },retry?Math.min(4400,budget):budget);
+      };
+      const draft=await proposeOnline({...input,signal:lease.signal,current:active},channel,retry?Math.min(4400,budget):budget);
       if(!active())return;
       if(!draft){
         if(temporary&&!failures.has(service))failures.set(service,'unavailable');
@@ -338,17 +353,30 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
         if(retry&&temporary)report('unavailable');
         return;
       }
+      // No model history or ordinary setting can silently authorize a
+      // second request. Use only the approved pair and this service's
+      // public reply. The verdict never enters the conversation.
+      const checkAnswer:ReviewPort|undefined=allowCheck&&!planSize&&shareable(draft.answer)?
+        async(task,ms)=>{
+          if(!active()||attempt.reviewRequestMs!==undefined)return;
+          const evaluated=await checkOnline(task,channel,lease.signal,ms);
+          if(!active()||!evaluated)return;
+          attempt.reviewModel=evaluated.model;
+          attempt.reviewCost=evaluated.usage.cost;
+          return evaluated.answer;
+        }:undefined;
+      const remaining=(review?begin+budget:deadline)-performance.now();
       const answer=planSize?draft.answer:await reviewPublicProse(draft.answer,language,text,lease.signal,
-        review?3200:deadline-performance.now(),draft.kind!=='conversation',context?.text,stage=>{
+        remaining,draft.kind!=='conversation',context?.text,stage=>{
           if(active()){attempt.review=stage;attempt.reviewedMs=elapsed();}
-        },draft.binding);
+        },checkAnswer);
       if(!active())return;
       if(planSize?!draft.order:!answer){
-        attempt.failure='answer review';
+        attempt.failure??='answer review';
         report('rejected',draft.model,draft.usage);return;
       }
       if(!active())return;
-      if(!review&&performance.now()>=deadline){
+      if(performance.now()>=(review?begin+budget:deadline)){
         attempt.failure='deadline';report('unavailable',draft.model,draft.usage);return;
       }
       if(!test)recent.set(group(service),{latency:Math.round(performance.now()-begin),failures:0});
@@ -365,6 +393,12 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
       const playback:RoutePlayback={
         current:alive,
         started:()=>{if(alive())stages.playbackMs??=elapsed();},
+        caption:range=>{
+          if(!alive()||range&&stages.playbackMs===undefined)return;
+          const at=elapsed();
+          stages.captionMs??=at;
+          if(range)stages.rangeMs??=at;
+        },
         finish:ok=>{
           if(finished)return;
           if(ok&&alive()&&stages.playbackMs!==undefined)stages.completedMs=elapsed();

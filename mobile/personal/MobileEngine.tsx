@@ -3,7 +3,7 @@ import React,{useEffect,useState} from 'react';
 import {Text,TextInput,View} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import {Action} from './AssistantUI';
-import {automaticMode,freeMode,keySlot,validProviderKey} from './intelligence/freeOnline';
+import {automaticMode,freeMode,keySlot,validProviderKey,reviewGrantKey} from './intelligence/freeOnline';
 import {bothMode,workersMode,workersReview,workersKey,readWorkers,workerCredentials,contextKey,planningKey,titles} from './intelligence/routes';
 import {lastRoute,revokeOnline} from './intelligence/androidOnline';
 import {endOnlineSession} from './onlineSession';
@@ -18,6 +18,7 @@ export function MobileEngine({audio}:{audio:SampleAudio}){
   const [account,setAccount]=useState(''),[secret,setSecret]=useState(''),[workers,setWorkers]=useState(false);
   const [follow,setFollow]=useState(false);
   const [plan,setPlan]=useState(false);
+  const [check,setCheck]=useState(false);
   const onlineModes=[automaticMode,freeMode,workersMode,workersReview,bothMode];
   const [hasKey,setHasKey]=useState(false);
   const recent=lastRoute();
@@ -26,8 +27,9 @@ export function MobileEngine({audio}:{audio:SampleAudio}){
   useEffect(()=>{
     let active=true;
     void Promise.all([SecureStore.getItemAsync('inference.mode'),SecureStore.getItemAsync('relay.connection'),desktopPair(),SecureStore.getItemAsync(keySlot),
-      SecureStore.getItemAsync(workersKey),SecureStore.getItemAsync(contextKey),SecureStore.getItemAsync(planningKey)])
-      .then(([value,relay,desktop,key,cloud,grant,orderGrant])=>{if(active){
+      SecureStore.getItemAsync(workersKey),SecureStore.getItemAsync(contextKey),SecureStore.getItemAsync(planningKey),SecureStore.getItemAsync(reviewGrantKey)])
+      .then(([value,relay,desktop,key,cloud,grant,orderGrant,checkGrant])=>{if(active){
+        setCheck(!!value&&value===checkGrant);
         setPlan(!!value&&value===orderGrant);setWorkers(!!readWorkers(cloud));setFollow(!!value&&value===grant);setHasKey(!!key&&validProviderKey(key));setMode(value&&(onlineModes.includes(value)||value==='desktop'||value==='online')?value:'phone');setConnected(Boolean(relay));setPaired(Boolean(desktop?.certificate));setLoaded(true);}})
       .catch(()=>{if(active)setMessage('Could not read AI connection preferences.');});
     return ()=>{active=false;};
@@ -36,6 +38,7 @@ export function MobileEngine({audio}:{audio:SampleAudio}){
     // A failed key replacement must never activate another account under an old grant.
     await SecureStore.setItemAsync('inference.mode','phone');
     setMode('phone');endOnlineSession();
+    await SecureStore.deleteItemAsync(reviewGrantKey);setCheck(false);
     await SecureStore.deleteItemAsync(planningKey);setPlan(false);
     await SecureStore.deleteItemAsync(contextKey);
     setFollow(false);
@@ -72,6 +75,7 @@ export function MobileEngine({audio}:{audio:SampleAudio}){
         await SecureStore.setItemAsync('relay.connection',JSON.stringify({url:address.toString(),token:token.trim(),followups:true}));
         setConnected(true);
       }
+      await SecureStore.deleteItemAsync(reviewGrantKey);setCheck(false);
       await SecureStore.deleteItemAsync(planningKey);setPlan(false);
       await SecureStore.deleteItemAsync(contextKey);
       setFollow(false);
@@ -105,8 +109,10 @@ export function MobileEngine({audio}:{audio:SampleAudio}){
       {status.usage?.input!==undefined&&status.usage.output!==undefined?' · '+status.usage.input+' in / '+status.usage.output+' out tokens':''}</Text>}
     {onlineModes.includes(mode)&&status&&<>
       <Text style={{color:design.color.secondary}}>Account checks · {status.stages.preflightMs??'—'} ms · Consent · {status.stages.consentMs??'—'} ms</Text>
+      <Text style={{color:design.color.secondary}}>Caption +{status.stages.captionMs??'—'} ms · First spoken range +{status.stages.rangeMs??'—'} ms</Text>
       {status.stages.attempts.map((attempt,i)=><Text key={i} style={{color:design.color.secondary}}>
-        {titles[attempt.service]} · Request +{attempt.requestMs??'—'} ms · First content +{attempt.contentMs??'—'} ms · Parsed +{attempt.parsedMs??'—'} ms{attempt.review?' · Review '+attempt.review+' +'+attempt.reviewedMs+' ms':''}{attempt.failure?' · Stopped at '+attempt.failure:' · Accepted +'+(attempt.acceptedMs??'—')+' ms'}
+        {titles[attempt.service]} · Request +{attempt.requestMs??'—'} ms · First content +{attempt.contentMs??'—'} ms · Parsed +{attempt.parsedMs??'—'} ms{attempt.review?' · Review '+attempt.review+' +'+attempt.reviewedMs+' ms':''}
+        {attempt.reviewRequestMs!==undefined?' · Separate check · '+(attempt.reviewModel??'Model unconfirmed')+' · '+(attempt.reviewCost===0?'Reported $0':'Cost not reported')+' · HTTP '+(attempt.reviewHttp??'—'):''}{attempt.failure?' · Stopped at '+attempt.failure:' · Accepted +'+(attempt.acceptedMs??'—')+' ms'}
       </Text>)}
       <Text style={{color:design.color.secondary}}>Android playback callbacks · Start +{status.stages.playbackMs??'—'} ms · {status.stages.interrupted?'Interrupted':'End +'+(status.stages.completedMs??'—')+' ms'}</Text>
     </>}
@@ -139,6 +145,17 @@ export function MobileEngine({audio}:{audio:SampleAudio}){
         }catch{setMessage('Could not update research planning.');}finally{setBusy(false);}
       })()}/>
     </>}
+    {[automaticMode,workersMode,bothMode].includes(mode)&&<>
+      <Text style={{color:design.color.secondary}}>Optional answer check · When the phone reviewer is cold, let the service that answered classify its own public reply and the same approved question once in a separate request. May use a different model and extra free quota. No private history. Off by default.</Text>
+      <Action title={check?'Use phone review only':'Allow same-service answer checks'} disabled={busy} onPress={()=>void (async()=>{
+        setBusy(true);revokeOnline();
+        try{
+          if(check)await SecureStore.deleteItemAsync(reviewGrantKey);
+          else await SecureStore.setItemAsync(reviewGrantKey,mode);
+          setCheck(!check);
+        }catch{setMessage('Could not update answer checks.');}finally{setBusy(false);}
+      })()}/>
+    </>}
     {onlineModes.includes(mode)&&<>
       <Text style={{color:design.color.secondary}}>Optional follow-up context includes only the last approved public question, on the same service for three minutes. No assistant replies or private history.</Text>
       <Action title={follow?'Clear and disable follow-ups':'Allow previous public question'} disabled={busy} onPress={()=>void (async()=>{
@@ -155,6 +172,7 @@ export function MobileEngine({audio}:{audio:SampleAudio}){
       try{
         if([workersMode,workersReview,bothMode].includes(mode)){
           await SecureStore.setItemAsync('inference.mode','phone');setMode('phone');
+          await SecureStore.deleteItemAsync(reviewGrantKey);setCheck(false);
           await SecureStore.deleteItemAsync(contextKey);setFollow(false);
         }
         await SecureStore.deleteItemAsync(workersKey);setWorkers(false);setMessage('Cloudflare access removed.');
@@ -165,6 +183,7 @@ export function MobileEngine({audio}:{audio:SampleAudio}){
       try{
         if(mode===freeMode||mode===automaticMode||mode===bothMode){
           await SecureStore.setItemAsync('inference.mode','phone');setMode('phone');
+          await SecureStore.deleteItemAsync(reviewGrantKey);setCheck(false);
           await SecureStore.deleteItemAsync(contextKey);setFollow(false);
         }
         await SecureStore.deleteItemAsync(keySlot);setHasKey(false);setConfigure(false);setMessage('Key removed.');

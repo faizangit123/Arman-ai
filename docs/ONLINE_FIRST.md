@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Prioritize [live online intelligence](INTELLIGENCE.md#live-online-intelligence) with one consented free service, then qualify the second independently. Use an unfamiliar voice request after the settings sample. Compare what the model said with what survived review and reached speech. Preserve the selected destination and keep recovery visible. Changing facts still need dated public evidence.
+Use [live online intelligence](INTELLIGENCE.md#live-online-intelligence) on eligible turns. Start with one authorized free service, verify a public correction and then an ordinary voice question. Repeat independently on the other service. Select stronger models using measured multilingual quality. Keep the extra review optional. Preserve private processing, offline operation and dated evidence for changing facts.
 
 The phone should reach public services directly with the PC off. Keep personal recall local. Treat live retrieval, hosted language inference and external actions as separate decisions. Preserve useful local work during outages and mark stale results clearly.
 

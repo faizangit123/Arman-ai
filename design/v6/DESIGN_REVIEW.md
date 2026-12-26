@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Check a one-word reply, multiline Hinglish and a withheld mismatch on both voice surfaces. Review consent, expiry, rate limits, offline recovery and cancellation at small widths and enlarged text. Keep both public questions visible before approval and all credentials masked.
+Review both consent choices, multilingual wrapping, a one-word caption and a withheld answer at small widths and large text sizes. Check that an interrupted review leaves no stale caption, motion or speech. Protect account information.
 
 Review the entire approved matrix. Compare opening, welcome, voice dock and floating return on real layouts. Inspect duplicate art, missing mascot, clipped controls, playback timing, visible recovery and the evidence behind completion.
 

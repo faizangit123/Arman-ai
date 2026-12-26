@@ -2,22 +2,11 @@
 // this boundary. There is no transcript, device state, tool or memory port.
 export type Language='en'|'hi'|'mixed';
 export type Usage={cost?:0;input?:number;output?:number};
-const relations=['fact','cause','comparison','method','effect','choice','dialogue','unknown'] as const;
-const verdicts=['complete','off-topic','partial','contradicted','incoherent','wrong-language','uncertain'] as const;
-export type AnswerBinding={focus:string;subject:string;property:string;resolved:string;asked:typeof relations[number];support:string;about:string;
-  addressed:typeof relations[number];register:Language;verdict:typeof verdicts[number]};
-const bindingFields={
-  focus:{type:'string'},subject:{type:'string'},property:{type:'string'},asked:{type:'string',enum:[...relations]},
-  support:{type:'string'},about:{type:'string'},resolved:{type:'string'},addressed:{type:'string',enum:[...relations]},
-  register:{type:'string',enum:['en','hi','mixed']},verdict:{type:'string',enum:[...verdicts]},
-};
-function checkedBinding(b:AnswerBinding){
-  return b&&Object.keys(b).length===Object.keys(bindingFields).length&&
-    [b.focus,b.subject,b.property,b.support,b.about,b.resolved].every(t=>typeof t==='string'&&t.length<=300&&!!t.trim())&&
-    relations.includes(b.asked)&&relations.includes(b.addressed)&&verdicts.includes(b.verdict)&&
-    ['en','hi','mixed'].includes(b.register);
-}
-export type Proposal={binding?:AnswerBinding;order?:number[];usage:Usage;kind:'conversation'|'advice'|'plan';answer:string;model:string};
+export const reviewGrantKey='inference.public.review.v1';
+export type ReviewRequest={messages:{role:'user'|'system';content:string}[];n_predict:number;
+  response_format:{type:"json_schema";json_schema:{strict:true;schema:Record<string,unknown>}}};
+export type ReviewPort=(task:ReviewRequest,ms:number)=>Promise<string|undefined>;
+export type Proposal={order?:number[];usage:Usage;kind:'conversation'|'advice'|'plan';answer:string;model:string};
 export type RouteState='consent'|'sending'|'received'|'declined'|'offline'|'quota'|'credentials'|'cost'|'unavailable'|'rejected'|'cancelled'|'local'|'online';
 export type OnlineInput={startedAt?:number;text:string;previous?:string;task?:import('./routes').Task;language:Language;privateContext:boolean;signal:AbortSignal;current:()=>boolean;progress?:(state:RouteState)=>void};
 export type Provider={
@@ -42,30 +31,26 @@ export function shareable(text:string){
     !/@|:\/\/|\bwww\.|\bsk-|(?:\p{N}[\s()+.-]*){5}|[a-z0-9_-]{28}/iu.test(normalized);
 }
 function payload(text:string,language:Language,workersModel?:string,previous?:string,planSize?:number){
-  const style=language==='hi'?'बातचीत की सहज हिंदी में जवाब दें।':
-    language==='mixed'?'Sirf Roman Hinglish mein jawab do. Hindi grammar aur familiar English words use karo. Latin letters only. No Devanagari. Set register to mixed for Roman Hinglish.':'Use natural conversational English.';
+  const style=language==='hi'?'सीधे, सहज बोलचाल की हिन्दी में समझाएँ।':
+    language==='mixed'?'Speak to the listener in colloquial Hindi written with the English alphabet, mixing in everyday English terms. Use Roman script throughout. Hindi grammar, never an English translation or Devanagari.':
+    'Speak natural conversational English.';
   const user=previous?JSON.stringify({previousPublicQuestion:previous,currentQuestion:text}):text;
   const base={
     model:'openrouter/free',stream:true,stream_options:{include_usage:true},max_tokens:384,
     provider:{max_price:{prompt:0,completion:0,request:0},data_collection:'deny',zdr:true,require_parameters:true,allow_fallbacks:false},
     messages:[
       {role:'system',content:[
-        'Answer the current public question directly in one short natural sentence. For advice give a feasible step and why it helps. Respect all limits including indirect requirements. No markdown, restatement or translation.',
-        'No tools, memory, live data or actions. For unsafe advice, private, live or action requests return kind local with empty answer.',
-        previous?'Apply the correction to the previous public question and retain only relevant unchanged details.':'',
-        'JSON: kind (conversation, advice, plan or local), answer, binding. Use short English labels inside binding, except the two quotes.',
-        'focus: copy 1-3 consecutive words from current question. support: copy 1-3 consecutive words containing the answer from your reply. Both must be exact substrings. Never quote a whole sentence.',
-        'subject and property: requested topic and specific attribute. about and resolved: actual topic and attribute of reply. Reuse identical labels only when they mean the same thing.',
-        'asked and addressed: requested and actual relation ('+relations.join('/')+'). verdict: '+verdicts.join('/')+'. Wrong property is partial. Reversal is contradicted.',
-        'register: actual answer language en/hi/mixed. Target '+language+'. Use this register for names or numbers.',
         style,
+        'Start with the answer, never the question. A name or a value with its unit can stand alone. Explain one accurate causal link in plain language. For advice give a practical step within the stated limits and explain its benefit. Stop once the request is answered. No extra statistics or repetition.',
+        previous?'Apply the new detail to the previous question. Retain other constraints. Resolve pronouns without repeating either question.':'',
+        'Use JSON with kind (conversation or advice) and answer. No restatement, headings or markdown. If unsafe or requiring private data, live information, memory, actions or tools, use kind local and empty answer.',
+        language==='mixed'?'Use one or two short sentences. Keep technical concepts in English, joined naturally in everyday spoken Hindi written in Latin script.':'',
       ].join(' ')},
       {role:'user',content:user},
     ],
     response_format:{type:'json_schema',json_schema:{name:'spoken_reply',strict:true,schema:{
-      type:'object',additionalProperties:false,required:['kind','answer','binding'],
-      properties:{kind:{type:'string',enum:['conversation','advice','plan','local']},answer:{type:'string'},
-        binding:{type:'object',additionalProperties:false,required:Object.keys(bindingFields),properties:bindingFields}},
+      type:'object',additionalProperties:false,required:['kind','answer'],
+      properties:{kind:{type:'string',enum:['conversation','advice','local']},answer:{type:'string'}},
     }}},
   };
   if(planSize){
@@ -83,7 +68,7 @@ function payload(text:string,language:Language,workersModel?:string,previous?:st
   const {messages,stream,stream_options,max_tokens}=base;
   return JSON.stringify({model:workersModel,messages,stream,stream_options,max_tokens});
 }
-function parse(body?:string,workersModel?:string,planSize?:number):Proposal|undefined{
+function parse(body?:string,workersModel?:string,planSize?:number,checking=false):Proposal|undefined{
   if(!body||body.length>65536)return;
   const value=JSON.parse(body);
   if(value?.error||!Array.isArray(value?.choices)||value.choices.length!==1||
@@ -102,17 +87,23 @@ function parse(body?:string,workersModel?:string,planSize?:number):Proposal|unde
     return {kind:'plan',answer:'',order:(order as number[]).map(n=>n-1),model:value.model,
       usage:{cost:0,input:count(value.usage.prompt_tokens),output:count(value.usage.completion_tokens)}};
   }
-  if(!p||Object.keys(p).length!==(p.binding===undefined?2:3)||
-      p.binding!==undefined&&!checkedBinding(p.binding)||!['conversation','advice','plan'].includes(p.kind)||
+  // Never pass provider self-assessments to the reviewer. Old transports
+  // can still attach a binding but only the actual reply is evidence.
+  if(checking){
+    if(!p||typeof p.verdict!=='string'||m.content.length>1600)return;
+    return {kind:'conversation',answer:m.content,model:value.model,usage:value.usage.cost===0?{cost:0}:{}};
+  }
+  if(!p||Object.keys(p).some(k=>!['kind','answer','binding'].includes(k))||
+      !['conversation','advice'].includes(p.kind)||
       typeof p.answer!=='string'||!p.answer.trim()||p.answer.length>1000||
       /[\p{Cc}\p{Cf}\p{Cs}<>\[\]{}]|:\/\/|\bwww\.|\bsk-or-/iu.test(p.answer))return;
-  return {...p.binding?{binding:p.binding}:{},kind:p.kind,answer:p.answer.trim(),model:value.model,usage:{
+  return {kind:p.kind,answer:p.answer.trim(),model:value.model,usage:{
     ...(value.usage.cost===0?{cost:0 as const}:{}),input:count(value.usage.prompt_tokens),output:count(value.usage.completion_tokens),
   }};
 }
 // An incomplete sentence, partial JSON, hidden reasoning, tool arguments
 // and unverified billing data never enter the speech or caption queues.
-export function responseStream(workersModel?:string,planSize?:number,firstContent?:()=>void){
+export function responseStream(workersModel?:string,planSize?:number,firstContent?:()=>void,checking=false){
   let tail='',model='',content='',id='',total=0,stopped=false,done=false;
   let usage:{cost?:number;prompt_tokens?:number;completion_tokens?:number}|undefined;
   function push(chunk:string){
@@ -155,8 +146,38 @@ export function responseStream(workersModel?:string,planSize?:number,firstConten
   }
   return {push,finish(){
     if(!stopped||!done||tail.trim()||!usage||!id||!model)return;
-    return parse(JSON.stringify({model,usage,choices:[{finish_reason:'stop',message:{role:'assistant',content}}]}),workersModel,planSize);
+    return parse(JSON.stringify({model,usage,choices:[{finish_reason:'stop',message:{role:'assistant',content}}]}),workersModel,planSize,checking);
   }};
+}
+// An explicitly permitted classification is a fresh context on the
+// original service only. It can yield a decision, never deliverable prose.
+export async function checkOnline(task:ReviewRequest,provider:Pick<Provider,'complete'|'workersModel'>,
+    signal:AbortSignal,ms:number){
+  if(signal.aborted||ms<300||!Number.isFinite(ms)||task.messages.length!==2||
+     task.messages[1].content.length>1400||task.n_predict>136)return;
+  const worker=provider.workersModel;
+  const base=JSON.parse(payload('','en',worker));
+  base.messages=task.messages.map(m=>({...m}));
+  base.max_tokens=task.n_predict;
+  if(worker)base.messages[0].content+=' JSON schema: '+JSON.stringify(task.response_format.json_schema.schema);
+  if(!worker)base.response_format={type:'json_schema',json_schema:{name:'answer_check',strict:true,
+    schema:task.response_format.json_schema.schema}};
+  const body=JSON.stringify(base);
+  if(body.length>8192)return;
+  const child=new AbortController();
+  let stop!:()=>void;
+  const cancelled=new Promise<undefined>(resolve=>{stop=()=>{child.abort();resolve(undefined);};});
+  signal.addEventListener('abort',stop,{once:true});
+  const timer=setTimeout(stop,Math.min(3200,ms));
+  try{
+    const stream=responseStream(worker,undefined,undefined,true);
+    const result=await Promise.race([cancelled,provider.complete(body,child.signal,chunk=>{
+      if(child.signal.aborted)return;
+      try{stream.push(chunk);}catch{stop();}
+    })]);
+    if(!child.signal.aborted&&result?.code===200)return stream.finish();
+  }catch{return;}
+  finally{clearTimeout(timer);signal.removeEventListener('abort',stop);stop();}
 }
 // One bounded attempt. Every failure returns control to the original
 // local request. Provider text can only be reviewed as prose, never run.

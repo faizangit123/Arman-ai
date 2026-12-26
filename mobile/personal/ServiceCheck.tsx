@@ -67,7 +67,7 @@ export function ServiceCheck({audio,mode,saved}:{audio:SampleAudio;mode:string;s
       }
       ticketRef.current=reply.ticket;
       update({ticket:reply.ticket});
-      if(audio.muted){update({caption:reply.answer,message:'Accepted · muted'});return;}
+      if(audio.muted){reply.playback.caption?.(false);update({caption:reply.answer,message:'Accepted · muted'});return;}
       update({message:'Accepted · starting voice'});
       await audio.play({route:reply.playback,language,text:reply.answer,caption:(caption,range)=>{
         if(reply.playback.current())update({caption,range:next.range||range,message:'Playing'});
@@ -87,7 +87,7 @@ export function ServiceCheck({audio,mode,saved}:{audio:SampleAudio;mode:string;s
   const stages=result?.route?.stages,attempt=stages?.attempts[0];
   return <View style={{gap:10}}>
     <Text style={title}>Check a free service</Text>
-    <Text style={tint}>Checks use the saved account. Review the public question before sending. One service only, no history, actions or automatic fallback. Uses free quota. {audio.muted?'Voice is muted.':'An accepted answer plays aloud.'}</Text>
+    <Text style={tint}>Checks use the saved account. Review the public question before sending. One service only, no history, actions or automatic fallback. Choose Share once for phone review or Share and check to allow one extra free request with this sample and its reply. {audio.muted?'Voice is muted.':'An accepted answer plays aloud.'}</Text>
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
       {(['en','hi','mixed'] as const).map(id=><Action key={id} title={labels[id]} primary={id===language}
         disabled={pending} onPress={()=>{stop();choose(id);}}/>)}
@@ -114,7 +114,9 @@ export function ServiceCheck({audio,mode,saved}:{audio:SampleAudio;mode:string;s
       {attempt&&<Text style={tint}>{result.route?.model??'Model unconfirmed'} · {result.route?.usage?.cost===0?'Reported $0':'Cost not reported'}
         {'\n'}First content +{attempt.contentMs??'—'} ms · Parsed +{attempt.parsedMs??'—'} ms · Accepted +{attempt.acceptedMs??'—'} ms
         {'\n'}Review · {attempt.review??'—'}{attempt.failure?' · '+attempt.failure:''}
+        {'\n'}Caption +{stages?.captionMs??'—'} ms · First spoken range +{stages?.rangeMs??'—'} ms
         {'\n'}Playback +{stages?.playbackMs??'—'} ms · End +{stages?.completedMs??'—'} ms · {result.range?'Caption range observed':'No caption range confirmed'}</Text>}
+      {attempt?.reviewRequestMs!==undefined&&<Text style={tint}>Separate check · {attempt.reviewModel??'Model unconfirmed'} · {attempt.reviewCost===0?'Reported $0':'Cost not reported'} · HTTP {attempt.reviewHttp??'—'}</Text>}
       {result.done&&result.caption&&<>
         <Text style={tint}>Your observations stay on this screen. They do not change model ranking.</Text>
         {(['useful','heard'] as const).map(key=><View key={key} style={{gap:4}}>
@@ -125,7 +127,7 @@ export function ServiceCheck({audio,mode,saved}:{audio:SampleAudio;mode:string;s
         </View>)}
       </>}
       {result.done&&result.caption&&ticket&&ticket.expires>Date.now()&&<>
-        <Text style={tint}>Optional correction · Review both public questions for {titles[result.service]}. Expires in three minutes. No answers or chat history shared.</Text>
+        <Text style={tint}>Optional correction · Review both public questions for {titles[result.service]}. Expires in three minutes. The previous reply and chat history stay out of the correction.</Text>
         <Text style={title}>{publicChecks[ticket.service][ticket.language]}</Text>
         <Text style={title}>{publicCorrections[ticket.service][ticket.language]}</Text>
         <Action title="Review correction" disabled={audio.blocked} onPress={()=>void run(result.service,ticket)}/>

@@ -2,7 +2,7 @@
 
 ## Model selection after revision 120
 
-For [live online intelligence](INTELLIGENCE.md#live-online-intelligence), use [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection) only among authorized, available, zero-spend routes consistent with the data policy. Compare useful meaning, spoken register and first useful speech per task. Separate model mistakes from good replies lost to review. Give unidentified models no quality grade. Keep local fallback and fast controls available without cold calibration on the normal online path.
+Use [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection) for [live conversation](INTELLIGENCE.md#live-online-intelligence). Compare stronger eligible candidates in [multilingual trials](INTELLIGENCE.md#multilingual-model-trials) by useful speech, accuracy and latency per language. Record the writer and reviewer separately. Keep model grades unset when identity or evidence is missing. Respect memory, heat, battery and offline limits.
 
 For ARCH-04 in the [shared intelligence architecture](INTELLIGENCE.md#shared-intelligence-architecture), use the integrated 136 handler and Qwen3 4B as controls. Compare a different multilingual instruction model family and a higher-capacity candidate from the catalogue where supported. Use native chat templates, verified official or authorized weights, documented quantization and matching test conditions. Verify licensing, free local use, integrity and runtime compatibility before adoption. Reuse completed diagnostics. An older failure under a different template or handler is evidence to investigate.
 

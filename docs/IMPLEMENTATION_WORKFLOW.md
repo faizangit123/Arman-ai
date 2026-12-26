@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Begin [ROUTE-24](INTELLIGENCE.md#live-online-intelligence) from the [revision 186 comparison](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-186). Use existing builds for live access and one correction. Change generation and review together. Compare raw public drafts, accepted text and heard words before repeating benchmarks. Record access blockers precisely and keep implementation moving. Distinguish fixtures, local generation, live service, physical speech and verified effects.
+Start [ROUTE-24](INTELLIGENCE.md#live-online-intelligence) from the [revision 190 evidence](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-190). Verify live access in the existing UI. Work on multilingual generation and review together. Test fresh controls against the prior failure, then keep implementing during builds. Record real blockers and keep hosted, simulated, local and listener results distinct.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Use the [delivery plan](../PLAN.md#next-android-delivery). Start from the first missing production link. Do not repeat a benchmark without a changed implementation or a specific new question. While a job runs, implement the next independent task or V6 surface.
 

@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Present provider eligibility, correction review and local-only controls accessibly. Separate service outages from answers withheld during review. Keep one-word captions stable and mixed-language lines legible. Avoid reading internal labels, account details or duplicate progress messages aloud.
+Use accessible controls for phone review, optional additional sharing, expiry and cancellation. Keep short captions steady and bilingual lines legible. Avoid reading model metadata aloud. Distinguish unavailable service from an unresolved answer.
 
 Reserve one responsive mascot area and keep the central voice control accessible. Let generated captions wrap without hiding a critical control, payment boundary or pending correction.
 

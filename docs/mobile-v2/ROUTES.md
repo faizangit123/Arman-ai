@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Resolve grants, service eligibility and cost before sending. Track a received answer separately from its relevance and delivery. Expose a single actionable reason for a withheld answer. Keep the sample correction bound to its service, language and expiry. Never repeat a tool or silently switch after publication to repair phrasing.
+Check grants and free eligibility before dispatch. Distinguish the original request, an optional same-service review, an incomplete check and the delivered reply. Keep diagnostics out of narration. Do not switch providers or repeat an action to resolve a disputed answer.
 
 Use one model-led interpretation for ordinary speech, memory, live research and work. Keep read-only personal context separate from external operations. Route a task change to its existing owner and preserve other active tasks.
 

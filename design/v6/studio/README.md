@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Review the approved rig with a short online answer, a corrected Hinglish explanation and an interrupted floating response. Compare audible timing with captions and character cues. Record simulated event timing separately from a listener’s observations.
+Compare short and long multilingual speech against actual playback on the approved rig. Check the gap between a caption and the first spoken range, then interrupt during floating return. Keep simulated timing separate from heard words.
 
 Test the ribbon, idle movement, touch gaze, expressive speaking and floating transition with real generated audio. Keep animation reusable across unfamiliar phrases and task domains.
 

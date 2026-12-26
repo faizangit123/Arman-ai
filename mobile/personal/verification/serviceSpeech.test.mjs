@@ -5,7 +5,7 @@ import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
-import {session,bound} from './isolatedOnline.mjs';
+import {transportSession as session,bound} from './isolatedOnline.mjs';
 import {publicChecks,publicCorrections,workersKey,workersMode,gemma} from '../intelligence/routes.ts';
 import {replyLocale} from '../replyDelivery.ts';
 import {captionPlayback,speechChunks} from '../conversational.ts';
@@ -112,6 +112,9 @@ test('actual sample speech dispatch follows a separately approved correction and
   assert.equal(output.captions.at(-1).ranged,false);
   assert.equal(output.captions.at(-1).text,first);
   assert.ok(a.bridge.lastRoute().stages.completedMs>=0);
+  const stages=a.bridge.lastRoute().stages;
+  assert.ok(stages.playbackMs<=stages.captionMs);
+  assert.ok(stages.captionMs===stages.rangeMs&&stages.rangeMs<=stages.completedMs);
   const follow=await ask(new AbortController(),initial.ticket);
   await output.play(follow);
   assert.equal(output.captions.at(-1).text,second);
@@ -144,6 +147,8 @@ test('aborted sample and missing Android start never count as completed speech o
     assert.equal(output.events.size,0);
     const stages=a.bridge.lastRoute().stages;
     assert.equal(stages.completedMs,undefined);
+    assert.equal(stages.captionMs,undefined);
+    assert.equal(stages.rangeMs,undefined);
     assert.equal(stages.interrupted,true);
     assert.equal(await ask(new AbortController(),initial.ticket),undefined);
     assert.equal(a.requests.length,1);
