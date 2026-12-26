@@ -4,6 +4,8 @@
 
 Keep the approved V6 visual system. Present concise user-facing states for listening, working, waiting for permission and verified completion. Keep model names and quota diagnostics out of primary screens.
 
+Give the spoken answer and current action visual priority. Keep diagnostic names, raw URLs and provider controls outside the default conversation. Offer accessible sources and privacy details.
+
 Keep the approved composition fluid from small phones to tablets and landscape. Test long bilingual replies, the keyboard, large type, permission sheets and reduced motion without obscuring the mascot or controls.
 
 **[Voice-first execution](../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Adapt the approved native composition to insets, keyboard, safe areas and text scale. Maintain a single foreground mascot and allow short facts and full Hinglish answers to fit.

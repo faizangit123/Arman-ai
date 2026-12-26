@@ -4,6 +4,8 @@
 
 Use approved source assets and real components. Match the first spoken request, interruption and correction across normal and floating layouts. Keep provider tooling outside the everyday flow. Record missing device proof explicitly.
 
+Reproduce the [Android audit](../../HANDOFF.md#android-audit-214) before closing the corresponding boards. Confirm natural advice, the correct time interval and spoken delivery with an actual build.
+
 Use the opening, a natural conversation, a corrected task and an external checkout as a continuous review. Link each visible state to live task progress and each speaking cue to current audio.
 
 **[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Carry the same task and approved response through app, floating assistant and return. Preserve interruption, voice preference and privacy. Use a supported in-app fallback when overlays are unavailable.

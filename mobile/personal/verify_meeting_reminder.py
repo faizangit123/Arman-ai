@@ -29,7 +29,7 @@ def enter_keyboard_path():
         labels = {n.get(key) for n in tree.iter("node") for key in ("content-desc", "text")}
         if "Message or note" in labels or "Type a message" in labels:
             return
-        for choice in ("Skip introduction", "Get Started", "Skip for now", "Maybe later", "Use keyboard"):
+        for choice in ("Skip introduction", "Use keyboard", "Skip for now", "Maybe later"):
             if choice in labels:
                 # A slow setup transition can show the previous action disabled
                 # for several dumps. Never issue it twice or tap its old bounds.

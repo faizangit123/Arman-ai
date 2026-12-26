@@ -4,6 +4,8 @@
 
 Review the approved rig in both app and floating contexts. Trace gaze, interruption, spoken correction and return to idle against real events on multiple screen sizes.
 
+Review a continuous Hinglish exchange on an audio-capable phone. Confirm caption timing, natural pauses, interrupted playback and one visible outcome on return from a tool.
+
 Test the ribbon, idle movement, touch gaze, expressive speaking and floating transition with real generated audio. Keep animation reusable across unfamiliar phrases and task domains.
 
 **[Voice-first execution](../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Use approved studio references to inspect live states. Separate mock content from production outcomes and keep example dialogue out of prompts and reply logic.

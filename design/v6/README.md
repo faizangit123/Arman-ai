@@ -4,6 +4,8 @@
 
 Keep the approved voice dock, ribbon and one animated mascot. Prioritize the microphone and accessible alternatives. Display actual task state rather than provider controls. Avoid screenshot backgrounds.
 
+Keep the approved first-launch shortcuts. Replace user-visible diagnostic outcomes with useful replies or a plain explanation and a relevant recovery action. Verify live evidence separately.
+
 Use the original approved art and native components. Render current personal context and task outcomes dynamically. Keep examples and demonstration text out of the production conversation.
 
 **[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Use the [Android review matrix](ANDROID_REVIEW.csv) with the [delivery plan](../../PLAN.md#next-android-delivery). Build the responsive native V6 surfaces from approved assets. Keep gallery examples out of the runtime.

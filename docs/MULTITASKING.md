@@ -4,6 +4,8 @@
 
 Carry a corrected Hinglish request through parallel search, reminder and file operations. Serialize conflicting writes, keep separate task IDs and cancellation, combine useful spoken updates and restore pending work after restart. A delayed model response must never undo a newer correction.
 
+Test correcting one reminder while a forecast is pending. Preserve the revised local interval, reject late results and let the reminder complete if online conversation fails. Keep a single spoken summary and independent receipts.
+
 Exercise a flight comparison, a presentation edit, an authorized message and a price lookup together. Change only the flight time by voice. Verify bounded concurrency, independent receipts, interruption, restart and an accurate spoken summary.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Run independent lookups and authorized local work together. A follow-up changes only the referenced task. Keep separate receipts, cancel superseded work and summarize partial results once.

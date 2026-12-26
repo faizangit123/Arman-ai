@@ -33,7 +33,7 @@ export function SetupScreen(p:{phrase?:string;speaking:boolean;replay:()=>void;t
   const [choosingLanguage,setChoosingLanguage]=useState(false);
   const short=height<710,accounts=p.stage==='accounts',access=p.stage==='access';
   const title=first?'Meet Arman':personal?'Personalize Arman':accounts?'Connected accounts':access?'Phone access':ready?'Setup complete':'Voice setup';
-  const note=first?'Your personal AI assistant':personal?'Your personal AI assistant.':accounts?'Select the services you want to connect.':access?'Choose what Arman can access on this phone.':ready?'Voice and text are available from Home.':'Android will ask before listening. Your speech service may send audio online.';
+  const note=first?'Tap Talk to use the microphone. You can also type. Online help is optional.':personal?'Your personal AI assistant.':accounts?'Select the services you want to connect.':access?'Choose what Arman can access on this phone.':ready?'Voice and text are available from Home.':'Android will ask before listening. Your speech service may send audio online.';
   const compact=short||fontScale>1.3||ime;
   const limit=first?Math.min(width*.976,height*.55,488):Math.min(width*.93,385);
   const minimum=first?Math.min(limit,compact?216:298):ime?84:compact?130:166;
@@ -91,8 +91,11 @@ export function SetupScreen(p:{phrase?:string;speaking:boolean;replay:()=>void;t
     </>}
     {!!p.error && <Text accessibilityLiveRegion="polite" style={s.body}>{p.error}</Text>}
     {p.settings&&<Button secondary label="Open Android settings" press={p.settings}/>}
-    {first&&<Button disabled={p.saving} label="Talk with Arman" press={p.talk}/>}
-    <Button secondary={first} disabled={p.saving||p.takingName} label={first?'Get Started':personal||accounts||access?'Continue':ready?'Start talking':'Enable microphone'} press={p.next}/>
+    {first&&<>
+      <Button disabled={p.saving} label="Talk with Arman" press={p.talk}/>
+      <Button secondary disabled={p.saving} label="Use keyboard" press={p.skip}/>
+    </>}
+    <Button secondary={first} disabled={p.saving||p.takingName} label={first?'Personalize Arman':personal||accounts||access?'Continue':ready?'Start talking':'Enable microphone'} press={p.next}/>
     {!first&&<Button disabled={p.saving} secondary label={personal?'Skip for now':accounts||access?'Maybe later':'Use keyboard'} press={p.skip}/>}
     {accounts&&<Text style={[s.caption,{textAlign:'center'}]}>You choose what Arman can access.</Text>}
   </ScrollView></View>;

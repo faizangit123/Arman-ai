@@ -93,6 +93,11 @@ android {
         applicationId 'ai.arman.personal'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
+        // Owner release metadata only. No provider credential or enrolment
+        // token belongs in a packaged resource or in build output.
+        def origin = (System.getenv("ARMAN_MANAGED_ORIGIN") ?: "").toString()
+        if (origin && !(origin ==~ /https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+/)) throw new GradleException("Expected an HTTPS origin")
+        buildConfigField "String", "MANAGED_ORIGIN", '"'+origin+'"'
         def mailClient = (findProperty("armanOutlookClientId") ?: System.getenv("ARMAN_OUTLOOK_CLIENT_ID") ?: "").toString()
         if (mailClient && !(mailClient ==~ /(?i)[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}/)) { throw new GradleException("Invalid public Outlook mobile client ID.") }
         buildConfigField "String", "OUTLOOK_MOBILE_CLIENT_ID", '"'+mailClient+'"'
@@ -155,6 +160,7 @@ android {
 }
 
 dependencies {
+    implementation("com.google.android.play:integrity:1.7.0")
     implementation("com.google.android.gms:play-services-auth:22.0.0")
     implementation("net.openid:appauth:0.11.1")
     implementation("com.squareup.okhttp3:okhttp:4.9.2")

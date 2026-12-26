@@ -4,6 +4,8 @@
 
 Compare V6 on small and large phones, split screens, keyboard changes, insets and large text. Reject duplicated mascot backgrounds, clipped actions, setup gates and overlapping captions.
 
+Check that a speech error does not displace the main answer on small screens. Keep source URLs, technical progress and retry details collapsed. Review keyboard denial recovery at enlarged text sizes.
+
 Review the entire approved matrix. Compare opening, welcome, voice dock and floating return on real layouts. Inspect duplicate art, missing mascot, clipped controls, playback timing, visible recovery and the evidence behind completion.
 
 **[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Check ribbon, mascot, voice dock, captions and results against the approved references at compact, tall and large-text sizes. Record any duplicate art, clipping, overlap or incorrect action state.

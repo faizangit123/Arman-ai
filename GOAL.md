@@ -4,7 +4,7 @@
 
 Arman AI is a personal assistant for everyday life on Android. Speak naturally to one familiar companion, describe the outcome you want and stay in conversation while it does the work. It should remember what matters with permission, use current information, adapt when plans change and tell you what actually happened. The sections below describe the target experience. The [implementation checklist](ASTRA_CHECKLIST.md#resume-record) records what has evidence today.
 
-**Highest priority** Open Arman and speak. With only ordinary permissions, a new user should hear a useful answer or see a real task completed, without setting up an AI service. Keep the intelligence that already works. These are delivery requirements, with [evidence tracked separately](ASTRA_CHECKLIST.md#resume-record).
+**Highest priority** The first useful spoken answer should work on an ordinary Android install with the PC off. The owner operates the [online service](docs/MANAGED_CHAT.md#ordinary-android-release). The user decides what may leave the phone, asks in their own words and hears a practical answer. Keep private and offline help available. Track [observed gaps](HANDOFF.md#android-audit-214) until fixed.
 
 ### First run and verified outcomes
 
@@ -14,6 +14,13 @@ Arman AI is a personal assistant for everyday life on Android. Speak naturally t
 4. Infer the goal, plan supported steps and run independent work concurrently. Compare live public offers, trains and flights, carry constraints into a selected site and show sources on demand. Keep separate progress for a reminder, a file change and a search. Cancel one without losing the others. Resume safely after an outage or restart.
 5. Open supported apps, websites and granted folders. Use the floating mascot when permitted, with touch-following eyes in both modes, drag, dismiss and return. Create or edit supported documents, PDFs and spreadsheets, ask where to save only if needed, offer a new folder, then reopen and verify the saved result. Preserve originals unless replacement was approved.
 6. For messages and authorized replies, verify recipient, content and scope. Use supported integrations with time-limited, revocable delegation where available. Require confirmation for sensitive or irreversible actions. Stop at payment and authentication. Distinguish prepared, handed off, sent, paid and booked using actual receipts. State limitations plainly and offer the shortest available handoff.
+
+### What counts as a useful result
+
+- Answer the actual question in natural everyday language. For a person low on battery without a charger, reason from both constraints and suggest feasible steps. Preserve those constraints on a follow-up. A diagnostic label, empty reply or list of settings fails the task.
+- Carry date, place, local time window and units into live research. A daily total cannot answer a question about one part of the day. Explain missing evidence in plain language.
+- After a privacy choice, use eligible help automatically without repeated technical prompts. Keep review for each question available. Never expand a previous grant silently. Ask only when permission, material uncertainty or a consequential decision requires it.
+- Verify success using the destination, saved state or delivery receipt. Speak once, update captions in step and preserve the result when audio fails. Keep recovery simple and scoped to the failed step.
 
 These journeys start the work. All V6 capability, accessibility, responsiveness, animation, safety and recovery requirements remain active.
 

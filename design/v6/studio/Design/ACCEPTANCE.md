@@ -4,6 +4,8 @@
 
 Evaluate a fresh install through four connected spoken turns, interruption, a corrected task and safe recovery. Check synchronized caption timing and one real outcome without configuring a service.
 
+Reject an empty answer, two simultaneous voice prompts, a repeated action or a daily forecast presented as hourly. Verify keyboard recovery without losing the spoken task.
+
 Verify one 3D character from welcome to home, responsive gaze in both surfaces, speech-synchronized motion and interruption. Include small screens, large text and reduced motion.
 
 **[Voice-first execution](../../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Confirm a complete voice journey reaches a verified result, a correction updates the right task and an interruption prevents late speech. Record actual evidence separately from preview behavior.

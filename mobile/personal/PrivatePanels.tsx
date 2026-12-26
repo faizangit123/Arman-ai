@@ -102,7 +102,7 @@ export function TemporaryChat({close}:{close:()=>void}){
       const result=await session.reply(text);
       if(request===epoch.current&&result){show(result);edit('');}
     }catch{
-      if(request===epoch.current)fail('The phone model couldn’t answer. Check AI Engine for a local model or try a shorter question.');
+      if(request===epoch.current)fail('The phone couldn’t answer. Try a shorter question or return to your conversation.');
     }finally{if(request===epoch.current){pending.current=false;work(false);}}
   }
   return <Panel title="Temporary chat" close={leave}>

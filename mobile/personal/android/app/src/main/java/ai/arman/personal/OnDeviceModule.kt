@@ -29,6 +29,11 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
     private val statusWorker = java.util.concurrent.Executors.newSingleThreadExecutor()
     init { context.addLifecycleEventListener(this) }
     private val generationCalls=java.util.concurrent.ConcurrentHashMap<String,HttpsURLConnection>()
+    private val managed = ManagedAccess(context, generationCalls, preparations)
+    @ReactMethod fun managedOrigin(promise:Promise) = promise.resolve(BuildConfig.MANAGED_ORIGIN)
+    @ReactMethod fun managedRequest(id:String, action:String, token:String, body:String, promise:Promise) {
+        managed.request(id, action, token, body, promise)
+    }
     private fun retireGeneration(){
         preparations.incrementAndGet()
         generationCalls.keys.toList().forEach { cancelGeneration(it) }

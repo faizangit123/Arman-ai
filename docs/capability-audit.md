@@ -4,6 +4,8 @@
 
 Audit from a fresh install with no provider setup. Record planned, implemented, simulated, live Android and verified outcome separately for each capability. Track the original request, permission state, actual effect, failure recovery and remaining gap without storing private content.
 
+Record [audit 214](../HANDOFF.md#android-audit-214) as a partial success for reminders, an incomplete time-specific forecast and a failed practical advice turn. Keep managed inference, duplicate prevention and physical speech open.
+
 Track the breadth of the assistant through the evidence matrix below. Test each capability alongside a nearby conversational request that must have no external effect.
 
 ## Evidence for VISION-08

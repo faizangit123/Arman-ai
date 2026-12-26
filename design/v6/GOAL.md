@@ -4,6 +4,8 @@
 
 Open with the approved ribbon and responsive mascot, then let the user speak immediately. Keep provider configuration behind the service and preserve every original V6 board, interaction and accessibility requirement.
 
+A person should hear an answer that respects their constraints without picking a model. Verify the same response, privacy choice and receipt across app and floating contexts.
+
 A speaker can move from an informal question to several verified outcomes while the same animated companion listens and responds. Preserve voice-first access, a responsive V6 composition and optional touch or typing.
 
 **[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Keep the approved ribbon, 3D mascot, gaze, motion and voice dock central. Let the user speak, revise a request and hear its verified result without mandatory typing or manual task navigation.

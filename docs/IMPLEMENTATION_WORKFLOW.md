@@ -2,7 +2,9 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Resume from [revision 208](PHONE_MODEL_CATALOGUE.md#revision-208-handoff). Build a connected user journey across the app and service in each batch. Continue independent implementation during builds. Run focused checks on changed behavior and a broader suite at handoff. Avoid repetitive probes without a changed hypothesis. Log real outcomes and the next production edit.
+Build a connected user journey across the app and service in each batch. Continue independent implementation during builds. Run focused checks on changed behavior and a broader suite at handoff. Avoid repetitive probes without a changed hypothesis. Log real outcomes and the next production edit.
+
+Resume at [Android audit 214](../HANDOFF.md#android-audit-214). Implement release readiness and useful replies alongside hourly research and verified actions. Do not spend a batch repeating service probes when the configured origin is empty.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Use the [delivery plan](../PLAN.md#next-android-delivery). Start from the first missing production link. Do not repeat a benchmark without a changed implementation or a specific new question. While a job runs, implement the next independent task or V6 surface.
 

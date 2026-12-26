@@ -2,7 +2,7 @@
 
 **[Product vision](GOAL.md#product-vision)** · [Architecture](docs/INTELLIGENCE.md#shared-intelligence-architecture) · [online and local AI](docs/INTELLIGENCE.md#online-and-local-ai)
 
-Arman is a voice-first Android assistant in development. The [next experience](GOAL.md#first-run-and-verified-outcomes) starts with the V6 mascot and a spoken request. Arman should choose a free eligible service automatically and continue supported tasks offline. [Current review builds](docs/install-personal.md#ai-engine-in-the-current-android-review-builds) still have manual controls. [Managed access](docs/ONLINE_FIRST.md#managed-online-access), live conversation on a physical phone and a verified first task remain open. See the [checkpoint](ASTRA_CHECKLIST.md#resume-record).
+Arman is a voice-first Android assistant in development. [Talk and typing](docs/install-personal.md#everyday-installation-target) work without provider setup. The [Android audit](HANDOFF.md#android-audit-214) verified one corrected reminder notification. The tested builds have no managed service address. [Live online AI](docs/MANAGED_CHAT.md#ordinary-android-release), reliable spoken Hinglish and automatic end-to-end execution remain [open](ASTRA_CHECKLIST.md#resume-record).
 
 **[Voice-first execution](docs/NATURAL_CONVERSATION.md#voice-first-execution)** Arman is a voice-first Android assistant in development. The [next delivery](PLAN.md#next-android-delivery) connects natural Hinglish, real task execution and the [approved companion](design/v6/README.md). The [revision 108 review](docs/PHONE_MODEL_CATALOGUE.md#revision-108-independent-check) records current limits.
 

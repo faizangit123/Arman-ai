@@ -47,7 +47,7 @@ export type Observation=
         second?:{site:string;url:string;passage:string;heading?:string;checked:number}};
       corroboration?:{site:string;url:string;passage:string;subject:string[];anchor:string;
         direction:ReturnType<typeof effect>;roles?:string;negative:boolean}}
-  |{kind:'reminder';status:'verified';when:string;receipt:string;repeat?:string}
+  |{kind:'reminder';status:'verified';when:string;receipt:string;repeat?:string;readOnly?:boolean}
   |{kind:'handoff';destination:string;state:'Android handoff'|'draft for review'}
   |{kind:'communication';operation:'SMS'|'email'|'WhatsApp'|'call';stage:'provider accepted'|'Android submission'|'call requested';target:string}
   |{kind:'status';task:string;state:string;checked?:number};
@@ -310,7 +310,7 @@ export function replyPrompt(data:Observation,language:string,repair=false,
       }
       task='Report the visible preview count for the named scope. If priorityOnly is true specify important previews, otherwise omit priority. Do not imply complete account totals. Keep its label and digits exactly. If a priority count exists identify it as important. No message contents, delivery, promises or instructions.';break;
     case 'review':task='Ask for approval to perform the proposed operation. Copy both the operation and target exactly. Do not imply that it ran.';break;
-    case 'reminder':task='Mention the Android reminder explicitly in a full sentence and include the time. Keep the entire timestamp exactly. No promises.';
+    case 'reminder':task=data.readOnly?'Read the existing Android reminder date and time exactly. No action was taken. Do not claim a change.':'Mention the Android reminder explicitly in a full sentence and include the time. Keep the entire timestamp exactly. No promises.';
       facts={reminderTime:data.when,repeat:data.repeat};
       if(data.repeat)task+=' State the exact repeat interval.';break;
     case 'comparison':
@@ -990,6 +990,7 @@ export function checkedReply(data:Observation,raw:string,now=Date.now(),language
     }
     if(!link.includes(data.site)||!/^[\s,.:;"“”'–—-]*(?:(?:according to|reports|says|states|reported|ke mutabik|ke anusaar|के अनुसार|के मुताबिक|बताता है)[\s,.:;"“”'–—-]*)?$/iu.test(link.replace(data.site,'').replace(/[।]/g,'.')))return;
   }else if(data.kind==='reminder'){
+    if(data.readOnly&&/(?:\b(?:I|we|added|saved|created|updated|changed|rescheduled|moved|maine|humne)\b|मैंने|बदल|दिया)/iu.test(s))return;
     if(!data.receipt||data.repeat&&!has(data.repeat)||!data.repeat&&/every|daily|weekly|रोज/i.test(s)||!hasTime(data.when)||!matches(data.when)||!/(?:reminder|रिमाइंडर|याद)/i.test(s)||
       /(?:\b(?:no|not|never|failed|unable|cancel|nahi|tomorrow)\b|नहीं)/i.test(s))return;
   }else if(data.kind==='workbook'&&data.value.status==='ranked'){

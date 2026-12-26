@@ -1,15 +1,44 @@
-import type {NotificationRequest} from 'expo-notifications';
+import type {Notification,NotificationRequest} from 'expo-notifications';
 import {parseTime,type ReminderDraft} from './reminderDialogue.ts';
 
 // Only an ordinary, uniquely identified one-shot schedule can be edited.
 // Meeting, routine and goal alarms have their own owners and validators.
+const ordinary=/^(?:dialogue|studio|tool-reminder|note-reminder|list-reminder|note-dialogue)-\d+$/;
+
+// A pending row only proves scheduling. A presented Android notification
+// can attest display separately, including after process restart. An older
+// notification may share its identifier with the corrected appointment.
+export function presentedAlarms(notices:Notification[],pending:NotificationRequest[],now=Date.now()){
+  const found=new Map<string,{key:string;due:number;posted:number;replaced:boolean}>();
+  for(const notice of notices){
+    const {identifier:key,content}=notice.request;
+    const data=content.data;
+    const due=data?.at,posted=notice.date;
+    if(!ordinary.test(key)||data?.repeatKey!==key||data.goalId||typeof due!=='number'||
+        !Number.isSafeInteger(due)||due<=0||due>now||!Number.isSafeInteger(posted)||
+        posted<due-1000||posted>now||now-posted>86400000)continue;
+    const prior=found.get(key);
+    if(prior&&prior.posted>=posted)continue;
+    const replaced=pending.some(item=>item.identifier===key&&item.content.data?.at!==due);
+    found.set(key,{key,due,posted,replaced});
+  }
+  return [...found.values()].sort((a,b)=>b.posted-a.posted).slice(0,4);
+}
 export function editableReminder(row:NotificationRequest,now=Date.now()){
   const key=row.identifier,body=row.content.body,data=row.content.data;
   const trigger=row.trigger as {type?:string;value?:number;repeats?:boolean}|null;
-  if(!/^(?:dialogue|studio|tool-reminder|note-reminder|list-reminder|note-dialogue)-\d+$/.test(key)||
+  if(!ordinary.test(key)||
     data?.repeatKey!==key||data.goalId||!body?.trim()||!Number.isSafeInteger(data.at)||
     typeof data.at!=='number'||data.at<=now||trigger?.type!=='date'||trigger.repeats===true||trigger.value!==data.at)return;
   return {key,at:data.at,body};
+}
+// Tie a spoken correction to the exact receipt, never to a list index
+// or a similar title. Recheck both identity and payload again at commit.
+export function scheduledCorrection(rows:NotificationRequest[],receipt:{key:string;body:string;at:number},at:number,now=Date.now()):ReminderDraft|undefined{
+  const matches=rows.filter(r=>r.identifier===receipt.key||r.content.data?.repeatKey===receipt.key);
+  const previous=matches.length===1?editableReminder(matches[0],now):undefined;
+  if(!previous||previous.at!==receipt.at||previous.body!==receipt.body||!Number.isSafeInteger(at)||at<=now||at===previous.at)return;
+  return {...previous,at,replaces:previous};
 }
 export function editRequest(text:string,pending=false){
   return text.length<=360&&(pending||/(?:\breminders?\b|रिमाइंडर|रिमाइन्डर)/iu.test(text))&&

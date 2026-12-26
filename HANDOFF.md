@@ -1,5 +1,21 @@
 # Android V6 implementation handoff
 
+## Android audit 214
+
+The latest full review APK was tested on a clean Android emulator with audio disabled. No keys or provider configuration were entered. Both review builds had an empty managed origin. The device loaded SmolLM2 360M. See [release requirements](docs/MANAGED_CHAT.md#ordinary-android-release) and [next action](ASTRA_CHECKLIST.md#resume-record).
+
+| Journey | Observed result | Still required |
+| --- | --- | --- |
+| First launch | Talk opened Android microphone permission. Denial offered typing. | Prove live recognition and playback on an audio-capable device. |
+| Typed Hinglish reminder | A six-minute plant reminder changed to one minute after fresh approval. One replacement alarm remained. Android restarted the process for delivery, posting 23.9 seconds after the revised time. | Measure delivery drift. Observe through the original deadline and its scheduling window. The emulator exited early, so duplicate freedom is open. |
+| Practical advice | A low-battery question with no charger ended in “Wording unverified” with no usable answer. “Spoken answer unavailable” also appeared. | Identify the first failure. A missing answer alone cannot diagnose speech synthesis. Test new constraints and a follow-up. |
+| Live research | Jaipur required region selection. The app fetched daily rain after selection and exposed a raw URL. The question asked about morning. | Carry the requested interval through retrieval, verification and speech. Keep details optional. |
+| Managed inference | Client, service and isolated checks exist. No approved online response on this build. | Demonstrate the actual enrolled release, delivered model answer and zero spend. |
+
+Earlier records below are historical. Preserve ongoing work on lost renewal responses, existing paired configurations, corrected reminder identity and separate research consent.
+
+### Prior handoff
+
 **Revision 208 handoff** Follow the [first-run journey](GOAL.md#first-run-and-verified-outcomes) and [delivery order](PLAN.md#free-first-delivery-order). The interrupted work adds scoped public follow-up context, quantity comparison and evidence handling. Fixed a false contradiction between a cause and its changing property. Type checking and 917 JavaScript tests passed on the workstation. This does not establish production hosting, speech quality or Android execution. Continue from [the checklist](ASTRA_CHECKLIST.md#resume-record). Preserve both adapters and all open V6 work. Older entries below document individual builds.
 
 **Local 149 on 211b2ed** Both transports expose turn stages and distinguish provider-reported cost from eligibility. Only release-reviewed grades can influence measured selection. The catalogue is empty. The current language gets priority during idle phone qualification. Multi-sentence public advice and a private reminder review beside independent research passed isolated handler checks. The [resume record](ASTRA_CHECKLIST.md#resume-record) and [evidence guide](docs/PHONE_MODEL_CATALOGUE.md#local-149--evidence-and-routing) track outstanding work. No approved live account or physical device was used.

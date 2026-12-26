@@ -4,6 +4,8 @@
 
 Require an ordinary first launch without keys, four spoken Hinglish turns with a correction, a single persisted reminder and a confirmed notification after restart. Separately demonstrate live inference, search and local fallback with the PC off.
 
+Add regression checks for technical error labels replacing replies, a daily total used for a morning question, unverified speech and an empty origin in a managed release. Require observable evidence for each.
+
 Follow a new multi-task request from microphone to evidence and spoken outcome. Change language and revise one part. Check person and object binding, negative constraints, actual tool effects and interruption. Count fluent speech separately from useful English fallbacks.
 
 **[Voice-first execution](../NATURAL_CONVERSATION.md#voice-first-execution)** Require one corrected reminder after restart, a live result with its exact source and an interruption that stops audio. Record actual observed app, floating and return states against the V6 matrix.

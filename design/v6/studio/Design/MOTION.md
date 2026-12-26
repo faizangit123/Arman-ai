@@ -4,6 +4,8 @@
 
 Play the opening ribbon once without blocking speech. Use real listening and playback events for motion, follow nearby touch and return gaze to neutral. Respect reduced motion and avoid duplicate layers on re-entry.
 
+Drive speaking motion from actual playback. Keep listening and processing distinct. On interruption, cancel pending captions and end speaking motion without hiding confirmed task details.
+
 Let touch guide gaze and actual listening, reasoning, speech and task outcomes guide reactions. Cancel obsolete motion with its turn. Keep useful feedback when animation is reduced.
 
 **[Voice-first execution](../../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Preserve the opening ribbon and permitted gaze tracking. Align speech motion to real playback, stop cleanly and avoid animating hidden retries or stale turns.

@@ -103,7 +103,7 @@ export function ControlCenter(p:Props){
     {p.panel==='External services'&&<>
       <Text style={d.section}>Chat and speech</Text>
       <Text style={d.subtitle}>A configured online service can receive your message and recent context. Android speech recognition may send audio to its provider. Use Temporary chat for local text only.</Text>
-      <Action title="AI Engine" icon={Activity} onPress={p.engine}/>
+      <Action title="Online help and privacy" icon={Activity} onPress={p.engine}/>
       <Action title="Voice and language" icon={AudioLines} onPress={p.voice}/>
       <Text style={d.section}>Search and travel</Text>
       <Text style={d.subtitle}>Public questions send search terms to Mwmbl and, if needed, Wiby. Arman reads public pages directly. Explicit Wikipedia requests go to Wikipedia. Headlines check BBC News and The Guardian together. Topic filtering happens on this phone. Spoken web and flight searches can open Google with your query, cities, dates, times and traveller count. You can interrupt the spoken summary to stop the handoff. Typed searches wait for review.</Text>

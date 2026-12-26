@@ -33,7 +33,7 @@ const ref=current=>({current});
 function recovery(){
   const facts=[],calls=[];
   const port={
-    reminderPeers:ref([]),redrawReview(){},reviewedReminder,sameReminder,matchesReview,draftObservation,silenceReply:ref(false),event:ref({}),reminderDraft:ref(null),blockedPhone:ref(null),
+    reminderPeers:ref([]),redrawReview(){},reviewedReminder,sameReminder,matchesReview,draftObservation,silenceReply:ref(false),event:ref({}),performance,recentAlarm:ref(null),reminderDraft:ref(null),blockedPhone:ref(null),
     handoffSequence:ref(1),AppState:{currentState:'active'},setTab(){},temporary:true,
     observed:data=>{facts.push(data);return '';},
     hasPhoneAccess:async()=>true,rememberBlocked:async value=>{port.blockedPhone.current=value;},

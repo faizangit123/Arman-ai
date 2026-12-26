@@ -223,7 +223,7 @@ export async function probeOutcomes(port,generate,frozen,custom,connect){
       used:noop,model:id=>[id,'local audit'],proposedAction:noop,quotedRequest,excludedLookup,
       generation:ref(null),handoffSequence:ref(1),silenceReply:ref(false),AppState:{currentState:'active'},observation:ref(),additional:ref([]),
       turnLanguage:ref('en'),suggestedDevice:ref(),pendingReview:ref(),eventReview:ref(),eventDetails:ref(),
-      reminderDraft:ref(),proposedFact:ref(),awaitingContact:ref(),checkingMessage:false,blockedPhone:ref(),dictating:ref(),
+      recentAlarm:ref(null),reminderDraft:ref(),proposedFact:ref(),awaitingContact:ref(),checkingMessage:false,blockedPhone:ref(),dictating:ref(),
       shownRoutine:ref(),shownMeetings:ref(),offerRef:ref(),photoUri:null,pickPhoto:false,temporary:false,channelRun:ref(),
       webRef:ref(),missionRef:ref(),searchRef:ref(),productRef:ref(),workspaceSession:{},webRun:ref(),
       setStep:noop,setTaskPose:noop,setPlanning:noop,event:ref({}),setPreviewRows:noop,stopWebMonitor:noop,

@@ -16,7 +16,7 @@ from sqlalchemy import select,delete
 from backend.core.auth import get_current_user
 from backend.core.database import PhoneDevice,DeviceJob,Note,SystemState
 from backend.core.preferences import preferences
-from backend.core.schemas import Input
+from backend.core.schemas import Input, MobileChat, MobileTurn
 
 router=APIRouter(prefix="/devices")
 
@@ -38,15 +38,6 @@ class DesktopStatus(Input):
 
 
 def digest(s):return hashlib.sha256(s.encode()).hexdigest()
-
-
-class MobileTurn(Input):
-    role: Literal["user", "assistant"]
-    content: str = Field(max_length=700)
-
-
-class MobileChat(Shared):
-    history: list[MobileTurn] = Field(default_factory=list, max_length=6)
 
 
 def device_app(agent,codes,certificate=None):

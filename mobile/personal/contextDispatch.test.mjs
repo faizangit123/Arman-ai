@@ -25,7 +25,7 @@ import {speechExpiry,remainingReply} from './replyDelivery.ts';
 const source=readFileSync(new URL('./App.tsx',import.meta.url),'utf8');
 const syntax=ts.createSourceFile('App.tsx',source,ts.ScriptTarget.Latest,true);
 import {reconcilePeers,reconcileSchedule} from './scheduleRecovery.ts';
-const names=new Set(['reminderControl','reviewCopy','advanceReminder','focusReminder','changeConcurrentReview','inspectRecoveredReminder','showLocalNotes','saveLocalNote','acceptDevice','followWeb','reminderProposal','processReminder','forgetDialogue','send','saveExchange','inspectCalendar','meetingDetail','respectLimits','resumeDraft','contactHandoff','submitReviewedAction','resumePhoneAction','runPhoneReads','checkpoint','calendarAccess','runResearchGroup','forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech','queueCorrection','drainSpokenRequest','greet']);
+const names=new Set(['listReminderFacts','reminderControl','reviewCopy','advanceReminder','focusReminder','changeConcurrentReview','inspectRecoveredReminder','showLocalNotes','saveLocalNote','acceptDevice','followWeb','reminderProposal','processReminder','forgetDialogue','send','saveExchange','inspectCalendar','meetingDetail','respectLimits','resumeDraft','contactHandoff','submitReviewedAction','resumePhoneAction','runPhoneReads','checkpoint','calendarAccess','runResearchGroup','forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech','queueCorrection','drainSpokenRequest','greet']);
 const handlers=[];
 function collect(node){
   if(ts.isFunctionDeclaration(node)&&names.has(node.name?.text))handlers.push(node.getText(syntax));
@@ -43,7 +43,7 @@ function conversation(){
     ...reminders,reconcilePeers,reminderPeers:ref([]),uncheckedSchedule:ref(null),concurrentReview:ref(null),redrawReview:noop,timing:ref(null),correctionLease:ref(null),nextSpokenRequest:ref(''),...edits,...quantities,turnEvidence,restrictionEvidence,conversationContext,localParticipant,independentCount,endOnlineSession:noop,readTools,semanticReads,proposeReadSpans,mixedReads,compoundPrompt,briefingField,groupRef:ref(null),allocationRef:ref(),chooseReadPlan:async()=>undefined,setPreviewRows:noop,
     ...meaning,forgetPublicContext:noop,discussionOnly,excludedLookup,quotedRequest,briefingReads,requestedReads,explicitBriefing,
     channelRun:ref(null),suggestedDevice:ref(null),proposedFact:ref(null),pendingReview:ref(null),eventReview:ref(null),eventDetails:ref(null),dictating:ref(false),
-    reminderDraft:ref(null),blockedPhone:ref(null),awaitingContact:ref(null),checkingMessage:false,shownRoutine:ref(null),
+    performance,recentAlarm:ref(null),reminderDraft:ref(null),blockedPhone:ref(null),awaitingContact:ref(null),checkingMessage:false,shownRoutine:ref(null),
     shownMeetings:ref(null),offerRef:ref(null),temporary:false,photoUri:null,pickPhoto:false,searchRef:ref(null),
     planning:false,speaking:false,generation:ref(null),approvedText:ref(''),approvedUntil:ref(Infinity),
     missionExpired,missionCorrection,coordinate,tripObservations,planFacts,phoneClock,webTurn,sameResearch,explicitlyRequestedSearch,automaticQuery,corroborate,researchLease:async()=>undefined,clearTimeout,setTimeout,AbortController,
@@ -2911,7 +2911,7 @@ test('a pending time correction after a digression changes only the proposed ale
   const base=new Date();base.setDate(base.getDate()+3);base.setHours(12,15,0,0);
   const draft={body:'wash aprons',at:+base,key:'dialogue-'+Date.now()};
   Object.assign(port,{missionRef:ref(null),journal:ref([{role:'model',receipt:{task:'Public research'}}]),
-    reminderDraft:ref(draft),actionReply:()=>undefined,
+    reminderDraft:ref(draft),actionReply:()=>undefined,persistConversation:async()=>{},
     chooseReadPlan:async(_q,p)=>{
       assert.ok(!JSON.stringify(p).includes(draft.body));
       return JSON.stringify({operation:'edit',time:'shaam 7 baje',replacement:'',subject:''});
@@ -3947,4 +3947,59 @@ test('a correction before the first page retains only the question after a confi
       assert.equal(automaticQuery('Actually mirror',restoreWeb(JSON.parse(JSON.stringify(saved)))),undefined);
     }else assert.equal(port.webRef.current,null);
   }
+});
+
+test('local Hinglish review, time-only follow-up, exact replacement and cold Android schedule read',async()=>{
+  const {port,answers}=conversation();
+  const code=ts.transpileModule(readFileSync(new URL('./assistant.ts',import.meta.url),'utf8'),{
+    compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  const api={},rows=new Map(),checkpoints=[];
+  let writes=0;
+  const bridge={AndroidImportance:{HIGH:4},SchedulableTriggerInputTypes:{DATE:'date'},
+    setNotificationChannelAsync:async()=>{},getPermissionsAsync:async()=>({granted:true}),
+    getAllScheduledNotificationsAsync:async()=>structuredClone([...rows.values()]),
+    scheduleNotificationAsync:async req=>{
+      writes++;
+      rows.set(req.identifier,{identifier:req.identifier,content:req.content,
+        trigger:{type:'date',value:+req.trigger.date}});
+      return req.identifier;
+    }};
+  runInNewContext(code,{exports:api,require:id=>id==='expo-notifications'?bridge:{}});
+  Object.assign(port,{missionRef:ref(null),journal:ref([]),setScheduled:()=>{},Notifications:bridge,
+    onlineConversation:()=>assert.fail('private reminder sent outside'),
+    persistConversation:async()=>checkpoints.push(structuredClone(port.reminderDraft.current)),
+    scheduleReminder:api.scheduleReminder});
+  const remember=()=>{port.journal.current=[{role:'model',receipt:{...port.event.current}}];};
+  await port.resolveQuestion('Kal subah 9 baje paudhon ko paani dena yaad dilana');
+  const initial=port.reminderDraft.current;
+  assert.equal(initial?.body,'paudhon ko paani dena');
+  assert.equal(writes,0);
+  remember();
+  await port.resolveQuestion('Shaam chhe baje kar do');
+  const revised=port.reminderDraft.current;
+  assert.equal(revised.body,initial.body);
+  assert.equal(new Date(revised.at).getHours(),18);
+  assert.equal(writes,0);
+  assert.equal(checkpoints.at(-1).at,revised.at);
+  await port.reminderControl(revised,'approve');
+  assert.equal(writes,1);
+  assert.equal(answers.at(-1).status,'verified');
+  remember();
+  await port.resolveQuestion('Actually, 8 pm instead');
+  const last=port.reminderDraft.current;
+  assert.equal(last.replaces.at,revised.at);
+  assert.equal(writes,1);
+  assert.equal(answers.at(-1).kind,'reminderReview');
+  await port.reminderControl(last,'approve');
+  assert.equal(writes,2);
+  assert.equal(rows.size,1);
+  assert.equal(new Date(rows.get(initial.key).content.data.at).getHours(),20);
+  const cold=conversation();
+  const previews=[];
+  Object.assign(cold.port,{Notifications:bridge,setScheduled:()=>{},setPreviewRows:r=>previews.push(r)});
+  await cold.port.listReminderFacts();
+  assert.equal(cold.answers.at(-1).readOnly,true);
+  assert.equal(cold.answers.at(-1).when,new Date(last.at).toLocaleString('en-IN'));
+  assert.equal(previews.length,1);
+  assert.equal(writes,2);
 });

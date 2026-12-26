@@ -4,6 +4,8 @@
 
 Review first launch, conversation, correction, task progress and recovery as one path through the approved boards. No provider setup page belongs on the everyday route.
 
+Review the path from first Talk through consent, useful advice, task approval and one confirmed result. Add permission denial, local recovery and voice interruption to the same review.
+
 Map everyday speech to the actual states of each board. Capture interruptions, partial results, ambiguity, recovery and external handoffs as well as successful answers.
 
 **[Voice-first execution](../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Use the Atlas states to review real reminder correction, source selection, floating handoff and return. Preserve task identity as the companion changes size.

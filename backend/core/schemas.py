@@ -19,6 +19,16 @@ class Input(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
+class MobileTurn(Input):
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=700)
+
+
+class MobileChat(Input):
+    text: Text
+    history: list[MobileTurn] = Field(default_factory=list, max_length=6)
+
+
 class Command(Input):
     previous_request_id: int | None = Field(default=None, gt=0)
     text: Text

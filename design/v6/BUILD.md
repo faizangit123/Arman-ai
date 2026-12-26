@@ -4,6 +4,8 @@
 
 Build an ordinary install with no developer gates and a separate diagnostic variant. Compare signed asset manifests privately, keep credentials out of bundles and verify first launch with the PC off.
 
+Label the audited packages local-only for managed inference. Check the managed origin in both release variants before claiming online readiness. Record model identity and delivery on a licensed install.
+
 Exercise the shipped native assets, animation, voice engine and loaded model together. Record actual device playback and PC-off operation independently from emulator signing and package checks.
 
 **[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Match review builds to the active source and edition. Separate package integrity, rendered surface review and audible device proof. Rebuild after connected changes instead of every wording experiment.

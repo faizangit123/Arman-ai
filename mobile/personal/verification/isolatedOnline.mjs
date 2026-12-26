@@ -51,7 +51,7 @@ export const session=(mode=free.automaticMode,storage=new Map(),listenerReviews=
     './reviewed':{listenerReviews},'./routes':routes,'./freeOnline':free,'./intelligence/publicEvidence':publicEvidence,'./conversationEvidence':conversation,'./meaningCheck':checks,
     './audioEvidence':audio,'./qualification':qualification,'./semanticReply':rules,'./understanding':meaning,
     './adaptive':policy,'./conversationPlan':contract,
-    'expo-secure-store':{getItemAsync:async k=>storage.get(k)??null,setItemAsync:async(k,v)=>storage.set(k,v)},
+    'expo-secure-store':{deleteItemAsync:async k=>storage.delete(k),getItemAsync:async k=>storage.get(k)??null,setItemAsync:async(k,v)=>storage.set(k,v)},
     'react-native':{AppState:activity,NativeModules:{ArmanOnDevice:native},
       Alert:{alert:(title,text,buttons)=>{lastDialog=text;buttons[Number(confirmed)].onPress();}},
       DeviceEventEmitter:{addListener:(name,cb)=>{

@@ -4,6 +4,8 @@
 
 Start with a natural Hinglish request, follow-up, changed constraint and indirect recall. Verify synchronized captions and speech, interruption, one corrected reminder, a live public comparison and useful offline continuity without an engine menu.
 
+Test a constrained advice request, a spontaneous Hinglish correction, an hourly weather question and interrupted playback. Verify the listener hears each useful answer once with matching captions.
+
 Start with an overwhelmed speaker, ask about unfinished work and use available calendar evidence. Follow with a corrected plan after a digression. Then support concurrent document and travel work without losing conversational context.
 
 **[Voice-first execution](../NATURAL_CONVERSATION.md#voice-first-execution)** Use unscripted English, Hindi and Hinglish. Correct a pending reminder after a digression, request a live comparison, interrupt the answer and continue from the floating companion. Verify actual speech separately from text.

@@ -4,6 +4,8 @@
 
 Use one animated mascot from app to floating mode. Preserve corrected context, touch-following eyes, drag and dismissal. Respect overlay denial and avoid covering payment controls. Return to the same task.
 
+When a task finishes during speech interruption, preserve its verified result and stop stale speech. Carry the new time into both views. Keep payment controls unobstructed.
+
 Give the single mascot responsive gaze, idle motion and context-appropriate reactions. Preserve speech and interruption on authorized floating handoffs. Show a payment handoff distinctly from a confirmed purchase.
 
 **[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Keep one animated mascot with responsive gaze, listening and speaking states. Drive gestures from the active task and actual playback. Cancel speech motion immediately on interruption.

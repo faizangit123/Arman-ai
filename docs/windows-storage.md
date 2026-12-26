@@ -4,6 +4,8 @@
 
 Keep the checkout, dependencies, models, SDKs, emulator images, caches, builds and sanitized test evidence on D using scripts/Use-ArmanD.ps1. Check resolved locations before large downloads. Do not fall back to C. Verify Android works when this PC is off.
 
+Keep audit screenshots and sanitized event timings on D outside Git. Use an isolated emulator for fresh installs. Record the tested package identity and audio availability. Never store service secrets with evidence.
+
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Preserve the 108, 116, 120 and 136 source snapshots, completed model diagnostics, dependencies, builds, SDK, emulator and caches on D. Reuse verified files and keep weights, local reports and signed artifacts outside the public repository.
 
 **[Reasoning, memory and dynamic tasks](REAL_EXECUTION.md#reasoning-memory-and-dynamic-tasks)** Use D for temporary model artifacts, benchmarks and build caches. Record contention explicitly. Keep raw transcripts, private identifiers and weights outside Git and avoid competing large model processes.

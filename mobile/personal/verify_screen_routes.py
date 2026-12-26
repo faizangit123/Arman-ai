@@ -8,7 +8,7 @@ from verify_meeting import install_release, reduced_motion, reset_activity, shel
 def menu(label):
     reset_activity()
     tap('Open menu')
-    tap('Actions' if label=='Connections' else 'Settings' if label in ('AI Engine','Voice and language','Link a desktop') else 'Your day')
+    tap('Actions' if label=='Connections' else 'Settings' if label in ('Online help and privacy','Voice and language','Link a desktop') else 'Your day')
     tap(label, scroll=True)
 
 
@@ -56,15 +56,20 @@ def connections():
 
 
 def settings():
-    menu('AI Engine')
-    tap('Connect private online service', scroll=True)
-    element('Temporary access pass', scroll=True)
+    menu('Online help and privacy')
+    element('Answers on this phone', scroll=True)
+    element('Allow automatic public research', scroll=True)
+    tree = read_test_screen()
+    assert tree is not None, 'Privacy screen is unavailable'
+    visible = set(labels_of(tree, package))
+    assert not visible.intersection({'Temporary access pass', 'Connect private online service',
+                                     'Developer diagnostics'}), 'Setup leaked into ordinary settings'
     menu('Voice and language')
     element('Try system speech', scroll=True)
     menu('Link a desktop')
     element('Desktop link')
     capture('desktop-link-large-text')
-    print('Voice, AI-service setup and desktop panels opened at 130% text.', flush=True)
+    print('Voice, online privacy and desktop panels opened at 130% text.', flush=True)
 
 
 def check(groups=(organizer, connections, settings)):

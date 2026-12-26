@@ -4,6 +4,8 @@
 
 Preserve approved mascot geometry. Drive eye direction from local touch within rig limits, ease back to neutral on release and synchronize expressions with actual audio. No camera or remote tracking is required.
 
+Ensure the mascot returns to idle on failed synthesis and follows actual audio boundaries across foreground and floating views. Do not animate speech for an empty response.
+
 Preserve the original character geometry, materials and expressions. Decouple gaze from response length and let playback timing drive speaking cues across languages and model changes.
 
 **[Voice-first execution](../../../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Keep the approved character rig independent of inference stages. Use actual audio progress for speaking and interaction coordinates for gaze within each supported app or floating surface.

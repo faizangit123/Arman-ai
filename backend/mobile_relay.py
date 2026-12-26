@@ -6,13 +6,13 @@ import os
 import time
 
 from fastapi import FastAPI, Header, HTTPException, Request
-from google.genai import errors, types
 import httpx
 
-from .api.mobile import MobileChat
-from .core.llm import Gemini
+from .managed_chat import router as managed_router
+from .core.schemas import MobileChat
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+app.include_router(managed_router)
 inference = asyncio.Lock()
 
 
@@ -33,6 +33,10 @@ async def chat(body: MobileChat, request: Request, authorization: str = Header("
         raise HTTPException(503, "The service owner must confirm that project billing is disabled.")
     if inference.locked():
         raise HTTPException(429, "A conversation is already running.")
+    # Do not initialize the desktop database or legacy provider when
+    # serving the managed public-chat application.
+    from google.genai import errors, types
+    from .core.llm import Gemini
     async with inference:
         provider=Gemini(allow_local=False)
         model="gemini-3.5-flash-lite"

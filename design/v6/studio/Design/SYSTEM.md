@@ -4,6 +4,8 @@
 
 Map real listening, processing, speaking, permission, partial success, offline and recovery states to accessible components. Keep source details available and technical configuration off the main path.
 
+Use separate states for permission denial, local-only help, delayed online service, missing evidence and failed playback. Keep the answer visible and offer only the recovery relevant to the failed step.
+
 Reserve one responsive mascot area and keep the central voice control accessible. Let generated captions wrap without hiding a critical control, payment boundary or pending correction.
 
 **[Voice-first execution](../../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Bind microphone, companion, caption and task receipt to one active turn. Preserve responsive layout across scripts, large text, app transitions and floating return.

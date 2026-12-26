@@ -4,6 +4,8 @@
 
 Launch into the V6 mascot and speech path. Request microphone access at first use and overlay access only for a floating handoff. Keep typing and a return path when denied. AI Engine and provider checks belong in developer diagnostics.
 
+On fresh launch and return from permissions, start listening only once. Keep keyboard access after denial. Test actual playback separately. Show online privacy choices without credential prompts.
+
 Share one scoped turn and task state across microphone, keyboard, notification, app and floating return. Preserve the original meaning when Android changes focus. Recheck permission and recover a denied microphone or overlay gracefully.
 
 **[Voice-first execution](../NATURAL_CONVERSATION.md#voice-first-execution)** Use the shared conversation and task context from every voice entry point. Preserve original arguments and permissions through foreground changes, including during a spoken correction.

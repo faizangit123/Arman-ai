@@ -4,7 +4,11 @@
 
 ## Automatic public research
 
-**Everyday research** Infer live information needs from the request. With revocable permission, compare relevant accessible sources automatically, explain uncertainty and speak once while captions appear. Keep citations available without forcing the user through a search screen. Preserve manual and one-time alternatives. Older AI Engine instructions below cover developer review only. Follow [managed access](ONLINE_FIRST.md#managed-online-access).
+**Everyday research** Infer freshness needs automatically with revocable permission. Keep source links behind optional details. Speak the answer and uncertainty in ordinary language. A real retrieval proves only that data arrived.
+
+**Time-specific evidence** Carry the user's location, timezone, target date, part of day and requested measure from interpretation into retrieval, validation and speech. In forecastRain.ts and PublicWeb.kt request hourly data when the question asks about a window. Use the destination's local date and state any assumed interval. Distinguish expected amount from probability. Never use a daily total as a morning prediction. If only daily data exists, explain the limitation. Invalidate prior results after location or time corrections. Verify a dry morning with evening rain, a timezone boundary and missing hourly coverage. See [the audit](../HANDOFF.md#android-audit-214).
+
+Keep one-time research and revocation available. Provider controls below describe developer review only.
 
 Two read-only workstation probes used `verification/publicProbe.mjs --public-only 4 --automatic` and `--public-only 5 --automatic` with the TypeScript-capable Node runtime. Mwmbl and Wiby returned links. Only one page supplied a usable passage for each question. Both results remained insufficient. The probes do not establish connected Android research, successful synthesis or audible delivery. Redacted statuses are on D in arman200-public.log and arman200-mixed.log. Next inspect sentence and topic scope on otherwise accessible pages, without accepting search snippets or relaxing site policies.
 

@@ -2,6 +2,10 @@
 
 **[automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** Record each independent service, requested and returned models, date, region, verified free API access, retention, zero-spend controls, remaining allowance when known, language and task quality, speech latency and recovery. Count OpenRouter as one integration even when its returned model changes. The local scores below evaluate fallback engines.
 
+## Revision 214 device evidence
+
+The [Android audit](../HANDOFF.md#android-audit-214) observed the bundled SmolLM2 360M, no managed origin and a withheld practical Hinglish answer. Preserve the local option. One failed delivered response cannot isolate model quality from routing or validation. Compare candidate routes on unseen advice, multi-turn constraints, corrections and time-specific research. Measure actual returned model, zero cost, raw meaning, accepted answer and audible delivery separately. Use [ordinary Android release](MANAGED_CHAT.md#ordinary-android-release) before claiming hosted support. Stronger alternatives stay unqualified until measured.
+
 ## Revision 208 handoff
 
 The workstation suite passed 917 JavaScript checks after distinguishing a change in a property from a change in its cause. Public follow-ups now have bounded context and quantity handling has changed. These results do not prove a live provider, a fluent spoken exchange or a physical phone result. Follow [managed access](ONLINE_FIRST.md#managed-online-access) and the [first-run journey](../GOAL.md#first-run-and-verified-outcomes).

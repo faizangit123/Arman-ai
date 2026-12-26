@@ -4,6 +4,8 @@
 
 Prove a corrected reminder fires once before expanding to app handoffs, supported file edits, authorized messaging and bookings. Verify target and receipt independently. Distinguish drafted, sent, reserved and paid. Require the user at payment and keep existing permission checks.
 
+Measure requested, registered and posted reminder times separately. Observe the original and revised windows after process death. Never promise precise timing based solely on registration. Preserve safe automation for independently authorized tasks.
+
 Match every effect to a requested outcome and current authority. Validate recipient and channel for delegated replies. Reopen saved documents, confirm schedules and check provider receipts. Retry safely after failure and preserve unrelated work.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Prove an actual reminder correction survives restart and a selected result opens the intended source. Ground every spoken status in the corresponding adapter outcome. A language retry must never replay an action.

@@ -4,6 +4,8 @@
 
 Review four connected Hinglish turns on real audio. Start captions with speech, stop both on interruption and never replay the answer after generation. Keep typing secondary and accessible.
 
+Separate failure to understand, failure to generate and failure to play sound. Verify that only an actual audio problem offers voice recovery and that readable captions remain available.
+
 Conversation should continue without typing. Start approved speech and captions together, track the spoken range, interrupt without overlapping voices and resume the updated thought only once.
 
 **[Voice-first execution](../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Begin speech with approved text and advance captions using actual playback. Check natural phrasing, genuine interruptions and follow-up continuity with the same voice across surfaces.

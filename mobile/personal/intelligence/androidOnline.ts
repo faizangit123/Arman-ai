@@ -45,7 +45,98 @@ export function revokeOnline(){
   readiness.clear();
 }
 
-function disclosure(text:string,signal:AbortSignal,service:Service,allowCheck:boolean,permit:()=>void,model:WorkerModel){
+export const managedMode='managed-public-v1';
+const deviceSlot='inference.install.v1';
+export const searchOnly='inference.search-only.v1';
+const capability=/^[A-Za-z0-9_-]{43}$/;
+type RelayReply={code:number;body?:string};
+type Ticket={origin:string;refresh:string};
+let managing:AbortController|undefined;
+let setupId=0;
+export async function managedOrigin(){
+  const url=await NativeModules.ArmanOnDevice?.managedOrigin?.();
+  return typeof url==='string'&&/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(url)?url:'';
+}
+async function savedInstall(origin:string):Promise<Ticket|undefined>{
+  const raw=await SecureStore.getItemAsync(deviceSlot);
+  if(!raw)return;
+  const item=JSON.parse(raw);
+  if(origin&&item?.origin===origin&&typeof item.refresh==='string'&&capability.test(item.refresh))return item;
+}
+async function relay(id:string,action:'challenge'|'enroll'|'renew'|'revoke'|'answer',token:string,body='{}'):Promise<RelayReply>{
+  const response=await NativeModules.ArmanOnDevice.managedRequest(id,action,token,body);
+  return response??{code:503};
+}
+function grantOf(response:RelayReply){
+  if(response.code!==200)return;
+  const item=JSON.parse(response.body??'{}');
+  if(item.scope==='public.chat'&&item.route==='openrouter/free'&&item.free===true&&
+      typeof item.refresh==='string'&&capability.test(item.refresh)&&typeof item.access==='string'&&capability.test(item.access)&&
+      item.ttl>0&&item.ttl<=90)return {refresh:item.refresh as string,access:item.access as string};
+}
+// Enrollment discloses no utterance. Only an authenticated install may
+// acquire a rotating public-chat grant. Never keep a provider key here.
+export async function enrollManaged(){
+  managing?.abort();
+  const lease=new AbortController(),id='install-'+(++setupId);
+  managing=lease;
+  const stop=()=>{
+    NativeModules.ArmanOnDevice.cancelGeneration(id);
+    NativeModules.ArmanOnDevice.cancelGeneration(id+'-verify');
+  };
+  const current=()=>managing===lease&&!lease.signal.aborted&&AppState.currentState==='active';
+  lease.signal.addEventListener('abort',stop,{once:true});
+  const timer=setTimeout(()=>lease.abort(),24000);
+  try{
+    const origin=await managedOrigin();
+    if(!origin||!current())return false;
+    const response=await relay(id,'challenge','');
+    if(response.code!==200||!current())return false;
+    const nonce=JSON.parse(response.body??'{}').nonce;
+    if(typeof nonce!=='string'||!capability.test(nonce))return false;
+    const grant=grantOf(await relay(id+'-verify','enroll',nonce));
+    if(!grant||!current())return false;
+    await SecureStore.setItemAsync(deviceSlot,JSON.stringify({origin,refresh:grant.refresh}));
+    return current();
+  }catch{return false;}
+  finally{
+    clearTimeout(timer);lease.signal.removeEventListener('abort',stop);
+    if(managing===lease)managing=undefined;
+  }
+}
+export function stopEnrollment(){managing?.abort();}
+export async function disconnectManaged(){
+  stopEnrollment();revokeOnline();
+  const saved=await savedInstall(await managedOrigin());
+  await SecureStore.deleteItemAsync(deviceSlot);
+  if(!saved)return true;
+  try{return (await relay('revoke-'+(++setupId),'revoke',saved.refresh)).code===200;}
+  catch{return false;}
+}
+function managedAdapter(probe:string,text:string,language:OnlineInput['language'],live:()=>boolean):Adapter{
+  let access='';
+  return {service:'openrouter',available:async()=>{
+    const origin=await managedOrigin();
+    const saved=await savedInstall(origin);
+    if(!saved||!live())return 401;
+    const response=await relay(probe,'renew',saved.refresh);
+    const grant=grantOf(response);
+    if(!grant)return response.code===200?403:response.code;
+    // A late refresh must never restore a revoked or superseded grant.
+    if(!live()||await SecureStore.getItemAsync('inference.mode')!==managedMode||
+        (await savedInstall(origin))?.refresh!==saved.refresh||!live())return 0;
+    await SecureStore.setItemAsync(deviceSlot,JSON.stringify({origin,refresh:grant.refresh}));
+    if(!live())return 0;
+    access=grant.access;
+    return 200;
+  },dispatch:async id=>{
+    if(!access||!live())return {code:0};
+    const token=access;access='';
+    return relay(id,'answer',token,JSON.stringify({text,language}));
+  }};
+}
+
+function disclosure(text:string,signal:AbortSignal,service:Service,allowCheck:boolean,permit:()=>void,model:WorkerModel,managed=false){
   return new Promise<boolean>(resolve=>{
     let settled=false;
     const finish=(yes:boolean)=>{
@@ -57,10 +148,10 @@ function disclosure(text:string,signal:AbortSignal,service:Service,allowCheck:bo
     const stop=()=>finish(false);
     if(signal.aborted)return stop();
     signal.addEventListener('abort',stop,{once:true});
-    Alert.alert('Share this turn with '+titles[service]+(service==='workers'?' · '+modelTitle(model):'')+'?',text+(allowCheck?
+    Alert.alert(managed?'Share this public question?':'Share this turn with '+titles[service]+(service==='workers'?' · '+modelTitle(model):'')+'?',text+(managed?'\n\nArman’s service forwards just this question and language to OpenRouter and its free model provider. No audio, tools, saved memories or files. Keep personal details on this phone.':(allowCheck?
       '\n\nShare once keeps checks on this phone. Share and check allows one extra request for advice or restrictions on this same service, with the public question and reply. This uses more free quota and may use a different model.':'')+(service==='workers'?
       '\n\nOnly this text and answer instructions go to Cloudflare Workers AI. Standard inference is transient, subject to legal exceptions. Keep private details on your phone.':
-      '\n\nOnly the text above and answer instructions go to OpenRouter and its selected free model provider. They may keep safety logs. No other history, tools or files. Keep private details on this phone.'),
+      '\n\nOnly the text above and answer instructions go to OpenRouter and its selected free model provider. They may keep safety logs. No other history, tools or files. Keep private details on this phone.')),
       [{text:'Use phone',style:'cancel',onPress:stop},{text:'Share once',onPress:()=>finish(true)},
         ...allowCheck?[{text:'Share and check',onPress:()=>{if(!settled&&!signal.aborted)permit();finish(true);}}]:[]],
       {cancelable:true,onDismiss:stop});
@@ -68,7 +159,7 @@ function disclosure(text:string,signal:AbortSignal,service:Service,allowCheck:bo
 }
 
 type Adapter={service:Service;available:()=>Promise<number|{code:number;retrySeconds?:number}>;
-  dispatch:(id:string,body:string)=>Promise<{code:number;chunks?:number;retrySeconds?:number}>};
+  dispatch:(id:string,body:string)=>Promise<{code:number;body?:string;chunks?:number;retrySeconds?:number}>};
 async function adapterFor(service:Service,port:typeof NativeModules.ArmanOnDevice,probe:string,model:WorkerModel):Promise<Adapter|undefined>{
   if(service==='workers'){
     const auth=readWorkers(await SecureStore.getItemAsync(workersKey));
@@ -101,9 +192,9 @@ export async function researchLease():Promise<ResearchLease|undefined>{
   const current=()=>owner===revision&&AppState.currentState==='active'&&performance.now()-start<45000;
   try{
     const mode=await SecureStore.getItemAsync('inference.mode');
-    if(!mode||!current()||!permittedService(mode,'workers')&&!permittedService(mode,'openrouter'))return;
+    if(!mode||!current()||mode!=='phone'&&mode!==managedMode&&!permittedService(mode,'workers')&&!permittedService(mode,'openrouter'))return;
     const confirm=async()=>{
-      try{return current()&&await SecureStore.getItemAsync(webGrantKey)===mode&&current()&&
+      try{return current()&&await SecureStore.getItemAsync(webGrantKey)===(mode==='phone'?searchOnly:mode)&&current()&&
         await SecureStore.getItemAsync('inference.mode')===mode&&current();}
       catch{return false;}
     };
@@ -200,8 +291,9 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
     if(test&&valid()&&!permittedService(mode,test)){
       check(test,'permission required');report('declined');return;
     }
-    if(!mode||![freeMode,automaticMode,workersMode,workersReview,bothMode].includes(mode)||!valid())return;
-    const review=!!test||mode===freeMode||mode===workersReview;
+    const managed=mode===managedMode&&!test&&!planSize;
+    if(!mode||!managed&&![freeMode,automaticMode,workersMode,workersReview,bothMode].includes(mode)||!valid())return;
+    const review=managed||!!test||mode===freeMode||mode===workersReview;
     if(planSize&&(review||mode===workersMode||await SecureStore.getItemAsync(planningKey)!==mode||!valid()))return;
     const port=NativeModules.ArmanOnDevice;
     if(!port?.generationEligibility||!port.cancelGeneration||!port.generationAvailable){
@@ -214,7 +306,7 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
     }
     if(!valid())return;
     const prior=test?undefined:history.read(input.previous,expected);
-    const sharing=!test&&!planSize&&await SecureStore.getItemAsync(contextKey)===mode;
+    const sharing=!managed&&!test&&!planSize&&await SecureStore.getItemAsync(contextKey)===mode;
     const thread=sharing&&review&&await SecureStore.getItemAsync(reviewedThreadKey)===mode;
     const earlier=thread?prior?.earlier:undefined;
     if(earlier?.some(q=>!shareable(q))){history.clear();return;}
@@ -234,7 +326,7 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
     const worker=requested??(manual?llama70:enabled?workersChoice(task,language,Date.now(),listenerReviews,8500):gemma);
     requestedWorker=worker;
     const identity=(s:Service)=>s==='workers'?worker:models.openrouter;
-    const group=(s:Service)=>[s,identity(s),task,language].join('/');
+    const group=(s:Service)=>[managed?'managed':s,identity(s),task,language].join('/');
     const reasonFor=(code:number):RouteState=>code===429?'quota':code===401||code===403?'credentials':code===402?'cost':'unavailable';
     const adapters=new Map<Service,Adapter>();
     const deadline=performance.now()+(planSize?3000:8500);
@@ -246,14 +338,16 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
       let timer:ReturnType<typeof setTimeout>|undefined;
       let stop:(()=>void)|undefined;
       try{
-        const cooldown=Math.max(backoffs[s],Number(await SecureStore.getItemAsync(retrySlot(s)))||0);
+        const cooldown=managed?0:Math.max(backoffs[s],Number(await SecureStore.getItemAsync(retrySlot(s)))||0);
         candidate.cooldown=cooldown;
         if(cooldown>Date.now()){check(s,'rate limited');failures.set(s,'quota');return candidate;}
-        const adapter=await adapterFor(s,port,probe,worker);
+        let probing=true;
+        const adapter=managed?managedAdapter(probe,text,language,()=>valid()&&probing):
+          await adapterFor(s,port,probe,worker);
         if(!adapter){check(s,'missing access');failures.set(s,'credentials');return candidate;}
         if(!valid()||performance.now()>=deadline||ticket&&ticket.expires<=Date.now())return candidate;
         const retired=new Promise<number>(resolve=>{
-          stop=()=>{port.cancelGeneration(probe);resolve(0);};
+          stop=()=>{probing=false;port.cancelGeneration(probe);resolve(0);};
           timer=setTimeout(()=>{check(s,'timed out');stop?.();},planSize?1300:3200);
           lease.signal.addEventListener('abort',stop,{once:true});
         });
@@ -263,7 +357,7 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
         if(status!==0||!stages.checks?.[s])check(s,readinessFor(status));
         if(status!==200){
           failures.set(s,reasonFor(status));
-          if(status===429||status===503)await pause(s,typeof result==='number'?undefined:result.retrySeconds);
+          if(!managed&&(status===429||status===503))await pause(s,typeof result==='number'?undefined:result.retrySeconds);
           return candidate;
         }
         if(!valid())return candidate;
@@ -280,7 +374,7 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
     if(!valid())return;
     stages.preflightMs=Math.round(performance.now()-probeStart);
     const ranked=rankProviders(probes,{task,language,characters:text.length+(context?.text.length??0)+(earlier?.join().length??0),
-      structured:task==='planning',budget:deadline-performance.now()},Date.now(),listenerReviews);
+      structured:task==='planning',budget:deadline-performance.now()},Date.now(),managed?[]:listenerReviews);
     if(!ranked.length){service=context?.service??services[0];report(failures.get(service)??'unavailable');return;}
     for(const [i,candidate] of ranked.entries()){
       const adapter=adapters.get(candidate.service)!;
@@ -317,7 +411,7 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
         consent:async(value,abort)=>{
           if(!review){stages.consentMs=0;return active();}
           const before=performance.now();
-          try{return await disclosure(value,abort,adapter.service,!planSize,()=>{allowCheck=true;},worker);}
+          try{return await disclosure(value,abort,adapter.service,!managed&&!planSize,()=>{allowCheck=true;},worker,managed);}
           finally{stages.consentMs=Math.round(performance.now()-before);}
         },
         complete:async(body,child,chunk)=>{
@@ -376,6 +470,9 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
           if([408,504].includes(response.code))attempt.failure='deadline';
           if([400,401,402,403,404,408,422,424,429,504].includes(response.code))
             check(adapter.service,readinessFor(response.code));
+          // This endpoint returns one bounded completion, never SSE.
+          // proposeOnline parses the same strict schema and zero-cost receipt.
+          if(managed)return response;
           if(response.code===200){
             const n=response.chunks??0;
             if(!Number.isSafeInteger(n)||n<1||n>65536||count>n||failed){
@@ -498,7 +595,7 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
           return ()=>{signal.removeEventListener('abort',stop);if(playing===stop)playing=undefined;};
         },
       };
-      return {playback,deadlineMs,answer:answer!,order:draft.order,model:draft.model,provider:titles[provider],current:publishable,
+      return {playback,deadlineMs,answer:answer!,order:draft.order,model:draft.model,provider:managed?"Arman online":titles[provider],current:publishable,
         accept:()=>{
           if(!publishable()||publishedAt!==undefined)return;
           publishedAt=Date.now();grantedAt=performance.now();

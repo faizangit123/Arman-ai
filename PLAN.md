@@ -8,16 +8,16 @@ Use the [product vision](GOAL.md#product-vision) as the acceptance target. Follo
 
 Follow [online and local AI](docs/INTELLIGENCE.md#online-and-local-ai). This replaces local-first sequencing. Work across phases when dependencies allow. Deliver [automatic provider and model selection](docs/INTELLIGENCE.md#automatic-provider-and-model-selection) through the ROUTE milestones below. Keep advancing the existing voice, memory and execution phases as the shared path becomes available. Carry unresolved role, constraint and correction issues through the new path. Keep the proven device boundary and fix the isolated replay imports before using disabled controls.
 
-**Highest priority** ROUTE-24 starts with [one complete spoken task](GOAL.md#first-run-and-verified-outcomes). Work on Android and [managed access](docs/ONLINE_FIRST.md#managed-online-access) together. Older manual provider trials are developer diagnostics. Keep existing intelligence in service during incremental migration. Record blockers once, then continue independent production changes.
+**Highest priority** Close ROUTE-24 from the [Android audit](HANDOFF.md#android-audit-214). Keep the first-launch improvements. Implement the following together where independent. Continue production work if deployment or device access remains blocked.
 
 | Order | Work to implement | Evidence to retain |
 | --- | --- | --- |
-| 1. First request | Remove technical setup from ordinary V6 launch. Connect microphone, task execution, synchronized reply and correction. | Fresh install, permission denial and recovery, one reminder after restart, actual notification, PC off. |
-| 2. Managed access | Build owner-operated connectivity with renewable scoped sessions and hard free limits. Preserve existing choices and direct developer adapters. | No embedded secrets or pass entry. Verify grant, expiry, renewal, revocation, exhausted quota and a real free response. |
-| 3. Automatic intelligence | Compare authorized multilingual routes. Route private, offline and failed requests locally where possible. | Record real returned model, quality, delay and spend separately. Prove no disclosure or duplicate action on failover. |
-| 4. Conversation and research | Preserve useful replies, person-specific memory, natural Hinglish and automatic public search. | Four spoken turns with changed constraints, live source comparison, inspectable evidence and interruption. |
-| 5. Autonomous work | Execute supported independent tasks together. Carry context to apps, files, messaging and the floating companion. | Separate receipts, cancellation, restart and safe payment handoff. |
-| 6. Complete V6 | Continue the full design and capability matrix while builds or access are pending. | Verify the real app across sizes, text scales, motion settings, connectivity changes and supported phone classes. |
+| 1. Managed release | Follow [ordinary Android release](docs/MANAGED_CHAT.md#ordinary-android-release). Verify the owner endpoint, approved free route and licensed install. | A clean installed build returns a real answer with recorded model, verified zero cost and no developer setup. |
+| 2. Automatic selection | Offer scoped automatic use alongside review and local-only modes. Handle renewal loss, revocation, quota and network failure. | Verify no disclosure outside consent, paid fallback, duplicate answer or lost local task. |
+| 3. Natural Hinglish | Trace the failed advice path and replace excessive rejection with meaning checks. | Useful novel advice, correction and indirect recall across four turns in mixed speech. Compare English and Hindi controls. |
+| 4. Voice | Separate recognition, inference, synthesis and playback failures. Stream accepted speech with captions. | Listener confirms timing, intelligibility, interruption, no replay and readable fallback on device. |
+| 5. Research and execution | Preserve time windows, automatically run authorized steps, verify every outcome and reconcile interrupted work. | Hourly evidence for part-day weather, a reminder delivered once across restart and a separate task completed or cancelled independently. |
+| 6. Complete V6 | Continue the full visual, accessibility and capability matrix across foreground and floating modes. | Real evidence across layouts, consent states, offline recovery and payment handoff. |
 
 The following numbers identify scope. The order above governs implementation. Preserve open requirements until each has its own evidence.
 
@@ -46,7 +46,7 @@ The following numbers identify scope. The order above governs implementation. Pr
 | ROUTE-21 | Recover person, object and revised time across a digression and permitted restart. Ensure deletion, ambiguous cases and private sessions do not leak information. |
 | ROUTE-22 | Improve cold planning and partial recovery for concurrent research, reminders, document copies and viewer handoffs. Verify each effect once. |
 | ROUTE-23 | Rebuild both Android editions and verify the current source, physical speech, cancellation, captions, notification recovery and viewer results separately. |
-| ROUTE-24 | Deliver [first run and verified outcomes](GOAL.md#first-run-and-verified-outcomes) including live multilingual AI, trusted research, conversation and safe offline continuity. Track six checks in the [resume record](ASTRA_CHECKLIST.md#resume-record). |
+| ROUTE-24 | Close the six [release checks](ASTRA_CHECKLIST.md#resume-record) from the [Android audit](HANDOFF.md#android-audit-214). Keep local functionality intact throughout. |
 | ROUTE-25 | Interpret exclusions and negation across languages. Reject a prohibited recommendation expressed differently and keep a useful alternative that mentions the restriction. |
 | ROUTE-26 | Produce practical, natural Roman Hinglish after ambiguous routing. Check meaning, fluency, constraints and delivery separately from caption count. |
 | ROUTE-27 | Recover the intended person, object and corrected date after indirect references and digressions. Verify ambiguity, deletion and permitted restart. |

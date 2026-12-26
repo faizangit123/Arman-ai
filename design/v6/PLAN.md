@@ -4,6 +4,8 @@
 
 Use B01 and B05–B09 to verify launch, conversation, changed constraints and task handoff. Continue the entire board matrix. Include service loss, partial progress, restoration and confirmed completion.
 
+Extend review across managed and local editions. Include a constrained spoken request, corrected time, partial service loss, independent task completion and user-controlled payment.
+
 Start at the V6 ribbon and welcome, continue through B01 and B05–B09, then verify E07–E08 corrections, H05 sources and G02–G03 floating return. Continue across every pending board, including failures and accessible fallback states.
 
 **[Voice-first execution](../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Prioritize the B01 and B05–B09 conversation states, E07–E08 reminders, H05 research and G02–G03 floating handoff. Continue the full Android review matrix after those journeys.

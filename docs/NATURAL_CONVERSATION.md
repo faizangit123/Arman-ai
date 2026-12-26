@@ -4,7 +4,12 @@ Follow [first run and verified outcomes](../GOAL.md#first-run-and-verified-outco
 
 ## Live Hinglish conversations
 
-Start from ordinary V6 launch with the PC off. Use [managed access](ONLINE_FIRST.md#managed-online-access) and repeat with offline capability. Preserve service permissions. Run [provider trials](PHONE_MODEL_CATALOGUE.md#local-200-ordinary-llama-trial) separately in development. Never substitute a provider sample, a scripted transcript or a typed result for actual conversation.
+Use the [Android audit](../HANDOFF.md#android-audit-214) as a regression case. Trace the low-battery request and unseen alternatives through both hosted and local paths. Preserve the constraint that no charger is available. Give a useful next step naturally in the language the person used. Test a changed constraint and an indirect follow-up. Keep examples out of production decisions.
+
+- Differentiate a missing transcript, unsupported route, timeout, empty generation, meaning conflict, withheld answer, synthesis failure and interrupted playback. Record redacted cause and stage internally. Never show “Wording unverified” as the whole reply.
+- Preserve a useful supported answer. If a material constraint was lost, attempt one bounded repair when time remains. Otherwise give the supported part or one meaningful clarification. Keep permission and real-world claim checks strict. A failed wording check must never imply that the microphone or speaker is broken.
+- Speak accepted phrases once while revealing matching captions. Keep text visible when audio fails. Stop both on interruption, discard stale callbacks and avoid repeating successful actions on retry. Test denial, silence, missing voice, noisy recognition and Hindi to English switching independently.
+- Test the actual microphone, on-device recognition availability, voice data and audible output on a phone. The silent emulator proved keyboard recovery only. Keep the first useful response time separate from progress indicators.
 
 **Continuous acceptance run.** On a phone with the PC off and suitable existing permissions, speak four connected turns in one conversation. Ask for advice with two constraints, question a detail from the reply, change just one constraint and refer back indirectly to the revised recommendation. Expect four relevant, audible responses with matching captions, no restart, retyping, second Play tap, repeated setup or silent loss of context. Keep the same authorized service and record model changes. Use only permitted context. If the app cannot carry the needed context, mark the gap and implement scoped state on the device. Never expand a grant to make the trial pass.
 

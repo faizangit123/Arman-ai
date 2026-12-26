@@ -4,7 +4,9 @@
 
 ## Managed online access
 
-**Target for ordinary installs** Arman handles service setup. Explain where public requests go in plain language and offer on-device use. Keep voice, privacy, memory, connected apps and search controls accessible. No provider account, API token, expiring manual pass, model menu, seven-day trial or PC should be required to ask a question. These are implementation requirements. The existing chat relay and manual review build do not establish a deployed service.
+Follow [ordinary Android release](MANAGED_CHAT.md#ordinary-android-release) first. The audited Android packages have no managed origin. The current managed client offers individual review where supported. Implement explicit opt-in automatic use and verify the hosted answer independently from web retrieval. Keep online setup and billing with the owner.
+
+**Target for ordinary installs** Arman handles connection and renewal. Offer plain-language privacy choices for automatic public questions, per-request review or on-device use. Keep memory, search and app permissions separate. No provider account, key, temporary pass, model selection or PC required. Preserve a useful local answer during outages and report live-data limitations accurately.
 
 - **Service owner** Configure the HTTPS endpoint and an approved free route outside the app. Keep provider secrets only in managed server storage. Never embed shared keys in APKs, Git, logs, recordings or crash reports. Verify billing is disabled and enforce per-install and global request, token and concurrency limits before dispatch. Refuse unknown or paid routes. Do not assume a free consumer app grants free API capacity.
 - **Mobile client** Exchange an authenticated install grant for short-lived scoped sessions. Protect device credentials using Android secure storage. Renew automatically with expiry, rotation, replay protection and revocation. Validate the caller and enforce quotas on the server. Never expose an unrestricted public proxy. If enrollment fails, keep supported local functions available and explain the specific limitation briefly.

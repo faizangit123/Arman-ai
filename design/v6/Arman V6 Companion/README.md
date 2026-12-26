@@ -4,6 +4,8 @@
 
 Carry task identity, revised constraints and speech through floating handoff. Allow drag, dismiss and return. Keep gaze local to available touch input and show a single mascot.
 
+Keep the action receipt when switching apps mid-reply. The floating mascot should resume the pending step without replaying the introduction or issuing a second reminder.
+
 Keep the same personality, scoped memories and task in the full app and the floating companion. Preserve continuity through app changes and offer an accessible return when an overlay is unavailable.
 
 **[Voice-first execution](../../../docs/NATURAL_CONVERSATION.md#voice-first-execution)** Connect listening, working and speaking to real microphone, task and playback events. Respect reduced motion and avoid playing a second response after handoff.

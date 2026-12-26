@@ -5,13 +5,78 @@ import * as SecureStore from 'expo-secure-store';
 import {Action} from './AssistantUI';
 import {automaticMode,freeMode,keySlot,validProviderKey,reviewGrantKey} from './intelligence/freeOnline';
 import {reviewedLlamaKey,webGrantKey,workerModelGrant,reviewedThreadKey,bothMode,workersMode,workersReview,workersKey,readWorkers,workerCredentials,contextKey,planningKey,titles} from './intelligence/routes';
-import {lastRoute,revokeOnline} from './intelligence/androidOnline';
+import {searchOnly,managedMode,managedOrigin,enrollManaged,stopEnrollment,disconnectManaged,lastRoute,revokeOnline} from './intelligence/androidOnline';
 import {endOnlineSession} from './onlineSession';
 import {desktopPair} from './desktopPair';
 import {ServiceCheck,type SampleAudio} from './ServiceCheck';
 import {PhoneModelPanel} from './PhoneModelPanel';
 
 export function MobileEngine({audio}:{audio:SampleAudio}){
+  const [state,setState]=useState<{mode:string;origin:string;web:boolean}>();
+  const [busy,setBusy]=useState(false),[detail,setDetail]=useState(false),[note,setNote]=useState('');
+  const mounted=React.useRef(true),working=React.useRef(false);
+  const load=async()=>{
+    const [mode,origin,web]=await Promise.all([SecureStore.getItemAsync('inference.mode'),managedOrigin(),SecureStore.getItemAsync(webGrantKey)]);
+    if(mounted.current)setState({mode:mode??'phone',origin,web:!!mode&&(mode==='phone'?web===searchOnly:mode===web)});
+  };
+  useEffect(()=>{
+    mounted.current=true;
+    void load().catch(()=>setNote('Could not check your privacy choices.'));
+    return ()=>{mounted.current=false;stopEnrollment();};
+  },[]);
+  const legacy=!!state&&!['auto','phone',managedMode].includes(state.mode);
+  const online=state?.mode===managedMode;
+  async function choose(action:'managed'|'phone'|'search'){
+    if(working.current||!state)return;
+    working.current=true;setBusy(true);setNote('');
+    try{
+      revokeOnline();endOnlineSession();
+      if(action==='search'){
+        if(legacy||((await SecureStore.getItemAsync('inference.mode'))??'phone')!==state.mode)return;
+        if(!online&&state.mode!=='phone')return;
+        if(!online)await SecureStore.setItemAsync('inference.mode','phone');
+        if(state.web)await SecureStore.deleteItemAsync(webGrantKey);
+        else await SecureStore.setItemAsync(webGrantKey,online?managedMode:searchOnly);
+      }else if(action==='phone'){
+        await SecureStore.setItemAsync('inference.mode','phone');
+        if(state.web)await SecureStore.deleteItemAsync(webGrantKey);
+        if(online&&!await disconnectManaged())setNote('Online answers are off here. The service could not confirm disconnection.');
+      }else{
+        if(!state.origin||legacy)return;
+        if(!await enrollManaged()){
+          if(mounted.current)setNote('Online help couldn’t connect. You can still talk, type and set reminders on this phone.');
+          return;
+        }
+        if(!mounted.current||((await SecureStore.getItemAsync('inference.mode'))??'phone')!==state.mode)return;
+        if(!online)await SecureStore.deleteItemAsync(webGrantKey);
+        if(mounted.current)await SecureStore.setItemAsync('inference.mode',managedMode);
+      }
+    }catch{if(mounted.current)setNote('Could not confirm this change. Check the selected option.');}
+    finally{
+      revokeOnline();working.current=false;
+      if(mounted.current){setBusy(false);void load().catch(()=>setState(undefined));}
+    }
+  }
+  const label={color:design.color.text,fontFamily:design.type.family};
+  if(detail)return <View style={{gap:12}}>
+    <Action title="Back to privacy" onPress={()=>{setDetail(false);void load().catch(()=>setState(undefined));}}/>
+    <DeveloperEngine audio={audio}/>
+  </View>;
+  return <View style={{gap:14}}>
+    <Text style={label} accessibilityLiveRegion="polite">{!state?'Checking your choices…':online?'Ask before sharing a public question':legacy?'Your previous connection is still selected.':'Answers on this phone'}</Text>
+    <Text style={label}>You can talk, type and set reminders without online help. Personal memory and app controls stay on your phone.</Text>
+    {(online||legacy)&&<Action title="Use this phone only for answers" disabled={busy} onPress={()=>void choose('phone')}/>}
+    {state?.origin&&!legacy?<><Text style={label}>With your permission Google Play checks this installation. Arman’s service at {state.origin} sends only the question you approve and its language to OpenRouter and a free model provider. They may keep safety logs. No audio, contact list or files are shared with them.</Text>
+      <Action title={busy?'Saving…':online?'Reconnect online help':'Allow online help · ask each time'} disabled={busy||audio.blocked} onPress={()=>void choose('managed')}/>
+    </>:!legacy&&state?<Text style={label}>Online answers aren’t available in this edition. You can still ask to look up public sources.</Text>:null}
+    {state&&!legacy&&state.mode!=='auto'&&<><Text style={label}>Automatic research allows public questions to go to search services and source sites for fact checks. This is separate from online answers.</Text>
+      <Action title={state?.web?'Stop automatic research':'Allow automatic public research'} disabled={busy} onPress={()=>void choose('search')}/></>}
+    {!!note&&<Text accessibilityLiveRegion="polite" style={label}>{note}</Text>}
+    {(__DEV__||legacy)&&<Action title={legacy?'Manage previous connection':'Developer diagnostics'} disabled={busy} onPress={()=>setDetail(true)}/>}
+  </View>;
+}
+
+function DeveloperEngine({audio}:{audio:SampleAudio}){
   const [mode,setMode]=useState('phone'),[url,setUrl]=useState(''),[token,setToken]=useState(''),[message,setMessage]=useState('');
   const [connected,setConnected]=useState(false),[paired,setPaired]=useState(false),[loaded,setLoaded]=useState(false);
   const [access,setAccess]=useState(''),[configure,setConfigure]=useState(false);

@@ -49,7 +49,7 @@ export function parseTime(phrase:string,now:number,reviewedDay?:number){
   const relativeWords=/^(\d{1,4})\s+(minutes?|hours?|days?|दिन|din)\s+(?:mein|me|baad|ke baad|में|बाद|के बाद)$/iu.exec(duration);
   if(relativeWords)phrase='in '+relativeWords[1]+' '+(/^(दिन|din)$/iu.test(relativeWords[2])?'days':relativeWords[2]);
   else if(/^in \d+ (minutes?|hours?|days?)$/iu.test(duration))phrase=duration;
-  else if(/(?:baje|बजे)$/iu.test(phrase))phrase=duration;
+  else if(/(?:baje|बजे)$/iu.test(phrase)||/^(?:(?:aaj|kal|आज|कल)\s+)?(?:subah|shaam|sham|raat|सुबह|शाम|रात)\s/iu.test(phrase))phrase=duration;
   phrase=timeWords(phrase);
   const relative=/^in (\d{1,4}) (minutes?|hours?|days?)$/i.exec(phrase);
   if(relative && +relative[1]>0)return now+(+relative[1])*(/^minute/i.test(relative[2])?60000:/^hour/i.test(relative[2])?3600000:86400000);
@@ -69,6 +69,17 @@ export function parseTime(phrase:string,now:number,reviewedDay?:number){
   if(+date<=now){if(day)return;date.setDate(date.getDate()+1);}
   return +date;
 }
+// A time-only correction has no authority to create or approve a reminder.
+// Parse the *whole* time expression. A second clause, subject or condition
+// must go back to normal interpretation rather than replacing the title.
+export function correctedClock(raw:string,day:number,now=Date.now()){
+  const value=raw.trim().replace(/[.!।]+$/u,'').trim();
+  if(!value||value.length>110||value.includes('?'))return;
+  const clock=value.replace(/^(?:actually|instead|sorry|make (?:that|it)|change (?:the )?time to|nahi+n?|नहीं)[,،\s]+/iu,'')
+    .replace(/\s+(?:instead|please|kar (?:do|dena)|कर (?:दो|देना))$/iu,'');
+  const at=parseTime(clock,now,day);
+  return at&&at>now&&at!==day?at:undefined;
+}
 export function reminderTurn(raw:string,previous:ReminderDraft|null,now=Date.now(),newBody=false):Turn|undefined{
   const text=raw.trim().replace(/[.!?।]+$/,'');
   const start=/^(?:(?:please|can you|could you) )?(?:remind me|(?:set|create|add) (?:a |an? |my )?reminder)(?:\s+|$)(.*)$/i.exec(text);
@@ -85,6 +96,10 @@ export function reminderTurn(raw:string,previous:ReminderDraft|null,now=Date.now
     if(draft.at>now)return {kind:'approve',draft};
     draft.at=undefined;
     return {kind:'collect',draft};
+  }
+  if(!start&&draft.at&&draft.body&&!draft.meeting){
+    const at=correctedClock(raw,draft.at,now);
+    if(at)return {kind:'collect',draft:{...draft,at}};
   }
   let content=(start?start[1]:text).replace(/^(?:actually[, ]+|make (?:that|it) |change (?:the )?time to )/i,'').trim();
   const changedBody=/^(?:change (?:the )?(?:text|message) to|remind me instead to) (.+)$/i.exec(content);

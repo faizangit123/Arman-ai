@@ -4,6 +4,8 @@
 
 Use the same automatic route from launcher, foreground conversation and floating companion. Preserve user choices and local-only use. No provider setup should precede a spoken request.
 
+Verify managed readiness on a licensed install. A local edition must still launch and execute eligible tasks. Distinguish absent service, weak answer and voice failure in acceptance results.
+
 Keep V6 as the approved Android experience. Carry the same voice-led conversation through supported device actions, evidence review and correction. Older route names do not authorize an older design.
 
 **[Voice-first execution](../NATURAL_CONVERSATION.md#voice-first-execution)** Follow the [Android delivery plan](../../PLAN.md#next-android-delivery) and approved V6 references. Keep the microphone and companion primary and retain accessible typing. Advance the same verified task across surfaces.

@@ -39,8 +39,8 @@ import {DayAgenda,appointments,describeAppointments} from './DayAgenda';
 import {agendaChoice} from './agendaChoice';
 import {repeatingReminder} from './repeatingReminder';
 import {pendingScheduleCheck,reconcilePeers,reconcileSchedule} from './scheduleRecovery';
-import {editRequest,editFields,editPrompt,proposeEdit,editableReminder,revisePending} from './reminderEdit';
-import {reminderTarget,revisedDraft,restorePeers,reminderEditTurn,noteWithReminder,reminderTurn,reviewedReminder,sameReminder,type ReminderDraft} from './reminderDialogue';
+import {scheduledCorrection,editRequest,editFields,editPrompt,proposeEdit,editableReminder,revisePending} from './reminderEdit';
+import {correctedClock,reminderTarget,revisedDraft,restorePeers,reminderEditTurn,noteWithReminder,reminderTurn,reviewedReminder,sameReminder,type ReminderDraft} from './reminderDialogue';
 import {isSetupStage,nextSetupStep,previousSetupStep} from './setupPath';
 import {PreparedReply} from './PreparedReply';
 import {isThreadReply,maySubmit} from './replyReview';
@@ -306,7 +306,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(!next && skip&&!directVoice)typeInChat();
       if(!next && (!skip||directVoice)){
         setTab('Home');
-        await listen();
+        // Start only once the welcome sheet has unmounted. Android
+        // permission UI must belong to the ordinary session owner.
+        launchSpeech.current=true;
       }
     }catch(e){setSetupError(e instanceof Error?e.message:'Could not save your setup. Please try again.');}
     finally{setupLock.current=false;setSavingSetup(false);}
@@ -318,7 +320,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
   const shownMeetings=useRef<{goal:Goal;at:number}|null>(null);
   const [previewRows,setPreviewRows]=useState<string[]>([]);
   useEffect(()=>{const sub=AppState.addEventListener('change',state=>{
-    if(state!=='active'){setPreviewRows([]);shownMeetings.current=null;shownRoutine.current=null;}
+    if(state!=='active'){setPreviewRows([]);shownMeetings.current=null;shownRoutine.current=null;recentAlarm.current=null;}
   });return ()=>sub.remove();},[]);
   const [accessGoal,setAccessGoal]=useState<'whatsapp'|'priority'|null>(null);
   const [calendarGoal,setCalendarGoal]=useState('');
@@ -369,6 +371,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
     Animated.timing(playbackMeter,{toValue:0,duration:265,useNativeDriver:true,isInteraction:false}).start();
   }
   const reminderDraft=useRef<ReminderDraft|null>(null);
+  const recentAlarm=useRef<{key:string;body:string;at:number;until:number}|null>(null);
+  useEffect(()=>{if(temporary)recentAlarm.current=null;},[temporary]);
   // Only the focused item may enter the existing approval port. Every
   // other reminder is an unscheduled local draft with its own identity.
   const reminderPeers=useRef<ReminderDraft[]>([]);
@@ -470,7 +474,19 @@ function Assistant({desk}:{desk?:TripDesk}) {
   const runningGoal=useRef('');
   useEffect(()=>{
     let live=true;
+    let opening='';
     function notice(r:Notifications.NotificationResponse|null){
+      const request=r?.notification.request,key=request?.identifier;
+      const due=request?.content.data?.at;
+      if(live&&key&&request?.content.data?.repeatKey===key&&typeof due==='number'&&Number.isSafeInteger(due)&&
+          due<=Date.now()&&Date.now()-due<=86400000&&!request.content.data.goalId){
+        const ticket=key+'-'+due;
+        if(opening===ticket)return;
+        opening=ticket;
+        void Notifications.clearLastNotificationResponseAsync().catch(()=>{});
+        if(!lock.current&&!isVoiceActive()&&AppState.currentState==='active')openTool('Reminders');
+        return;
+      }
       if(!live||!r?.notification.request.content.data?.armanDesk)return;
       const id=r.notification.request.content.data?.goalId;
       if(typeof id==='string')void goalHistory().then(rows=>{
@@ -481,8 +497,19 @@ function Assistant({desk}:{desk?:TripDesk}) {
     }
     void Notifications.getLastNotificationResponseAsync().then(notice).catch(()=>{});
     const sub=Notifications.addNotificationResponseReceivedListener(notice);
-    const returned=AppState.addEventListener('change',s=>{if(s==='active')void recoverAvailableGoals().catch(()=>{});});
-    return ()=>{live=false;sub.remove();returned.remove();};
+    let clock=0;
+    const resync=()=>{
+      const check=++clock;
+      if(AppState.currentState==='active')void Notifications.getAllScheduledNotificationsAsync().then(rows=>{
+        if(live&&clock===check&&AppState.currentState==='active')setScheduled(rows);
+      }).catch(()=>{});
+    };
+    const delivery=Notifications.addNotificationReceivedListener(resync);
+    const returned=AppState.addEventListener('change',s=>{
+      resync();
+      if(s==='active')void recoverAvailableGoals().catch(()=>{});
+    });
+    return ()=>{live=false;delivery.remove();sub.remove();returned.remove();};
   },[]);
   function openDeskItem(item:DeskItem){
     showDesk(false);
@@ -903,6 +930,16 @@ function Assistant({desk}:{desk?:TripDesk}) {
       }
       const prior=allocationRef.current;
       const graph=!combined&&!candidate&&!lookup?semanticReads(question,mixed):undefined;
+      // Route fully specified, single-clause local drafts before starting a
+      // cold decoder. A draft is review-only. Preserve multi-goal ownership.
+      if(!temporary&&!combined&&!lookup&&!candidate&&!graph?.unresolved&&!graph?.boundReview&&
+          !pendingReview.current&&!eventReview.current&&!blockedPhone.current&&!reminderDraft.current&&
+          !dictating.current&&!awaitingContact.current&&!proposedFact.current&&!trip&&!sheet&&!item&&
+          !groupRef.current&&!missionRef.current&&!searchRef.current&&!prior&&same()){
+        const single=reminderTurn(question,null);
+        if(single?.kind==='collect'&&single.draft.origin&&single.draft.body&&single.draft.at)
+          return processReminder(single);
+      }
       let quantities=combined||lookup||candidate||graph?.boundReview?undefined:allocationPlan(question,prior);
       const flexible=quantities?undefined:graph;
       // Only an independently authorized public question may leave
@@ -958,8 +995,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
             if(state==='cancelled'){token.abort();return;}
             if(state==='received'){receivedPublicAnswer=true;return;}
             if(state==='consent'||state==='online')return;
-            if(state==='sending'){setStep('Online AI · Checking free access');return;}
-            fallbackReason=({quota:'Rate limit',offline:'Offline',cost:'Free access unverified',credentials:'Key unavailable',
+            if(state==='sending'){setStep('Checking online');return;}
+            fallbackReason=({quota:'Rate limit',offline:'Offline',cost:'Free access unverified',credentials:'Online access unavailable',
               unavailable:'Service unavailable',rejected:'Unverified response',declined:'Kept private',
               local:'Local processing'})[state];
             setStep('On phone · '+fallbackReason);
@@ -2178,6 +2215,15 @@ function Assistant({desk}:{desk?:TripDesk}) {
   const [busy,setBusy]=useState(false);
   const [ready,setReady]=useState(false);
   const [introduced,setIntroduced]=useState(false);
+  const launchSpeech=useRef(false);
+  const ribbonRecorded=useRef(false);
+  function finishOpening(){
+    setReplayFilm(false);setIntroduced(true);
+    if(!ribbonRecorded.current){
+      ribbonRecorded.current=true;
+      void SecureStore.setItemAsync('opening.v6','seen').catch(()=>{ribbonRecorded.current=false;});
+    }
+  }
   const [replayFilm,setReplayFilm]=useState(false);
   function replayOpening(){
     if(activeVoice)endSession();
@@ -2297,7 +2343,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       playbackRegister.current=lock.current?turnLanguage.current:locale;
       approvedUntil.current=speechExpiry([data]);approvedText.current=text;setStatus(text);await speak(text,'',null,false,true);
     }else if(!mutedRef.current&&!silenceReply.current&&AppState.currentState==='active'){
-      missingSpeech('No verified spoken status · AI Engine');
+      missingSpeech('Spoken status unavailable');
     }
   }
   function cite(report:WebReport,index=report.selected,single=false){
@@ -2422,7 +2468,10 @@ function Assistant({desk}:{desk?:TripDesk}) {
       // Each independent read has its own clock. Never replace a missing
       // primary approval with an incidental status or compare missing sources.
       const until=speechExpiry([fact]);
-      const phrase=Date.now()<until&&supported(fact)?await generate(fact):undefined;
+      // A verified Android timestamp remains useful if the language
+      // model is unavailable. Never read private notification bodies.
+      const readback=fact.kind==='reminder'&&fact.receipt&&!fact.repeat?fact.when:undefined;
+      const phrase=Date.now()<until&&supported(fact)?(await generate(fact) || readback):undefined;
       if(!active())break;
       if(!phrase||Date.now()>=until||!supported(fact)){
         if(fact===data&&!independent(fact)){
@@ -2470,7 +2519,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     // A superseded generation must not silence its successor or commit
     // the abandoned input as a new memory.
     if(!active())return '';
-    missingSpeech('No verified spoken answer · AI Engine');
+    missingSpeech('Spoken answer unavailable. Check the task details.');
     onWithheld?.();
     silenceReply.current=true;
     if(data.kind==='workbook'&&data.value.status==='ranked'){
@@ -2708,7 +2757,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
   }
   useEffect(()=>{
     setWelcome('');
-    if(!ready||setup||!introduced||replayFilm||compact||temporary||tab!=='Home')return;
+    if(!ready||setup||!introduced||replayFilm||compact||temporary||launchSpeech.current||mode.current!=='off'||tab!=='Home')return;
     let active=true,visit=0;
     const start=()=>{
       const at=visit;
@@ -2732,7 +2781,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
     return ()=>clearTimeout(expiry);
   },[welcome]);
   useEffect(()=>{
-    if(!ready||!setup||!introduced||replayFilm||muted||setupPanel||takingName||savingSetup||setupError)return;
+    // First contact must not contend with a cold welcome generation.
+    if(!ready||!setup||setup==='welcome'||!introduced||replayFilm||muted||setupPanel||takingName||savingSetup||setupError)return;
     let valid=true;
     const timer=setTimeout(async()=>{
       const readyToSpeak=()=>valid&&AppState.currentState==='active'&&setupSpeechMode.current==='off'&&!mutedRef.current&&!setupLock.current;
@@ -3184,6 +3234,12 @@ function Assistant({desk}:{desk?:TripDesk}) {
   function confirm(summary:string) {
     return new Promise<boolean>(resolve=>setApproval({text:summary,resolve}));
   }
+  useEffect(()=>{
+    if(!ready||setup||savingSetup||!launchSpeech.current)return;
+    if(AppState.currentState==='active'&&!compact&&!busy&&!lock.current)
+      void listen().finally(()=>{launchSpeech.current=false;});
+    else launchSpeech.current=false;
+  },[ready,setup,savingSetup]);
   async function listen(waitForWake=false,system=false) {
     setPaused(false);
     if(mode.current!=='off'){endSession();if(!system)return;}
@@ -3195,7 +3251,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     const token=voiceSession.begin();
     if(token===undefined)return;
     const current=()=>voiceSession.owns(token);
-    showMicProblem('');
+    showMicProblem('');showMicSettings(false);setOfferSystem(false);
     try {
       utterance.current++;bindCaption(null);setCaptionTarget('');setSpeaking(false);playback.current='';generation.current?.abort();await voiceOutput.stop().catch(()=>{});
       if(!current())return;
@@ -3209,11 +3265,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(!current())return;
       if(!mic.granted){
         showMicProblem('Microphone access is off. Allow it in Android settings, or continue by typing.');
-        setTab(compact?'Chat':'Home');setStatus('I need microphone access to hear you.');
-        if(!mic.canAskAgain && await confirm('Open Arman’s Android permissions so you can enable the microphone?')){
-          if(!current())return;
-          resumeMic.current=true;await Linking.openSettings().catch(()=>{resumeMic.current=false;});
-        }
+        setTab(compact?'Chat':'Home');setStatus('');
+        showMicSettings(!mic.canAskAgain);
         return;
       }
       localSpeech.current=!system && ExpoSpeechRecognitionModule.supportsOnDeviceRecognition();
@@ -3389,7 +3442,11 @@ function Assistant({desk}:{desk?:TripDesk}) {
         // Opening the camera, dialer or overlay after a cold start needs a fresh tap.
         checkOnReturn.current=false;
       }
-      if(active) setReady(true);
+      const seen=await SecureStore.getItemAsync('opening.v6').catch(()=>null);
+      if(active){
+        if(seen==='seen'){ribbonRecorded.current=true;setIntroduced(true);}
+        setReady(true);
+      }
     })().catch(e=>{if(active)setStartupError(e instanceof Error?e.message:'Could not restore your saved session.');});
     return ()=>{active=false;};
   },[startupAttempt]);
@@ -3848,7 +3905,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       }
     } catch(error) {
       if(audition){
-        discardAudition();setSpeechIssue('Listening check incomplete · AI Engine');return;
+        discardAudition();setSpeechIssue('Listening check incomplete');return;
       }
       if(sequence!==handoffSequence.current)return;
       if(error instanceof PhoneAccessNeeded){
@@ -4232,9 +4289,17 @@ function Assistant({desk}:{desk?:TripDesk}) {
     return observed({kind:'failure',task:'Reminder schedule',state:'unverified'});
   }
   async function listReminderFacts(){
+    const turn=handoffSequence.current;
     const rows=await Notifications.getAllScheduledNotificationsAsync();
-    setScheduled(rows);setPreviewRows(rows.map(item=>item.content.body??'').filter(Boolean));
+    if(turn!==handoffSequence.current||silenceReply.current||AppState.currentState!=='active')return interruptedControl('Reminders');
+    setScheduled(rows);
+    setPreviewRows(rows.map(item=>{
+      const record=editableReminder(item);
+      return record?[record.body,new Date(record.at).toLocaleString('en-IN')].join(' · '):item.content.body??'';
+    }).filter(Boolean));
     event.current={task:'Reminders',outcome:'Android schedule read'};
+    const only=rows.length===1?editableReminder(rows[0]):undefined;
+    if(only)return observed({kind:'reminder',receipt:only.key,status:'verified',readOnly:true,when:new Date(only.at).toLocaleString('en-IN')});
     return observed({kind:'summaryCount',scope:'reminders',count:rows.length});
   }
   function calendarIssue(state:'permission required'|'unverified'|'interrupted'){
@@ -5004,10 +5069,12 @@ function Assistant({desk}:{desk?:TripDesk}) {
         if(!temporary)await persistConversation(journal.current);
         if(revision!==handoffSequence.current||AppState.currentState!=='active'||silenceReply.current)return '';
         event.current={task:meeting?'Meeting reminder':'Reminder',outcome:'Reminder verified'};
+        recentAlarm.current=meeting||temporary||reminderDraft.current?null:
+          {key:spec.key,body,at,until:performance.now()+120000};
         void Notifications.getAllScheduledNotificationsAsync().then(setScheduled).catch(()=>{});
         return observed({kind:'reminder',status:'verified',receipt:spec.key,when:new Date(spec.at).toLocaleString('en-IN')});
       }
-      if(!temporary&&reminder.draft.origin)await persistConversation(journal.current,true);
+      if(!temporary)await persistConversation(journal.current,true);
       if(revision!==handoffSequence.current||silenceReply.current||reminderDraft.current!==reminder.draft)return '';
       return reminderProposal(reminder.draft,!!reminder.draft.replaces||(reminder.draft.revision??0)>1);
   }
@@ -5227,6 +5294,21 @@ function Assistant({desk}:{desk?:TripDesk}) {
     }
     const freeToPlan=!interpreted&&!pendingReview.current&&!eventReview.current&&!eventDetails.current&&!dictating.current&&!reminderDraft.current&&
       !blockedPhone.current&&!awaitingContact.current&&!checkingMessage;
+    const alarm=recentAlarm.current;
+    recentAlarm.current=null;
+    if(freeToPlan&&alarm&&!temporary&&!shownRoutine.current&&!shownMeetings.current&&!offerRef.current&&
+        performance.now()<alarm.until&&journal.current.at(-1)?.receipt?.outcome==='Reminder verified'){
+      const time=correctedClock(question,alarm.at);
+      if(time){
+        const rows=await Notifications.getAllScheduledNotificationsAsync();
+        if(entryTurn!==handoffSequence.current||silenceReply.current||AppState.currentState!=='active'||
+            performance.now()>=alarm.until||reminderDraft.current)return interruptedControl('Reminder');
+        const draft=scheduledCorrection(rows,alarm,time);
+        setScheduled(rows);
+        if(!draft)return reminderProblem('interrupted');
+        return processReminder({kind:'collect',draft});
+      }
+    }
     if(freeToPlan&&shownRoutine.current){
       const shown=shownRoutine.current;
       const answer=actionReply(question);
@@ -5395,6 +5477,12 @@ function Assistant({desk}:{desk?:TripDesk}) {
     // A pending draft disables free planning. Allow a correction after
     // a digression without turning a late yes into authorization.
     const waiting=reminderDraft.current;
+    if(waiting?.at&&waiting.body&&!waiting.meeting&&reminderInFocus&&!reminderPeers.current.length&&
+        !blocked&&!pendingReview.current&&!eventReview.current&&!dictating.current&&!checkingMessage&&
+        !awaitingContact.current&&!interpreted){
+      const clock=correctedClock(question,waiting.at);
+      if(clock)return processReminder({kind:'collect',draft:revisedDraft(waiting,clock)});
+    }
     if(waiting&&reminderPeers.current.length&&!temporary&&!blocked&&!pendingReview.current&&!eventReview.current&&
         !dictating.current&&!checkingMessage&&!awaitingContact.current&&!interpreted){
       const all=[waiting,...reminderPeers.current];
@@ -5996,7 +6084,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       try{
         const text=await auditionAnswer(question,register,token.signal);
         if(!text||mutedRef.current||silenceReply.current||token.signal.aborted||!auditionActive()){
-          setSpeechIssue('Listening check incomplete · check AI Engine and offline speech packs');return '';
+          setSpeechIssue('Listening check incomplete · check Voice and language');return '';
         }
         if(revision!==handoffSequence.current||AppState.currentState!=='active')return '';
         const at=Date.now();
@@ -6067,7 +6155,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
         const result=await finishReply(detail,()=>{withheld=true;}).catch(()=>{
           if(revision!==handoffSequence.current||silenceReply.current||AppState.currentState!=='active')return '';
           withheld=true;
-          missingSpeech('No verified spoken answer · AI Engine');
+          missingSpeech('Spoken answer unavailable. Check the task details.');
           silenceReply.current=true;
           return '';
         });
@@ -6652,11 +6740,12 @@ function Assistant({desk}:{desk?:TripDesk}) {
   </View>);
   const canOpen=ready&&!compact&&!activeVoice&&!busy&&!speaking&&!startupError&&tab==='Home'&&(!setup||setup==='welcome');
   useEffect(()=>{
-    if(ready&&(!canOpen||reducedMotion===true))setIntroduced(true);
+    if(ready&&reducedMotion===true&&!introduced)finishOpening();
+    else if(ready&&!canOpen)setIntroduced(true);
   },[canOpen,ready,reducedMotion]);
   if(replayFilm||(!introduced&&canOpen&&reducedMotion!==true))return <SafeAreaView style={[s.screen,{backgroundColor:paper}]}>
     <StatusBar barStyle="dark-content" backgroundColor={paper}/>
-    {(replayFilm||reducedMotion===false)&&<ColdOpen finish={()=>{setReplayFilm(false);setIntroduced(true);}}/>}
+    {(replayFilm||reducedMotion===false)&&<ColdOpen finish={finishOpening}/>}
   </SafeAreaView>;
   if(!ready || setup)return <SafeAreaView style={[s.screen,{backgroundColor:paper}]}><StatusBar barStyle="dark-content" backgroundColor={paper}/>{setup&&ready?
     <><SetupScreen phrase={setupLine?.stage===setup&&captionTarget===setupLine.text.trim()?speechCaption:undefined} speaking={speaking} replay={replayOpening} talk={()=>void advanceSetup(true,false,true)} takingName={takingName} speakName={()=>void captureSetupSpeech()} settings={offerSettings?()=>void Linking.openSettings().catch(()=>setSetupError('Open Android settings to change microphone access.')):undefined} stage={setup} back={()=>void advanceSetup(false,true)} connect={showSetupPanel} name={nameEdit} setName={setNameEdit} locale={locale} setLocale={setLocale} spoken={!muted} toggle={toggleSound} next={()=>void advanceSetup(false)} skip={()=>void advanceSetup(true)} error={setupError} saving={savingSetup}/>
@@ -6710,7 +6799,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
     destination('Settings','Notifications','Reminder alerts, categories and lock screen',Bell,()=>showPanel('Notifications')),
     destination('Settings','Privacy and data','History, memory and external services',History,()=>showPanel('Privacy and data')),
     destination('Settings','Action approvals','What to review before an action',ShieldCheck,()=>showPanel('Action approvals')),
-    destination('Settings','AI Engine','Available models and connection status',Activity,()=>openTool('AI Engine')),
+    destination('Settings','Online help and privacy','Choose what can leave this phone',Activity,()=>openTool('AI Engine')),
     destination('Settings','Link a desktop','Pair with your computer',LayoutGrid,()=>showDesktop(true)),
     destination('Settings','Display and text size','Open Android display preferences',Settings,()=>void Linking.sendIntent('android.settings.DISPLAY_SETTINGS').catch(()=>Linking.openSettings())),
     destination('Settings','About Arman','App version and edition',FileText,()=>setAbout(true)),
@@ -6728,7 +6817,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
   const voiceRecovery=!!speechIssue && !muted && <View style={d.page}><Text accessibilityLiveRegion="polite" style={d.muted}>{speechIssue}</Text>
       {mayReadStatus(playbackText(),approvedText.current,muted,busy)&&!speaking&&
         <Button title="Read verified reply" onPress={repeatVerified}/>}
-      <Button title="AI Engine" onPress={()=>openTool('AI Engine')}/>
+      <Button title="Voice and language" onPress={()=>setVoiceSettings(true)}/>
       <OfflineVoicePanel key={failedVoice.current||spokenLocale(locale)}
         tag={failedVoice.current||spokenLocale(locale)}/></View>;
   const sessionCopy=captionTarget?(expiringReply?privateWords:speechCaption):privateWords||(
@@ -6954,7 +7043,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
       <Text style={s.voiceCopy}>{micProblem}</Text>
       {Number(Platform.Version)>=33 && /language|offline model|download/i.test(micProblem) &&
         <OfflineLanguagePanel key={locale} tag={spokenLocale(locale)} invalidate={()=>{offlineLanguages.current=null;}}/>}
-      <Button primary title="Try again" onPress={()=>{offlineLanguages.current=null;void listen();}}/>
+      {offerSettings?<Button primary title="Open Android settings" onPress={()=>{showMicProblem('');resumeMic.current=true;
+        void Linking.openSettings().catch(()=>{resumeMic.current=false;showMicProblem('Open Android settings to allow microphone access.');});}}/>:
+        <Button primary title="Try again" onPress={()=>{offlineLanguages.current=null;void listen();}}/>}
       {offerSystem&&<Button title="Use system speech · may use network" onPress={()=>void listen(false,true)}/>}
       <Button title="Voice and language" onPress={()=>{showMicProblem('');setVoiceSettings(true);}}/>
       <Button title="Use keyboard instead" onPress={()=>{showMicProblem('');typeInChat();}}/>
@@ -7299,7 +7390,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
         reminderDraft.current={key:'studio-'+Date.now(),body:''};return reminderProposal(reminderDraft.current);
       });}} save={spec=>{showTools(false);setTab('Chat');void run(()=>saveStudioReminder(spec));}} cancel={cancelScheduled}/>}
     {toolsOpen && tool==='Scam checker' && <MessageCheck initial={input} spoken={!muted} speak={text=>void speak(text)} close={()=>showTools(false)}/>}
-    {toolsOpen && !['Saved notes','Reminders','Scam checker'].includes(tool) && !approval && <Sheet fullHeight title={tool} close={()=>showTools(false)}>
+    {toolsOpen && !['Saved notes','Reminders','Scam checker'].includes(tool) && !approval && <Sheet fullHeight title={tool==='AI Engine'?'Online help and privacy':tool} close={()=>showTools(false)}>
     {tool==='AI Engine' && <MobileEngine audio={{
       blocked:busy||temporary||listening||voiceMode!=='off'||speaking||!!approval||auditionActive(),
       muted,
