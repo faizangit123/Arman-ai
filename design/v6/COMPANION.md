@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep one interruptible reply across service delay, optional review and overlay return. Never play the reviewer’s explanation or previous correction. Preserve pending approvals and distinguish local recovery from a verified task outcome.
+Retain an interruptible spoken reply through handoff. Cancel stale corrections and preserve the active task. Never repeat a verified effect when reopening the overlay. Keep payment under user control and wait for a receipt before announcing success.
 
 Give the single mascot responsive gaze, idle motion and context-appropriate reactions. Preserve speech and interruption on authorized floating handoffs. Show a payment handoff distinctly from a confirmed purchase.
 

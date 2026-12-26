@@ -2,6 +2,21 @@
 
 **[automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** Record each independent service, requested and returned models, date, region, verified free API access, retention, zero-spend controls, remaining allowance when known, language and task quality, speech latency and recovery. Count OpenRouter as one integration even when its returned model changes. The local scores below evaluate fallback engines.
 
+## Independent review of revision 195
+
+**Development checkpoint.** The paired workstation trial used the same local Qwen3 4B model, new public questions and simulated provider transport. It alternated the order of the two implementations. These are small samples. Neither an online candidate nor audible Android delivery was qualified.
+
+| Measure | Revision 190 | Revision 195 |
+| --- | ---: | ---: |
+| Replies delivered in nine turns, including a correction | 5/9 | 2/9 |
+| Useful Roman Hinglish replies | 0/4 | 0/4 |
+| Correct supplied answers retained | 3/3 | 2/3 |
+| Wrong supplied answers delivered | 0/9 | 3/9 |
+
+Delivery counts include incorrect replies. Revision 190 passed an incoherent explanation. Both versions handled the Kyoto to Oslo correction. Revision 195 lost a useful explanation of shadow length. It withheld a correct Hinglish answer about heat conduction while admitting an unrelated rainfall answer. In a separate simulated test, the single-word wrong capital was withheld but a full sentence, a multiword place and a claimed alias passed. A cutoff is not a correct semantic decision.
+
+The latest independent checks passed 344 focused tests and TypeScript. Both emulator packages were built and signed. Live provider access, listener confirmation and stronger model selection remain open. Follow the [replacement priorities](INTELLIGENCE.md#live-online-intelligence) and [multilingual trials](INTELLIGENCE.md#multilingual-model-trials). Preserve independent checks on actions while replacing the conversational reviewer.
+
 ## Independent review of revision 190
 
 The Android builds contain the simpler answer format and a separate review. Neither OpenRouter nor Cloudflare Workers AI had authorized live test access in this review. No phone was connected. These results cannot qualify an online model or prove audible speech.

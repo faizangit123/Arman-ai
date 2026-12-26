@@ -25,6 +25,25 @@ export function reconcileSchedule(draft:ReminderDraft,rows:NotificationRequest[]
   return inspect;
 }
 
+// A restored batch may still contain drafts whose Android writes
+// outlived the last journal update. Only retire an exact live receipt.
+// A colliding identity is unsafe to schedule, but unrelated and
+// unscheduled siblings (including ones needing a new time) stay editable.
+export function reconcilePeers(peers:ReminderDraft[],rows:NotificationRequest[],now=Date.now()){
+  const confirmed:string[]=[],conflicts:string[]=[],remaining:ReminderDraft[]=[];
+  for(const pending of peers){
+    if(!rows.some(row=>row.identifier===pending.key||row.content.data?.repeatKey===pending.key)){
+      remaining.push(pending);
+      continue;
+    }
+    const result=reconcileSchedule(pending,rows,now);
+    if(result.state==='confirmed')confirmed.push(result.key);
+    else if(result.state==='continue')remaining.push(result.draft);
+    else conflicts.push(pending.key);
+  }
+  return {confirmed,conflicts,remaining};
+}
+
 // Only the data needed for a fresh read survives a failed schedule
 // lookup. A recovery card can never carry approval or meeting access.
 export function pendingScheduleCheck(value:unknown):ReminderDraft|null{

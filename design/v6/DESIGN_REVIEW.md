@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Review both consent choices, multilingual wrapping, a one-word caption and a withheld answer at small widths and large text sizes. Check that an interrupted review leaves no stale caption, motion or speech. Protect account information.
+Review compact and large-text versions of short answers, mixed-language corrections and floating return. Test consent denial, stale controls, a payment handoff and a withheld unsafe claim. Confirm ordinary answers do not accumulate repetitive review prompts.
 
 Review the entire approved matrix. Compare opening, welcome, voice dock and floating return on real layouts. Inspect duplicate art, missing mascot, clipped controls, playback timing, visible recovery and the evidence behind completion.
 

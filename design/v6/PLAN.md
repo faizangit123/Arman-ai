@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Review B01 and B05–B09 with a real multilingual answer, short correction and visible consent choices. Verify interruption and floating return through G02–G03. Continue E07–E08 drafts and H05 research during access waits. Keep the full board matrix active.
+Begin with B01 and B05–B09 for real provider speech and a natural multilingual correction. Continue G02–G03 floating return and interruption, E07–E08 draft recovery and H05 research. Verify payment and permission controls independently. Keep the entire V6 matrix active while access is pending.
 
 Start at the V6 ribbon and welcome, continue through B01 and B05–B09, then verify E07–E08 corrections, H05 sources and G02–G03 floating return. Continue across every pending board, including failures and accessible fallback states.
 

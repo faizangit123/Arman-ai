@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use accessible controls for phone review, optional additional sharing, expiry and cancellation. Keep short captions steady and bilingual lines legible. Avoid reading model metadata aloud. Distinguish unavailable service from an unresolved answer.
+Keep the voice dock reachable across sizes. Make provider access and optional sharing clear in settings. Present ordinary replies directly and distinguish them from real permission requests, payment handoffs and receipts. Never expose private reviewer output.
 
 Reserve one responsive mascot area and keep the central voice control accessible. Let generated captions wrap without hiding a critical control, payment boundary or pending correction.
 

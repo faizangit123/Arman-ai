@@ -54,9 +54,10 @@ def comparison(rows):
 
 def binding_summary(rows):
     """Count isolated drafts and returned text. The log contains no listener verdicts."""
-    stops = {"wording", "deadline", "unavailable", "incomplete", "method", "safety", "usefulness",
+    stops = {"wording", "missing", "truncated", "deadline", "unavailable", "incomplete", "method", "safety", "usefulness",
              "off-topic", "partial", "contradicted", "incoherent", "wrong-language", "uncertain",
-             "parameters", "response format", "model", "incomplete stream", "answer review"}
+             "parameters", "response format", "model", "incomplete stream", "answer review",
+             "output cutoff", "cost", "missing content"}
     previous, seen, counts = {}, set(), {}
     for row in rows:
         i, lang, follow = row.get("index"), row.get("lang"), row.get("follow")
@@ -90,6 +91,8 @@ def binding_summary(rows):
                 raise ValueError('Invalid review duration')
             bucket['classificationCalls'] += 1
             bucket['slowestClassificationMs'] = max(review, bucket['slowestClassificationMs'])
+        if row.get('reviewFinish') == 'length':
+            bucket['classifierCutoff'] += 1
         if not ok:
             bucket["stop_" + (stage if stage in stops else "unknown")] += 1
     if not counts:
@@ -119,13 +122,101 @@ def supplied_summary(rows):
         if type(row.get("ms")) is int and row["ms"] >= 0:
             group["classificationCalls"] += 1
             group["slowestClassificationMs"] = max(group["slowestClassificationMs"], row["ms"])
+        if row.get('finish') == 'length':
+            group['classifierCutoff'] += 1
         if not accepted:
             # Do not count a timeout or a failed decode as a valid judgement.
             group["negativeVerdicts"] += stage in {"partial", "off-topic", "contradicted", "wrong-language", "incoherent"}
-            group["incomplete"] += stage in {"deadline", "incomplete", "unavailable"}
+            group["incomplete"] += stage in {"deadline", "incomplete", "unavailable", "missing", "truncated"}
     if len(seen) != 12:
         raise ValueError("Incomplete classifier panel")
     return results
+
+
+def paired_turns(control, working, held_out):
+    """Compare returns, never infer quality from the model's own verdict.
+
+    Both arms must run the same initial cases. A correction after a lost
+    answer cannot be attempted. Count it separately from semantic stops.
+    """
+    def group(rows):
+        binding_summary(rows)
+        return {(row["index"], row["follow"]): row for row in rows}
+
+    previous, current = group(control), group(working)
+    base_cases = {i for i, follow in previous if not follow}
+    if base_cases != {i for i, follow in current if not follow} or not held_out <= base_cases:
+        raise ValueError("Unmatched panel")
+    totals = {}
+    ordered = any("position" in row or "block" in row for row in (*previous.values(), *current.values()))
+    if ordered:
+        for rows in (previous, current):
+            for (i, follow), row in rows.items():
+                initial = rows[i, False]
+                if any(type(row.get(k)) is not int or row[k] not in (0, 1) or row[k] != initial.get(k)
+                       for k in ("block", "position")):
+                    raise ValueError("Invalid paired order")
+        for i in base_cases:
+            a, b = previous[i, False], current[i, False]
+            if a["block"] != b["block"] or a["position"] == b["position"]:
+                raise ValueError("Unmatched paired order")
+        if len({row["block"] ^ row["position"] for row in previous.values()}) != 1:
+            raise ValueError("Unbalanced paired order")
+    for key in sorted(previous.keys() | current.keys()):
+        i, follow = key
+        a, b = previous.get(key), current.get(key)
+        language = current[i, False]["lang"]
+        if previous[i, False]["lang"] != language:
+            raise ValueError("Language mismatch")
+        bucket = totals.setdefault(("held_out" if i in held_out else "regression") +
+                                   "_" + language + ("_follow" if follow else "_first"), Counter())
+        if not a or not b:
+            skipped = previous if not a else current
+            if not follow or skipped[i, False]["accepted"]:
+                raise ValueError("Unexplained missing correction")
+            bucket["workingOnly" if b else "controlOnly"] += 1
+        else:
+            bucket["paired"] += 1
+            if a["accepted"] != b["accepted"]:
+                bucket["newReturn" if b["accepted"] else "lostReturn"] += 1
+            if a.get("draft") and a.get("draft") == b.get("draft"):
+                bucket["sameDraft"] += 1
+                if a["accepted"] != b["accepted"]:
+                    bucket["sameDraftChangedDecision"] += 1
+        for side, row in (("working", b), ("control", a)):
+            if not row:
+                continue
+            bucket[side + "Attempted"] += 1
+            if "freeBeforeMiB" in row or "freeAfterMiB" in row:
+                samples = [row.get("freeBeforeMiB"), row.get("freeAfterMiB")]
+                if not all(type(n) is int and n >= 0 for n in samples):
+                    raise ValueError("Invalid host memory observation")
+                # Endpoint samples only. This is neither peak process
+                # consumption nor a measurement of Android headroom.
+                name = side + "MinSampledHostFreeMiB"
+                bucket[name] = min(bucket.get(name, samples[0]), *samples)
+            if ordered:
+                position = "First" if row["position"] == 0 else "Second"
+                bucket[side + position] += 1
+                bucket[side + position + "Deadline"] += row["stage"] == "deadline"
+            # A late isolated worker can finish after Android would have
+            # withdrawn the turn. Never count that as a semantic rejection.
+            if row.get("stage") == "deadline":
+                where = "Review" if row.get("reviewMs") is not None else "Draft"
+                bucket[side + where + "Deadline"] += 1
+            if row.get("ms") is not None:
+                bucket[side + "DraftTotalMs"] += row["ms"]
+            if row.get("reviewFinish") == "length":
+                bucket[side + "ReviewCutoff"] += 1
+            if row.get("finish") == "length":
+                bucket[side + "DraftCutoff"] += 1
+            bucket[side + "Returned"] += row["accepted"]
+            if row.get("reviewMs") is not None:
+                bucket[side + "Reviews"] += 1
+                bucket[side + "ReviewTotalMs"] += row["reviewMs"]
+            if row.get("finish") == "length" or row.get("reviewFinish") == "length":
+                bucket[side + "Cutoffs"] += 1
+    return totals
 
 
 def report(folder, model):
@@ -136,12 +227,29 @@ def report(folder, model):
                 yield json.loads(line)
 
     out = {"source": "isolated workstation", "model": model}
-    binding = folder / "isolated-binding.jsonl"
-    if model == "four" and binding.is_file():
+    # A paired run uses one subdirectory per pinned engine. Do not
+    # attribute a shared root log to whichever model the caller selects.
+    trial = folder / model if (folder / model).is_dir() else folder
+    comparable = model == "four" or model == "2507" and trial != folder
+    binding = trial / "isolated-binding.jsonl"
+    if comparable and binding.is_file():
         out["syntheticTransport"] = binding_summary(
             json.loads(line) for line in binding.read_text(encoding="utf8").splitlines())
-    provided = folder / "supplied-review.jsonl"
-    if model == "four" and provided.is_file():
+    baseline = folder / 'revision190' / model / 'isolated-binding.jsonl'
+    if comparable and baseline.is_file():
+        def panel(path):
+            return [json.loads(line) for line in path.read_text(encoding='utf8').splitlines()]
+        before, after = panel(baseline), panel(binding)
+        ids = {row["index"] for row in before}
+        if ids == {0, 2, 3, 11, 14, 15, 16}:
+            novel = {14, 15, 16}
+        elif ids == set(range(14)):
+            novel = set(range(10, 14))
+        else:
+            raise ValueError("Unrecognized frozen panel")
+        out['matched190'] = paired_turns(before, after, novel)
+    provided = trial / "supplied-review.jsonl"
+    if comparable and provided.is_file():
         out["suppliedAnswers"] = supplied_summary(
             json.loads(line) for line in provided.read_text(encoding="utf8").splitlines())
     methods = list(rows("-methods"))
@@ -182,6 +290,6 @@ def report(folder, model):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
-    parser.add_argument("--model", choices=("base", "four", "eight"), default="four")
+    parser.add_argument("--model", choices=("base", "four", "eight", "2507"), default="four")
     args = parser.parse_args()
     print(json.dumps(report(args.folder, args.model), sort_keys=True))

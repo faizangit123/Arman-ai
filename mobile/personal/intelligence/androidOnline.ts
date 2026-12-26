@@ -1,12 +1,12 @@
 import {Alert,AppState,DeviceEventEmitter,NativeModules} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import {automaticMode,freeMode,keySlot,proposeOnline,checkOnline,reviewGrantKey,type Provider,type ReviewPort,validProviderKey,shareable,type OnlineInput,type RouteState,type Usage} from './freeOnline';
+import {automaticMode,freeMode,keySlot,proposeOnline,checkOnline,reviewGrantKey,type Provider,type ReviewPort,type CheckStop,validProviderKey,shareable,type OnlineInput,type RouteState,type Usage} from './freeOnline';
 import {permittedService,publicChecks,publicCorrections,bothMode,contextKey,planningKey,gemma,models,publicMemory,rankProviders,readWorkers,titles,workersKey,workersMode,workersReview,type Candidate,type Service} from './routes';
 import {listenerReviews} from './reviewed';
 import {reviewPublicProse,type ProseCheck} from '../onDevice';
 
-type Attempt={service:Service;reviewHttp?:number;reviewModel?:string;reviewCost?:0;reviewRequestMs?:number;http?:number;requestMs?:number;contentMs?:number;parsedMs?:number;reviewedMs?:number;review?:ProseCheck;acceptedMs?:number;
-  failure?:'permission'|'transport'|'deadline'|'rate limit'|'incomplete stream'|'response format'|'answer review'|'access'|'parameters'|'model'|'cost'};
+type Attempt={service:Service;reviewPath?:'phone'|'same service';reviewHttp?:number;reviewModel?:string;reviewCost?:0;reviewRequestMs?:number;http?:number;requestMs?:number;contentMs?:number;parsedMs?:number;reviewedMs?:number;review?:ProseCheck;acceptedMs?:number;
+  failure?:'output cutoff'|'missing content'|'permission'|'transport'|'deadline'|'rate limit'|'incomplete stream'|'response format'|'answer review'|'access'|'parameters'|'model'|'cost'};
 export type Readiness='missing access'|'permission required'|'account denied'|'free tier unverified'|'model unavailable'|'unsupported parameters'|'rate limited'|'timed out'|'offline'|'transport unavailable'|'eligible';
 type Stages={checks?:Partial<Record<Service,Readiness>>;test?:Service;preflightMs?:number;consentMs?:number;attempts:Attempt[];captionMs?:number;rangeMs?:number;playbackMs?:number;completedMs?:number;interrupted?:boolean};
 export type RoutePlayback={current:()=>boolean;caption?:(range:boolean)=>void;started:()=>void;finish:(ok:boolean)=>void;watch:(stop:()=>void)=>()=>void};
@@ -256,12 +256,13 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
       let allowCheck=!planSize&&!review&&await SecureStore.getItemAsync(reviewGrantKey)===mode;
       if(!active())return;
       const channel:Provider={
+        stoppedAt:stage=>{if(active())attempt.failure=stage;},
         firstContent:()=>{if(active())attempt.contentMs??=elapsed();},
         planSize,workersModel:service==='workers'?gemma:undefined,approvedContext:context?.text,
         status:(state,model)=>{
           if(!valid())return;
           if(state==='received')attempt.parsedMs=elapsed();
-          else if(state==='rejected')attempt.failure='response format';
+          else if(state==='rejected')attempt.failure??='response format';
           else if(state==='declined')attempt.failure='permission';
           else if(state==='quota')attempt.failure='rate limit';
           else if(state==='cost')attempt.failure='cost';
@@ -359,8 +360,20 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
       const checkAnswer:ReviewPort|undefined=allowCheck&&!planSize&&shareable(draft.answer)?
         async(task,ms)=>{
           if(!active()||attempt.reviewRequestMs!==undefined)return;
-          const evaluated=await checkOnline(task,channel,lease.signal,ms);
-          if(!active()||!evaluated)return;
+          let stop:CheckStop='unavailable';
+          attempt.reviewPath='same service';
+          const evaluated=await checkOnline(task,channel,lease.signal,ms,reason=>{
+            stop=reason;
+            // A parser abort can precede the native promise. Keep its
+            // precise cause instead of reporting a broken connection.
+            if(!active())return;
+            if(reason==='cost')attempt.failure='cost';
+            else if(reason==='truncated')attempt.failure='output cutoff';
+            else if(reason==='deadline')attempt.failure='deadline';
+            else if(reason==='missing')attempt.failure='missing content';
+          });
+          if(!active())return;
+          if(!evaluated)return {stop};
           attempt.reviewModel=evaluated.model;
           attempt.reviewCost=evaluated.usage.cost;
           return evaluated.answer;
@@ -368,12 +381,17 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
       const remaining=(review?begin+budget:deadline)-performance.now();
       const answer=planSize?draft.answer:await reviewPublicProse(draft.answer,language,text,lease.signal,
         remaining,draft.kind!=='conversation',context?.text,stage=>{
-          if(active()){attempt.review=stage;attempt.reviewedMs=elapsed();}
+          if(active()){
+            if(stage!=='wording'&&stage!=='deadline')attempt.reviewPath??='phone';
+            attempt.review=stage;attempt.reviewedMs=elapsed();
+          }
         },checkAnswer);
       if(!active())return;
       if(planSize?!draft.order:!answer){
+        if(!planSize&&!test&&['contradicted','safety','method'].includes(attempt.review??''))
+          input.disputed?.();
         attempt.failure??='answer review';
-        report('rejected',draft.model,draft.usage);return;
+        report(attempt.failure==='cost'?'cost':'rejected',draft.model,draft.usage);return;
       }
       if(!active())return;
       if(performance.now()>=(review?begin+budget:deadline)){

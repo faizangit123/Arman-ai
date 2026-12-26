@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../../GOAL.md#product-vision)** · [Architecture](../../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Preserve approved geometry and local gaze tracking during generation and review. Bind mouth cues to the current utterance. Clear them on interruption or mute. No provider needs facial or touch data.
+Preserve the approved geometry and local gaze while the active model changes. Keep mouth cues tied to the current spoken turn. Do not animate a successful action from a conversational verdict. Keep touch and facial data local.
 
 Preserve the original character geometry, materials and expressions. Decouple gaze from response length and let playback timing drive speaking cues across languages and model changes.
 

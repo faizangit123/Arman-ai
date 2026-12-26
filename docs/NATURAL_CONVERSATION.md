@@ -1,6 +1,6 @@
 # Natural conversation and implied requests
 
-Use [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection) to improve [live conversation](INTELLIGENCE.md#live-online-intelligence). Compare [multilingual candidates](INTELLIGENCE.md#multilingual-model-trials) on a short fact, a cause, constrained advice and a changed detail. Generate familiar Roman Hinglish directly. Check whether a fluent listener would say it that way. Keep the correct meaning when switching languages. Judge echoes, false claims, English-only replies, lost good answers and incomplete reviews separately.
+Use [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection) for [live online conversation](INTELLIGENCE.md#live-online-intelligence). Compare [stronger multilingual candidates](INTELLIGENCE.md#multilingual-model-trials). Replace the mandatory reviewer on ordinary speech. Keep concise correct answers and natural paraphrases. Ask for a reason, change one detail in Roman Hinglish and listen for the corrected explanation. Check facts and constraints without hardcoded wording. Keep safety and action approval independent.
 
 ## Voice-first execution
 

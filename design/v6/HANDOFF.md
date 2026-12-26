@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use revision 190 or newer to review the optional check and correction. Record actual generation, review, first visible caption, first spoken range and what the listener heard. Identify the point where meaning was lost. Label emulator and physical phone evidence separately.
+Use revision 195 as the Android package reference. Record actual provider identity, approved sharing, delivered words, caption timing and listener feedback. Retain evidence of cancellation, payment handoff and action verification separately. Do not treat an emulator callback as audible proof.
 
 Use the opening, a natural conversation, a corrected task and an external checkout as a continuous review. Link each visible state to live task progress and each speaking cue to current audio.
 

@@ -28,10 +28,10 @@ test('permission to ask never silently authorizes another service call',async()=
         return reply(bound(q,'Haemoglobin.','cell','en',{verdict:'wrong-language'}));
       }
       assert.equal(data.response_format.json_schema.name,'answer_check');
-      assert.equal(data.max_tokens,64);
+      assert.equal(data.max_tokens,80);
       assert.deepEqual(data.provider.max_price,{prompt:0,completion:0,request:0});
       assert.deepEqual(JSON.parse(data.messages[1].content),{question:q,reply:'Haemoglobin.',language:'en'});
-      return reply({reference:'isolated control',verdict:'accepted'});
+      return reply({fact:'isolated control',expected:0,stated:0,relation:'equivalent'});
     });
     const response=await a.ask(q);
     assert.equal(sent.length,grant===automaticMode?2:1);
@@ -52,7 +52,7 @@ test('each public sample needs a fresh decision and review may veto matching lab
       assert.equal(input.reply,text);
       assert.equal(input.question,first?q:publicCorrections[service].en);
       assert.equal(input.prior,first?undefined:q);
-      return reply({reference:'isolated control',verdict:first?'accepted':'contradicted'});
+      return reply({fact:'isolated control',expected:0,stated:0,relation:first?'equivalent':'contradicted'});
     });
     const ask=t=>a.bridge.checkService(service,'en',new AbortController().signal,()=>true,()=>{},t);
     const initial=await ask();
@@ -110,13 +110,36 @@ test('a verdict cannot supply replacement prose or outlive the current grant',as
       if(failure==='revoke')a.bridge.revokeOnline();
       if(failure==='abort')ctrl.abort();
       if(failure==='quota')return {code:429};
-      return reply(failure==='extra'?{reference:'isolated control',verdict:'accepted',answer:'Injected'}:
-        {reference:'isolated control',verdict:failure==='wrong'?'off-topic':'accepted'});
+      return reply(failure==='extra'?{fact:'isolated control',expected:0,stated:0,relation:'equivalent',answer:'Injected'}:
+        {fact:'isolated control',expected:0,stated:0,relation:failure==='wrong'?'off-topic':'equivalent'});
     });
     assert.equal(await a.ask('How do wings help?','en',ctrl.signal),undefined);
     assert.equal(sent.length,['expired grant','leak'].includes(failure)?1:2);
     if(failure==='quota')assert.equal(a.bridge.lastRoute().stages.attempts[0].failure,'rate limit');
     assert.equal(a.listeners.size,0);
     assert.equal(a.seen.length,0);
+  }
+});
+
+test('on both services a cutoff, absent prose and unverified billing stop at the original stream',async()=>{
+  for(const service of ['openrouter','workers']){
+    for(const [mode,failure] of [['truncated','output cutoff'],['empty','missing content'],['cost','cost']]){
+      for(const review of [false,true]){
+        const a=session(service==='workers'?workersMode:automaticMode);
+        a.storage.set(reviewGrantKey,service==='workers'?workersMode:automaticMode);
+        const sent=transport(a,service,id=>{
+          const model=service==='workers'?gemma:'synthetic/free';
+          const check=id.endsWith('-check');
+          return a.reply(id,check?{fact:'expansion',expected:0,stated:0,relation:'equivalent'}:
+            'Heating makes the air expand.',check===review?mode:'normal',model);
+        });
+        assert.equal(await a.ask(),undefined);
+        const attempt=a.bridge.lastRoute().stages.attempts.at(-1);
+        assert.equal(attempt.failure,failure,service+' '+mode+' '+review);
+        assert.equal(sent.length,review?2:1);
+        assert.equal(attempt.acceptedMs,undefined);
+        assert.equal(a.listeners.size,0);
+      }
+    }
   }
 });

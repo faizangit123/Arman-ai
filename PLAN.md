@@ -8,14 +8,16 @@ Use the [product vision](GOAL.md#product-vision) as the acceptance target. Follo
 
 Follow [online and local AI](docs/INTELLIGENCE.md#online-and-local-ai). This replaces local-first sequencing. Work across phases when dependencies allow. Deliver [automatic provider and model selection](docs/INTELLIGENCE.md#automatic-provider-and-model-selection) through the ROUTE milestones below. Keep advancing the existing voice, memory and execution phases as the shared path becomes available. Carry unresolved role, constraint and correction issues through the new path. Keep the proven device boundary and fix the isolated replay imports before using disabled controls.
 
-**Highest priority** Deliver ROUTE-24, [live online intelligence](docs/INTELLIGENCE.md#live-online-intelligence), before another round of standalone offline model tuning. Follow the [revision 190 findings](docs/PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-190). Keep the entire V6 scope and the existing milestone IDs.
+**Highest priority** Deliver ROUTE-24, [live online intelligence](docs/INTELLIGENCE.md#live-online-intelligence), before another round of standalone offline model tuning. Follow the [revision 195 findings](docs/PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-195). Keep the entire V6 scope and the existing milestone IDs.
 
 | Order | Work to implement | Evidence to retain |
 | --- | --- | --- |
-| First | Start with the first authorized free service on Android. Use ServiceCheck, the disclosed correction and an unfamiliar spoken turn. Verify the second service separately. | Record actual generation and review models where available, free eligibility, first useful speech, a corrected answer and any precise blocker per service. |
-| In the same batch | Run [multilingual trials](docs/INTELLIGENCE.md#multilingual-model-trials). Fix contradiction handling and false rejection in reviewPublicProse. Retain the simple response format. | Compare useful answers, accepted reversals, lost paraphrases and incomplete checks against revision 190, per model and language. |
-| Alongside delivery | Improve generation of direct Roman Hinglish explanations and advice. Check a natural correction without losing constraints. Preserve private person-specific memory. | Judge raw wording, delivered meaning, first useful speech, listener impression, captions, interruption and floating return separately. |
-| During access or build waits | Reduce cold planning delays. Recover independent tasks, verify approved writes once and test PC-off operation. | Distinguish retained drafts, live research, actual schedules, saved copies and completed handoffs. |
+| 1. Live access | Use the first authorized free provider through Android. Verify the other independently. | Actual provider, returned model if known, cost evidence, useful heard answer, correction and first blocker. |
+| 2. Stronger model | Run [multilingual trials](docs/INTELLIGENCE.md#multilingual-model-trials) and route eligible conversations to a demonstrably stronger model. | Unseen English, Hindi and Roman Hinglish outcomes by task, actual model and latency. |
+| 3. Reviewer replacement | Remove the blanket conversational veto in reviewPublicProse and its caller. Keep targeted checks where evidence matters. | Compare revision 190, revision 195 and replacement with and without optional review. |
+| 4. Answer retention | Preserve useful short facts, paraphrases, natural speech and corrections. | Count correct replies lost, wrong claims passed and silence separately. |
+| 5. Strict execution | Keep permissions, target checks, payment handoff and verified receipts independent of prose. | Denial, expiry, duplicate prevention, uncertain result and restart checks using safe test data. |
+| 6. Complete V6 | Continue voice, mascot, floating handoffs, memory, research, files and concurrent tasks during service or build waits. | Record observable device results per open requirement. Keep remaining work active. |
 
 The following numbers identify scope. The order above governs implementation. Preserve open requirements until each has its own evidence.
 
@@ -44,7 +46,7 @@ The following numbers identify scope. The order above governs implementation. Pr
 | ROUTE-21 | Recover person, object and revised time across a digression and permitted restart. Ensure deletion, ambiguous cases and private sessions do not leak information. |
 | ROUTE-22 | Improve cold planning and partial recovery for concurrent research, reminders, document copies and viewer handoffs. Verify each effect once. |
 | ROUTE-23 | Rebuild both Android editions and verify the current source, physical speech, cancellation, captions, notification recovery and viewer results separately. |
-| ROUTE-24 | Highest priority. Prove [real online conversation](docs/INTELLIGENCE.md#live-online-intelligence), select capable free multilingual models by measured results and fix validation of short facts, corrections and Hinglish. Follow the [resume record](ASTRA_CHECKLIST.md#resume-record). |
+| ROUTE-24 | Highest priority. Deliver [real online intelligence](docs/INTELLIGENCE.md#live-online-intelligence), choose stronger multilingual models and replace the unreliable reviewer. Preserve strict execution and follow the [six steps](ASTRA_CHECKLIST.md#resume-record). |
 | ROUTE-25 | Interpret exclusions and negation across languages. Reject a prohibited recommendation expressed differently and keep a useful alternative that mentions the restriction. |
 | ROUTE-26 | Produce practical, natural Roman Hinglish after ambiguous routing. Check meaning, fluency, constraints and delivery separately from caption count. |
 | ROUTE-27 | Recover the intended person, object and corrected date after indirect references and digressions. Verify ambiguity, deletion and permitted restart. |

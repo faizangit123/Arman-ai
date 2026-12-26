@@ -111,7 +111,7 @@ export function MobileEngine({audio}:{audio:SampleAudio}){
       <Text style={{color:design.color.secondary}}>Account checks · {status.stages.preflightMs??'—'} ms · Consent · {status.stages.consentMs??'—'} ms</Text>
       <Text style={{color:design.color.secondary}}>Caption +{status.stages.captionMs??'—'} ms · First spoken range +{status.stages.rangeMs??'—'} ms</Text>
       {status.stages.attempts.map((attempt,i)=><Text key={i} style={{color:design.color.secondary}}>
-        {titles[attempt.service]} · Request +{attempt.requestMs??'—'} ms · First content +{attempt.contentMs??'—'} ms · Parsed +{attempt.parsedMs??'—'} ms{attempt.review?' · Review '+attempt.review+' +'+attempt.reviewedMs+' ms':''}
+        {titles[attempt.service]} · Request +{attempt.requestMs??'—'} ms · First content +{attempt.contentMs??'—'} ms · Parsed +{attempt.parsedMs??'—'} ms{attempt.review?' · Review '+(attempt.reviewPath??'precheck')+' · '+attempt.review+' +'+attempt.reviewedMs+' ms':''}
         {attempt.reviewRequestMs!==undefined?' · Separate check · '+(attempt.reviewModel??'Model unconfirmed')+' · '+(attempt.reviewCost===0?'Reported $0':'Cost not reported')+' · HTTP '+(attempt.reviewHttp??'—'):''}{attempt.failure?' · Stopped at '+attempt.failure:' · Accepted +'+(attempt.acceptedMs??'—')+' ms'}
       </Text>)}
       <Text style={{color:design.color.secondary}}>Android playback callbacks · Start +{status.stages.playbackMs??'—'} ms · {status.stages.interrupted?'Interrupted':'End +'+(status.stages.completedMs??'—')+' ms'}</Text>

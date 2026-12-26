@@ -38,7 +38,7 @@ import {PhonePermissions} from './PhonePermissions';
 import {DayAgenda,appointments,describeAppointments} from './DayAgenda';
 import {agendaChoice} from './agendaChoice';
 import {repeatingReminder} from './repeatingReminder';
-import {pendingScheduleCheck,reconcileSchedule} from './scheduleRecovery';
+import {pendingScheduleCheck,reconcilePeers,reconcileSchedule} from './scheduleRecovery';
 import {editRequest,editFields,editPrompt,proposeEdit,editableReminder,revisePending} from './reminderEdit';
 import {reminderTarget,revisedDraft,restorePeers,reminderEditTurn,noteWithReminder,reminderTurn,reviewedReminder,sameReminder,type ReminderDraft} from './reminderDialogue';
 import {isSetupStage,nextSetupStep,previousSetupStep} from './setupPath';
@@ -414,7 +414,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
   const speechWindow=useRef(0);
   const interruptMonitor=useRef(false),playback=useRef('');
   const nextSpokenRequest=useRef('');
-  const correctionLease=useRef<{turn:number;until:number;stopped:boolean;draft:ReminderDraft|null}|null>(null);
+  const correctionLease=useRef<{turn:number;until:number;stopped:boolean;draft:ReminderDraft|null;
+    peers:readonly ReminderDraft[];research:number|null;web:WebReport|null;news:NewsReport|null}|null>(null);
   const heardDuringPlayback=useRef('');
   const heardAt=useRef(0),segmentsSupported=useRef(true),inSegmentSession=useRef(false);
   const voiceOutput=NativeModules.ArmanSpeech as {captureStatus:()=>Promise<CaptureStatus>;stop:()=>Promise<void>;isSpeaking:()=>Promise<boolean>;play:(id:string,text:string,language:string,rate:number)=>Promise<string>};
@@ -923,7 +924,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
           if(ownsTurn())event.current={task:'Online conversation',outcome:'Cancelled'};
           return retire();
         };
+        let disputed=false;
         const value=await onlineConversation({text:question,startedAt:timing.current?.routeStart,language:register,privateContext:false,
+          disputed:()=>{if(same())disputed=true;},
           task:generalExplanation(question,focus)?'reasoning':'conversation',
           previous:history.at(-1)?.role==='model'&&history.at(-1)?.engine&&
             latest?.validUntil&&latest.validUntil>Date.now()?latest.body:undefined,
@@ -938,6 +941,14 @@ function Assistant({desk}:{desk?:TripDesk}) {
             setStep('On phone · '+fallbackReason);
           }});
         if(!same())return cancelOnline();
+        if(disputed){
+          // The original question stays with this turn. Do not route a
+          // disputed correction into a second answer or a tool proposal.
+          await selectTurnVoice(register);
+          if(!same())return cancelOnline();
+          event.current={task:'Online conversation',outcome:'Answer withheld'};
+          return observed({kind:'answerGap',reason:'unverified'});
+        }
         if(value){
           await selectTurnVoice(register);
           if(!same()||!value.current())return cancelOnline();
@@ -2472,10 +2483,15 @@ function Assistant({desk}:{desk?:TripDesk}) {
           // A live source may expire after synthesis starts. Retire only
           // this chunk, without stopping a newer turn or refreshing a tool.
           const retire=()=>{
-            if(settled||id!==utterance.current||!stillBound())return;
+            // The provider lease becomes invalid at the very instant we
+            // must silence this utterance. Check ownership independently
+            // of eligibility, otherwise Android keeps reading expired text.
+            if(settled||id!==utterance.current||turn!==handoffSequence.current||
+               bound&&(approvedUntil.current!==until||source!==savedReply.current))return;
             const left=until-Date.now();
             if(left>0){expiry=setTimeout(retire,Math.min(left,2147483647));return;}
             currentSpeech(until);
+            setCaptionTarget('');setSpeechCaption('');setSpeaking(false);playback.current='';
             void voiceOutput.stop().catch(()=>{});
           };
           if(Number.isFinite(until))retire();
@@ -3031,7 +3047,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
     void run(()=>send(turn.text),stopMic||partialOnly?'Partial speech result':'Speech result');
   }
   async function queueCorrection(request:string){
-    const lease={turn:handoffSequence.current,until:performance.now()+8000,stopped:false,draft:reminderDraft.current};
+    const lease={turn:handoffSequence.current,until:performance.now()+8000,stopped:false,draft:reminderDraft.current,
+      peers:reminderPeers.current.slice(),research:groupRef.current?groupRunId.current:null,
+      web:webRef.current,news:newsRef.current};
     correctionLease.current=lease;
     nextSpokenRequest.current=request;
     const stopped=await interruptSpeech();
@@ -3054,7 +3072,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
     const lease=correctionLease.current;
     if(!lease||!nextSpokenRequest.current)return false;
     if(mode.current!=='talk'||AppState.currentState!=='active'||mutedRef.current||
-       lease.turn!==handoffSequence.current||lease.draft!==reminderDraft.current||performance.now()>=lease.until){
+       lease.turn!==handoffSequence.current||lease.draft!==reminderDraft.current||performance.now()>=lease.until||
+       lease.peers.length!==reminderPeers.current.length||lease.peers.some((draft,i)=>draft!==reminderPeers.current[i])||
+       lease.research!==(groupRef.current?groupRunId.current:null)||lease.web!==webRef.current||lease.news!==newsRef.current){
       correctionLease.current=null;nextSpokenRequest.current='';
       return false;
     }
@@ -3183,30 +3203,42 @@ function Assistant({desk}:{desk?:TripDesk}) {
       // checkpoint must not turn a committed edit back into a proposal.
       let restoredReminder:ReminderDraft|null=session.reminderDraft??null;
       uncheckedSchedule.current=pendingScheduleCheck(session.uncheckedSchedule);
-      let retiredReminderKey:string|undefined=uncheckedSchedule.current?.key;
-      if(restoredReminder&&!restoredReminder.meeting&&restoredReminder.at){
-        const pending=restoredReminder;
+      const retiredReminderKeys=new Set<string>();
+      if(uncheckedSchedule.current)retiredReminderKeys.add(uncheckedSchedule.current.key);
+      reminderPeers.current=restorePeers(session.reminderPeers,restoredReminder?.key??uncheckedSchedule.current?.key);
+      if(!restoredReminder&&!uncheckedSchedule.current)restoredReminder=reminderPeers.current.shift()??null;
+      const pending=restoredReminder&&!restoredReminder.meeting&&restoredReminder.at?restoredReminder:null;
+      if(pending||reminderPeers.current.some(item=>item.at!==undefined)){
         const rows=await Notifications.getAllScheduledNotificationsAsync().catch(()=>null);
         if(!active)return;
         if(rows){
-          const recovery=reconcileSchedule(pending,rows);
-          restoredReminder=recovery.draft;
-          if(recovery.state!=='continue'){
-            retiredReminderKey=pending.key;
-            setScheduled(rows);
-            setHistoryWarning(recovery.state==='confirmed'?
-              'Android schedule checked · '+new Date(recovery.at).toLocaleString():
-              'Reminder changed or unavailable · Check Reminders before trying again');
+          const peers=reconcilePeers(reminderPeers.current,rows);
+          reminderPeers.current=peers.remaining;
+          for(const key of [...peers.confirmed,...peers.conflicts])retiredReminderKeys.add(key);
+          if(peers.confirmed.length||peers.conflicts.length)setScheduled(rows);
+          if(pending){
+            const recovery=reconcileSchedule(pending,rows);
+            restoredReminder=recovery.draft;
+            if(recovery.state!=='continue'){
+              retiredReminderKeys.add(pending.key);
+              setScheduled(rows);
+              setHistoryWarning(recovery.state==='confirmed'?
+                'Android schedule checked · '+new Date(recovery.at).toLocaleString():
+                'Reminder changed or unavailable · Check Reminders before trying again');
+            }
           }
+          if(peers.conflicts.length)setHistoryWarning('Changed alerts · Check Reminders before editing');
         }else{
-          // A failed read says nothing about whether a new or corrected
-          // alarm was already committed. Never reactivate that approval.
-          uncheckedSchedule.current=pendingScheduleCheck(pending);
-          retiredReminderKey=pending.key;restoredReminder=null;
+          // A failed read cannot renew a permission card from a prior
+          // process. Keep the drafts, never reuse their previous consent.
+          for(const peer of reminderPeers.current)retiredReminderKeys.add(peer.key);
+          if(pending){
+            uncheckedSchedule.current=pendingScheduleCheck(pending);
+            retiredReminderKeys.add(pending.key);restoredReminder=null;
+          }
           setHistoryWarning('Schedule unavailable · Reopen Reminders to review the current alert');
         }
       }
-      reminderPeers.current=restorePeers(session.reminderPeers,session.reminderDraft?.key??uncheckedSchedule.current?.key);
       reminderDraft.current=restoredReminder??(uncheckedSchedule.current?null:reminderPeers.current.shift()??null);
       agendaList.current=Array.isArray(session.agendaList)?session.agendaList.slice(0,40):[];
       setChat(journal.current);setTurns(journal.current);
@@ -3255,7 +3287,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
       if(active && contactLink && relationshipCommand(contactLink)?.kind==='save')setContactGoal(contactLink);
       if(savedPhone && active&&restoringDraft===draftWrite.current){
         const pending:BlockedAction=JSON.parse(savedPhone);
-        if(retiredReminderKey&&pending.action.kind==='reminder'&&pending.action.reminder.key===retiredReminderKey){
+        if(pending.action.kind==='reminder'&&pending.action.reminder.key!==undefined&&
+            retiredReminderKeys.has(pending.action.reminder.key)){
           await rememberBlocked(null);
         }else{
           blockedPhone.current=pending;setPhonePending(pending);setTab('Chat');
@@ -4089,6 +4122,9 @@ function Assistant({desk}:{desk?:TripDesk}) {
     if(!current())return '';
     if(!rows)return observed({kind:'failure',task:'Android schedule',state:'unverified'});
     const result=reconcileSchedule(pending,rows);
+    const peers=reconcilePeers(reminderPeers.current,rows);
+    reminderPeers.current=peers.remaining;
+    if(peers.conflicts.length)setHistoryWarning('Changed alerts · Check Reminders before editing');
     uncheckedSchedule.current=null;
     setScheduled(rows);
     if(result.state==='continue')reminderDraft.current=result.draft;

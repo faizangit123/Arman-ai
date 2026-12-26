@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Listen to short facts, longer Roman Hinglish explanations and mid-turn corrections. Keep names, numbers and negation clear. Compare the accepted reply with actual words heard. Track caption onset, first spoken range and interruption separately. Hide internal assessment text.
+Listen for direct, useful answers from the selected model. Test one-word facts, everyday Roman Hinglish, corrected quantities and interruptions. Check pronunciation, caption onset and mouth cues against actual playback. Keep review metadata and unverified completion claims out of speech.
 
 Conversation should continue without typing. Start approved speech and captions together, track the spoken range, interrupt without overlapping voices and resume the updated thought only once.
 

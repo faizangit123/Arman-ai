@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use current public sources to check changing claims. Two calls to one provider do not provide independent sources. Compare relevant facts, dates, units and locations before speaking. Carry corrections into the next lookup, retain verified evidence during partial failure and keep private context out of searches.
+Let the stronger online model synthesize permitted evidence. Compare actual pages, dates, quantities and source disagreements. Apply corrections to the latest query. Multiple responses from the same model cannot verify a live claim. Keep personal memory and private files out of public queries. A search result cannot authorize checkout or payment.
 
 Compare current offers, alternatives, costs and conditions across relevant sources. Speak the practical differences, preserve uncertainty and hand off the exact chosen page to the floating companion. Recheck availability before commitment.
 

@@ -24,7 +24,7 @@ import {speechExpiry,remainingReply} from './replyDelivery.ts';
 
 const source=readFileSync(new URL('./App.tsx',import.meta.url),'utf8');
 const syntax=ts.createSourceFile('App.tsx',source,ts.ScriptTarget.Latest,true);
-import {reconcileSchedule} from './scheduleRecovery.ts';
+import {reconcilePeers,reconcileSchedule} from './scheduleRecovery.ts';
 const names=new Set(['reminderControl','reviewCopy','advanceReminder','focusReminder','changeConcurrentReview','inspectRecoveredReminder','showLocalNotes','saveLocalNote','acceptDevice','followWeb','reminderProposal','processReminder','forgetDialogue','send','saveExchange','inspectCalendar','meetingDetail','respectLimits','resumeDraft','contactHandoff','submitReviewedAction','resumePhoneAction','runPhoneReads','checkpoint','calendarAccess','runResearchGroup','forgetPlan','resolveQuestion','resolveContext','runMission','interruptedControl','finishReply','cite','evidence','observed','checkWeb','speak','interruptSpeech','queueCorrection','drainSpokenRequest','greet']);
 const handlers=[];
 function collect(node){
@@ -40,7 +40,7 @@ function conversation(){
   const noop=()=>{};
   const initial=reviseMission('Weather in Kochi tomorrow',undefined,undefined,'fixture','Pune',Date.now());
   const port={
-    ...reminders,reminderPeers:ref([]),uncheckedSchedule:ref(null),concurrentReview:ref(null),redrawReview:noop,timing:ref(null),correctionLease:ref(null),nextSpokenRequest:ref(''),...edits,...quantities,turnEvidence,restrictionEvidence,conversationContext,localParticipant,independentCount,endOnlineSession:noop,readTools,semanticReads,proposeReadSpans,mixedReads,compoundPrompt,briefingField,groupRef:ref(null),allocationRef:ref(),chooseReadPlan:async()=>undefined,setPreviewRows:noop,
+    ...reminders,reconcilePeers,reminderPeers:ref([]),uncheckedSchedule:ref(null),concurrentReview:ref(null),redrawReview:noop,timing:ref(null),correctionLease:ref(null),nextSpokenRequest:ref(''),...edits,...quantities,turnEvidence,restrictionEvidence,conversationContext,localParticipant,independentCount,endOnlineSession:noop,readTools,semanticReads,proposeReadSpans,mixedReads,compoundPrompt,briefingField,groupRef:ref(null),allocationRef:ref(),chooseReadPlan:async()=>undefined,setPreviewRows:noop,
     ...meaning,forgetPublicContext:noop,discussionOnly,excludedLookup,quotedRequest,briefingReads,requestedReads,explicitBriefing,
     channelRun:ref(null),suggestedDevice:ref(null),proposedFact:ref(null),pendingReview:ref(null),eventReview:ref(null),eventDetails:ref(null),dictating:ref(false),
     reminderDraft:ref(null),blockedPhone:ref(null),awaitingContact:ref(null),checkingMessage:false,shownRoutine:ref(null),
@@ -86,12 +86,27 @@ test('actual send path uses one vetted stream for journal, caption and return, p
   };
   select(syntax);
   assert.equal(blocks.length,1);
-  const {contextKey,bothMode,workersKey,gemma}=await import('./intelligence/routes.ts');
-  for(const scenario of ['public','muted','offline','quota','revoked','follow','switch','exhausted','check-follow','check-stop','check-reject']){
+  const {contextKey,bothMode,workersKey,workersMode,gemma}=await import('./intelligence/routes.ts');
+  for(const scenario of ['public','muted','offline','quota','revoked','follow','switch','exhausted','check-follow','check-workers','check-stop','check-reject']){
     const {port,calls}=conversation();
-    const separate=scenario.startsWith('check-');
+    const separate=scenario.startsWith('check-'),worker=scenario==='check-workers';
     const remote=separate?cold():session(),stored=[],captions=[],noop=()=>{};
     const q='Why does warm air rise?';
+    let workerHandler;
+    const respond=fn=>{if(worker)workerHandler=fn;else remote.respond(fn);};
+    const stream=(id,value)=>remote.reply(id,value,'normal',worker?gemma:'synthetic/unit');
+    if(worker){
+      remote.storage.set('inference.mode',workersMode);
+      remote.storage.set(workersKey,JSON.stringify({account:'a'.repeat(32),token:'b'.repeat(40)}));
+      remote.native.freeGeneration=()=>assert.fail('unexpected gateway fallback');
+      remote.native.workersGeneration=async(id,_account,_token,body)=>{
+        const payload=JSON.parse(body);
+        assert.equal(payload.model,gemma);
+        assert.equal(payload.response_format,undefined);
+        remote.requests.push(payload);
+        return workerHandler(id,payload);
+      };
+    }
     const backup=[];
     if(['switch','follow','exhausted'].includes(scenario)){
       remote.storage.set('inference.mode',bothMode);
@@ -129,15 +144,15 @@ test('actual send path uses one vetted stream for journal, caption and return, p
       if(remote.requests.length)remote.bridge.revokeOnline();
     };
     if(separate){
-      remote.storage.set(reviewGrantKey,automaticMode);
-      remote.storage.set(contextKey,automaticMode);
-      remote.respond((id,payload)=>{
-        if(!id.endsWith('-check'))return remote.reply(id,bound(q,'Its density decreases as it expands.','air'));
+      remote.storage.set(reviewGrantKey,worker?workersMode:automaticMode);
+      remote.storage.set(contextKey,worker?workersMode:automaticMode);
+      respond((id,payload)=>{
+        if(!id.endsWith('-check'))return stream(id,bound(q,'Its density decreases as it expands.','air'));
         const entered=JSON.parse(payload.messages[1].content);
         assert.deepEqual(entered,{question:q,reply:'Its density decreases as it expands.',language:'en'});
         if(scenario==='check-stop')remote.bridge.revokeOnline();
-        return remote.reply(id,{reference:'less dense than surroundings',
-          verdict:scenario==='check-reject'?'uncertain':'accepted'});
+        return stream(id,{fact:'less dense than surroundings',expected:-1,stated:-1,
+          relation:scenario==='check-reject'?'uncertain':'paraphrase'});
       });
     }
     const answer=await port.send(q);
@@ -159,7 +174,7 @@ test('actual send path uses one vetted stream for journal, caption and return, p
     assert.equal(reply.body,answer);
     assert.equal(reply.interfaceOnly,false);
     assert.equal(reply.receipt,undefined);
-    if(scenario==='switch')assert.equal(reply.engine,'Cloudflare Workers AI · '+gemma);
+    if(worker||scenario==='switch')assert.equal(reply.engine,'Cloudflare Workers AI · '+gemma);
     else assert.match(reply.engine,fallback?/^On phone · /:/^OpenRouter · synthetic\/unit$/);
     assert.deepEqual(captions,scenario==='muted'?[]:[answer]);
     if(!fallback){
@@ -182,15 +197,15 @@ test('actual send path uses one vetted stream for journal, caption and return, p
       await speech.port.speak(approved.body,'',approved);
       assert.equal(speech.outputs.length,Number(scenario!=='muted'));
     }
-    if(scenario==='follow'||scenario==='check-follow'){
+    if(worker||scenario==='follow'||scenario==='check-follow'){
       const correction='Thandi hawa ka kya hota hai?';
       const next='Thandi hawa zyada dense hoti hai, isliye neeche aati hai.';
       port.resolveRegister=port.registerTurn=()=> 'mixed';
       port.compact=true;
-      remote.respond((id,payload)=>{
-        if(!id.endsWith('-check'))return remote.reply(id,bound(correction,next,'cold air density','mixed'));
+      respond((id,payload)=>{
+        if(!id.endsWith('-check'))return stream(id,bound(correction,next,'cold air density','mixed'));
         assert.deepEqual(JSON.parse(payload.messages[1].content),{question:correction,reply:next,language:'Roman Hinglish',prior:q});
-        return remote.reply(id,{reference:'cool air is denser',verdict:'accepted'});
+        return stream(id,{fact:'cool air is denser',expected:1,stated:1,relation:'equivalent'});
       });
       const result=await port.send(correction);
       assert.equal(result,next);
@@ -206,12 +221,42 @@ test('actual send path uses one vetted stream for journal, caption and return, p
       await voice.port.speak(approved.body,'',approved);
       const measured=remote.bridge.lastRoute().stages;
       assert.equal(voice.outputs.length,1);
+      if(worker){
+        const attempt=measured.attempts[0];
+        assert.equal(attempt.reviewModel,gemma);
+        assert.equal(attempt.reviewCost,undefined);
+        assert.equal(remote.bridge.lastRoute().usage.cost,undefined);
+      }
       assert.ok(measured.captionMs>=measured.playbackMs);
       assert.ok(measured.completedMs>=measured.captionMs);
       assert.equal(remote.requests.length,separate?4:2);
       assert.ok(!JSON.stringify(stored).includes('cool air is denser'));
     }
   }
+});
+
+test('a disputed public explanation reaches only a typed limitation, never another tool or answer',async()=>{
+  const {session}=await import('./verification/isolatedOnline.mjs');
+  const {automaticMode,reviewGrantKey}=await import('./intelligence/freeOnline.ts');
+  const a=session(),{port,calls}=conversation();
+  a.storage.set(reviewGrantKey,automaticMode);
+  const q='Why does a puddle dry faster in a breeze?';
+  const wrong='Wind stops evaporation so the water disappears faster.';
+  a.respond(id=>a.reply(id,id.endsWith('-check')?
+    {fact:'evaporation increases',expected:1,stated:-1,relation:'equivalent'}:
+    {kind:'conversation',answer:wrong}));
+  port.missionRef.current=null;
+  port.observation=ref();
+  port.onlineConversation=a.bridge.onlineConversation;
+  port.localChat=port.streamAnswer=port.decideTurn=()=>assert.fail('unverified continuation');
+  assert.equal(await port.resolveQuestion(q),'');
+  assert.deepEqual({...port.observation.current},{kind:'answerGap',reason:'unverified'});
+  assert.equal(port.event.current.outcome,'Answer withheld');
+  assert.equal(a.requests.length,2);
+  assert.equal(a.bridge.lastRoute().stages.attempts[0].review,'contradicted');
+  assert.equal(a.bridge.lastRoute().stages.playbackMs,undefined);
+  assert.equal(JSON.stringify(a.bridge.lastRoute()).includes(wrong),false);
+  assert.deepEqual(calls,[]);
 });
 
 test('a temporary, denied or private turn cannot reach either transfer port',async()=>{
@@ -2857,7 +2902,7 @@ test('a pending time correction after a digression changes only the proposed ale
   assert.equal(port.reminderDraft.current,latest);
 });
 test('spoken replacement waits for stop and unlock once and never crosses a changed task or voice session',async()=>{
-  for(const state of ['live','changed','muted','retired','expired','failed']){
+  for(const state of ['live','changed','peer','replaced group','new page','new headlines','muted','retired','expired','failed']){
     const {port}=conversation();
     const received=[];
     let release;
@@ -2865,11 +2910,16 @@ test('spoken replacement waits for stop and unlock once and never crosses a chan
       endSession:()=>{port.mode.current='off';},setPaused:()=>{},allowFollowUp:()=>{},resumeSession:()=>{},
       interruptSpeech:()=>new Promise(done=>{release=done;}),performance:{now:()=>0},
       run:async fn=>fn(),send:q=>received.push(q)});
+    port.newsRef=ref(null);
     const job=port.queueCorrection('user correction');
     port.lock.current=false;
     assert.equal(port.drainSpokenRequest(),true);
     assert.deepEqual(received,[]);
     if(state==='changed')port.reminderDraft.current={key:'new'};
+    if(state==='peer')port.reminderPeers.current.push({key:'unrelated'});
+    if(state==='replaced group'){port.groupRef.current={rows:[],selected:0};port.groupRunId=ref(3);}
+    if(state==='new page')port.webRef.current={selected:1,items:[]};
+    if(state==='new headlines')port.newsRef.current={selected:1,articles:[]};
     if(state==='muted')port.mutedRef.current=true;
     if(state==='retired')port.handoffSequence.current++;
     if(state==='expired')port.performance.now=()=>8000;
@@ -3012,6 +3062,23 @@ test('a note review carries a typed observation and cannot write in private or s
   }
 });
 
+test('a separately completed sibling cannot resurface as the next voice proposal after recovery',async()=>{
+  const {port,answers}=conversation(),at=Date.now()+360000;
+  const pending={key:'dialogue-1',at,body:'Prepare'};
+  const completed={key:'dialogue-2',at:at+60000,body:'Read'};
+  const waiting={key:'dialogue-3',body:'Pack'};
+  const row=({key,body,at})=>({identifier:key,trigger:{type:'date',value:at},content:{body,data:{repeatKey:key,at}}});
+  let saved,reads=0;
+  Object.assign(port,{uncheckedSchedule:ref(pending),reminderPeers:ref([completed,waiting]),reconcileSchedule,
+    setScheduled:()=>{},journal:ref([]),persistConversation:async()=>{saved=port.reminderDraft.current;},
+    Notifications:{getAllScheduledNotificationsAsync:async()=>{reads++;return [row(pending),row(completed)];}}});
+  await port.inspectRecoveredReminder();
+  assert.equal(reads,1);
+  assert.equal(saved,waiting);
+  assert.equal(port.reminderPeers.current.length,0);
+  assert.equal(answers.filter(r=>r.status==='verified').length,1);
+});
+
 test('explicit Android recovery uses read-only evidence, never scheduling a second alarm',async()=>{
   const prior={key:'studio-357',at:Date.now()+3600000,body:'Batteries'};
   const pending={...prior,at:prior.at+1800000,replaces:prior};
@@ -3032,6 +3099,41 @@ test('explicit Android recovery uses read-only evidence, never scheduling a seco
     assert.equal(port.reminderDraft.current===pending,mode==='before');
     assert.equal(answers.some(item=>item.status==='verified'),mode==='after');
     assert.equal(!!port.uncheckedSchedule.current,mode==='unknown'||mode==='stale');
+  }
+});
+
+test('the active Android utterance is retired at route expiry without stopping a successor',async()=>{
+  for(const replaced of [false,true]){
+    const {port,events,labels}=playback();
+    let stops=0,retire,now=100,resolve;
+    const text='An approved public answer.';
+    const reply={body:text,routePlayback:{current:()=>now<500,watch:()=>()=>{},finish:()=>{},started:()=>{}}};
+    port.Date={now:()=>now};
+    port.setTimeout=fn=>{retire=fn;return 1;};
+    port.clearTimeout=()=>{};
+    port.approvedText.current=text;
+    port.savedReply.current=reply;
+    port.approvedUntil.current=500;
+    port.currentSpeech=until=>now<until;
+    port.voiceOutput.stop=async()=>{stops++;};
+    port.voiceOutput.play=async id=>{
+      events.get('ArmanSpeechStarted')(id);
+      events.get('ArmanSpeechRange')({id,end:11});
+      await new Promise(done=>{resolve=done;});
+      return 'stopped';
+    };
+    const job=port.speak(text,'',reply);
+    await new Promise(done=>setImmediate(done));
+    assert.equal(stops,1);
+    assert.ok(labels.at(-1));
+    if(replaced)port.utterance.current++;
+    now=500;
+    retire();
+    assert.equal(stops,replaced?1:2);
+    if(!replaced)assert.equal(labels.at(-1),'');
+    resolve();
+    await job;
+    assert.equal(events.size,0);
   }
 });
 

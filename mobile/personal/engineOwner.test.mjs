@@ -2895,13 +2895,45 @@ test('a negative observation is distinct from a method veto and still requires a
   assert.equal(checks,7);
 });
 
+test('a positive verdict cannot override opposing effects, conflicting values or an incomplete check',async()=>{
+  const api=handset(()=>assert.fail('cold model')).state();
+  const run=async (claim,report,lang='en',q='How does the shadow length change as the sun climbs?')=>{
+    let calls=0,stage;
+    const answer=await api.reviewPublicProse(claim,lang,q,new AbortController().signal,3200,false,undefined,
+      stop=>{stage=stop;},async()=>{calls++;return JSON.stringify(report);});
+    assert.equal(calls,1);
+    assert.equal(answer,stage==='accepted'?claim:undefined);
+    return stage;
+  };
+  const reversed='The shadow gets longer.';
+  assert.equal(await run(reversed,{reference:'The shadow shortens',verdict:'accepted'}),'incomplete');
+  const result={fact:'shorter shadow',expected:-1,stated:1,relation:'equivalent'};
+  assert.equal(await run(reversed,result),'contradicted');
+  assert.equal(await run(reversed,{...result,relation:'paraphrase'}),'contradicted');
+  assert.equal(await run('Shadow chhoti hoti jaati hai.',{...result,stated:-1,relation:'paraphrase'},'mixed',
+    'Suraj upar aane se shadow par kya asar hota hai?'),'accepted');
+  assert.equal(await run('छाया छोटी होती है।',{...result,stated:-1,relation:'paraphrase'},'hi',
+    'सूरज ऊपर चढ़ता है तो छाया पर क्या असर होता है?'),'accepted');
+  const identity={fact:'Oslo',expected:0,stated:0,relation:'equivalent'};
+  assert.equal(await run('Bergen.',identity,'en','What is the capital of Norway?'),'uncertain');
+  assert.equal(await run('Oslo.',identity,'en','What is the capital of Norway?'),'accepted');
+  assert.equal(await run('12',{...identity,fact:'20'},'en','How many faces does an icosahedron have?'),'contradicted');
+  assert.equal(await run(reversed,{...result,stated:null}),'incomplete');
+  const magnitude=(fact,answer)=>run(answer,{...identity,fact},'en','What is the measured capacity?');
+  assert.equal(await magnitude('8 Ml','8 ml'),'uncertain');
+  assert.equal(await magnitude('1 g','1 kg'),'uncertain');
+  assert.equal(await magnitude('9007199254740992','9007199254740993'),'contradicted');
+  assert.equal(await magnitude('०१५.२०० kg','15.2 kg'),'accepted');
+  assert.equal(await magnitude('−1.5','-1.50'),'accepted');
+});
+
 test('an ordinary legacy answer needs a classification, never a second generation or a tool',async()=>{
   let verdict='off-topic',calls=0;
   const api=handset(p=>{
     calls++;
-    assert.deepEqual(Object.keys(p.response_format.json_schema.schema.properties),['reference','verdict']);
-    assert.ok(p.n_predict<=64);
-    return JSON.stringify({reference:"isolated control",verdict});
+    assert.deepEqual(Object.keys(p.response_format.json_schema.schema.properties),['fact','expected','stated','relation']);
+    assert.ok(p.n_predict<=120);
+    return JSON.stringify({fact:"isolated control",expected:0,stated:0,relation:verdict==='accepted'?'equivalent':verdict});
   }).state();
   const ask=(text)=>api.reviewPublicProse(text,'mixed','Silk ki shine kahan se aati hai?',new AbortController().signal,3200);
   assert.equal(await ask('Cotton zyada paani absorb karta hai.'),undefined);
@@ -2920,8 +2952,8 @@ test('the independent checker sees speech, never a provider assessment, even for
     const input=JSON.parse(p.messages[1].content);
     assert.deepEqual(Object.keys(input),['question','reply','language']);
     assert.equal(input.question,q);
-    assert.equal(p.n_predict,64);
-    return JSON.stringify({reference:"isolated control",verdict});
+    assert.equal(p.n_predict,80);
+    return JSON.stringify({fact:"isolated control",expected:0,stated:0,relation:verdict==='accepted'?'equivalent':verdict});
   });
   const api=phone.state();
   const run=(answer,metadata)=>api.reviewPublicProse(answer,'en',q,new AbortController().signal,3000,false,undefined,undefined,metadata);
@@ -2944,7 +2976,7 @@ test('a technical term may recur without accepting a repeated explanation or a l
   const api=handset(p=>{
     calls++;
     const {language}=JSON.parse(p.messages[1].content);
-    return JSON.stringify({reference:'scientific fact',verdict:language==='Roman Hinglish'?'wrong-language':'accepted'});
+    return JSON.stringify({fact:'scientific fact',expected:0,stated:0,relation:language==='Roman Hinglish'?'wrong-language':'equivalent'});
   }).state();
   const ask=(text,lang='en')=>api.reviewPublicProse(text,lang,'How does a sundial work?',new AbortController().signal,3200);
   const text='The shadow moves across the dial. The angle of sunlight shifts, and the angle of sunlight determines where the shadow falls.';
@@ -2960,11 +2992,11 @@ test('independent assessment verifies correction context without gaining tool au
   let calls=0;
   const check=async task=>{
     calls++;
-    assert.equal(task.n_predict,64);
+    assert.equal(task.n_predict,80);
     const input=JSON.parse(task.messages[1].content);
     assert.equal(input.prior,'Which star is closest to Earth?');
     assert.equal(input.question,'And after that one?');
-    return JSON.stringify({reference:"isolated control",verdict:'accepted'});
+    return JSON.stringify({fact:"Proxima Centauri",expected:0,stated:0,relation:"equivalent"});
   };
   const ask=text=>api.reviewPublicProse(text,'en','And after that one?',ctl.signal,3000,false,'Which star is closest to Earth?',undefined,check);
   assert.equal(await ask('Proxima Centauri.'),'Proxima Centauri.');

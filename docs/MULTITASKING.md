@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Do not block independent tasks on an answer review. Tie each result to its task, approval and version. A correction cancels obsolete speech for that task alone. Preserve private drafts and completed effects through timeout or restart. Neither a model verdict nor a repeated phrase can authorize a write.
+Do not hold independent work behind a conversational reviewer. Bind each task to its target, version, permissions and receipt. Correct or cancel only the intended task. Recover reminder peers against actual device records and retire expired approvals. Verify partial completion and restart without replaying completed actions.
 
 Exercise a flight comparison, a presentation edit, an authorized message and a price lookup together. Change only the flight time by voice. Verify bounded concurrency, independent receipts, interruption, restart and an accurate spoken summary.
 

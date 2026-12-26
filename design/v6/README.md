@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep the approved mascot and voice dock central to normal conversation. Use AI Engine for optional review and account details. Check natural Hinglish corrections and local recovery without duplicate speech or exposing model assessments.
+Preserve the full approved responsive V6 experience. Keep speech and mascot central during real online conversation. Return useful short answers promptly. Use separate action confirmation and payment surfaces. Preserve private and offline continuity.
 
 Use the original approved art and native components. Render current personal context and task outcomes dynamically. Keep examples and demonstration text out of the production conversation.
 

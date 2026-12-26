@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Across an app switch, keep the active voice and corrected meaning. Cancel stale audio and captions on interruption. Do not repeat an online check on floating return. Keep account details and review text private.
+Carry the same answer, correction and voice into the floating companion. Do not resend the turn on an app switch. Retire expired playback and captions together. Keep sensitive payment and permission details on the protected surface.
 
 Keep the same personality, scoped memories and task in the full app and the floating companion. Preserve continuity through app changes and offer an accessible return when an overlay is unavailable.
 

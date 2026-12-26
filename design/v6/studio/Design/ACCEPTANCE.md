@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Compare the accepted reply, actual spoken phrase and caption timing for a name, a causal explanation and a corrected constraint. Keep review text invisible. Stop obsolete audio and mouth cues on interruption while local gaze remains responsive.
+Compare heard words and captions for short replies and natural Hinglish corrections. Verify interruption, expiry and floating return without stale speech. Keep permission and action states independent from conversational acceptance. Require actual evidence for completion.
 
 Verify one 3D character from welcome to home, responsive gaze in both surfaces, speech-synchronized motion and interruption. Include small screens, large text and reduced motion.
 

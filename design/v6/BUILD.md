@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Revision 190 includes optional answer review and distinct caption and range timings. Rebuild both editions after source changes and verify signatures, permissions, bundle parity and absence of credentials. Attach live service and listener evidence separately.
+Revision 195 includes speech expiry and reminder recovery. Rebuild both editions after replacing the reviewer. Check signatures, permission separation, source parity, bundled offline assets and absence of secrets. Verify live model access and actual audible speech separately.
 
 Exercise the shipped native assets, animation, voice engine and loaded model together. Record actual device playback and PC-off operation independently from emulator signing and package checks.
 

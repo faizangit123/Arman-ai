@@ -15,8 +15,13 @@ import * as policy from '../adaptive.ts';
 import * as qualification from '../qualification.ts';
 import * as audio from '../audioEvidence.ts';
 
+const frozen=process.env.ARMAN_FROZEN_190==='1';
+const directory=process.env.ARMAN_AUDIT_DIR;
+if(frozen&&(!/^D:[\\/]AV7-build[\\/]tmp[\\/]route150-[\w-]+[\\/]revision190[\\/](four|2507)$/i.test(directory)||
+    process.env.OLLAMA_NO_CLOUD!=='1'))throw Error('Isolated D-drive snapshot required');
+const frozenSource=name=>readFileSync(directory+'/../'+name+'.ts','utf8');
 function compile(name){
-  const source=readFileSync(new URL('../'+name+'.ts',import.meta.url),'utf8');
+  const source=frozen?frozenSource(name):readFileSync(new URL('../'+name+'.ts',import.meta.url),'utf8');
   return ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
 }
 const delivery=compile('intelligence/androidOnline'),review=compile('onDevice');
@@ -65,7 +70,9 @@ export const session=(mode=free.automaticMode,storage=new Map(),listenerReviews=
         if(p.n_predict===26)return {text:JSON.stringify({ready:true})};
         const input=JSON.parse(p.messages[1].content);
         assert.ok(!('binding' in input));
-        return {text:JSON.stringify({reference:"isolated control",verdict:simulate(input)})};
+        const decision=simulate(input);
+        return {text:JSON.stringify({fact:'isolated control',expected:0,stated:0,
+          relation:decision==='accepted'?'equivalent':decision})};
       },
       stopCompletion:async()=>{},release:async()=>{},tokenize:async()=>({tokens:[1]}),
     })};
@@ -75,6 +82,7 @@ export const session=(mode=free.automaticMode,storage=new Map(),listenerReviews=
     runInNewContext(code,{exports:api,require:name=>ports[name]??{},clearTimeout,setTimeout:(fn,ms)=>setTimeout(fn,ms).unref(),AbortController,performance,Date});
     return api;
   }
+  if(frozen)ports['./freeOnline']=module(compile('intelligence/freeOnline'));
   ports['../onDevice']=module(review);
   const bridge=module(delivery);
   const ask=(text='Why does warm air rise?',language='en',signal=new AbortController().signal,previous)=>
@@ -84,8 +92,8 @@ export const session=(mode=free.automaticMode,storage=new Map(),listenerReviews=
   function reply(id,answer,delivery='normal',model='synthetic/unit'){
     const content=JSON.stringify(typeof answer==='string'?{answer,kind:'conversation'}:answer);
     const frame=delta=>'data: '+JSON.stringify({model,id:'turn',...delta})+'\n\n';
-    const data=frame({choices:[{index:0,delta:{content},finish_reason:'stop'}]})+
-      frame({choices:[],usage:{cost:model===routes.gemma?undefined:0,prompt_tokens:65,completion_tokens:23}})+'data: [DONE]\n\n';
+    const data=frame({choices:[{index:0,delta:delivery==='empty'?{}:{content},finish_reason:delivery==='truncated'?'length':'stop'}]})+
+      frame({choices:[],usage:{cost:delivery==='cost'?1:model===routes.gemma?undefined:0,prompt_tokens:65,completion_tokens:23}})+'data: [DONE]\n\n';
     write('stale-'+id,'unexpected');
     write(id,data.slice(0,50),0);
     const finish=()=>write(id,data.slice(50),delivery==='duplicate'?0:1);

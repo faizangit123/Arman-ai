@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Compare short and long multilingual speech against actual playback on the approved rig. Check the gap between a caption and the first spoken range, then interrupt during floating return. Keep simulated timing separate from heard words.
+Compare a short online reply and natural Hinglish correction in the full app and floating view. Check voice, mouth cues and captions together. Distinguish real playback from simulated events and verify that expired corrections cannot animate an old turn.
 
 Test the ribbon, idle movement, touch gaze, expressive speaking and floating transition with real generated audio. Keep animation reusable across unfamiliar phrases and task domains.
 

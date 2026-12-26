@@ -5,12 +5,14 @@ export type Usage={cost?:0;input?:number;output?:number};
 export const reviewGrantKey='inference.public.review.v1';
 export type ReviewRequest={messages:{role:'user'|'system';content:string}[];n_predict:number;
   response_format:{type:"json_schema";json_schema:{strict:true;schema:Record<string,unknown>}}};
-export type ReviewPort=(task:ReviewRequest,ms:number)=>Promise<string|undefined>;
+export type CheckStop='cost'|'truncated'|'missing'|'deadline'|'unavailable'|'incomplete';
+export type ReviewPort=(task:ReviewRequest,ms:number)=>Promise<string|{stop:CheckStop}|undefined>;
 export type Proposal={order?:number[];usage:Usage;kind:'conversation'|'advice'|'plan';answer:string;model:string};
 export type RouteState='consent'|'sending'|'received'|'declined'|'offline'|'quota'|'credentials'|'cost'|'unavailable'|'rejected'|'cancelled'|'local'|'online';
-export type OnlineInput={startedAt?:number;text:string;previous?:string;task?:import('./routes').Task;language:Language;privateContext:boolean;signal:AbortSignal;current:()=>boolean;progress?:(state:RouteState)=>void};
+export type OnlineInput={disputed?:()=>void;startedAt?:number;text:string;previous?:string;task?:import('./routes').Task;language:Language;privateContext:boolean;signal:AbortSignal;current:()=>boolean;progress?:(state:RouteState)=>void};
 export type Provider={
   firstContent?:()=>void;
+  stoppedAt?:(stage:'output cutoff'|'cost'|'missing content')=>void;
   planSize?:number;
   workersModel?:string;
   approvedContext?:string;
@@ -31,20 +33,22 @@ export function shareable(text:string){
     !/@|:\/\/|\bwww\.|\bsk-|(?:\p{N}[\s()+.-]*){5}|[a-z0-9_-]{28}/iu.test(normalized);
 }
 function payload(text:string,language:Language,workersModel?:string,previous?:string,planSize?:number){
-  const style=language==='hi'?'सीधे, सहज बोलचाल की हिन्दी में समझाएँ।':
-    language==='mixed'?'Speak to the listener in colloquial Hindi written with the English alphabet, mixing in everyday English terms. Use Roman script throughout. Hindi grammar, never an English translation or Devanagari.':
+  const style=language==='hi'?'सहज बोलचाल की हिन्दी में सीधे जवाब दें। वजह पूछी गई हो तो उसका कारण स्पष्ट करें।':
+    language==='mixed'?'Speak conversational Hinglish entirely in Latin script. Use Hindi grammar and everyday English terms.':
     'Speak natural conversational English.';
   const user=previous?JSON.stringify({previousPublicQuestion:previous,currentQuestion:text}):text;
   const base={
-    model:'openrouter/free',stream:true,stream_options:{include_usage:true},max_tokens:384,
+    // Latin-script speech should finish well before the voice deadline.
+    // A runaway decode is never publishable, even with valid partial text.
+    model:'openrouter/free',stream:true,stream_options:{include_usage:true},max_tokens:language==='mixed'?176:384,
     provider:{max_price:{prompt:0,completion:0,request:0},data_collection:'deny',zdr:true,require_parameters:true,allow_fallbacks:false},
     messages:[
       {role:'system',content:[
         style,
-        'Start with the answer, never the question. A name or a value with its unit can stand alone. Explain one accurate causal link in plain language. For advice give a practical step within the stated limits and explain its benefit. Stop once the request is answered. No extra statistics or repetition.',
-        previous?'Apply the new detail to the previous question. Retain other constraints. Resolve pronouns without repeating either question.':'',
-        'Use JSON with kind (conversation or advice) and answer. No restatement, headings or markdown. If unsafe or requiring private data, live information, memory, actions or tools, use kind local and empty answer.',
-        language==='mixed'?'Use one or two short sentences. Keep technical concepts in English, joined naturally in everyday spoken Hindi written in Latin script.':'',
+        'Return only JSON with kind and answer. Use conversation for facts, explanations, comparisons and dialogue. Use advice only when recommending an action. Use local and an empty answer for unsafe or private requests or those requiring live data, memory, tools or actions.',
+        'Give just the requested name or value for a short factual question. For explanations link the actual cause to the effect. For advice respect every restriction, including materials that cannot be used. Explain the benefit. Preserve names and units. No restatement, headings or invented details.',
+        previous?'Update only the changed part of the previous question. Resolve pronouns. Keep all unaffected details and exclusions.':'',
+        language==='mixed'?'Seedha jawaab do, sawaal dobara mat likho. Ek ya do sentences mein dost ki tarah samjhao. Roman letters only.':'',
       ].join(' ')},
       {role:'user',content:user},
     ],
@@ -90,7 +94,7 @@ function parse(body?:string,workersModel?:string,planSize?:number,checking=false
   // Never pass provider self-assessments to the reviewer. Old transports
   // can still attach a binding but only the actual reply is evidence.
   if(checking){
-    if(!p||typeof p.verdict!=='string'||m.content.length>1600)return;
+    if(!p||typeof p!=='object'||Array.isArray(p)||m.content.length>1600)return;
     return {kind:'conversation',answer:m.content,model:value.model,usage:value.usage.cost===0?{cost:0}:{}};
   }
   if(!p||Object.keys(p).some(k=>!['kind','answer','binding'].includes(k))||
@@ -133,6 +137,7 @@ export function responseStream(workersModel?:string,planSize?:number,firstConten
       }
       if(!part.choices.length)continue;
       const c=part.choices[0],delta=c.delta;
+      if(c.finish_reason==='length')throw Error('Output cutoff');
       if(c.index!==0||c.error||!delta||delta.refusal||delta.tool_calls?.length||delta.function_call||
           delta.role&&delta.role!=='assistant'||c.finish_reason&&c.finish_reason!=='stop'||
           stopped&&(delta.content||c.finish_reason))throw Error('Invalid generation');
@@ -152,7 +157,7 @@ export function responseStream(workersModel?:string,planSize?:number,firstConten
 // An explicitly permitted classification is a fresh context on the
 // original service only. It can yield a decision, never deliverable prose.
 export async function checkOnline(task:ReviewRequest,provider:Pick<Provider,'complete'|'workersModel'>,
-    signal:AbortSignal,ms:number){
+    signal:AbortSignal,ms:number,stopped?:(why:CheckStop)=>void){
   if(signal.aborted||ms<300||!Number.isFinite(ms)||task.messages.length!==2||
      task.messages[1].content.length>1400||task.n_predict>136)return;
   const worker=provider.workersModel;
@@ -168,15 +173,26 @@ export async function checkOnline(task:ReviewRequest,provider:Pick<Provider,'com
   let stop!:()=>void;
   const cancelled=new Promise<undefined>(resolve=>{stop=()=>{child.abort();resolve(undefined);};});
   signal.addEventListener('abort',stop,{once:true});
-  const timer=setTimeout(stop,Math.min(3200,ms));
+  let received=false;
+  const timer=setTimeout(()=>{stopped?.('deadline');stop();},Math.min(3200,ms));
   try{
-    const stream=responseStream(worker,undefined,undefined,true);
+    const stream=responseStream(worker,undefined,()=>{received=true;},true);
     const result=await Promise.race([cancelled,provider.complete(body,child.signal,chunk=>{
       if(child.signal.aborted)return;
-      try{stream.push(chunk);}catch{stop();}
+      try{stream.push(chunk);}catch(error){
+        const reason=error instanceof Error?error.message:'';
+        stopped?.(reason==='Output cutoff'?'truncated':reason==='Unverified cost'?'cost':'incomplete');
+        stop();
+      }
     })]);
-    if(!child.signal.aborted&&result?.code===200)return stream.finish();
-  }catch{return;}
+    if(!child.signal.aborted&&result?.code===200){
+      if(!received){stopped?.('missing');return;}
+      const parsed=stream.finish();
+      if(!parsed)stopped?.(received?'incomplete':'missing');
+      return parsed;
+    }
+    if(!child.signal.aborted)stopped?.(result?.code===402?'cost':'unavailable');
+  }catch{stopped?.('incomplete');return;}
   finally{clearTimeout(timer);signal.removeEventListener('abort',stop);stop();}
 }
 // One bounded attempt. Every failure returns control to the original
@@ -199,13 +215,19 @@ export async function proposeOnline(input:OnlineInput,provider:Provider,timeout=
     if(!allowed||child.signal.aborted){provider.status('declined');return;}
     provider.status('sending');
     timer=setTimeout(retire,timeout);
-    const stream=responseStream(provider.workersModel,provider.planSize,provider.firstContent);
+    let received=false;
+    const stream=responseStream(provider.workersModel,provider.planSize,()=>{
+      received=true;provider.firstContent?.();
+    });
     let streaming=false,invalid:'cost'|'rejected'|undefined;
     const consume=(chunk:string)=>{
       if(!active()||child.signal.aborted)return;
       streaming=true;
       try{stream.push(chunk);}catch(error){
-        invalid=error instanceof Error&&error.message==='Unverified cost'?'cost':'rejected';
+        const reason=error instanceof Error?error.message:'';
+        invalid=reason==='Unverified cost'?'cost':'rejected';
+        if(invalid==='cost')provider.stoppedAt?.('cost');
+        else if(reason==='Output cutoff')provider.stoppedAt?.('output cutoff');
         retire();
       }
     };
@@ -218,6 +240,7 @@ export async function proposeOnline(input:OnlineInput,provider:Provider,timeout=
       provider.status(code===429?'quota':code===402?'cost':code===401||code===403?'credentials':code===0?'offline':'unavailable');
       return;
     }
+    if(streaming&&!received)provider.stoppedAt?.('missing content');
     let draft:Proposal|undefined;
     try{draft=streaming?stream.finish():provider.workersModel?undefined:parse(body,undefined,provider.planSize);}
     catch{provider.status('rejected');return;}

@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Make real online answers feel like a conversation in the person’s preferred language. Keep the mascot available for corrections while the phone handles model choice. Show additional sharing choices clearly. Preserve voice control and private offline use.
+Deliver the complete V6 companion on a phone without the PC. Let the person speak naturally to a stronger multilingual assistant, interrupt it and correct details. Preserve useful speech. Keep real actions verifiable and final payment in the person’s hands.
 
 A speaker can move from an informal question to several verified outcomes while the same animated companion listens and responds. Preserve voice-first access, a responsive V6 composition and optional touch or typing.
 

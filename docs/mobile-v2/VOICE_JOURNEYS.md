@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Begin with an unfamiliar spoken question. Change one detail in Hinglish and check that the answer keeps the other constraints. Try a short name and a causal explanation. Interrupt during floating return. Revoke review access and confirm subsequent drafts stay local for review. Keep unrelated reminder drafts intact.
+Ask a new question, change one detail in Hinglish, then interrupt and return from another app. Check the actual answer, caption and first useful words. Try a separate action after a correction. Verify its permission and receipt, preserve other drafts and stop before payment. Use simulated transactions only.
 
 Start with an overwhelmed speaker, ask about unfinished work and use available calendar evidence. Follow with a corrected plan after a digression. Then support concurrent document and travel work without losing conversational context.
 

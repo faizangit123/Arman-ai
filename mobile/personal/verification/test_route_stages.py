@@ -1,6 +1,6 @@
 import unittest
 from verification.route_review import service_stages
-from verification.route_report import comparison, binding_summary, supplied_summary
+from verification.route_report import comparison, binding_summary, supplied_summary, paired_turns
 
 
 class Stages(unittest.TestCase):
@@ -9,6 +9,23 @@ class Stages(unittest.TestCase):
                             access='authorized', cost='free-eligible', listener='unobserved',
                             request=9, firstContent=300, parsed=340, accepted=710, caption=830,
                             playback=980, heard=None, stop='none')
+
+    def test_independent_check_receipt_and_cutoff_never_inherit_answer_cost(self):
+        separate = dict(self.attempt, checkPath='same service', checkRequest=400,
+                        checkReturned=705, checkCost='unknown', cost='reported-zero')
+        local = dict(separate, checkPath='phone', checkRequest=None)
+        failed = dict(separate, checkReturned=None, accepted=None, caption=None, playback=None,
+                      stop='output cutoff')
+        report, = service_stages([separate, local, failed, dict(failed, stop='missing content')])
+        self.assertEqual(report['checks']['same service']['cost'], {'unknown': 3})
+        self.assertEqual(report['checks']['same service']['returned'], 1)
+        self.assertEqual(report['checks']['phone']['attempts'], 1)
+        self.assertEqual(report['stages']['accepted'], 2)
+        for bad in [dict(local, checkRequest=413), dict(separate, checkReturned=390),
+                    dict(separate, checkReturned=711), dict(failed, checkCost='reported-zero'),
+                    dict(separate, stop='output cutoff'), dict(local, checkCost='free-eligible')]:
+            with self.assertRaises(ValueError):
+                service_stages([bad])
 
     def test_callback_is_not_a_listener_or_a_reported_cost(self):
         report, = service_stages([self.attempt, dict(self.attempt, listener='heard', heard=1020)])
@@ -36,6 +53,13 @@ class Stages(unittest.TestCase):
         self.assertEqual(first['stop'], {'access': 1})
         self.assertEqual(second['stages']['parsed'], 1)
         self.assertEqual(second['stages']['accepted'], 0)
+
+    def test_cutoff_missing_and_late_are_distinct_from_negative_judgements(self):
+        reasons = ['truncated', 'missing', 'deadline', 'incomplete', 'contradicted']
+        rows = [dict(self.attempt, stop=reason, accepted=None, caption=None, playback=None) for reason in reasons]
+        report, = service_stages(rows)
+        self.assertEqual(report['stop'], dict.fromkeys(reasons, 1))
+        self.assertEqual(report['stages']['accepted'], 0)
 
     def test_relevance_stops_are_not_caption_or_playback_observations(self):
         reasons = ['off-topic', 'partial', 'contradicted', 'incoherent', 'wrong-language', 'uncertain']
@@ -86,6 +110,54 @@ class Stages(unittest.TestCase):
         for invalid in (rows[:-1], rows + rows[:1], [dict(rows[0], returned=False), *rows[1:]]):
             with self.assertRaises(ValueError):
                 supplied_summary(invalid)
+
+    def test_matched_returns_preserve_unattempted_corrections_without_scoring_meaning(self):
+        a = dict(index=0, lang="mixed", follow=False, accepted=True, ms=777, stage="accepted",
+                 draft="redacted", delivered="redacted", reviewMs=1024)
+        b = dict(a, accepted=False, delivered=None, stage="uncertain")
+        left = [a, dict(a, follow=True), dict(b, index=1)]
+        right = [b, dict(a, index=1)]
+        comparison = paired_turns(left, right, {1})
+        self.assertEqual(comparison["regression_mixed_follow"]["controlOnly"], 1)
+        self.assertEqual(comparison["regression_mixed_first"]["lostReturn"], 1)
+        self.assertEqual(comparison["held_out_mixed_first"]["sameDraftChangedDecision"], 1)
+        self.assertNotIn("redacted", str(comparison))
+        self.assertNotIn("useful", str(comparison))
+        for group in [left[::2], [dict(b, lang="hi"), right[1]], right[:1]]:
+            with self.assertRaises(ValueError):
+                paired_turns(left, group, {1})
+
+    def test_comparison_separates_late_draft_from_late_review(self):
+        a = dict(index=8, lang="mixed", accepted=False, follow=False, stage="deadline",
+                 ms=9600, finish="length")
+        b = dict(a, ms=1600, finish="stop", draft="redacted", reviewMs=4700, reviewFinish="stop",
+                 freeBeforeMiB=2048, freeAfterMiB=1800)
+        totals = paired_turns([a], [b], {8})["held_out_mixed_first"]
+        self.assertEqual(totals["controlDraftDeadline"], 1)
+        self.assertEqual(totals["controlDraftCutoff"], 1)
+        self.assertEqual(totals["workingReviewDeadline"], 1)
+        self.assertEqual(totals["workingMinSampledHostFreeMiB"], 1800)
+        self.assertNotIn("controlMinSampledHostFreeMiB", totals)
+        with self.assertRaises(ValueError):
+            paired_turns([a], [dict(b, freeBeforeMiB=None)], {8})
+        self.assertEqual(totals["workingReturned"], 0)
+        self.assertNotIn("workingDraftDeadline", totals)
+
+    def test_paired_order_tracks_each_deadline_and_keeps_corrections_together(self):
+        a = dict(index=1, lang="mixed", accepted=True, follow=False, stage="accepted",
+                 ms=334, draft="synthetic", delivered="synthetic", position=0, block=0)
+        b = dict(a, index=2, position=1, block=1)
+        left = [a, dict(a, follow=True), b]
+        right = [dict(x, position=1-x["position"]) for x in left]
+        right[2].update(accepted=False, stage="deadline", delivered=None)
+        summary = paired_turns(left, right, set())["regression_mixed_first"]
+        self.assertEqual(summary["workingFirstDeadline"], 1)
+        self.assertEqual(summary["workingSecondDeadline"], 0)
+        for bad in [dict(right[1], position=0), dict(right[1], block=None)]:
+            with self.assertRaises(ValueError):
+                paired_turns(left, [right[0], bad, right[2]], set())
+        with self.assertRaises(ValueError):
+            paired_turns(left, left, set())
 
     def test_host_comparison_requires_pairs_and_tracks_regressions(self):
         good = dict(index=1, language='mixed', expected=True, before=True, accepted=False, stage='deadline')

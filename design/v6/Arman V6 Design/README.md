@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-In AI Engine distinguish one-time sharing, optional same-service review and phone-only operation. Show the public preview and additional free quota use before consent. Keep both choices accessible at large text sizes. Preserve the mascot and voice dock.
+In AI Engine show eligible services and separate optional review choices. Keep normal replies direct. Preserve the approved mascot, accessible voice dock and bilingual layout. Show the current action target and permission before execution and preserve a clear payment handoff.
 
 Keep the approved composition fluid from small phones to tablets and landscape. Test long bilingual replies, the keyboard, large type, permission sheets and reduced motion without obscuring the mascot or controls.
 

@@ -2,7 +2,7 @@
 
 ## Model selection after revision 120
 
-Use [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection) for [live conversation](INTELLIGENCE.md#live-online-intelligence). Compare stronger eligible candidates in [multilingual trials](INTELLIGENCE.md#multilingual-model-trials) by useful speech, accuracy and latency per language. Record the writer and reviewer separately. Keep model grades unset when identity or evidence is missing. Respect memory, heat, battery and offline limits.
+Use [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection) for [live online intelligence](INTELLIGENCE.md#live-online-intelligence). Implement stronger eligible models after [multilingual trials](INTELLIGENCE.md#multilingual-model-trials). Rank by useful speech, correction accuracy and latency by language. Track actual model identity and failures. Keep unknown quality unrated and retain a device-appropriate offline choice within memory, battery and heat limits.
 
 For ARCH-04 in the [shared intelligence architecture](INTELLIGENCE.md#shared-intelligence-architecture), use the integrated 136 handler and Qwen3 4B as controls. Compare a different multilingual instruction model family and a higher-capacity candidate from the catalogue where supported. Use native chat templates, verified official or authorized weights, documented quantization and matching test conditions. Verify licensing, free local use, integrity and runtime compatibility before adoption. Reuse completed diagnostics. An older failure under a different template or handler is evidence to investigate.
 

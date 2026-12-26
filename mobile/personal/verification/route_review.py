@@ -216,13 +216,14 @@ def service_stages(rows):
     fields = {'service', 'language', 'task', 'access', 'cost', 'listener', 'stop', *keys}
     review = {'method', 'safety', 'usefulness', 'wording', 'incomplete', 'off-topic',
               'partial', 'contradicted', 'incoherent', 'wrong-language', 'uncertain'}
-    failures = review | {'parameters', 'model', 'access', 'permission', 'transport', 'rate limit', 'cost', 'response format',
+    failures = review | {'output cutoff', 'missing content', 'missing', 'truncated', 'parameters', 'model', 'access', 'permission', 'transport', 'rate limit', 'cost', 'response format',
                 'incomplete stream', 'deadline', 'unavailable', 'interrupted', 'caption', 'audio', 'none'}
+    classification = {'checkPath', 'checkRequest', 'checkReturned', 'checkCost'}
     summary = {}
     if type(rows) is not list or not 0 < len(rows) <= 1800:
         raise ValueError
     for row in rows:
-        if type(row) is not dict or set(row) != fields:
+        if type(row) is not dict or set(row) not in (fields, fields | classification):
             raise ValueError
         service, language, task = row['service'], row['language'], row['task']
         if (service not in ('workers', 'openrouter') or language not in ('mixed', 'en', 'hi')
@@ -254,6 +255,7 @@ def service_stages(rows):
                 or seen & {'caption', 'playback', 'heard'} and 'accepted' not in seen
                 or ('heard' in seen) != (row['listener'] == 'heard')
                 or row['stop'] == 'none' and 'accepted' not in seen
+                or row['stop'] in {'missing content', 'output cutoff', 'missing', 'truncated', 'cost'} and 'accepted' in seen
                 or row['stop'] in review and
                     ('parsed' not in seen or 'accepted' in seen)
                 or row['cost'] == 'reported-zero' and 'request' not in seen):
@@ -261,6 +263,24 @@ def service_stages(rows):
         slot = summary.setdefault((service, language, task),
             dict(service=service, language=language, task=task, attempts=0,
                  stages=dict.fromkeys(keys, 0), cost={}, stop={}, listeners={}))
+        # Earlier observations have no check receipt. Never attribute
+        # the first request's reported cost to another call.
+        if 'checkPath' in row:
+            path, cost = row['checkPath'], row['checkCost']
+            sent, returned = row['checkRequest'], row['checkReturned']
+            if ('parsed' not in seen or path not in ('phone', 'same service') or
+                    cost not in ('unknown', 'free-eligible', 'reported-zero') or
+                    path == 'phone' and (sent is not None or cost != 'unknown') or
+                    path == 'same service' and (type(sent) is not int or not row['parsed'] <= sent <= 300000) or
+                    returned is not None and (type(returned) is not int or
+                        not (sent if sent is not None else row['parsed']) <= returned <= 300000) or
+                    cost == 'reported-zero' and returned is None or
+                    'accepted' in seen and (returned is None or returned > row['accepted'])):
+                raise ValueError
+            counts = slot.setdefault('checks', {}).setdefault(path, dict(attempts=0, returned=0, cost={}))
+            counts['attempts'] += 1
+            counts['returned'] += returned is not None
+            counts['cost'][cost] = counts['cost'].get(cost, 0) + 1
         slot['attempts'] += 1
         for k in seen:
             slot['stages'][k] += 1

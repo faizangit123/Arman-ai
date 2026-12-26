@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep SDKs, emulator state, model weights, temporary files, builds and redacted measurements on D. Separate revision 190 baseline runs from new candidates. Record model load, first useful words and review latency independently. Never commit credentials, personal data, caches, weights or signed builds.
+Keep SDKs, model weights, emulator state, builds and temporary data on D. Preserve revision 195 evidence separately from new multilingual model trials. Label live, local and simulated results. Keep all secrets, private data, caches, weights and signed packages out of the public branch.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Preserve the 108, 116, 120 and 136 source snapshots, completed model diagnostics, dependencies, builds, SDK, emulator and caches on D. Reuse verified files and keep weights, local reports and signed artifacts outside the public repository.
 

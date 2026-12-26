@@ -8,7 +8,8 @@ import type {Language,RouteState} from './intelligence/freeOnline';
 
 export type SpokenSample={route:RoutePlayback;text:string;language:Language;caption:(text:string,range:boolean)=>void};
 export type SampleAudio={blocked:boolean;muted:boolean;play:(sample:SpokenSample)=>Promise<void>};
-type Result={service:Service;message:string;caption?:string;range?:boolean;done?:boolean;
+type Observation={heard?:boolean;useful?:boolean;completed?:boolean;model?:string;acceptedMs?:number};
+type Result={service:Service;message:string;caption?:string;range?:boolean;done?:boolean;initial?:Observation;
   heard?:boolean;useful?:boolean;ticket?:SampleTicket;route?:ReturnType<typeof lastRoute>};
 const labels={en:'English',hi:'हिन्दी',mixed:'Hinglish'};
 const stage:Record<RouteState,string>={
@@ -49,7 +50,15 @@ export function ServiceCheck({audio,mode,saved}:{audio:SampleAudio;mode:string;s
     const job=new AbortController();
     owner.current=job;
     const current=()=>job===owner.current&&!job.signal.aborted&&AppState.currentState==='active';
-    const next:Result={service,message:'Checking free access'};
+    let expiry:ReturnType<typeof setTimeout>|undefined;
+    // Keep only the first turn's transient observations, never its
+    // answer or any permission to ask another question.
+    const initial=follow&&result?.ticket===follow?{
+      heard:result.heard,useful:result.useful,model:result.route?.model,
+      completed:result.route?.stages.completedMs!==undefined,
+      acceptedMs:result.route?.stages.attempts[0]?.acceptedMs,
+    }:undefined;
+    const next:Result={service,message:'Checking free access',initial};
     const update=(patch:Partial<Result>)=>{
       if(!current())return;
       Object.assign(next,patch);
@@ -57,6 +66,17 @@ export function ServiceCheck({audio,mode,saved}:{audio:SampleAudio;mode:string;s
     };
     update({});
     try{
+      if(follow){
+        // A correction inherits its original expiry even while the
+        // approval, transport or voice is pending. Never stop a successor.
+        expiry=setTimeout(()=>{
+          if(!current())return;
+          discardSample(follow);
+          update({ticket:undefined,caption:undefined,range:false,done:true,message:'Correction expired · start a new check'});
+          owner.current=null;
+          job.abort();
+        },Math.max(0,follow.expires-Date.now()));
+      }
       const reply=await checkService(service,language,job.signal,current,state=>update({message:stage[state],route:lastRoute()}),follow);
       if(!current())return;
       if(!reply?.current()){
@@ -72,12 +92,23 @@ export function ServiceCheck({audio,mode,saved}:{audio:SampleAudio;mode:string;s
       await audio.play({route:reply.playback,language,text:reply.answer,caption:(caption,range)=>{
         if(reply.playback.current())update({caption,range:next.range||range,message:'Playing'});
       }});
-      if(!current()||!reply.current())return;
+      if(!current())return;
+      if(!reply.current()){
+        discardSample(reply.ticket);
+        update({ticket:undefined,caption:undefined,range:false,message:'Playback interrupted or expired'});
+        return;
+      }
       const completed=next.route?.stages.completedMs!==undefined;
       if(!completed)discardSample(reply.ticket);
       update({ticket:completed?reply.ticket:undefined,caption:reply.answer,message:completed?'Playback callback complete':'Accepted · playback interrupted or unavailable'});
-    }catch{update({message:'Check stopped · unavailable'});}
+    }catch{
+      if(current()){
+        discardSample(ticketRef.current);
+        update({ticket:undefined,caption:undefined,range:false,message:'Check stopped · unavailable'});
+      }
+    }
     finally{
+      clearTimeout(expiry);
       if(current())update({done:true});
       if(owner.current===job)owner.current=null;
     }
@@ -108,22 +139,31 @@ export function ServiceCheck({audio,mode,saved}:{audio:SampleAudio;mode:string;s
       <Text style={tint}>Open Automatic · Free online AI above to set up a service and choose a sharing mode.</Text>}
     {!pending&&audio.blocked&&<Text style={tint}>Finish the active session or leave private mode before testing.</Text>}
     {pending&&<Action title="Stop test" onPress={stop}/>}
+    {result?.initial&&<>
+      <Text style={title}>Original sample · {result.initial.model??'Model unconfirmed'}</Text>
+      <Text style={tint}>Accepted +{result.initial.acceptedMs??'—'} ms · {result.initial.completed?'Playback callback complete':'No completed playback'}
+        {'\n'}Useful · {result.initial.useful===undefined?'Unrated':result.initial.useful?'Yes':'No'} · Heard · {result.initial.heard===undefined?'Unreported':result.initial.heard?'Yes':'No'}</Text>
+      <Text style={title}>Correction · {publicCorrections[result.service][language]}</Text>
+    </>}
     {result&&<>
       <Text style={title} accessibilityLiveRegion="polite">{titles[result.service]} · {result.message}</Text>
       {!!result.caption&&<Text selectable style={title}>{result.caption}</Text>}
       {attempt&&<Text style={tint}>{result.route?.model??'Model unconfirmed'} · {result.route?.usage?.cost===0?'Reported $0':'Cost not reported'}
         {'\n'}First content +{attempt.contentMs??'—'} ms · Parsed +{attempt.parsedMs??'—'} ms · Accepted +{attempt.acceptedMs??'—'} ms
-        {'\n'}Review · {attempt.review??'—'}{attempt.failure?' · '+attempt.failure:''}
+        {'\n'}Review · {attempt.reviewPath==='phone'?'On phone':attempt.reviewPath==='same service'?'Same service':'Not started'} · {attempt.review??'—'}{attempt.failure?' · '+attempt.failure:''}
         {'\n'}Caption +{stages?.captionMs??'—'} ms · First spoken range +{stages?.rangeMs??'—'} ms
         {'\n'}Playback +{stages?.playbackMs??'—'} ms · End +{stages?.completedMs??'—'} ms · {result.range?'Caption range observed':'No caption range confirmed'}</Text>}
+      {attempt?.reviewPath==='same service'&&attempt.reviewModel&&
+        <Text style={tint}>{attempt.reviewModel===result.route?.model?'Same reported model for answer and review.':'Separate review request.'} This does not confirm the answer with an independent source.</Text>}
       {attempt?.reviewRequestMs!==undefined&&<Text style={tint}>Separate check · {attempt.reviewModel??'Model unconfirmed'} · {attempt.reviewCost===0?'Reported $0':'Cost not reported'} · HTTP {attempt.reviewHttp??'—'}</Text>}
       {result.done&&result.caption&&<>
         <Text style={tint}>Your observations stay on this screen. They do not change model ranking.</Text>
-        {(['useful','heard'] as const).map(key=><View key={key} style={{gap:4}}>
+        {stages?.playbackMs===undefined&&<Text style={tint}>No playback start was observed. You can rate the text separately.</Text>}
+        {(['useful','heard'] as const).filter(key=>key!=='heard'||stages?.playbackMs!==undefined).map(key=><View key={key} style={{gap:4}}>
           <Text style={title}>{key==='heard'?'Did you hear the full answer as shown?':'Was the answer useful and correct?'}</Text>
           <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{[true,false].map(value=>
             <Action key={String(value)} title={value?'Yes':'No'} primary={result[key]===value}
-              onPress={()=>setResult({...result,[key]:value})}/>)}</View>
+              onPress={()=>setResult(old=>old===result?{...old,[key]:value}:old)}/>)}</View>
         </View>)}
       </>}
       {result.done&&result.caption&&ticket&&ticket.expires>Date.now()&&<>

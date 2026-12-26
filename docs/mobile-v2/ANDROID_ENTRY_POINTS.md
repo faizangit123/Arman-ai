@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Apply the same answer checks across voice, typing, settings and floating requests. Respect phone-only review. A test correction keeps its provider and language, expires after three minutes and never imports chat history. Clear the previous caption and ignore late checks when the user interrupts.
+Use the same ordinary reply policy from voice, keyboard, AI Engine and floating requests. Preserve phone-only review choices. A sample correction stays with its service for up to three minutes. Cancel obsolete playback and captions. Verify each action again at the Android boundary after a handoff.
 
 Share one scoped turn and task state across microphone, keyboard, notification, app and floating return. Preserve the original meaning when Android changes focus. Recheck permission and recover a denied microphone or overlay gracefully.
 

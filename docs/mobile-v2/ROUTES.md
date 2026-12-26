@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Check grants and free eligibility before dispatch. Distinguish the original request, an optional same-service review, an incomplete check and the delivered reply. Keep diagnostics out of narration. Do not switch providers or repeat an action to resolve a disputed answer.
+Route eligible turns by proven multilingual quality. Distinguish model access, response completion, optional review and playback. A weak classifier must not discard ordinary speech solely on a low score. Keep permission, payment and action routes separate. Block stale results and avoid automatic resubmission after interruption.
 
 Use one model-led interpretation for ordinary speech, memory, live research and work. Keep read-only personal context separate from external operations. Route a task change to its existing owner and preserve other active tasks.
 

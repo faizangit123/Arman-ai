@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use [live online intelligence](INTELLIGENCE.md#live-online-intelligence) on eligible turns. Start with one authorized free service, verify a public correction and then an ordinary voice question. Repeat independently on the other service. Select stronger models using measured multilingual quality. Keep the extra review optional. Preserve private processing, offline operation and dated evidence for changing facts.
+Start [live online intelligence](INTELLIGENCE.md#live-online-intelligence) with the first authorized free Android service. Verify normal speech and a correction after the sample. Compare substantially stronger multilingual candidates. Keep remote review optional. Preserve privacy, offline fallback and explicit control of sharing. Require current source evidence for changing facts.
 
 The phone should reach public services directly with the PC off. Keep personal recall local. Treat live retrieval, hosted language inference and external actions as separate decisions. Preserve useful local work during outages and mark stale results clearly.
 
