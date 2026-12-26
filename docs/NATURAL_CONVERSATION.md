@@ -1,6 +1,6 @@
 # Natural conversation and implied requests
 
-Use [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection) for [live online conversation](INTELLIGENCE.md#live-online-intelligence). Compare [stronger multilingual candidates](INTELLIGENCE.md#multilingual-model-trials). Replace the mandatory reviewer on ordinary speech. Keep concise correct answers and natural paraphrases. Ask for a reason, change one detail in Roman Hinglish and listen for the corrected explanation. Check facts and constraints without hardcoded wording. Keep safety and action approval independent.
+Use [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection) to prove [live Llama 3.3 70B](INTELLIGENCE.md#live-online-intelligence). For unfamiliar or changing facts, [check public sources automatically](WEB_RESEARCH.md#automatic-public-research) under existing permission before speaking. Preserve verified meaning in everyday Roman Hinglish. Judge causal accuracy, register, corrections and actual pronunciation separately. Reject invented explanations and unrequested English switches without suppressing good short answers. Keep expected responses out of production prompts.
 
 ## Voice-first execution
 

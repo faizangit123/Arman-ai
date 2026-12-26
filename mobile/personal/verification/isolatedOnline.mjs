@@ -7,6 +7,7 @@ import ts from 'typescript';
 import * as routes from '../intelligence/routes.ts';
 import * as free from '../intelligence/freeOnline.ts';
 import * as rules from '../semanticReply.ts';
+import * as publicEvidence from '../intelligence/publicEvidence.ts';
 import * as checks from '../meaningCheck.ts';
 import * as conversation from '../conversationEvidence.ts';
 import * as contract from '../conversationPlan.ts';
@@ -30,7 +31,7 @@ export function bound(focus,answer,subject,register='en',override={}){
   return {kind:'conversation',answer,binding:{focus,subject,property:'cause',resolved:'cause',asked:'cause',support:answer,
     about:subject,addressed:'cause',register,verdict:'complete',...override}};
 }
-export const session=(mode=free.automaticMode,storage=new Map(),listenerReviews=[],simulate)=>{
+export const session=(mode=free.automaticMode,storage=new Map(),listenerReviews=[],simulate,control)=>{
   storage.set('inference.mode',mode);
   storage.set(free.keySlot,['sk','or','x'.repeat(32)].join('-'));
   const activity={currentState:'active',addEventListener:()=>({remove(){}})};
@@ -47,7 +48,7 @@ export const session=(mode=free.automaticMode,storage=new Map(),listenerReviews=
     },
   };
   const ports={
-    './reviewed':{listenerReviews},'./routes':routes,'./freeOnline':free,'./conversationEvidence':conversation,'./meaningCheck':checks,
+    './reviewed':{listenerReviews},'./routes':routes,'./freeOnline':free,'./intelligence/publicEvidence':publicEvidence,'./conversationEvidence':conversation,'./meaningCheck':checks,
     './audioEvidence':audio,'./qualification':qualification,'./semanticReply':rules,'./understanding':meaning,
     './adaptive':policy,'./conversationPlan':contract,
     'expo-secure-store':{getItemAsync:async k=>storage.get(k)??null,setItemAsync:async(k,v)=>storage.set(k,v)},
@@ -83,8 +84,9 @@ export const session=(mode=free.automaticMode,storage=new Map(),listenerReviews=
     return api;
   }
   if(frozen)ports['./freeOnline']=module(compile('intelligence/freeOnline'));
-  ports['../onDevice']=module(review);
-  const bridge=module(delivery);
+  if(control)ports['./freeOnline']=module(control.free);
+  ports['../onDevice']=module(control?.review??review);
+  const bridge=module(control?.bridge??delivery);
   const ask=(text='Why does warm air rise?',language='en',signal=new AbortController().signal,previous)=>
     bridge.onlineConversation({text,language,signal,previous,privateContext:false,current:()=>true,
       progress:s=>status.push(s)}).then(v=>{if(v?.current())seen.push(v.answer);return v;});
@@ -93,7 +95,7 @@ export const session=(mode=free.automaticMode,storage=new Map(),listenerReviews=
     const content=JSON.stringify(typeof answer==='string'?{answer,kind:'conversation'}:answer);
     const frame=delta=>'data: '+JSON.stringify({model,id:'turn',...delta})+'\n\n';
     const data=frame({choices:[{index:0,delta:delivery==='empty'?{}:{content},finish_reason:delivery==='truncated'?'length':'stop'}]})+
-      frame({choices:[],usage:{cost:delivery==='cost'?1:model===routes.gemma?undefined:0,prompt_tokens:65,completion_tokens:23}})+'data: [DONE]\n\n';
+      frame({choices:[],usage:{cost:delivery==='cost'?1:routes.workerModels.includes(model)?undefined:0,prompt_tokens:65,completion_tokens:23}})+'data: [DONE]\n\n';
     write('stale-'+id,'unexpected');
     write(id,data.slice(0,50),0);
     const finish=()=>write(id,data.slice(50),delivery==='duplicate'?0:1);

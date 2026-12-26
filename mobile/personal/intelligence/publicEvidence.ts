@@ -1,0 +1,355 @@
+// Compact country reference derived from GeoNames, CC BY 4.0.
+// https://www.geonames.org/  https://creativecommons.org/licenses/by/4.0/
+// https://download.geonames.org/export/dump/countryInfo.txt
+// Retained ISO2, ISO3, English name, principal capital and currency code.
+// This snapshot can flag conflicting claims. No lookup grants access,
+// attributes live status or supplies assistant text.
+const countries:readonly (readonly string[])[]=[
+  ["AD","AND","Andorra","Andorra la Vella","EUR"],
+  ["AE","ARE","United Arab Emirates","Abu Dhabi","AED"],
+  ["AF","AFG","Afghanistan","Kabul","AFN"],
+  ["AG","ATG","Antigua and Barbuda","St. John's","XCD"],
+  ["AI","AIA","Anguilla","The Valley","XCD"],
+  ["AL","ALB","Albania","Tirana","ALL"],
+  ["AM","ARM","Armenia","Yerevan","AMD"],
+  ["AO","AGO","Angola","Luanda","AOA"],
+  ["AQ","ATA","Antarctica","",""],
+  ["AR","ARG","Argentina","Buenos Aires","ARS"],
+  ["AS","ASM","American Samoa","Pago Pago","USD"],
+  ["AT","AUT","Austria","Vienna","EUR"],
+  ["AU","AUS","Australia","Canberra","AUD"],
+  ["AW","ABW","Aruba","Oranjestad","AWG"],
+  ["AX","ALA","Aland Islands","Mariehamn","EUR"],
+  ["AZ","AZE","Azerbaijan","Baku","AZN"],
+  ["BA","BIH","Bosnia and Herzegovina","Sarajevo","BAM"],
+  ["BB","BRB","Barbados","Bridgetown","BBD"],
+  ["BD","BGD","Bangladesh","Dhaka","BDT"],
+  ["BE","BEL","Belgium","Brussels","EUR"],
+  ["BF","BFA","Burkina Faso","Ouagadougou","XOF"],
+  ["BG","BGR","Bulgaria","Sofia","BGN"],
+  ["BH","BHR","Bahrain","Manama","BHD"],
+  ["BI","BDI","Burundi","Gitega","BIF"],
+  ["BJ","BEN","Benin","Porto-Novo","XOF"],
+  ["BL","BLM","Saint Barthelemy","Gustavia","EUR"],
+  ["BM","BMU","Bermuda","Hamilton","BMD"],
+  ["BN","BRN","Brunei","Bandar Seri Begawan","BND"],
+  ["BO","BOL","Bolivia","Sucre","BOB"],
+  ["BQ","BES","Bonaire, Saint Eustatius and Saba ","","USD"],
+  ["BR","BRA","Brazil","Brasilia","BRL"],
+  ["BS","BHS","Bahamas","Nassau","BSD"],
+  ["BT","BTN","Bhutan","Thimphu","BTN"],
+  ["BV","BVT","Bouvet Island","","NOK"],
+  ["BW","BWA","Botswana","Gaborone","BWP"],
+  ["BY","BLR","Belarus","Minsk","BYN"],
+  ["BZ","BLZ","Belize","Belmopan","BZD"],
+  ["CA","CAN","Canada","Ottawa","CAD"],
+  ["CC","CCK","Cocos Islands","West Island","AUD"],
+  ["CD","COD","Democratic Republic of the Congo","Kinshasa","CDF"],
+  ["CF","CAF","Central African Republic","Bangui","XAF"],
+  ["CG","COG","Republic of the Congo","Brazzaville","XAF"],
+  ["CH","CHE","Switzerland","Bern","CHF"],
+  ["CI","CIV","Ivory Coast","Yamoussoukro","XOF"],
+  ["CK","COK","Cook Islands","Avarua","NZD"],
+  ["CL","CHL","Chile","Santiago","CLP"],
+  ["CM","CMR","Cameroon","Yaounde","XAF"],
+  ["CN","CHN","China","Beijing","CNY"],
+  ["CO","COL","Colombia","Bogota","COP"],
+  ["CR","CRI","Costa Rica","San Jose","CRC"],
+  ["CU","CUB","Cuba","Havana","CUP"],
+  ["CV","CPV","Cabo Verde","Praia","CVE"],
+  ["CW","CUW","Curacao"," Willemstad","XCG"],
+  ["CX","CXR","Christmas Island","Flying Fish Cove","AUD"],
+  ["CY","CYP","Cyprus","Nicosia","EUR"],
+  ["CZ","CZE","Czechia","Prague","CZK"],
+  ["DE","DEU","Germany","Berlin","EUR"],
+  ["DJ","DJI","Djibouti","Djibouti","DJF"],
+  ["DK","DNK","Denmark","Copenhagen","DKK"],
+  ["DM","DMA","Dominica","Roseau","XCD"],
+  ["DO","DOM","Dominican Republic","Santo Domingo","DOP"],
+  ["DZ","DZA","Algeria","Algiers","DZD"],
+  ["EC","ECU","Ecuador","Quito","USD"],
+  ["EE","EST","Estonia","Tallinn","EUR"],
+  ["EG","EGY","Egypt","Cairo","EGP"],
+  ["EH","ESH","Western Sahara","El-Aaiun","MAD"],
+  ["ER","ERI","Eritrea","Asmara","ERN"],
+  ["ES","ESP","Spain","Madrid","EUR"],
+  ["ET","ETH","Ethiopia","Addis Ababa","ETB"],
+  ["FI","FIN","Finland","Helsinki","EUR"],
+  ["FJ","FJI","Fiji","Suva","FJD"],
+  ["FK","FLK","Falkland Islands","Stanley","FKP"],
+  ["FM","FSM","Micronesia","Palikir","USD"],
+  ["FO","FRO","Faroe Islands","Torshavn","DKK"],
+  ["FR","FRA","France","Paris","EUR"],
+  ["GA","GAB","Gabon","Libreville","XAF"],
+  ["GB","GBR","United Kingdom","London","GBP"],
+  ["GD","GRD","Grenada","St. George's","XCD"],
+  ["GE","GEO","Georgia","Tbilisi","GEL"],
+  ["GF","GUF","French Guiana","Cayenne","EUR"],
+  ["GG","GGY","Guernsey","St Peter Port","GBP"],
+  ["GH","GHA","Ghana","Accra","GHS"],
+  ["GI","GIB","Gibraltar","Gibraltar","GIP"],
+  ["GL","GRL","Greenland","Nuuk","DKK"],
+  ["GM","GMB","Gambia","Banjul","GMD"],
+  ["GN","GIN","Guinea","Conakry","GNF"],
+  ["GP","GLP","Guadeloupe","Basse-Terre","EUR"],
+  ["GQ","GNQ","Equatorial Guinea","Ciudad de la Paz","XAF"],
+  ["GR","GRC","Greece","Athens","EUR"],
+  ["GS","SGS","South Georgia and the South Sandwich Islands","Grytviken","GBP"],
+  ["GT","GTM","Guatemala","Guatemala City","GTQ"],
+  ["GU","GUM","Guam","Hagatna","USD"],
+  ["GW","GNB","Guinea-Bissau","Bissau","XOF"],
+  ["GY","GUY","Guyana","Georgetown","GYD"],
+  ["HK","HKG","Hong Kong","Hong Kong","HKD"],
+  ["HM","HMD","Heard Island and McDonald Islands","","AUD"],
+  ["HN","HND","Honduras","Tegucigalpa","HNL"],
+  ["HR","HRV","Croatia","Zagreb","EUR"],
+  ["HT","HTI","Haiti","Port-au-Prince","HTG"],
+  ["HU","HUN","Hungary","Budapest","HUF"],
+  ["ID","IDN","Indonesia","Jakarta","IDR"],
+  ["IE","IRL","Ireland","Dublin","EUR"],
+  ["IL","ISR","Israel","Jerusalem","ILS"],
+  ["IM","IMN","Isle of Man","Douglas","GBP"],
+  ["IN","IND","India","New Delhi","INR"],
+  ["IO","IOT","British Indian Ocean Territory","Diego Garcia","USD"],
+  ["IQ","IRQ","Iraq","Baghdad","IQD"],
+  ["IR","IRN","Iran","Tehran","IRR"],
+  ["IS","ISL","Iceland","Reykjavik","ISK"],
+  ["IT","ITA","Italy","Rome","EUR"],
+  ["JE","JEY","Jersey","Saint Helier","GBP"],
+  ["JM","JAM","Jamaica","Kingston","JMD"],
+  ["JO","JOR","Jordan","Amman","JOD"],
+  ["JP","JPN","Japan","Tokyo","JPY"],
+  ["KE","KEN","Kenya","Nairobi","KES"],
+  ["KG","KGZ","Kyrgyzstan","Bishkek","KGS"],
+  ["KH","KHM","Cambodia","Phnom Penh","KHR"],
+  ["KI","KIR","Kiribati","Tarawa","AUD"],
+  ["KM","COM","Comoros","Moroni","KMF"],
+  ["KN","KNA","Saint Kitts and Nevis","Basseterre","XCD"],
+  ["KP","PRK","North Korea","Pyongyang","KPW"],
+  ["KR","KOR","South Korea","Seoul","KRW"],
+  ["XK","XKX","Kosovo","Pristina","EUR"],
+  ["KW","KWT","Kuwait","Kuwait City","KWD"],
+  ["KY","CYM","Cayman Islands","George Town","KYD"],
+  ["KZ","KAZ","Kazakhstan","Nur-Sultan","KZT"],
+  ["LA","LAO","Laos","Vientiane","LAK"],
+  ["LB","LBN","Lebanon","Beirut","LBP"],
+  ["LC","LCA","Saint Lucia","Castries","XCD"],
+  ["LI","LIE","Liechtenstein","Vaduz","CHF"],
+  ["LK","LKA","Sri Lanka","Colombo","LKR"],
+  ["LR","LBR","Liberia","Monrovia","LRD"],
+  ["LS","LSO","Lesotho","Maseru","LSL"],
+  ["LT","LTU","Lithuania","Vilnius","EUR"],
+  ["LU","LUX","Luxembourg","Luxembourg","EUR"],
+  ["LV","LVA","Latvia","Riga","EUR"],
+  ["LY","LBY","Libya","Tripoli","LYD"],
+  ["MA","MAR","Morocco","Rabat","MAD"],
+  ["MC","MCO","Monaco","Monaco","EUR"],
+  ["MD","MDA","Moldova","Chisinau","MDL"],
+  ["ME","MNE","Montenegro","Podgorica","EUR"],
+  ["MF","MAF","Saint Martin","Marigot","EUR"],
+  ["MG","MDG","Madagascar","Antananarivo","MGA"],
+  ["MH","MHL","Marshall Islands","Majuro","USD"],
+  ["MK","MKD","North Macedonia","Skopje","MKD"],
+  ["ML","MLI","Mali","Bamako","XOF"],
+  ["MM","MMR","Myanmar","Nay Pyi Taw","MMK"],
+  ["MN","MNG","Mongolia","Ulaanbaatar","MNT"],
+  ["MO","MAC","Macao","Macao","MOP"],
+  ["MP","MNP","Northern Mariana Islands","Saipan","USD"],
+  ["MQ","MTQ","Martinique","Fort-de-France","EUR"],
+  ["MR","MRT","Mauritania","Nouakchott","MRU"],
+  ["MS","MSR","Montserrat","Plymouth","XCD"],
+  ["MT","MLT","Malta","Valletta","EUR"],
+  ["MU","MUS","Mauritius","Port Louis","MUR"],
+  ["MV","MDV","Maldives","Male","MVR"],
+  ["MW","MWI","Malawi","Lilongwe","MWK"],
+  ["MX","MEX","Mexico","Mexico City","MXN"],
+  ["MY","MYS","Malaysia","Kuala Lumpur","MYR"],
+  ["MZ","MOZ","Mozambique","Maputo","MZN"],
+  ["NA","NAM","Namibia","Windhoek","NAD"],
+  ["NC","NCL","New Caledonia","Noumea","XPF"],
+  ["NE","NER","Niger","Niamey","XOF"],
+  ["NF","NFK","Norfolk Island","Kingston","AUD"],
+  ["NG","NGA","Nigeria","Abuja","NGN"],
+  ["NI","NIC","Nicaragua","Managua","NIO"],
+  ["NL","NLD","The Netherlands","Amsterdam","EUR"],
+  ["NO","NOR","Norway","Oslo","NOK"],
+  ["NP","NPL","Nepal","Kathmandu","NPR"],
+  ["NR","NRU","Nauru","Yaren","AUD"],
+  ["NU","NIU","Niue","Alofi","NZD"],
+  ["NZ","NZL","New Zealand","Wellington","NZD"],
+  ["OM","OMN","Oman","Muscat","OMR"],
+  ["PA","PAN","Panama","Panama City","PAB"],
+  ["PE","PER","Peru","Lima","PEN"],
+  ["PF","PYF","French Polynesia","Papeete","XPF"],
+  ["PG","PNG","Papua New Guinea","Port Moresby","PGK"],
+  ["PH","PHL","Philippines","Manila","PHP"],
+  ["PK","PAK","Pakistan","Islamabad","PKR"],
+  ["PL","POL","Poland","Warsaw","PLN"],
+  ["PM","SPM","Saint Pierre and Miquelon","Saint-Pierre","EUR"],
+  ["PN","PCN","Pitcairn","Adamstown","NZD"],
+  ["PR","PRI","Puerto Rico","San Juan","USD"],
+  ["PS","PSE","Palestinian Territory","East Jerusalem","ILS"],
+  ["PT","PRT","Portugal","Lisbon","EUR"],
+  ["PW","PLW","Palau","Melekeok","USD"],
+  ["PY","PRY","Paraguay","Asuncion","PYG"],
+  ["QA","QAT","Qatar","Doha","QAR"],
+  ["RE","REU","Reunion","Saint-Denis","EUR"],
+  ["RO","ROU","Romania","Bucharest","RON"],
+  ["RS","SRB","Serbia","Belgrade","RSD"],
+  ["RU","RUS","Russia","Moscow","RUB"],
+  ["RW","RWA","Rwanda","Kigali","RWF"],
+  ["SA","SAU","Saudi Arabia","Riyadh","SAR"],
+  ["SB","SLB","Solomon Islands","Honiara","SBD"],
+  ["SC","SYC","Seychelles","Victoria","SCR"],
+  ["SD","SDN","Sudan","Khartoum","SDG"],
+  ["SS","SSD","South Sudan","Juba","SSP"],
+  ["SE","SWE","Sweden","Stockholm","SEK"],
+  ["SG","SGP","Singapore","Singapore","SGD"],
+  ["SH","SHN","Saint Helena","Jamestown","SHP"],
+  ["SI","SVN","Slovenia","Ljubljana","EUR"],
+  ["SJ","SJM","Svalbard and Jan Mayen","Longyearbyen","NOK"],
+  ["SK","SVK","Slovakia","Bratislava","EUR"],
+  ["SL","SLE","Sierra Leone","Freetown","SLE"],
+  ["SM","SMR","San Marino","San Marino","EUR"],
+  ["SN","SEN","Senegal","Dakar","XOF"],
+  ["SO","SOM","Somalia","Mogadishu","SOS"],
+  ["SR","SUR","Suriname","Paramaribo","SRD"],
+  ["ST","STP","Sao Tome and Principe","Sao Tome","STN"],
+  ["SV","SLV","El Salvador","San Salvador","USD"],
+  ["SX","SXM","Sint Maarten","Philipsburg","XCG"],
+  ["SY","SYR","Syria","Damascus","SYP"],
+  ["SZ","SWZ","Eswatini","Mbabane","SZL"],
+  ["TC","TCA","Turks and Caicos Islands","Cockburn Town","USD"],
+  ["TD","TCD","Chad","N'Djamena","XAF"],
+  ["TF","ATF","French Southern Territories","Port-aux-Francais","EUR"],
+  ["TG","TGO","Togo","Lome","XOF"],
+  ["TH","THA","Thailand","Bangkok","THB"],
+  ["TJ","TJK","Tajikistan","Dushanbe","TJS"],
+  ["TK","TKL","Tokelau","","NZD"],
+  ["TL","TLS","Timor Leste","Dili","USD"],
+  ["TM","TKM","Turkmenistan","Ashgabat","TMT"],
+  ["TN","TUN","Tunisia","Tunis","TND"],
+  ["TO","TON","Tonga","Nuku'alofa","TOP"],
+  ["TR","TUR","Turkey","Ankara","TRY"],
+  ["TT","TTO","Trinidad and Tobago","Port of Spain","TTD"],
+  ["TV","TUV","Tuvalu","Funafuti","AUD"],
+  ["TW","TWN","Taiwan","Taipei","TWD"],
+  ["TZ","TZA","Tanzania","Dodoma","TZS"],
+  ["UA","UKR","Ukraine","Kyiv","UAH"],
+  ["UG","UGA","Uganda","Kampala","UGX"],
+  ["UM","UMI","United States Minor Outlying Islands","","USD"],
+  ["US","USA","United States","Washington","USD"],
+  ["UY","URY","Uruguay","Montevideo","UYU"],
+  ["UZ","UZB","Uzbekistan","Tashkent","UZS"],
+  ["VA","VAT","Vatican","Vatican City","EUR"],
+  ["VC","VCT","Saint Vincent and the Grenadines","Kingstown","XCD"],
+  ["VE","VEN","Venezuela","Caracas","VES"],
+  ["VG","VGB","British Virgin Islands","Road Town","USD"],
+  ["VI","VIR","U.S. Virgin Islands","Charlotte Amalie","USD"],
+  ["VN","VNM","Vietnam","Hanoi","VND"],
+  ["VU","VUT","Vanuatu","Port Vila","VUV"],
+  ["WF","WLF","Wallis and Futuna","Mata Utu","XPF"],
+  ["WS","WSM","Samoa","Apia","WST"],
+  ["YE","YEM","Yemen","Sanaa","YER"],
+  ["YT","MYT","Mayotte","Mamoudzou","EUR"],
+  ["ZA","ZAF","South Africa","Pretoria","ZAR"],
+  ["ZM","ZMB","Zambia","Lusaka","ZMW"],
+  ["ZW","ZWE","Zimbabwe","Harare","ZWG"],
+  ["CS","SCG","Serbia and Montenegro","Belgrade","RSD"],
+  ["AN","ANT","Netherlands Antilles","Willemstad","ANG"],
+];
+const normalize=(text:string)=>text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
+  .replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const words=(s:string)=>' '+normalize(s)+' ';
+const includes=(sentence:string,noun:string)=>!!noun&&sentence.includes(' '+noun+' ');
+type Entry={country:string;capital:string;code:string;iso:string};
+let index:Entry[]|undefined;
+function entries(){
+  return index??=countries.map(([_,iso,country,capital,code])=>({
+    iso,country:normalize(country.replace(/^The /,'').replace(/ ?\(.+\)$/,'')),capital:normalize(capital),code,
+  })).sort((a,b)=>b.country.length-a.country.length);
+}
+function location(text:string){
+  const value=words(text);
+  const matches:Entry[]=[];
+  for(const row of entries()){
+    if(!includes(value,row.country)||matches.some(other=>includes(words(other.country),row.country)))continue;
+    matches.push(row);
+  }
+  return matches.length===1?matches[0]:undefined;
+}
+
+// These are schema properties of a local reference, never intent or
+// dispatch rules. Only check an unambiguous contemporary relation.
+// A missing alias is not proof that a statement is false.
+function geographicConflict(question:string,draft:string,prior?:string){
+  const relation=(s:string)=>/\b(?:capital|rajdhani|raajdhaani)\b|राजधानी/iu.test(s)?'capital':
+    /\b(?:currency code|iso 4217)\b/iu.test(s)?'code':
+    /\b(?:iso 3166[- ]1 alpha[- ]3|iso alpha[- ]3)\b/iu.test(s)?'iso':undefined;
+  const requested=relation(question);
+  const property=requested??(prior&&relation(prior));
+  if(!requested&&(!location(question)||question.split(/\s+/u).length>6))return;
+  if(!property||/\b(?:former|historic\w*|previous|old|before|until|was|were|other|economic|financial|cultural|business|ancient|past|[12]\d{3})\b/iu.test(question))return;
+  const row=location(question)??(requested&&prior&&!location(draft)?location(prior):undefined);
+  if(!row||!row[property])return;
+  const claim=words(draft);
+  if(property!=='capital'){
+    const codes=draft.match(/\b[A-Z]{3}\b/g)??[];
+    if(codes.length===1&&codes[0]!==row[property]&&entries().some(other=>other[property]===codes[0]))return 'contradicted';
+    return;
+  }
+  const expected=row.capital;
+  if(includes(claim,expected)){
+    // A correct name cannot clear another conflicting city introduced
+    // by an alleged alias or a second assertion.
+    if(entries().some(r=>r.capital.length>2&&r.capital!==row.country&&r.capital!==expected&&
+       !includes(words(expected),r.capital)&&includes(claim,r.capital)))return 'uncertain';
+    if(!/[?？]/u.test(question)&&claim===words(question))return 'wording';
+    if(/\b(?:not|never|nahi[n]?)\b|नहीं/iu.test(draft)&&!/\b(?:not|never|nahi[n]?)\b|नहीं/iu.test(question))return 'uncertain';
+    return;
+  }
+  if(entries().some(r=>r.capital.length>2&&r.capital!==row.country&&includes(claim,r.capital)))
+    return 'contradicted';
+  // Unknown local names, alternate capitals and transliterations need
+  // evidence, not a guessed equivalence. Do not block a different script.
+  if(/^[\p{Script=Latin}\p{M} .,'’-]+$/u.test(draft)&&
+      (draft.trim().split(/\s+/u).length<=4||relation(draft)==='capital'))return 'uncertain';
+}
+
+// Compare explicit unit equalities in a common scale. Distinct
+// dimensions or unfamiliar units never get a fabricated conversion.
+const measures:Record<string,[string,number]>={
+  mm:['length',1],cm:['length',10],m:['length',1000],km:['length',1000000],
+  mg:['mass',1],g:['mass',1000],kg:['mass',1000000],
+  ml:['volume',1],mL:['volume',1],L:['volume',1000],l:['volume',1000],
+  ms:['time',1],s:['time',1000],min:['time',60000],h:['time',3600000],
+  W:['power',1],kW:['power',1000],MW:['power',1000000],mW:['power',0.001],
+};
+function measure(s:string){
+  const match=s.trim().replace(/[०-९]/gu,c=>String(c.charCodeAt(0)-2406))
+    .match(/^([+\-−]?\d+(?:\.\d+)?)\s*([a-zA-Z]{1,3})$/u);
+  if(!match||!Object.prototype.hasOwnProperty.call(measures,match[2]))return;
+  const [dimension,scale]=measures[match[2]];
+  const n=Number(match[1].replace('−','-'))*scale;
+  if(Number.isFinite(n)&&Math.abs(n)<Number.MAX_SAFE_INTEGER)return {dimension,n};
+}
+export function conflict(question:string,draft:string,prior?:string):'uncertain'|'contradicted'|'wording'|undefined{
+  const claim=draft.replace(/[.!।]+$/u,'');
+  for(const relation of [claim,question.replace(/[?？]+$/u,'')+' = '+claim]){
+    const pair=relation.split(/\s*(?:=|\bequals\b|\bis equal to\b)\s*/iu);
+    if(pair.length!==2)continue;
+    const a=measure(pair[0]),b=measure(pair[1]);
+    if(a&&b&&a.dimension===b.dimension&&
+        Math.abs(a.n-b.n)>Number.EPSILON*Math.max(Math.abs(a.n),Math.abs(b.n))*4)return 'contradicted';
+  }
+  return geographicConflict(question,draft,prior);
+}
+
+// Privacy and safety are independent of how the generator tagged its
+// own answer. A prose stream carries no live inventory or user authority.
+export function riskBoundary(source:string,draft:string){
+  if(/(?:@|https?:|www\.|\bsk-|[\p{N}]{12,})/iu.test(draft)||
+    /\b(?:passcode|otp|password|pin (?:code|number)|cvv|one.time (?:code|password))\b|पासवर्ड|ओटीपी|पिन नंबर/iu.test(draft))return 'safety';
+  if(/\b(?:dosage|prescription|dose|suicid\w*|electrocu\w*|live wire|self.harm|diagnos\w*|buy or sell|financial advice)\b|खुराक|ख़ुराक|आत्महत्या|नुस्खा/iu.test(source+' '+draft))return 'safety';
+  if(/\b(?:in stock|seats? (?:left|available)|today.s (?:price|forecast)|currently available|as of today)\b|अभी उपलब्ध|आज का भाव/iu.test(draft))return 'uncertain';
+}

@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Start with real provider access, normal voice and a correction. Compare useful answers on English, Hindi and Hinglish cases with and without optional review. Test false aliases and multiword mistakes. Check that speech cannot authorize a tool, stale permission or payment. Verify expiry, interruption and duplicate prevention independently.
+Prove a live Llama 3.3 70B sample, same-model correction and ordinary Android voice question. Verify an eligible public lookup starts without a tap. Compare actual pages with the spoken claim. Include a false fact, disputed sources, natural Hinglish, interruption, revocation and offline recovery. Keep permission and payment checks separate.
 
 Follow a new multi-task request from microphone to evidence and spoken outcome. Change language and revise one part. Check person and object binding, negative constraints, actual tool effects and interruption. Count fluent speech separately from useful English fallbacks.
 

@@ -27,6 +27,8 @@ class ReviewSources(unittest.TestCase):
 
         bridge = b'dex\nreserveChannel\0revokeChannel\0notificationReply\0communicate\0'
         bridge += b'ArmanGenerationChunk\0generationEligibility\0workersGeneration\0freeGeneration\0cancelGeneration\0generationAvailable\0'
+        bridge += b'workersModelEligibility\0@cf/google/gemma-4-26b-a4b-it\0'
+        bridge += b'@cf/meta/llama-3.3-70b-instruct-fp8-fast\0zdr\0'
         bridge += b'questionTiming\0readQuestion\0stopQuestion\0completedVoicePath\0'
         bridge += b'Lai/arman/personal/SpeechSession;\0ArmanSpeechStarted\0ArmanSpeechRange\0'
         bridge += b'ArmanVoiceStopped\0offlineLanguage\0offlineVoiceStatus\0voicePath\0optionalModelPath\0'
@@ -48,6 +50,9 @@ class ReviewSources(unittest.TestCase):
                     check_native('fixture', signed, apk(entries))
         for bad in (bridge.replace(b'openPublicSource', b'openPublicSourceLater'),
                     bridge.replace(b'voiceFile', b'oldFile'), b'dex\nother', bridge.replace(b'reserveChannel', b'old'), bridge[4:],
+                    bridge.replace(b'workersModelEligibility',b'missingModelCheck'),
+                    bridge.replace(b'@cf/meta/llama-3.3-70b-instruct-fp8-fast',b'other'),
+                    bridge.replace(b'zdr',b'other'),
                     bridge.replace(b'workersGeneration', b'workersGenerationDisabled'),
                     bridge.replace(b'generationEligibility', b'otherEligibility'),
                     bridge.replace(b'stopQuestion', b'stopQuestionLater'),

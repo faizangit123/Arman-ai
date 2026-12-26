@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use the same ordinary reply policy from voice, keyboard, AI Engine and floating requests. Preserve phone-only review choices. A sample correction stays with its service for up to three minutes. Cancel obsolete playback and captions. Verify each action again at the Android boundary after a handoff.
+Use the same public research decision for speech, typing, chat and the floating companion. Keep settings samples isolated from ordinary web requests. Respect the active turn, grant and mode at dispatch and delivery. Clear stale captions on correction. Recheck every real action after a handoff.
 
 Share one scoped turn and task state across microphone, keyboard, notification, app and floating return. Preserve the original meaning when Android changes focus. Recheck permission and recover a denied microphone or overlay gracefully.
 

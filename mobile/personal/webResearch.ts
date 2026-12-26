@@ -41,6 +41,15 @@ export function changingTopic(text:string){
   return /\b(?:prices?|news|weather|forecasts?|stocks?|fares?|delays?|delayed|cancelled|canceled|closing|opening|available|flights?|trains?|tomorrow|yesterday|recently|recent|live|rates?|scores?|traffic|mausam|kal|today|latest|current|now|hours|open|close|availability|shipping|discounts?|offers?|stock|best|under|aaj|abhi|keemat|daam)\b|मौसम|कल|समाचार|ताज़|ट्रेन|उड़ान|कीमत|दाम|अभी|आज|उपलब्ध|छूट|किराया/iu.test(text);
 }
 
+// Preview exactly the subject that discovery will use. The caller
+// must check the same live, non-serializable grant again at dispatch.
+export function publicSourceQuery(question:string|undefined){
+  if(!question||!permitted(question))return;
+  const turn=webTurn(question);
+  if(turn?.kind!=='lookup'||!permitted(turn.query.terms))return;
+  return turn.query;
+}
+
 export function webTurn(input:string,last?:WebReport|null,checking=false):WebTurn|undefined{
   if(/(?:\b(?:hai|hain)|है|हैं)\s+(?:aur|और|and)\s+.{1,100}(?:\b(?:kya|kyun|kaise|kab|kaun)\b|क्या|कौन|कब|कैसे)/i.test(input))return;
   // Invalid groups must never fall back to sending the whole utterance to a provider.

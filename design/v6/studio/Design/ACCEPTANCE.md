@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Compare heard words and captions for short replies and natural Hinglish corrections. Verify interruption, expiry and floating return without stale speech. Keep permission and action states independent from conversational acceptance. Require actual evidence for completion.
+Compare each spoken claim with its attached evidence and the current question. Verify Hinglish pronunciation and caption timing after automatic search. Interrupt or revoke access to check that obsolete results never reach audio or motion. Confirm payment separately.
 
 Verify one 3D character from welcome to home, responsive gaze in both surfaces, speech-synchronized motion and interruption. Include small screens, large text and reduced motion.
 

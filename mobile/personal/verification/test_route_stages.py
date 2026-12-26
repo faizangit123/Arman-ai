@@ -27,6 +27,17 @@ class Stages(unittest.TestCase):
             with self.assertRaises(ValueError):
                 service_stages([bad])
 
+    def test_integrity_has_no_second_inference_or_cost(self):
+        local = dict(self.attempt, checkPath='integrity', checkRequest=None, checkReturned=None, checkCost='unknown')
+        negative = dict(local, accepted=None, caption=None, playback=None, stop='contradicted')
+        summary, = service_stages([local, negative])
+        self.assertEqual(summary['stages']['accepted'],1)
+        self.assertEqual(summary['checks']['integrity'],dict(attempts=2,returned=0,cost={'unknown':2}))
+        for patch in [dict(checkCost='reported-zero'),dict(checkCost='free-eligible'),
+                      dict(checkRequest=409),dict(checkReturned=500),dict(checkPath='phone')]:
+            with self.assertRaises(ValueError):
+                service_stages([dict(local,**patch)])
+
     def test_callback_is_not_a_listener_or_a_reported_cost(self):
         report, = service_stages([self.attempt, dict(self.attempt, listener='heard', heard=1020)])
         self.assertEqual(report['stages']['heard'], 1)

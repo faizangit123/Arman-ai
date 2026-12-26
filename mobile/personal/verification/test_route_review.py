@@ -1,5 +1,5 @@
 import unittest
-from verification.route_review import summarize, candidates, offline_pairs
+from verification.route_review import summarize, candidates, offline_pairs, worker_panels
 import time
 
 
@@ -105,3 +105,39 @@ class OfflinePairs(unittest.TestCase):
             rows[1].update(patch)
             with self.assertRaises(ValueError):
                 offline_pairs(rows)
+
+
+class WorkerPanelTests(unittest.TestCase):
+    def test_same_task_panels_require_blind_repeated_observations_and_count_losses(self):
+        rows = []
+        for r in fixture(12)[2::3]:
+            r.pop('route')
+            r.pop('order')
+            r['freeVerified'] = r.pop('zeroSpend')
+            r.update(blind=True, position=1+r['case']%2, round=1+(r['case']-1)//6)
+            rows.extend([r,dict(r,position=3-r['position'], model='@cf/meta/llama-3.3-70b-instruct-fp8-fast')])
+        for i in (0, 12):
+            rows[i].update(result='quota', live=False,meaning=False,fluent=False,firstSpeechMs=None)
+        baseline, candidate = worker_panels(rows)
+        self.assertEqual(baseline['comparison']['panel'],candidate['comparison']['panel'])
+        self.assertEqual(candidate['comparison']['deliveryWins'],2)
+        self.assertEqual(candidate['comparison']['heardBoth'],10)
+        self.assertEqual(candidate['comparison']['pairedQualityWins'],0)
+        self.assertEqual(candidate['comparison']['wins'],0)
+        # A real language gain must survive removal of the quota imbalance.
+        better = [dict(r) for r in rows]
+        for i in (2,14):
+            better[i].update(fluent=False)
+        trial = worker_panels(better)[1]['comparison']
+        self.assertEqual((trial['wins'],trial['pairedQualityWins']),(2,2))
+        better[5].update(meaning=False)
+        trial = worker_panels(better)[1]['comparison']
+        self.assertEqual((trial['deliveryWins'],trial['wins']),(2,1))
+        self.assertEqual(baseline['useful'],10)
+        self.assertEqual(candidate['evaluated'],12)
+        self.assertEqual(worker_panels(list(reversed(rows))),[baseline,candidate])
+        for patch in [dict(physical=False),dict(blind=False),dict(model='fake'),dict(unseen=False),
+                      dict(freeVerified=False),dict(source='synthetic'),dict(language='hi'),dict(round=2),
+                      dict(position=rows[0]['position']),dict(pcOff=False),dict(live=False),dict(note='private')]:
+            with self.assertRaises(ValueError):
+                worker_panels([rows[0],dict(rows[1],**patch),*rows[2:]])

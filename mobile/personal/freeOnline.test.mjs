@@ -114,3 +114,14 @@ test('a late, truncated, paid, malformed or executable response cannot become sp
   await Promise.resolve();
   assert.equal(states.at(-1),'unavailable');
 });
+
+test('short verification and payment material cannot enter a public request',()=>{
+  for(const q of ['OTP １２','Card CVV 123','UPI pin 9102','verification code १०२३',
+    'बैंक का पिन ९२३','ओटीपी ४१','Login code 12-34','What is a password?'])
+    assert.equal(shareable(q),false,q);
+  assert.equal(shareable('Why is a metal pin attracted to a magnet?'),true);
+  assert.equal(shareable('Code is 2134'),false);
+  assert.equal(shareable('3820 is my code'),false);
+  assert.equal(shareable('ISO 5000 with code 1554'),false);
+  assert.equal(shareable('What is the ISO 4217 currency code for Morocco?'),true);
+});

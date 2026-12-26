@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Review compact and large-text versions of short answers, mixed-language corrections and floating return. Test consent denial, stale controls, a payment handoff and a withheld unsafe claim. Confirm ordinary answers do not accumulate repetitive review prompts.
+Review automatic search, a manual recheck, source conflict and offline recovery at narrow widths and large text sizes. Confirm a natural Hinglish reply starts without a Play tap. Check cancellation, permission withdrawal and payment handoff without exposing private information.
 
 Review the entire approved matrix. Compare opening, welcome, voice dock and floating return on real layouts. Inspect duplicate art, missing mascot, clipped controls, playback timing, visible recovery and the evidence behind completion.
 

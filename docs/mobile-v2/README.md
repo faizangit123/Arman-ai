@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Deliver [real online conversation](../INTELLIGENCE.md#live-online-intelligence) across V6 entry points. Preserve a short answer from a stronger model, follow it with a natural Hinglish correction and verify what was heard. Continue all pending research, draft, document and floating journeys. Retain offline use without the PC.
+Trace [Llama 3.3 70B](../INTELLIGENCE.md#live-online-intelligence) and [automatic public research](../WEB_RESEARCH.md#automatic-public-research) through ordinary Android speech. Assess the actual returned model, evidence and words heard with the PC off. Preserve private tasks, offline recovery and all V6 journeys.
 
 Keep V6 as the approved Android experience. Carry the same voice-led conversation through supported device actions, evidence review and correction. Older route names do not authorize an older design.
 

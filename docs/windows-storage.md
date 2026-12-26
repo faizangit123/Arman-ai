@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep SDKs, model weights, emulator state, builds and temporary data on D. Preserve revision 195 evidence separately from new multilingual model trials. Label live, local and simulated results. Keep all secrets, private data, caches, weights and signed packages out of the public branch.
+Keep SDKs, models, emulator state, builds and redacted diagnostic results on D. Separate revision 198 evidence from later live Llama trials, simulated transport and source checks. Keep signed builds, weights, accounts, private transcripts, audio and credentials out of source control.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Preserve the 108, 116, 120 and 136 source snapshots, completed model diagnostics, dependencies, builds, SDK, emulator and caches on D. Reuse verified files and keep weights, local reports and signed artifacts outside the public repository.
 

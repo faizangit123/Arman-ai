@@ -86,6 +86,7 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
     // Only account eligibility is read, on the approved origin. Never
     // forward the response, key metadata or balance to JS or logging.
     private val gemma="@cf/google/gemma-4-26b-a4b-it"
+    private val workerModels=setOf(gemma,"@cf/meta/llama-3.3-70b-instruct-fp8-fast")
     private fun destination(service:String,account:String,key:String):String {
         if(service=="openrouter"){
             require(account.isEmpty() && key.matches(Regex("sk-or-[A-Za-z0-9_-]{24,240}")))
@@ -137,7 +138,7 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
     }
 
     private fun eligibility(id:String,key:String,ticket:Long,request:HttpsURLConnection,
-                            service:String,base:String,throttle:(Int)->Unit):Int {
+                            service:String,base:String,modelId:String,throttle:(Int)->Unit):Int {
         if(service=="openrouter"){
             // Some /key responses omit counters. Never synthesize a quota
             // from a tier or expose account data to the JS event stream.
@@ -153,6 +154,7 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
             }
             return if(status==200 && exhausted)429 else status
         }
+        if(modelId !in workerModels)return 424
         // No gateway or BYOK. Accept only a complete subscription
         // inventory with no paid, trial or unidentifiable products.
         val status=metadata(id,key,ticket,request,"$base/subscriptions",throttle){ envelope->
@@ -168,16 +170,26 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
                 }
         }
         if(status!=200)return status
-        return metadata(id,key,ticket,request,"$base/ai/models/$gemma",throttle,424){envelope->
+        return metadata(id,key,ticket,request,"$base/ai/models/$modelId",throttle,424){envelope->
             val model=envelope.getJSONObject("result")
             envelope.opt("success")==true && envelope.getJSONArray("errors").length()==0 &&
-                model.getString("model_id")==gemma && model.getString("modality")=="text-generation" &&
-                model.getInt("context_length")>=4096 && model.opt("catalog_only")==false
+                model.getString("model_id")==modelId && model.getString("modality")=="text-generation" &&
+                model.getInt("context_length")>=4096 && model.opt("catalog_only")==false && model.opt("zdr")==true
         }
     }
 
     @ReactMethod
     fun generationEligibility(id:String,service:String,account:String,key:String,promise:Promise){
+        probeEligibility(id,service,account,key,gemma,promise)
+    }
+
+    @ReactMethod
+    fun workersModelEligibility(id:String,account:String,key:String,modelId:String,promise:Promise){
+        if(modelId !in workerModels){promise.resolve(424);return}
+        probeEligibility(id,"workers",account,key,modelId,promise)
+    }
+
+    private fun probeEligibility(id:String,service:String,account:String,key:String,modelId:String,promise:Promise){
         val ticket=preparations.get()
         val base=runCatching{destination(service,account,key)}.getOrNull()
         if(base==null||!preparing(ticket)){promise.resolve(401);return}
@@ -186,7 +198,7 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
         Thread {
             try {
                 var retry=0
-                val code=eligibility(id,key,ticket,placeholder,service,base){retry=it}
+                val code=eligibility(id,key,ticket,placeholder,service,base,modelId){retry=it}
                 if(generationCalls[id]!==placeholder||!preparing(ticket))promise.resolve(0)
                 else if(retry==0)promise.resolve(code)
                 else promise.resolve(com.facebook.react.bridge.Arguments.createMap().apply{
@@ -215,14 +227,16 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
         val base=runCatching{destination(service,account,key)}.getOrNull()
         if(base==null){promise.reject("UNAVAILABLE","Invalid provider");return}
         val workers=service=="workers"
+        val requestedModel:String
         val conn=try {
             require(preparing(ticket) && body.length<=8192)
             val data=JSONObject(body)
+            requestedModel=data.getString("model")
             val common=setOf("model","messages","stream","stream_options","max_tokens")
             require(data.getInt("max_tokens") in 1..384 && data.getBoolean("stream") &&
                 data.getJSONObject("stream_options").getBoolean("include_usage"))
             if(workers){
-                require(data.getString("model")==gemma && data.keys().asSequence().all{it in common})
+                require(requestedModel in workerModels && data.keys().asSequence().all{it in common})
             }else{
                 val provider=data.getJSONObject("provider")
                 val cap=provider.getJSONObject("max_price")
@@ -248,7 +262,7 @@ class OnDeviceModule(private val context: ReactApplicationContext) : ReactContex
             fun live()=generationCalls[id]===conn && preparing(ticket)
             try {
                 var retry=0
-                val eligibility=eligibility(id,key,ticket,conn,service,base){retry=it}
+                val eligibility=eligibility(id,key,ticket,conn,service,base,requestedModel){retry=it}
                 check(live())
                 if(eligibility!=200){
                     promise.resolve(com.facebook.react.bridge.Arguments.createMap().apply{

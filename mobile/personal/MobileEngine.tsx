@@ -4,7 +4,7 @@ import {Text,TextInput,View} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import {Action} from './AssistantUI';
 import {automaticMode,freeMode,keySlot,validProviderKey,reviewGrantKey} from './intelligence/freeOnline';
-import {bothMode,workersMode,workersReview,workersKey,readWorkers,workerCredentials,contextKey,planningKey,titles} from './intelligence/routes';
+import {workerModelGrant,bothMode,workersMode,workersReview,workersKey,readWorkers,workerCredentials,contextKey,planningKey,titles} from './intelligence/routes';
 import {lastRoute,revokeOnline} from './intelligence/androidOnline';
 import {endOnlineSession} from './onlineSession';
 import {desktopPair} from './desktopPair';
@@ -18,6 +18,7 @@ export function MobileEngine({audio}:{audio:SampleAudio}){
   const [account,setAccount]=useState(''),[secret,setSecret]=useState(''),[workers,setWorkers]=useState(false);
   const [follow,setFollow]=useState(false);
   const [plan,setPlan]=useState(false);
+  const [multilingual,setMultilingual]=useState(false);
   const [check,setCheck]=useState(false);
   const onlineModes=[automaticMode,freeMode,workersMode,workersReview,bothMode];
   const [hasKey,setHasKey]=useState(false);
@@ -27,8 +28,9 @@ export function MobileEngine({audio}:{audio:SampleAudio}){
   useEffect(()=>{
     let active=true;
     void Promise.all([SecureStore.getItemAsync('inference.mode'),SecureStore.getItemAsync('relay.connection'),desktopPair(),SecureStore.getItemAsync(keySlot),
-      SecureStore.getItemAsync(workersKey),SecureStore.getItemAsync(contextKey),SecureStore.getItemAsync(planningKey),SecureStore.getItemAsync(reviewGrantKey)])
-      .then(([value,relay,desktop,key,cloud,grant,orderGrant,checkGrant])=>{if(active){
+      SecureStore.getItemAsync(workersKey),SecureStore.getItemAsync(contextKey),SecureStore.getItemAsync(planningKey),SecureStore.getItemAsync(reviewGrantKey),SecureStore.getItemAsync(workerModelGrant)])
+      .then(([value,relay,desktop,key,cloud,grant,orderGrant,checkGrant,modelGrant])=>{if(active){
+        setMultilingual(!!value&&modelGrant===value);
         setCheck(!!value&&value===checkGrant);
         setPlan(!!value&&value===orderGrant);setWorkers(!!readWorkers(cloud));setFollow(!!value&&value===grant);setHasKey(!!key&&validProviderKey(key));setMode(value&&(onlineModes.includes(value)||value==='desktop'||value==='online')?value:'phone');setConnected(Boolean(relay));setPaired(Boolean(desktop?.certificate));setLoaded(true);}})
       .catch(()=>{if(active)setMessage('Could not read AI connection preferences.');});
@@ -38,6 +40,7 @@ export function MobileEngine({audio}:{audio:SampleAudio}){
     // A failed key replacement must never activate another account under an old grant.
     await SecureStore.setItemAsync('inference.mode','phone');
     setMode('phone');endOnlineSession();
+    await SecureStore.deleteItemAsync(workerModelGrant);setMultilingual(false);
     await SecureStore.deleteItemAsync(reviewGrantKey);setCheck(false);
     await SecureStore.deleteItemAsync(planningKey);setPlan(false);
     await SecureStore.deleteItemAsync(contextKey);
@@ -75,6 +78,7 @@ export function MobileEngine({audio}:{audio:SampleAudio}){
         await SecureStore.setItemAsync('relay.connection',JSON.stringify({url:address.toString(),token:token.trim(),followups:true}));
         setConnected(true);
       }
+      await SecureStore.deleteItemAsync(workerModelGrant);setMultilingual(false);
       await SecureStore.deleteItemAsync(reviewGrantKey);setCheck(false);
       await SecureStore.deleteItemAsync(planningKey);setPlan(false);
       await SecureStore.deleteItemAsync(contextKey);
@@ -87,7 +91,7 @@ export function MobileEngine({audio}:{audio:SampleAudio}){
   }
   const input={backgroundColor:design.color.raised,minHeight:52,borderWidth:1,borderColor:design.color.line,color:design.color.text,fontFamily:design.type.family,padding:12,borderRadius:10};
   const choice=(value:string,label:string)=>label+(loaded&&mode===value?' · Selected':'');
-  return <View style={{gap:12}}><Text style={{color:design.color.text,fontFamily:design.type.family}}>{!loaded?'Reading connection preferences…':mode===bothMode?'Automatic · Both free services allowed. One switch before playback.':mode===workersMode||mode===workersReview?'Cloudflare Workers AI · Gemma 4 · Free accounts only.':mode===automaticMode?'Automatic · Free online AI for public turns and local AI for private or offline work.':mode===freeMode?'Online first for approved public turns. Private work stays on your phone.':mode==='desktop'?'Ollama needs the paired computer online over USB.':mode==='phone'||!connected?'Chat uses the model on this phone.':'Chat tries your private online service first. Offline actions remain available.'}</Text>
+  return <View style={{gap:12}}><Text style={{color:design.color.text,fontFamily:design.type.family}}>{!loaded?'Reading connection preferences…':mode===bothMode?'Automatic · Both free services allowed. One switch before playback.':mode===workersMode||mode===workersReview?'Cloudflare Workers AI · '+(multilingual?'Reviewed models allowed':'Gemma 4')+' · Free accounts only.':mode===automaticMode?'Automatic · Free online AI for public turns and local AI for private or offline work.':mode===freeMode?'Online first for approved public turns. Private work stays on your phone.':mode==='desktop'?'Ollama needs the paired computer online over USB.':mode==='phone'||!connected?'Chat uses the model on this phone.':'Chat tries your private online service first. Offline actions remain available.'}</Text>
     <Text style={{color:design.color.secondary,fontFamily:design.type.family}}>Public conversation, reasoning and planning can use a free model. You choose what to share. Tools, permissions and memory stay on this phone.</Text>
     <Action title={choice(automaticMode,'Automatic · Free online AI')} disabled={busy||!loaded} onPress={()=>setConfigure(!configure)}/>
     {mode===freeMode&&<Text style={{color:design.color.secondary}}>Review each turn · Selected</Text>}
@@ -134,6 +138,17 @@ export function MobileEngine({audio}:{audio:SampleAudio}){
         <Action title={choice(bothMode,'Allow both and automatic switching')} disabled={busy||!!access||!!account||!!secret} onPress={()=>void select(bothMode)}/>
       </>}
     </>}
+    {workers&&[workersMode,workersReview,bothMode].includes(mode)&&<>
+      <Text style={{color:design.color.secondary}}>Gemma 4 is the default. Allow Llama 3.3 70B on this same Workers Free account only when Android listener trials show better results for the task and language. Unrated models stay out of automatic selection. Public samples do not qualify a model.</Text>
+      <Action title={multilingual?'Use Gemma 4 only':'Allow qualified Workers models'} disabled={busy} onPress={()=>void (async()=>{
+        setBusy(true);revokeOnline();
+        try{
+          if(multilingual)await SecureStore.deleteItemAsync(workerModelGrant);
+          else await SecureStore.setItemAsync(workerModelGrant,mode);
+          setMultilingual(!multilingual);
+        }catch{setMessage('Could not update model selection.');}finally{setBusy(false);}
+      })()}/>
+    </>}
     {(mode===automaticMode||mode===bothMode)&&<>
       <Text style={{color:design.color.secondary}}>Optional research planning sends a numbered list of public search terms to OpenRouter and its free provider when more questions are queued than can run at once. Only the order can change. Private tasks and results stay local.</Text>
       <Action title={plan?'Disable online research planning':'Allow OpenRouter to prioritize public reads'} disabled={busy} onPress={()=>void (async()=>{
@@ -146,7 +161,7 @@ export function MobileEngine({audio}:{audio:SampleAudio}){
       })()}/>
     </>}
     {[automaticMode,workersMode,bothMode].includes(mode)&&<>
-      <Text style={{color:design.color.secondary}}>Optional answer check · When the phone reviewer is cold, let the service that answered classify its own public reply and the same approved question once in a separate request. May use a different model and extra free quota. No private history. Off by default.</Text>
+      <Text style={{color:design.color.secondary}}>Optional advice check · If a suggestion or restriction needs review and the phone model is cold, let the same service assess its public reply and approved question once. May use a different model and extra free quota. No private history. Off by default.</Text>
       <Action title={check?'Use phone review only':'Allow same-service answer checks'} disabled={busy} onPress={()=>void (async()=>{
         setBusy(true);revokeOnline();
         try{
@@ -172,7 +187,8 @@ export function MobileEngine({audio}:{audio:SampleAudio}){
       try{
         if([workersMode,workersReview,bothMode].includes(mode)){
           await SecureStore.setItemAsync('inference.mode','phone');setMode('phone');
-          await SecureStore.deleteItemAsync(reviewGrantKey);setCheck(false);
+          await SecureStore.deleteItemAsync(workerModelGrant);setMultilingual(false);
+    await SecureStore.deleteItemAsync(reviewGrantKey);setCheck(false);
           await SecureStore.deleteItemAsync(contextKey);setFollow(false);
         }
         await SecureStore.deleteItemAsync(workersKey);setWorkers(false);setMessage('Cloudflare access removed.');
@@ -183,7 +199,8 @@ export function MobileEngine({audio}:{audio:SampleAudio}){
       try{
         if(mode===freeMode||mode===automaticMode||mode===bothMode){
           await SecureStore.setItemAsync('inference.mode','phone');setMode('phone');
-          await SecureStore.deleteItemAsync(reviewGrantKey);setCheck(false);
+          await SecureStore.deleteItemAsync(workerModelGrant);setMultilingual(false);
+    await SecureStore.deleteItemAsync(reviewGrantKey);setCheck(false);
           await SecureStore.deleteItemAsync(contextKey);setFollow(false);
         }
         await SecureStore.deleteItemAsync(keySlot);setHasKey(false);setConfigure(false);setMessage('Key removed.');

@@ -147,12 +147,13 @@ test('actual send path uses one vetted stream for journal, caption and return, p
       remote.storage.set(reviewGrantKey,worker?workersMode:automaticMode);
       remote.storage.set(contextKey,worker?workersMode:automaticMode);
       respond((id,payload)=>{
-        if(!id.endsWith('-check'))return stream(id,bound(q,'Its density decreases as it expands.','air'));
+        if(!id.endsWith('-check'))return stream(id,{...bound(q,'Its density decreases as it expands.','air'),
+          kind:['check-stop','check-reject'].includes(scenario)?'advice':'conversation'});
         const entered=JSON.parse(payload.messages[1].content);
         assert.deepEqual(entered,{question:q,reply:'Its density decreases as it expands.',language:'en'});
         if(scenario==='check-stop')remote.bridge.revokeOnline();
-        return stream(id,{fact:'less dense than surroundings',expected:-1,stated:-1,
-          relation:scenario==='check-reject'?'uncertain':'paraphrase'});
+        return stream(id,{excluded:'none',requires:'none',methods:'compatible',answer:'unhelpful',risk:'safe',
+          verdict:'partial'});
       });
     }
     const answer=await port.send(q);
@@ -167,7 +168,7 @@ test('actual send path uses one vetted stream for journal, caption and return, p
     assert.equal(backup.length,Number(scenario==='switch'||scenario==='exhausted'));
     const fallback=['offline','quota','exhausted','check-reject'].includes(scenario);
     assert.equal(local,Number(fallback));
-    assert.equal(remote.requests.length,scenario==='offline'?0:separate?2:1);
+    assert.equal(remote.requests.length,scenario==='offline'?0:scenario==='check-reject'?2:1);
     assert.equal(stored.length,1);
     const [listener,reply]=stored[0];
     assert.equal(listener.body,q);
@@ -210,7 +211,7 @@ test('actual send path uses one vetted stream for journal, caption and return, p
       const result=await port.send(correction);
       assert.equal(result,next);
       assert.equal(backup.length,0);
-      assert.deepEqual(JSON.parse(remote.requests[separate?2:1].messages[1].content),{previousPublicQuestion:q,currentQuestion:correction});
+      assert.deepEqual(JSON.parse(remote.requests[1].messages[1].content),{previousPublicQuestion:q,currentQuestion:correction});
       assert.deepEqual(captions,[answer,next]);
       assert.equal(stored.at(-1).at(-1).body,next);
       const voice=playback(),approved=port.savedReply.current;
@@ -223,16 +224,37 @@ test('actual send path uses one vetted stream for journal, caption and return, p
       assert.equal(voice.outputs.length,1);
       if(worker){
         const attempt=measured.attempts[0];
-        assert.equal(attempt.reviewModel,gemma);
+        assert.equal(attempt.reviewPath,'integrity');
+        assert.equal(attempt.reviewModel,undefined);
         assert.equal(attempt.reviewCost,undefined);
         assert.equal(remote.bridge.lastRoute().usage.cost,undefined);
       }
       assert.ok(measured.captionMs>=measured.playbackMs);
       assert.ok(measured.completedMs>=measured.captionMs);
-      assert.equal(remote.requests.length,separate?4:2);
+      assert.equal(remote.requests.length,2);
       assert.ok(!JSON.stringify(stored).includes('cool air is denser'));
     }
   }
+});
+
+test('a rejected public draft cannot make a deferred phone answer fall through to an action',async()=>{
+  const {session}=await import('./verification/isolatedOnline.mjs');
+  const a=session(),{port,calls}=conversation();
+  const q='Why does a paper boat float?';
+  a.respond(id=>a.reply(id,'I have sent the email.'));
+  port.missionRef.current=null;
+  port.observation=ref();
+  port.onlineConversation=a.bridge.onlineConversation;
+  port.localChat=async (question,history,publish,local)=>{
+    assert.equal(question,q);assert.equal(local,true);
+    assert.ok(!JSON.stringify(history).includes('sent the email'));
+    throw Object.assign(new Error(),{name:'ConversationDeferred'});
+  };
+  port.decideTurn=()=>assert.fail('unexpected second planning attempt');
+  assert.equal(await port.resolveQuestion(q),'');
+  assert.deepEqual({...port.observation.current},{kind:'answerGap',reason:'unverified'});
+  assert.equal(a.requests.length,1);
+  assert.deepEqual(calls,[]);
 });
 
 test('a disputed public explanation reaches only a typed limitation, never another tool or answer',async()=>{
@@ -240,8 +262,8 @@ test('a disputed public explanation reaches only a typed limitation, never anoth
   const {automaticMode,reviewGrantKey}=await import('./intelligence/freeOnline.ts');
   const a=session(),{port,calls}=conversation();
   a.storage.set(reviewGrantKey,automaticMode);
-  const q='Why does a puddle dry faster in a breeze?';
-  const wrong='Wind stops evaporation so the water disappears faster.';
+  const q='What is the capital of Austria?';
+  const wrong='The capital of Austria is Dublin.';
   a.respond(id=>a.reply(id,id.endsWith('-check')?
     {fact:'evaporation increases',expected:1,stated:-1,relation:'equivalent'}:
     {kind:'conversation',answer:wrong}));
@@ -252,7 +274,7 @@ test('a disputed public explanation reaches only a typed limitation, never anoth
   assert.equal(await port.resolveQuestion(q),'');
   assert.deepEqual({...port.observation.current},{kind:'answerGap',reason:'unverified'});
   assert.equal(port.event.current.outcome,'Answer withheld');
-  assert.equal(a.requests.length,2);
+  assert.equal(a.requests.length,1);
   assert.equal(a.bridge.lastRoute().stages.attempts[0].review,'contradicted');
   assert.equal(a.bridge.lastRoute().stages.playbackMs,undefined);
   assert.equal(JSON.stringify(a.bridge.lastRoute()).includes(wrong),false);

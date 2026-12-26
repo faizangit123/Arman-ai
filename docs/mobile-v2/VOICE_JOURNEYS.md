@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Ask a new question, change one detail in Hinglish, then interrupt and return from another app. Check the actual answer, caption and first useful words. Try a separate action after a correction. Verify its permission and receipt, preserve other drafts and stop before payment. Use simulated transactions only.
+Ask about a current offer in natural Hinglish without saying search. Check automatic discovery, source comparison, spoken conditions and visible citations. Change one constraint mid-turn, interrupt playback and open the verified page in floating mode. Stop at payment. Test an offline follow-up and a separate private task.
 
 Start with an overwhelmed speaker, ask about unfinished work and use available calendar evidence. Follow with a corrected plan after a digression. Then support concurrent document and travel work without losing conversational context.
 

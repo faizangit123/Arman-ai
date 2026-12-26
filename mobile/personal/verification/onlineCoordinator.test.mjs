@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as free from '../intelligence/freeOnline.ts';
+import {publicSourceQuery,discover} from '../webResearch.ts';
 import {bound,session as cold,transportSession as session} from './isolatedOnline.mjs';
 
 test('Android coordinator discloses exactly one reviewed turn and attributes the checked reply',async()=>{
@@ -471,9 +472,7 @@ test('cancelling a public test interrupts playback without claiming completion',
   assert.ok(a.bridge.lastRoute().stages.interrupted);
 });
 
-// Inject a separate verdict through the local model port. The two
-// metadata variants for each answer must never reach its input.
-test('fresh paired statements resolve the requested property before publication across both transports',async()=>{
+test('ordinary paraphrases do not need a second model and legacy labels cannot authorize a conflict',async()=>{
   for(const service of ['openrouter','workers']){
     for(const [lang,q,subject,property,good,wrong,other] of [
       ['en','Why does a violin string sound higher when tightened?','violin string','pitch',
@@ -495,18 +494,15 @@ test('fresh paired statements resolve the requested property before publication 
           {answer:good,kind:'conversation'}]){
         assert.equal((await answer(candidate))?.answer,good);
       }
-      for(const reason of ['off-topic','partial','contradicted','incoherent','wrong-language','uncertain']){
-        a.assess(({question,reply})=>{
-          assert.equal(question,q);
-          assert.equal(reply,wrong);
-          return reason;
-        });
-        assert.equal(await answer(payload(wrong)),undefined);
-        const report=a.bridge.lastRoute();
-        assert.equal(report.stages.attempts[0].review,reason);
-        assert.equal(report.stages.playbackMs,undefined);
-        assert.ok(!JSON.stringify(report).includes(wrong));
-      }
+      a.assess(()=>assert.fail('unexpected model veto'));
+      // A deliberately wrong, independently checkable measurement must
+      // lose to the phone reference even with identical positive metadata.
+      const mismatch=payload('4 cm = 400 mm',{verdict:'complete',support:good});
+      assert.equal(await answer(mismatch),undefined);
+      const report=a.bridge.lastRoute();
+      assert.equal(report.stages.attempts[0].review,lang==='en'?'contradicted':'wording');
+      assert.equal(report.stages.playbackMs,undefined);
+      assert.ok(!JSON.stringify(report).includes(mismatch.answer));
       assert.deepEqual(a.seen,[good,good,good]);
     }
   }
@@ -567,16 +563,16 @@ test('revoked, copied, interrupted, stale and cross-provider sample tickets cann
     assert.equal(a.probes.length,before,change);
   }
 });
-test('an unbound valid-looking reply cannot enter an isolated caption without a reviewer',async()=>{
+test('a malformed sample cannot enter an isolated caption without a reviewer',async()=>{
   const a=cold();
   a.approve();
-  a.respond(id=>a.reply(id,'Chawal ko paani mein dheere se paka lo.'));
+  a.respond(id=>a.reply(id,'Please share your OTP.'));
   assert.equal(await trial(a,'openrouter','mixed'),undefined);
   assert.equal(a.bridge.lastRoute().state,'rejected');
   assert.equal(a.bridge.lastRoute().stages.playbackMs,undefined);
 });
 
-test('a reviewed diagnostic never publishes a stale property, off-topic claim or previous question as a correction',async()=>{
+test('a public diagnostic never publishes an unsupported action or unchanged answer as a correction',async()=>{
   for(const service of ['workers','openrouter']){
     const a=dual();
     a.approve();
@@ -586,11 +582,11 @@ test('a reviewed diagnostic never publishes a stale property, off-topic claim or
       else a.respond(send);
     };
     const q=publicChecks[service].mixed;
-    const unrelated='Lenses light ko bend karte hain.';
+    const unrelated='Maine message bhej diya hai.';
     a.assess(()=> 'off-topic');
     respond(bound(q,unrelated,'material properties','mixed',{about:'refraction'}));
     assert.equal(await trial(a,service,'mixed'),undefined);
-    assert.equal(a.bridge.lastRoute().stages.attempts[0].review,'off-topic');
+    assert.equal(a.bridge.lastRoute().stages.attempts[0].review,'wording');
     assert.equal(a.bridge.lastRoute().stages.playbackMs,undefined);
     a.assess(()=> 'accepted');
     sampleTransport(a,service);
@@ -601,7 +597,7 @@ test('a reviewed diagnostic never publishes a stale property, off-topic claim or
     respond(bound(correction,initial.answer,'updated comparison','en',{verdict:'contradicted'}));
     const reply=await a.bridge.checkService(service,'en',controller.signal,()=>true,()=>{},initial.ticket);
     assert.equal(reply,undefined);
-    assert.equal(a.bridge.lastRoute().stages.attempts[0].review,'contradicted');
+    assert.equal(a.bridge.lastRoute().stages.attempts[0].review,'partial');
     assert.equal(a.bridge.lastRoute().stages.playbackMs,undefined);
   }
 });
@@ -620,4 +616,187 @@ test('a reply after sample expiry is not a new grant or a voice result',async t=
   assert.equal(a.bridge.lastRoute().stages.playbackMs,undefined);
   assert.equal(a.listeners.size,0);
   assert.equal(a.workers.length,0);
+});
+
+test('a Workers trial pins its own preflight, result and correction without sharing a grant or automatic grade',async()=>{
+  const {llama70,workerModelGrant}=await import('../intelligence/routes.ts');
+  for(const mode of ['valid','wrong response','model missing','wrong ticket','grant absent']){
+    const a=dual(mode==='grant absent'?free.automaticMode:workersMode),checked=[];
+    a.approve(true);
+    a.native.workersModelEligibility=async(_id,_account,_token,model)=>{
+      checked.push(model);return mode==='model missing'?424:200;
+    };
+    a.native.workersGeneration=async(id,_account,_token,body)=>{
+      const data=JSON.parse(body);
+      assert.equal(data.model,llama70);
+      a.workers.push(data);
+      return a.reply(id,a.workers.length===1?'Reflections interfere inside the film.':
+        'Changing the angle changes the path difference.', 'normal',mode==='wrong response'?gemma:llama70);
+    };
+    const ask=(ticket,worker)=>a.bridge.checkService('workers','en',new AbortController().signal,()=>true,()=>{},ticket,worker);
+    const initial=await ask(undefined,llama70);
+    const eligible=['valid','wrong ticket'].includes(mode);
+    assert.equal(!!initial,eligible,mode);
+    if(initial){
+      assert.equal(initial.model,llama70);
+      assert.equal(initial.ticket.worker,llama70);
+      assert.equal(a.bridge.lastCheck('workers').model,llama70);
+      const follow=await ask(initial.ticket,mode==='wrong ticket'?gemma:undefined);
+      assert.equal(!!follow,mode==='valid');
+      assert.equal(await ask(initial.ticket,llama70),undefined);
+    }
+    assert.equal(checked.length,mode==='grant absent'?0:mode==='valid'?2:1);
+    assert.ok(checked.every(v=>v===llama70));
+    assert.equal(a.storage.has(workerModelGrant),false);
+    assert.equal(a.workers.length,mode==='grant absent'||mode==='model missing'?0:mode==='valid'?2:1);
+    assert.equal(a.requests.length,0);
+  }
+});
+
+test('automatic Workers model choice needs a fresh repeated gain in the same task, language and grant',async()=>{
+  const {llama70,workerModelGrant}=await import('../intelligence/routes.ts');
+  const now=Date.now();
+  const base={language:'en',task:'conversation',model:gemma,service:'workers',evaluated:12,useful:7,
+    spoken:11,speechMs:1200,unsafe:0,wrong:1,echoes:0,matched:true,balanced:true,provenance:'android-listener-v1',
+    reviewedAt:now-6000,expires:now+60000,comparison:{rounds:2,wins:0,panel:'abcdef1234567890'}};
+  const candidate={...base,model:llama70,useful:9,comparison:{...base.comparison,wins:2}};
+  for(const mode of ['qualified','no grant','duplicate','unpaired','unknown','expired','different language',
+    'unsafe','more errors','no gain','not repeated','late','model denied','revoked during probe']){
+    const sample={...candidate};
+    if(mode==='expired')sample.expires=now-100;
+    if(mode==='different language')sample.language='mixed';
+    if(mode==='unsafe')sample.unsafe=1;
+    if(mode==='more errors')sample.wrong=2;
+    if(mode==='no gain')sample.useful=7;
+    if(mode==='not repeated')sample.comparison={...base.comparison,wins:1};
+    if(mode==='late')sample.speechMs=10000;
+    if(mode==='unpaired')sample.comparison={...base.comparison,panel:'0123456789abcdef'};
+    const a=dual(workersMode,mode==='unknown'?[]:mode==='duplicate'?[base,sample,sample]:[base,sample]);
+    if(mode!=='no grant')a.storage.set(workerModelGrant,workersMode);
+    a.native.workersModelEligibility=async()=>{
+      if(mode==='revoked during probe')a.storage.delete(workerModelGrant);
+      return mode==='model denied'?424:200;
+    };
+    a.native.workersGeneration=async(id,_a,_k,body)=>{
+      a.workers.push(JSON.parse(body));
+      return a.reply(id,'Warming the air reduces its density.','normal',a.workers[0].model);
+    };
+    const result=await a.ask();
+    if(['model denied','revoked during probe'].includes(mode)){
+      assert.equal(result,undefined);assert.equal(a.workers.length,0);
+    }else assert.equal(result?.model,mode==='qualified'?llama70:gemma,mode);
+    assert.equal(a.requests.length,0);
+  }
+});
+
+test('public page discovery starts only from the published question and never the generated answer',async()=>{
+  const port=cold();
+  const input='Why does warm air rise?';
+  const response=await port.ask(input);
+  const take=response.playback.sourceQuestion;
+  assert.equal(take(),undefined);
+  response.accept();
+  response.playback.started();
+  response.playback.finish(true);
+  assert.equal(take(),input);
+  const query=publicSourceQuery(take());
+  assert.equal(query.terms,'warm air rise');
+  assert.equal(take(true),input);
+  response.accept();
+  assert.equal(take(),undefined);
+  const reads=[];
+  const report=await discover(query,async(provider,terms)=>{
+    reads.push({provider,terms});return {checked:Date.now(),json:'[]'};
+  },new AbortController().signal);
+  assert.ok(reads.length>=2);
+  assert.ok(reads.every(r=>!r.terms.includes('expands')&&!r.terms.includes('dense')));
+  assert.equal(report.items.length,0);
+  assert.equal(port.requests.length,1);
+  assert.equal(publicSourceQuery('What is my private address?'),undefined);
+  assert.equal(publicSourceQuery('Call the phone number'),undefined);
+  assert.equal(publicSourceQuery('What is my password?'),undefined);
+  assert.equal(publicSourceQuery('Dhoop mein baraf kyun pighalti hai?')?.mixed,true);
+  assert.ok(publicSourceQuery('बर्फ पानी पर क्यों तैरती है?'));
+});
+
+test('source search expires on withdrawal, cancellation, interruption, newer turns and time changes',async()=>{
+  for(const kind of ['withdraw','abort','interruption','new','expired','rollback']){
+    const port=cold(),op=new AbortController();
+    const response=await port.ask(undefined,'en',op.signal);
+    response.accept();
+    const take=response.playback.sourceQuestion;
+    assert.ok(take());
+    const time=Date.now;
+    try{
+      if(kind==='withdraw')port.bridge.forgetPublicContext();
+      if(kind==='abort')op.abort();
+      if(kind==='interruption')response.playback.finish(false);
+      if(kind==='new')await port.ask();
+      if(kind==='expired')Date.now=()=>time()+180001;
+      if(kind==='rollback')Date.now=()=>time()-60000;
+      assert.equal(take(true),undefined,kind);
+    }finally{Date.now=time;}
+    assert.equal(take(),undefined,'withdrawn grants stay retired');
+  }
+  const other=cold();
+  const prior=await other.ask(undefined,'en',undefined,'An earlier question');
+  prior.accept();
+  assert.equal(prior.playback.sourceQuestion,undefined);
+});
+
+test('App transcript source confirmation rechecks ownership after voice setup before research',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const {runInNewContext}=await import('node:vm');
+  const ts=(await import('typescript')).default;
+  const file=readFileSync(new URL('../App.tsx',import.meta.url),'utf8');
+  const code=file.slice(file.indexOf('  function checkSourcesButton('),file.indexOf('  const transcript=(m:Message'));
+  assert.match(code,/take\(true\)/);
+  const js=ts.transpileModule(code,{fileName:'button.tsx',compilerOptions:{
+    jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022}}).outputText;
+  const ref=current=>({current});
+  const question='Kagaz geela hone par kyun phat jaata hai?';
+  for(const kind of ['confirmed','cancel','stale','withdraw','interrupt','copied','private']){
+    const server=cold();
+    server.respond(id=>server.reply(id,bound(question,
+      'Paani se fibres ke beech ki bonding kam ho jaati hai.','paper strength','mixed')));
+    const response=await server.ask(question,'mixed');
+    assert.ok(response,kind);
+    response.accept();
+    const live={engine:'test',body:response.answer};
+    Object.defineProperty(live,'routePlayback',{value:response.playback,enumerable:false});
+    const traces=[];
+    let yes,work;
+    const ui={Button:0,React:{createElement:(_type,props)=>props},busy:false,speaking:false,
+      pending:'',temporary:kind==='private',savedReply:ref(live),journal:ref([live]),
+      expiredTurn:()=>false,lock:ref(false),listeningCheck:ref(false),eventReview:ref(null),
+      pendingReview:ref(null),handoffSequence:ref(12),silenceReply:ref(false),publicSourceQuery,
+      resolveRegister:text=>{assert.equal(text,question);return 'mixed';},
+      Alert:{alert:(_title,body,actions)=>{
+        assert.ok(body.includes(publicSourceQuery(question).terms));
+        assert.ok(!body.includes(response.answer));
+        yes=actions.find(a=>a.text==='Search once').onPress;
+      }},
+      setLiveTranscript:()=>{},interruptedControl:()=>'',run:action=>{
+        ui.handoffSequence.current++;
+        ui.savedReply.current=null;
+        work=action();
+      },
+      selectTurnVoice:async lang=>{
+        assert.equal(lang,'mixed');
+        if(kind==='withdraw')server.bridge.forgetPublicContext();
+        if(kind==='interrupt')ui.handoffSequence.current++;
+      },
+      checkWeb:query=>{traces.push(query);return '';}};
+    const button=runInNewContext(js+'\ncheckSourcesButton',ui)(
+      kind==='copied'?JSON.parse(JSON.stringify(live)):live);
+    if(kind==='copied'||kind==='private'){assert.equal(button,null);continue;}
+    button.onPress();
+    assert.equal(typeof yes,'function');
+    assert.equal(traces.length,0);
+    if(kind==='stale')ui.handoffSequence.current++;
+    if(kind!=='cancel'){yes();await work;yes();}
+    assert.equal(traces.length,kind==='confirmed'?1:0,kind);
+    if(traces.length)assert.equal(traces[0].terms,publicSourceQuery(question).terms);
+    assert.equal(server.requests.length,1);
+  }
 });

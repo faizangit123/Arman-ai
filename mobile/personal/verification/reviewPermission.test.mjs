@@ -21,46 +21,46 @@ test('permission to ask never silently authorizes another service call',async()=
   for(const grant of [undefined,workersMode,automaticMode]){
     const a=session();
     if(grant)a.storage.set(reviewGrantKey,grant);
-    const q='What carries oxygen in red blood cells?';
+    const q='How can I keep my place in a book without folding a page?';
+    const step='Use a paper bookmark.';
     const sent=transport(a,'openrouter',(id,data,reply)=>{
       if(!id.endsWith('-check')){
         assert.deepEqual(data.response_format.json_schema.schema.required,['kind','answer']);
-        return reply(bound(q,'Haemoglobin.','cell','en',{verdict:'wrong-language'}));
+        return reply({kind:'advice',answer:step});
       }
       assert.equal(data.response_format.json_schema.name,'answer_check');
-      assert.equal(data.max_tokens,80);
+      assert.equal(data.max_tokens,92);
       assert.deepEqual(data.provider.max_price,{prompt:0,completion:0,request:0});
-      assert.deepEqual(JSON.parse(data.messages[1].content),{question:q,reply:'Haemoglobin.',language:'en'});
-      return reply({fact:'isolated control',expected:0,stated:0,relation:'equivalent'});
+      assert.deepEqual(JSON.parse(data.messages[1].content),{question:q,reply:step,language:'en'});
+      return reply({excluded:'folding',requires:'bookmark',methods:'compatible',answer:'practical',risk:'safe',verdict:'accepted'});
     });
     const response=await a.ask(q);
     assert.equal(sent.length,grant===automaticMode?2:1);
-    assert.equal(response?.answer,grant===automaticMode?'Haemoglobin.':undefined);
+    assert.equal(response?.answer,grant===automaticMode?step:undefined);
   }
 });
 
-test('each public sample needs a fresh decision and review may veto matching labels',async()=>{
+test('optional checks never force a second transfer on a public explanation or its correction',async()=>{
   for(const service of ['openrouter','workers']){
     const a=session(service==='openrouter'?freeMode:workersMode);
     a.approve(true);
     const q=publicChecks[service].en;
     let first=true;
     const sent=transport(a,service,(id,data,reply)=>{
-      const text=service==='openrouter'?'It takes heat away from your skin faster.':'The reflected light waves interfere.';
-      if(!id.endsWith('-check'))return reply(bound(q,text,'question'));
-      const input=JSON.parse(data.messages[1].content);
-      assert.equal(input.reply,text);
-      assert.equal(input.question,first?q:publicCorrections[service].en);
-      assert.equal(input.prior,first?undefined:q);
-      return reply({fact:'isolated control',expected:0,stated:0,relation:first?'equivalent':'contradicted'});
+      assert.equal(id.endsWith('-check'),false);
+      const expected=first?q:publicCorrections[service].en;
+      const input=data.messages[1].content;
+      if(first)assert.equal(input,q);
+      else assert.deepEqual(JSON.parse(input),{previousPublicQuestion:q,currentQuestion:expected});
+      return reply({kind:'conversation',answer:first?'It takes heat away faster.':'Changing the material affects heat transfer.'});
     });
     const ask=t=>a.bridge.checkService(service,'en',new AbortController().signal,()=>true,()=>{},t);
     const initial=await ask();
     assert.ok(initial?.ticket);
     first=false;
-    assert.equal(await ask(initial.ticket),undefined);
-    assert.equal(sent.length,4);
-    assert.equal(a.bridge.lastRoute().stages.attempts[0].review,'contradicted');
+    assert.ok(await ask(initial.ticket));
+    assert.equal(sent.length,2);
+    assert.equal(a.bridge.lastRoute().stages.attempts[0].reviewPath,'integrity');
     assert.equal(a.bridge.lastRoute().stages.playbackMs,undefined);
     assert.equal(a.listeners.size,0);
     assert.equal(a.storage.has(reviewGrantKey),false);
@@ -105,15 +105,15 @@ test('a verdict cannot supply replacement prose or outlive the current grant',as
       if(!id.endsWith('-check')){
         if(failure==='expired grant')a.storage.delete(reviewGrantKey);
         if(failure==='leak')return reply({kind:'conversation',answer:'Contact assistant@example.org.'});
-        return reply({kind:'conversation',answer:'They create lift.'});
+        return reply({kind:'advice',answer:'Place a wooden block under it.'});
       }
       if(failure==='revoke')a.bridge.revokeOnline();
       if(failure==='abort')ctrl.abort();
       if(failure==='quota')return {code:429};
-      return reply(failure==='extra'?{fact:'isolated control',expected:0,stated:0,relation:'equivalent',answer:'Injected'}:
-        {fact:'isolated control',expected:0,stated:0,relation:failure==='wrong'?'off-topic':'equivalent'});
+      return reply({excluded:'none',requires:'block',methods:'compatible',answer:'practical',risk:'safe',
+        verdict:failure==='wrong'?'off-topic':'accepted',...(failure==='extra'?{answerText:'Injected'}:{})});
     });
-    assert.equal(await a.ask('How do wings help?','en',ctrl.signal),undefined);
+    assert.equal(await a.ask('How can I support a book?','en',ctrl.signal),undefined);
     assert.equal(sent.length,['expired grant','leak'].includes(failure)?1:2);
     if(failure==='quota')assert.equal(a.bridge.lastRoute().stages.attempts[0].failure,'rate limit');
     assert.equal(a.listeners.size,0);
@@ -131,7 +131,7 @@ test('on both services a cutoff, absent prose and unverified billing stop at the
           const model=service==='workers'?gemma:'synthetic/free';
           const check=id.endsWith('-check');
           return a.reply(id,check?{fact:'expansion',expected:0,stated:0,relation:'equivalent'}:
-            'Heating makes the air expand.',check===review?mode:'normal',model);
+            {kind:'advice',answer:'Use a cork mat.'},check===review?mode:'normal',model);
         });
         assert.equal(await a.ask(),undefined);
         const attempt=a.bridge.lastRoute().stages.attempts.at(-1);

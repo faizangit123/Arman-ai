@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Follow [the six priorities](INTELLIGENCE.md#live-online-intelligence) from the [revision 195 comparison](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-195). Verify live access first and integrate a stronger model. Replace the blanket conversational review in production. Compare raw and delivered meaning on fresh cases once per meaningful change. Keep strict effect checks. Advance the V6 backlog while builds or access are pending. Preserve the checklist and D-drive setup.
+Begin with the [revision 198 evidence](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-198). Trace real Llama access on Android. While access or builds are pending, implement [automatic research](WEB_RESEARCH.md#automatic-public-research), factual checks and natural Hinglish delivery together. Test once per material change with fresh cases. Keep live, local and simulated results separate and advance the full V6 backlog.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Use the [delivery plan](../PLAN.md#next-android-delivery). Start from the first missing production link. Do not repeat a benchmark without a changed implementation or a specific new question. While a job runs, implement the next independent task or V6 surface.
 

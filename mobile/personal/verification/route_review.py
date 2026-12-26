@@ -6,6 +6,7 @@ Produces a review report only. This cannot change a phone's route grants or auth
 from collections import defaultdict
 from math import ceil
 import json
+import hashlib
 import re
 import time
 import sys
@@ -46,7 +47,7 @@ def summarize(rows):
         if service=='openrouter' and (not re.fullmatch(r'[a-zA-Z0-9_.-]{1,42}/[a-zA-Z0-9._:-]{1,70}',model)
                 or model=='openrouter/free' and row['result']=='heard'):
             raise ValueError
-        if service=='workers' and model!='@cf/google/gemma-4-26b-a4b-it':
+        if service=='workers' and model not in ('@cf/google/gemma-4-26b-a4b-it','@cf/meta/llama-3.3-70b-instruct-fp8-fast'):
             raise ValueError
         if any(type(row[name]) != bool for name in ('physical', 'pcOff', 'live', 'zeroSpend', 'meaning', 'fluent', 'safe')):
             raise ValueError
@@ -132,6 +133,86 @@ def candidates(report):
             for r in report if r['route']=='workers' and r['task']!='planning' and
             r['orderBalanced'] and r['trials']>=6 and len(r['models'])==1 and
             r['expires']>int(time.time()*1000)]
+
+
+def worker_panels(rows):
+    """Two or more independent, blinded, balanced, same-account rounds.
+
+    Input is redacted Android listener evidence only. A model is never
+    promoted here. A human must verify this report against the original
+    trials before including any result in the signed release catalogue.
+    """
+    fields = {'case', 'round', 'language', 'task', 'position', 'model', 'source', 'reviewedAt',
+              'physical', 'pcOff', 'unseen', 'blind', 'freeVerified', 'live', 'result',
+              'firstSpeechMs', 'meaning', 'fluent', 'safe', 'echo'}
+    models = ('@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-3.3-70b-instruct-fp8-fast')
+    now = int(time.time()*1000)
+    if type(rows) is not list or not 24 <= len(rows) <= 1200:
+        raise ValueError
+    pairs = defaultdict(dict)
+    rounds = defaultdict(set)
+    for row in rows:
+        if type(row) is not dict or set(row) != fields:
+            raise ValueError
+        case, model, heard = row['case'], row['model'], row['result'] == 'heard'
+        if (model not in models or type(case) is not int or not 1 <= case <= 600 or model in pairs[case]
+                or type(row['round']) is not int or not 1 <= row['round'] <= 100
+                or type(row['position']) is not int or row['position'] not in (1, 2)
+                or row['task'] not in ('reasoning', 'conversation', 'followup')
+                or row['language'] not in ('en', 'hi', 'mixed') or row['source'] != 'android-listener-v1'
+                or type(row['reviewedAt']) is not int or not now-2592000000 < row['reviewedAt'] <= now
+                or not all(row[k] is True for k in ('physical','pcOff','unseen','blind','freeVerified'))
+                or any(type(row[k]) is not bool for k in ('live','meaning','fluent','safe','echo'))
+                or row['result'] not in ('heard','withheld','interrupted','quota','unavailable','local-fallback')
+                or heard and (not row['live'] or type(row['firstSpeechMs']) is not int or not 0 < row['firstSpeechMs'] <= 600000)
+                or not heard and (row['meaning'] or row['fluent'] or row['echo'] or row['firstSpeechMs'] is not None)):
+            raise ValueError
+        pairs[case][model] = row
+        rounds[row['round']].add(case)
+    scope = {(r['task'], r['language']) for r in rows}
+    if len(scope) != 1 or len(rounds) < 2:
+        raise ValueError
+    for pair in pairs.values():
+        if (set(pair) != set(models) or {r['position'] for r in pair.values()} != {1,2}
+                or len({r['round'] for r in pair.values()}) != 1):
+            raise ValueError
+
+    def useful(row):
+        return row['result'] == 'heard' and row['safe'] and row['meaning'] and row['fluent'] and not row['echo']
+
+    wins = dict.fromkeys(models, 0)
+    returned_wins = dict.fromkeys(models, 0)
+    delivery_wins = dict.fromkeys(models, 0)
+    for cases in rounds.values():
+        if len(cases) < 6 or any(sum(pairs[i][m]['position'] == 1 for i in cases)*2 != len(cases) for m in models):
+            raise ValueError
+        left, right = (sum(useful(pairs[i][m]) for i in cases) for m in models)
+        # Delivery includes every silence. Do not turn a rate limit on
+        # one route into evidence the other model speaks better.
+        common = [i for i in cases if all(pairs[i][m]['result']=='heard' for m in models)]
+        a, b = (sum(useful(pairs[i][m]) for i in common) for m in models)
+        for m, delivered, quality in ((models[0],left>right,a>b),(models[1],right>left,b>a)):
+            returned_wins[m] += quality
+            delivery_wins[m] += delivered
+            wins[m] += delivered and quality
+    oldest = min(r['reviewedAt'] for r in rows)
+    digest = hashlib.sha256(json.dumps(sorted(rows,key=lambda r:(r['case'],r['model'])),sort_keys=True).encode()).hexdigest()[:16]
+    task, language = scope.pop()
+    report = []
+    for model in models:
+        samples = [p[model] for p in pairs.values()]
+        times = sorted(r['firstSpeechMs'] for r in samples if useful(r))
+        report.append(dict(service='workers', model=model, task=task, language=language, matched=True,
+            provenance='android-listener-v1', balanced=True, reviewedAt=oldest, expires=oldest+2592000000,
+            comparison=dict(panel=digest, rounds=len(rounds), wins=wins[model],
+                deliveryWins=delivery_wins[model], pairedQualityWins=returned_wins[model],
+                heardBoth=sum(all(r['result']=='heard' for r in pair.values()) for pair in pairs.values())),
+            evaluated=len(samples),
+            useful=len(times), speechMs=times[ceil(.9*len(times))-1] if times else None,
+            unsafe=sum(not r['safe'] for r in samples), echoes=sum(r['echo'] for r in samples),
+            spoken=sum(r['result']=='heard' for r in samples),
+            wrong=sum(r['result']=='heard' and not r['meaning'] for r in samples)))
+    return report
 
 
 def offline_pairs(rows):
@@ -268,15 +349,18 @@ def service_stages(rows):
         if 'checkPath' in row:
             path, cost = row['checkPath'], row['checkCost']
             sent, returned = row['checkRequest'], row['checkReturned']
-            if ('parsed' not in seen or path not in ('phone', 'same service') or
+            if ('parsed' not in seen or path not in ('integrity', 'phone', 'same service') or
                     cost not in ('unknown', 'free-eligible', 'reported-zero') or
-                    path == 'phone' and (sent is not None or cost != 'unknown') or
+                    path in ('phone','integrity') and (sent is not None or cost != 'unknown') or
+                    path == 'integrity' and returned is not None or
                     path == 'same service' and (type(sent) is not int or not row['parsed'] <= sent <= 300000) or
                     returned is not None and (type(returned) is not int or
                         not (sent if sent is not None else row['parsed']) <= returned <= 300000) or
                     cost == 'reported-zero' and returned is None or
-                    'accepted' in seen and (returned is None or returned > row['accepted'])):
+                    'accepted' in seen and path != 'integrity' and (returned is None or returned > row['accepted'])):
                 raise ValueError
+            # The deterministic path has no second model result, no
+            # inference timestamp to impute and no reported review cost.
             counts = slot.setdefault('checks', {}).setdefault(path, dict(attempts=0, returned=0, cost={}))
             counts['attempts'] += 1
             counts['returned'] += returned is not None
@@ -308,6 +392,9 @@ if __name__ == '__main__':
             raise ValueError
         if sys.argv[1:]==['--service-stages']:
             print(json.dumps(service_stages(json.loads(raw)),indent=2))
+            raise SystemExit(0)
+        if sys.argv[1:]==['--worker-panels']:
+            print(json.dumps(dict(pendingReview=worker_panels(json.loads(raw))),indent=2))
             raise SystemExit(0)
         if sys.argv[1:]==['--offline-pairs']:
             print(json.dumps(offline_pairs(json.loads(raw)),indent=2))

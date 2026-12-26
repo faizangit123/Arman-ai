@@ -359,3 +359,92 @@ class OnlineStages(unittest.TestCase):
         self.assertIsNone(row['end_callback_ms'])
         self.assertTrue(row['interrupted'])
         self.assertEqual(row['delivery'],'unverified')
+
+class CurrentTimeline(unittest.TestCase):
+    def test_integrity_and_optional_check_do_not_create_a_listener_result(self):
+        model='@cf/meta/llama-3.3-70b-instruct-fp8-fast'
+        common=[
+            'Cloudflare only · Selected',
+            'Cloudflare Workers AI · conversation · hi · Unrated · multilingual default',
+            f'Last online request · Received · {model} · 900 ms · Free eligibility only · 32 in / 19 out tokens',
+            'Account checks · 48 ms · Consent · 0 ms',
+            'Caption +700 ms · First spoken range +810 ms',
+            'Android playback callbacks · Start +780 ms · End +2300 ms',
+        ]
+        line=('Cloudflare Workers AI · Request +51 ms · First content +310 ms · Parsed +500 ms'
+              ' · Review integrity · accepted +650 ms · Accepted +690 ms')
+        separate=line.replace('integrity','same service').replace(' · Accepted',
+            f' · Separate check · {model} · Cost not reported · HTTP 200 · Accepted')
+        for label,path in [(line,'integrity'),(separate,'same service')]:
+            row=online_stages([*common,label])
+            self.assertEqual(row['attempts'][0]['check_path'],path)
+            self.assertEqual(row['range_callback_ms'],810)
+            self.assertEqual(row['caption_ms'],700)
+            self.assertEqual(row['audible'],'unverified')
+            self.assertEqual(row['billing'],'unverified')
+        for invalid in (line.replace('+500','+751'),line.replace('+650','+290'),
+                        separate.replace(model,'other'),line.replace('integrity','same service'),
+                        separate.replace('HTTP 200','HTTP 500'),line.replace('accepted','partial')):
+            self.assertIsNone(online_stages([*common,invalid]))
+        self.assertIsNone(online_stages([s.replace('+810','+200') for s in common]+[line]))
+
+
+class ServiceCardTests(unittest.TestCase):
+    def setUp(self):
+        self.title='Cloudflare Workers AI · Llama 3.3 70B · Playback callback complete'
+        self.model='@cf/meta/llama-3.3-70b-instruct-fp8-fast'
+        self.body=(self.model+' · Cost not reported\n'
+            'First content +1300 ms · Parsed +1650 ms · Accepted +1700 ms\n'
+            'Review · Local checks · no second model · accepted\n'
+            'Caption +1822 ms · First spoken range +2100 ms\n'
+            'Playback +2090 ms · End +4600 ms · Caption range observed')
+        self.rows=[self.title,'synthetic non-exportable answer',self.body,'Clear test']
+
+    def test_read_only_callback_observation(self):
+        from verification.engine_evidence import sample_observation
+        result=sample_observation(self.rows)
+        self.assertEqual(result['service'],'workers')
+        self.assertEqual(result['range_callback_ms'],2100)
+        self.assertEqual(result['audible'],'unverified')
+        self.assertNotIn('non-exportable',str(result))
+        self.assertIsNone(sample_observation(self.rows,True))
+        for bad in [self.rows+[self.title], self.rows+['Stop test'], self.rows[:-1],
+                    self.rows+['Separate check · fake/model · Reported $0 · HTTP 200']]:
+            self.assertIsNone(sample_observation(bad))
+        for src,dst in [('Llama 3.3 70B','Gemma 4'),('2100','1600'),('1822','4699'),
+                        ('1300','1970'),('accepted','incomplete'),('4600','—')]:
+            self.assertIsNone(sample_observation([s.replace(src,dst) for s in self.rows]))
+
+    def test_isolate_sample_correction_and_gateway_routing(self):
+        from verification.engine_evidence import sample_observation
+        data=self.rows+['Original sample · '+self.model,'Correction · non-exportable subject',
+            'Accepted +1640 ms · Playback callback complete\nUseful · Yes · Heard · Yes']
+        self.assertIsNone(sample_observation(data))
+        result=sample_observation(data,True)
+        self.assertTrue(result['same_model'])
+        self.assertEqual(result['initial_heard_selection'],'Yes')
+        self.assertEqual(result['audible'],'unverified')
+        data[-3]='Original sample · @cf/google/gemma-4-26b-a4b-it'
+        self.assertIsNone(sample_observation(data,True))
+        data[-3]='Original sample · different/router-model'
+        data[0]='OpenRouter · Playback callback complete'
+        data[2]=self.body.replace(self.model,'provider/test-only')
+        self.assertIsNone(sample_observation(data,True))
+        data[2]=data[2].replace('Cost not reported','Reported $0')
+        result=sample_observation(data,True)
+        self.assertFalse(result['same_model'])
+        for hidden in ['different','non-exportable','test-only']:
+            self.assertNotIn(hidden,str(result))
+        data[2]=data[2].replace('provider/test-only','openrouter/free')
+        self.assertIsNone(sample_observation(data,True))
+
+    def test_muted_turn_without_audio_or_raw_text(self):
+        from verification.engine_evidence import sample_observation
+        title=self.title.replace('Playback callback complete','Accepted · muted')
+        body=self.body.replace('2100','—').replace('2090','—').replace('4600','—')
+        body=body.replace('Caption range observed','No caption range confirmed')
+        card=[title,body,'Clear test']
+        result=sample_observation(card)
+        self.assertIsNone(result['completed_callback_ms'])
+        self.assertEqual(result['caption_ms'],1822)
+        self.assertIsNone(sample_observation([title,self.body,'Clear test']))

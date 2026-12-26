@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep execution strict while replacing the conversational reviewer. Before a write, send or booking, verify current operation, target, version, permission and approval. Leave the final payment to the user. Keep credentials, payment details and codes private. Check Android or provider receipts before reporting completion. Reconcile unknown outcomes before retrying.
+Use public sources to verify the proposed fact and Android receipts to verify an action. Search and model access do not grant device permissions. Check the operation, target, version, required approval and outcome independently. Hand payment to the user and reconcile uncertain writes before retrying.
 
 Match every effect to a requested outcome and current authority. Validate recipient and channel for delegated replies. Reopen saved documents, confirm schedules and check provider receipts. Retry safely after failure and preserve unrelated work.
 

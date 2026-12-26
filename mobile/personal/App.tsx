@@ -12,7 +12,7 @@ import {readCapacity,type ReadMetrics} from './parallelReads';
 import {mixedReads,researchGroup,runGroup,groupAction,reviseQuestion,restoreGroup,groupProgress,researchExpiry,attachGroupReport,waitingFor,answered,type ResearchGroup} from './researchGroup';
 import {priceRows,priceDetail,sellerFindings,type PriceRows} from './offerPresentation';
 import {shoppingIntent,reviewTurn,listingDetail,type ProductReview} from './productReview';
-import {permitted as publicTerms,webInterruption,webTurn,discover,readEvidence,publicLink,sourceDispatch,sameResearch,restoreWeb,staleWeb,pageComparison,type WebQuery,type WebRead,type Evidence,type WebReport} from './webResearch';
+import {permitted as publicTerms,publicSourceQuery,webInterruption,webTurn,discover,readEvidence,publicLink,sourceDispatch,sameResearch,restoreWeb,staleWeb,pageComparison,type WebQuery,type WebRead,type Evidence,type WebReport} from './webResearch';
 import {buildReport,briefing,checkedTime,liveQuery,recent,restoreReport,type NewsQuery,type NewsReport,type Article} from './liveResearch';
 import {publicLookup,topicFromSpeech,sourceAction,sourceResponse,refreshedSource,type LookupResult,type SourceAction} from './research';
 import {searchTurn,searchQuery,missingSearchField,validDraft,reviewIssue,emptyTrip,withDeparture,cityName,type SearchDraft} from './searchReview';
@@ -924,7 +924,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
           if(ownsTurn())event.current={task:'Online conversation',outcome:'Cancelled'};
           return retire();
         };
-        let disputed=false;
+        let disputed=false,receivedPublicAnswer=false;
         const value=await onlineConversation({text:question,startedAt:timing.current?.routeStart,language:register,privateContext:false,
           disputed:()=>{if(same())disputed=true;},
           task:generalExplanation(question,focus)?'reasoning':'conversation',
@@ -933,7 +933,8 @@ function Assistant({desk}:{desk?:TripDesk}) {
           signal:token.signal,current:same,progress:state=>{
             if(!same())return;
             if(state==='cancelled'){token.abort();return;}
-            if(state==='consent'||state==='received'||state==='online')return;
+            if(state==='received'){receivedPublicAnswer=true;return;}
+            if(state==='consent'||state==='online')return;
             if(state==='sending'){setStep('Online AI · Checking free access');return;}
             fallbackReason=({quota:'Rate limit',offline:'Offline',cost:'Free access unverified',credentials:'Key unavailable',
               unavailable:'Service unavailable',rejected:'Unverified response',declined:'Kept private',
@@ -956,6 +957,20 @@ function Assistant({desk}:{desk?:TripDesk}) {
           value.accept();
           event.current={task:'Online conversation',outcome:'No tool requested',playback:value.playback,engine:value.provider+' · '+value.model};
           return value.answer;
+        }
+        if(receivedPublicAnswer){
+          // A withheld public draft may get one phone-only reply to
+          // the original utterance. It cannot reenter tool planning,
+          // approve a queued action or bring along provider text.
+          await selectTurnVoice(register);
+          if(!same())return cancelOnline();
+          try{return await converse(register,true,true);}
+          catch(error){
+            if(!same())return cancelOnline();
+            if(!error||typeof error!=='object'||!('name' in error)||error.name!=='ConversationDeferred')throw error;
+            event.current={task:'Online conversation',outcome:'Answer withheld'};
+            return observed({kind:'answerGap',reason:'unverified'});
+          }
         }
       }
       // No registry prompt for a standalone explanation. Wording stays
@@ -6211,11 +6226,44 @@ function Assistant({desk}:{desk?:TripDesk}) {
   const voiceLabel=voiceMode==='wake' && phase==='Listening'?'Listening for “Hey Arman”':phase;
   const historyScope=(m:Message)=>m.role==='model'&&(m.engine||m.partialResult||expiredTurn(m))?
     <Text style={d.muted}>{[m.engine,m.partialResult?'Partial result':'',expiredTurn(m)?'Earlier check · refresh before use':''].filter(Boolean).join(' · ')}</Text>:null;
+  function checkSourcesButton(message:Message){
+    const live=savedReply.current;
+    if(!live||message!==live||!message.engine||message.interfaceOnly||message.partialResult||temporary||pending||
+       message!==journal.current.at(-1)||expiredTurn(message))return null;
+    const take=live.routePlayback?.sourceQuestion;
+    const question=take?.(),query=publicSourceQuery(question);
+    if(!take||!question||!query)return null;
+    const owner=handoffSequence.current,register=resolveRegister(question);
+    const available=()=>owner===handoffSequence.current&&live===savedReply.current&&live===journal.current.at(-1)&&
+      !lock.current&&!listeningCheck.current&&!pendingReview.current&&!eventReview.current&&
+      !expiredTurn(live)&&take()===question;
+    return <Button title="Check public sources" disabled={busy||speaking} onPress={()=>{
+      if(!available())return;
+      Alert.alert('Search public sources?',query.terms+
+        '\n\nSend these search terms and refinements to Mwmbl and Wiby, then read public pages. The AI reply and chat history stay out of the search.',[
+        {text:'Cancel',style:'cancel'},
+        {text:'Search once',onPress:()=>{
+          if(!available())return;
+          setLiveTranscript(false);
+          void run(async()=>{
+            // Speech may have been interrupted or access removed while
+            // stopping playback. Never reuse a different turn or query.
+            const revision=handoffSequence.current;
+            await selectTurnVoice(register);
+            if(revision!==handoffSequence.current||silenceReply.current||journal.current.at(-1)!==live||
+               expiredTurn(live)||take(true)!==question)return interruptedControl('Public research');
+            return checkWeb({...query,mixed:query.mixed||register==='mixed'});
+          });
+        }},
+      ],{cancelable:true});
+    }}/>;
+  }
   const transcript=(m:Message,i:number)=><View key={i} onLayout={e=>{messagePositions.current.set(i,e.nativeEvent.layout.y);if(i===selectedTurn.current)positionTranscript();}} style={m.role==='user'?s.mine:s.theirs}>
     {m.role==='model' && <Text style={s.byline}>{m.interfaceOnly?'Task details':'Arman'}</Text>}
     {m.receipt&&<View style={s.receipt}><Text style={d.label}>{m.receipt.task}</Text><Text style={d.muted}>{m.receipt.outcome}</Text></View>}
     {historyScope(m)}
     <Text selectable style={s.message}>{captioned(m,i)}</Text>
+    {checkSourcesButton(m)}
     {!!m.receipt?.listId&&<Button title="Open checklist" disabled={busy} onPress={()=>showLists({id:m.receipt?.listId})}/>}
     {!!m.receipt?.goalId&&<Button title="Open task detail" onPress={()=>showGoalPage(m.receipt!.goalId!)}/>}
     {!!m.receipt?.routineId&&<Button title="Open briefing schedule" onPress={()=>openRoutines(m.receipt!.routineId)}/>}
@@ -6951,7 +6999,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
       </View>}
     </>}
     {liveTranscript&&activeVoice&&<Sheet fullHeight title="Live transcript" close={()=>setLiveTranscript(false)}>
-      {turns.map((turn,i)=><View key={i} style={turn.role==='user'?s.mine:s.theirs}><Text style={s.byline}>{turn.role==='user'?'You':turn.interfaceOnly?'Task details':'Arman'}</Text>{historyScope(turn)}<Text selectable style={s.message}>{captioned(turn,i)}</Text></View>)}
+      {turns.map((turn,i)=><View key={i} style={turn.role==='user'?s.mine:s.theirs}><Text style={s.byline}>{turn.role==='user'?'You':turn.interfaceOnly?'Task details':'Arman'}</Text>{historyScope(turn)}<Text selectable style={s.message}>{captioned(turn,i)}</Text>{checkSourcesButton(turn)}</View>)}
       {!!partial&&<Text selectable style={s.message}>{partial}</Text>}
       {unsavedCaption}
       <Button title="Return to voice" onPress={()=>setLiveTranscript(false)}/>

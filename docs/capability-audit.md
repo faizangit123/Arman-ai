@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use the [revision 195 findings](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-195). Record the actual service and model, useful draft, delivered meaning, audible speech and verified effect separately. Compare both lost good replies and false approvals on fresh controls. Count cutoffs, timeouts and missing access independently. Leave live capabilities open until measured.
+Compare [revision 198 controls](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-198) with fresh false and true claims. Report Llama eligibility, exact live model, public searches triggered, evidence supporting each assertion, replies retained, wrong answers delivered and audible results separately. Keep simulated calls and unreviewed models out of live grades.
 
 Track the breadth of the assistant through the evidence matrix below. Test each capability alongside a nearby conversational request that must have no external effect.
 

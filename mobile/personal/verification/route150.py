@@ -38,13 +38,16 @@ def run():
         for file in (root / "intelligence").glob("*.ts"):
             shutil.copyfile(file, snapshot / "intelligence" / file.name)
         shutil.copyfile(runner.with_name("isolatedOnline.mjs"), snapshot / "isolatedOnline.mjs")
+        if os.environ.get("ARMAN_RETENTION") == "1":
+            runner=runner.with_name("retention.mjs")
+            shutil.copyfile(runner,snapshot/runner.name)
     runtime=Path(shutil.which('ollama')).parent/'lib/ollama'
     cuda=runtime/'cuda_v13'
     models=dict(WEIGHTS,base=('SmolLM2-360M-Instruct-Q4_K_M.gguf','llama',270590880,
         '2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2'))
     client=urllib.request.build_opener(urllib.request.ProxyHandler({}))
     # A changed handler can be compared on the same reference alone.
-    reference=runner.name=='service_semantics.mjs' or os.environ.get('ARMAN_REFERENCE_ONLY')=='1'
+    reference=runner.name in ('service_semantics.mjs','retention.mjs') or os.environ.get('ARMAN_REFERENCE_ONLY')=='1'
     comparison=runner.name=='service_semantics.mjs' and os.environ.get('ARMAN_COMPARE_MULTILINGUAL')=='1'
     short=runner.name=='service_semantics.mjs' and os.environ.get('ARMAN_SHORT_RECOVERY')=='1'
     if (comparison or short) and os.environ.get('ARMAN_INCLUDE_190')=='1':

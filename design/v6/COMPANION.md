@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Retain an interruptible spoken reply through handoff. Cancel stale corrections and preserve the active task. Never repeat a verified effect when reopening the overlay. Keep payment under user control and wait for a receipt before announcing success.
+Allow the user to interrupt research or change one detail on the floating companion. Preserve source identity and task version, retire late speech and avoid duplicate lookup on return. A page opened for payment never counts as a completed purchase.
 
 Give the single mascot responsive gaze, idle motion and context-appropriate reactions. Preserve speech and interruption on authorized floating handoffs. Show a payment handoff distinctly from a confirmed purchase.
 

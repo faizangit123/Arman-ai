@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Revision 195 includes speech expiry and reminder recovery. Rebuild both editions after replacing the reviewer. Check signatures, permission separation, source parity, bundled offline assets and absence of secrets. Verify live model access and actual audible speech separately.
+Revision 198 includes the optional Llama 3.3 70B sample and manual web check. Rebuild both Android editions after automatic lookup changes. Verify signatures, data attribution, permissions, bundle parity, offline assets and absence of secrets. Record actual provider access and speech separately.
 
 Exercise the shipped native assets, animation, voice engine and loaded model together. Record actual device playback and PC-off operation independently from emulator signing and package checks.
 

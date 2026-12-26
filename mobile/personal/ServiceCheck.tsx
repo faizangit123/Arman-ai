@@ -3,13 +3,13 @@ import {AppState,Text,View} from 'react-native';
 import {Action} from './AssistantUI';
 import {design} from './design';
 import {checkService,discardSample,type SampleTicket,lastCheck,lastRoute,type RoutePlayback} from './intelligence/androidOnline';
-import {permittedService,providers,publicChecks,publicCorrections,titles,type Service} from './intelligence/routes';
+import {gemma,llama70,type WorkerModel,modelTitle,permittedService,providers,publicChecks,publicCorrections,titles,type Service} from './intelligence/routes';
 import type {Language,RouteState} from './intelligence/freeOnline';
 
 export type SpokenSample={route:RoutePlayback;text:string;language:Language;caption:(text:string,range:boolean)=>void};
 export type SampleAudio={blocked:boolean;muted:boolean;play:(sample:SpokenSample)=>Promise<void>};
 type Observation={heard?:boolean;useful?:boolean;completed?:boolean;model?:string;acceptedMs?:number};
-type Result={service:Service;message:string;caption?:string;range?:boolean;done?:boolean;initial?:Observation;
+type Result={service:Service;worker?:WorkerModel;message:string;caption?:string;range?:boolean;done?:boolean;initial?:Observation;
   heard?:boolean;useful?:boolean;ticket?:SampleTicket;route?:ReturnType<typeof lastRoute>};
 const labels={en:'English',hi:'हिन्दी',mixed:'Hinglish'};
 const stage:Record<RouteState,string>={
@@ -45,7 +45,7 @@ export function ServiceCheck({audio,mode,saved}:{audio:SampleAudio;mode:string;s
     const sub=AppState.addEventListener('change',s=>{if(s!=='active')stop();});
     return ()=>{discardSample(ticketRef.current);sub.remove();const run=owner.current;owner.current=null;run?.abort();};
   },[]);
-  async function run(service:Service,follow?:SampleTicket){
+  async function run(service:Service,follow?:SampleTicket,worker=follow?.worker){
     if(owner.current||audio.blocked||!saved[service]||!permittedService(mode,service))return;
     const job=new AbortController();
     owner.current=job;
@@ -58,7 +58,7 @@ export function ServiceCheck({audio,mode,saved}:{audio:SampleAudio;mode:string;s
       completed:result.route?.stages.completedMs!==undefined,
       acceptedMs:result.route?.stages.attempts[0]?.acceptedMs,
     }:undefined;
-    const next:Result={service,message:'Checking free access',initial};
+    const next:Result={service,worker,message:'Checking free access',initial};
     const update=(patch:Partial<Result>)=>{
       if(!current())return;
       Object.assign(next,patch);
@@ -77,7 +77,7 @@ export function ServiceCheck({audio,mode,saved}:{audio:SampleAudio;mode:string;s
           job.abort();
         },Math.max(0,follow.expires-Date.now()));
       }
-      const reply=await checkService(service,language,job.signal,current,state=>update({message:stage[state],route:lastRoute()}),follow);
+      const reply=await checkService(service,language,job.signal,current,state=>update({message:stage[state],route:lastRoute()}),follow,worker);
       if(!current())return;
       if(!reply?.current()){
         if(follow&&(!next.route||next.route.state==='sending'||next.route.state==='received'||next.route.state==='consent'))
@@ -118,7 +118,8 @@ export function ServiceCheck({audio,mode,saved}:{audio:SampleAudio;mode:string;s
   const stages=result?.route?.stages,attempt=stages?.attempts[0];
   return <View style={{gap:10}}>
     <Text style={title}>Check a free service</Text>
-    <Text style={tint}>Checks use the saved account. Review the public question before sending. One service only, no history, actions or automatic fallback. Choose Share once for phone review or Share and check to allow one extra free request with this sample and its reply. {audio.muted?'Voice is muted.':'An accepted answer plays aloud.'}</Text>
+    <Text style={tint}>Model answers can be wrong. Local checks can flag some conflicting measurements and country facts. Country data adapted from GeoNames · www.geonames.org · CC BY 4.0.</Text>
+    <Text style={tint}>Checks use the saved account. Review the public question before sending. One service only, no history, actions or automatic fallback. Ordinary replies use local checks. Share and check allows one additional free request if advice or a restriction needs review. {audio.muted?'Voice is muted.':'An accepted answer plays aloud.'}</Text>
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
       {(['en','hi','mixed'] as const).map(id=><Action key={id} title={labels[id]} primary={id===language}
         disabled={pending} onPress={()=>{stop();choose(id);}}/>)}
@@ -128,10 +129,14 @@ export function ServiceCheck({audio,mode,saved}:{audio:SampleAudio;mode:string;s
       return <View key={id} style={{gap:6}}>
         <Text style={title}>{titles[id]}</Text>
         <Text style={tint}>{!saved[id]?'Access not saved':!allowed?'Saved · not allowed in this mode':
-          check?'Last check · '+check.state+' · '+new Date(check.at).toLocaleTimeString():'Saved · free access not yet verified'}</Text>
+          check?'Last check · '+(check.model?modelTitle(check.model)+' · ':'')+check.state+' · '+new Date(check.at).toLocaleTimeString():'Saved · free access not yet verified'}</Text>
         {allowed&&saved[id]&&<>
           <Text style={title}>{publicChecks[id][language]}</Text>
-          <Action title={'Check account and review · '+titles[id]} disabled={pending||audio.blocked} onPress={()=>void run(id)}/>
+          {id==='workers'?<>
+            <Text style={tint}>Choose a model for this public question and its correction. Each test uses free quota. Testing leaves your automatic model preference unchanged.</Text>
+            {([gemma,llama70] as const).map(model=><Action key={model} title={'Check account and review · '+modelTitle(model)}
+              disabled={pending||audio.blocked} onPress={()=>void run(id,undefined,model)}/>)}
+          </>:<Action title={'Check account and review · '+titles[id]} disabled={pending||audio.blocked} onPress={()=>void run(id)}/>}
         </>}
       </View>;
     })}
@@ -146,11 +151,11 @@ export function ServiceCheck({audio,mode,saved}:{audio:SampleAudio;mode:string;s
       <Text style={title}>Correction · {publicCorrections[result.service][language]}</Text>
     </>}
     {result&&<>
-      <Text style={title} accessibilityLiveRegion="polite">{titles[result.service]} · {result.message}</Text>
+      <Text style={title} accessibilityLiveRegion="polite">{titles[result.service]}{result.worker?' · '+modelTitle(result.worker):''} · {result.message}</Text>
       {!!result.caption&&<Text selectable style={title}>{result.caption}</Text>}
       {attempt&&<Text style={tint}>{result.route?.model??'Model unconfirmed'} · {result.route?.usage?.cost===0?'Reported $0':'Cost not reported'}
         {'\n'}First content +{attempt.contentMs??'—'} ms · Parsed +{attempt.parsedMs??'—'} ms · Accepted +{attempt.acceptedMs??'—'} ms
-        {'\n'}Review · {attempt.reviewPath==='phone'?'On phone':attempt.reviewPath==='same service'?'Same service':'Not started'} · {attempt.review??'—'}{attempt.failure?' · '+attempt.failure:''}
+        {'\n'}Review · {attempt.reviewPath==='integrity'?'Local checks · no second model':attempt.reviewPath==='phone'?'On phone':attempt.reviewPath==='same service'?'Same service':'Not started'} · {attempt.review??'—'}{attempt.failure?' · '+attempt.failure:''}
         {'\n'}Caption +{stages?.captionMs??'—'} ms · First spoken range +{stages?.rangeMs??'—'} ms
         {'\n'}Playback +{stages?.playbackMs??'—'} ms · End +{stages?.completedMs??'—'} ms · {result.range?'Caption range observed':'No caption range confirmed'}</Text>}
       {attempt?.reviewPath==='same service'&&attempt.reviewModel&&

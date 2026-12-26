@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Deliver the complete V6 companion on a phone without the PC. Let the person speak naturally to a stronger multilingual assistant, interrupt it and correct details. Preserve useful speech. Keep real actions verifiable and final payment in the person’s hands.
+Deliver a complete Android V6 voice companion. Prove Llama 3.3 70B on phone without a PC. Let Arman check eligible public facts automatically and answer naturally in the person’s language. Keep the mascot interruptible, sources accessible and all real actions verifiable.
 
 A speaker can move from an informal question to several verified outcomes while the same animated companion listens and responds. Preserve voice-first access, a responsive V6 composition and optional touch or typing.
 

@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Review the approved boards for concise replies, natural Hinglish explanations and correction during playback. Keep the dock available at every supported size. Show permissions and payment handoffs distinctly from speech. Keep model diagnostics in settings.
+Review the approved boards for an automatic public lookup, a concise Hinglish answer, a source conflict and a floating correction. Keep controls accessible on small screens. Leave detailed model identity and diagnostics in settings.
 
 Map everyday speech to the actual states of each board. Capture interruptions, partial results, ambiguity, recovery and external handoffs as well as successful answers.
 

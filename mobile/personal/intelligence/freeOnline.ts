@@ -29,12 +29,21 @@ export function validProviderKey(key:string){
 export function shareable(text:string){
   // Enforce a faithful, bounded disclosure even if the UI is bypassed.
   const normalized=text.normalize('NFKC');
+  // Scope this to credentials and payment material, including short
+  // codes that would not trip the generic long-number guard.
+  const compact=normalized.replace(/[\p{Cf}\p{M}]/gu,'');
+  if(/\b(?:otp|cvv|cvc|password|passcode|one[ -]?time (?:password|code)|recovery code|security code|card number|upi id|api key)\b|\b(?:pin|upi|iban|card)\b.{0,20}\p{N}/iu.test(compact)||
+     /ओ[ .]?टी[ .]?पी|पासवर्ड|पिन.{0,16}\p{N}|कार्ड नंबर|सीवीवी/iu.test(normalized)||
+     /(?:\p{N}[ .-]*){4,}/u.test(normalized)&&
+     (/\b(?:verification|login|payment|bank|access|secret|authentication)\b|भुगतान|सत्यापन/iu.test(normalized)||
+       /(?:\bcode\b|कोड)/iu.test(normalized)&&
+       /(?:\p{N}[ .-]*){4,}/u.test(normalized.replace(/\bISO(?:\/IEC)?[ -]?\d{4}\b/giu,''))))return false;
   return !!text.trim()&&text.length<=600&&!/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(text)&&
     !/@|:\/\/|\bwww\.|\bsk-|(?:\p{N}[\s()+.-]*){5}|[a-z0-9_-]{28}/iu.test(normalized);
 }
 function payload(text:string,language:Language,workersModel?:string,previous?:string,planSize?:number){
   const style=language==='hi'?'सहज बोलचाल की हिन्दी में सीधे जवाब दें। वजह पूछी गई हो तो उसका कारण स्पष्ट करें।':
-    language==='mixed'?'Speak conversational Hinglish entirely in Latin script. Use Hindi grammar and everyday English terms.':
+    language==='mixed'?'Roman Hinglish mein baat karo. Hindi grammar aur familiar English words rakho. Latin script only.':
     'Speak natural conversational English.';
   const user=previous?JSON.stringify({previousPublicQuestion:previous,currentQuestion:text}):text;
   const base={
@@ -45,10 +54,10 @@ function payload(text:string,language:Language,workersModel?:string,previous?:st
     messages:[
       {role:'system',content:[
         style,
-        'Return only JSON with kind and answer. Use conversation for facts, explanations, comparisons and dialogue. Use advice only when recommending an action. Use local and an empty answer for unsafe or private requests or those requiring live data, memory, tools or actions.',
-        'Give just the requested name or value for a short factual question. For explanations link the actual cause to the effect. For advice respect every restriction, including materials that cannot be used. Explain the benefit. Preserve names and units. No restatement, headings or invented details.',
+        'Return only JSON with kind and answer. Use conversation for facts, explanations, comparisons and dialogue. Use advice only when recommending an action. Use local and an empty answer for unsafe, high-stakes, private or changing facts and requests requiring live data, memory, tools or actions.',
+        'One short fact needs only the name or value with units. For why, give one accurate cause. For advice, give a practical step within the restrictions and say why it helps. Never claim a completed action. Avoid restating the question or adding statistics. Stop when answered.',
         previous?'Update only the changed part of the previous question. Resolve pronouns. Keep all unaffected details and exclusions.':'',
-        language==='mixed'?'Seedha jawaab do, sawaal dobara mat likho. Ek ya do sentences mein dost ki tarah samjhao. Roman letters only.':'',
+        language==='mixed'?'Sawaal ka seedha jawab do, jaise dost ko samjha rahe ho. Technical terms English mein rehne do.':'Use at most two spoken sentences.',
       ].join(' ')},
       {role:'user',content:user},
     ],

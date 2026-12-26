@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Compare a short online reply and natural Hinglish correction in the full app and floating view. Check voice, mouth cues and captions together. Distinguish real playback from simulated events and verify that expired corrections cannot animate an old turn.
+Review the approved rig during live Llama inference, automatic retrieval and a corrected Hinglish answer. Check first words, interruption and floating return. Separate simulated event timing from listener observations and actual effects.
 
 Test the ribbon, idle movement, touch gaze, expressive speaking and floating transition with real generated audio. Keep animation reusable across unfamiliar phrases and task domains.
 

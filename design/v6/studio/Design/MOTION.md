@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Preserve the ribbon opening, gaze and interruptible listening. Start mouth movement with real playback and retire it on cancellation. Avoid extra waiting animations for routine replies. Reserve completion cues for verified outcomes.
+Keep the ribbon opening and local gaze responsive while research runs. Start mouth movement with the current spoken answer, stop on interruption and ignore late page events. Reserve completion motion for verified outcomes.
 
 Let touch guide gaze and actual listening, reasoning, speech and task outcomes guide reactions. Cancel obsolete motion with its turn. Keep useful feedback when animation is reduced.
 

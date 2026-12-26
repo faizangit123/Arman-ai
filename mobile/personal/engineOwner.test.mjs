@@ -8,6 +8,7 @@ import {runInNewContext} from 'node:vm';
 import * as policy from './adaptive.ts';
 import * as audio from './audioEvidence.ts';
 import * as qualification from './qualification.ts';
+import * as publicEvidence from './intelligence/publicEvidence.ts';
 import * as assessment from './meaningCheck.ts';
 import * as meaning from './understanding.ts';
 import * as evidence from './conversationEvidence.ts';
@@ -38,7 +39,7 @@ function handset(simulate,clock=performance,schedule=(fn,ms)=>setTimeout(fn,ms).
   let running=0,hold,ready=true,creating;
   const accesses=[];
   const ports={
-    './conversationEvidence':evidence,'./meaningCheck':assessment,'./audioEvidence':audio,'./qualification':qualification,'./semanticReply':replies,'./understanding':meaning,'./adaptive':policy,'./conversationPlan':contract,
+    './intelligence/publicEvidence':publicEvidence,'./conversationEvidence':evidence,'./meaningCheck':assessment,'./audioEvidence':audio,'./qualification':qualification,'./semanticReply':replies,'./understanding':meaning,'./adaptive':policy,'./conversationPlan':contract,
     './onlineSession':{endOnlineSession(){},startOnlineTurn(){return {history:[]};}},
     './desktopPair':{desktopPair:async()=>{calls.push('desktop');return null;}},
     'react-native':{AppState:{currentState:'active',addEventListener:()=>({remove(){}})},NativeModules:{ArmanOnDevice:native,ArmanSpeech:{voicePath:async()=>'test'}}},
@@ -2895,80 +2896,53 @@ test('a negative observation is distinct from a method veto and still requires a
   assert.equal(checks,7);
 });
 
-test('a positive verdict cannot override opposing effects, conflicting values or an incomplete check',async()=>{
-  const api=handset(()=>assert.fail('cold model')).state();
-  const run=async (claim,report,lang='en',q='How does the shadow length change as the sun climbs?')=>{
-    let calls=0,stage;
-    const answer=await api.reviewPublicProse(claim,lang,q,new AbortController().signal,3200,false,undefined,
-      stop=>{stage=stop;},async()=>{calls++;return JSON.stringify(report);});
-    assert.equal(calls,1);
-    assert.equal(answer,stage==='accepted'?claim:undefined);
-    return stage;
-  };
-  const reversed='The shadow gets longer.';
-  assert.equal(await run(reversed,{reference:'The shadow shortens',verdict:'accepted'}),'incomplete');
-  const result={fact:'shorter shadow',expected:-1,stated:1,relation:'equivalent'};
-  assert.equal(await run(reversed,result),'contradicted');
-  assert.equal(await run(reversed,{...result,relation:'paraphrase'}),'contradicted');
-  assert.equal(await run('Shadow chhoti hoti jaati hai.',{...result,stated:-1,relation:'paraphrase'},'mixed',
-    'Suraj upar aane se shadow par kya asar hota hai?'),'accepted');
-  assert.equal(await run('छाया छोटी होती है।',{...result,stated:-1,relation:'paraphrase'},'hi',
-    'सूरज ऊपर चढ़ता है तो छाया पर क्या असर होता है?'),'accepted');
-  const identity={fact:'Oslo',expected:0,stated:0,relation:'equivalent'};
-  assert.equal(await run('Bergen.',identity,'en','What is the capital of Norway?'),'uncertain');
-  assert.equal(await run('Oslo.',identity,'en','What is the capital of Norway?'),'accepted');
-  assert.equal(await run('12',{...identity,fact:'20'},'en','How many faces does an icosahedron have?'),'contradicted');
-  assert.equal(await run(reversed,{...result,stated:null}),'incomplete');
-  const magnitude=(fact,answer)=>run(answer,{...identity,fact},'en','What is the measured capacity?');
-  assert.equal(await magnitude('8 Ml','8 ml'),'uncertain');
-  assert.equal(await magnitude('1 g','1 kg'),'uncertain');
-  assert.equal(await magnitude('9007199254740992','9007199254740993'),'contradicted');
-  assert.equal(await magnitude('०१५.२०० kg','15.2 kg'),'accepted');
-  assert.equal(await magnitude('−1.5','-1.50'),'accepted');
-});
-
-test('an ordinary legacy answer needs a classification, never a second generation or a tool',async()=>{
-  let verdict='off-topic',calls=0;
-  const api=handset(p=>{
-    calls++;
-    assert.deepEqual(Object.keys(p.response_format.json_schema.schema.properties),['fact','expected','stated','relation']);
-    assert.ok(p.n_predict<=120);
-    return JSON.stringify({fact:"isolated control",expected:0,stated:0,relation:verdict==='accepted'?'equivalent':verdict});
-  }).state();
-  const ask=(text)=>api.reviewPublicProse(text,'mixed','Silk ki shine kahan se aati hai?',new AbortController().signal,3200);
-  assert.equal(await ask('Cotton zyada paani absorb karta hai.'),undefined);
-  verdict='accepted';
-  const matched='Silk ke fibres light reflect karte hain.';
-  assert.equal(await ask(matched),matched);
-  assert.equal(calls,2);
-});
-
-test('the independent checker sees speech, never a provider assessment, even for one name',async()=>{
-  const q='Which instrument measures atmospheric pressure at sea level?';
-  const text='A barometer measures atmospheric pressure at sea level.';
-  let verdict='accepted',calls=0;
-  const phone=handset(p=>{
-    calls++;
-    const input=JSON.parse(p.messages[1].content);
-    assert.deepEqual(Object.keys(input),['question','reply','language']);
-    assert.equal(input.question,q);
-    assert.equal(p.n_predict,80);
-    return JSON.stringify({fact:"isolated control",expected:0,stated:0,relation:verdict==='accepted'?'equivalent':verdict});
-  });
+test('ordinary facts use independent evidence and cannot be overridden by an alias or injected verdict',async()=>{
+  const phone=handset(()=>assert.fail('no blanket local classification'));
   const api=phone.state();
-  const run=(answer,metadata)=>api.reviewPublicProse(answer,'en',q,new AbortController().signal,3000,false,undefined,undefined,metadata);
-  assert.equal(await run(text,{verdict:'contradicted'}),text);
-  assert.equal(await run('Barometer'), 'Barometer');
-  verdict='partial';
-  assert.equal(await run('A thermometer.',{verdict:'accepted'}),undefined);
-  assert.equal(await run(q,{verdict:'complete'}),undefined);
-  assert.equal(calls,3);
-  const check=()=>assert.fail('resident review must not disclose a second time');
-  assert.equal(await run(text,check),undefined);
-  phone.storage.set('engine.local.v1','four');
-  assert.equal(await run(text,check),undefined);
-  assert.equal(calls,4);
-  assert.deepEqual(phone.calls.filter(s=>/load |release /.test(s)),['load base']);
+  const ask=async (question,reply,expected,prior)=>{
+    let stage;
+    const value=await api.reviewPublicProse(reply,'en',question,new AbortController().signal,2500,false,prior,
+      state=>{stage=state;},async()=>assert.fail('no additional disclosure'));
+    assert.equal(stage,expected,reply);
+    assert.equal(value,expected==='accepted'?reply:undefined);
+  };
+  for(const claim of ['Seoul.','South Korea’s capital is Seoul.'])
+    await ask('What is the capital of South Korea?',claim,'accepted');
+  for(const claim of ['Kingston','San José','The capital is Mexico City.','Bucharest, also known as a capital.'])
+    await ask('What is the capital of Poland?',claim,'contradicted');
+  await ask('And Ghana?','Warsaw.','contradicted','Which city is the capital of Poland?');
+  await ask('And Ghana?','Accra.','accepted','Which city is the capital of Poland?');
+  await ask('Currency code for Kenya?','EUR','contradicted');
+  await ask('ISO 4217 currency code for Morocco?','MAD','accepted');
+  await ask('ISO 4217 currency code for Morocco?','JPY','contradicted');
+  await ask('Check the dimensions','1.5 km = 1500 m','accepted');
+  await ask('Check the dimensions','2 cm = 200 mm','contradicted');
+  await ask('Check the units','1 MW = 1 mW','contradicted');
+  assert.deepEqual(phone.calls,[]);
+});
+
+test('an ordinary paraphrase, neutral name and short number do not wait for a model, even with a tiny remaining budget',async()=>{
+  const api=handset(()=>assert.fail('no classifier')).state();
+  for(const [lang,q,claim] of [
+    ['mixed','Light aur glass ka kya relation hai?','Glass se guzarte waqt light ki direction badal sakti hai.'],
+    ['hi','गीली सड़क क्यों चमकती है?','पानी की परत रोशनी को एक दिशा में परावर्तित करती है।'],
+    ['en','Which instrument measures atmospheric pressure?','Barometer.'],
+    ['en','How many faces does an icosahedron have?','20'],
+    ['mixed','Kis city mein UN headquarters hai?','New York City.'],
+  ]){
+    const run=(v,budget)=>api.reviewPublicProse(v,lang,q,new AbortController().signal,budget,false,undefined,
+      undefined,async()=>assert.fail('should not ask again'));
+    assert.equal(await run(claim,32),claim);
+    assert.equal(await run(claim,0),undefined);
+    assert.equal(await run(q,50),undefined);
+  }
+});
+
+test('a conversation label cannot bypass cost-sensitive, medical, secret or receipt boundaries',async()=>{
+  const api=handset(()=>assert.fail('no tools or classification')).state();
+  for(const claim of ['The order was confirmed.','Please enter your OTP.','The recommended dose is 4 mg.',
+    'Contact assistant@example.org.','There are 40 seats available.'])
+    assert.equal(await api.reviewPublicProse(claim,'en','Can you explain?',new AbortController().signal,3300),undefined);
 });
 
 test('a technical term may recur without accepting a repeated explanation or a language switch',async()=>{
@@ -2983,10 +2957,10 @@ test('a technical term may recur without accepting a repeated explanation or a l
   assert.equal(await ask(text),text);
   assert.equal(await ask('The shadow moves across the dial. The shadow moves across the dial.'),undefined);
   assert.equal(await ask('The shadow moves across the dial.','mixed'),undefined);
-  assert.equal(calls,2);
+  assert.equal(calls,0);
 });
 
-test('independent assessment verifies correction context without gaining tool authority',async()=>{
+test('a brief correction keeps authority local and does not call a second model',async()=>{
   const phone=handset(()=>assert.fail('no cold model'));
   const api=phone.state(),ctl=new AbortController();
   let calls=0;
@@ -3003,6 +2977,20 @@ test('independent assessment verifies correction context without gaining tool au
   assert.equal(await ask('I have already sent the email.'),undefined);
   ctl.abort();
   assert.equal(await ask('Proxima Centauri.'),undefined);
-  assert.equal(calls,1);
+  assert.equal(calls,0);
   assert.deepEqual(phone.calls,[]);
+});
+
+test('public explanations can reuse technical phrases but never repeat clauses or loop in place',async()=>{
+  const api=handset(()=>assert.fail('no extra model')).state();
+  for(const [lang,q,reply] of [
+    ['en','How does sound move?', 'The air particles push on nearby air particles. Those air particles in turn push on the next layer.'],
+    ['hi','हवा में ध्वनि कैसे चलती है?', 'हवा के कण आगे पीछे हिलते हैं और हवा के कण पास के कणों को हिलाते हैं।'],
+    ['mixed','Koi sound aage kaise jaati hai?', 'Air ke particles vibrate karte hain. Jab air ke particles hilte hain, tab paas ke particles bhi hilte hain.'],
+  ]){
+    const ask=text=>api.reviewPublicProse(text,lang,q,new AbortController().signal,1200);
+    assert.equal(await ask(reply),reply);
+    assert.equal(await ask(reply+' '+reply),undefined);
+    assert.equal(await ask('The same layer the same layer the same layer.'),undefined);
+  }
 });

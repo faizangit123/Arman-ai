@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Do not hold independent work behind a conversational reviewer. Bind each task to its target, version, permissions and receipt. Correct or cancel only the intended task. Recover reminder peers against actual device records and retire expired approvals. Verify partial completion and restart without replaying completed actions.
+Run permitted public lookups concurrently with independent private tasks. Bind each query, result and spoken correction to its task and version. Cancel superseded work and never let a late result overwrite a correction. Preserve independent drafts and receipts. Prevent duplicate action, lookup and speech during restart or floating return.
 
 Exercise a flight comparison, a presentation edit, an authorized message and a price lookup together. Change only the flight time by voice. Verify bounded concurrency, independent receipts, interruption, restart and an accurate spoken summary.
 

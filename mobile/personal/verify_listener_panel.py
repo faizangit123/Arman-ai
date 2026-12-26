@@ -10,7 +10,7 @@ import subprocess
 import xml.etree.ElementTree as ET
 from verification.android_evidence import labels_of, voice_timing
 from verification.panel_evidence import focused_panel, visible_reading, allocation_sequence, recall_handoff, caption_continuity, interruption_continuity, correction_continuity, transient_continuity
-from verification.engine_evidence import MatchedCallbacks, AutomaticSnapshot, MODELS, RestartObservation, inspect_panel, startup_samples, online_panel, online_stages
+from verification.engine_evidence import MatchedCallbacks, AutomaticSnapshot, MODELS, RestartObservation, inspect_panel, startup_samples, online_panel, online_stages, sample_observation
 
 PACKAGE = 'ai.arman.personal'
 
@@ -78,6 +78,8 @@ def panel_continuity(adb, serial, register, prompt=input):
 
 def inspect(adb, serial, view='pending', task=None):
     start_pid, labels = foreground_labels(adb, serial)
+    if view in ('service-test','service-correction'):
+        return sample_observation(labels, correction=view=='service-correction')
     if view == 'online-stages':
         return online_stages(labels)
     if view == 'online':
@@ -161,7 +163,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('serial', help='Explicitly authorized test-device serial')
     parser.add_argument('--adb', default='adb')
-    parser.add_argument('--view', choices=('online','online-stages','pending','history','routes','restart','pair','timing','journey','handoff','startup','allocations','recall','competing','relative','captions','interruption','correction','transient'), default='pending')
+    parser.add_argument('--view', choices=('online','online-stages','service-test','service-correction','pending','history','routes','restart','pair','timing','journey','handoff','startup','allocations','recall','competing','relative','captions','interruption','correction','transient'), default='pending')
     parser.add_argument('--task', choices=('short','chat','document'))
     parser.add_argument('--engine', choices=sorted(MODELS - {'SmolLM2 360M'}), default='Qwen3 4B')
     parser.add_argument('--register', choices=('en', 'hi', 'mixed'))
@@ -190,7 +192,7 @@ if __name__ == '__main__':
         raise SystemExit('No eligible foreground ARM64 test panel could be observed.') from None
     if not result:
         raise SystemExit('No matching panel details. No listener decision recorded.')
-    if args.view in ('online','online-stages'):
+    if args.view in ('online','online-stages','service-test','service-correction'):
         print(result)
         print('Only the visible Android panel was observed. Billing, local completion, sound and PC-off use need independent evidence.')
     elif args.view == 'startup':

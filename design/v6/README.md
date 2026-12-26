@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Preserve the full approved responsive V6 experience. Keep speech and mascot central during real online conversation. Return useful short answers promptly. Use separate action confirmation and payment surfaces. Preserve private and offline continuity.
+Keep the approved responsive voice dock and mascot central. An authorized current public question should trigger search and a spoken answer automatically. Present supporting sources, corrections and uncertainty without requiring the person to manage models mid-conversation.
 
 Use the original approved art and native components. Render current personal context and task outcomes dynamically. Keep examples and demonstration text out of the production conversation.
 

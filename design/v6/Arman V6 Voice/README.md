@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Listen for direct, useful answers from the selected model. Test one-word facts, everyday Roman Hinglish, corrected quantities and interruptions. Check pronunciation, caption onset and mouth cues against actual playback. Keep review metadata and unverified completion claims out of speech.
+Listen for a concise answer grounded in current evidence. Keep names, units and negation intact when changing language. Check first useful words, caption timing, interruption and natural Roman Hinglish. Do not read URLs or internal assessment text aloud.
 
 Conversation should continue without typing. Start approved speech and captions together, track the spoken range, interrupt without overlapping voices and resume the updated thought only once.
 
