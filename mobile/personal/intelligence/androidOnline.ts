@@ -1,11 +1,11 @@
 import {Alert,AppState,DeviceEventEmitter,NativeModules} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import {automaticMode,freeMode,keySlot,proposeOnline,checkOnline,reviewGrantKey,type Provider,type ReviewPort,type CheckStop,validProviderKey,shareable,type OnlineInput,type RouteState,type Usage} from './freeOnline';
-import {llama70,reviewedLlamaKey,webGrantKey,workersChoice,workerModels,workerModelGrant,modelTitle,type WorkerModel,permittedService,publicChecks,publicCorrections,bothMode,contextKey,planningKey,gemma,models,publicMemory,rankProviders,readWorkers,titles,workersKey,workersMode,workersReview,type Candidate,type Service} from './routes';
+import {llama70,reviewedLlamaKey,webGrantKey,workersChoice,workerModels,workerModelGrant,reviewedThreadKey,modelTitle,type WorkerModel,permittedService,publicChecks,publicCorrections,bothMode,contextKey,planningKey,gemma,models,publicMemory,rankProviders,readWorkers,titles,workersKey,workersMode,workersReview,type Candidate,type Service} from './routes';
 import {listenerReviews} from './reviewed';
 import {reviewPublicProse,type ProseCheck} from '../onDevice';
 
-type Attempt={service:Service;reviewPath?:'integrity'|'phone'|'same service';reviewHttp?:number;reviewModel?:string;reviewCost?:0;reviewRequestMs?:number;http?:number;requestMs?:number;contentMs?:number;parsedMs?:number;reviewedMs?:number;review?:ProseCheck;acceptedMs?:number;
+type Attempt={service:Service;requestedModel?:string;firstChunkMs?:number;transportMs?:number;reviewPath?:'integrity'|'phone'|'same service';reviewHttp?:number;reviewModel?:string;reviewCost?:0;reviewRequestMs?:number;http?:number;requestMs?:number;contentMs?:number;parsedMs?:number;reviewedMs?:number;review?:ProseCheck;acceptedMs?:number;
   failure?:'output cutoff'|'missing content'|'permission'|'transport'|'deadline'|'rate limit'|'incomplete stream'|'response format'|'answer review'|'access'|'parameters'|'model'|'cost'};
 export type Readiness='missing access'|'permission required'|'account denied'|'free tier unverified'|'model unavailable'|'unsupported parameters'|'rate limited'|'timed out'|'offline'|'transport unavailable'|'eligible';
 type Stages={checks?:Partial<Record<Service,Readiness>>;test?:Service;preflightMs?:number;consentMs?:number;attempts:Attempt[];captionMs?:number;rangeMs?:number;playbackMs?:number;completedMs?:number;interrupted?:boolean};
@@ -60,7 +60,7 @@ function disclosure(text:string,signal:AbortSignal,service:Service,allowCheck:bo
     Alert.alert('Share this turn with '+titles[service]+(service==='workers'?' · '+modelTitle(model):'')+'?',text+(allowCheck?
       '\n\nShare once keeps checks on this phone. Share and check allows one extra request for advice or restrictions on this same service, with the public question and reply. This uses more free quota and may use a different model.':'')+(service==='workers'?
       '\n\nOnly this text and answer instructions go to Cloudflare Workers AI. Standard inference is transient, subject to legal exceptions. Keep private details on your phone.':
-      '\n\nOnly the text above and answer instructions go to OpenRouter and its selected free model provider. They may keep safety logs. No chat history, tools or files. Keep private details on this phone.'),
+      '\n\nOnly the text above and answer instructions go to OpenRouter and its selected free model provider. They may keep safety logs. No other history, tools or files. Keep private details on this phone.'),
       [{text:'Use phone',style:'cancel',onPress:stop},{text:'Share once',onPress:()=>finish(true)},
         ...allowCheck?[{text:'Share and check',onPress:()=>{if(!settled&&!signal.aborted)permit();finish(true);}}]:[]],
       {cancelable:true,onDismiss:stop});
@@ -215,6 +215,9 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
     if(!valid())return;
     const prior=test?undefined:history.read(input.previous,expected);
     const sharing=!test&&!planSize&&await SecureStore.getItemAsync(contextKey)===mode;
+    const thread=sharing&&review&&await SecureStore.getItemAsync(reviewedThreadKey)===mode;
+    const earlier=thread?prior?.earlier:undefined;
+    if(earlier?.some(q=>!shareable(q))){history.clear();return;}
     const context=test&&ticket?{service:test,text:publicChecks[test][language],until:ticket.expires}:
       sharing?prior:undefined;
     if(!test&&!sharing)history.clear();
@@ -276,7 +279,7 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
     }));
     if(!valid())return;
     stages.preflightMs=Math.round(performance.now()-probeStart);
-    const ranked=rankProviders(probes,{task,language,characters:text.length+(context?.text.length??0),
+    const ranked=rankProviders(probes,{task,language,characters:text.length+(context?.text.length??0)+(earlier?.join().length??0),
       structured:task==='planning',budget:deadline-performance.now()},Date.now(),listenerReviews);
     if(!ranked.length){service=context?.service??services[0];report(failures.get(service)??'unavailable');return;}
     for(const [i,candidate] of ranked.entries()){
@@ -289,7 +292,7 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
       const retry=!test&&mode===bothMode&&!context&&!i&&ranked.length>1;
       const budget=review?7500:Math.floor(deadline-performance.now());
       if(budget<900){report('unavailable');return;}
-      const attempt:Attempt={service};
+      const attempt:Attempt={service,requestedModel:identity(service)};
       stages.attempts.push(attempt);
       let temporary=false,begin=0;
       let allowCheck=!planSize&&!review&&await SecureStore.getItemAsync(reviewGrantKey)===mode;
@@ -297,7 +300,7 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
       const channel:Provider={
         stoppedAt:stage=>{if(active())attempt.failure=stage;},
         firstContent:()=>{if(active())attempt.contentMs??=elapsed();},
-        planSize,workersModel:service==='workers'?worker:undefined,approvedContext:context?.text,
+        planSize,workersModel:service==='workers'?worker:undefined,approvedContext:context?.text,reviewedQuestions:earlier,
         status:(state,model)=>{
           if(!valid())return;
           if(state==='received')attempt.parsedMs=elapsed();
@@ -323,6 +326,10 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
           if(checking&&(!allowCheck||attempt.reviewRequestMs!==undefined||
              !review&&await SecureStore.getItemAsync(reviewGrantKey)!==mode))return {code:0};
           if(!active()||child.aborted)return {code:0};
+          if(!test&&context&&(await SecureStore.getItemAsync(contextKey)!==mode||
+             thread&&await SecureStore.getItemAsync(reviewedThreadKey)!==mode)){
+            history.clear();attempt.failure='permission';return {code:0};
+          }
           if(!test&&service==='workers'&&worker!==gemma&&await SecureStore.getItemAsync(manual?reviewedLlamaKey:workerModelGrant)!==mode)return {code:0};
           if(await SecureStore.getItemAsync('inference.mode')!==mode||!active()||child.aborted)return {code:0};
         // Promise results and native events may reach JS on separate
@@ -345,6 +352,7 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
             stop();
             return;
           }
+          if(!checking)attempt.firstChunkMs??=elapsed();
           count++;
           chunk(event.data);
           if(count===expectedChunks)done();
@@ -355,7 +363,8 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
           else attempt.requestMs=elapsed();
           const response=await adapter.dispatch(id,body);
           if(child.aborted||!active())return {code:0};
-          if(checking)attempt.reviewHttp=response.code;else attempt.http=response.code;
+          if(checking)attempt.reviewHttp=response.code;
+          else {attempt.http=response.code;attempt.transportMs=elapsed();}
           if(checking){
             if(response.code===429)attempt.failure='rate limit';
             if(response.code===402)attempt.failure='cost';
@@ -424,14 +433,14 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
       }
       const remaining=(review?begin+budget:deadline)-performance.now();
       const answer=planSize?draft.answer:await reviewPublicProse(draft.answer,language,text,lease.signal,
-        remaining,draft.kind!=='conversation',context?.text,stage=>{
+        remaining,draft.kind!=='conversation',earlier?.length?[...earlier,context!.text].join('\n'):context?.text,stage=>{
           if(active()){
             attempt.review=stage;attempt.reviewedMs=elapsed();
           }
         },checkAnswer,path=>{if(active())attempt.reviewPath=path;});
       if(!active())return;
       if(planSize?!draft.order:!answer){
-        if(!planSize&&!test&&['contradicted','uncertain','safety','method'].includes(attempt.review??''))
+        if(!planSize&&!test&&['contradicted','uncertain','off-topic','safety','method'].includes(attempt.review??''))
           input.disputed?.();
         attempt.failure??='answer review';
         report(attempt.failure==='cost'?'cost':'rejected',draft.model,draft.usage);return;
@@ -477,6 +486,7 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
           if(ok&&alive()&&stages.playbackMs!==undefined)stages.completedMs=elapsed();
           else {
             interrupted=true;stages.interrupted=true;
+            if(sharing&&turn===sequence)history.clear();
             if(activeSample?.turn===turn)activeSample=undefined;
           }
           finished=true;
@@ -492,7 +502,7 @@ async function requestOnline(input:OnlineInput,planSize?:number,test?:Service,ti
         accept:()=>{
           if(!publishable()||publishedAt!==undefined)return;
           publishedAt=Date.now();grantedAt=performance.now();
-          if(sharing)history.keep(text,provider,expected);
+          if(sharing)history.keep(text,provider,expected,Date.now(),thread&&!!prior);
         }};
     }
   }catch{report('unavailable');return;}

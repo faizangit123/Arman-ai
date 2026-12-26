@@ -4,7 +4,7 @@ import {Text,TextInput,View} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import {Action} from './AssistantUI';
 import {automaticMode,freeMode,keySlot,validProviderKey,reviewGrantKey} from './intelligence/freeOnline';
-import {reviewedLlamaKey,webGrantKey,workerModelGrant,bothMode,workersMode,workersReview,workersKey,readWorkers,workerCredentials,contextKey,planningKey,titles} from './intelligence/routes';
+import {reviewedLlamaKey,webGrantKey,workerModelGrant,reviewedThreadKey,bothMode,workersMode,workersReview,workersKey,readWorkers,workerCredentials,contextKey,planningKey,titles} from './intelligence/routes';
 import {lastRoute,revokeOnline} from './intelligence/androidOnline';
 import {endOnlineSession} from './onlineSession';
 import {desktopPair} from './desktopPair';
@@ -17,6 +17,7 @@ export function MobileEngine({audio}:{audio:SampleAudio}){
   const [access,setAccess]=useState(''),[configure,setConfigure]=useState(false);
   const [account,setAccount]=useState(''),[secret,setSecret]=useState(''),[workers,setWorkers]=useState(false);
   const [follow,setFollow]=useState(false);
+  const [thread,setThread]=useState(false);
   const [plan,setPlan]=useState(false);
   const [multilingual,setMultilingual]=useState(false);
   const [manual,setManual]=useState(false),[automaticWeb,setAutomaticWeb]=useState(false);
@@ -29,8 +30,9 @@ export function MobileEngine({audio}:{audio:SampleAudio}){
   useEffect(()=>{
     let active=true;
     void Promise.all([SecureStore.getItemAsync('inference.mode'),SecureStore.getItemAsync('relay.connection'),desktopPair(),SecureStore.getItemAsync(keySlot),
-      SecureStore.getItemAsync(workersKey),SecureStore.getItemAsync(contextKey),SecureStore.getItemAsync(planningKey),SecureStore.getItemAsync(reviewGrantKey),SecureStore.getItemAsync(workerModelGrant),SecureStore.getItemAsync(reviewedLlamaKey),SecureStore.getItemAsync(webGrantKey)])
-      .then(([value,relay,desktop,key,cloud,grant,orderGrant,checkGrant,modelGrant,pinned,web])=>{if(active){
+      SecureStore.getItemAsync(workersKey),SecureStore.getItemAsync(contextKey),SecureStore.getItemAsync(planningKey),SecureStore.getItemAsync(reviewGrantKey),SecureStore.getItemAsync(workerModelGrant),SecureStore.getItemAsync(reviewedLlamaKey),SecureStore.getItemAsync(webGrantKey),SecureStore.getItemAsync(reviewedThreadKey)])
+      .then(([value,relay,desktop,key,cloud,grant,orderGrant,checkGrant,modelGrant,pinned,web,scope])=>{if(active){
+        setThread(!!value&&value===grant&&value===scope&&(value===workersReview||value===freeMode));
         setManual(value===workersReview&&pinned===value);
         setAutomaticWeb(!!value&&web===value);
         setMultilingual(!!value&&modelGrant===value);
@@ -40,6 +42,7 @@ export function MobileEngine({audio}:{audio:SampleAudio}){
     return ()=>{active=false;};
   },[]);
   async function clearOptionalRoutes(){
+    await SecureStore.deleteItemAsync(reviewedThreadKey);setThread(false);
     await SecureStore.deleteItemAsync(webGrantKey);setAutomaticWeb(false);
     await SecureStore.deleteItemAsync(reviewedLlamaKey);setManual(false);
     await SecureStore.deleteItemAsync(workerModelGrant);setMultilingual(false);
@@ -135,7 +138,9 @@ export function MobileEngine({audio}:{audio:SampleAudio}){
       <Text style={{color:design.color.secondary}}>Account checks · {status.stages.preflightMs??'—'} ms · Consent · {status.stages.consentMs??'—'} ms</Text>
       <Text style={{color:design.color.secondary}}>Caption +{status.stages.captionMs??'—'} ms · First spoken range +{status.stages.rangeMs??'—'} ms</Text>
       {status.stages.attempts.map((attempt,i)=><Text key={i} style={{color:design.color.secondary}}>
-        {titles[attempt.service]} · Request +{attempt.requestMs??'—'} ms · First content +{attempt.contentMs??'—'} ms · Parsed +{attempt.parsedMs??'—'} ms{attempt.review?' · Review '+(attempt.reviewPath??'precheck')+' · '+attempt.review+' +'+attempt.reviewedMs+' ms':''}
+        {titles[attempt.service]} · Requested {attempt.requestedModel??'—'}{'\n'}
+        First network data +{attempt.firstChunkMs??'—'} ms · HTTP {attempt.http??'—'} · Transport end +{attempt.transportMs??'—'} ms{'\n'}
+        Request +{attempt.requestMs??'—'} ms · First content +{attempt.contentMs??'—'} ms · Parsed +{attempt.parsedMs??'—'} ms{attempt.review?' · Review '+(attempt.reviewPath??'precheck')+' · '+attempt.review+' +'+attempt.reviewedMs+' ms':''}
         {attempt.reviewRequestMs!==undefined?' · Separate check · '+(attempt.reviewModel??'Model unconfirmed')+' · '+(attempt.reviewCost===0?'Reported $0':'Cost not reported')+' · HTTP '+(attempt.reviewHttp??'—'):''}{attempt.failure?' · Stopped at '+attempt.failure:' · Accepted +'+(attempt.acceptedMs??'—')+' ms'}
       </Text>)}
       <Text style={{color:design.color.secondary}}>Android playback callbacks · Start +{status.stages.playbackMs??'—'} ms · {status.stages.interrupted?'Interrupted':'End +'+(status.stages.completedMs??'—')+' ms'}</Text>
@@ -202,15 +207,21 @@ export function MobileEngine({audio}:{audio:SampleAudio}){
       })()}/>
     </>}
     {onlineModes.includes(mode)&&<>
-      <Text style={{color:design.color.secondary}}>Optional follow-up context includes only the last approved public question, on the same service for three minutes. No assistant replies or private history.</Text>
+      <Text style={{color:design.color.secondary}}>{thread?'Review includes up to three earlier approved public questions.':'Optional follow-ups include only the last approved public question.'} Same service for three minutes. No assistant replies or private history.</Text>
       <Action title={follow?'Clear and disable follow-ups':'Allow previous public question'} disabled={busy} onPress={()=>void (async()=>{
         setBusy(true);revokeOnline();
         try{
+          await SecureStore.deleteItemAsync(reviewedThreadKey);setThread(false);
           if(follow)await SecureStore.deleteItemAsync(contextKey);
           else await SecureStore.setItemAsync(contextKey,mode);
           setFollow(!follow);
         }catch{setMessage('Could not change the sharing setting.');}finally{setBusy(false);}
       })()}/>
+      {follow&&(mode===workersReview||mode===freeMode)&&<>
+        <Text style={{color:design.color.secondary}}>Longer follow-ups show the exact questions for approval each turn. The three-minute window starts with the first question.</Text>
+        <Action title={thread?'Clear thread and return to one question':'Review up to three earlier questions'} disabled={busy}
+          onPress={()=>void preference(reviewedThreadKey,thread,setThread)}/>
+      </>}
     </>}
     {workers&&<Action title="Remove Cloudflare access" disabled={busy} onPress={()=>void (async()=>{
       revokeOnline();setBusy(true);setSecret('');setAccount('');

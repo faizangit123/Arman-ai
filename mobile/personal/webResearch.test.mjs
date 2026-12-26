@@ -447,3 +447,15 @@ test('definition discovery refines weak overlap and binds a later independent re
   assert.equal(corroborate(report).state,'attributed');
   assert.equal(corroborate(report).first.url,third);
 });
+
+test('an institutional glossary must bind the exact entry, not a nearby heading or bare noun phrase',async()=>{
+  const {readEvidence}=await import('./webResearch.ts');
+  const query=automaticQuery('What is momentum?');
+  const link=publicLink('https://www.nist.gov/reference/glossary');
+  for(const [term,glosses,ok] of [['Momentum',[true],true],['Momentum',[false],false],['Heat',[true],false],['Momentum',[],false]]){
+    const item=await readEvidence(link,query,async()=>({title:'Reference',checked:Date.now(),
+      lines:['A quantity describing the motion of an object.'],headings:[term],glosses}));
+    const state=corroborate({query,items:item?[item]:[],status:[],selected:0}).state;
+    assert.equal(state,ok?'attributed':'insufficient');
+  }
+});

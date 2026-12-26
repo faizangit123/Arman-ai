@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Review one continuous conversation on narrow and large displays. Distinguish a single attributed fact from independent agreement and partial evidence. Check long Hinglish captions, voice controls and service recovery.
+Compare V6 on small and large phones, split screens, keyboard changes, insets and large text. Reject duplicated mascot backgrounds, clipped actions, setup gates and overlapping captions.
 
 Review the entire approved matrix. Compare opening, welcome, voice dock and floating return on real layouts. Inspect duplicate art, missing mascot, clipped controls, playback timing, visible recovery and the evidence behind completion.
 

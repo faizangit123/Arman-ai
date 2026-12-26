@@ -3,8 +3,8 @@
 import {appendFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {session} from './isolatedOnline.mjs';
-import {automaticMode,reviewGrantKey} from '../intelligence/freeOnline.ts';
-import {contextKey} from '../intelligence/routes.ts';
+import {automaticMode,freeMode,reviewGrantKey} from '../intelligence/freeOnline.ts';
+import {contextKey,reviewedThreadKey} from '../intelligence/routes.ts';
 const port=Number(process.argv[2]),folder=process.env.ARMAN_AUDIT_DIR;
 if(process.env.OLLAMA_NO_CLOUD!=='1'||process.env.ARMAN_CANDIDATE!=='four'||
   !/^D:[\\/]AV7-build[\\/]tmp[\\/]route150-[\w-]+$/i.test(folder)||
@@ -30,7 +30,22 @@ if(process.env.ARMAN_FRESH_DIALOGUE==='1'){
   const spin=await infer({messages:[{role:'user',content:'Name two shapes.'}],max_tokens:10});
   console.log('first generation',spin.ms);
 }
-for(const [index,opening] of (process.env.ARMAN_FRESH_DIALOGUE==='1'?[
+const scoped=process.env.ARMAN_SCOPED_DIALOGUE==='1';
+if(scoped){
+  const {execFileSync}=await import('node:child_process');
+  for(const index of [24,25]){
+    const result=execFileSync(process.execPath,['--experimental-strip-types','verification/publicProbe.mjs',
+      '--public-only',String(index),'--automatic','--sample-local',String(port)],{encoding:'utf8',timeout:135000});
+    const {verifiedDraft,verification,sites}=JSON.parse(result);
+    appendFileSync(join(folder,'claimWording.jsonl'),JSON.stringify({index,verification,sites,verifiedDraft})+'\n');
+    console.log('local draft',index,verification,verifiedDraft?.map(t=>t.accepted));
+  }
+}
+for(const [index,opening] of (scoped?[
+  'Sirf bees minute hain aur paper ka ek sheet hai. Sketching practice kaise karun?',
+  'Dhoop mein dark shirt light shirt se zyada garam kyun lagti hai?',
+  'Outdoor picnic ke liye reusable cups ya steel bottles, kam weight rakhna hai. Kya choose karun?',
+]:process.env.ARMAN_FRESH_DIALOGUE==='1'?[
   'Room mein sirf ek lamp hai aur desk bahut chhoti hai. Reading ke liye lamp kahan rakhu aur kyun?',
   'Sardi mein saans bahar chhodte hi white cloud jaisa kyun dikhta hai?',
   'Bee aur butterfly mein pollen carry karne ka tareeka kaise alag hai?',
@@ -39,11 +54,14 @@ for(const [index,opening] of (process.env.ARMAN_FRESH_DIALOGUE==='1'?[
   'Steel ki bottle par thande paani ke baad bahar boondein kyun banti hain?',
   'Cycle tyre aur train wheel ke contact area ka basic difference simple Hinglish mein kya hai?',
 ]).entries()){
-  const app=session();
-  app.storage.set(contextKey,automaticMode);
-  app.storage.set(reviewGrantKey,automaticMode);
+  const mode=scoped?freeMode:automaticMode;
+  const app=session(mode);
+  app.storage.set(contextKey,mode);
+  app.storage.set(reviewGrantKey,mode);
+  if(scoped)app.storage.set(reviewedThreadKey,mode);
   let previous,text=opening;
-  for(let step=0;step<3;step++){
+  for(let step=0;step<(scoped?4:3);step++){
+    if(scoped)app.approve(true);
     const outputs=[];
     app.respond(async(id,body)=>{
       const entry=infer(body);
@@ -60,8 +78,8 @@ for(const [index,opening] of (process.env.ARMAN_FRESH_DIALOGUE==='1'?[
       stop:results.map(v=>v.finish),stage:app.bridge.lastRoute()?.stages.attempts.at(-1)?.review};
     appendFileSync(join(folder,'publicConversation.jsonl'),JSON.stringify(turn)+'\n');
     console.log(index,step,returned,turn.stage,turn.ms);
-    if(!returned||step===2)break;
-    const next=await infer({messages:[{role:'system',content:'Act as a learner. Return JSON with question only. Ask one short Roman Hinglish follow-up about the actual explanation. '+(step?'Correct one condition and keep the rest.':'Ask why one detail matters.')+' No names, personal facts, private requests, links or actions.'},
+    if(!returned||step===(scoped?3:2))break;
+    const next=await infer({messages:[{role:'system',content:'Act as a learner. Return JSON with question only. Ask one short Roman Hinglish follow-up about the actual explanation. '+(step===2?'Refer back indirectly to the revised recommendation.':step?'Correct one condition and keep the rest.':'Ask why one detail matters.')+' No names, personal facts, private requests, links or actions.'},
       {role:'user',content:JSON.stringify({question:text,reply:value.answer})}],max_tokens:80,response_format:{type:'json_object'}});
     previous=text;text=next.draft?.question;
     if(typeof text!=='string'||!text.trim()||text.length>200)break;

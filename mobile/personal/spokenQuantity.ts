@@ -42,6 +42,11 @@ for(const [n,aliases] of [
   [4,'char'],[5,'panch पांच'],[6,'cheh छः'],[12,'baarah'],[15,'पन्द्रह'],[18,'athara अट्ठारह'],
   [25,'पच्चीस pachis pacchis'],[35,'पैंतीस paintis'],[45,'पैंतालीस paintalis'],[75,'पचहत्तर pachhattar'],
 ] as const)for(const word of aliases.split(' '))numbers.set(word,n);
+// Read one cardinal without doing the time or unit conversions used
+// by the allocation planner. The caller must bind it to a counted noun.
+export function cardinalToken(token:string){
+  return numbers.get(token.normalize('NFC').toLowerCase());
+}
 const word=/[\p{L}\p{M}]+/gu;
 export function spokenQuantity(input:string){
   let text=input.normalize('NFC').replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[ -](one|two|three|four|five|six|seven|eight|nine)\b/gu,

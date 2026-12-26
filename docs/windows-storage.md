@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep SDKs, models, emulators, build caches and sanitized revision 206 comparisons on D. Separate provider timing, local generation and Android listener evidence. Keep account data, personal speech, raw web content and generated packages out of Git.
+Keep the checkout, dependencies, models, SDKs, emulator images, caches, builds and sanitized test evidence on D using scripts/Use-ArmanD.ps1. Check resolved locations before large downloads. Do not fall back to C. Verify Android works when this PC is off.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Preserve the 108, 116, 120 and 136 source snapshots, completed model diagnostics, dependencies, builds, SDK, emulator and caches on D. Reuse verified files and keep weights, local reports and signed artifacts outside the public repository.
 

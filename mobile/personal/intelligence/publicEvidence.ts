@@ -1,3 +1,4 @@
+import {cardinalToken} from '../spokenQuantity.ts';
 // Compact country reference derived from GeoNames, CC BY 4.0.
 // https://www.geonames.org/  https://creativecommons.org/licenses/by/4.0/
 // https://download.geonames.org/export/dump/countryInfo.txt
@@ -404,6 +405,51 @@ export function conceptWords(value:string){
   return [...new Set(tokens.filter(t=>t.length>2&&!/^(?:the|and|its|are|for|that|this|can|which|when|from|with|into|also|known|called|where|because|often|some|other|have|has|was|being|means|type|form|thing|very|ke|mein|hai|hain|hota|hoti|hote|ek|aur|liye|ka|ki|par|से|में|यह|हैं|एक|और|जिसे|होता|होती)$/u.test(t))
     .map(t=>/^[a-z]{5,}$/u.test(t)?t.replace(/ies$/,'y').replace(/(?<!s)s$/,'').replace(/(?:ing|ed)$/,'').replace(/(.)\1$/,'$1'):t))];
 }
+// Extract simple, exact noun counts. Do not turn ranges, identifiers,
+// approximate amounts or unit conversions into evidence for an exact value.
+type Count={value:number;property:string};
+function counts(value:string){
+  const tokens=[...decimalText(value).matchAll(/[\p{L}\p{M}]+|\d+(?:[.,]\d+)*/gu)];
+  const result:Count[]=[];
+  let ambiguous=false;
+  for(const [i,t] of tokens.entries()){
+    const word=t[0].toLowerCase();
+    const numeral=/^\d/u.test(word);
+    const n=numeral?Number(word):cardinalToken(word);
+    if(n===undefined)continue;
+    const next=tokens[i+1]?.[0],prev=tokens[i-1]?.[0].toLowerCase();
+    if(!numeral&&(word==='saath'||word==='ek'||word==='एक'||word==='do'&&
+       (!next||/^(?:not|you|they|the|we|it)$/i.test(next)||prev==='kar')))continue;
+    const gap=value.slice(t.index!+t[0].length,tokens[i+1]?.index);
+    const property=next&&(unitToken(next)??conceptWords(next)[0]);
+    if(!property||!Number.isSafeInteger(n)||n<0||n>999||!(/^\s+$/u.test(gap))||
+       /[+−$£€₹%-]\s*$/u.test(value.slice(0,t.index))||
+       /^(?:about|nearly|around|approximately|over|under|than|least|most|upto|to|lagbhag|करीब|लगभग)$/iu.test(prev??'')||
+       /^(?:thousand|million|billion|hundred|lakh|crore|or|to|and)$/i.test(next)){
+      ambiguous=true;continue;
+    }
+    result.push({value:n,property});
+  }
+  return {result,ambiguous};
+}
+export function countAgreement(line:string,sources:readonly string[]){
+  const spoken=counts(line);
+  if(spoken.ambiguous||spoken.result.length>1)return false;
+  const request=spoken.result[0];
+  if(!request)return true;
+  return sources.every(source=>{
+    const facts=counts(source);
+    const matching=facts.result.filter(c=>c.property===request.property);
+    return !facts.ambiguous&&matching.length===1&&matching[0].value===request.value;
+  });
+}
+export function countConflict(a:string,b:string){
+  const first=counts(a),second=counts(b);
+  return first.result.some(c=>second.result.some(d=>c.property===d.property&&c.value!==d.value));
+}
+export function definitionWords(value:string){
+  return conceptWords(value.replace(/[\p{L}\p{M}]+/gu,word=>cardinalToken(word)===undefined?word:' '));
+}
 // Keep roles when the definition describes a change of state. Use
 // only anchors jointly supported by the passages, in clause order.
 export function transformation(value:string,anchors:readonly string[]){
@@ -459,7 +505,50 @@ function reversedExplanation(question:string,answer:string){
     !asked[1-i].includes(t)&&said[j].includes(t)&&!said[1-j].includes(t));
   return binds(0,1)&&binds(1,0)&&!binds(0,0)&&!binds(1,1);
 }
-export function conflict(question:string,draft:string,prior?:string):'uncertain'|'contradicted'|'wording'|undefined{
+// Compare changes to the same property, not an incidental opposite
+// (for example a falling input with a rising output). Restrict inference
+// to a single explicit direction per clause and a stable property.
+function changesProperty(question:string,answer:string){
+  if(!/\b(?:why|how|kyun|kyu|kaise)\b|क्यों|कैसे/iu.test(question))return false;
+  const property=(sentence:string)=>{
+    const direction=effect(sentence);
+    if(direction==='unknown'||direction==='multiple'||/\b(?:unless|except|never|without|not|nahi[n]?)\b|नहीं/iu.test(sentence))return;
+    const words=sentence.toLowerCase().match(/[\p{L}\p{M}]+/gu)??[];
+    const pivot=words.findIndex(word=>effect(word)===direction);
+    if(pivot<0)return;
+    const nouns=(slice:string[])=>conceptWords(slice.join(' ')).filter(t=>
+      !/^(?:why|how|doe|did|get|make|become|kyu|kyun|kaise|kya|क्यों|कैसे)$/u.test(t));
+    // In "X reduces Y" the quantity changing is Y. Matching X as well
+    // would reject a valid explanation where X and Y move oppositely.
+    const tail=words.slice(pivot+1);
+    const boundary=tail.findIndex(w=>/^(?:at|in|by|with|on|as|of|during|when|because|through|under|over|than|for|to|after|before)$/u.test(w));
+    const object=nouns(boundary<0?tail:tail.slice(0,boundary));
+    const takesObject=/^(?:reduc|increas|decreas|rais|lower)\w*$/u.test(words[pivot]);
+    const property=takesObject&&object.length?object[0]:nouns(words.slice(0,pivot)).at(-1);
+    return {direction,property};
+  };
+  const target=property(question);
+  if(!target)return false;
+  const first=answer.split(/[.!?।]|\b(?:because|kyunki)\b|क्योंकि/iu)[0];
+  const proposed=property(first);
+  return !!proposed&&target.direction!==proposed.direction&&
+    !!target.property&&target.property===proposed.property;
+}
+function changesSubject(question:string,answer:string){
+  // A new independent definition with an explicit different subject
+  // cannot answer a request to explain the original subject. Bare
+  // values, pronouns, comparisons and follow-up fragments are exempt.
+  const asked=/^(?:what (?:is|are)|define|explain|why (?:does|do|is|are))\s+(.+)/iu.exec(question.trim())?.[1];
+  if(!asked)return false;
+  const lead=/^(?:an?|the)\s+([\p{L}\p{M} -]{3,48}?)\s+(?:is|are|means|refers? to)\s+(?:an?|the|used|defined)\s+/iu.exec(answer);
+  if(!lead)return false;
+  const topic=conceptWords(asked),reply=conceptWords(answer);
+  return !!topic.length&&!!conceptWords(lead[1]).length&&
+    !topic.some(t=>reply.includes(t))&&reply.length>=4;
+}
+export function conflict(question:string,draft:string,prior?:string):'uncertain'|'contradicted'|'wording'|'off-topic'|undefined{
+  if(!prior&&changesSubject(question,draft))return 'off-topic';
+  if(changesProperty(question,draft))return 'uncertain';
   if(reversedExplanation(question,draft))return 'uncertain';
   const claim=draft.replace(/[.!।]+$/u,'');
   for(const relation of [claim,question.replace(/[?？]+$/u,'')+' = '+claim]){

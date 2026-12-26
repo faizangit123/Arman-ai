@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Review the approved boards for connected Hinglish turns, provider unavailability, one cited fact, partial support and conflicting evidence. Keep the conversation accessible after a correction.
+Review first launch, conversation, correction, task progress and recovery as one path through the approved boards. No provider setup page belongs on the everyday route.
 
 Map everyday speech to the actual states of each board. Capture interruptions, partial results, ambiguity, recovery and external handoffs as well as successful answers.
 

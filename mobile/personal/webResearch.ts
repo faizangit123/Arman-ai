@@ -1,4 +1,4 @@
-import {causalOrder,conceptWords,conversionRequest,effect,referencePublisher,reversedTransform,riskBoundary,transformation} from './intelligence/publicEvidence.ts';
+import {causalOrder,conceptWords,definitionWords,countConflict,conversionRequest,effect,referencePublisher,reversedTransform,riskBoundary,transformation} from './intelligence/publicEvidence.ts';
 import {shareable} from './intelligence/freeOnline.ts';
 import {readWindow} from './readWindow.ts';
 import {normalizeRequest} from './searchReview.ts';
@@ -7,11 +7,11 @@ import {sourceAction,type SourceAction} from './research.ts';
 import {compareSchedule,scheduleIntent,scheduleLine} from './hoursEvidence.ts';
 
 export type WebQuery={terms:string;verification?:'current'|'explanation'|'fact';disputed?:true;mixed:boolean;definition?:boolean;mechanism?:boolean};
-export type Evidence={heading?:string;site:string;url:string;title:string;passage:string;published?:string;checked:number};
+export type Evidence={glossary?:true;heading?:string;site:string;url:string;title:string;passage:string;published?:string;checked:number};
 export type SourceDispatch={url:string;checked:number;accepted:number;companion:'requested'|'visible'|'in-app'};
 export type WebReport={dispatch?:SourceDispatch;query:WebQuery;items:Evidence[];selected:number;status:string[];cached?:boolean;focusUrl?:string};
 export type WebRead=(kind:'mwmbl'|'wiby'|'page',value:string)=>Promise<{
-  checked:number;json?:string;title?:string;published?:string;lines?:string[];headings?:string[];
+  checked:number;json?:string;title?:string;published?:string;lines?:string[];headings?:string[];glosses?:boolean[];
 }>;
 type WebTurn={kind:'lookup';query:WebQuery}|SourceAction;
 // Check personal grammar before removing question words. A local
@@ -255,7 +255,7 @@ export async function readEvidence(link:Candidate,query:WebQuery|string[],read:W
   if(!page.lines||!Number.isFinite(page.checked)||page.checked<=0)return;
   const title=page.title&&!unsafe.test(page.title)?page.title.slice(0,150):link.site;
   const schedule=scheduleIntent(keys);
-  let passage='',heading:string|undefined,best=-Infinity;
+  let passage='',heading:string|undefined,best=-Infinity,glossary=false;
   for(const [index,line] of page.lines.slice(0,55).entries()){
     // Citation numbers and inline markup must not glue separate claims together.
     const cleaned=line.replace(/\[\s*(?:\d+|citation needed|note \d+)\s*\]/gi,' ')
@@ -309,12 +309,15 @@ export async function readEvidence(link:Candidate,query:WebQuery|string[],read:W
       const score=n*5+(explanatory?13:defines?7:direct?3:0)+(verb?1:0)+
         (definition&&/^(?:(?:an?|the)\s+)?[\p{L}\p{M} -]+ (?:is|are|means|refers to) /iu.test(text)?5:0)-
         Math.abs(110-text.length)/180-index*(definition?0.45:.045);
-      if(score>best){best=score;passage=text+'.';heading=scoped?section:undefined;}
+      if(score>best){
+        best=score;passage=text+'.';heading=scoped?section:undefined;
+        glossary=!!heading&&page.glosses?.length===page.lines.length&&page.glosses[index]===true;
+      }
     }
   }
   if(!passage)return;
   const published=page.published&&/^\d{4}-\d\d-\d\d[T0-9Z:+.-]*$/.test(page.published)?page.published:undefined;
-  return {site:link.site,url:link.url,title,passage,published,checked:page.checked,...heading?{heading}:{}};
+  return {site:link.site,url:link.url,title,passage,published,checked:page.checked,...glossary?{glossary:true as const}:{},...heading?{heading}:{}};
 }
 
 export function failure(code?:string){
@@ -541,9 +544,10 @@ function stableDefinition(report:WebReport,now:number){
     const content=direct&&topicLabel(direct[1].replace(/,.+,$/,''),subject)?direct[2]:
       inverse&&topicLabel(inverse[2],subject)?inverse[1]:
       hindi&&topicLabel(hindi[1],subject)?hindi[2]:
+      headingBound&&item.glossary&&/^(?:an?|the)\s+/iu.test(passage)&&!direct?passage:
       headingBound&&/^(?:(?:it|this|these|they) (?:is|are|means|refer)|(?:यह|ये) )/iu.test(passage)?passage:'';
     if(!content)return [];
-    const concepts=conceptWords(content).filter(t=>!topic.includes(t));
+    const concepts=definitionWords(content).filter(t=>!topic.includes(t));
     if(concepts.length<2)return [];
     return [{item,concepts,publisher:referencePublisher(site,url),negative:negation(passage),direction:effect(passage)}];
   });
@@ -556,13 +560,13 @@ function stableDefinition(report:WebReport,now:number){
     const alternatives=candidates.filter(b=>b!==a&&origin(a.item)!==origin(b.item)&&!duplicate(a.item,b.item));
     const peers=alternatives.map(b=>({b,shared:a.concepts.filter(t=>b.concepts.includes(t))}));
     if(peers.some(({b,shared})=>shared.length>=1&&(a.negative!==b.negative||
-       reversedTransform(a.item.passage,b.item.passage,shared)||
+       countConflict(a.item.passage,b.item.passage)||reversedTransform(a.item.passage,b.item.passage,shared)||
        a.direction!==b.direction&&a.direction!=='unknown'&&b.direction!=='unknown')))return {state:'conflict'} as const;
   }
   for(const a of candidates.sort((x,y)=>Number(!!y.publisher)-Number(!!x.publisher))){
-    if(a.negative||a.direction==='multiple'||quantityTokens(a.item.passage))continue;
+    if(a.negative||a.direction==='multiple')continue;
     for(const b of candidates){
-      if(b===a||a.direction!==b.direction||b.negative||quantityTokens(b.item.passage)||
+      if(b===a||a.direction!==b.direction||b.negative||
          origin(a.item)===origin(b.item)||duplicate(a.item,b.item))continue;
       const shared=a.concepts.filter(t=>b.concepts.includes(t));
       if(shared.length<2||causalOrder(a.item.passage,subject)!==causalOrder(b.item.passage,subject))continue;
@@ -664,6 +668,7 @@ export function restoreWeb(value:any):WebReport|null{
   for(const row of value.items){
     const link=publicLink(row?.url);
     if(!link||link.url!==row.url||link.site!==row.site||typeof row.title!=='string'||typeof row.passage!=='string'||
+      row.glossary!==undefined&&(row.glossary!==true||!row.heading)||
       row.heading!==undefined&&(typeof row.heading!=='string'||row.heading.length>140||unsafe.test(row.heading))||
       unsafe.test(row.passage)||!Number.isFinite(row.checked)||row.checked<=0||row.published!=null&&typeof row.published!=='string')return null;
   }

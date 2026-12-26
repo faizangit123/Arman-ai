@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Review the approved rig through live generation, listening, corrected speech and a separate interruption. A silent fallback or generated caption cannot count as an audible conversation.
+Review the approved rig in both app and floating contexts. Trace gaze, interruption, spoken correction and return to idle against real events on multiple screen sizes.
 
 Test the ribbon, idle movement, touch gaze, expressive speaking and floating transition with real generated audio. Keep animation reusable across unfamiliar phrases and task domains.
 

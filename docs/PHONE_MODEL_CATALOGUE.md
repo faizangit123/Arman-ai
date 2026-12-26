@@ -2,6 +2,20 @@
 
 **[automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** Record each independent service, requested and returned models, date, region, verified free API access, retention, zero-spend controls, remaining allowance when known, language and task quality, speech latency and recovery. Count OpenRouter as one integration even when its returned model changes. The local scores below evaluate fallback engines.
 
+## Revision 208 handoff
+
+The workstation suite passed 917 JavaScript checks after distinguishing a change in a property from a change in its cause. Public follow-ups now have bounded context and quantity handling has changed. These results do not prove a live provider, a fluent spoken exchange or a physical phone result. Follow [managed access](ONLINE_FIRST.md#managed-online-access) and the [first-run journey](../GOAL.md#first-run-and-verified-outcomes).
+
+| Candidate for developer evaluation | Decision required before selection |
+| --- | --- |
+| Cloudflare Workers AI with Llama 3.3 70B and OpenRouter free models | Retain existing integrations. Prove authorization, exact model, free limits, zero paid fallback, quality and delivered Android speech for each. |
+| Google Gemini Flash and Flash-Lite, plus names suggested as Helium or Hydrogen | Resolve exact official API identifiers, licensing, availability and billing first. Treat unverified names as leads only. Compare with the same unseen Hinglish, reasoning, memory and tool tasks. |
+| Qwen3 4B, smaller compatible Qwen variants and Gemma 4 E2B or E4B candidates | Verify official artifacts, license, integrity and runtime support before use. Select by available RAM, storage, thermal load, cold latency and heard quality. Respect download preferences and retain a working fallback. |
+| Ollama or other workstation runtimes | Optional development comparisons only. Keep everyday Android use independent of the owner's PC. |
+| Nebius or any trial-funded service | Exclude from the default route unless sustainable free access and a hard zero-spend limit are verified. Never assume introductory credits last. |
+
+Investigate an Arman-specific model only after measured gaps persist across capable candidates. Require licensed or explicitly consented training material, deletion controls, held-out evaluation and a reversible rollout. Never collect private conversations for training by default.
+
 ## Independent review of revision 206
 
 The [next delivery](INTELLIGENCE.md#live-online-intelligence) needs actual online inference. No Android device or authorized live account was available for this review. [Provider recovery](ONLINE_FIRST.md#provider-recovery) covers both services. An unavailable provider remains ungraded.

@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep the corrected topic through a floating handoff. Test natural Hinglish recall, inspectable attribution and a late lookup. Retire obsolete captions and audio together and preserve action approval.
+Use one animated mascot from app to floating mode. Preserve corrected context, touch-following eyes, drag and dismissal. Respect overlay denial and avoid covering payment controls. Return to the same task.
 
 Give the single mascot responsive gaze, idle motion and context-appropriate reactions. Preserve speech and interruption on authorized floating handoffs. Show a payment handoff distinctly from a confirmed purchase.
 

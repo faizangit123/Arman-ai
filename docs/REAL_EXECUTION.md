@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use semantic reasoning for what the speaker wants. Verify actual device effects through permissions, current target, version, required approval and receipts. A cited fact, a provider switch or a conversational correction cannot authorize or confirm a transaction. Keep payment with the user and reconcile uncertain writes.
+Prove a corrected reminder fires once before expanding to app handoffs, supported file edits, authorized messaging and bookings. Verify target and receipt independently. Distinguish drafted, sent, reserved and paid. Require the user at payment and keep existing permission checks.
 
 Match every effect to a requested outcome and current authority. Validate recipient and channel for delegated replies. Reopen saved documents, confirm schedules and check provider receipts. Retry safely after failure and preserve unrelated work.
 

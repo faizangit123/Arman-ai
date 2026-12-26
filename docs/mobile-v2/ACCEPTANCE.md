@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Verify a live multilingual response and [four connected Hinglish turns](../NATURAL_CONVERSATION.md#live-hinglish-conversations) with the PC off. Check fallback separately. Test translated evidence and a reversed claim. Keep source cards distinct from heard speech.
+Require an ordinary first launch without keys, four spoken Hinglish turns with a correction, a single persisted reminder and a confirmed notification after restart. Separately demonstrate live inference, search and local fallback with the PC off.
 
 Follow a new multi-task request from microphone to evidence and spoken outcome. Change language and revise one part. Check person and object binding, negative constraints, actual tool effects and interruption. Count fluent speech separately from useful English fallbacks.
 

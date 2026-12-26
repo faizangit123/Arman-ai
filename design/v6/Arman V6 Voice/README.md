@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Listen to an uninterrupted four-turn Hinglish exchange. Check fluency, meaningful pauses, changed constraints, captions and pronunciation when the source language differs. Test interruption separately.
+Review four connected Hinglish turns on real audio. Start captions with speech, stop both on interruption and never replay the answer after generation. Keep typing secondary and accessible.
 
 Conversation should continue without typing. Start approved speech and captions together, track the spoken range, interrupt without overlapping voices and resume the updated thought only once.
 

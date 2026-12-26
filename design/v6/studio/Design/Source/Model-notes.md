@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../../GOAL.md#product-vision)** · [Architecture](../../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Preserve the approved mascot geometry and local gaze. Use actual speech timing during connected Hinglish turns. On cancellation return to listening without restarting motion when evidence arrives.
+Preserve approved mascot geometry. Drive eye direction from local touch within rig limits, ease back to neutral on release and synchronize expressions with actual audio. No camera or remote tracking is required.
 
 Preserve the original character geometry, materials and expressions. Decouple gaze from response length and let playback timing drive speaking cues across languages and model changes.
 

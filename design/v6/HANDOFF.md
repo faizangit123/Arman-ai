@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use revision 206 as the baseline for attributed definitions and corrections. Keep the approved V6 layouts. Verify the actual online model, the authorized alternative, truthful source states and uninterrupted speech on both surfaces.
+Use approved source assets and real components. Match the first spoken request, interruption and correction across normal and floating layouts. Keep provider tooling outside the everyday flow. Record missing device proof explicitly.
 
 Use the opening, a natural conversation, a corrected task and an external checkout as a continuous review. Link each visible state to live task progress and each speaking cue to current audio.
 

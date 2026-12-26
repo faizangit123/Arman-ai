@@ -2,7 +2,7 @@
 
 ## Model selection after revision 120
 
-Use [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection) to compare real multilingual performance. Test per-turn Llama 3.3 70B, Gemma and the actual free OpenRouter model under separate approval. Compare useful spoken turns, complete Hinglish exchanges, semantic accuracy and latency. Keep automatic ranking unchanged until Android listener evidence qualifies a candidate. Preserve device privacy, memory and power limits.
+Use [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection). Choose a compatible offline model automatically, check memory, thermal limits and storage before loading, honor download consent and keep an installed fallback. No ordinary model picker.
 
 For ARCH-04 in the [shared intelligence architecture](INTELLIGENCE.md#shared-intelligence-architecture), use the integrated 136 handler and Qwen3 4B as controls. Compare a different multilingual instruction model family and a higher-capacity candidate from the catalogue where supported. Use native chat templates, verified official or authorized weights, documented quantization and matching test conditions. Verify licensing, free local use, integrity and runtime compatibility before adoption. Reuse completed diagnostics. An older failure under a different template or handler is evidence to investigate.
 

@@ -2,18 +2,26 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Start with [live multilingual AI](INTELLIGENCE.md#live-online-intelligence) on the actual phone. The [revision 206 findings](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-206) leave live inference and heard replies open. Evaluate the model on an ordinary spoken question first. Verify [automatic research](WEB_RESEARCH.md#automatic-public-research) separately.
+## Managed online access
+
+**Target for ordinary installs** Arman handles service setup. Explain where public requests go in plain language and offer on-device use. Keep voice, privacy, memory, connected apps and search controls accessible. No provider account, API token, expiring manual pass, model menu, seven-day trial or PC should be required to ask a question. These are implementation requirements. The existing chat relay and manual review build do not establish a deployed service.
+
+- **Service owner** Configure the HTTPS endpoint and an approved free route outside the app. Keep provider secrets only in managed server storage. Never embed shared keys in APKs, Git, logs, recordings or crash reports. Verify billing is disabled and enforce per-install and global request, token and concurrency limits before dispatch. Refuse unknown or paid routes. Do not assume a free consumer app grants free API capacity.
+- **Mobile client** Exchange an authenticated install grant for short-lived scoped sessions. Protect device credentials using Android secure storage. Renew automatically with expiry, rotation, replay protection and revocation. Validate the caller and enforce quotas on the server. Never expose an unrestricted public proxy. If enrollment fails, keep supported local functions available and explain the specific limitation briefly.
+- **Migration** Preserve existing explicit provider, search and local-only choices. Obtain informed permission before changing destinations or data scope. Keep personal memory and private files local by default. Send only the minimum authorized context. Never send raw audio, contacts, file contents, payment details or credentials as public search terms. Keep one-time grants separate from continuous ones.
+- **Recovery** Bound retries by deadline and cancellation. Fail over only to a separately authorized free route for eligible requests. Once speech starts, prevent duplicate answers. Never replay side effects. Distinguish unavailable live data from useful offline help. Retain drafts and recover pending work with permission.
+- **Evidence** Test first launch, upgrade, denial, expiry, renewal, abuse limits, network loss and revoked grants. Record only redacted route identity, returned model, timing, status, spend evidence and verified outcome. A mocked response or local server test cannot close the hosted Android check.
 
 ## Provider recovery
 
+These checks are for maintainers. Existing MobileEngine, ServiceCheck and direct provider screens support development and compatibility. Ordinary users should never be sent there to recover a task.
+
 | Condition | Next step | Evidence |
 | --- | --- | --- |
-| Authorized Workers Free is available | Check the exact Llama 3.3 70B route, then run an ordinary per-turn question and correction. | Compare requested and returned identities. Separate authorization, inference, app delivery and listener evidence. |
-| Llama cannot serve a trial | Record the precise blocker. Use the existing independently approved OpenRouter free route with a different, non-sensitive public question. Verify zero-cost eligibility, response and speech through the same app. | Record the returned underlying model when available. A router name alone identifies no specific model. Keep the failed trial open. |
-| An ordinary request fails before content | Switch only under existing automatic switching permission, eligible public scope and remaining free allowance. Recheck current turn, cancellation, privacy and cost immediately before dispatch. | One audible response. No request to another service after refusal, cancellation, partial output or a pinned selection. Never forward a prior answer or private history. |
-| No approved free provider or no connected phone | Mark the exact missing resource once. Continue semantic reasoning, source handling, UI and local recovery work. | Label platform, actual generator and transport separately. No simulated success or unapproved billing. |
-
-Use existing secure setup and account checks in MobileEngine, ServiceCheck and the native adapters. Never put keys in chat, Git, screenshots, logs or prompts. Preserve mode and account choices. Repeat the [continuous Hinglish trial](NATURAL_CONVERSATION.md#live-hinglish-conversations) on each available candidate with separate public topics. Compare quality, latency, free eligibility and failure recovery before changing model ranking.
+| Authorized free capacity | Compare Workers Llama 3.3 70B, OpenRouter free routes and other [candidates](PHONE_MODEL_CATALOGUE.md#revision-208-handoff) through the same spoken journey. | Verify actual model, zero spend, output and delivery independently. |
+| Model unavailable or quota exhausted | Use a separately permitted and qualified alternative before content begins. Keep local work moving. | Verify no scope expansion, billing, repeated speech or lost correction. |
+| Service unavailable or permission denied | Stay within local capability. Offer a short explanation only if it affects the request. | Demonstrate an actual local outcome and honest limitation. |
+| No authorized live account or phone for development | Record the missing dependency once and continue client, service and task implementation. | Mark hosted and physical evidence open. |
 
 The phone should reach public services directly with the PC off. Keep personal recall local. Treat live retrieval, hosted language inference and external actions as separate decisions. Preserve useful local work during outages and mark stale results clearly.
 

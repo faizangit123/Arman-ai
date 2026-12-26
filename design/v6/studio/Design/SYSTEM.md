@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Distinguish live, unavailable and local model states. Keep search permission separate. Use the existing source surface for a single attribution, multiple independent sources or unresolved claims. Leave voice controls available.
+Map real listening, processing, speaking, permission, partial success, offline and recovery states to accessible components. Keep source details available and technical configuration off the main path.
 
 Reserve one responsive mascot area and keep the central voice control accessible. Let generated captions wrap without hiding a critical control, payment boundary or pending correction.
 

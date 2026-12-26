@@ -19,6 +19,13 @@ class SectionBinding(unittest.TestCase):
         self.assertEqual(len(page['lines']), len(page['headings']))
         self.assertEqual(page['title'], 'Reference')
 
+    def test_term_applies_to_a_single_matching_definition_slot(self):
+        page = self.parse('<dl><dt>Torque</dt><dd>A measure of rotational force.</dd>'
+                          '<dd>A later description has no attached term.</dd>'
+                          '<dt>Light</dt></dl><p>This is unrelated body text in another section.</p>')
+        self.assertEqual(page['headings'], ['Torque', '', ''])
+        self.assertEqual(page['glosses'], [True, False, False])
+
     def test_cross_section_text_or_large_gap_expires_the_label(self):
         for boundary in ('</section><section>', '<div>Unrelated</div>', ' '*513):
             page = self.parse('<h2>Earlier</h2>'+boundary+'<p>It is an unrelated sentence in a later block.</p>')

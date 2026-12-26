@@ -4,7 +4,7 @@
 
 ## Automatic public research
 
-**Development status at local 200** AI Engine offers **Allow automatic public searches** separately from model and sample consent. It is off by default, scoped to the chosen online mode, and can be withdrawn. The original **Search once** path stays separate. A manual model trial does not authorize search. Public corrections use a fresh scoped report. The research result shows the pages and checked times. Conflicting figures, opposite directions, old observations and insufficient scope leave the claim unverified.
+**Everyday research** Infer live information needs from the request. With revocable permission, compare relevant accessible sources automatically, explain uncertainty and speak once while captions appear. Keep citations available without forcing the user through a search screen. Preserve manual and one-time alternatives. Older AI Engine instructions below cover developer review only. Follow [managed access](ONLINE_FIRST.md#managed-online-access).
 
 Two read-only workstation probes used `verification/publicProbe.mjs --public-only 4 --automatic` and `--public-only 5 --automatic` with the TypeScript-capable Node runtime. Mwmbl and Wiby returned links. Only one page supplied a usable passage for each question. Both results remained insufficient. The probes do not establish connected Android research, successful synthesis or audible delivery. Redacted statuses are on D in arman200-public.log and arman200-mixed.log. Next inspect sentence and topic scope on otherwise accessible pages, without accepting search snippets or relaxing site policies.
 

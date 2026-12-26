@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use AI Engine to check the ordinary Llama path or an independently approved free provider. Test speech, chat and floating entry through the same semantic decision. Keep search and model grants distinct and revocable.
+Launch into the V6 mascot and speech path. Request microphone access at first use and overlay access only for a floating handoff. Keep typing and a return path when denied. AI Engine and provider checks belong in developer diagnostics.
 
 Share one scoped turn and task state across microphone, keyboard, notification, app and floating return. Preserve the original meaning when Android changes focus. Recheck permission and recover a denied microphone or overlay gracefully.
 

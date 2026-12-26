@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Compare the [206 evidence](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-206) with fresh results by actual model. Count live replies, useful answers lost, incorrect answers admitted, verified public answers and complete four-turn Hinglish sessions. Separate supplied replies, local generation, live provider access and heard Android results.
+Audit from a fresh install with no provider setup. Record planned, implemented, simulated, live Android and verified outcome separately for each capability. Track the original request, permission state, actual effect, failure recovery and remaining gap without storing private content.
 
 Track the breadth of the assistant through the evidence matrix below. Test each capability alongside a nearby conversational request that must have no external effect.
 

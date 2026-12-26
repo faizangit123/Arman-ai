@@ -12,6 +12,7 @@ export const workersKey='inference.workers.auth.v1';
 export const workersMode='workers-public-v1',workersReview='workers-review-v1';
 export const bothMode='free-both-switch-v1';
 export const planningKey='inference.public-order.v1';
+export const reviewedThreadKey='inference.reviewed-thread.v1';
 export const contextKey='inference.followup.v1';
 export const providers=['openrouter','workers'] as const;
 export type Service=typeof providers[number];
@@ -124,14 +125,20 @@ export function rankProviders(candidates:Candidate[],request:Demand,now:number,r
     (a.failures??0)-(b.failures??0)||(b.remaining??0)-(a.remaining??0)||Number(b.namedLanguage)-Number(a.namedLanguage)||a.service.localeCompare(b.service));
 }
 
-type Memory={text:string;service:Service;until:number;stamp:number};
+type Memory={text:string;service:Service;until:number;stamp:number;earlier?:readonly string[]};
 // No prompts, assistant text, journal rows or device facts are serialized.
 export function publicMemory(){
   let prior:Memory|undefined;
   return {
     clear(){prior=undefined;},
-    keep(text:string,service:Service,stamp:number,now=Date.now()){
-      prior={text,service,until:now+180000,stamp};
+    keep(text:string,service:Service,stamp:number,now=Date.now(),extend=false){
+      // Anchor the whole reviewed thread to the first turn. No sliding
+      // extension and no imports from the journal or from assistant prose.
+      const carry=extend&&prior?.stamp===stamp&&prior.service===service&&
+        now>=prior.until-180000&&now<prior.until?prior:undefined;
+      prior=carry?{text,service,stamp,until:carry.until,
+        earlier:Object.freeze([...(carry.earlier??[]),carry.text].slice(-2))}:
+        {text,service,until:now+180000,stamp};
     },
     read(previous:string|undefined,stamp:number,now=Date.now()){
       if(!prior||prior.text!==previous||prior.stamp!==stamp||now>=prior.until||now<prior.until-180000){

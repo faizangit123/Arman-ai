@@ -2,6 +2,12 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
+## Everyday installation target
+
+Open Arman, meet the V6 mascot and speak. Allow microphone access when you want to talk, or use typing. Choose whether public questions may go online. You should be able to ask for a reminder, change it and hear the corrected time. Arman should ask for notification access only when needed. You should never have to choose a provider, paste a key, renew a pass or run a computer.
+
+**Current limitation** The managed service and full first-run experience are still under development. Existing review builds may require manual setup for online answers. The instructions below are for authorized developers evaluating those builds. Skip provider setup for on-device use. See [managed online access](ONLINE_FIRST.md#managed-online-access).
+
 ## AI Engine in the current Android review builds
 
 Open **Settings → AI Engine**. **On this phone** works without provider credentials. Public web retrieval has separate access requirements. An existing OpenRouter setting continues to allow only OpenRouter.

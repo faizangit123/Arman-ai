@@ -857,3 +857,70 @@ test('a per-turn Workers answer with reversed roles is disputed before publicati
     assert.equal(a.bridge.lastRoute().stages.playbackMs,undefined);
   }
 });
+
+test('four individually reviewed turns retain scoped user questions only on the same service',async()=>{
+  const {reviewedThreadKey,reviewedLlamaKey,llama70}=await import('../intelligence/routes.ts');
+  for(const mode of [workersReview,free.freeMode,workersMode,free.automaticMode]){
+    const a=dual(mode),sent=[];
+    const workers=[workersReview,workersMode].includes(mode),review=[workersReview,free.freeMode].includes(mode);
+    a.storage.set(contextKey,mode);
+    a.storage.set(reviewedThreadKey,mode);
+    if(mode===workersReview)a.storage.set(reviewedLlamaKey,mode);
+    a.native.workersModelEligibility=async()=>200;
+    const answer=(id,data)=>{
+      sent.push(data.messages[1].content);
+      return a.reply(id,{kind:'conversation',answer:'Paudhon ke liye halka pot use kar sakte hain.'},'normal',workers?data.model:'isolated/free');
+    };
+    a.native.workersGeneration=async(id,account,key,body)=>answer(id,JSON.parse(body));
+    a.respond(answer);
+    const questions=['Chhoti balcony mein kam dhoop ho toh herbs kaise ugte hain?',
+      'Usme paani kaise niklega?', 'Actually dhoop bas subah aati hai.', 'Pehli condition bhi rakhni hai, kya karun?'];
+    for(const [i,text] of questions.entries()){
+      if(review)a.approve();
+      const result=await a.ask(text,'mixed',undefined,questions[i-1]);
+      assert.ok(result?.current(),mode+' '+i+' '+JSON.stringify(a.bridge.lastRoute()));
+      if(mode===workersReview)assert.equal(result.model,llama70);
+      result.accept();
+      const disclosed=sent[i];
+      assert.ok(!disclosed.includes('halka pot'));
+      if(review)assert.ok(a.dialog().includes(disclosed));
+      if(i)assert.deepEqual(JSON.parse(disclosed),{...(review&&i>1?{earlierPublicQuestions:questions.slice(0,i-1)}:{}),
+        previousPublicQuestion:questions[i-1],currentQuestion:text});
+      else assert.equal(disclosed,text);
+    }
+    assert.equal(sent.length,4);
+    a.bridge.forgetPublicContext();
+    a.approve();
+    await a.ask('Which herb is aromatic?','en',undefined,questions.at(-1));
+    assert.equal(sent.at(-1),'Which herb is aromatic?');
+  }
+});
+
+test('reviewed questions expire together and cannot cross service, interruption or revocation',async()=>{
+  const {reviewedThreadKey}=await import('../intelligence/routes.ts');
+  const memory=publicMemory();
+  memory.keep('start','workers',2,100);
+  memory.keep('next','workers',2,1000,true);
+  assert.deepEqual(memory.read('next',2,1200).earlier,['start']);
+  assert.equal(memory.read('next',2,180100),undefined);
+  memory.keep('start','workers',2,100);
+  memory.keep('next','openrouter',2,1000,true);
+  assert.equal(memory.read('next',2,1200).earlier,undefined);
+  for(const act of ['interrupt','revoke']){
+    const a=dual(free.freeMode);
+    a.storage.set(contextKey,free.freeMode);a.storage.set(reviewedThreadKey,free.freeMode);
+    a.approve();
+    const first=await a.ask('What keeps a sail taut?');
+    first.accept();
+    if(act==='interrupt')first.playback.finish(false);
+    else{
+      const original=a.storage.get.bind(a.storage);
+      let reads=0;
+      a.storage.get=k=>k===reviewedThreadKey&&++reads>1?undefined:original(k);
+    }
+    a.approve();
+    await a.ask('Why does that help?','en',undefined,'What keeps a sail taut?');
+    if(act==='interrupt')assert.equal(a.requests.at(-1).messages[1].content,'Why does that help?');
+    else assert.equal(a.requests.length,1);
+  }
+});

@@ -1845,7 +1845,7 @@ function Assistant({desk}:{desk?:TripDesk}) {
         keepWeb(refreshed);
         await persistConversation(journal.current,true);
         if(!current()||webRef.current!==refreshed)return interruptedControl('Public source');
-        if(updated.passage!==open.passage||updated.heading!==open.heading||updated.title!==open.title||updated.published!==open.published){
+        if(updated.passage!==open.passage||updated.heading!==open.heading||updated.glossary!==open.glossary||updated.title!==open.title||updated.published!==open.published){
           event.current.outcome='Source changed · review before opening';
           return observed({kind:'failure',task:'Source changed · review updated page',state:'unverified'});
         }

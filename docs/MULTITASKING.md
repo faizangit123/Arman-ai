@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Preserve the current subject and constraints in a live Hinglish exchange while independent work continues. Correct one lookup without changing a separate reminder draft. A provider failure must never replay a task, export private context, duplicate speech or let an older result overwrite the latest intent.
+Carry a corrected Hinglish request through parallel search, reminder and file operations. Serialize conflicting writes, keep separate task IDs and cancellation, combine useful spoken updates and restore pending work after restart. A delayed model response must never undo a newer correction.
 
 Exercise a flight comparison, a presentation edit, an authorized message and a price lookup together. Change only the flight time by voice. Verify bounded concurrency, independent receipts, interruption, restart and an accurate spoken summary.
 

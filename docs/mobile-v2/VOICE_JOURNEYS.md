@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Run an uninterrupted Hinglish exchange with advice, a natural follow-up, a corrected detail and recall. Then try a separate current public comparison. Verify sources, correction during search, the chosen page, floating handoff and single spoken delivery.
+Start with a natural Hinglish request, follow-up, changed constraint and indirect recall. Verify synchronized captions and speech, interruption, one corrected reminder, a live public comparison and useful offline continuity without an engine menu.
 
 Start with an overwhelmed speaker, ask about unfinished work and use available calendar evidence. Follow with a corrected plan after a digression. Then support concurrent document and travel work without losing conversational context.
 

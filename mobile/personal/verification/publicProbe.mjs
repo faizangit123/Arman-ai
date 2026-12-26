@@ -23,22 +23,31 @@ const reader=phase=>async(kind,value)=>{
   });
   // Reuse an already-permitted response in memory. A looser diagnostic
   // is never passed to discover(), published or counted as a bound page.
-  let scope;
+  let scope,proof;
   if(automatic&&kind==='page'&&response.lines?.length){
     const link=publicLink(value);
     const read=async()=>response;
     const exact=await readEvidence(link,query,read);
     const loose=!exact&&(query.definition||query.mechanism)&&
       await readEvidence(link,{terms:query.terms,mixed:query.mixed},read);
+    if(exact&&query.definition){
+      const {referencePublisher}=await import('../intelligence/publicEvidence.ts');
+      const single=corroborate({query,selected:0,status:[],items:[exact]});
+      const stripped=exact.passage.replace(/\s*\([^()]+\)/g,'');
+      proof={reference:referencePublisher(link.site,link.url)??false,single:single.state,
+        bound:!!exact.heading,qualified:/[;?]|\b(?:only|except|before|after|might|could|currently|once)\b/i.test(exact.passage),
+        count:/\d/.test(exact.passage),nounFirst:stripped.toLowerCase().replace(/^(?:an?|the) /,'').startsWith(query.terms+' '),
+        copula:/\b(?:is|are|means|refers? to)\b/i.test(stripped),length:exact.passage.length};
+    }
     scope=exact?'eligible':loose?'missing requested relation':'insufficient topic or safe passage';
   }
-  attempts.push({phase,scope,provider:kind==='page'?publicLink(value).site:kind,
+  attempts.push({phase,scope,proof,provider:kind==='page'?publicLink(value).site:kind,
     ...(kind==='page'?{urlHash:digest(value),lines:response.lines?.length}:{terms:value}),
     elapsedMs:Math.round(performance.now()-started),checked:response.checked,code:response.code});
   if(response.code)throw Object.assign(Error('Unavailable'),{code:response.code});
   return response;
 };
-const topics=['What is continental drift?','How does photosynthesis work?','Photosynthesis kya hai?','What is a sundial?','What is geothermal energy?','Solar eclipse kya hai?','What is wind energy?','What is origami?','What is a glacier?','What is a rainbow?','What is a microscope?','Tsunami kya hai?','What is a seismometer?','What is a coral reef?','What is an ecosystem?','What is a telescope?','What is a geyser?','What is a peninsula?','What is a black hole?','What is a galaxy?','What is a tide?','What is an earthquake?','What is a volcano?','What is plate tectonics?'];
+const topics=['What is continental drift?','How does photosynthesis work?','Photosynthesis kya hai?','What is a sundial?','What is geothermal energy?','Solar eclipse kya hai?','What is wind energy?','What is origami?','What is a glacier?','What is a rainbow?','What is a microscope?','Tsunami kya hai?','What is a seismometer?','What is a coral reef?','What is an ecosystem?','What is a telescope?','What is a geyser?','What is a peninsula?','What is a black hole?','What is a galaxy?','What is a tide?','What is an earthquake?','What is a volcano?','What is plate tectonics?','What is a comet?','What is an asteroid?','What is an exoplanet?','What is a meteor?'];
 const topic=topics[Number(process.argv[3]??0)];
 const turn=topic&&webTurn(topic);
 if(turn?.kind!=='lookup')throw Error('No authorized public lookup');
@@ -81,5 +90,41 @@ if(!automatic&&output.relation&&pair){
   output.selected=pair.second.site;
   output.selectedRefresh=!staleWeb(second)&&selected?.url===first.focusUrl&&
     selected.checked>pair.second.checked&&bound(selected,'refresh');
+}
+if(process.argv[5]==='--sample-local'){
+  const port=Number(process.argv[6]);
+  if(!automatic||process.env.ARMAN_SCOPED_DIALOGUE!=='1'||process.env.OLLAMA_NO_CLOUD!=='1'||
+     process.env.ARMAN_CANDIDATE!=='four'||!Number.isInteger(port)||port<1||port>65535)
+    throw Error('Isolated local scope required');
+  const {readFileSync}=await import('node:fs');
+  const {runInNewContext}=await import('node:vm');
+  const {default:ts}=await import('typescript');
+  const {checkedReply,replyPrompt}=await import('../semanticReply.ts');
+  const tree=ts.createSourceFile('App.tsx',readFileSync(new URL('../App.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
+  const app={pageComparison,corroborate,staleWeb,event:{current:{}},additional:{current:[]},observed:d=>d};
+  function visit(node){
+    if(ts.isFunctionDeclaration(node)&&node.name?.text==='cite')
+      runInNewContext(ts.transpileModule(node.getText(tree),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,app);
+    else ts.forEachChild(node,visit);
+  }
+  visit(tree);
+  const fact=app.cite(first);
+  output.verifiedDraft=[];
+  if(fact?.kind==='source')for(const language of ['mixed','en']){
+    for(const repair of [false,true]){
+      const start=performance.now();
+      const result=await fetch('http://127.0.0.1:'+port+'/v1/chat/completions',{
+        method:'POST',redirect:'error',signal:AbortSignal.timeout(40000),
+        headers:{'content-type':'application/json'},body:JSON.stringify({
+          model:'four',temperature:0,max_tokens:100,stream:false,messages:replyPrompt(fact,language,repair)})});
+      const response=await result.json();
+      if(!result.ok||response.model!=='four')throw Error('Unmatched local generation');
+      const draft=response.choices[0],text=draft.message.content.trim();
+      const accepted=draft.finish_reason==='stop'&&!!checkedReply(fact,text,Date.now(),language);
+      output.verifiedDraft.push({language,repair,accepted,ms:Math.round(performance.now()-start),
+        sample:text.length<=240&&!/https?:|@|\p{N}{5}/u.test(text)?text:undefined});
+      if(accepted)break;
+    }
+  }
 }
 console.log(JSON.stringify(output));

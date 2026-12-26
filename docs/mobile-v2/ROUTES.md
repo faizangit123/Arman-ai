@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep the approved service and current context through follow-ups. Apply [provider recovery](../ONLINE_FIRST.md#provider-recovery) only to eligible public requests. Separate source attribution, partial evidence, conflict and actual action completion in every route.
+Retain active context across app switches and process recovery. Return from authentication or payment to the pending task. Reconcile receipts before claiming completion. Never send a user to a provider screen after an outage.
 
 Use one model-led interpretation for ordinary speech, memory, live research and work. Keep read-only personal context separate from external operations. Route a task change to its existing owner and preserve other active tasks.
 

@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Deliver the approved responsive Android voice experience. Demonstrate a real multilingual model, authorized free recovery and four uninterrupted Hinglish turns. Keep the mascot, voice and source evidence consistent through corrections.
+Open with the approved ribbon and responsive mascot, then let the user speak immediately. Keep provider configuration behind the service and preserve every original V6 board, interaction and accessibility requirement.
 
 A speaker can move from an informal question to several verified outcomes while the same animated companion listens and responds. Preserve voice-first access, a responsive V6 composition and optional touch or typing.
 

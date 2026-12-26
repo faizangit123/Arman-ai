@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Preserve the current subject, revised constraint, source count and speech position between full and floating surfaces. A provider change must never replay an answer.
+Carry task identity, revised constraints and speech through floating handoff. Allow drag, dismiss and return. Keep gaze local to available touch input and show a single mascot.
 
 Keep the same personality, scoped memories and task in the full app and the floating companion. Preserve continuity through app changes and offer an accessible return when an overlay is unavailable.
 

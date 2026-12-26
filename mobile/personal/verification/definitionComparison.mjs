@@ -25,7 +25,9 @@ function handler(ref){
       if(child.startsWith('..'))throw Error('Project files only');
       return module(child.endsWith('.ts')?child:child+'.ts');
     };
-    runInNewContext(compile(read(file)),{exports,require},{timeout:1500});
+    // Includes synchronous git object reads and nested TypeScript compilation.
+    // This ceiling covers fixture setup only. App.cite has a separate timeout.
+    runInNewContext(compile(read(file)),{exports,require},{timeout:30000});
     return exports;
   }
   const web=module('webResearch.ts'),{checkedReply}=module('semanticReply.ts');
@@ -44,7 +46,7 @@ function handler(ref){
     if(!query?.verification)throw Error('Missing test scope');
     const items=[];
     for(const [site,text,heading,age=0] of passages){
-      const link=web.publicLink('https://'+site+'/science/'+terms);
+      const link=web.publicLink('https://'+site+'/science/'+encodeURIComponent(terms));
       const item=await web.readEvidence(link,query,async()=>({
         checked:Date.now()-age,title:terms,lines:[text],headings:[heading??'']}));
       if(item)items.push(item);
@@ -87,9 +89,28 @@ const fresh=[
   ['reflector',[['nist.gov','It is an optical surface that reflects light.','Background']],[
     [false,'en','According to NIST, a reflector is an optical surface.']]],
 ];
-for(const ref of ['b11c8ce7a7302d3482c7299e03ba851ebf1dcfd2',null]){
+const quantities=[
+  ['tricycle',[['britannica.com','A tricycle is a vehicle with three wheels and a pedal drive.']],[
+    [true,'mixed','Britannica ke mutabik tricycle ek vehicle hai jismein 3 wheels hote hain.'],
+    [true,'mixed','Britannica ke hisaab se tricycle mein teen wheels aur pedal drive hote hain.'],
+    [false,'en','According to Britannica, a tricycle is a vehicle with four wheels.'],
+    [false,'mixed','Britannica ke mutabik tricycle mein 3 pedals aur wheels hote hain.']]],
+  ['biplane',[['britannica.com','A biplane is an aircraft with 2 wings arranged one above the other.']],[
+    [true,'en','According to Britannica, a biplane is an aircraft with two wings.'],
+    [true,'mixed','Britannica ke mutabik biplane ek aircraft hai jisme do wings hote hain.'],
+    [false,'mixed','Britannica ke mutabik biplane ek aircraft hai jisme 2 engines hote hain.']]],
+  ['pulsar',[['science.nasa.gov','A pulsar is a rotating neutron star that emits beams of radiation, first discovered in 1967.']],[
+    [true,'en','According to NASA, a pulsar is a rotating neutron star.'],
+    [true,'mixed','NASA ke mutabik pulsar ek rotating neutron star hota hai.'],
+    [false,'mixed','NASA ke mutabik pulsar ek rotating neutron star hota hai jo sound produce karta hai.']]],
+  ['calibration mass',[['nist.gov','A calibration mass is a standard weight of two kilograms.']],[
+    [true,'en','According to NIST, a calibration mass is a standard weight of 2 kilograms.'],
+    [false,'en','According to NIST, a calibration mass is a standard weight of 2 grams.'],
+    [false,'en','According to NIST, a calibration mass is a standard weight of 3 kilograms.']]],
+];
+for(const ref of ['b11c8ce7a7302d3482c7299e03ba851ebf1dcfd2','6e493089d36a65e60a3a717622a58610b10ea7f3',null]){
   const compare=handler(ref);
-  for(const [set,rows] of Object.entries({controls,fresh})){
-    for(const row of rows)console.log(JSON.stringify({ref:ref?'201':'working',set,...await compare(row)}));
+  for(const [set,rows] of Object.entries(ref?.startsWith('b11')?{controls,fresh}:{controls,fresh,quantities})){
+    for(const row of rows)console.log(JSON.stringify({ref:!ref?'working':ref.startsWith('b11')?'201':'206',set,...await compare(row)}));
   }
 }

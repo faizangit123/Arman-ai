@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Revision 206 includes attributed definitions, revised source handling and interrupted corrections. Verify both review editions for source parity, permissions, signatures, offline assets and absence of secrets. Record live online access and heard speech independently of packaging.
+Build an ordinary install with no developer gates and a separate diagnostic variant. Compare signed asset manifests privately, keep credentials out of bundles and verify first launch with the PC off.
 
 Exercise the shipped native assets, animation, voice engine and loaded model together. Record actual device playback and PC-off operation independently from emulator signing and package checks.
 

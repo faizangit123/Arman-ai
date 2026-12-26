@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Review four live exchanges for caption timing, continuity and natural delivery. Check that rephrasing a source preserves the intended meaning, including cause, direction, quantities and exceptions.
+Evaluate a fresh install through four connected spoken turns, interruption, a corrected task and safe recovery. Check synchronized caption timing and one real outcome without configuring a service.
 
 Verify one 3D character from welcome to home, responsive gaze in both surfaces, speech-synchronized motion and interruption. Include small screens, large text and reduced motion.
 

@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Trace [live online AI](../INTELLIGENCE.md#live-online-intelligence) through one continuous conversation. Compare actual provider, accepted meaning, caption and voice with a separately [researched answer](../WEB_RESEARCH.md#claim-level-verification). Verify recovery when a free provider is unavailable.
+Use the same automatic route from launcher, foreground conversation and floating companion. Preserve user choices and local-only use. No provider setup should precede a spoken request.
 
 Keep V6 as the approved Android experience. Carry the same voice-led conversation through supported device actions, evidence review and correction. Older route names do not authorize an older design.
 

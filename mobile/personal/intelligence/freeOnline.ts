@@ -16,6 +16,7 @@ export type Provider={
   planSize?:number;
   workersModel?:string;
   approvedContext?:string;
+  reviewedQuestions?:readonly string[];
   consent:(text:string,signal:AbortSignal)=>Promise<boolean>;
   complete:(body:string,signal:AbortSignal,chunk:(data:string)=>void)=>Promise<{code:number;body?:string;retrySeconds?:number}>;
   status:(state:RouteState,model?:string)=>void;
@@ -41,10 +42,14 @@ export function shareable(text:string){
   return !!text.trim()&&text.length<=600&&!/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(text)&&
     !/@|:\/\/|\bwww\.|\bsk-|(?:\p{N}[\s()+.-]*){5}|[a-z0-9_-]{28}/iu.test(normalized);
 }
-function payload(text:string,language:Language,workersModel?:string,previous?:string,planSize?:number){
+function publicTurn(text:string,previous?:string,earlier?:readonly string[]){
+  return previous?JSON.stringify({...earlier?.length?{earlierPublicQuestions:earlier}:{},
+    previousPublicQuestion:previous,currentQuestion:text}):text;
+}
+function payload(text:string,language:Language,workersModel?:string,previous?:string,planSize?:number,earlier?:readonly string[]){
   const style=language==='hi'?'सहज बोलचाल की हिन्दी में सीधे जवाब दें। वजह पूछी गई हो तो उसका कारण स्पष्ट करें।':
     'Speak natural conversational English.';
-  const user=previous?JSON.stringify({previousPublicQuestion:previous,currentQuestion:text}):text;
+  const user=publicTurn(text,previous,earlier);
   const base={
     // Latin-script speech should finish well before the voice deadline.
     // A runaway decode is never publishable, even with valid partial text.
@@ -55,13 +60,13 @@ function payload(text:string,language:Language,workersModel?:string,previous?:st
         'Sirf Roman Hinglish mein jawab do. Hindi bolne ka andaaz rakho, English technical terms ke saath. Latin letters only.',
         'JSON only: kind, answer. Facts ya baat-cheet ke liye kind conversation, practical suggestion ke liye advice.',
         'Private, high-stakes, unsafe, live data ya kisi action ke liye kind local aur answer khaali. Kisi kaam ka daava mat karo.',
-        previous?'Pichhle sawaal ka context rakho. Sirf jo badla hai use sudhaaro. Baaki shartein wahi hain.':'',
+        previous?'Sawaal purane se naye kram mein hain. Aakhri sawaal ka jawab do. Jo shart badli hai uski nayi baat maano, baaki shartein yaad rakho. Topic badla ho to purani baat mat jodo.':'',
         'Answer mein ek ya do chhote sentences. Jo poochha hai uska seedha jawab, wajah ya kaam ka agla step do. Saari sharton, roles aur units ka dhyan rakho. English-only ya Devanagari mat likho.',
       ].join(' '):[
         style,
         'Return only JSON with kind and answer. Use conversation for facts, explanations, comparisons and dialogue. Use advice only when recommending an action. Use local and an empty answer for unsafe, high-stakes, private or changing facts and requests requiring live data, memory, tools or actions.',
         'One short fact needs only the name or value with units. For why, give one accurate cause. For advice, give a practical step within the restrictions and say why it helps. Never claim a completed action. Avoid restating the question or adding statistics. Stop when answered.',
-        previous?'Update only the changed part of the previous question. Resolve pronouns. Keep all unaffected details and exclusions.':'',
+        previous?'Questions are chronological. Answer the current question. Resolve references from that context. Later corrections replace only the affected details. Keep other constraints unless the subject changed.':'',
         'Use at most two spoken sentences.',
       ].join(' ')},
       {role:'user',content:user},
@@ -223,7 +228,12 @@ export async function proposeOnline(input:OnlineInput,provider:Provider,timeout=
   try{
     provider.status('consent');
     timer=setTimeout(retire,30000);
-    const allowed=await Promise.race([provider.consent(provider.approvedContext?JSON.stringify({previousPublicQuestion:provider.approvedContext,currentQuestion:text}):text,child.signal),cancelled]);
+    const earlier=provider.reviewedQuestions?.slice();
+    if(provider.approvedContext&&!shareable(provider.approvedContext)||
+       earlier?.length&&(!provider.approvedContext||earlier.length>2||!earlier.every(shareable)))return;
+    const disclosure=publicTurn(text,provider.approvedContext,earlier);
+    if(disclosure.length>1550)return;
+    const allowed=await Promise.race([provider.consent(disclosure,child.signal),cancelled]);
     clearTimeout(timer);
     if(!active())return;
     if(!allowed||child.signal.aborted){provider.status('declined');return;}
@@ -245,7 +255,7 @@ export async function proposeOnline(input:OnlineInput,provider:Provider,timeout=
         retire();
       }
     };
-    const result=await Promise.race([provider.complete(payload(text,language,provider.workersModel,provider.approvedContext,provider.planSize),child.signal,consume),cancelled]);
+    const result=await Promise.race([provider.complete(payload(text,language,provider.workersModel,provider.approvedContext,provider.planSize,earlier),child.signal,consume),cancelled]);
     if(!active())return;
     if(invalid){provider.status(invalid);return;}
     if(!result||child.signal.aborted){provider.status('unavailable');return;}

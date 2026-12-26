@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Begin with the [206 results](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-206). Prove live multilingual inference or try [authorized provider recovery](ONLINE_FIRST.md#provider-recovery). If account or hardware is missing, log the exact blocker once and keep coding. Integrate semantic reasoning, evidence delivery and uninterrupted Hinglish in one production batch. Advance V6 during builds and separate model, simulation, search and listener results.
+Resume from [revision 208](PHONE_MODEL_CATALOGUE.md#revision-208-handoff). Build a connected user journey across the app and service in each batch. Continue independent implementation during builds. Run focused checks on changed behavior and a broader suite at handoff. Avoid repetitive probes without a changed hypothesis. Log real outcomes and the next production edit.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Use the [delivery plan](../PLAN.md#next-android-delivery). Start from the first missing production link. Do not repeat a benchmark without a changed implementation or a specific new question. While a job runs, implement the next independent task or V6 surface.
 

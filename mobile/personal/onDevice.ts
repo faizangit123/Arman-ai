@@ -2468,7 +2468,7 @@ export async function planReads(request:string,allowed:ReadTool[]){
 // Every online provider is untrusted prose. In particular a plan is
 // displayable advice, never an executed task or a tool specification.
 function publicWording(value:string,lang:Register,question:string,linkedFact=false){
-  return value===cleanReply(value)&&!unsupportedChatClaim(value)&&!conflictsWithExclusion(question,value)&&
+  return value===cleanReply(value)&&!unsupportedChatClaim(value)&&
     !dialogueIssue(value,lang,false,false,question,'','',
       // A short proper name, scientific unit or numeral may be script-neutral.
       linkedFact&&(/^\S+(?:\s+\S+)?$/u.test(value)||/^(?:\p{Lu}[\p{L}\p{M}'’-]*\s+){1,4}\p{Lu}[\p{L}\p{M}'’-]*[.]?$/u.test(value)),
@@ -2492,7 +2492,10 @@ export async function reviewPublicProse(value:string,lang:Register,question:stri
   if(signal.aborted||AppState.currentState!=='active')return;
   inspected?.('integrity');
   if(!Number.isFinite(budget)||budget<=0){note?.('deadline');return;}
-  if(!publicWording(draft,lang,question,true)||prior&&conflictsWithExclusion(prior,draft)){
+  if(prior&&conflictsWithExclusion(prior,draft)||conflictsWithExclusion(question,draft)){
+    note?.('method');return;
+  }
+  if(!publicWording(draft,lang,question,true)){
     note?.('wording');return;
   }
   // A complete low-risk utterance is not a proof, a receipt or an

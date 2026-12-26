@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Show the actual online model when confirmed, a free alternative when authorized and local recovery when necessary. Preserve the separate search control and inspectable sources without interrupting normal speech.
+Keep the approved V6 visual system. Present concise user-facing states for listening, working, waiting for permission and verified completion. Keep model names and quota diagnostics out of primary screens.
 
 Keep the approved composition fluid from small phones to tablets and landscape. Test long bilingual replies, the keyboard, large type, permission sheets and reduced motion without obscuring the mascot or controls.
 
