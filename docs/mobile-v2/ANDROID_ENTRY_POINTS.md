@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use the same online coordinator for speech, typing, settings verification and floating requests. Provider setup must preserve user grants and local-only preferences. Retain the turn and draft versions through handoff. Stop obsolete playback promptly and keep sensitive previews off the overlay. Keep a settings sample and its correction separate from normal conversation when switching screens or returning from the overlay.
+Use shared review across voice, typing, settings checks and floating requests. Preserve local-only choices, grants and draft identities. Keep the test correction on its original service for at most three minutes. Clear stale captions and audio on dismissal. Never carry sample content into a private turn or expose private previews in an overlay.
 
 Share one scoped turn and task state across microphone, keyboard, notification, app and floating return. Preserve the original meaning when Android changes focus. Recheck permission and recover a denied microphone or overlay gracefully.
 

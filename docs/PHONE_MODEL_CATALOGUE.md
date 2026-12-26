@@ -2,6 +2,19 @@
 
 **[automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)** Record each independent service, requested and returned models, date, region, verified free API access, retention, zero-spend controls, remaining allowance when known, language and task quality, speech latency and recovery. Count OpenRouter as one integration even when its returned model changes. The local scores below evaluate fallback engines.
 
+## Independent review of revision 186
+
+The two Android emulator packages include the free service check and a separately approved correction. Live inference and audible phone speech remain unverified. No eligible test account or attached Android device was available during this review. Model rankings remain open.
+
+| Check | What happened | Consequence |
+| --- | --- | --- |
+| Eleven isolated coordinator cases about an earthen water pot | Correct long and short replies passed. Three wrong answers also passed with confident, consistent labels, including an unrelated subject, the wrong property and reversed heat transfer. Equivalent wording in a label caused rejection of a good answer. | Vary labels independently of meaning. A provider verdict cannot serve as its own evidence. |
+| Four simulated speech turns across two adapters | Both initial answers and both corrections reached the speech handler once with matching final captions. Roman Hinglish used en-IN. | Confirm intelligibility, tone and interruptions with an actual listener. |
+| Seven fresh Qwen3 4B host generations with simulated transport | The standard isolated path returned 0/7. Replaying the same drafts with a resident reviewer adapter returned 1/7, a useful English explanation of drying clothes. The correct short planet name was still rejected. None of four Hinglish turns delivered a useful answer. | These are local model and integration observations. They cannot measure either online provider. The host loaded in about 65 seconds and initial schema preparation took about 22 seconds. |
+| Independent focused checks | 192 tests and TypeScript passed. | Transport and regression tests cannot certify conversation quality. |
+
+Use the [paired evaluation](INTELLIGENCE.md#relevance-and-delivery-evidence) and record the actual provider, returned model when known, language, first useful speech and human judgement separately. Keep the earlier findings below for comparison.
+
 ## Independent review of revision 181
 
 The new Android settings check sends a disclosed sample through one selected service. The implementation includes consent, free-access diagnostics, cancellation, review and playback tracking. The existing emulator packages predate this change. No authorized live provider response, heard phone answer or measured model ranking was established in this review.

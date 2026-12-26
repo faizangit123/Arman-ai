@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep the approved mascot and voice controls central during a real online exchange. Show provider setup and diagnostics in AI Engine. The main journey should support natural interruption, a corrected follow-up and clear phone recovery without a duplicate request. Keep the test sample separate from the ongoing conversation and leave the voice dock available after dismissal.
+Keep the approved mascot and voice dock central. Use AI Engine for the disclosed provider check. In regular conversation, verify the meaning of a brief answer and a corrected Hinglish explanation. Keep interruption and local recovery available without duplicate speech.
 
 Use the original approved art and native components. Render current personal context and task outcomes dynamically. Keep examples and demonstration text out of the production conversation.
 

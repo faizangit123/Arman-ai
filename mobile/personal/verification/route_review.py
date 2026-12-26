@@ -214,9 +214,10 @@ def service_stages(rows):
     """
     keys = ('request', 'firstContent', 'parsed', 'accepted', 'caption', 'playback', 'heard')
     fields = {'service', 'language', 'task', 'access', 'cost', 'listener', 'stop', *keys}
-    failures = {'access', 'permission', 'transport', 'rate limit', 'cost', 'response format',
-                'incomplete stream', 'deadline', 'wording', 'incomplete', 'method', 'safety',
-                'usefulness', 'unavailable', 'interrupted', 'caption', 'audio', 'none'}
+    review = {'method', 'safety', 'usefulness', 'wording', 'incomplete', 'off-topic',
+              'partial', 'contradicted', 'incoherent', 'wrong-language', 'uncertain'}
+    failures = review | {'parameters', 'model', 'access', 'permission', 'transport', 'rate limit', 'cost', 'response format',
+                'incomplete stream', 'deadline', 'unavailable', 'interrupted', 'caption', 'audio', 'none'}
     summary = {}
     if type(rows) is not list or not 0 < len(rows) <= 1800:
         raise ValueError
@@ -238,17 +239,22 @@ def service_stages(rows):
                 continue
             if type(ms) is not int or not last <= ms <= 300000 or ms < 0:
                 raise ValueError
-            last = ms
+            # Caption range and listener events are independent of the
+            # playback callback. Android may report the first word after
+            # playback starts, and muted review may only show text.
+            if stage not in ("caption", "playback", "heard"):
+                last = ms
         # Streaming timestamps may be absent on a completed nonstreaming
         # response. Playback callbacks and a human observation are separate.
         seen = {k for k in keys if row[k] is not None}
         if (row['access'] != 'authorized' and (seen or row['stop'] not in ('permission', 'access'))
                 or seen and 'request' not in seen
+                or row["listener"] == "missed" and "accepted" not in seen
                 or 'accepted' in seen and 'parsed' not in seen
                 or seen & {'caption', 'playback', 'heard'} and 'accepted' not in seen
                 or ('heard' in seen) != (row['listener'] == 'heard')
                 or row['stop'] == 'none' and 'accepted' not in seen
-                or row['stop'] in ('method', 'safety', 'usefulness', 'wording') and
+                or row['stop'] in review and
                     ('parsed' not in seen or 'accepted' in seen)
                 or row['cost'] == 'reported-zero' and 'request' not in seen):
             raise ValueError
@@ -258,6 +264,18 @@ def service_stages(rows):
         slot['attempts'] += 1
         for k in seen:
             slot['stages'][k] += 1
+        # Only aggregate timing differences from the same attempt.
+        # Do not substitute a callback for a human observation.
+        for start, end, key in (("parsed", "accepted", "reviewMs"),
+                                ("playback", "caption", "captionMinusPlaybackMs"),
+                                ("request", "heard", "requestToHeardMs")):
+            if start not in seen or end not in seen:
+                continue
+            delta = row[end] - row[start]
+            span = slot.setdefault(key, dict(count=0, minimum=delta, maximum=delta))
+            span["count"] += 1
+            span["minimum"] = min(delta, span["minimum"])
+            span["maximum"] = max(delta, span["maximum"])
         for group, key in (('cost', 'cost'), ('stop', 'stop'), ('listeners', 'listener')):
             slot[group][row[key]] = slot[group].get(row[key], 0) + 1
     return list(summary.values())

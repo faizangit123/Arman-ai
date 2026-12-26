@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep SDKs, models, emulator state, builds and redacted provider diagnostics on D. Keep revision 178 packages as historical references. Build revision 181 or later on D for the service check and record the exact source revision with each package. Separate live, simulated and cold-start evidence. Do not save keys, private transcripts or account data in project logs. Exclude signed builds and weights from source control.
+Store SDKs, models, emulator state, builds and redacted diagnostics on D. Use revision 186 as the emulator baseline and record a fresh source identity after changes. Keep timing for cold load, review and first useful speech separate. Exclude credentials, transcripts, signed builds, caches and weights from Git.
 
 **[Voice-first execution](NATURAL_CONVERSATION.md#voice-first-execution)** Preserve the 108, 116, 120 and 136 source snapshots, completed model diagnostics, dependencies, builds, SDK, emulator and caches on D. Reuse verified files and keep weights, local reports and signed artifacts outside the public repository.
 

@@ -20,6 +20,12 @@ function compile(name){
   return ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
 }
 const delivery=compile('intelligence/androidOnline'),review=compile('onDevice');
+// Explicit simulated provider fields for transport cases only. Plain
+// string replies stay unbound and must never bypass the real reviewer.
+export function bound(focus,answer,subject,register='en',override={}){
+  return {kind:'conversation',answer,binding:{focus,subject,property:'cause',resolved:'cause',asked:'cause',support:answer,
+    about:subject,addressed:'cause',register,verdict:'complete',...override}};
+}
 export const session=(mode=free.automaticMode,storage=new Map(),listenerReviews=[])=>{
   storage.set('inference.mode',mode);
   storage.set(free.keySlot,['sk','or','x'.repeat(32)].join('-'));
@@ -51,7 +57,7 @@ export const session=(mode=free.automaticMode,storage=new Map(),listenerReviews=
   };
   function module(code){
     const api={};
-    runInNewContext(code,{exports:api,require:name=>ports[name]??{},clearTimeout,setTimeout,AbortController,performance});
+    runInNewContext(code,{exports:api,require:name=>ports[name]??{},clearTimeout,setTimeout,AbortController,performance,Date});
     return api;
   }
   ports['../onDevice']=module(review);
@@ -72,7 +78,7 @@ export const session=(mode=free.automaticMode,storage=new Map(),listenerReviews=
     else finish();
     return {code:200,chunks:delivery==='mismatch'?1:2};
   }
-  let responder=id=>reply(id,'Warm air expands and becomes less dense than cooler air.');
+  let responder=id=>reply(id,bound('warm air','Warm air expands and becomes less dense than cooler air.','warm air buoyancy'));
   return {ask,requests,native,seen,listeners,cancelled,bridge,reply,storage,status,dialog:()=>lastDialog,
     approve:()=>{confirmed=true;},respond:fn=>{responder=fn;}};
 };

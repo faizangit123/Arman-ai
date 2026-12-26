@@ -20,15 +20,23 @@ def run():
     print(folder,flush=True)
     snapshot=folder/'snapshot'
     snapshot.mkdir()
-    for file in [*root.glob('*.ts'),root/'App.tsx',Path(__file__).with_suffix('.mjs')]:
+    runner = (Path(__file__).with_name('service_semantics.mjs')
+              if os.environ.get('ARMAN_BINDING_PROBE') == '1' else Path(__file__).with_suffix('.mjs'))
+    for file in [*root.glob('*.ts'),root/'App.tsx',runner]:
         shutil.copyfile(file,snapshot/file.name)
+    # Pin the bridge and wire contract alongside the model and handler.
+    if runner.name == "service_semantics.mjs":
+        (snapshot / "intelligence").mkdir()
+        for file in (root / "intelligence").glob("*.ts"):
+            shutil.copyfile(file, snapshot / "intelligence" / file.name)
+        shutil.copyfile(runner.with_name("isolatedOnline.mjs"), snapshot / "isolatedOnline.mjs")
     runtime=Path(shutil.which('ollama')).parent/'lib/ollama'
     cuda=runtime/'cuda_v13'
     models=dict(WEIGHTS,base=('SmolLM2-360M-Instruct-Q4_K_M.gguf','llama',270590880,
         '2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2'))
     client=urllib.request.build_opener(urllib.request.ProxyHandler({}))
     # A changed handler can be compared on the same reference alone.
-    reference=os.environ.get('ARMAN_REFERENCE_ONLY')=='1'
+    reference=runner.name=='service_semantics.mjs' or os.environ.get('ARMAN_REFERENCE_ONLY')=='1'
     for tag in (('four',) if reference else ('base','four','eight')):
         name,_,length,pin=models[tag]
         path=(root.parents[1]/'.arman-android/models' if tag=='base' else Path('D:/AV7-build/cache/arman-candidates'))/name
@@ -72,7 +80,7 @@ def run():
                 if hashlib.sha256(template.encode()).hexdigest()!=header['template_sha256']:
                     raise RuntimeError('Serving template mismatch')
                 print(tag,'load',ms,flush=True)
-                subprocess.run(['node','--experimental-strip-types',Path(__file__).with_suffix('.mjs'),str(port)],
+                subprocess.run(['node','--experimental-strip-types',runner,str(port)],
                                env=env,cwd=root,timeout=900,check=True)
                 print(tag,'peakMiB',peak_mib(worker),flush=True)
             finally:

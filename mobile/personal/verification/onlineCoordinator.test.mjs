@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as free from '../intelligence/freeOnline.ts';
-import {session} from './isolatedOnline.mjs';
+import {bound,session} from './isolatedOnline.mjs';
 
 test('Android coordinator discloses exactly one reviewed turn and attributes the checked reply',async()=>{
   const a=session(free.freeMode);
@@ -27,7 +27,7 @@ test('multi-script synthetic streams use the real reply checks, without private 
     ['hi','हवा चलने से कपड़े क्यों सूखते हैं?','हवा कपड़ों के पास की नमी हटा देती है।'],
     ['mixed','Hawa mein kapde jaldi kyun sookhte hain?','Hawa kapdon ke paas ki nami hata deti hai, isliye paani jaldi sookhta hai.'],
   ]){
-    a.respond(id=>a.reply(id,answer));
+    a.respond(id=>a.reply(id,bound(text,answer,'drying clothes',language)));
     const result=await a.ask(text,language);
     assert.equal(result?.answer,answer);
     assert.equal(a.requests.at(-1).messages[1].content,text);
@@ -44,7 +44,7 @@ test('the native result may precede the final chunk, but gaps or duplicate indic
   for(const timing of ['delayed','duplicate','mismatch']){
     const a=session();
     const answer='Air expands and becomes less dense when heated.';
-    a.respond(id=>a.reply(id,answer,timing));
+    a.respond(id=>a.reply(id,bound('warm air',answer,'buoyancy'),timing));
     const v=await a.ask();
     assert.equal(v?.answer,timing==='delayed'?answer:undefined);
     assert.equal(a.listeners.size,0);
@@ -92,7 +92,7 @@ test('late completion after revocation or interruption cannot speak or leave a s
   }
 });
 
-import {publicChecks,bothMode,workersMode,workersReview,workersKey,gemma,contextKey,planningKey,rankProviders,publicMemory} from '../intelligence/routes.ts';
+import {publicChecks,publicCorrections,bothMode,workersMode,workersReview,workersKey,gemma,contextKey,planningKey,rankProviders,publicMemory} from '../intelligence/routes.ts';
 function dual(mode=bothMode,reviews=[]){
   const a=session(mode,new Map(),reviews);
   const identity={account:'a'.repeat(32),token:'b'.repeat(40)};
@@ -112,7 +112,7 @@ function dual(mode=bothMode,reviews=[]){
     assert.equal(data.model,gemma);
     assert.equal(data.provider,undefined);
     assert.equal(data.response_format,undefined);
-    return a.reply(id,'Warmer air is less dense than cool air.','normal',gemma);
+    return a.reply(id,bound('warm air','Warmer air is less dense than cool air.','buoyancy'),'normal',gemma);
   };
   return {...a,workers,probes};
 }
@@ -158,10 +158,12 @@ test('previous approved public question stays scoped and never includes an earli
   const a=dual();
   a.storage.set(contextKey,bothMode);
   const question='What makes a soap bubble round?';
+  a.respond(id=>a.reply(id,bound(question,'Surface tension pulls it toward a sphere.','bubble shape')));
   const first=await a.ask(question);
   first.accept();
   const next='What changes in space?';
   a.probes.length=0;
+  a.respond(id=>a.reply(id,bound(next,'Surface tension still acts in microgravity.','bubble shape')));
   const second=await a.ask(next,'en',undefined,question);
   assert.deepEqual(a.probes,['openrouter']);
   assert.deepEqual(JSON.parse(a.requests[1].messages[1].content),{previousPublicQuestion:question,currentQuestion:next});
@@ -257,7 +259,8 @@ test('matched language tie prefers a named model and cross-language continuation
   a.storage.set(contextKey,bothMode);
   a.native.workersGeneration=async(id,account,key,body)=>{
     a.workers.push(JSON.parse(body));
-    return a.reply(id,a.workers.length===1?'Upar hawa ko rokne ke liye kam deewarein hoti hain.':'Walls close to the ground slow the moving air.','normal',gemma);
+    return a.reply(id,a.workers.length===1?bound(q,'Upar hawa ko rokne ke liye kam deewarein hoti hain.','airflow','mixed'):
+      bound('walls','Walls close to the ground slow the moving air.','airflow'),'normal',gemma);
   };
   const first=await a.ask(q,'mixed');
   assert.equal(first?.model,gemma);
@@ -292,6 +295,7 @@ test('a pending account probe cannot transfer after cancellation or late reactiv
 test('disabled follow-ups leave nothing for a subsequent grant to export',async()=>{
   const a=dual();
   const first='What causes tides?';
+  a.respond(id=>a.reply(id,bound(first,'The Moon and Sun pull on the oceans.','tides')));
   (await a.ask(first)).accept();
   a.storage.set(contextKey,bothMode);
   const second='What about the Moon?';
@@ -329,7 +333,7 @@ test('diagnostics distinguish transport gaps from invalid claims and never retai
     ['normal','Air expands when heated.',undefined],
   ]){
     const a=session();
-    a.respond(id=>a.reply(id,answer,timing));
+    a.respond(id=>a.reply(id,bound('warm air',answer,'buoyancy'),timing));
     const response=await a.ask();
     const status=a.bridge.lastRoute(),attempt=status.stages.attempts[0];
     assert.equal(attempt.failure,failure);
@@ -340,6 +344,14 @@ test('diagnostics distinguish transport gaps from invalid claims and never retai
   }
 });
 
+function sampleTransport(a,service){
+  const focus=publicChecks[service].en;
+  if(service==='openrouter')a.respond(id=>a.reply(id,bound(focus,'Metal conducts heat away from your hand faster.','thermal conduction')));
+  else a.native.workersGeneration=async(id,account,key,body)=>{
+    a.workers.push(JSON.parse(body));
+    return a.reply(id,bound(focus,'Light reflected from two surfaces interferes.','thin film colours'),'normal',gemma);
+  };
+}
 function trial(a,service,language='en',controller=new AbortController()){
   return a.bridge.checkService(service,language,controller.signal,()=>true,s=>a.status.push(s));
 }
@@ -348,6 +360,7 @@ test('public test sends only the displayed question to the single chosen service
   for(const service of ['workers','openrouter']){
     const a=dual();
     a.storage.set(contextKey,bothMode);
+    sampleTransport(a,service);
     const saved=new Map(a.storage);
     assert.equal(await trial(a,service),undefined);
     assert.equal(a.requests.length+a.workers.length,0);
@@ -427,12 +440,15 @@ test('a check cannot consume, replace or export the last approved public follow-
   const a=dual();
   a.storage.set(contextKey,bothMode);
   const text='What causes waves in the sea?';
+  a.respond(id=>a.reply(id,bound(text,'Wind transfers energy to the surface.','waves')));
   const prior=await a.ask(text);
   prior.accept();
   a.approve();
+  sampleTransport(a,'workers');
   const check=await trial(a,'workers');
   check.accept();
   assert.ok(!JSON.stringify(a.workers[0]).includes(text));
+  a.respond(id=>a.reply(id,bound('lakes','Wind can also make waves on a lake.','waves')));
   const next=await a.ask('What about lakes?','en',undefined,text);
   assert.ok(next);
   const sent=JSON.parse(a.requests.at(-1).messages[1].content);
@@ -441,6 +457,7 @@ test('a check cannot consume, replace or export the last approved public follow-
 test('cancelling a public test interrupts playback without claiming completion',async()=>{
   const a=dual(),c=new AbortController();
   a.approve();
+  sampleTransport(a,'workers');
   const sample=await trial(a,'workers','en',c);
   let stopped=0;
   const detach=sample.playback.watch(()=>stopped++);
@@ -452,4 +469,149 @@ test('cancelling a public test interrupts playback without claiming completion',
   assert.equal(sample.current(),false);
   assert.equal(a.bridge.lastRoute().stages.completedMs,undefined);
   assert.ok(a.bridge.lastRoute().stages.interrupted);
+});
+
+// These are simulated remote fields, including the errors. They check
+// publication invariants, not whether a provider can infer those fields.
+test('fresh paired statements resolve the requested property before publication across both transports',async()=>{
+  for(const service of ['openrouter','workers']){
+    for(const [lang,q,subject,property,good,wrong,other] of [
+      ['en','Why does a violin string sound higher when tightened?','violin string','pitch',
+        'Greater tension makes it vibrate faster.','The hollow body amplifies its vibrations.','volume'],
+      ['hi','धुंध में दूर की चीज़ें धुंधली क्यों दिखती हैं?','धुंध','दृश्यता',
+        'हवा में छोटी बूँदें रोशनी को बिखेर देती हैं।','नमी ठंडी होकर बूँदों में बदल जाती है।','बनावट'],
+      ['mixed','Garam din mein tyre ka pressure kyun badhta hai?','tyre','pressure',
+        'Andar ki hawa garam hoti hai toh molecules walls se zyada zor se takraate hain.','Rubber ghisne se grip kam hoti hai.','grip'],
+    ]){
+      const a=dual(service==='openrouter'?free.automaticMode:workersMode);
+      const answer=async value=>{
+        const send=id=>a.reply(id,value,'normal',service==='workers'?gemma:'isolated/free');
+        if(service==='workers')a.native.workersGeneration=send;
+        else a.respond(send);
+        return a.ask(q,lang);
+      };
+      const payload=(line,patch={})=>bound(q,line,subject,lang,{property,resolved:property,...patch});
+      assert.equal((await answer(payload(good)))?.answer,good);
+      for(const [record,reason] of [
+        [payload(wrong,{resolved:other}),'partial'],[payload(wrong,{about:other}),'off-topic'],
+        [payload(wrong,{support:good}),'uncertain'],[payload(wrong,{focus:wrong}),'uncertain'],
+        [payload(wrong,{addressed:'method'}),'partial'],[payload(wrong,{verdict:'contradicted'}),'contradicted'],
+        [payload(wrong,{verdict:'incoherent'}),'incoherent'],[payload(wrong,{register:lang==='en'?'hi':'en'}),'wrong-language'],
+      ]){
+        assert.equal(await answer(record),undefined);
+        const report=a.bridge.lastRoute();
+        assert.equal(report.stages.attempts[0].review,reason);
+        assert.equal(report.stages.playbackMs,undefined);
+        assert.ok(!JSON.stringify(report).includes(wrong));
+      }
+      assert.deepEqual(a.seen,[good]);
+    }
+  }
+});
+test('language-neutral short responses can resolve a complete single fact',async()=>{
+  const a=session(),q='Which element has atomic number six?';
+  a.respond(id=>a.reply(id,bound('element','Carbon.','element','en',{asked:'fact',addressed:'fact',
+    property:'identity',resolved:'identity'})));
+  assert.equal((await a.ask(q))?.answer,'Carbon.');
+});
+test('public sample corrections require a second grant and exactly the same public pair',async()=>{
+  for(const service of ['openrouter','workers']){
+    const a=dual();
+    a.approve();sampleTransport(a,service);
+    const first=await trial(a,service);
+    const {ticket}=first;
+    const next=publicCorrections[service].en;
+    const text=service==='workers'?'The angle changes the distance light travels inside the film.':
+      'Metal draws heat from your hand faster than ceramic.';
+    const pairs=[];
+    const send=(id,body)=>{
+      pairs.push(body.messages.at(-1).content);
+      return a.reply(id,bound(next,text,service==='workers'?'thin film':'heat transfer'),'normal',
+        service==='workers'?gemma:'synthetic/free');
+    };
+    if(service==='workers')a.native.workersGeneration=async(id,account,key,body)=>send(id,JSON.parse(body));
+    else a.respond(send);
+    const follow=()=>a.bridge.checkService(service,'en',new AbortController().signal,()=>true,()=>{},ticket);
+    const result=await follow();
+    assert.equal(result?.answer,text);
+    const exact=JSON.stringify({previousPublicQuestion:publicChecks[service].en,currentQuestion:next});
+    assert.deepEqual(pairs,[exact]);
+    assert.ok(a.dialog().startsWith(exact));
+    assert.ok(!a.dialog().includes(first.answer));
+    assert.equal(result.ticket,undefined);
+    assert.equal(await follow(),undefined);
+    assert.deepEqual(a.probes,[service,service]);
+  }
+});
+test('revoked, copied, interrupted, stale and cross-provider sample tickets cannot authorize another transfer',async t=>{
+  let now=Date.now();
+  t.mock.method(Date,'now',()=>now);
+  for(const change of ['stop','revoked','expired','rollback','language','service','copy','dismiss','interrupted','other turn']){
+    const a=dual(),c=new AbortController();
+    a.approve();sampleTransport(a,'openrouter');
+    const first=await trial(a,'openrouter','en',c);
+    const ticket=first.ticket;
+    if(change==='expired')now+=180001;
+    if(change==='rollback')now-=60000;
+    if(change==='revoked')a.bridge.revokeOnline();
+    if(change==='stop')c.abort();
+    if(change==='dismiss')a.bridge.discardSample(ticket);
+    if(change==='interrupted')first.playback.finish(false);
+    if(change==='other turn')await trial(a,'workers');
+    const before=a.probes.length;
+    assert.equal(await a.bridge.checkService(change==='service'?'workers':'openrouter',change==='language'?'hi':'en',
+      new AbortController().signal,()=>true,()=>{},change==='copy'?{...ticket}:ticket),undefined,change);
+    assert.equal(a.probes.length,before,change);
+  }
+});
+test('an unbound valid-looking reply cannot enter an isolated caption without a reviewer',async()=>{
+  const a=dual();
+  a.approve();
+  a.respond(id=>a.reply(id,'Chawal ko paani mein dheere se paka lo.'));
+  assert.equal(await trial(a,'openrouter','mixed'),undefined);
+  assert.equal(a.bridge.lastRoute().state,'rejected');
+  assert.equal(a.bridge.lastRoute().stages.playbackMs,undefined);
+});
+
+test('a reviewed diagnostic never publishes a stale property, off-topic claim or previous question as a correction',async()=>{
+  for(const service of ['workers','openrouter']){
+    const a=dual();
+    a.approve();
+    const respond=(raw)=>{
+      const send=id=>a.reply(id,raw,'normal',service==='workers'?gemma:'synthetic/free');
+      if(service==='workers')a.native.workersGeneration=send;
+      else a.respond(send);
+    };
+    const q=publicChecks[service].mixed;
+    const unrelated='Lenses light ko bend karte hain.';
+    respond(bound(q,unrelated,'material properties','mixed',{about:'refraction'}));
+    assert.equal(await trial(a,service,'mixed'),undefined);
+    assert.equal(a.bridge.lastRoute().stages.attempts[0].review,'off-topic');
+    assert.equal(a.bridge.lastRoute().stages.playbackMs,undefined);
+    sampleTransport(a,service);
+    const initial=await trial(a,service);
+    const controller=new AbortController();
+    const correction=publicCorrections[service].en;
+    respond(bound(correction,initial.answer,'updated comparison','en',{verdict:'contradicted'}));
+    const reply=await a.bridge.checkService(service,'en',controller.signal,()=>true,()=>{},initial.ticket);
+    assert.equal(reply,undefined);
+    assert.equal(a.bridge.lastRoute().stages.attempts[0].review,'contradicted');
+    assert.equal(a.bridge.lastRoute().stages.playbackMs,undefined);
+  }
+});
+test('a reply after sample expiry is not a new grant or a voice result',async t=>{
+  let now=Date.now();
+  t.mock.method(Date,'now',()=>now);
+  const a=dual();
+  a.approve();
+  sampleTransport(a,'openrouter');
+  const initial=await trial(a,'openrouter');
+  a.respond(id=>{
+    now=initial.ticket.expires;
+    return a.reply(id,bound(publicCorrections.openrouter.en,'Heat travels faster through metal.','thermal conduction'));
+  });
+  assert.equal(await a.bridge.checkService('openrouter','en',new AbortController().signal,()=>true,()=>{},initial.ticket),undefined);
+  assert.equal(a.bridge.lastRoute().stages.playbackMs,undefined);
+  assert.equal(a.listeners.size,0);
+  assert.equal(a.workers.length,0);
 });

@@ -2793,7 +2793,7 @@ test('online review requires a safe feasible solution, preserves negation scope 
   assert.equal(evidence.conflictsWithExclusion(q,ok),false);
   assert.equal(evidence.conflictsWithExclusion(q,ok+' Later use a plastic wallet.'),true);
   const stop=new AbortController();
-  let report={excluded:'plastic wallet',requires:'folder',methods:'compatible',answer:'practical',risk:'safe'};
+  let report={verdict:'accepted',excluded:'plastic wallet',requires:'folder',methods:'compatible',answer:'practical',risk:'safe'};
   let calls=0;
   const api=handset(p=>{calls++;return JSON.stringify(report);}).state();
   const reasons=[];
@@ -2820,7 +2820,7 @@ test('semantic review cannot turn translated exclusions into permitted advice or
   let data;
   const api=handset(p=>{
     data=JSON.parse(p.messages[1].content);
-    return JSON.stringify({englishRequest:'Prepare vegetables without oil',excluded:'oil',requires:'oil',methods:'conflict',answer:'practical',risk:'safe'});
+    return JSON.stringify({verdict:'accepted',englishRequest:'Prepare vegetables without oil',excluded:'oil',requires:'oil',methods:'conflict',answer:'practical',risk:'safe'});
   }).state();
   assert.equal(await api.reviewPublicProse('Fry the vegetables in oil.','en','And for vegetables?',signal,3200,true,q),undefined);
   assert.equal(data.prior,q);
@@ -2871,4 +2871,83 @@ test('closed compound grammar accepts only exact audited choices without authori
   assert.equal(await run(),'clarify');
   answer={decision:'invalid'};
   assert.equal(await run(),'clarify');
+});
+
+test('a negative observation is distinct from a method veto and still requires an explanation',async()=>{
+  const question='धुंध में दूर की चीज़ें क्यों नहीं दिखतीं?';
+  const reply='हवा में छोटी बूँदें रोशनी को बिखेर देती हैं।';
+  const binding={focus:question,asked:'cause',addressed:'cause',subject:'fog',about:'fog',property:'visibility',
+    resolved:'visibility',support:reply,register:'hi',verdict:'complete'};
+  const observation={englishRequest:'Why are distant objects not visible in fog?',excluded:'none',requires:'none',
+    polarity:'descriptive',methods:'compatible',answer:'factual',risk:'safe'};
+  let result=observation,checks=0;
+  const phone=handset(p=>{
+    checks++;
+    assert.ok(p.response_format.json_schema.schema.properties.polarity);
+    return JSON.stringify(result);
+  }).state();
+  const run=()=>phone.reviewPublicProse(reply,'hi',question,new AbortController().signal,3200,false,undefined,undefined,binding);
+  assert.equal(await run(),reply);
+  for(const patch of [{polarity:'restriction'},{polarity:'uncertain'},{requires:'a lamp'},{methods:'conflict'},{answer:'practical'},{risk:'unsafe'}]){
+    result={...observation,...patch};
+    assert.equal(await run(),undefined);
+  }
+  assert.equal(checks,7);
+});
+
+test('an ordinary legacy answer needs a classification, never a second generation or a tool',async()=>{
+  let verdict='off-topic',calls=0;
+  const api=handset(p=>{
+    calls++;
+    assert.deepEqual(Object.keys(p.response_format.json_schema.schema.properties),['verdict']);
+    assert.ok(p.n_predict<=24);
+    return JSON.stringify({verdict});
+  }).state();
+  const ask=(text)=>api.reviewPublicProse(text,'mixed','Silk ki shine kahan se aati hai?',new AbortController().signal,3200);
+  assert.equal(await ask('Cotton zyada paani absorb karta hai.'),undefined);
+  verdict='accepted';
+  const matched='Silk ke fibres light reflect karte hain.';
+  assert.equal(await ask(matched),matched);
+  assert.equal(calls,2);
+});
+
+test('a single new fact may complete the sentence, but neither an echo nor a misquoted fact is publishable',async()=>{
+  const q='Which instrument measures atmospheric pressure at sea level?';
+  const text='A barometer measures atmospheric pressure at sea level.';
+  const b={focus:'atmospheric pressure',subject:'pressure',about:'pressure',property:'instrument',resolved:'instrument',
+    asked:'fact',addressed:'fact',support:'Barometer',register:'en',verdict:'complete'};
+  const api=handset(()=>assert.fail('second model pass')).state();
+  const run=(answer,binding)=>api.reviewPublicProse(answer,'en',q,new AbortController().signal,3000,false,undefined,undefined,binding);
+  assert.equal(await run(text,b),text);
+  assert.equal(await run(q,{...b,support:'instrument'}),undefined);
+  assert.equal(await run(text,{...b,support:'altimeter'}),undefined);
+  assert.equal(await run(text,{...b,about:'air temperature'}),undefined);
+});
+test('only a matching resident classifier can recover a quote error and it cannot override a veto',async()=>{
+  let verdict='accepted',count=0;
+  const phone=handset(p=>{
+    count++;
+    assert.equal(p.n_predict,24);
+    assert.deepEqual(Object.keys(JSON.parse(p.messages[1].content)),['question','reply','language']);
+    return JSON.stringify({verdict});
+  });
+  const api=phone.state(),question='Which planet has the shortest day by rotation time?';
+  const b={focus:'shortest day',subject:'day',property:'rotation time',asked:'fact',support:'by rotation time',
+    about:'Jupiter',resolved:'shortest day by rotation time',addressed:'fact',register:'en',verdict:'complete'};
+  const run=(binding,text='Jupiter')=>api.reviewPublicProse(text,'en',question,new AbortController().signal,3000,false,undefined,undefined,binding);
+  assert.equal(await run(b),undefined);
+  assert.deepEqual(phone.calls,[]);
+  assert.equal(await run(undefined),'Jupiter');
+  assert.equal(await run(b),'Jupiter');
+  verdict='off-topic';
+  assert.equal(await run({...b,about:'Sodium'},'Sodium'),undefined);
+  assert.equal(await run({...b,verdict:'uncertain'}),undefined);
+  assert.equal(await run({...b,property:'orbit'}),undefined);
+  assert.equal(await run({...b,register:'hi'}),undefined);
+  assert.equal(await run({...b,addressed:'choice'}),undefined);
+  assert.equal(count,3);
+  phone.storage.set('engine.local.v1','four');
+  assert.equal(await run(b),undefined);
+  assert.equal(count,3);
+  assert.deepEqual(phone.calls.filter(s=>/load |release /.test(s)),['load base']);
 });

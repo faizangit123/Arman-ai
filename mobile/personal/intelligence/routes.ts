@@ -26,6 +26,20 @@ export const publicChecks={
     mixed:'Dhoop mein soap bubble par alag alag colours kyun dikhte hain?',
   },
 } as const;
+// Public follow-up inputs only. No service answer or private history
+// is passed back to the provider during the diagnostic.
+export const publicCorrections={
+  openrouter:{
+    en:'Change the wooden spoon to a ceramic one. What causes the difference now?',
+    hi:'लकड़ी के चम्मच की जगह अब सिरेमिक का चम्मच लें। अब फर्क क्यों लगता है?',
+    mixed:'Wooden spoon ki jagah ceramic wala lo. Ab farq kyun lagta hai?',
+  },
+  workers:{
+    en:'Change the bubble to a thin film of oil on water. Why do the colours change with the viewing angle?',
+    hi:'अब बुलबुले की जगह पानी पर तेल की पतली परत लें। देखने का कोण बदलने पर रंग क्यों बदलते हैं?',
+    mixed:'Bubble ki jagah paani par oil ki thin layer lo. Angle badalne se colours kyun badalte hain?',
+  },
+} as const;
 export type Task='conversation'|'reasoning'|'planning'|'followup';
 export const titles={openrouter:'OpenRouter',workers:'Cloudflare Workers AI'};
 export type Score={task:Task;language:Language;model:string;service:Service;

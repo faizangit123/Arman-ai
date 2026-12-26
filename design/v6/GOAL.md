@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-A person should hear an accurate, useful online reply in the chosen language without managing models mid-conversation. Keep the mascot present and interruptible. Make private mode, material failures and pending approvals clear while preserving the approved V6 design. The answer must address the latest question and keep its meaning when the person switches between Hindi and English.
+The user can ask a real question, hear a useful reply in their preferred mix of Hindi and English and correct a detail naturally. Keep the approved mascot present and interruptible. Surface privacy changes, material failures and pending approvals without showing internal model labels.
 
 A speaker can move from an informal question to several verified outcomes while the same animated companion listens and responds. Preserve voice-first access, a responsive V6 composition and optional touch or typing.
 

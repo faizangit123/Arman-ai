@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use the selected online model to interpret eligible requests and propose plans. Android retains authority over permissions, targets, confirmations, task versions and receipts. Keep private details local. A plausible reply cannot establish that an action succeeded. Report partial outcomes clearly, preserve payment handoffs and reconcile uncertain effects before retrying. An off-topic answer must never supply a missing target or mark a pending action complete.
+Keep the ordinary speech format small. Use separate, structured plans for actions. Android checks permission, current target, version and required approval. Keep private details local. A reassuring model verdict cannot establish an effect. Report partial outcomes, reconcile uncertain effects before retrying and keep payment under user control.
 
 Match every effect to a requested outcome and current authority. Validate recipient and channel for delegated replies. Reopen saved documents, confirm schedules and check provider receipts. Retry safely after failure and preserve unrelated work.
 

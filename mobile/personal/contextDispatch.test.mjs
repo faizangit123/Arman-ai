@@ -76,7 +76,7 @@ function conversation(){
 }
 
 test('actual send path uses one vetted stream for journal, caption and return, preserving local-only state',async()=>{
-  const {session}=await import('./verification/isolatedOnline.mjs');
+  const {session,bound}=await import('./verification/isolatedOnline.mjs');
   const blocks=[];
   const select=node=>{
     if(ts.isFunctionDeclaration(node)&&node.name?.text==='streamAnswer')blocks.push(node.getText(syntax));
@@ -95,7 +95,7 @@ test('actual send path uses one vetted stream for journal, caption and return, p
       remote.storage.set(workersKey,JSON.stringify({account:'a'.repeat(32),token:'b'.repeat(40)}));
       remote.native.workersGeneration=async(id,account,key,body)=>{
         backup.push(JSON.parse(body));
-        return scenario==='exhausted'?{code:503}:remote.reply(id,'Heated air expands and becomes less dense.','normal',gemma);
+        return scenario==='exhausted'?{code:503}:remote.reply(id,bound(q,'Heated air expands and becomes less dense.','air density'),'normal',gemma);
       };
       if(scenario==='follow')remote.storage.set(contextKey,bothMode);
       else remote.respond(()=>({code:429}));
@@ -171,7 +171,7 @@ test('actual send path uses one vetted stream for journal, caption and return, p
       const next='Thandi hawa zyada dense hoti hai, isliye neeche aati hai.';
       port.resolveRegister=port.registerTurn=()=> 'mixed';
       port.compact=true;
-      remote.respond(id=>remote.reply(id,next));
+      remote.respond(id=>remote.reply(id,bound(correction,next,'cold air density','mixed')));
       const result=await port.send(correction);
       assert.equal(result,next);
       assert.equal(backup.length,0);
@@ -3042,7 +3042,7 @@ test('approved online playback measures real handler callbacks once and drops la
 });
 
 test('multi-sentence advice reaches the same public prose path, with each sentence screened before transfer',async()=>{
-  const {session}=await import('./verification/isolatedOnline.mjs');
+  const {session,bound}=await import('./verification/isolatedOnline.mjs');
   for(const [lang,question,answer] of [
     ['en','Clay dries very quickly. How can cracking be reduced?','Cover the clay loosely with plastic. Slower drying reduces stress across the surface.'],
     ['hi','गमले जल्दी सूखते हैं। नमी कैसे बचाएँ?','मिट्टी के ऊपर सूखी पत्तियाँ बिछाएँ। इससे पानी धीरे सूखता है।'],
@@ -3052,7 +3052,8 @@ test('multi-sentence advice reaches the same public prose path, with each senten
     port.missionRef.current=null;
     port.resolveRegister=()=>lang;
     port.onlineConversation=a.bridge.onlineConversation;
-    a.respond(id=>a.reply(id,answer));
+    a.respond(id=>a.reply(id,bound(question,answer,'material condition',lang,
+      {asked:'method',addressed:'method',property:'method',resolved:'method'})));
     port.localChat=port.decideTurn=()=>assert.fail('lost public advice');
     assert.equal(await port.resolveQuestion(question),answer);
     assert.equal(a.requests.length,1);
@@ -3574,4 +3575,24 @@ test('an implied owner keeps a corrected date after an unrelated aside, without 
     [...rows.slice(0,2),{...rows[2],listenerScope:'other'}],[{...rows[0],validUntil:now-1},...rows.slice(1)]]){
     assert.equal(select(current(altered)),undefined);
   }
+});
+
+test('the last remaining draft keeps its number for voice changes during independent research',async()=>{
+  const pending={body:'rotate planters',at:Date.now()+300000,key:'dialogue-40',ordinal:1,revision:3};
+  const {port}=conversation();
+  let checkpoint;
+  Object.assign(port,{journal:ref([]),persistConversation:async()=>{checkpoint=port.reminderDraft.current;},
+    scheduleReminder:()=>assert.fail('a correction is not an approval')});
+  port.reminderDraft.current=pending;
+  port.concurrentReview.current={turn:port.handoffSequence.current,draft:pending,dirty:false};
+  assert.equal(reminders.reminderEditTurn('cancel the first reminder',[pending]),undefined);
+  const edit=reminders.reminderEditTurn('move second reminder to in 37 minutes',[pending]);
+  assert.ok(edit);
+  assert.equal(port.changeConcurrentReview(edit.draft,edit.at,edit.source),true);
+  assert.equal(checkpoint.revision,4);
+  assert.equal(checkpoint.ordinal,1);
+  assert.equal(port.changeConcurrentReview(edit.draft,null),false);
+  const cancel=reminders.reminderEditTurn('cancel second reminder',[checkpoint]);
+  assert.equal(port.changeConcurrentReview(cancel.draft,cancel.at),true);
+  assert.equal(checkpoint,null);
 });

@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use accessible provider readiness states, a disclosed public test, separate review and automatic choices, and a visible local-only option. Keep long bilingual captions legible. Avoid announcing account metadata or repeating progress during retries. Label an answer withheld during review separately from a service outage. Keep the correction preview readable at enlarged text sizes.
+Present provider eligibility, correction review and local-only controls accessibly. Separate service outages from answers withheld during review. Keep one-word captions stable and mixed-language lines legible. Avoid reading internal labels, account details or duplicate progress messages aloud.
 
 Reserve one responsive mascot area and keep the central voice control accessible. Let generated captions wrap without hiding a critical control, payment boundary or pending correction.
 

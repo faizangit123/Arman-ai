@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use the [revision 181 comparison](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-181). For each service distinguish configured credentials, eligible free access, live generation, useful accepted text, heard speech and completed effects. Record false rejection, false acceptance and timeouts separately. Treat an incorrect rejection reason as a diagnosis gap. Keep simulated candidate reviews out of production rankings. Include matching and mismatched controls by language, service and question type. Track useful answers lost before playback.
+Use the [revision 186 comparison](PHONE_MODEL_CATALOGUE.md#independent-review-of-revision-186). For each service separate free eligibility, inference, accepted meaning, heard words and verified actions. Count lost good answers, confident mismatches, silence, wrong language and deadlines. Vary labels independently of content. Keep simulations and host model trials out of release rankings.
 
 Track the breadth of the assistant through the evidence matrix below. Test each capability alongside a nearby conversational request that must have no external effect.
 

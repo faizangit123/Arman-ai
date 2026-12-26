@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Use new packages for the service panel. Mark revision 178 captures as historical. Verify that dismissing a sample clears its caption before normal conversation resumes. Record actual provider, accepted answer, first useful speech, correction and floating return. Keep live service evidence and physical listener observations distinct from host checks.
+Use revision 186 or newer for the provider panel and correction. Record the actual service, first useful words, listener feedback, correction and floating return. Identify whether lost meaning came from generation, review or playback. Separate host checks and emulator evidence from what a person heard on a phone.
 
 Use the opening, a natural conversation, a corrected task and an external checkout as a continuous review. Link each visible state to live task progress and each speaking cue to current audio.
 

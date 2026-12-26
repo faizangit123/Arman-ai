@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Check the first useful spoken phrase and final words against the accepted online reply. Preserve Roman Hinglish, corrections and negation. Coordinate captions and mouth movement with real playback. Cancel late events during interruption or fallback. Listen for misplaced English and stiff translation. Judge brief replies in the context of the preceding question.
+Compare a spoken short fact and corrected Roman Hinglish explanation with their accepted text. Listen for names, numbers, negation and natural pauses. Match caption and mouth movement to playback. A locale code cannot verify pronunciation. Retire stale cues when the user speaks.
 
 Conversation should continue without typing. Start approved speech and captions together, track the spoken range, interrupt without overlapping voices and resume the updated thought only once.
 

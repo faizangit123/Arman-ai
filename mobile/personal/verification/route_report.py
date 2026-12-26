@@ -52,6 +52,45 @@ def comparison(rows):
             "withheld": dict(stops), "isolatedWorker": dict(worker)}
 
 
+def binding_summary(rows):
+    """Count isolated drafts and returned text. The log contains no listener verdicts."""
+    stops = {"wording", "deadline", "unavailable", "incomplete", "method", "safety", "usefulness",
+             "off-topic", "partial", "contradicted", "incoherent", "wrong-language", "uncertain",
+             "parameters", "response format", "model", "incomplete stream", "answer review"}
+    previous, seen, counts = {}, set(), {}
+    for row in rows:
+        i, lang, follow = row.get("index"), row.get("lang"), row.get("follow")
+        ok, elapsed = row.get("accepted"), row.get("ms")
+        if (type(i) is not int or not 0 <= i < 1000 or lang not in ("en", "hi", "mixed")
+                or type(follow) is not bool or type(ok) is not bool or (i, follow) in seen
+                or (elapsed is not None and (type(elapsed) is not int or elapsed < 0))):
+            raise ValueError("Invalid isolated observation")
+        if follow and previous.get(i) != lang:
+            raise ValueError("Correction requires a matching accepted first answer")
+        seen.add((i, follow))
+        draft, returned = row.get("draft"), row.get("delivered")
+        stage = row.get("stage")
+        if (ok and (not isinstance(draft, str) or not draft.strip() or not isinstance(returned, str)
+                    or not returned.strip() or stage != "accepted" or elapsed is None)
+                or not ok and (returned is not None or stage == "accepted")):
+            raise ValueError("Conflicting publication evidence")
+        if ok and not follow:
+            previous[i] = lang
+        key = lang + ("_correction" if follow else "_initial")
+        bucket = counts.setdefault(key, Counter())
+        bucket["attempts"] += 1
+        bucket["drafts"] += int(isinstance(draft, str) and bool(draft.strip()))
+        bucket["returned"] += ok
+        if elapsed is not None:
+            bucket["timed"] += 1
+            bucket["slowestGenerationMs"] = max(bucket["slowestGenerationMs"], elapsed)
+        if not ok:
+            bucket["stop_" + (stage if stage in stops else "unknown")] += 1
+    if not counts:
+        raise ValueError("No isolated attempts")
+    return counts
+
+
 def report(folder, model):
     def rows(suffix):
         path = folder / (model + suffix + ".jsonl")
@@ -60,6 +99,10 @@ def report(folder, model):
                 yield json.loads(line)
 
     out = {"source": "isolated workstation", "model": model}
+    binding = folder / "isolated-binding.jsonl"
+    if model == "four" and binding.is_file():
+        out["syntheticTransport"] = binding_summary(
+            json.loads(line) for line in binding.read_text(encoding="utf8").splitlines())
     methods = list(rows("-methods"))
     if methods:
         if all("before" not in row for row in methods):

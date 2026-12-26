@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-The revision 178 builds predate the free service panel. Verify the panel, a withheld response and caption reset on updated builds. Rebuild both editions after code changes and verify signatures, permission split, bundle parity and absence of credentials. Report live provider and physical speech evidence separately.
+Revision 186 emulator packages include the service panel and correction. Use them as a reference. Rebuild both editions after source changes and verify signatures, permissions, bundle parity and absence of credentials. Record provider access and physical speech separately from packaging.
 
 Exercise the shipped native assets, animation, voice engine and loaded model together. Record actual device playback and PC-off operation independently from emulator signing and package checks.
 

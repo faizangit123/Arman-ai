@@ -2,7 +2,7 @@
 
 **[Product vision](../../../../GOAL.md#product-vision)** · [Architecture](../../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Keep listening, network waiting and active speech visually distinct. The first network chunk may arrive before playback. Drive speech motion from heard timing and retire prior cues on interruption. Reserve completion motion for confirmed outcomes. While meaning is under review, keep the waiting pose interruptible and avoid starting mouth movement.
+Keep the listening and waiting poses interruptible. Begin speech motion at playback, never on receipt of a network fragment or model verdict. Let a short reply finish naturally. Clear obsolete mouth cues on correction and reserve completion motion for confirmed effects.
 
 Let touch guide gaze and actual listening, reasoning, speech and task outcomes guide reactions. Cancel obsolete motion with its turn. Keep useful feedback when animation is reduced.
 

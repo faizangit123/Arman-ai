@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Resolve grants, free eligibility and capability before dispatch. Distinguish saved setup, real provider response, review failure, quota and phone recovery. Show one actionable reason when the selected service cannot answer. Do not repeat a tool call to fix wording or silently switch after publication. During a sample correction, require the same service and a valid unexpired sample. Clear that context when the test closes.
+Resolve grants, service eligibility and cost before sending. Track a received answer separately from its relevance and delivery. Expose a single actionable reason for a withheld answer. Keep the sample correction bound to its service, language and expiry. Never repeat a tool or silently switch after publication to repair phrasing.
 
 Use one model-led interpretation for ordinary speech, memory, live research and work. Keep read-only personal context separate from external operations. Route a task change to its existing owner and preserve other active tasks.
 

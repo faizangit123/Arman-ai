@@ -2,7 +2,22 @@
 // this boundary. There is no transcript, device state, tool or memory port.
 export type Language='en'|'hi'|'mixed';
 export type Usage={cost?:0;input?:number;output?:number};
-export type Proposal={order?:number[];usage:Usage;kind:'conversation'|'advice'|'plan';answer:string;model:string};
+const relations=['fact','cause','comparison','method','effect','choice','dialogue','unknown'] as const;
+const verdicts=['complete','off-topic','partial','contradicted','incoherent','wrong-language','uncertain'] as const;
+export type AnswerBinding={focus:string;subject:string;property:string;resolved:string;asked:typeof relations[number];support:string;about:string;
+  addressed:typeof relations[number];register:Language;verdict:typeof verdicts[number]};
+const bindingFields={
+  focus:{type:'string'},subject:{type:'string'},property:{type:'string'},asked:{type:'string',enum:[...relations]},
+  support:{type:'string'},about:{type:'string'},resolved:{type:'string'},addressed:{type:'string',enum:[...relations]},
+  register:{type:'string',enum:['en','hi','mixed']},verdict:{type:'string',enum:[...verdicts]},
+};
+function checkedBinding(b:AnswerBinding){
+  return b&&Object.keys(b).length===Object.keys(bindingFields).length&&
+    [b.focus,b.subject,b.property,b.support,b.about,b.resolved].every(t=>typeof t==='string'&&t.length<=300&&!!t.trim())&&
+    relations.includes(b.asked)&&relations.includes(b.addressed)&&verdicts.includes(b.verdict)&&
+    ['en','hi','mixed'].includes(b.register);
+}
+export type Proposal={binding?:AnswerBinding;order?:number[];usage:Usage;kind:'conversation'|'advice'|'plan';answer:string;model:string};
 export type RouteState='consent'|'sending'|'received'|'declined'|'offline'|'quota'|'credentials'|'cost'|'unavailable'|'rejected'|'cancelled'|'local'|'online';
 export type OnlineInput={startedAt?:number;text:string;previous?:string;task?:import('./routes').Task;language:Language;privateContext:boolean;signal:AbortSignal;current:()=>boolean;progress?:(state:RouteState)=>void};
 export type Provider={
@@ -28,26 +43,29 @@ export function shareable(text:string){
 }
 function payload(text:string,language:Language,workersModel?:string,previous?:string,planSize?:number){
   const style=language==='hi'?'बातचीत की सहज हिंदी में जवाब दें।':
-    language==='mixed'?'Speak idiomatic Hinglish in Latin script. Natural Hindi grammar with familiar English words.':'Use natural conversational English.';
+    language==='mixed'?'Sirf Roman Hinglish mein jawab do. Hindi grammar aur familiar English words use karo. Latin letters only. No Devanagari. Set register to mixed for Roman Hinglish.':'Use natural conversational English.';
   const user=previous?JSON.stringify({previousPublicQuestion:previous,currentQuestion:text}):text;
   const base={
     model:'openrouter/free',stream:true,stream_options:{include_usage:true},max_tokens:384,
     provider:{max_price:{prompt:0,completion:0,request:0},data_collection:'deny',zdr:true,require_parameters:true,allow_fallbacks:false},
     messages:[
       {role:'system',content:[
-        'Act as a conversational assistant. Answer the user directly. Understand the whole situation and the direction of change. Respect all constraints. For advice, suggest a concrete first step and explain how it helps. Use as many short sentences as needed for a spoken answer.',
-        'No tools, memory, live data or access to any device. For a request to perform work, personal recall, live facts, missing context or unsafe advice choose local with an empty answer. Never claim an action or cite a lookup. No markdown.',
-        previous?'Treat the current question as primary. Only for the same topic, retain unchanged details from the earlier question and replace the corrected details. Never invent a previous answer.':'',
-        workersModel?'Respond with a single JSON object. Exactly two string fields: kind (conversation, advice, plan or local) and answer. Do not include markdown or commentary outside the object.':'',
-        'For practical advice check what each step needs, including indirect costs, materials, power or tools. Respect limits even when expressed in a different language. Name a feasible alternative and omit unavailable options.',
-        language==='mixed'?'Dost ki tarah seedhe samjhao. Chhote, poore sentences bolo. Avoid repeating the question or adding an English translation.':'',
+        'Answer the current public question directly in one short natural sentence. For advice give a feasible step and why it helps. Respect all limits including indirect requirements. No markdown, restatement or translation.',
+        'No tools, memory, live data or actions. For unsafe advice, private, live or action requests return kind local with empty answer.',
+        previous?'Apply the correction to the previous public question and retain only relevant unchanged details.':'',
+        'JSON: kind (conversation, advice, plan or local), answer, binding. Use short English labels inside binding, except the two quotes.',
+        'focus: copy 1-3 consecutive words from current question. support: copy 1-3 consecutive words containing the answer from your reply. Both must be exact substrings. Never quote a whole sentence.',
+        'subject and property: requested topic and specific attribute. about and resolved: actual topic and attribute of reply. Reuse identical labels only when they mean the same thing.',
+        'asked and addressed: requested and actual relation ('+relations.join('/')+'). verdict: '+verdicts.join('/')+'. Wrong property is partial. Reversal is contradicted.',
+        'register: actual answer language en/hi/mixed. Target '+language+'. Use this register for names or numbers.',
         style,
       ].join(' ')},
       {role:'user',content:user},
     ],
     response_format:{type:'json_schema',json_schema:{name:'spoken_reply',strict:true,schema:{
-      type:'object',additionalProperties:false,required:['kind','answer'],
-      properties:{kind:{type:'string',enum:['conversation','advice','plan','local']},answer:{type:'string'}},
+      type:'object',additionalProperties:false,required:['kind','answer','binding'],
+      properties:{kind:{type:'string',enum:['conversation','advice','plan','local']},answer:{type:'string'},
+        binding:{type:'object',additionalProperties:false,required:Object.keys(bindingFields),properties:bindingFields}},
     }}},
   };
   if(planSize){
@@ -84,10 +102,11 @@ function parse(body?:string,workersModel?:string,planSize?:number):Proposal|unde
     return {kind:'plan',answer:'',order:(order as number[]).map(n=>n-1),model:value.model,
       usage:{cost:0,input:count(value.usage.prompt_tokens),output:count(value.usage.completion_tokens)}};
   }
-  if(!p||Object.keys(p).length!==2||!['conversation','advice','plan'].includes(p.kind)||
+  if(!p||Object.keys(p).length!==(p.binding===undefined?2:3)||
+      p.binding!==undefined&&!checkedBinding(p.binding)||!['conversation','advice','plan'].includes(p.kind)||
       typeof p.answer!=='string'||!p.answer.trim()||p.answer.length>1000||
       /[\p{Cc}\p{Cf}\p{Cs}<>\[\]{}]|:\/\/|\bwww\.|\bsk-or-/iu.test(p.answer))return;
-  return {kind:p.kind,answer:p.answer.trim(),model:value.model,usage:{
+  return {...p.binding?{binding:p.binding}:{},kind:p.kind,answer:p.answer.trim(),model:value.model,usage:{
     ...(value.usage.cost===0?{cost:0 as const}:{}),input:count(value.usage.prompt_tokens),output:count(value.usage.completion_tokens),
   }};
 }

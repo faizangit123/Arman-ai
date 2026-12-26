@@ -2,14 +2,14 @@ import React,{useEffect,useRef,useState} from 'react';
 import {AppState,Text,View} from 'react-native';
 import {Action} from './AssistantUI';
 import {design} from './design';
-import {checkService,lastCheck,lastRoute,type RoutePlayback} from './intelligence/androidOnline';
-import {permittedService,providers,publicChecks,titles,type Service} from './intelligence/routes';
+import {checkService,discardSample,type SampleTicket,lastCheck,lastRoute,type RoutePlayback} from './intelligence/androidOnline';
+import {permittedService,providers,publicChecks,publicCorrections,titles,type Service} from './intelligence/routes';
 import type {Language,RouteState} from './intelligence/freeOnline';
 
 export type SpokenSample={route:RoutePlayback;text:string;language:Language;caption:(text:string,range:boolean)=>void};
 export type SampleAudio={blocked:boolean;muted:boolean;play:(sample:SpokenSample)=>Promise<void>};
 type Result={service:Service;message:string;caption?:string;range?:boolean;done?:boolean;
-  heard?:boolean;useful?:boolean;route?:ReturnType<typeof lastRoute>};
+  heard?:boolean;useful?:boolean;ticket?:SampleTicket;route?:ReturnType<typeof lastRoute>};
 const labels={en:'English',hi:'हिन्दी',mixed:'Hinglish'};
 const stage:Record<RouteState,string>={
   consent:'Waiting for approval',declined:'Sharing declined',sending:'Waiting for model output',received:'Reviewing answer',
@@ -23,7 +23,18 @@ export function ServiceCheck({audio,mode,saved}:{audio:SampleAudio;mode:string;s
   const [language,choose]=useState<Language>('en');
   const [result,setResult]=useState<Result>();
   const owner=useRef<AbortController|null>(null);
+  const ticketRef=useRef<SampleTicket|undefined>(undefined);
+  const ticket=result?.ticket;
+  useEffect(()=>{
+    if(!ticket)return;
+    const timer=setTimeout(()=>{
+      discardSample(ticket);
+      setResult(old=>old?.ticket===ticket?{...old,ticket:undefined}:old);
+    },Math.max(0,ticket.expires-Date.now()));
+    return ()=>clearTimeout(timer);
+  },[ticket]);
   function stop(){
+    discardSample(ticketRef.current);
     const run=owner.current;
     owner.current=null;
     run?.abort();
@@ -31,9 +42,9 @@ export function ServiceCheck({audio,mode,saved}:{audio:SampleAudio;mode:string;s
   }
   useEffect(()=>{
     const sub=AppState.addEventListener('change',s=>{if(s!=='active')stop();});
-    return ()=>{sub.remove();const run=owner.current;owner.current=null;run?.abort();};
+    return ()=>{discardSample(ticketRef.current);sub.remove();const run=owner.current;owner.current=null;run?.abort();};
   },[]);
-  async function run(service:Service){
+  async function run(service:Service,follow?:SampleTicket){
     if(owner.current||audio.blocked||!saved[service]||!permittedService(mode,service))return;
     const job=new AbortController();
     owner.current=job;
@@ -46,12 +57,16 @@ export function ServiceCheck({audio,mode,saved}:{audio:SampleAudio;mode:string;s
     };
     update({});
     try{
-      const reply=await checkService(service,language,job.signal,current,state=>update({message:stage[state],route:lastRoute()}));
+      const reply=await checkService(service,language,job.signal,current,state=>update({message:stage[state],route:lastRoute()}),follow);
       if(!current())return;
       if(!reply?.current()){
-        if(!next.route)update({message:'No test response · check app availability and permission'});
+        if(follow&&(!next.route||next.route.state==='sending'||next.route.state==='received'||next.route.state==='consent'))
+          update({message:'Correction expired or interrupted · start a new check'});
+        else if(!next.route)update({message:'No test response · check app availability and permission'});
         return;
       }
+      ticketRef.current=reply.ticket;
+      update({ticket:reply.ticket});
       if(audio.muted){update({caption:reply.answer,message:'Accepted · muted'});return;}
       update({message:'Accepted · starting voice'});
       await audio.play({route:reply.playback,language,text:reply.answer,caption:(caption,range)=>{
@@ -59,7 +74,8 @@ export function ServiceCheck({audio,mode,saved}:{audio:SampleAudio;mode:string;s
       }});
       if(!current()||!reply.current())return;
       const completed=next.route?.stages.completedMs!==undefined;
-      update({caption:reply.answer,message:completed?'Playback callback complete':'Accepted · playback interrupted or unavailable'});
+      if(!completed)discardSample(reply.ticket);
+      update({ticket:completed?reply.ticket:undefined,caption:reply.answer,message:completed?'Playback callback complete':'Accepted · playback interrupted or unavailable'});
     }catch{update({message:'Check stopped · unavailable'});}
     finally{
       if(current())update({done:true});
@@ -88,6 +104,8 @@ export function ServiceCheck({audio,mode,saved}:{audio:SampleAudio;mode:string;s
         </>}
       </View>;
     })}
+    {!providers.some(id=>permittedService(mode,id)&&saved[id])&&
+      <Text style={tint}>Open Automatic · Free online AI above to set up a service and choose a sharing mode.</Text>}
     {!pending&&audio.blocked&&<Text style={tint}>Finish the active session or leave private mode before testing.</Text>}
     {pending&&<Action title="Stop test" onPress={stop}/>}
     {result&&<>
@@ -105,6 +123,12 @@ export function ServiceCheck({audio,mode,saved}:{audio:SampleAudio;mode:string;s
             <Action key={String(value)} title={value?'Yes':'No'} primary={result[key]===value}
               onPress={()=>setResult({...result,[key]:value})}/>)}</View>
         </View>)}
+      </>}
+      {result.done&&result.caption&&ticket&&ticket.expires>Date.now()&&<>
+        <Text style={tint}>Optional correction · Review both public questions for {titles[result.service]}. Expires in three minutes. No answers or chat history shared.</Text>
+        <Text style={title}>{publicChecks[ticket.service][ticket.language]}</Text>
+        <Text style={title}>{publicCorrections[ticket.service][ticket.language]}</Text>
+        <Action title="Review correction" disabled={audio.blocked} onPress={()=>void run(result.service,ticket)}/>
       </>}
       {result.done&&<Action title="Clear test" onPress={stop}/>}
     </>}

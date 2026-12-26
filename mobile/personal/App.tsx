@@ -2926,11 +2926,12 @@ function Assistant({desk}:{desk?:TripDesk}) {
         const pending=concurrentReview.current?.draft;
         if(e.isFinal&&pending&&!playback.current&&awaitingWebCorrection()&&!approval&&
             !pendingReview.current&&!eventReview.current&&!outboundLimits(phrase)&&!stopPhrase(phrase,'')){
-          if(reminderPeers.current.length){
-            const change=reminderEditTurn(phrase,[pending,...reminderPeers.current]);
-            if(change&&changeConcurrentReview(change.draft,change.at,change.source)){
-              heardDuringPlayback.current='';return;
-            }
+          // A last surviving numbered draft retains its original identity.
+          // Use the same target validation before the existing bare-time
+          // path. This channel never approves a schedule.
+          const change=reminderEditTurn(phrase,[pending,...reminderPeers.current]);
+          if(change&&changeConcurrentReview(change.draft,change.at,change.source)){
+            heardDuringPlayback.current='';return;
           }
           const next=reminderPeers.current.length?undefined:reminderTurn(phrase,pending);
           if(next?.kind==='collect'&&next.draft.key===pending.key&&next.draft.body===pending.body&&

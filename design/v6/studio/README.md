@@ -2,7 +2,7 @@
 
 **[Product vision](../../../GOAL.md#product-vision)** · [Architecture](../../../docs/INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../../../docs/INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Observe the approved rig during real online speech, natural Hinglish pauses and interrupted floating playback. Compare audible timing with captions and character cues. Keep simulated timing and device observations separate. Confirm that a rejected draft produces no speech animation even if network content has arrived.
+Review the approved rig with a short online answer, a corrected Hinglish explanation and an interrupted floating response. Compare audible timing with captions and character cues. Record simulated event timing separately from a listener’s observations.
 
 Test the ribbon, idle movement, touch gaze, expressive speaking and floating transition with real generated audio. Keep animation reusable across unfamiliar phrases and task domains.
 

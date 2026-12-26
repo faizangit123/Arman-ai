@@ -2,7 +2,7 @@
 
 **[Product vision](../../GOAL.md#product-vision)** · [Architecture](../INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](../INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Start with a spoken public request for advice, exclude a resource in Hinglish and correct one detail. Confirm the actual provider, first useful words and final method. Interrupt during floating return. Revoke access and confirm the next private turn stays local. Verify a corrected task and a separate pending draft survive an outage. Ask an ordinary why question too. Compare the cause heard with the one requested, then change the subject and check that the old explanation stops.
+Ask for a short fact, then a cause in Hinglish. Change one detail without repeating the whole question. Check whether the next spoken explanation changes the right detail. Interrupt on floating return. Verify that revocation leaves the next private turn local and an outage preserves independent reminder drafts.
 
 Start with an overwhelmed speaker, ask about unfinished work and use available calendar evidence. Follow with a corrected plan after a digression. Then support concurrent document and travel work without losing conversational context.
 

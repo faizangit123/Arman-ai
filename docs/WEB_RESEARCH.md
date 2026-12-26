@@ -2,7 +2,7 @@
 
 **[Product vision](../GOAL.md#product-vision)** · [Architecture](INTELLIGENCE.md#shared-intelligence-architecture) · [automatic provider and model selection](INTELLIGENCE.md#automatic-provider-and-model-selection)
 
-Verify the online language model and live research independently. Give the model only authorized public terms and permitted evidence. Check actual page contents, freshness and conflicting sources before speaking a comparison. Keep private context and memory out of web queries. A failed pronoun resolution cannot authorize a public search. Preserve current results when another source fails. Check whether the evidence answers the requested comparison, including revised dates, locations and units. Related articles can still answer the wrong question.
+Use permitted public terms and actual pages for research. Check dates, source conflicts and the specific fact or comparison requested. Revisit the evidence when a correction changes the location, date or unit. A confident model summary alone cannot verify current information. Keep private context local, resolve ambiguous references before searching and retain verified results during source failures.
 
 Compare current offers, alternatives, costs and conditions across relevant sources. Speak the practical differences, preserve uncertainty and hand off the exact chosen page to the floating companion. Recheck availability before commitment.
 
